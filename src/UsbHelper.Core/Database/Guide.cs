@@ -93,7 +93,7 @@ public sealed class Guide(string id, string name, bool selectable, ProfileValue 
     /// <summary>A v4 guide's rules, in file order (#327); empty for a v3 guide.</summary>
     public IReadOnlyList<GuideRule> Rules { get; init; } = [];
 
-    /// <summary>Who approved this version (#389); null for a file that has none yet (a v3 guide, or an undated v4 file).</summary>
+    /// <summary>Who approved this version (#389); null for a v3 guide, which has none; every v4 file is signed off (#396).</summary>
     public GuideSignOff? SignedOff { get; init; }
 
     /// <summary>

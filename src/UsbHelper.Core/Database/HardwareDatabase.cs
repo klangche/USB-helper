@@ -241,28 +241,35 @@ public sealed class HardwareDatabase
         return guides;
     }
 
-    // v4 (#327): no fallback between guides; each states its own rules. A file is guides/<id>.yaml or, signed off,
-    // guides/<id>-<YYYY-MM-DD>.yaml (#389): several versions of one id may sit side by side, and the newest is used. Older
-    // ones are read to check them, then kept as history. An undated file counts as older than any dated one. Ids are
-    // compared ignoring case, and one id spelled two ways is an error, so two versions never share an id and a date.
+    // v4 (#327): no fallback between guides; each states its own rules. A file is guides/<id>-<YYYY-MM-DD>.yaml, signed
+    // off on that date (#389); an undated file is an error (#396). Several versions of one id may sit side by side, and
+    // the newest is used. Older ones are read to check them, then kept as history. Ids are compared ignoring case, and
+    // one id spelled two ways is an error, so two versions never share an id and a date.
     private static Dictionary<string, Guide> ReadGuidesV4(
         IReadOnlyDictionary<string, string> files, ProfileValue usb, IReadOnlyDictionary<string, List<string>> chips, List<DatabaseError> errors)
     {
         var elements = usb.Find("path_elements")?.Fields.Keys.ToList() ?? [];
         var kinds = usb.Find("device_kinds")?.Fields.Keys.ToList() ?? [];
         var standardCounts = GuideLayout.Standard(usb.Find("counts"));
-        var versions = files.Keys.Where(IsGuideFile).Select(file => (File: file, Version: GuideVersion(FileId(file))))
+        var all = files.Keys.Where(IsGuideFile).Select(file => (File: file, Version: GuideVersion(FileId(file)))).ToList();
+        foreach (var (file, _) in all.Where(each => each.Version.Date == null).OrderBy(each => each.File, StringComparer.Ordinal))
+        {
+            errors.Add(new DatabaseError(file, 0,
+                $"A philosophy file is named <id>-<YYYY-MM-DD>.yaml, the date it was signed off (#389): rename it {file[..^".yaml".Length]}-<YYYY-MM-DD>.yaml and add 'signed off:' with that date."));
+        }
+        var versions = all.Where(each => each.Version.Date != null)
             .GroupBy(each => each.Version.Id, StringComparer.OrdinalIgnoreCase).OrderBy(group => group.Key, StringComparer.Ordinal);
-        if (!versions.Any(group => group.Key == Guide.DefaultId))
+        // An undated default guide has its own error above, not also "file not found".
+        if (!all.Any(each => string.Equals(each.Version.Id, Guide.DefaultId, StringComparison.OrdinalIgnoreCase)))
         {
             errors.Add(new DatabaseError($"guides/{Guide.DefaultId}-<YYYY-MM-DD>.yaml", 0, "File not found: USB-Helper's guide is the default and the fallback of every other guide."));
         }
         var guides = new Dictionary<string, Guide>();
         foreach (var group in versions)
         {
-            var ordered = group.OrderBy(each => each.Version.Date ?? DateOnly.MinValue).ThenBy(each => each.File, StringComparer.Ordinal).ToList();
-            // One id, one spelling: "Ochno-2026-11-24.yaml" next to "ochno-2026-11-24.yaml" (or "Ochno.yaml" next to
-            // "ochno.yaml") would make the id depend on the order the files are read in.
+            var ordered = group.OrderBy(each => each.Version.Date).ThenBy(each => each.File, StringComparer.Ordinal).ToList();
+            // One id, one spelling: "Ochno-2026-11-24.yaml" next to "ochno-2026-11-24.yaml" would make the id depend on
+            // the order the files are read in.
             if (ordered.Select(each => each.Version.Id).Distinct(StringComparer.Ordinal).Count() > 1)
             {
                 errors.Add(new DatabaseError(ordered[^1].File, 0,
@@ -273,7 +280,7 @@ public sealed class HardwareDatabase
             foreach (var (file, version) in ordered)
             {
                 if (ProfileFileReader.Read(files[file], file, errors) is { } root
-                    && GuideReaderV4.Read(root, group.Key, elements, kinds, chips, errors, standardCounts, version.Date) is { } guide)
+                    && GuideReaderV4.Read(root, group.Key, elements, kinds, chips, errors, standardCounts, version.Date!.Value) is { } guide)
                 {
                     newest = file == ordered[^1].File ? guide : newest;
                 }
@@ -288,7 +295,8 @@ public sealed class HardwareDatabase
     }
 
     /// <summary>
-    /// A v4 guide file's id and date (#389): "ochno-2026-11-24" is Ochno's version of 2026-11-24, "ochno" an undated one.
+    /// A v4 guide file's id and date (#389): "ochno-2026-11-24" is Ochno's version of 2026-11-24; "ochno" has no date,
+    /// which is an error (#396).
     /// </summary>
     internal static (string Id, DateOnly? Date) GuideVersion(string name) =>
         name.Length > 11 && name[^11] == '-'

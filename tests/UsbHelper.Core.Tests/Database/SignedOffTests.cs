@@ -33,7 +33,7 @@ public class SignedOffTests
             ["base.yaml"] = V4Tests.Base,
             ["platforms/windows.yaml"] = V4Tests.Windows,
             ["platforms/macos.yaml"] = V4Tests.MacOs,
-            ["guides/usb-helper.yaml"] = V4Tests.UsbHelper,
+            ["guides/usb-helper-2026-01-01.yaml"] = V4Tests.UsbHelper + "\nsigned off: { by: Test, date: 2026-01-01 }\n",
         };
         foreach (var (file, yaml) in guides)
         {
@@ -69,14 +69,27 @@ public class SignedOffTests
         Assert.Contains("ochno", HardwareDatabase.LoadV4(Files(("guides/ochno-2026-11-24.yaml", Ochno("2026-11-24")))).Guides.Keys);
     }
 
-    // The newest is used even when an undated file of the same id is still there.
+    // #396: every v4 philosophy file is dated; an undated one is an error with its file, even next to a dated version.
     [Fact]
-    public void AnUndatedFileIsOlderThanADatedOne()
+    public void AnUndatedFileIsAnError()
     {
-        var ochno = HardwareDatabase.LoadV4(Files(("guides/ochno.yaml", Ochno("2026-11-19", max: 4)), ("guides/ochno-2026-11-24.yaml", Ochno("2026-11-24")))).Guides["ochno"];
+        var error = Error(("guides/ochno.yaml", Ochno("2026-11-19", max: 4)), ("guides/ochno-2026-11-24.yaml", Ochno("2026-11-24")));
 
-        Assert.Equal("guides/ochno-2026-11-24.yaml", ochno.File);
-        Assert.Equal(["guides/ochno.yaml"], ochno.OlderFiles);
+        Assert.Equal("guides/ochno.yaml", error.File);
+        Assert.StartsWith("A philosophy file is named <id>-<YYYY-MM-DD>.yaml", error.Message, StringComparison.Ordinal);
+        Assert.Contains("rename it guides/ochno-<YYYY-MM-DD>.yaml", error.Message, StringComparison.Ordinal);
+    }
+
+    // The default guide undated: that one error, not also "file not found".
+    [Fact]
+    public void AnUndatedDefaultGuideIsOneError()
+    {
+        var files = Files();
+        files["guides/usb-helper.yaml"] = V4Tests.UsbHelper;
+        files.Remove("guides/usb-helper-2026-01-01.yaml");
+
+        var error = Assert.Single(Assert.Throws<DatabaseException>(() => HardwareDatabase.LoadV4(files)).Errors);
+        Assert.Equal("guides/usb-helper.yaml", error.File);
     }
 
     [Fact]
@@ -104,10 +117,9 @@ public class SignedOffTests
     public void ASignOffNeedsByAndAValidDate(string from, string to, string message) =>
         Assert.Equal(message, Error(("guides/ochno-2026-11-24.yaml", Ochno("2026-11-24").Replace(from, to, StringComparison.Ordinal))).Message);
 
-    // Two versions with the same id and date differ only in case: one id spelled two ways is an error, dated or not.
+    // Two versions with the same id and date differ only in case: one id spelled two ways is an error.
     [Theory]
     [InlineData("guides/Ochno-2026-11-24.yaml", "guides/ochno-2026-11-24.yaml")]
-    [InlineData("guides/Ochno.yaml", "guides/ochno.yaml")]
     [InlineData("guides/Ochno-2026-11-19.yaml", "guides/ochno-2026-11-24.yaml")]
     public void AnIdSpelledTwoWaysIsAnError(string first, string second)
     {
@@ -134,15 +146,5 @@ public class SignedOffTests
 
         Assert.Contains("Ochno: using guides/ochno-2026-11-24.yaml (signed off 2026-11-24 by Johan Niininen (Product manager, Ochno)); 1 older version kept: guides/ochno-2026-11-19.yaml",
             log.Entries.Select(entry => entry.Text));
-    }
-
-    // Until the database's files are renamed, an undated file without a sign-off still loads (#389).
-    [Fact]
-    public void AnUndatedFileMayHaveNoSignOff()
-    {
-        var ochno = HardwareDatabase.LoadV4(Files(("guides/ochno.yaml", Ochno("2026-11-24").Split("\nsigned off:")[0]))).Guides["ochno"];
-
-        Assert.Null(ochno.SignedOff);
-        Assert.Equal("Ochno: using guides/ochno.yaml", ochno.VersionLine);
     }
 }

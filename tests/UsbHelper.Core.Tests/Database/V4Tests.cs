@@ -82,6 +82,20 @@ public class V4Tests
           - { measure: chain, on: windows/intel, max: 0, recommended: none, source: room, quote: "Intel: no hub" }
         """;
 
+    /// <summary>
+    /// <paramref name="files"/> with each dated guide that has no <c>signed off:</c> signed off on its file's date, at
+    /// the end so no line moves (#396: every v4 guide file is dated and signed off).
+    /// </summary>
+    internal static Dictionary<string, string> Signed(IReadOnlyDictionary<string, string> files) =>
+        files.ToDictionary(file => file.Key, file =>
+            System.Text.RegularExpressions.Regex.Match(file.Key, @"^guides/.+-(\d{4}-\d{2}-\d{2})\.yaml$") is { Success: true } dated
+            && !file.Value.Contains("signed off:", StringComparison.Ordinal)
+                ? $"{file.Value.TrimEnd('\n')}\nsigned off: {{ by: Test, date: {dated.Groups[1].Value} }}\n"
+                : file.Value);
+
+    /// <summary><see cref="HardwareDatabase.LoadV4"/> on <see cref="Signed"/> files.</summary>
+    internal static HardwareDatabase LoadV4(IReadOnlyDictionary<string, string> files) => HardwareDatabase.LoadV4(Signed(files));
+
     private static Dictionary<string, string> Files(params (string File, string Yaml)[] more)
     {
         var files = new Dictionary<string, string>
@@ -89,8 +103,8 @@ public class V4Tests
             ["base.yaml"] = Base,
             ["platforms/windows.yaml"] = Windows,
             ["platforms/macos.yaml"] = MacOs,
-            ["guides/usb-helper.yaml"] = UsbHelper,
-            ["guides/room.yaml"] = Room,
+            ["guides/usb-helper-2026-01-01.yaml"] = UsbHelper,
+            ["guides/room-2026-01-01.yaml"] = Room,
         };
         foreach (var (file, yaml) in more)
         {
@@ -99,10 +113,10 @@ public class V4Tests
         return files;
     }
 
-    private static HardwareDatabase Db => HardwareDatabase.LoadV4(Files());
+    private static HardwareDatabase Db => LoadV4(Files());
 
     private static DatabaseError Error(Dictionary<string, string> files) =>
-        Assert.Single(Assert.Throws<DatabaseException>(() => HardwareDatabase.LoadV4(files)).Errors);
+        Assert.Single(Assert.Throws<DatabaseException>(() => LoadV4(files)).Errors);
 
     private static UsbNode Behind(int hubs, UsbNode device, string prefix = "HUB", int from = 1) =>
         hubs == 0 ? device : Hub($"{prefix}{from}", Behind(hubs - 1, device, prefix, from + 1));
@@ -128,7 +142,7 @@ public class V4Tests
     [Fact]
     public void AGuideThatRequiresSomethingUnknownIsSkippedAndTheOthersLoad()
     {
-        var db = HardwareDatabase.LoadV4(Files(("guides/future.yaml", "name: Future\nselectable: true\nproav: 1\nrequires: [laser_link]\nwhatever: 1\n")));
+        var db = LoadV4(Files(("guides/future-2026-01-01.yaml", "name: Future\nselectable: true\nproav: 1\nrequires: [laser_link]\nwhatever: 1\n")));
 
         Assert.True(db.Guides["future"].NeedsNewerApp);
         Assert.Equal(["laser_link"], db.Guides["future"].Unsupported);
@@ -141,9 +155,9 @@ public class V4Tests
     [Fact]
     public void ARuleWithoutAQuoteInAManufacturerGuideIsAnError()
     {
-        var error = Error(Files(("guides/room.yaml", Room.Replace(", quote: \"five hubs in a chain\"", "", StringComparison.Ordinal))));
+        var error = Error(Files(("guides/room-2026-01-01.yaml", Room.Replace(", quote: \"five hubs in a chain\"", "", StringComparison.Ordinal))));
 
-        Assert.Equal("guides/room.yaml", error.File);
+        Assert.Equal("guides/room-2026-01-01.yaml", error.File);
         Assert.Equal(15, error.Line);
         Assert.Contains("'source' and 'quote' are required in a manufacturer guide", error.Message, StringComparison.Ordinal);
     }
@@ -151,7 +165,7 @@ public class V4Tests
     [Fact]
     public void DuplicateRuleSelectorsAreAnError()
     {
-        var error = Error(Files(("guides/room.yaml", Room + "\n  - { measure: room, max: 3, source: room, quote: \"three\" }\n")));
+        var error = Error(Files(("guides/room-2026-01-01.yaml", Room + "\n  - { measure: room, max: 3, source: room, quote: \"three\" }\n")));
 
         Assert.Contains("the same measure, bus, devices and platforms as the rule on line 14", error.Message, StringComparison.Ordinal);
     }
@@ -162,9 +176,9 @@ public class V4Tests
     [InlineData("devices: [audio]", "devices: [printer]", "unknown device kind 'printer'")]
     public void UnknownMeasuresElementsAndKindsAreRejectedWithFileAndLine(string from, string to, string message)
     {
-        var error = Error(Files(("guides/room.yaml", Room.Replace(from, to, StringComparison.Ordinal))));
+        var error = Error(Files(("guides/room-2026-01-01.yaml", Room.Replace(from, to, StringComparison.Ordinal))));
 
-        Assert.Equal("guides/room.yaml", error.File);
+        Assert.Equal("guides/room-2026-01-01.yaml", error.File);
         Assert.True(error.Line > 0);
         Assert.Contains(message, error.Message, StringComparison.Ordinal);
     }
@@ -246,7 +260,7 @@ public class V4Tests
     [Fact]
     public void EvidenceTheMeasureDoesNotAcceptIsUnknown()
     {
-        var db = HardwareDatabase.LoadV4(Files(("guides/room.yaml", Room.Replace("from: [computer, chip]", "from: [computer]", StringComparison.Ordinal))));
+        var db = LoadV4(Files(("guides/room-2026-01-01.yaml", Room.Replace("from: [computer, chip]", "from: [computer]", StringComparison.Ordinal))));
 
         var report = DiagnosticEvaluator.Evaluate(Chain(6, Device("KEYBOARD")), db.Platforms["macos-apple-silicon"], [], externalDisplays: 0, guide: db.Guides["room"]);
 
@@ -258,7 +272,7 @@ public class V4Tests
     [Fact]
     public void AnOwnGuideNeedsNoQuotes()
     {
-        var db = HardwareDatabase.LoadV4(Files(("guides/mine.yaml", "name: Mine\nselectable: true\nproav: 1\nown: true\nmeasures:\n  tiers: { counts: [root_hub, hub, device] }\nrules:\n  - { measure: tiers, max: 6 }\n")));
+        var db = LoadV4(Files(("guides/mine-2026-01-01.yaml", "name: Mine\nselectable: true\nproav: 1\nown: true\nmeasures:\n  tiers: { counts: [root_hub, hub, device] }\nrules:\n  - { measure: tiers, max: 6 }\n")));
 
         Assert.Single(db.Guides["mine"].Rules);
     }
@@ -270,7 +284,7 @@ public class V4Tests
     {
         var guide = "name: Cams\nselectable: true\nproav: 0\nmeasures:\n  tiers: { counts: [root_hub, hub, device] }\n"
             + "rules:\n  - { measure: tiers, max: 7 }\n  - { measure: tiers, devices: [camera], max: 3 }\n";
-        var db = HardwareDatabase.LoadV4(Files(("guides/cams.yaml", guide)));
+        var db = LoadV4(Files(("guides/cams-2026-01-01.yaml", guide)));
         ConnectionStatus With(UsbNode camera) => DiagnosticEvaluator.Evaluate(Chain(2, camera), db.Platforms["windows-intel"], [],
             externalDisplays: 0, guide: db.Guides["cams"]).Connections["CAM"];
         var unknown = Device("CAM") with { DeviceKind = UsbDeviceKind.Unknown };
@@ -285,7 +299,7 @@ public class V4Tests
     {
         var windows = Windows.Replace("  amd: { name: AMD, computer_hubs: null }", "  amd: { name: AMD, computer_hubs: null, displays: { mst: false } }",
             StringComparison.Ordinal).Replace("chips:", "displays: { mst: true }\nchips:", StringComparison.Ordinal);
-        var db = HardwareDatabase.LoadV4(Files(("platforms/windows.yaml", windows)));
+        var db = LoadV4(Files(("platforms/windows.yaml", windows)));
 
         Assert.Equal(true, db.Platforms["windows-intel"].Find("displays.mst")!.Scalar);
         Assert.Equal(false, db.Platforms["windows-amd"].Find("displays.mst")!.Scalar);
@@ -298,9 +312,9 @@ public class V4Tests
     [InlineData("platforms:\n  windows:\n    mst: 1")]
     public void AComputerFactInAPhilosophyIsRejected(string fact)
     {
-        var error = Error(Files(("guides/room.yaml", Room + "\n" + fact + "\n")));
+        var error = Error(Files(("guides/room-2026-01-01.yaml", Room + "\n" + fact + "\n")));
 
-        Assert.Equal("guides/room.yaml", error.File);
+        Assert.Equal("guides/room-2026-01-01.yaml", error.File);
         Assert.True(error.Line > 0);
         Assert.Contains("is a fact about the computer", error.Message, StringComparison.Ordinal);
     }
@@ -312,7 +326,7 @@ public class V4Tests
     {
         var windows = Windows.Replace("  amd: { name: AMD, computer_hubs: null }", "  amd: { name: AMD, computer_hubs: null, displays: { mst: false } }",
             StringComparison.Ordinal);
-        var db = HardwareDatabase.LoadV4(Files(("platforms/windows.yaml", windows)));
+        var db = LoadV4(Files(("platforms/windows.yaml", windows)));
         DisplayMonitor[] monitors = [new("L", "Left", MonitorOutput.DisplayPort), new("R", "Right", MonitorOutput.DisplayPort)];
 
         var report = DiagnosticEvaluator.Evaluate([Controller("C1", Hub("ROOT", Device("MOUSE")))], db.Platforms["windows-amd"], [], 2,
@@ -329,7 +343,7 @@ public class V4Tests
     public void AMeasureThatCountsUsb4RoutersIsAtLeast()
     {
         var routers = "name: Routers\nselectable: true\nproav: 0\nmeasures:\n  routers: { counts: [usb4_router, hub] }\nrules:\n  - { measure: routers, max: 5 }\n";
-        var db = HardwareDatabase.LoadV4(Files(("guides/routers.yaml", routers)));
+        var db = LoadV4(Files(("guides/routers-2026-01-01.yaml", routers)));
         DiagnosticReport With(int hubs) =>
             DiagnosticEvaluator.Evaluate(Chain(hubs, Device("KEYBOARD")), db.Platforms["windows-intel"], [], externalDisplays: 0, guide: db.Guides["routers"]);
 
@@ -345,7 +359,7 @@ public class V4Tests
     {
         var routers = "name: Routers\nselectable: true\nproav: 0\nmeasures:\n  routers: { counts: [usb4_router] }\n  chain: { counts: [hub] }\n"
             + "rules:\n  - { measure: routers, max: 5 }\n  - { measure: chain, max: 2 }\n";
-        var db = HardwareDatabase.LoadV4(Files(("guides/routers.yaml", routers)));
+        var db = LoadV4(Files(("guides/routers-2026-01-01.yaml", routers)));
         DiagnosticReport With(int depth) => DiagnosticEvaluator.Evaluate(
             [Chain(2, Device("KEYBOARD"))[0] with { Usb4Routers = depth, Usb4Link = "thunderboltusb4_bus_0: PS9010" }],
             db.Platforms["macos-apple-silicon"], [], externalDisplays: 0, guide: db.Guides["routers"]);
@@ -364,7 +378,7 @@ public class V4Tests
 
     private static CountPart ComputerHubOf(string profile, IReadOnlyList<UsbNode> tree, string id)
     {
-        var db = HardwareDatabase.LoadV4(Files(("guides/detected.yaml", Detected)));
+        var db = LoadV4(Files(("guides/detected-2026-01-01.yaml", Detected)));
         var guide = db.Guides["detected"];
         var path = TopologyCounts.Paths(tree)[id];
         return RuleJudge.Parts(guide.MeasureDefinitions["chain"], guide, db.Platforms[profile], path, null, measured: true)[0];
@@ -486,7 +500,7 @@ public class V4Tests
     [InlineData("KEYBOARD", null, "platforms/windows.yaml amd: unknown")]
     public void AnUnknownComputerHubCanComeFromWhatIsDetected(string id, int? count, string origin)
     {
-        var db = HardwareDatabase.LoadV4(Files(("guides/detected.yaml", Detected.Replace("unknown: open", "unknown: detected", StringComparison.Ordinal))));
+        var db = LoadV4(Files(("guides/detected-2026-01-01.yaml", Detected.Replace("unknown: open", "unknown: detected", StringComparison.Ordinal))));
         var guide = db.Guides["detected"];
         var tree = id == "WPP20" ? OutsideTree : Chain(1, Device("KEYBOARD"));
 
@@ -503,9 +517,9 @@ public class V4Tests
     [Fact]
     public void UnknownDetectedNeedsDetectedEvidence()
     {
-        var error = Error(Files(("guides/room.yaml", Room.Replace("unknown: open", "unknown: detected", StringComparison.Ordinal))));
+        var error = Error(Files(("guides/room-2026-01-01.yaml", Room.Replace("unknown: open", "unknown: detected", StringComparison.Ordinal))));
 
-        Assert.Equal("guides/room.yaml", error.File);
+        Assert.Equal("guides/room-2026-01-01.yaml", error.File);
         Assert.Contains("computer_hub 'unknown: detected' needs 'detected' in 'from'.", error.Message, StringComparison.Ordinal);
     }
 
@@ -514,7 +528,7 @@ public class V4Tests
     public void AReportSaysWhetherTheGuideHasALimitForItsProfile()
     {
         var onlyMac = Detected.Replace("  - { measure: chain, max: 5 }", "  - { measure: chain, on: [macos], max: 5 }", StringComparison.Ordinal);
-        var db = HardwareDatabase.LoadV4(Files(("guides/detected.yaml", Detected), ("guides/onlymac.yaml", onlyMac.Replace("name: Detected", "name: Only Mac", StringComparison.Ordinal))));
+        var db = LoadV4(Files(("guides/detected-2026-01-01.yaml", Detected), ("guides/onlymac-2026-01-01.yaml", onlyMac.Replace("name: Detected", "name: Only Mac", StringComparison.Ordinal))));
         var tree = Chain(1, Device("KEYBOARD"));
 
         var withLimit = DiagnosticEvaluator.Evaluate(tree, db.Platforms["windows-amd"], [], externalDisplays: 0, guide: db.Guides["detected"]);
@@ -528,12 +542,12 @@ public class V4Tests
     [Fact]
     public void AnAssumedComputerHubComesFromTheGuide()
     {
-        var db = HardwareDatabase.LoadV4(Files(("guides/room.yaml", Room.Replace("unknown: open", "unknown: 1", StringComparison.Ordinal))));
+        var db = LoadV4(Files(("guides/room-2026-01-01.yaml", Room.Replace("unknown: open", "unknown: 1", StringComparison.Ordinal))));
 
         var report = DiagnosticEvaluator.Evaluate(Chain(5, Device("KEYBOARD")), db.Platforms["windows-amd"], [], externalDisplays: 0, guide: db.Guides["room"]);
 
         var finding = Assert.Single(report.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.Contains("the maximum 5.", StringComparison.Ordinal));
         Assert.StartsWith("Room: chain 6 exceeds the maximum 5.", finding.Message, StringComparison.Ordinal);
-        Assert.Equal(new CountPart(PathElements.ComputerHub, 1, "guides/room.yaml:12 when unknown"), finding.CountParts[0]);
+        Assert.Equal(new CountPart(PathElements.ComputerHub, 1, "guides/room-2026-01-01.yaml:12 when unknown"), finding.CountParts[0]);
     }
 }
