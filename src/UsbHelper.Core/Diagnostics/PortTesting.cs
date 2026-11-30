@@ -62,7 +62,10 @@ public sealed record PortDifference(PortDifferenceKind Kind, string? Device, Com
 /// ports than the file has entries, which means an entry stands for several ports (MacBook Pro: one <c>thunderbolt4</c>
 /// for three); then, and without a file, the ports seen this session.
 /// </param>
-/// <param name="SeenOnly">The total is the ports seen, and some do not say whether they are built in (macOS).</param>
+/// <param name="SeenOnly">
+/// No total (#399): some ports, and what is on them, do not say whether they are the user's (Intel Macs, some Windows
+/// computers), so <see cref="Total"/> is not shown.
+/// </param>
 public sealed record PortsTested(IReadOnlyList<PortResult> Tried, IReadOnlyList<ComputerPort> NotTried, int Total, bool SeenOnly);
 
 /// <summary>
@@ -501,7 +504,7 @@ public sealed class PortTesting
     // Whether the user can plug into the port: the system's answer, else what is on it says (#399, as #354 found on the
     // Asus): a node in the computer's own container, or with the _PLD user-visible bit clear, is built in; one outside
     // the computer, or user-visible, is on a port the user plugged into. Null when nothing says.
-    private static bool? Connectable(UsbNode port) =>
+    internal static bool? Connectable(UsbNode port) =>
         port.UserConnectable ?? (port.Children.FirstOrDefault() is { } node
             ? node.InLocalMachine == true ? false
             : node.InLocalMachine == false ? true

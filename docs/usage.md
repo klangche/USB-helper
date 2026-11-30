@@ -456,9 +456,10 @@ of the computer's ports: Windows says so with the device's container or its
 `_PLD` "user visible" bit, which USB-helper uses when the port itself does not
 say (#399). When the system does not say which ports are the user's (Intel Macs,
 and some Windows computers such as the owner's HP EliteBook), an empty port
-cannot be told from a built-in one, so only the ports tried count and there is
-no total: "Tested on 1 port: USB-C port 1 stable. The system does not say how
-many ports this computer has." The two halves of a connector are "USB-C port
+cannot be told from a built-in one, so only the ports tried and the ports the
+system says are the user's count, and there is no total: "Tested on 1 port:
+USB-C port 1 unknown. The system does not say how many ports this computer
+has." The two halves of a connector are "USB-C port
 N" when the system says it is USB-C, or, when it does not, when its `_PLD`
 shape is oval (#399). On Apple silicon each USB controller drives the Mac's own USB-C
 receptacles, so its root ports are the Mac's own (#359). Nothing is

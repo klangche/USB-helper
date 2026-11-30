@@ -468,7 +468,7 @@ public class PortTestingTests
     // The owner's HP EliteBook 840 G8 with the USB4 dock (#399): Windows says nothing about its ports, so the devices on
     // them do. The camera, fingerprint reader and Bluetooth are inside, the empty ports cannot be told apart, and the
     // dock's two halves are one oval connector, USB-C.
-    private static IReadOnlyList<UsbNode> HpEliteBook()
+    internal static IReadOnlyList<UsbNode> HpEliteBook()
     {
         var root = Path.GetDirectoryName(Path.GetDirectoryName(Database.RealDatabaseTests.DatabaseFolder()))!;
         var json = File.ReadAllText(Path.Combine(root, "tests", "UsbHelper.App.Tests", "Setup", "hp-elitebook-840-g8-usb4-dock", "setup.json"));
@@ -504,5 +504,29 @@ public class PortTestingTests
         // A port the system says is user-connectable counts whatever is on it.
         IReadOnlyList<UsbNode> said = [Controller("C1", Hub("ROOT", Device("THING") with { InLocalMachine = inLocalMachine, PhysicalLocation = pld }).Connectable(true))];
         Assert.Single(PortTesting.PortsOf(said));
+    }
+
+    // A port the system says is the user's stays listed when empty; an unknown empty one is not counted, and there is no total.
+    [Fact]
+    public void KnownAndUnknownPortsTogether()
+    {
+        IReadOnlyList<UsbNode> tree = [Controller("C1", Hub("ROOT", Device("MOUSE"), null, null).Connectable(null, true, null))];
+        var testing = new PortTesting();
+        testing.Update(tree, Green(tree));
+
+        var tested = testing.Summary();
+        Assert.Equal(["Port 2"], tested.NotTried.Select(port => port.Name));
+        Assert.True(tested.SeenOnly);
+        Assert.Equal("Tested on 1 port, all stable. Port 2 not tested. The system does not say how many ports this computer has.",
+            PortTesting.LogText(tested, testing.Differences()));
+    }
+
+    // A hub in the computer's own container on a port that says nothing is built in: its ports are looked at instead (#399).
+    [Fact]
+    public void ABuiltInHubOnAnUnknownPortIsWalkedInto()
+    {
+        IReadOnlyList<UsbNode> tree = [Controller("C1", Hub("ROOT", Hub("INTERNAL", Device("KEYBOARD")) with { InLocalMachine = true }))];
+
+        Assert.Equal(["INTERNAL|port1"], PortTesting.PortsOf(tree).Select(port => port.Id));
     }
 }
