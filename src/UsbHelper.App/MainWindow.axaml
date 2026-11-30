@@ -75,6 +75,16 @@
     </Menu>
 
     <!-- The top bar: the buttons from the left, the company branding (#229) in what is left at the right end. -->
+    <!-- #432: the one-time offer to convert an old custom.yaml in the philosophy wizard. -->
+    <Border DockPanel.Dock="Top" IsVisible="{Binding ShowsConversionOffer}" Background="#FFF4CE" Padding="12,8">
+      <DockPanel HorizontalSpacing="8">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Content="{x:Static res:Strings.ConversionConvert}" Command="{Binding ConvertCustomCommand}" />
+          <Button Content="{x:Static res:Strings.ConversionNotNow}" Command="{Binding NotNowCommand}" />
+        </StackPanel>
+        <TextBlock Text="{x:Static res:Strings.ConversionOffer}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="#3D3D3D" />
+      </DockPanel>
+    </Border>
     <DockPanel DockPanel.Dock="Top" HorizontalSpacing="8" Margin="12">
       <!-- The profile menu (#286): the guides on top, one at a time; below the line a tick per chip, any mix. -->
       <DropDownButton Content="{x:Static res:Strings.ProfileMenu}">
@@ -104,11 +114,11 @@
                                 ToolTip.Tip="{x:Static res:Strings.ProAvTip}">
                           <TextBlock Text="{x:Static res:Strings.ProAvMark}" Foreground="White" FontSize="8" FontWeight="SemiBold" />
                         </Border>
-                        <!-- Custom (#300), last and only while unlocked: opens its editor. -->
+                        <!-- Custom (#300), last and only while unlocked. Edit... opens the philosophy wizard (#402, #432);
+                             Edit the file... the text editor. -->
                         <Button Content="{x:Static res:Strings.CustomGuideEdit}" Command="{Binding EditCommand}"
                                 IsVisible="{Binding IsCustom}" Padding="6,0" FontSize="12" VerticalAlignment="Center" />
-                        <!-- #402: the philosophy wizard, on the draft kept from last time. -->
-                        <Button Content="{x:Static res:Strings.WizardOpen}" Command="{Binding WizardCommand}"
+                        <Button Content="{x:Static res:Strings.CustomGuideEditFile}" Command="{Binding EditFileCommand}"
                                 IsVisible="{Binding IsCustom}" Padding="6,0" FontSize="12" VerticalAlignment="Center" />
                       </StackPanel>
                     </DataTemplate>

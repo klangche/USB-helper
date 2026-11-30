@@ -95,7 +95,7 @@ public sealed class PlatformGroup : ObservableObject
 /// A guide in the profile menu (#286): one at a time. A guide with <c>selectable: false</c> is shown greyed out.
 /// Custom (#300) is the last one: its guide is null until a valid custom.yaml is saved, and it has an Edit... link.
 /// </summary>
-public sealed class GuideOption(Guide? guide, RelayCommand? edit = null, RelayCommand? wizard = null) : ObservableObject
+public sealed class GuideOption(Guide? guide, RelayCommand? edit = null, RelayCommand? editFile = null) : ObservableObject
 {
     private bool isSelected;
     private Guide? guide = guide;
@@ -120,11 +120,11 @@ public sealed class GuideOption(Guide? guide, RelayCommand? edit = null, RelayCo
     /// <summary>Custom (#300): the user's own guide, edited in its own window.</summary>
     public bool IsCustom => EditCommand != null;
 
-    /// <summary>Opens the Custom editor; null for every other guide.</summary>
+    /// <summary>"Edit...": opens the philosophy wizard on Custom (#402, #432); null for every other guide.</summary>
     public RelayCommand? EditCommand { get; } = edit;
 
-    /// <summary>Opens the philosophy wizard (#402); null for every guide but Custom.</summary>
-    public RelayCommand? WizardCommand { get; } = wizard;
+    /// <summary>"Edit the file...": opens Custom's text editor (#300); null for every guide but Custom.</summary>
+    public RelayCommand? EditFileCommand { get; } = editFile;
 
     public string Label => IsCustom ? Strings.CustomGuide : Guide!.Name;
 
@@ -637,6 +637,7 @@ public sealed class MainViewModel : ObservableObject
         if (loaded != null && CustomUnlocked)
         {
             AddCustomOption(custom, custom != null && custom == picked);
+            ShowsConversionOffer = custom?.File == CustomGuide.FileName && !Settings.CustomConversionOffered;
         }
         HostName = HostNameFor(loaded, identity);
         guide = picked;
@@ -666,7 +667,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void AddCustomOption(Guide? custom, bool selected)
     {
-        customOption = new GuideOption(custom, EditCustomGuideCommand, OpenPhilosophyWizardCommand) { IsSelected = selected };
+        customOption = new GuideOption(custom, OpenPhilosophyWizardCommand, EditCustomGuideCommand) { IsSelected = selected };
         AddGuideOption(customOption);
     }
 
@@ -755,9 +756,53 @@ public sealed class MainViewModel : ObservableObject
         {
             log.Add($"Philosophy wizard draft not read: {e.Message}");
         }
-        var wizard = PhilosophyWizardViewModel.FromDraft(json, database);
+        // The draft is where the user left off; else the dated Custom in use (#432), as a new version dated today.
+        PhilosophyWizardViewModel wizard;
+        if (json == null && customOption?.Guide is { Format: >= 4 } custom && custom.File != CustomGuide.FileName)
+        {
+            wizard = PhilosophyWizardViewModel.From(PhilosophyDraft.From(custom), database);
+            wizard.SignDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+        else
+        {
+            wizard = PhilosophyWizardViewModel.FromDraft(json, database);
+        }
+        ShowWizard(wizard);
+    }
+
+    private void ShowWizard(PhilosophyWizardViewModel wizard)
+    {
         wizard.Saver = SaveCustomVersion;
         Window?.ShowPhilosophyWizard(wizard);
+    }
+
+    /// <summary>
+    /// The one-time offer (#432): an old custom.yaml is Custom, there is no dated version yet, and the offer was not shown
+    /// before. Shown at start; either answer keeps that it was shown.
+    /// </summary>
+    public bool ShowsConversionOffer
+    {
+        get;
+        private set => SetField(ref field, value);
+    }
+
+    /// <summary>Convert...: the wizard, filled in from the old custom.yaml; it is saved as a dated version.</summary>
+    public RelayCommand ConvertCustomCommand => field ??= new RelayCommand(() =>
+    {
+        ConversionAnswered();
+        if (database != null && CustomUnlocked && customOption?.Guide is { } old && old.File == CustomGuide.FileName)
+        {
+            ShowWizard(PhilosophyWizardViewModel.FromV3(old, database));
+        }
+    });
+
+    /// <summary>Not now: the offer is not shown again; "Edit the file..." still edits the old file.</summary>
+    public RelayCommand NotNowCommand => field ??= new RelayCommand(ConversionAnswered);
+
+    private void ConversionAnswered()
+    {
+        ShowsConversionOffer = false;
+        Settings.ConversionOffered();
     }
 
     // The wizard's Save as Custom (#403): custom-<date>.yaml next to the settings, checked with the older versions as the

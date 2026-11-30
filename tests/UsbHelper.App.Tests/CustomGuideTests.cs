@@ -80,7 +80,7 @@ public sealed class CustomGuideTests : IDisposable
     public void TheWizardsDraftIsKeptNextToTheSettingsAndOpensAgain()
     {
         var (window, view, _, _) = Start(unlock: true);
-        Custom(window).WizardCommand!.Execute(null);
+        Custom(window).EditCommand!.Execute(null);
         var wizard = view.Wizard!;
         wizard.IsManufacturer = false;
         wizard.Room = true;
@@ -90,14 +90,14 @@ public sealed class CustomGuideTests : IDisposable
 
         // A new start reads the draft from the file.
         var (again, againView, _, _) = Start(unlock: true);
-        Custom(again).WizardCommand!.Execute(null);
+        Custom(again).EditCommand!.Execute(null);
         Assert.Equal(false, againView.Wizard!.IsManufacturer);
         Assert.Equal(["room"], againView.Wizard.Counts);
 
         // Discard removes it: the next wizard is empty.
         again.PhilosophyWizardClosed(againView.Wizard, keepDraft: false);
         Assert.False(File.Exists(draft));
-        Custom(again).WizardCommand!.Execute(null);
+        Custom(again).EditCommand!.Execute(null);
         Assert.Null(againView.Wizard.IsManufacturer);
     }
 
@@ -232,7 +232,7 @@ public sealed class CustomGuideTests : IDisposable
         Assert.NotNull(Custom(window).Guide);
 
         // Edit... opens the editor on the saved file.
-        Custom(window).EditCommand!.Execute(null);
+        Custom(window).EditFileCommand!.Execute(null);
         Assert.Equal(File.ReadAllText(CustomPath), nextView.Editor!.Text);
     }
 

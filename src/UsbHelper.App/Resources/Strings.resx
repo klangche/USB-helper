@@ -1712,4 +1712,40 @@ This version keeps running.</value>
   <data name="WizardExportTitle" xml:space="preserve">
     <value>Export the philosophy</value>
   </data>
+  <data name="WizardFromOld" xml:space="preserve">
+    <value>from your old Custom</value>
+  </data>
+  <data name="WizardNewQuestion" xml:space="preserve">
+    <value>new</value>
+  </data>
+  <data name="WizardConvertHubs" xml:space="preserve">
+    <value>Your old Custom counted 'hubs': the external hubs on each bus. That count does not exist any more. The closest is 'room', the hubs outside the computer; tick it if that is what you meant.</value>
+  </data>
+  <data name="WizardConvertHubLimit" xml:space="preserve">
+    <value>Your old hubs limit{0}: recommended {1}, max {2}. If you tick 'room', it is the closest match.</value>
+  </data>
+  <data name="WizardConvertBusHubs" xml:space="preserve">
+    <value>Your old hubs limit on {0}{1}: recommended {2}, max {3}. The hubs count no longer exists; add a special case if you want a limit on that bus.</value>
+  </data>
+  <data name="WizardConvertExceeded" xml:space="preserve">
+    <value>Your old note when a limit was exceeded{0}: "{1}". There is no such note now; add it to the notes if you want to keep it.</value>
+  </data>
+  <data name="WizardConvertMst" xml:space="preserve">
+    <value>Your old Custom set mst for {0} to {1}. MST is no longer part of a philosophy: USB-Helper reads it from the computer and chip files.</value>
+  </data>
+  <data name="WizardConvertFallback" xml:space="preserve">
+    <value>This limit was empty in your old Custom, so USB-Helper's own value was used. A philosophy now has no fallback: fill it in.</value>
+  </data>
+  <data name="WizardConvertLink" xml:space="preserve">
+    <value>Your old Custom had the link {0}. If your numbers come from it, add it as a source.</value>
+  </data>
+  <data name="ConversionOffer" xml:space="preserve">
+    <value>Your Custom philosophy is in the old format. Convert it once in the philosophy wizard? Until you save the conversion, it is judged as before, and the old file is kept unchanged.</value>
+  </data>
+  <data name="ConversionConvert" xml:space="preserve">
+    <value>Convert...</value>
+  </data>
+  <data name="ConversionNotNow" xml:space="preserve">
+    <value>Not now</value>
+  </data>
 </root>

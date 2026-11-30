@@ -31,6 +31,9 @@ public sealed record AppSettings
     /// <summary>The picked guide's id (#286), as <see cref="CheckedOperatingSystems"/>; null for USB-Helper's.</summary>
     public string? CheckedGuide { get; set; }
 
+    /// <summary>The one-time offer to convert an old custom.yaml in the philosophy wizard was shown (#432).</summary>
+    public bool CustomConversionOffered { get; set; }
+
     /// <summary>Shown on reports (#228); trimmed, and empty means none.</summary>
     public string CompanyName { get; set; } = "";
 

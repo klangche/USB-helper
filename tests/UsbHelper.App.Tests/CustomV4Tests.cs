@@ -1,4 +1,5 @@
 using UsbHelper.App.Licensing;
+using UsbHelper.App.Resources;
 using UsbHelper.App.Settings;
 using UsbHelper.App.Update;
 using UsbHelper.App.ViewModels;
@@ -178,7 +179,7 @@ public sealed class CustomV4Tests : IDisposable
         var (window, log) = Start();
         var view = new FakeWindow();
         window.Window = view;
-        window.Guides.Single(option => option.IsCustom).WizardCommand!.Execute(null);
+        window.Guides.Single(option => option.IsCustom).EditCommand!.Execute(null);
         var wizard = view.Wizard!;
         (wizard.IsManufacturer, wizard.Name, wizard.Tiers) = (false, "Mine", true);
         wizard.Limit("tiers").Max = "5";
@@ -209,5 +210,149 @@ public sealed class CustomV4Tests : IDisposable
         wizard.SaveCommand.Execute(null);
         Assert.False(File.Exists(Path.Combine(folder, "custom-2026-12-07.yaml")));
         Assert.Contains("custom-2026-12-01.yaml", wizard.Status, StringComparison.Ordinal);
+    }
+
+    // An old custom.yaml (#300) with values that map, and values that do not.
+    private const string OldCustom = """
+        name: Custom
+        selectable: true
+        proav: 1
+        count: [chain, tiers, hubs]
+        link: https://example.com/our-rules
+        notes:
+          - "Made by me"
+        limits:
+          tiers:
+            max: 7
+          chain:
+            recommended: 4
+            max: 5
+          hubs:
+            max: 4
+          buses:
+            usb2:
+              hubs:
+                max: 3
+          camera_audio:
+            tiers:
+              max: 5
+          exceeded_note: Call IT
+        platforms:
+          windows:
+            limits:
+              chain:
+                max: 6
+            chips:
+              intel:
+                mst: 1
+        """;
+
+    private (MainViewModel Window, FakeWindow View, EventLog Log) StartWithView()
+    {
+        var (window, log) = Start();
+        var view = new FakeWindow();
+        window.Window = view;
+        return (window, view, log);
+    }
+
+    // #432: "Edit..." on a dated Custom opens the wizard with its answers, as a new version dated today.
+    [Fact]
+    public void EditOpensTheWizardOnTheDatedCustomInUse()
+    {
+        File.WriteAllText(Path.Combine(folder, "custom-2026-12-01.yaml"), Custom("2026-12-01", 6));
+        var (window, view, _) = StartWithView();
+        window.Guides.Single(option => option.IsCustom).EditCommand!.Execute(null);
+        var wizard = view.Wizard!;
+        Assert.Equal(["tiers"], wizard.Counts);
+        Assert.Equal("6", wizard.Limit("tiers").Max);
+        Assert.Equal("Me", wizard.SignBy);
+        Assert.Equal(DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), wizard.SignDate);
+
+        // Saving writes a new dated version, which is then used; the older is kept.
+        wizard.SignDate = "2026-12-09";
+        wizard.Limit("tiers").Max = "5";
+        wizard.SaveCommand.Execute(null);
+        Assert.Equal("custom-2026-12-09.yaml", window.Guide!.File);
+        Assert.Equal(["custom-2026-12-01.yaml"], window.Guide.OlderFiles);
+    }
+
+    // A kept draft is where the user left off: Edit opens it rather than the file.
+    [Fact]
+    public void EditOpensAKeptDraftFirst()
+    {
+        File.WriteAllText(Path.Combine(folder, "custom-2026-12-01.yaml"), Custom("2026-12-01", 6));
+        var (window, view, _) = StartWithView();
+        window.Guides.Single(option => option.IsCustom).EditCommand!.Execute(null);
+        view.Wizard!.Limit("tiers").Max = "4";
+        window.PhilosophyWizardClosed(view.Wizard, keepDraft: true);
+        window.Guides.Single(option => option.IsCustom).EditCommand!.Execute(null);
+        Assert.Equal("4", view.Wizard!.Limit("tiers").Max);
+    }
+
+    // #432: the offer comes once, with an old custom.yaml and no dated version; either answer keeps that it was shown.
+    [Fact]
+    public void TheConversionIsOfferedOnce()
+    {
+        File.WriteAllText(Path.Combine(folder, "custom.yaml"), OldCustom);
+        var (window, view, _) = StartWithView();
+        Assert.True(window.ShowsConversionOffer);
+        window.NotNowCommand.Execute(null);
+        Assert.False(window.ShowsConversionOffer);
+        Assert.Null(view.Wizard);
+        Assert.False(Start().Window.ShowsConversionOffer);
+    }
+
+    [Fact]
+    public void NoOfferWithoutAnOldCustomOrWithADatedOne()
+    {
+        Assert.False(Start().Window.ShowsConversionOffer);
+        File.WriteAllText(Path.Combine(folder, "custom.yaml"), OldCustom);
+        File.WriteAllText(Path.Combine(folder, "custom-2026-12-01.yaml"), Custom("2026-12-01", 6));
+        Assert.False(Start().Window.ShowsConversionOffer);
+        Assert.False(Start(unlock: false).Window.ShowsConversionOffer);
+    }
+
+    // #432: Convert fills the wizard from the old file; what maps is marked "from your old Custom", what does not is a
+    // note with the field left empty; the old file is never changed, and a saved conversion is used.
+    [Fact]
+    public void ConvertFillsTheWizardFromTheOldFileAndKeepsIt()
+    {
+        File.WriteAllText(Path.Combine(folder, "custom.yaml"), OldCustom);
+        var (window, view, _) = StartWithView();
+        window.ConvertCustomCommand.Execute(null);
+        Assert.False(window.ShowsConversionOffer);
+        var wizard = view.Wizard!;
+        WizardQuestion Question(string key) => wizard.Questions.Single(question => question.Key == key);
+
+        Assert.Equal(["chain", "tiers"], wizard.Counts);
+        Assert.False(wizard.Room);
+        Assert.True(wizard.ProAv);
+        Assert.Equal(("4", "5"), (wizard.Limit("chain").Recommended, wizard.Limit("chain").Max));
+        Assert.Equal("7", wizard.Limit("tiers").Max);
+        Assert.Contains(wizard.SpecialCases, limit => limit is { Measure: "tiers", Devices: "camera, audio", Max: "5", On: "" });
+        Assert.Contains(wizard.SpecialCases, limit => limit is { Measure: "chain", On: "windows", Max: "6" });
+        Assert.Equal("Made by me", wizard.Notes);
+
+        Assert.Equal(Strings.WizardFromOld, Question("counts").Origin);
+        Assert.Equal(Strings.WizardFromOld, Question("limit:chain").Origin);
+        Assert.Equal(Strings.WizardNewQuestion, Question("signoff").Origin);
+        Assert.Equal(Strings.WizardNewQuestion, Question("hubs.use").Origin);
+
+        // Not mapped: hubs (count, limit, per bus), mst, the exceeded note and the link, each as a note.
+        Assert.Contains("'hubs'", Question("counts").Note, StringComparison.Ordinal);
+        Assert.Contains("max 4", Question("counts").Note, StringComparison.Ordinal);
+        Assert.Contains("usb2", Question("special").Note, StringComparison.Ordinal);
+        Assert.Contains("windows/intel", Question("special").Note, StringComparison.Ordinal);
+        Assert.Contains("Call IT", Question("notes").Note, StringComparison.Ordinal);
+        Assert.Contains("https://example.com/our-rules", Question("source").Note, StringComparison.Ordinal);
+        Assert.Empty(wizard.Sources);
+        wizard.GoTo("counts");
+        Assert.True(wizard.HasCurrentNote);
+
+        (wizard.SignBy, wizard.SignDate) = ("Me", "2026-12-10");
+        wizard.SaveCommand.Execute(null);
+        Assert.Equal("custom-2026-12-10.yaml", window.Guide!.File, StringComparer.Ordinal);
+        Assert.Equal(OldCustom, File.ReadAllText(Path.Combine(folder, "custom.yaml")));
+        Assert.False(Start().Window.ShowsConversionOffer);
     }
 }
