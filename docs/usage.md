@@ -539,8 +539,8 @@ File > Settings opens the settings. Each change is saved at once:
   place only when there is no logo. The name is for text: the logs, the text
   export and the footer of the PDF.
 - **The logo on both themes (#340, #399).** The app follows the system's
-  light or dark theme. Under the logo, Settings shows it on a "Dark background"
-  and a "Light background" side by side, each as that theme shows it. Each has
+  light or dark theme. Under the logo, Settings shows it on a "Light background"
+  and a "Dark background" side by side, each as that theme shows it. Each has
   "Invert for dark mode" (or light), which shows an inverted copy (colours
   inverted, transparency kept) that "Keep" saves for that theme and "Cancel"
   drops; closing Settings while the copy shows keeps it too (#360). "Upload a

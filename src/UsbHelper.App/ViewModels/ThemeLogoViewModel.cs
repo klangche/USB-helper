@@ -32,7 +32,7 @@ public sealed class ThemeLogoViewModel : ObservableObject
     /// <summary>"Invert for dark mode" (or light).</summary>
     public string InvertLabel => Theme == LogoTheme.Light ? Strings.LogoInvertLight : Strings.LogoInvertDark;
 
-    /// <summary>The preview's background: the theme's own window colour.</summary>
+    /// <summary>The preview's background: white for the light theme, near black for the dark one, as their windows are.</summary>
     public string Background => Theme == LogoTheme.Light ? "#FFFFFF" : "#202020";
 
     /// <summary>True once a logo is uploaded: both previews show (#399).</summary>
@@ -87,7 +87,7 @@ public sealed class ThemeLogoViewModel : ObservableObject
         internal set => SetField(ref message, value);
     }
 
-    /// <summary>"Invert it": makes the inverted copy and shows it; nothing is saved yet.</summary>
+    /// <summary>"Invert for dark mode" (or light): makes the inverted copy and shows it; nothing is saved yet.</summary>
     public void Invert()
     {
         InvertPreview = settings.InvertedLogo();

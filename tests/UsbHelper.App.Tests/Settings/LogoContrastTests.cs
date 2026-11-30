@@ -76,10 +76,14 @@ public sealed class LogoContrastTests : IDisposable
         Assert.Equal(uploaded, dark.Preview);
         Assert.Equal(uploaded, light.Preview);
 
-        // Each theme inverts on its own: the preview shows the inverted copy, then that theme's own logo once kept.
+        // Each theme inverts on its own: the preview shows the inverted copy, then that theme's own logo once kept. The
+        // black logo is hard to see on dark only, and the hint goes once dark has a logo of its own.
+        Assert.True(dark.Offered);
+        Assert.False(light.Offered);
         dark.Invert();
         Assert.IsType<byte[]>(dark.Preview);
         dark.KeepInverted();
+        Assert.False(dark.Offered);
         Assert.Equal(settings.Branding!.Dark!.Pngs[128], dark.Preview);
         Assert.Equal(uploaded, light.Preview);
         light.Invert();
@@ -89,8 +93,14 @@ public sealed class LogoContrastTests : IDisposable
 
         // Removing one goes back to the uploaded logo on that background only.
         dark.Remove();
+        Assert.True(dark.Offered);
         Assert.Equal(uploaded, dark.Preview);
         Assert.Equal(settings.Branding!.Light!.Pngs[128], light.Preview);
+
+        // Without a logo, neither preview shows.
+        settings.RemoveLogo();
+        Assert.False(dark.Shown || light.Shown);
+        Assert.Null(dark.Preview);
     }
 
     [Fact]
