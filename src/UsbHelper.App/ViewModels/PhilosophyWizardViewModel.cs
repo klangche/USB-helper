@@ -376,7 +376,57 @@ public sealed partial class PhilosophyWizardViewModel : ObservableObject
     public string Link { get => link; set => SetText(ref link, value); }
 
     /// <summary>What it covers (#418), comma separated: windows, macos or windows/intel; empty for all.</summary>
-    public string OperatingSystems { get => operatingSystems; set => SetText(ref operatingSystems, value); }
+    public string OperatingSystems
+    {
+        get => operatingSystems;
+        set
+        {
+            SetText(ref operatingSystems, value);
+            if (!writingSystems)
+            {
+                TickSystems();
+            }
+        }
+    }
+
+    /// <summary>
+    /// The operating systems and chips of the database as tick boxes (#418): all ticked covers every one; unticking one
+    /// leaves it out. Kept in step with <see cref="OperatingSystems"/>, which is what is saved.
+    /// </summary>
+    public IReadOnlyList<WizardSystem> Systems => systems ??= [.. (database?.Platforms.Values ?? [])
+        .GroupBy(profile => profile.Platform)
+        .OrderBy(group => Array.IndexOf<string>(["windows", "macos", "ubuntu", "debian", "apple-mobile", "android"], group.Key) is var at and >= 0 ? at : int.MaxValue)
+        .ThenBy(group => group.Key, StringComparer.Ordinal)
+        .Select(group => new WizardSystem(group.Key, group.First().PlatformName is { Length: > 0 } platformName ? platformName : group.Key,
+            [.. group.Select(profile => new WizardChip(profile.Chip, profile.ChipName is { Length: > 0 } chipName ? chipName : profile.Chip, WriteSystems))]))];
+
+    private IReadOnlyList<WizardSystem>? systems;
+    private bool writingSystems;
+
+    // The ticks as text: empty when all are ticked, else each fully ticked system, and each ticked chip of the others.
+    private void WriteSystems()
+    {
+        var chips = Systems.SelectMany(system => system.Chips).ToList();
+        var text = chips.All(chip => chip.IsChecked) ? "" : string.Join(", ", Systems.SelectMany(system =>
+            system.Chips.All(chip => chip.IsChecked) ? [system.Platform]
+            : system.Chips.Where(chip => chip.IsChecked).Select(chip => $"{system.Platform}/{chip.Chip}")));
+        writingSystems = true;
+        OperatingSystems = text;
+        writingSystems = false;
+    }
+
+    // The text as ticks: empty ticks all.
+    private void TickSystems()
+    {
+        var covered = WizardItem.Split(operatingSystems);
+        foreach (var system in Systems)
+        {
+            foreach (var chip in system.Chips)
+            {
+                chip.Load(covered.Count == 0 || covered.Contains(system.Platform) || covered.Contains($"{system.Platform}/{chip.Chip}"));
+            }
+        }
+    }
 
     /// <summary>2. Source: required for a manufacturer philosophy (a link and/or a PDF), optional for a custom one.</summary>
     public ObservableCollection<WizardSource> Sources { get; } = [];
