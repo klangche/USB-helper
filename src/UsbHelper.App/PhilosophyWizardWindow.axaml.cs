@@ -12,9 +12,10 @@ public partial class PhilosophyWizardWindow : Window
     public PhilosophyWizardWindow()
     {
         InitializeComponent();
+        // Only the user's own close asks; the app shutting down (Cmd+Q, logoff) closes it and keeps the draft.
         Closing += (_, e) =>
         {
-            if (!answered && !e.IsProgrammatic)
+            if (!answered && !e.IsProgrammatic && e.CloseReason == WindowCloseReason.WindowClosing)
             {
                 e.Cancel = true;
                 Ask.IsVisible = true;
