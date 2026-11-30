@@ -174,8 +174,25 @@ public sealed class NodeViewModel : ObservableObject
     /// <summary>The length typed for an active cable (#331), in metres; the mark is set with <see cref="SetCable"/>.</summary>
     public decimal? CableMetres
     {
-        get => field ?? (cableMark?.Metres is { } metres ? (decimal)metres : 5);
-        set;
+        get => noLength ? null : field ?? (cableMark?.Metres is { } metres ? (decimal)metres : 5);
+        set
+        {
+            field = value;
+            noLength = value == null;
+        }
+    }
+
+    private bool noLength;
+
+    /// <summary>
+    /// <see cref="CableMetres"/> as typed: "3.5" and "3,5" are the same length. Text that is not a number leaves no length,
+    /// so <see cref="SetCable"/> does nothing.
+    /// </summary>
+    public string CableMetresText
+    {
+        get => CableMetres?.ToString("0.##", CultureInfo.CurrentCulture) ?? "";
+        set => CableMetres = decimal.TryParse(value.Trim().Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture,
+            out var metres) && metres > 0 ? metres : null;
     }
 
     /// <summary>The active cable's bus for <see cref="SetCable"/>: 0 for USB 2, 1 for USB 3; the marked cable's at first.</summary>
@@ -237,12 +254,18 @@ public sealed class NodeViewModel : ObservableObject
 
     private int? cableModelIndex;
 
-    /// <summary>The cable is a host cable (#372): at first, a marked cable's choice, else whether the line is from a computer port.</summary>
+    /// <summary>
+    /// The cable is a host cable (#372): only the first cable, the line from a computer port, can be. At first, a marked
+    /// cable's choice, else true on that line.
+    /// </summary>
     public bool CableHost
     {
-        get => cableHost ?? cableMark?.Host ?? onComputerPort;
+        get => onComputerPort && (cableHost ?? cableMark?.Host ?? true);
         set => cableHost = value;
     }
+
+    /// <summary>The line is the first cable, from a computer port, so it can be the host cable.</summary>
+    public bool CanBeHostCable => onComputerPort;
 
     private bool? cableHost;
     private bool onComputerPort;
@@ -331,6 +354,7 @@ public sealed class NodeViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(KindSymbol));
                 OnPropertyChanged(nameof(KindTip));
+                OnPropertyChanged(nameof(KindBadge));
             }
         }
     }
@@ -347,6 +371,7 @@ public sealed class NodeViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(KindSymbol));
                 OnPropertyChanged(nameof(KindTip));
+                OnPropertyChanged(nameof(KindBadge));
             }
         }
     }
@@ -682,6 +707,28 @@ public sealed class NodeViewModel : ObservableObject
         }
     }
 
+    /// <summary>The depth without the kind, "Tier 3, 1 hub in front", at the right of the row after <see cref="KindBadge"/>.</summary>
+    public string? TierText
+    {
+        get => tierText;
+        private set
+        {
+            if (SetField(ref tierText, value))
+            {
+                OnPropertyChanged(nameof(KindBadge));
+            }
+        }
+    }
+
+    private string? tierText;
+
+    /// <summary>
+    /// The small grey badge before the tier on a camera's or audio device's row: "Audio", "Camera" or "Audio and camera",
+    /// with "✎" when selected by hand. Null for every other row and when there is no tier.
+    /// </summary>
+    public string? KindBadge => TierText == null ? null : KindSymbol == null ? null
+        : (KindWord(DeviceKind) ?? "") + (KindByUser ? "✎" : "") is { Length: > 0 } badge ? badge.Trim() : null;
+
     /// <summary>The row's tooltip: the status and, below it, the depth.</summary>
     public string? RowTip => string.Join("\n", new[] { StatusText, DepthText, note }.OfType<string>()
         .Concat(unknowns.Select(unknown => string.Format(CultureInfo.CurrentCulture, Strings.NodeUnknownTip, unknown)))) is { Length: > 0 } tip ? tip : null;
@@ -791,11 +838,24 @@ public sealed class NodeViewModel : ObservableObject
     private static bool Shown(UsbNode port, DiagnosticReport report, PortTree layout) =>
         port.Children.Count > 0 || port.Problem != null || Kept(port, report, layout).Any();
 
-    // The disconnected devices kept at a port, without what was behind them; the USB 2 half of a dropped USB 3 hub is
-    // shown with its USB 3 half (#370), and named with it.
-    private static IEnumerable<UsbNode> Kept(UsbNode port, DiagnosticReport report, PortTree layout) => report.Missing
-        .Where(missing => missing.PortId == port.Id && !layout.HiddenMissing.Contains(missing.Node.Id))
-        .Select(missing => missing.Node with { Name = layout.MissingNames.GetValueOrDefault(missing.Node.Id) ?? missing.Node.Name, Children = [] });
+    // The disconnected devices kept at a port, with every device that was behind them and is gone too; the USB 2 half of
+    // a dropped USB 3 hub is shown with its USB 3 half (#370), and named with it.
+    private static IEnumerable<UsbNode> Kept(UsbNode port, DiagnosticReport report, PortTree layout)
+    {
+        var gone = report.Missing.Select(missing => missing.Node.Id).ToHashSet();
+        return report.Missing
+            .Where(missing => missing.PortId == port.Id && !layout.HiddenMissing.Contains(missing.Node.Id))
+            .Select(missing => GoneBelow(missing.Node, gone) with { Name = layout.MissingNames.GetValueOrDefault(missing.Node.Id) ?? missing.Node.Name });
+    }
+
+    // A disconnected node as last seen, with only the ports that lead to something that is gone too.
+    private static UsbNode GoneBelow(UsbNode node, IReadOnlySet<string> gone) => node with
+    {
+        Children = [.. node.Children
+            .Where(child => child.Kind == UsbNodeKind.Port || gone.Contains(child.Id))
+            .Select(child => GoneBelow(child, gone))
+            .Where(child => child.Kind != UsbNodeKind.Port || child.Children.Count > 0)],
+    };
 
     // "Keyboard: the system calls Port 1 internal, but says the device is not part of the computer." (#370)
     private static string ReasonText(PortReason reason) => reason.Kind switch
@@ -1056,7 +1116,11 @@ public sealed class NodeViewModel : ObservableObject
             OnPropertyChanged(nameof(CableModels));
             OnPropertyChanged(nameof(CableModelIndex));
         }
-        onComputerPort = PortId != null && context.Layout.PortHalves.Contains(PortId);
+        if (onComputerPort != (onComputerPort = PortId != null && context.Layout.PortHalves.Contains(PortId)))
+        {
+            OnPropertyChanged(nameof(CanBeHostCable));
+            OnPropertyChanged(nameof(CableHost));
+        }
         if (SetField(ref cableMark, marked, nameof(Mark)))
         {
             OnPropertyChanged(nameof(MarkIndex));
@@ -1079,17 +1143,17 @@ public sealed class NodeViewModel : ObservableObject
         {
             depth = halfDepth;
         }
-        // "Audio Tier 3, 1 hub in front": a camera's or audio device's kind before its tier.
-        DepthText = !IsDisconnected && node.Kind is UsbNodeKind.Hub or UsbNodeKind.Device && depth != null
-            ? KindWord(DeviceKind) is { } word ? word + " " + DepthLine(depth) : DepthLine(depth)
-            : null;
+        // "Audio Tier 3, 1 hub in front": a camera's or audio device's kind before its tier; the row shows the kind as a badge.
+        TierText = !IsDisconnected && node.Kind is UsbNodeKind.Hub or UsbNodeKind.Device && depth != null ? DepthLine(depth) : null;
+        DepthText = TierText != null && KindWord(DeviceKind) is { } word ? word + " " + TierText : TierText;
         PortType = node.Kind == UsbNodeKind.Port && node.UsbC == true ? Strings.UsbCPort : null;
 
+        // Below a disconnected hub, everything that was behind it is disconnected too.
         var wanted = node.Children
             .Where(child => child.Kind != UsbNodeKind.Port || Shown(child, report, context.Layout))
-            .Select(child => (Node: child, Disconnected: false))
+            .Select(child => (Node: child, Disconnected: IsDisconnected))
             .ToList();
-        if (node.Kind == UsbNodeKind.Port && wanted.Count == 0)
+        if (node.Kind == UsbNodeKind.Port && wanted.Count == 0 && !IsDisconnected)
         {
             // A disconnected device is shown at its last port, without what was behind it.
             wanted.AddRange(Kept(node, report, context.Layout).Select(kept => (kept, true)));

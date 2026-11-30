@@ -128,8 +128,8 @@
                 <ItemsControl ItemsSource="{Binding PlatformGroups}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:PlatformGroup">
-                      <!-- Only the operating systems and chips the selected philosophy covers (#418). -->
-                      <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsShown}">
+                      <!-- An operating system or chip the selected philosophy does not cover is greyed out (#418); the menu keeps its layout. -->
+                      <StackPanel Orientation="Horizontal" Spacing="12" IsEnabled="{Binding IsShown}">
                         <!-- The name ticks or unticks all of its chips (#295); a plain word, not a button look. -->
                         <Button Classes="word" Content="{Binding Name}" Command="{Binding ToggleAll}" Width="120" FontWeight="SemiBold"
                                 VerticalAlignment="Center" Cursor="Hand">
@@ -156,7 +156,7 @@
                           </ItemsControl.ItemsPanel>
                           <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:ProfileOption">
-                              <CheckBox Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" IsVisible="{Binding IsShown}" />
+                              <CheckBox Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" IsEnabled="{Binding IsShown}" />
                             </DataTemplate>
                           </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -346,7 +346,8 @@
                             <StackPanel Spacing="4">
                               <TextBlock Text="{x:Static res:Strings.MarkCableTitle}" />
                               <StackPanel Orientation="Horizontal" Spacing="6">
-                                <NumericUpDown Value="{Binding CableMetres}" Minimum="0.5" Maximum="100" Increment="0.5" FormatString="0.#" Width="110" />
+                                <!-- A typed length in metres: 3.5 and 3,5 are the same. -->
+                                <TextBox Text="{Binding CableMetresText}" Width="70" />
                                 <ComboBox ItemsSource="{x:Static vm:NodeViewModel.CableBuses}" SelectedIndex="{Binding CableBusIndex}" />
                                 <Button Content="{x:Static res:Strings.MarkCableSet}" Command="{Binding SetCable}" CommandParameter="0" />
                               </StackPanel>
@@ -354,7 +355,8 @@
                               <StackPanel Orientation="Horizontal" Spacing="6">
                                 <ComboBox ItemsSource="{x:Static vm:NodeViewModel.CableKinds}" SelectedIndex="{Binding CableKindIndex}" />
                                 <ComboBox ItemsSource="{Binding CableModels}" SelectedIndex="{Binding CableModelIndex}" />
-                                <CheckBox Content="{x:Static res:Strings.CableHost}" IsChecked="{Binding CableHost}" />
+                                <!-- Only the first cable, from a computer port, can be the host cable. -->
+                                <CheckBox Content="{x:Static res:Strings.CableHost}" IsChecked="{Binding CableHost}" IsEnabled="{Binding CanBeHostCable}" />
                               </StackPanel>
                             </StackPanel>
                           </MenuItem.Header>
@@ -363,8 +365,15 @@
                     </Button.Flyout>
                   </Button>
                 </app:TreeLines>
-                <!-- A hub's or device's depth at the right (#264): "Tier 4, 2 hubs in front" (#307). -->
-                <TextBlock DockPanel.Dock="Right" Text="{Binding DepthText}" Opacity="0.7" Margin="8,0" VerticalAlignment="Center" />
+                <!-- A hub's or device's depth at the right (#264): "Tier 4, 2 hubs in front" (#307), after a small grey badge
+                     with a camera's or audio device's kind, as the ProAV mark; hovering the badge says why it is judged more strictly. -->
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" Margin="8,0" VerticalAlignment="Center">
+                  <Border IsVisible="{Binding KindBadge, Converter={x:Static ObjectConverters.IsNotNull}}" Background="#8A8A8A"
+                          CornerRadius="2" Padding="3,0" VerticalAlignment="Center" ToolTip.Tip="{Binding KindTip}">
+                    <TextBlock Text="{Binding KindBadge}" Foreground="White" FontSize="8" FontWeight="SemiBold" />
+                  </Border>
+                  <TextBlock Text="{Binding TierText}" Opacity="0.7" VerticalAlignment="Center" />
+                </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,0,8,0" VerticalAlignment="Center">
                   <ToggleButton Classes="expander" IsVisible="{Binding CanExpand}" IsChecked="{Binding IsExpanded, Mode=TwoWay}"
                                 ToolTip.Tip="{x:Static res:Strings.ExpandTip}" AutomationProperties.Name="{x:Static res:Strings.ExpandTip}" />
@@ -416,9 +425,6 @@
                   <!-- The status dot, in the same colour as the elbow. -->
                   <Ellipse Width="8" Height="8" VerticalAlignment="Center" IsVisible="{Binding HasStatus}"
                            Fill="{Binding LineColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
-                  <!-- A camera's or audio device's letter, A, C or M (#276); hovering names it and says why it is judged more strictly. -->
-                  <TextBlock Text="{Binding KindSymbol}" ToolTip.Tip="{Binding KindTip}" VerticalAlignment="Center" FontWeight="SemiBold"
-                             IsVisible="{Binding KindSymbol, Converter={x:Static ObjectConverters.IsNotNull}}" />
                   <!-- A collapsed item's name is bold (#100). -->
                   <TextBlock Text="{Binding Text}" Classes.collapsed="{Binding IsCollapsed}" />
                   <!-- A port Windows reports as USB-C (#114). -->

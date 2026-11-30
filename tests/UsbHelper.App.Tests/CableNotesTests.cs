@@ -135,18 +135,45 @@ public class CableNotesTests
         Assert.Equal(before, StatusOf(viewModel, "CAMERA"));
     }
 
-    // D5: the cable between daisy-chained docks, marked as a host cable, gets the host-cable notes too.
+    // Owner 2026-11-30 (replaces D5): only the first cable, from a computer port, can be the host cable; the cable
+    // between daisy-chained docks never is, even when ticked.
     [Fact]
-    public void TheCableBetweenDocksMarkedAsAHostCableIsNotedLikeOne()
+    public void OnlyTheFirstCableCanBeTheHostCable()
     {
         var viewModel = Loaded(Database(("ochno", Ochno)), "ochno");
+        var first = Row(viewModel, "DOCK");
         var second = Row(viewModel, "DOCK2");
 
+        Assert.True(first.CanBeHostCable);
+        Assert.False(second.CanBeHostCable);
         second.CableModelIndex = 1;
         second.CableHost = true;
         second.SetCable.Execute(null);
 
-        Assert.Contains("Ochno: O-EC-10 is not allowed as the host cable.", second.CableNoteLines);
+        Assert.False(second.Mark!.Host);
+        Assert.DoesNotContain("Ochno: O-EC-10 is not allowed as the host cable.", second.CableNoteLines);
+
+        first.CableHost = true;
+        first.CableMetresText = "3,5";
+        first.SetCable.Execute(null);
+        Assert.True(first.Mark!.Host);
+    }
+
+    // The length is typed: "3.5" and "3,5" are the same; text that is not a length sets nothing.
+    [Theory]
+    [InlineData("3.5", 3.5)]
+    [InlineData("3,5", 3.5)]
+    [InlineData(" 10 ", 10.0)]
+    [InlineData("abc", null)]
+    [InlineData("0", null)]
+    public void ACableLengthIsTypedWithAPointOrAComma(string typed, double? metres)
+    {
+        var viewModel = Loaded(Database(("ochno", Ochno)), "ochno");
+        var dock = Row(viewModel, "DOCK");
+
+        dock.CableMetresText = typed;
+
+        Assert.Equal(metres, (double?)dock.CableMetres);
     }
 
     [Fact]

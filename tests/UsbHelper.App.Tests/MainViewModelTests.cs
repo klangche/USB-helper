@@ -769,6 +769,8 @@ public class MainViewModelTests
 
         Assert.Equal("C", camera.KindSymbol);
         Assert.StartsWith("Camera Tier ", camera.DepthText, StringComparison.Ordinal);
+        Assert.Equal("Camera", camera.KindBadge); // The small grey badge before the tier.
+        Assert.StartsWith("Tier ", camera.TierText, StringComparison.Ordinal);
         Assert.StartsWith("Camera" + Environment.NewLine + Strings.KindCamera + Environment.NewLine + Strings.KindReported + Environment.NewLine + Strings.KindWhyStricter,
             camera.KindTip, StringComparison.Ordinal);
         Assert.Null(Item(viewModel, "MYSTERY").KindSymbol);
@@ -776,6 +778,7 @@ public class MainViewModelTests
         viewModel.SelectKind("MYSTERY", UsbDeviceKind.Audio);
         var mystery = Item(viewModel, "MYSTERY");
         Assert.Equal("A✎", mystery.KindSymbol);
+        Assert.Equal("Audio✎", mystery.KindBadge);
         Assert.True(mystery.KindByUser);
         Assert.Contains(Strings.KindSelectedByHand, mystery.KindTip);
         Assert.Contains(log.Entries, entry => entry.Text == "Device kind of MYSTERY selected by hand: audio");
@@ -1113,6 +1116,21 @@ public class MainViewModelTests
         Assert.All(before, entry => Assert.Same(entry.Value, Item(viewModel, entry.Key)));
         Assert.Same(before["MOUSE"], viewModel.SelectedNode);
         Assert.Equal("STICK", Item(viewModel, "STICK").Text);
+    }
+
+    // A hub that is unplugged shows every device that was behind it, each disconnected, not only the hub.
+    [Fact]
+    public void AnUnpluggedHubShowsItsDisconnectedDevices()
+    {
+        var viewModel = NewViewModel();
+        viewModel.Load(Desk);
+
+        viewModel.Apply([new UsbChange(UsbChangeKind.Removed, "ROOT", Port("ROOT", 1, null))]);
+
+        Assert.True(Item(viewModel, "HUB").IsDisconnected);
+        var keyboard = Item(viewModel, "KEYBOARD");
+        Assert.True(keyboard.IsDisconnected);
+        Assert.Equal("KEYBOARD (disconnected)", keyboard.Text);
     }
 
     [Fact]

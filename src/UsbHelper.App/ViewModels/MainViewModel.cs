@@ -34,7 +34,7 @@ public sealed class ProfileOption(string label, ResolvedProfile profile) : Obser
     /// <summary>The chip's name in the profile menu, for example <c>M-series</c>; the computer's label for a computer.</summary>
     public string ChipLabel => Profile.ChipName is { Length: > 0 } chip ? chip : Label;
     /// <summary>
-    /// False when the selected guide does not cover this operating system or chip (#418): hidden from the menu and left out
+    /// False when the selected guide does not cover this operating system or chip (#418): greyed out in the menu and left out
     /// of the results, but its tick is kept for a guide that covers it.
     /// </summary>
     public bool IsShown
