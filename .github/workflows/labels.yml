@@ -1,4 +1,4 @@
-# repo-starter: creates the labels from AGENTS.md section 6 that are
+# Controlroom (from repo-starter): creates the labels from AGENTS.md section 6 that are
 # missing. Never edits or deletes existing labels.
 name: labels
 on:
