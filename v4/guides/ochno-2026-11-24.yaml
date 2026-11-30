@@ -19,6 +19,8 @@
 name: Ochno  # the name in the menu
 selectable: true  # true: it can be picked in the menu
 proav: 1  # 1: ProAV, marked in the menu · 0: general purpose
+link: https://ochno.atlassian.net/wiki/spaces/~ocs/pages/1114996744/Guide+USB+hub+chains+in+video+conference+room  # the philosophy's own page
+operating systems: windows, macos  # what it covers: a platform or platform/chip; left out = all
 
 signed off:  # who approves this version; the file name ends with the same date
   by: USB-Helper (owner)  # who approves it

@@ -14,6 +14,7 @@
 name: Unisynk  # the name in the menu
 selectable: true  # true: it can be picked in the menu
 proav: 1  # 1: ProAV, marked in the menu · 0: general purpose
+operating systems: windows, macos  # what it covers: a platform or platform/chip; left out = all
 own: true  # true: our own numbers, so no source to quote
 
 signed off:  # who approves this version; the file name ends with the same date
