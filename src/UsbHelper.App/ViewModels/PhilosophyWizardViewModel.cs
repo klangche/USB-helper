@@ -492,17 +492,21 @@ public sealed class PhilosophyWizardViewModel : ObservableObject
         wizard.IsManufacturer = draft.IsManufacturer;
         foreach (var source in draft.Sources ?? [])
         {
+            if (source == null)
+            {
+                continue;
+            }
             wizard.Sources.Add(new WizardSource { Id = source.Id ?? "", Title = source.Title ?? "", Link = source.Link ?? "", Pdf = source.Pdf ?? "", Version = source.Version ?? "", Author = source.Author ?? "" });
         }
-        foreach (var limit in draft.Limits ?? [])
+        foreach (var limit in (draft.Limits ?? []).Where(limit => !string.IsNullOrWhiteSpace(limit?.Measure)))
         {
-            var answer = wizard.Limit(limit.Measure);
+            var answer = wizard.Limit(limit.Measure!.Trim());
             (answer.Recommended, answer.Max, answer.Quote, answer.Source, answer.Page) = (limit.Recommended ?? "", limit.Max ?? "", limit.Quote ?? "", limit.Source ?? "", limit.Page ?? "");
         }
         var counts = draft.Counts ?? [];
         (wizard.Chain, wizard.Tiers, wizard.Room) = (counts.Contains("chain"), counts.Contains("tiers"), counts.Contains("room"));
         (wizard.UseMeasured, wizard.UseComputer, wizard.UseChip, wizard.IfUnknown) = (draft.UseMeasured, draft.UseComputer, draft.UseChip, draft.IfUnknown ?? "at least");
-        foreach (var key in draft.Flags ?? [])
+        foreach (var key in (draft.Flags ?? []).OfType<string>())
         {
             wizard.flagged.Add(key);
         }
@@ -517,5 +521,5 @@ public sealed class PhilosophyWizardViewModel : ObservableObject
 
     private sealed record WizardDraftSource(string? Id, string? Title, string? Link, string? Pdf, string? Version, string? Author);
 
-    private sealed record WizardDraftLimit(string Measure, string? Recommended, string? Max, string? Quote, string? Source, string? Page);
+    private sealed record WizardDraftLimit(string? Measure, string? Recommended, string? Max, string? Quote, string? Source, string? Page);
 }

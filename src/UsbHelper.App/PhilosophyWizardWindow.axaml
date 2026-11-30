@@ -38,8 +38,10 @@
           <Button Content="{x:Static res:Strings.WizardFlag}" Command="{Binding FlagCommand}" />
           <Button Content="{x:Static res:Strings.WizardPreviousFlag}" Command="{Binding PreviousFlagCommand}" />
           <Button Content="{x:Static res:Strings.WizardNextFlag}" Command="{Binding NextFlagCommand}" />
+          <Button Content="{x:Static res:Strings.WizardClose}" Click="CloseClick" />
         </StackPanel>
-        <StackPanel Orientation="Horizontal" Spacing="8">
+        <!-- Shown when the wizard is closed, by Close or the window's X: only an answer closes it (#402). -->
+        <StackPanel x:Name="Ask" Orientation="Horizontal" Spacing="8" IsVisible="False">
           <TextBlock Text="{x:Static res:Strings.WizardSaveDraftQuestion}" VerticalAlignment="Center" TextWrapping="Wrap" />
           <Button Content="{x:Static res:Strings.WizardKeepDraft}" Click="KeepClick" />
           <Button Content="{x:Static res:Strings.WizardDiscardDraft}" Click="DiscardClick" />

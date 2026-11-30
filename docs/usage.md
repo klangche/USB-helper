@@ -413,9 +413,9 @@ current question, under a bar that counts only the required questions.
    Which values to accept, and what to assume when they are unknown.
 
 Previous, Next, Flag, Previous flag and Next flag move through the questions.
-**Keep draft** closes the wizard and keeps the answers in
-`philosophy-draft.json` next to the settings file; it opens on them next time.
-Closing the window does the same. **Discard** closes it and removes the draft.
+**Close**, or the window's X, asks whether to keep the answers as a draft.
+**Keep the draft** keeps them in `philosophy-draft.json` next to the settings
+file; the wizard opens on them next time. **Discard** removes the draft.
 Saving the answers as a philosophy comes in a later version.
 
 Custom is kept as the picked philosophy through restarts. Locking the app

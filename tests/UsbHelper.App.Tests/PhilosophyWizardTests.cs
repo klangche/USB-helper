@@ -178,6 +178,8 @@ public class PhilosophyWizardTests
     [InlineData("")]
     [InlineData("not json")]
     [InlineData("null")]
+    [InlineData("""{"Limits":[{}]}""")]
+    [InlineData("""{"Limits":[null],"Sources":[null],"Flags":[null]}""")]
     public void ADraftThatCannotBeReadOpensAnEmptyWizard(string? json)
     {
         var wizard = PhilosophyWizardViewModel.FromDraft(json);
