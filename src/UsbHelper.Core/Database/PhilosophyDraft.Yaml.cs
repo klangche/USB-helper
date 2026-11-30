@@ -29,7 +29,7 @@ public sealed partial class PhilosophyDraft
     {
         var w = new Writer();
         w.Comment("# =============================================================================");
-        w.Comment($"# {Name}  –  {(IsManufacturer ? "Manufacturer guide" : ProAv ? "ProAV philosophy" : "General purpose")}, format v4");
+        w.Comment($"# {OneLine().Replace(Name, " ")}  –  {(IsManufacturer ? "Manufacturer guide" : ProAv ? "ProAV philosophy" : "General purpose")}, format v4");
         w.Comment(Header);
         w.Blank();
         w.Text(0, "name", Name, "the name in the menu");
@@ -90,7 +90,8 @@ public sealed partial class PhilosophyDraft
         foreach (var source in Sources)
         {
             w.Key(2, source.Id, null, "the short name the rules use");
-            // A plain link is the one entry the reader makes from it (#333): written back as 'link', not as 'files'.
+            // A plain link is the one entry the reader makes from it (#333): written back as 'link', not as 'files'. With
+            // files, 'link' is written only when it is not already one of them (a page beside a PDF, say).
             var plainLink = source.Files is [{ IsPdf: false, Url: { } url } only] && only.Name == GuideReaderV4.DefaultName(url) && source.Quotes.Count == 0
                 && source.Link == url.ToString();
             var linkField = plainLink ? source.Link : source.Files.Any(file => !file.IsPdf && file.Url?.ToString() == source.Link) ? null : source.Link;
@@ -351,6 +352,9 @@ public sealed partial class PhilosophyDraft
         }
     }
 
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex OneLine();
+
     private static string Number(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
 
     // The lines of the file. A key's comment follows two spaces and '#', as the lint (ReadableLayoutTests) asks.
@@ -415,15 +419,26 @@ public sealed partial class PhilosophyDraft
             text.Append("  # ").Append(comment).Append('\n');
         }
 
-        // Folded text: lines broken only at single spaces, which a '>' block reads back as single spaces.
+        // Folded text: lines broken only at single spaces, which a '>' block reads back as single spaces; each line break
+        // in the text is an empty line, which a '>' block reads back as one.
         private void Block(int indent, string value)
         {
-            foreach (var paragraph in value.Trim().Split('\n'))
+            var paragraphs = value.Replace("\r\n", "\n", StringComparison.Ordinal).Trim().Split('\n');
+            for (var i = 0; i < paragraphs.Length; i++)
             {
-                var line = new StringBuilder();
-                foreach (var word in paragraph.Split(' '))
+                if (i > 0)
                 {
-                    if (line.Length > 0 && indent + line.Length + 1 + word.Length > Width)
+                    text.Append('\n');
+                }
+                if (paragraphs[i].Length == 0)
+                {
+                    continue;
+                }
+                var line = new StringBuilder();
+                foreach (var word in paragraphs[i].Split(' '))
+                {
+                    // Never at a run of spaces: the break folds back into one space only.
+                    if (line.Length > 0 && word.Length > 0 && line[^1] != ' ' && indent + line.Length + 1 + word.Length > Width)
                     {
                         text.Append(' ', indent).Append(line).Append('\n');
                         line.Clear();
@@ -438,13 +453,17 @@ public sealed partial class PhilosophyDraft
             }
         }
 
-        // Text that YAML reads back as the same text without quotes: it starts with a letter, holds no ': ', ' #',
-        // braces, brackets, quotes or backslashes, and is not a word YAML reads as true, false or null.
+        // Text that YAML reads back as the same text without quotes: it starts with a letter, holds no ': ', no '#' after
+        // whitespace, no braces, brackets, quotes or backslashes, and is not true, false or null (nor the words older
+        // YAML readers take as such).
         private static bool Plain(string value) =>
-            PlainText().IsMatch(value) && !value.Contains(": ", StringComparison.Ordinal) && !value.Contains(" #", StringComparison.Ordinal)
+            PlainText().IsMatch(value) && !value.Contains(": ", StringComparison.Ordinal) && !CommentStart().IsMatch(value)
             && !value.EndsWith(':') && !Reserved.Contains(value.ToLowerInvariant());
 
         private static readonly HashSet<string> Reserved = ["true", "false", "null", "yes", "no", "on", "off", "y", "n", "~"];
+
+        [GeneratedRegex(@"\s#")]
+        private static partial Regex CommentStart();
 
         [GeneratedRegex(@"^[\p{L}][^\n{}\[\]""'\\]*[^\s]$|^[\p{L}]$")]
         private static partial Regex PlainText();

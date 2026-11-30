@@ -92,9 +92,22 @@ public sealed partial class PhilosophyDraft
         {
             problems.Add(new("Name", "The philosophy needs a name."));
         }
+        else if (Name.Contains('\n', StringComparison.Ordinal) || Name.Contains('\r', StringComparison.Ordinal))
+        {
+            problems.Add(new("Name", "The name is one line."));
+        }
         if (!IdPattern().IsMatch(Id))
         {
             problems.Add(new("Name", "The file name needs an id in lower case letters, digits and dashes."));
+        }
+        // Source and count ids are keys in the file: short names without spaces or punctuation that YAML reads otherwise.
+        foreach (var source in Sources.Where(source => !KeyPattern().IsMatch(source.Id)))
+        {
+            problems.Add(new("Source", $"The source's short name '{source.Id}' uses letters, digits, '-', '_' and '.' only."));
+        }
+        foreach (var measure in Measures.Where(measure => !KeyPattern().IsMatch(measure.Id)))
+        {
+            problems.Add(new("Counts", $"The count's name '{measure.Id}' uses letters, digits, '-', '_' and '.' only."));
         }
         if (IsManufacturer && Sources.Count == 0)
         {
@@ -107,6 +120,11 @@ public sealed partial class PhilosophyDraft
         if (Measures.Count == 0)
         {
             problems.Add(new("Counts", "Pick at least one count, for example tiers or chain."));
+        }
+        // One limit per count and scope, as the reader asks: the file would keep only the first.
+        foreach (var twice in Rules.GroupBy(rule => rule.Selector).Where(group => group.Count() > 1))
+        {
+            problems.Add(new($"Limit '{twice.First().Measure}'", $"{Where(twice.First())} is given {twice.Count()} times; keep one."));
         }
         foreach (var rule in Rules)
         {
@@ -151,4 +169,7 @@ public sealed partial class PhilosophyDraft
 
     [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$")]
     private static partial Regex IdPattern();
+
+    [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9_.-]*$")]
+    private static partial Regex KeyPattern();
 }

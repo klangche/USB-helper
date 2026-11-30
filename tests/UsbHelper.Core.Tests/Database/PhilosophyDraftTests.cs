@@ -175,4 +175,55 @@ public partial class PhilosophyDraftTests
         Assert.Equal(draft.Notes, PhilosophyDraft.From(guide).Notes);
         Assert.Empty(ReadableLayoutTests.LintProblems(draft.ToYaml(HardwareDatabase.LoadV4(files).StandardCounts)));
     }
+
+    // Review of #414: what a wizard draft may hold that a loaded guide never does.
+    [Fact]
+    public void TwoLimitsWithTheSameScopeAreAProblem()
+    {
+        var draft = Manufacturer();
+        draft.ProAv = false;
+        draft.Rules = [.. draft.Rules, draft.Rules[0] with { Max = 6 }];
+
+        Assert.Contains(new DraftProblem("Limit 'chain'", "The limit for chain is given 2 times; keep one."), draft.Problems());
+    }
+
+    [Fact]
+    public void ANameWithALineBreakAndIdsThatAreNotKeysAreProblems()
+    {
+        var draft = Manufacturer();
+        draft.Name = "Name\nTwo";
+        draft.Sources = [new GuideSource("my src: x", null, "Title", null, null, null)];
+        draft.Measures = [new GuideMeasure("my count", ["hub"], new Dictionary<string, int>(), [], null, 0)];
+
+        var problems = draft.Problems();
+
+        Assert.Contains(new DraftProblem("Name", "The name is one line."), problems);
+        Assert.Contains(problems, problem => problem.Question == "Source" && problem.Message.StartsWith("The source's short name 'my src: x'", StringComparison.Ordinal));
+        Assert.Contains(problems, problem => problem.Question == "Counts" && problem.Message.StartsWith("The count's name 'my count'", StringComparison.Ordinal));
+    }
+
+    // Line breaks, a blank line, Windows line ends, a double space where a line is wrapped and a tab before '#' all read
+    // back as written; and a draft with only an own count and a HID rule, so no readable key, reads back the same too.
+    [Fact]
+    public void TextReadsBackAsWrittenInEveryForm()
+    {
+        var files = RealFiles();
+        var wrap = new string('a', 90) + "  b";
+        var draft = new PhilosophyDraft
+        {
+            Id = "texts",
+            Name = "Word\t#x",
+            Measures = [new GuideMeasure("hops", ["hub", "marked_hub"], new Dictionary<string, int> { ["hub"] = 2 }, [], null, 0)],
+            Rules = [new GuideRule("hops", null, ["hid"], [], null, 6, false, false, null, null, "", 0)],
+            Notes = ["line one\nline two", "para\n\npara2", "a\r\nb", wrap, "A note."],
+            SignedOff = new GuideSignOff("Ann", null, null, new DateOnly(2026, 12, 1)),
+        };
+        Assert.Empty(draft.Problems());
+
+        var guide = WithDraft(draft, files).Guides["texts"];
+
+        Assert.Equal("Word\t#x", guide.Name);
+        Assert.Equal(["line one\nline two", "para\n\npara2", "a\nb", wrap, "A note."], PhilosophyDraft.From(guide).Notes);
+        Assert.Empty(ReadableLayoutTests.LintProblems(draft.ToYaml(HardwareDatabase.LoadV4(files).StandardCounts)));
+    }
 }
