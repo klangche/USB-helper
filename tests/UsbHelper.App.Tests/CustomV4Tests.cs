@@ -41,6 +41,10 @@ public sealed class CustomV4Tests : IDisposable
 
         public void ShowCustomGuide(CustomGuideViewModel editor) => Editor = editor;
 
+        public PhilosophyWizardViewModel? Wizard { get; private set; }
+
+        public void ShowPhilosophyWizard(PhilosophyWizardViewModel wizard) => Wizard = wizard;
+
         public void ExportProfile() { }
 
         public void ExportLog() { }
@@ -162,5 +166,48 @@ public sealed class CustomV4Tests : IDisposable
         }
 
         Assert.Equal(["custom-2026-12-01.yaml"], new CustomGuideFile(Path.Combine(folder, "custom.yaml")).ReadVersions().Keys);
+    }
+
+    // The wizard's Save as Custom (#403): a dated file next to the settings, used at once and at the next start; the old
+    // custom.yaml is never changed.
+    [Fact]
+    public void TheWizardSavesANewDatedCustomThatIsUsed()
+    {
+        File.WriteAllText(Path.Combine(folder, "custom-2026-12-01.yaml"), Custom("2026-12-01", 6));
+        File.WriteAllText(Path.Combine(folder, "custom.yaml"), "the old Custom, never touched");
+        var (window, log) = Start();
+        var view = new FakeWindow();
+        window.Window = view;
+        window.Guides.Single(option => option.IsCustom).WizardCommand!.Execute(null);
+        var wizard = view.Wizard!;
+        (wizard.IsManufacturer, wizard.Name, wizard.Tiers) = (false, "Mine", true);
+        wizard.Limit("tiers").Max = "5";
+        (wizard.SignBy, wizard.SignDate) = ("Me", "2026-12-07");
+        wizard.SaveCommand.Execute(null);
+
+        Assert.True(File.Exists(Path.Combine(folder, "custom-2026-12-07.yaml")), wizard.Status);
+        Assert.Equal("custom-2026-12-07.yaml", window.Guide!.File);
+        Assert.Equal("Mine", CustomGuideOf(window)!.Name);
+        Assert.Contains(log.Entries, entry => entry.Text == "Custom guide saved to custom-2026-12-07.yaml by the philosophy wizard");
+        Assert.Equal("the old Custom, never touched", File.ReadAllText(Path.Combine(folder, "custom.yaml")));
+        Assert.Equal("custom-2026-12-07.yaml", CustomGuideOf(Start().Window)!.File);
+    }
+
+    // A save the database cannot read is not written; the wizard says why.
+    [Fact]
+    public void AWizardSaveThatDoesNotLoadIsNotWritten()
+    {
+        File.WriteAllText(Path.Combine(folder, "custom-2026-12-01.yaml"), Custom("2026-12-02", 6));
+        var (window, _) = Start();
+        var view = new FakeWindow();
+        window.Window = view;
+        window.OpenPhilosophyWizardCommand.Execute(null);
+        var wizard = view.Wizard!;
+        (wizard.IsManufacturer, wizard.Name, wizard.Room) = (false, "Mine", true);
+        wizard.Limit("room").Max = "4";
+        (wizard.SignBy, wizard.SignDate) = ("Me", "2026-12-07");
+        wizard.SaveCommand.Execute(null);
+        Assert.False(File.Exists(Path.Combine(folder, "custom-2026-12-07.yaml")));
+        Assert.Contains("custom-2026-12-01.yaml", wizard.Status, StringComparison.Ordinal);
     }
 }

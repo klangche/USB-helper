@@ -1,13 +1,13 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
-using System.Text.Json;
 using UsbHelper.App.Resources;
 using UsbHelper.Core.Database;
 
 namespace UsbHelper.App.ViewModels;
 
 /// <summary>One question of the philosophy wizard (#402), in the list on the left.</summary>
-/// <param name="Key">"type", "source", "counts", "limit:chain", "hubs.use" or "hubs.unknown".</param>
+/// <param name="Key">"type", "name", "source", "basis", "counts", "limit:chain", "hubs.use", "hubs.unknown", "cables.length",
+/// "special", "cables", "requires", "notes", "signoff" or "review".</param>
 public sealed class WizardQuestion(string key, int section, string number, string title) : ObservableObject
 {
     private bool isCurrent;
@@ -17,7 +17,8 @@ public sealed class WizardQuestion(string key, int section, string number, strin
 
     public string Key { get; } = key;
 
-    /// <summary>The section it is in, from 1: Type, Source, What you count, Limits, The computer's own hubs.</summary>
+    /// <summary>The section it is in, from 1: Type, Source, What you count, Limits, The computer's own hubs, Special cases,
+    /// Cables, Needs a newer app, Notes, Review and save.</summary>
     public int Section { get; } = section;
 
     /// <summary>"3" for a section's only question, "4.1" for the first of several.</summary>
@@ -78,100 +79,35 @@ public sealed class WizardQuestion(string key, int section, string number, strin
     public string Mark => IsCurrent ? "●" : IsFlagged ? "⚑" : IsAnswered ? "✓" : IsRequired ? "!" : "";
 }
 
-/// <summary>A source of the philosophy (#333): a web page and/or a PDF, with what it is.</summary>
-public sealed class WizardSource : ObservableObject
-{
-    private string id = "";
-    private string title = "";
-    private string link = "";
-    private string pdf = "";
-    private string version = "";
-    private string author = "";
-
-    /// <summary>Raised when any field changes, so the wizard checks the question again.</summary>
-    public event EventHandler? Changed;
-
-    /// <summary>The short name the limits use to name it.</summary>
-    public string Id { get => id; set => Set(ref id, value); }
-
-    public string Title { get => title; set => Set(ref title, value); }
-
-    public string Link { get => link; set => Set(ref link, value); }
-
-    public string Pdf { get => pdf; set => Set(ref pdf, value); }
-
-    public string Version { get => version; set => Set(ref version, value); }
-
-    public string Author { get => author; set => Set(ref author, value); }
-
-    /// <summary>A link or a PDF is given: what a manufacturer philosophy needs.</summary>
-    public bool HasDocument => !string.IsNullOrWhiteSpace(Link) || !string.IsNullOrWhiteSpace(Pdf);
-
-    private void Set(ref string field, string value, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
-    {
-        if (SetField(ref field, value ?? "", name))
-        {
-            Changed?.Invoke(this, EventArgs.Empty);
-        }
-    }
-}
-
-/// <summary>The limits of one count: recommended and max, a number or none, and for a manufacturer the quote.</summary>
-public sealed class WizardLimit(string measure) : ObservableObject
-{
-    private string recommended = "";
-    private string max = "";
-    private string quote = "";
-    private string source = "";
-    private string page = "";
-
-    public event EventHandler? Changed;
-
-    public string Measure { get; } = measure;
-
-    /// <summary>Empty: not stated; a whole number; or "none": deliberately no limit.</summary>
-    public string Recommended { get => recommended; set => Set(ref recommended, value); }
-
-    public string Max { get => max; set => Set(ref max, value); }
-
-    public string Quote { get => quote; set => Set(ref quote, value); }
-
-    /// <summary>The short name of the source the quote is from.</summary>
-    public string Source { get => source; set => Set(ref source, value); }
-
-    /// <summary>The page in that source; optional.</summary>
-    public string Page { get => page; set => Set(ref page, value); }
-
-    /// <summary>At least one of recommended and max is given, and every given one is a whole number or none.</summary>
-    public bool HasNumbers => (Valid(Recommended) || Valid(Max)) && (Recommended.Length == 0 || Valid(Recommended)) && (Max.Length == 0 || Valid(Max));
-
-    private static bool Valid(string value) => value.Trim() == "none" || long.TryParse(value.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out _);
-
-    private void Set(ref string field, string value, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
-    {
-        if (SetField(ref field, value ?? "", name))
-        {
-            Changed?.Invoke(this, EventArgs.Empty);
-        }
-    }
-}
-
 /// <summary>
-/// The philosophy wizard (#402, part of #387): the answers to the first five sections, the list of questions with their
-/// states, Previous and Next, flags, a progress bar over the required questions, and a draft that is kept on closing.
-/// The last sections, the review and saving as a philosophy follow in #403.
+/// The philosophy wizard (#387): every answer of a philosophy (#402, #403), the list of questions with their states,
+/// Previous and Next, flags, a progress bar over the required questions, a draft kept on closing, and the review with
+/// the generated file, the load check and the sign-off, then Save as Custom or Export.
 /// </summary>
-public sealed class PhilosophyWizardViewModel : ObservableObject
+public sealed partial class PhilosophyWizardViewModel : ObservableObject
 {
     /// <summary>The standard counts the wizard offers (base.yaml, #386), in this order.</summary>
     public static readonly IReadOnlyList<string> StandardCounts = ["chain", "tiers", "room"];
 
-    // The counts that add the computer's own hubs: they need section 5.
-    private static readonly HashSet<string> WithComputerHubs = ["chain", "tiers"];
+    private const string ComputerHub = Core.Topology.PathElements.ComputerHub;
+    private const string CableLength = Core.Topology.PathElements.CableLength;
 
+    // base.yaml's counts with what each adds up; without a database, chain and tiers add the computer's own hubs.
+    private readonly IReadOnlyDictionary<string, IReadOnlyList<string>> standard;
+    private readonly HardwareDatabase? database;
     private readonly Dictionary<string, WizardLimit> limits = [];
+    private readonly Dictionary<WizardLimit, int> order = [];
     private readonly HashSet<string> flagged = [];
+    private List<string> countOrder = [];
+    private int nextOrder;
     private bool? isManufacturer;
+    private bool proAv;
+    private bool own;
+    private bool selectable = true;
+    private string name = "";
+    private string id = "";
+    private string basisSource = "";
+    private string basisQuote = "";
     private bool chain;
     private bool tiers;
     private bool room;
@@ -179,18 +115,33 @@ public sealed class PhilosophyWizardViewModel : ObservableObject
     private bool useComputer = true;
     private bool useChip = true;
     private string ifUnknown = "at least";
+    private string usb2Metres = "";
+    private string usb3Metres = "";
+    private string requires = "";
+    private string notes = "";
+    private string signBy = "";
+    private string signRole = "";
+    private string signCompany = "";
+    private string signDate;
+    private string status = "";
     private WizardQuestion? current;
 
-    public PhilosophyWizardViewModel()
+    /// <param name="database">The database the file is checked with (#403); its base.yaml gives the standard counts.</param>
+    public PhilosophyWizardViewModel(HardwareDatabase? database = null)
     {
-        Sources.CollectionChanged += (_, e) =>
+        this.database = database;
+        standard = database?.StandardCounts is { Count: > 0 } counts ? counts : new Dictionary<string, IReadOnlyList<string>>
         {
-            foreach (var source in e.NewItems?.OfType<WizardSource>() ?? [])
-            {
-                source.Changed += (_, _) => Check();
-            }
-            Check();
+            ["chain"] = [ComputerHub, "hub", "marked_hub"],
+            ["tiers"] = ["root_hub", ComputerHub, "hub", "marked_hub", CableLength, "device"],
+            ["room"] = ["hub", "marked_hub"],
         };
+        signDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        Watch(Sources, () => Check());
+        Watch(OwnCounts, Rebuild);
+        Watch(SpecialCases, () => Check());
+        Watch(CableNotes, () => Check());
+        Watch(CableModels, () => Check());
         NextCommand = new RelayCommand(() => Move(+1));
         PreviousCommand = new RelayCommand(() => Move(-1));
         FlagCommand = new RelayCommand(() =>
@@ -204,8 +155,32 @@ public sealed class PhilosophyWizardViewModel : ObservableObject
         NextFlagCommand = new RelayCommand(() => MoveToFlag(+1));
         PreviousFlagCommand = new RelayCommand(() => MoveToFlag(-1));
         AddSourceCommand = new RelayCommand(() => Sources.Add(new WizardSource { Id = $"source{Sources.Count + 1}" }));
+        AddOwnCountCommand = new RelayCommand(() => OwnCounts.Add(new WizardMeasure { Id = $"count{OwnCounts.Count + 1}", Elements = "hub, marked_hub" }));
+        AddSpecialCommand = new RelayCommand(() => SpecialCases.Add(Ordered(new WizardLimit(Counts.FirstOrDefault() ?? "") { Devices = "camera" })));
+        AddCableNoteCommand = new RelayCommand(() => CableNotes.Add(new WizardCableNote { Type = "active_copper" }));
+        AddCableModelCommand = new RelayCommand(() => CableModels.Add(new WizardCableModel { Type = "active_optical" }));
+        SaveCommand = new RelayCommand(Save, () => CanSave);
         Rebuild();
         Current = Questions[0];
+    }
+
+    // A list whose items are watched: an added item's edits call changed, and so does adding or removing one.
+    private static void Watch<T>(ObservableCollection<T> items, Action changed) where T : WizardItem
+    {
+        items.CollectionChanged += (_, e) =>
+        {
+            foreach (var item in e.NewItems?.OfType<T>() ?? [])
+            {
+                item.Changed += (_, _) => changed();
+            }
+            changed();
+        };
+    }
+
+    private WizardLimit Ordered(WizardLimit limit)
+    {
+        order[limit] = nextOrder++;
+        return limit;
     }
 
     /// <summary>Every question, by section, in order. Rebuilt when the type or the counts change.</summary>
@@ -229,9 +204,15 @@ public sealed class PhilosophyWizardViewModel : ObservableObject
             OnPropertyChanged(nameof(Current));
             OnPropertyChanged(nameof(CurrentLimit));
             OnPropertyChanged(nameof(Heading));
-            foreach (var shown in new[] { nameof(ShowsType), nameof(ShowsSource), nameof(ShowsCounts), nameof(ShowsLimit), nameof(ShowsHubsUse), nameof(ShowsHubsUnknown) })
+            foreach (var shown in new[] { nameof(ShowsType), nameof(ShowsName), nameof(ShowsSource), nameof(ShowsBasis), nameof(ShowsCounts), nameof(ShowsLimit),
+                nameof(ShowsHubsUse), nameof(ShowsHubsUnknown), nameof(ShowsActiveCables), nameof(ShowsSpecial), nameof(ShowsCables), nameof(ShowsRequires),
+                nameof(ShowsNotes), nameof(ShowsSignOff), nameof(ShowsReview) })
             {
                 OnPropertyChanged(shown);
+            }
+            if (value.Key == "review")
+            {
+                Review();
             }
         }
     }
@@ -239,7 +220,11 @@ public sealed class PhilosophyWizardViewModel : ObservableObject
     // Which panel the window shows, for the current question.
     public bool ShowsType => Current?.Key == "type";
 
+    public bool ShowsName => Current?.Key == "name";
+
     public bool ShowsSource => Current?.Key == "source";
+
+    public bool ShowsBasis => Current?.Key == "basis";
 
     public bool ShowsCounts => Current?.Key == "counts";
 
@@ -249,11 +234,25 @@ public sealed class PhilosophyWizardViewModel : ObservableObject
 
     public bool ShowsHubsUnknown => Current?.Key == "hubs.unknown";
 
+    public bool ShowsActiveCables => Current?.Key == "cables.length";
+
+    public bool ShowsSpecial => Current?.Key == "special";
+
+    public bool ShowsCables => Current?.Key == "cables";
+
+    public bool ShowsRequires => Current?.Key == "requires";
+
+    public bool ShowsNotes => Current?.Key == "notes";
+
+    public bool ShowsSignOff => Current?.Key == "signoff";
+
+    public bool ShowsReview => Current?.Key == "review";
+
     /// <summary>"Section 4 · Limits", over the question.</summary>
     public string Heading => Current == null ? "" : string.Format(CultureInfo.CurrentCulture, Strings.WizardHeading, Current.Section, SectionName(Current.Section));
 
     /// <summary>The limits shown when the current question is a count's limit; else null.</summary>
-    public WizardLimit? CurrentLimit => Current?.Key.StartsWith("limit:", StringComparison.Ordinal) == true ? limits[Current.Key[6..]] : null;
+    public WizardLimit? CurrentLimit => Current?.Key.StartsWith("limit:", StringComparison.Ordinal) == true ? Limit(Current.Key[6..]) : null;
 
     /// <summary>Answered required questions out of all required questions, 0 to 100. Optional ones do not slow it.</summary>
     public int Progress { get; private set; }
@@ -276,6 +275,17 @@ public sealed class PhilosophyWizardViewModel : ObservableObject
 
     public RelayCommand AddSourceCommand { get; }
 
+    public RelayCommand AddOwnCountCommand { get; }
+
+    public RelayCommand AddSpecialCommand { get; }
+
+    public RelayCommand AddCableNoteCommand { get; }
+
+    public RelayCommand AddCableModelCommand { get; }
+
+    /// <summary>Save as Custom, or Export a manufacturer philosophy (#403); only with no problem left.</summary>
+    public RelayCommand SaveCommand { get; }
+
     /// <summary>1. Type: true for a manufacturer philosophy, false for a custom one; null until chosen.</summary>
     public bool? IsManufacturer
     {
@@ -286,6 +296,7 @@ public sealed class PhilosophyWizardViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(IsCustomType));
                 OnPropertyChanged(nameof(IsManufacturerType));
+                OnPropertyChanged(nameof(SaveText));
                 Rebuild();
             }
         }
@@ -317,8 +328,23 @@ public sealed class PhilosophyWizardViewModel : ObservableObject
         }
     }
 
+    /// <summary>Marked as ProAV in the menu; a manufacturer philosophy always is.</summary>
+    public bool ProAv { get => proAv; set => SetChecked(ref proAv, value); }
+
+    /// <summary>1.2 The name in the menu.</summary>
+    public string Name { get => name; set => SetText(ref name, value); }
+
+    /// <summary>The short name the file is named after: lower case letters, digits and dashes. Custom is always "custom".</summary>
+    public string Id { get => id; set => SetText(ref id, value); }
+
     /// <summary>2. Source: required for a manufacturer philosophy (a link and/or a PDF), optional for a custom one.</summary>
     public ObservableCollection<WizardSource> Sources { get; } = [];
+
+    /// <summary>2.2 The words the philosophy is built on: the source's short name.</summary>
+    public string BasisSource { get => basisSource; set => SetText(ref basisSource, value); }
+
+    /// <summary>The words, copied exactly.</summary>
+    public string BasisQuote { get => basisQuote; set => SetText(ref basisQuote, value); }
 
     /// <summary>3. What you count: chain.</summary>
     public bool Chain { get => chain; set => SetCount(ref chain, value); }
@@ -327,59 +353,130 @@ public sealed class PhilosophyWizardViewModel : ObservableObject
 
     public bool Room { get => room; set => SetCount(ref room, value); }
 
-    /// <summary>The counts chosen, in the order the wizard offers them.</summary>
+    /// <summary>Counts of the philosophy's own (#403), each with the path elements it adds up and their weights.</summary>
+    public ObservableCollection<WizardMeasure> OwnCounts { get; } = [];
+
+    /// <summary>The standard counts chosen: in the loaded file's order, the newly ticked after them in the wizard's.</summary>
     public IReadOnlyList<string> Counts =>
-        [.. StandardCounts.Where(count => count switch { "chain" => Chain, "tiers" => Tiers, _ => Room })];
+        [.. StandardCounts.Where(count => count switch { "chain" => Chain, "tiers" => Tiers, _ => Room })
+            .OrderBy(count => countOrder.IndexOf(count) is >= 0 and var at ? at : countOrder.Count + StandardCounts.ToList().IndexOf(count))];
+
+    /// <summary>Every count with a limit: the standard ones chosen, then the own ones.</summary>
+    public IReadOnlyList<string> AllCounts => [.. Counts, .. OwnCounts.Select(count => count.Id.Trim()).Where(count => count.Length > 0).Distinct()];
 
     /// <summary>5. The computer's own hubs: accept this computer's measurement.</summary>
-    public bool UseMeasured { get => useMeasured; set => SetHubs(ref useMeasured, value); }
+    public bool UseMeasured { get => useMeasured; set => SetChecked(ref useMeasured, value); }
 
     /// <summary>Accept a computer file's value.</summary>
-    public bool UseComputer { get => useComputer; set => SetHubs(ref useComputer, value); }
+    public bool UseComputer { get => useComputer; set => SetChecked(ref useComputer, value); }
 
     /// <summary>Accept a chip's value.</summary>
-    public bool UseChip { get => useChip; set => SetHubs(ref useChip, value); }
+    public bool UseChip { get => useChip; set => SetChecked(ref useChip, value); }
 
     /// <summary>When unknown: "at least" (the count is a minimum), "measured" or a whole number of hubs to assume.</summary>
-    public string IfUnknown
+    public string IfUnknown { get => ifUnknown; set => SetText(ref ifUnknown, value); }
+
+    /// <summary>5.3 Active cables: an active cable adds a tier per these metres after the first, on USB 2; empty: not stated.</summary>
+    public string Usb2Metres { get => usb2Metres; set => SetText(ref usb2Metres, value); }
+
+    public string Usb3Metres { get => usb3Metres; set => SetText(ref usb3Metres, value); }
+
+    /// <summary>6. Special cases: limits for cameras, audio or HID, a bus, or a system or chip.</summary>
+    public ObservableCollection<WizardLimit> SpecialCases { get; } = [];
+
+    /// <summary>7. Cables: notes per type and bus; never a status (#372).</summary>
+    public ObservableCollection<WizardCableNote> CableNotes { get; } = [];
+
+    /// <summary>Approved cable models.</summary>
+    public ObservableCollection<WizardCableModel> CableModels { get; } = [];
+
+    /// <summary>8. What the philosophy needs from the app, one per line; asked only when a loaded file has it.</summary>
+    public string Requires { get => requires; set => SetText(ref requires, value); }
+
+    /// <summary>9. Notes: free text; a blank line starts a new note.</summary>
+    public string Notes { get => notes; set => SetText(ref notes, value); }
+
+    /// <summary>10.1 Sign-off (#389): who approves this version.</summary>
+    public string SignBy { get => signBy; set => SetText(ref signBy, value); }
+
+    public string SignRole { get => signRole; set => SetText(ref signRole, value); }
+
+    public string SignCompany { get => signCompany; set => SetText(ref signCompany, value); }
+
+    /// <summary>YYYY-MM-DD; today by default.</summary>
+    public string SignDate { get => signDate; set => SetText(ref signDate, value); }
+
+    /// <summary>10.2 Review: the philosophy in words.</summary>
+    public string Summary { get; private set; } = "";
+
+    /// <summary>The generated file, read-only, for "Copy".</summary>
+    public string Yaml { get; private set; } = "";
+
+    /// <summary>What stops a save, each going to its question when clicked: the wizard's checks, then the load check.</summary>
+    public ObservableCollection<WizardProblem> Problems { get; } = [];
+
+    /// <summary>The flagged questions, by number and title.</summary>
+    public string OpenFlags { get; private set; } = "";
+
+    /// <summary>The file name the save writes: custom-&lt;date&gt;.yaml for Custom, &lt;id&gt;-&lt;date&gt;.yaml for a manufacturer.</summary>
+    public string? FileName { get; private set; }
+
+    /// <summary>"Save as Custom" or "Export...".</summary>
+    public string SaveText => IsManufacturer == true ? Strings.WizardExport : Strings.WizardSave;
+
+    /// <summary>What the last save did, or why it did not.</summary>
+    public string Status { get => status; private set => SetField(ref status, value); }
+
+    private bool CanSave => Problems.Count == 0 && FileName != null;
+
+    /// <summary>
+    /// Writes the file (#403): Custom as <c>custom-&lt;date&gt;.yaml</c> next to the settings; a manufacturer philosophy
+    /// through Export. Gets the file name and text; returns null when it is written, else why not.
+    /// </summary>
+    public Func<string, string, string?>? Saver { get; set; }
+
+    /// <summary>The file was saved: the window closes, and the draft is no longer needed.</summary>
+    public event EventHandler? Saved;
+
+    private void SetText(ref string field, string value, [System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
     {
-        get => ifUnknown;
-        set
+        if (SetField(ref field, value ?? "", propertyName))
         {
-            if (SetField(ref ifUnknown, value ?? ""))
-            {
-                Check();
-            }
+            Check();
         }
     }
 
-    /// <summary>The limits of a chosen count; kept when the count is unticked and ticked again.</summary>
+    private void SetChecked(ref bool field, bool value, [System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
+    {
+        if (SetField(ref field, value, propertyName))
+        {
+            Check();
+        }
+    }
+
+    private void SetCount(ref bool field, bool value, [System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
+    {
+        if (SetField(ref field, value, propertyName))
+        {
+            Rebuild();
+        }
+    }
+
+    /// <summary>The count's own limits; kept when the count is unticked and ticked again.</summary>
     public WizardLimit Limit(string measure)
     {
         if (!limits.TryGetValue(measure, out var limit))
         {
-            limit = new WizardLimit(measure);
+            limit = Ordered(new WizardLimit(measure));
             limit.Changed += (_, _) => Check();
             limits[measure] = limit;
         }
         return limit;
     }
 
-    private void SetCount(ref bool field, bool value, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
-    {
-        if (SetField(ref field, value, name))
-        {
-            Rebuild();
-        }
-    }
-
-    private void SetHubs(ref bool field, bool value, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
-    {
-        if (SetField(ref field, value, name))
-        {
-            Check();
-        }
-    }
+    // The evidence of the counts as chosen: what adds the computer's own hubs, and what converts a cable's length.
+    private IEnumerable<IReadOnlyList<string>> ChosenElements() =>
+        [.. Counts.Select(count => standard.GetValueOrDefault(count) ?? []), .. OwnCounts.Select(count => WizardItem.Split(count.Elements))];
 
     private static string SectionName(int section) => section switch
     {
@@ -387,29 +484,51 @@ public sealed class PhilosophyWizardViewModel : ObservableObject
         2 => Strings.WizardSectionSource,
         3 => Strings.WizardSectionCounts,
         4 => Strings.WizardSectionLimits,
-        _ => Strings.WizardSectionHubs,
+        5 => Strings.WizardSectionHubs,
+        6 => Strings.WizardSectionSpecial,
+        7 => Strings.WizardSectionCables,
+        8 => Strings.WizardSectionRequires,
+        9 => Strings.WizardSectionNotes,
+        _ => Strings.WizardSectionReview,
     };
 
-    // The questions for the answers so far: a limit per chosen count, and the computer's own hubs only when a chosen
-    // count adds them. The current question and the flags are kept by key.
+    // The questions for the answers so far: a limit per chosen count, the computer's own hubs only when a chosen count
+    // adds them, active cables only when one converts a cable's length. The current question and the flags are kept by key.
     private void Rebuild()
     {
         var keep = Current?.Key;
         Questions.Clear();
-        Questions.Add(new WizardQuestion("type", 1, "1", Strings.WizardQuestionType));
-        Questions.Add(new WizardQuestion("source", 2, "2", Strings.WizardQuestionSource));
+        Questions.Add(new WizardQuestion("type", 1, "1.1", Strings.WizardQuestionType));
+        Questions.Add(new WizardQuestion("name", 1, "1.2", Strings.WizardQuestionName));
+        Questions.Add(new WizardQuestion("source", 2, "2.1", Strings.WizardQuestionSource));
+        Questions.Add(new WizardQuestion("basis", 2, "2.2", Strings.WizardQuestionBasis));
         Questions.Add(new WizardQuestion("counts", 3, "3", Strings.WizardQuestionCounts));
-        var counts = Counts;
+        var counts = AllCounts;
         for (var i = 0; i < counts.Count; i++)
         {
             Limit(counts[i]);
             Questions.Add(new WizardQuestion($"limit:{counts[i]}", 4, $"4.{i + 1}", string.Format(CultureInfo.CurrentCulture, Strings.WizardQuestionLimit, counts[i])));
         }
-        if (counts.Any(WithComputerHubs.Contains))
+        var elements = ChosenElements().ToList();
+        var five = 0;
+        if (elements.Any(each => each.Contains(ComputerHub)))
         {
-            Questions.Add(new WizardQuestion("hubs.use", 5, "5.1", Strings.WizardQuestionHubsUse));
-            Questions.Add(new WizardQuestion("hubs.unknown", 5, "5.2", Strings.WizardQuestionHubsUnknown));
+            Questions.Add(new WizardQuestion("hubs.use", 5, $"5.{++five}", Strings.WizardQuestionHubsUse));
+            Questions.Add(new WizardQuestion("hubs.unknown", 5, $"5.{++five}", Strings.WizardQuestionHubsUnknown));
         }
+        if (elements.Any(each => each.Contains(CableLength)))
+        {
+            Questions.Add(new WizardQuestion("cables.length", 5, $"5.{++five}", Strings.WizardQuestionActiveCables));
+        }
+        Questions.Add(new WizardQuestion("special", 6, "6", Strings.WizardQuestionSpecial));
+        Questions.Add(new WizardQuestion("cables", 7, "7", Strings.WizardQuestionCables));
+        if (Requires.Trim().Length > 0)
+        {
+            Questions.Add(new WizardQuestion("requires", 8, "8", Strings.WizardQuestionRequires));
+        }
+        Questions.Add(new WizardQuestion("notes", 9, "9", Strings.WizardQuestionNotes));
+        Questions.Add(new WizardQuestion("signoff", 10, "10.1", Strings.WizardQuestionSignOff));
+        Questions.Add(new WizardQuestion("review", 10, "10.2", Strings.WizardQuestionReview));
         current = null;
         Current = Questions.FirstOrDefault(question => question.Key == keep) ?? Questions[0];
         Check();
@@ -418,16 +537,27 @@ public sealed class PhilosophyWizardViewModel : ObservableObject
     // Each question's required and answered state, the flags, and the progress over the required questions.
     private void Check()
     {
+        var manufacturer = IsManufacturer == true;
         foreach (var question in Questions)
         {
             (question.IsRequired, question.IsAnswered) = question.Key switch
             {
                 "type" => (true, IsManufacturer != null),
-                "source" => (IsManufacturer == true, Sources.Any(source => source.HasDocument)),
-                "counts" => (true, Counts.Count > 0),
+                "name" => (true, Name.Trim().Length > 0 && (!manufacturer || IdPattern().IsMatch(Id.Trim()))),
+                "source" => (manufacturer, Sources.Any(source => source.HasDocument)),
+                "basis" => (manufacturer, BasisSource.Trim().Length > 0 && BasisQuote.Trim().Length > 0),
+                "counts" => (true, AllCounts.Count > 0),
                 "hubs.use" => (true, UseMeasured || UseComputer || UseChip),
-                "hubs.unknown" => (true, IfUnknown is "at least" or "measured" || int.TryParse(IfUnknown, NumberStyles.None, CultureInfo.InvariantCulture, out _)),
-                _ => (true, Answered(limits[question.Key[6..]])),
+                "hubs.unknown" => (true, IfUnknown.Trim() is "at least" or "measured" || WizardItem.Whole(IfUnknown) != null),
+                "cables.length" => (false, Usb2Metres.Trim().Length + Usb3Metres.Trim().Length > 0 && WizardItem.EmptyOrWhole(Usb2Metres) && WizardItem.EmptyOrWhole(Usb3Metres)),
+                "special" => (false, SpecialCases.Count > 0 && SpecialCases.All(Answered)),
+                "cables" => (false, CableNotes.Count + CableModels.Count > 0),
+                "requires" => (false, Requires.Trim().Length > 0),
+                "notes" => (false, Notes.Trim().Length > 0),
+                "signoff" => (true, SignBy.Trim().Length > 0 && Date(SignDate) != null),
+                "review" => (false, Problems.Count == 0 && Yaml.Length > 0),
+                // A count's limit: its own numbers, or only special cases for it.
+                _ => (true, Answered(Limit(question.Key[6..])) || (Limit(question.Key[6..]).IsEmpty && SpecialCases.Any(each => each.Measure.Trim() == question.Key[6..] && Answered(each)))),
             };
             question.IsFlagged = flagged.Contains(question.Key);
         }
@@ -436,17 +566,36 @@ public sealed class PhilosophyWizardViewModel : ObservableObject
         OnPropertyChanged(nameof(Progress));
         OnPropertyChanged(nameof(ProgressText));
         OnPropertyChanged(nameof(IsComplete));
+        if (Current?.Key == "review")
+        {
+            Review();
+        }
     }
 
     // A limit is answered with its numbers; for a manufacturer also with the quote and the source it is from.
     private bool Answered(WizardLimit limit) =>
         limit.HasNumbers && (IsManufacturer != true || (!string.IsNullOrWhiteSpace(limit.Quote) && !string.IsNullOrWhiteSpace(limit.Source)));
 
+    private static DateOnly? Date(string text) =>
+        DateOnly.TryParseExact(text.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
+
+    [System.Text.RegularExpressions.GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$")]
+    private static partial System.Text.RegularExpressions.Regex IdPattern();
+
     private void Move(int step)
     {
         if (Current != null && Questions.IndexOf(Current) + step is var next && next >= 0 && next < Questions.Count)
         {
             Current = Questions[next];
+        }
+    }
+
+    /// <summary>Goes to the question with this key, if it is in the list.</summary>
+    public void GoTo(string key)
+    {
+        if (Questions.FirstOrDefault(question => question.Key == key) is { } question)
+        {
+            Current = question;
         }
     }
 
@@ -463,63 +612,4 @@ public sealed class PhilosophyWizardViewModel : ObservableObject
             ? flags.FirstOrDefault(question => Questions.IndexOf(question) > at) ?? flags[0]
             : flags.LastOrDefault(question => Questions.IndexOf(question) < at) ?? flags[^1];
     }
-
-    /// <summary>The answers, the flags and the current question, to keep as a draft when the window closes (#387).</summary>
-    public string DraftJson() => JsonSerializer.Serialize(new WizardDraft(
-        IsManufacturer,
-        [.. Sources.Select(source => new WizardDraftSource(source.Id, source.Title, source.Link, source.Pdf, source.Version, source.Author))],
-        [.. Counts],
-        limits.Values.Select(limit => new WizardDraftLimit(limit.Measure, limit.Recommended, limit.Max, limit.Quote, limit.Source, limit.Page)).ToList(),
-        UseMeasured, UseComputer, UseChip, IfUnknown, [.. flagged.Order(StringComparer.Ordinal)], Current?.Key));
-
-    /// <summary>A wizard opened on a draft kept by <see cref="DraftJson"/>; a fresh one when it cannot be read.</summary>
-    public static PhilosophyWizardViewModel FromDraft(string? json)
-    {
-        var wizard = new PhilosophyWizardViewModel();
-        WizardDraft? draft;
-        try
-        {
-            draft = json == null ? null : JsonSerializer.Deserialize<WizardDraft>(json);
-        }
-        catch (JsonException)
-        {
-            draft = null;
-        }
-        if (draft == null)
-        {
-            return wizard;
-        }
-        wizard.IsManufacturer = draft.IsManufacturer;
-        foreach (var source in draft.Sources ?? [])
-        {
-            if (source == null)
-            {
-                continue;
-            }
-            wizard.Sources.Add(new WizardSource { Id = source.Id ?? "", Title = source.Title ?? "", Link = source.Link ?? "", Pdf = source.Pdf ?? "", Version = source.Version ?? "", Author = source.Author ?? "" });
-        }
-        foreach (var limit in (draft.Limits ?? []).Where(limit => !string.IsNullOrWhiteSpace(limit?.Measure)))
-        {
-            var answer = wizard.Limit(limit.Measure!.Trim());
-            (answer.Recommended, answer.Max, answer.Quote, answer.Source, answer.Page) = (limit.Recommended ?? "", limit.Max ?? "", limit.Quote ?? "", limit.Source ?? "", limit.Page ?? "");
-        }
-        var counts = draft.Counts ?? [];
-        (wizard.Chain, wizard.Tiers, wizard.Room) = (counts.Contains("chain"), counts.Contains("tiers"), counts.Contains("room"));
-        (wizard.UseMeasured, wizard.UseComputer, wizard.UseChip, wizard.IfUnknown) = (draft.UseMeasured, draft.UseComputer, draft.UseChip, draft.IfUnknown ?? "at least");
-        foreach (var key in (draft.Flags ?? []).OfType<string>())
-        {
-            wizard.flagged.Add(key);
-        }
-        wizard.Check();
-        wizard.Current = wizard.Questions.FirstOrDefault(question => question.Key == draft.Current) ?? wizard.Questions[0];
-        return wizard;
-    }
-
-    private sealed record WizardDraft(
-        bool? IsManufacturer, List<WizardDraftSource>? Sources, List<string>? Counts, List<WizardDraftLimit>? Limits,
-        bool UseMeasured, bool UseComputer, bool UseChip, string? IfUnknown, List<string>? Flags, string? Current);
-
-    private sealed record WizardDraftSource(string? Id, string? Title, string? Link, string? Pdf, string? Version, string? Author);
-
-    private sealed record WizardDraftLimit(string? Measure, string? Recommended, string? Max, string? Quote, string? Source, string? Page);
 }

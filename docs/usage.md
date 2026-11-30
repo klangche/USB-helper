@@ -403,20 +403,45 @@ the left it lists the questions by section, each marked current (●), flagged
 (⚑), done (✓) or needed (!). Clicking one jumps there. On the right is the
 current question, under a bar that counts only the required questions.
 
-1. **Type:** custom or manufacturer.
-2. **Source:** documents with a link or a PDF. Required for a manufacturer
-   philosophy, optional for a custom one.
-3. **What you count:** chain, tiers, room.
-4. **Limits** for each count: recommended and maximum, as whole numbers. A
-   manufacturer philosophy also needs the quote and its source.
-5. **The computer's own hubs:** asked only when chain or tiers is counted.
-   Which values to accept, and what to assume when they are unknown.
+1. **Type and name:** custom or manufacturer, and the name in the menu. A
+   manufacturer philosophy also needs a short name for its file (lower case
+   letters, digits and dashes).
+2. **Source:** documents with a link or a PDF, and the words the philosophy is
+   built on. Both are required for a manufacturer philosophy, optional for a
+   custom one.
+3. **What you count:** chain, tiers, room, or a count of your own: the path
+   elements it adds up (`root_hub`, `computer_hub`, `hub`, `marked_hub`,
+   `cable_length`, `usb4_router`, `device`) and how much each counts, for
+   example `marked_hub=2`.
+4. **Limits** for each count: recommended and maximum, as whole numbers or
+   `none`. A manufacturer philosophy also needs the quote and its source.
+5. **The computer's own hubs**, asked only when a count adds them: which values
+   to accept, and what to assume when they are unknown. **Active cables**,
+   asked only when a count converts a cable's length: the metres per tier on
+   USB 2 and USB 3.
+6. **Special cases:** the same limit and quote questions for cameras, audio or
+   HID, one bus, or one system or chip.
+7. **Cables:** notes per cable type and bus, and approved cable models. They
+   are notes only and never change a result.
+8. **Needs a newer app:** shown only when the file you opened lists it.
+9. **Notes:** free text, kept word for word; a blank line starts a new note.
+10. **Sign-off and review:** your name, an optional role, the company and the
+    date, today by default. The review shows a summary, the questions still
+    flagged, and the file itself with **Copy**. Every problem is listed with a
+    link to its question: what the wizard checks, then the same load check the
+    app runs on every philosophy.
+
+With no problem left, **Save as Custom** writes `custom-<date>.yaml` next to
+the settings file and uses it as Custom at once. `custom.yaml` is never
+changed. A second save on the same day replaces that day's version. For a
+manufacturer philosophy, **Export...** saves `<short name>-<date>.yaml` where
+you pick.
 
 Previous, Next, Flag, Previous flag and Next flag move through the questions.
 **Close**, or the window's X, asks whether to keep the answers as a draft.
 **Keep the draft** keeps them in `philosophy-draft.json` next to the settings
-file; the wizard opens on them next time. **Discard** removes the draft.
-Saving the answers as a philosophy comes in a later version.
+file; the wizard opens on them next time. **Discard** removes the draft, and so
+does a save.
 
 Custom is kept as the picked philosophy through restarts. Locking the app
 hides Custom and USB-Helper's guide applies; so it does at start when the app

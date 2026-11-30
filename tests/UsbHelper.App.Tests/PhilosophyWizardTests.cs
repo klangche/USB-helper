@@ -4,7 +4,7 @@ namespace UsbHelper.App.Tests;
 
 /// <summary>
 /// The philosophy wizard's window (#402, #387): the questions by section, Previous and Next, jumping by click, flags,
-/// progress over the required questions only, and the draft kept on closing.
+/// progress over the required questions only, and the draft kept on closing. #403 adds the last sections.
 /// </summary>
 public class PhilosophyWizardTests
 {
@@ -16,16 +16,22 @@ public class PhilosophyWizardTests
     public void TheQuestionsFollowTheAnswers()
     {
         var wizard = new PhilosophyWizardViewModel();
-        Assert.Equal(["type", "source", "counts"], Keys(wizard));
+        string[] first = ["type", "name", "source", "basis", "counts"];
+        string[] last = ["special", "cables", "notes", "signoff", "review"];
+        Assert.Equal([.. first, .. last], Keys(wizard));
 
         wizard.Room = true;
-        Assert.Equal(["type", "source", "counts", "limit:room"], Keys(wizard));
+        Assert.Equal([.. first, "limit:room", .. last], Keys(wizard));
         Assert.Equal("4.1", Question(wizard, "limit:room").Number);
 
         // Chain adds the computer's own hubs, so section 5 appears.
         wizard.Chain = true;
-        Assert.Equal(["type", "source", "counts", "limit:chain", "limit:room", "hubs.use", "hubs.unknown"], Keys(wizard));
+        Assert.Equal([.. first, "limit:chain", "limit:room", "hubs.use", "hubs.unknown", .. last], Keys(wizard));
         Assert.Equal("5.2", Question(wizard, "hubs.unknown").Number);
+
+        // Tiers converts a cable's length: active cables are asked too.
+        wizard.Tiers = true;
+        Assert.Equal("5.3", Question(wizard, "cables.length").Number);
     }
 
     [Fact]
@@ -34,19 +40,24 @@ public class PhilosophyWizardTests
         var wizard = new PhilosophyWizardViewModel();
         wizard.IsManufacturer = false;
         wizard.NextCommand.Execute(null);
-        wizard.NextCommand.Execute(null);
+        wizard.Name = "Mine";
+        for (var i = 0; i < 3; i++)
+        {
+            wizard.NextCommand.Execute(null);
+        }
         Assert.Equal("counts", wizard.Current!.Key);
         wizard.Tiers = true;
         wizard.NextCommand.Execute(null);
         wizard.CurrentLimit!.Recommended = "5";
         wizard.CurrentLimit.Max = "7";
 
-        wizard.PreviousCommand.Execute(null);
-        wizard.PreviousCommand.Execute(null);
-        wizard.PreviousCommand.Execute(null);
-        wizard.PreviousCommand.Execute(null);
+        for (var i = 0; i < 6; i++)
+        {
+            wizard.PreviousCommand.Execute(null);
+        }
         Assert.Equal("type", wizard.Current!.Key);
         Assert.True(wizard.IsCustomType);
+        Assert.Equal("Mine", wizard.Name);
         Assert.True(wizard.Tiers);
         Assert.Equal("5", wizard.Limit("tiers").Recommended);
         Assert.Equal("7", wizard.Limit("tiers").Max);
@@ -102,13 +113,19 @@ public class PhilosophyWizardTests
     {
         var wizard = new PhilosophyWizardViewModel();
 
-        // A custom philosophy: the source is optional, so type, counts and the limit are the required three.
+        // A custom philosophy: the source, the words it is built on, special cases, cables and notes are optional, so
+        // type, name, counts, the limit and the sign-off are the required five.
         wizard.IsManufacturer = false;
         Assert.False(Question(wizard, "source").IsRequired);
-        Assert.Equal(50, wizard.Progress);
+        Assert.False(Question(wizard, "basis").IsRequired);
+        Assert.False(Question(wizard, "notes").IsRequired);
+        Assert.Equal(25, wizard.Progress);
         wizard.Room = true;
-        Assert.Equal(66, wizard.Progress);
+        Assert.Equal(40, wizard.Progress);
         wizard.Limit("room").Max = "4";
+        wizard.Name = "Mine";
+        Assert.Equal(80, wizard.Progress);
+        wizard.SignBy = "Me";
         Assert.Equal(100, wizard.Progress);
         Assert.True(wizard.IsComplete);
         Assert.Contains("100", wizard.ProgressText, StringComparison.Ordinal);
@@ -135,6 +152,14 @@ public class PhilosophyWizardTests
         wizard.Limit("room").Quote = "Up to four hubs.";
         wizard.Limit("room").Source = "source1";
         Assert.True(Question(wizard, "limit:room").IsAnswered);
+
+        // A manufacturer also needs the words it is built on, a name with a short name for the file, and a sign-off.
+        Assert.True(Question(wizard, "basis").IsRequired);
+        (wizard.BasisSource, wizard.BasisQuote) = ("source1", "Up to four hubs.");
+        wizard.Name = "Acme";
+        Assert.False(Question(wizard, "name").IsAnswered);
+        wizard.Id = "acme";
+        wizard.SignBy = "Ann";
         Assert.True(wizard.IsComplete);
     }
 
@@ -156,7 +181,7 @@ public class PhilosophyWizardTests
         var wizard = new PhilosophyWizardViewModel { IsManufacturer = true, Chain = true };
         wizard.AddSourceCommand.Execute(null);
         (wizard.Sources[0].Title, wizard.Sources[0].Pdf, wizard.Sources[0].Version, wizard.Sources[0].Author) = ("Guide", "guide.pdf", "2", "ACME");
-        (wizard.Limit("chain").Recommended, wizard.Limit("chain").Quote, wizard.Limit("chain").Source, wizard.Limit("chain").Page) = ("3", "Three.", "source1", "12");
+        (wizard.Limit("chain").Recommended, wizard.Limit("chain").Quote, wizard.Limit("chain").Source) = ("3", "Three.", "source1");
         (wizard.UseChip, wizard.IfUnknown) = (false, "2");
         wizard.Current = Question(wizard, "counts");
         wizard.FlagCommand.Execute(null);

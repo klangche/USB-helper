@@ -81,6 +81,26 @@ public sealed partial class PhilosophyDraft
         };
     }
 
+    /// <summary>A source's entry for a web page or a PDF at <paramref name="url"/>, named as the reader names it (#333).</summary>
+    public static SourceFile FileFor(Uri url, bool isPdf) => new(GuideReaderV4.DefaultName(url), url, isPdf, null, null);
+
+    /// <summary>
+    /// The load check (#403): <paramref name="yaml"/>, this draft's file, read as the database reads a philosophy, with
+    /// its file name and id. Empty when it loads; else every error, with its line.
+    /// </summary>
+    public IReadOnlyList<DatabaseError> LoadErrors(HardwareDatabase database, string yaml)
+    {
+        try
+        {
+            database.ReadGuideVersionsV4(new Dictionary<string, string> { [FileName ?? $"{Id}.yaml"] = yaml }, Id);
+            return [];
+        }
+        catch (DatabaseException e)
+        {
+            return e.Errors;
+        }
+    }
+
     /// <summary>The file name, <c>&lt;id&gt;-&lt;YYYY-MM-DD&gt;.yaml</c>, dated with the sign-off (#389); null without one.</summary>
     public string? FileName => SignedOff is { } signOff ? $"{Id}-{signOff.Date:yyyy-MM-dd}.yaml" : null;
 

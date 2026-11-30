@@ -755,7 +755,38 @@ public sealed class MainViewModel : ObservableObject
         {
             log.Add($"Philosophy wizard draft not read: {e.Message}");
         }
-        Window?.ShowPhilosophyWizard(PhilosophyWizardViewModel.FromDraft(json));
+        var wizard = PhilosophyWizardViewModel.FromDraft(json, database);
+        wizard.Saver = SaveCustomVersion;
+        Window?.ShowPhilosophyWizard(wizard);
+    }
+
+    // The wizard's Save as Custom (#403): custom-<date>.yaml next to the settings, checked with the older versions as the
+    // app reads them at start, then used as Custom; null when saved, else why not. custom.yaml is never changed.
+    private string? SaveCustomVersion(string fileName, string yaml)
+    {
+        try
+        {
+            var versions = Settings.CustomGuide.ReadVersions().ToDictionary(each => each.Key, each => each.Value);
+            versions[fileName] = yaml;
+            var custom = CustomGuide.LoadV4(database!, versions);
+            Settings.CustomGuide.SaveVersion(fileName, yaml);
+            log.Add($"Custom guide saved to {fileName} by the philosophy wizard");
+            log.Add(custom.VersionLine);
+            if (customOption != null)
+            {
+                customOption.Guide = custom;
+            }
+            Guide = custom;
+            return null;
+        }
+        catch (DatabaseException e)
+        {
+            return string.Format(CultureInfo.CurrentCulture, Strings.WizardCustomNotSaved, e.Errors[0]);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return string.Format(CultureInfo.CurrentCulture, Strings.WizardCustomNotSaved, e.Message);
+        }
     }
 
     /// <summary>The wizard closed (#402): its answers are kept as the draft it opens on next time, or the draft is removed.</summary>

@@ -4,12 +4,27 @@
         xmlns:res="using:UsbHelper.App.Resources"
         x:Class="UsbHelper.App.PhilosophyWizardWindow"
         x:DataType="vm:PhilosophyWizardViewModel"
-        Width="920" Height="640" ShowInTaskbar="False"
+        Width="980" Height="700" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         Title="{x:Static res:Strings.WizardTitle}">
 
-  <!-- #402 (#387): the questions on the left with their state, the current one on the right, the progress over the
-       required questions, Previous / Next, flags, and a draft kept on closing. -->
+  <Window.Styles>
+    <Style Selector="TextBlock.hint">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="#6A6A6A" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="BorderBrush" Value="#D0D0D0" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="8" />
+      <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+  </Window.Styles>
+
+  <!-- #402, #403 (#387): the questions on the left with their state, the current one on the right, the progress over the
+       required questions, Previous / Next, flags, the review and the save, and a draft kept on closing. -->
   <Grid ColumnDefinitions="300,*" Margin="12">
     <ListBox Grid.Column="0" ItemsSource="{Binding Questions}" SelectedItem="{Binding Current}" Margin="0,0,12,0">
       <ListBox.ItemTemplate>
@@ -27,11 +42,10 @@
       <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,12">
         <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" />
         <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}" Height="6" />
-        <TextBlock Text="{Binding ProgressText}" FontSize="12" Foreground="#6A6A6A" />
+        <TextBlock Text="{Binding ProgressText}" Classes="hint" />
       </StackPanel>
 
       <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0">
-        <TextBlock Text="{x:Static res:Strings.WizardLaterSections}" TextWrapping="Wrap" FontSize="12" Foreground="#6A6A6A" />
         <StackPanel Orientation="Horizontal" Spacing="8">
           <Button Content="{x:Static res:Strings.WizardPrevious}" Command="{Binding PreviousCommand}" />
           <Button Content="{x:Static res:Strings.WizardNext}" Command="{Binding NextCommand}" />
@@ -52,16 +66,24 @@
         <StackPanel Spacing="8">
           <TextBlock Text="{Binding Current.Title}" FontSize="16" TextWrapping="Wrap" />
 
+          <!-- 1. Type and name -->
           <StackPanel Spacing="4" IsVisible="{Binding ShowsType}">
             <RadioButton GroupName="type" Content="{x:Static res:Strings.WizardCustom}" IsChecked="{Binding IsCustomType}" />
             <RadioButton GroupName="type" Content="{x:Static res:Strings.WizardManufacturer}" IsChecked="{Binding IsManufacturerType}" />
+            <CheckBox Content="{x:Static res:Strings.WizardProAv}" IsChecked="{Binding ProAv}" IsVisible="{Binding IsCustomType}" />
+          </StackPanel>
+          <StackPanel Spacing="4" IsVisible="{Binding ShowsName}">
+            <TextBox PlaceholderText="{x:Static res:Strings.WizardName}" Text="{Binding Name}" />
+            <TextBox PlaceholderText="{x:Static res:Strings.WizardId}" Text="{Binding Id}" IsVisible="{Binding IsManufacturerType}" />
+            <TextBlock Text="{x:Static res:Strings.WizardIdHint}" Classes="hint" />
           </StackPanel>
 
+          <!-- 2. Sources and the words it is built on -->
           <StackPanel Spacing="8" IsVisible="{Binding ShowsSource}">
             <ItemsControl ItemsSource="{Binding Sources}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:WizardSource">
-                  <Border BorderBrush="#D0D0D0" BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,0,0,8">
+                  <Border Classes="card">
                     <StackPanel Spacing="4">
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardSourceId}" Text="{Binding Id}" />
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardSourceTitle}" Text="{Binding Title}" />
@@ -69,6 +91,8 @@
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardSourcePdf}" Text="{Binding Pdf}" />
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardSourceVersion}" Text="{Binding Version}" />
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardSourceAuthor}" Text="{Binding Author}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardSourceRead}" Text="{Binding Read}" />
+                      <Button Content="{x:Static res:Strings.WizardRemove}" Click="RemoveClick" />
                     </StackPanel>
                   </Border>
                 </DataTemplate>
@@ -76,29 +100,169 @@
             </ItemsControl>
             <Button Content="{x:Static res:Strings.WizardAddSource}" Command="{Binding AddSourceCommand}" />
           </StackPanel>
+          <StackPanel Spacing="4" IsVisible="{Binding ShowsBasis}">
+            <TextBox PlaceholderText="{x:Static res:Strings.WizardBasisSource}" Text="{Binding BasisSource}" />
+            <TextBox PlaceholderText="{x:Static res:Strings.WizardBasisQuote}" Text="{Binding BasisQuote}" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="60" />
+          </StackPanel>
 
+          <!-- 3. What you count, standard or your own -->
           <StackPanel Spacing="4" IsVisible="{Binding ShowsCounts}">
             <CheckBox Content="{x:Static res:Strings.WizardCountChain}" IsChecked="{Binding Chain}" />
             <CheckBox Content="{x:Static res:Strings.WizardCountTiers}" IsChecked="{Binding Tiers}" />
             <CheckBox Content="{x:Static res:Strings.WizardCountRoom}" IsChecked="{Binding Room}" />
+            <TextBlock Text="{x:Static res:Strings.WizardOwnCounts}" Classes="hint" Margin="0,8,0,0" />
+            <ItemsControl ItemsSource="{Binding OwnCounts}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:WizardMeasure">
+                  <Border Classes="card">
+                    <StackPanel Spacing="4">
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardOwnCountId}" Text="{Binding Id}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardOwnCountElements}" Text="{Binding Elements}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardOwnCountWeights}" Text="{Binding Weights}" />
+                      <Button Content="{x:Static res:Strings.WizardRemove}" Click="RemoveClick" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Content="{x:Static res:Strings.WizardAddOwnCount}" Command="{Binding AddOwnCountCommand}" />
           </StackPanel>
 
+          <!-- 4. A count's own limits -->
           <StackPanel Spacing="4" IsVisible="{Binding ShowsLimit}">
             <TextBox PlaceholderText="{x:Static res:Strings.WizardRecommended}" Text="{Binding CurrentLimit.Recommended}" />
             <TextBox PlaceholderText="{x:Static res:Strings.WizardMax}" Text="{Binding CurrentLimit.Max}" />
             <TextBox PlaceholderText="{x:Static res:Strings.WizardQuote}" Text="{Binding CurrentLimit.Quote}" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="60" />
             <TextBox PlaceholderText="{x:Static res:Strings.WizardQuoteSource}" Text="{Binding CurrentLimit.Source}" />
-            <TextBox PlaceholderText="{x:Static res:Strings.WizardPage}" Text="{Binding CurrentLimit.Page}" />
           </StackPanel>
 
+          <!-- 5. The computer's own hubs and active cables -->
           <StackPanel Spacing="4" IsVisible="{Binding ShowsHubsUse}">
             <CheckBox Content="{x:Static res:Strings.WizardUseMeasured}" IsChecked="{Binding UseMeasured}" />
             <CheckBox Content="{x:Static res:Strings.WizardUseComputer}" IsChecked="{Binding UseComputer}" />
             <CheckBox Content="{x:Static res:Strings.WizardUseChip}" IsChecked="{Binding UseChip}" />
           </StackPanel>
-
           <StackPanel Spacing="4" IsVisible="{Binding ShowsHubsUnknown}">
             <TextBox PlaceholderText="{x:Static res:Strings.WizardIfUnknownHint}" Text="{Binding IfUnknown}" />
+            <TextBlock Text="{x:Static res:Strings.WizardIfUnknownHint}" Classes="hint" />
+          </StackPanel>
+          <StackPanel Spacing="4" IsVisible="{Binding ShowsActiveCables}">
+            <TextBox PlaceholderText="{x:Static res:Strings.WizardUsb2Metres}" Text="{Binding Usb2Metres}" />
+            <TextBox PlaceholderText="{x:Static res:Strings.WizardUsb3Metres}" Text="{Binding Usb3Metres}" />
+            <TextBlock Text="{x:Static res:Strings.WizardActiveCablesHint}" Classes="hint" />
+          </StackPanel>
+
+          <!-- 6. Special cases: the same limit and quote questions, for a scope -->
+          <StackPanel Spacing="8" IsVisible="{Binding ShowsSpecial}">
+            <ItemsControl ItemsSource="{Binding SpecialCases}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:WizardLimit">
+                  <Border Classes="card">
+                    <StackPanel Spacing="4">
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardMeasure}" Text="{Binding Measure}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardDevices}" Text="{Binding Devices}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardBus}" Text="{Binding Bus}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardOn}" Text="{Binding On}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardRecommended}" Text="{Binding Recommended}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardMax}" Text="{Binding Max}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardQuote}" Text="{Binding Quote}" TextWrapping="Wrap" AcceptsReturn="True" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardQuoteSource}" Text="{Binding Source}" />
+                      <Button Content="{x:Static res:Strings.WizardRemove}" Click="RemoveClick" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Content="{x:Static res:Strings.WizardAddSpecial}" Command="{Binding AddSpecialCommand}" />
+          </StackPanel>
+
+          <!-- 7. Cables: notes only, never a status (#372) -->
+          <StackPanel Spacing="8" IsVisible="{Binding ShowsCables}">
+            <TextBlock Text="{x:Static res:Strings.WizardCablesHint}" Classes="hint" />
+            <ItemsControl ItemsSource="{Binding CableNotes}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:WizardCableNote">
+                  <Border Classes="card">
+                    <StackPanel Spacing="4">
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardCableType}" Text="{Binding Type}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardBus}" Text="{Binding Bus}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardCableText}" Text="{Binding Text}" TextWrapping="Wrap" AcceptsReturn="True" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardQuoteSource}" Text="{Binding Source}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardQuote}" Text="{Binding Quote}" TextWrapping="Wrap" AcceptsReturn="True" />
+                      <Button Content="{x:Static res:Strings.WizardRemove}" Click="RemoveClick" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Content="{x:Static res:Strings.WizardAddCableNote}" Command="{Binding AddCableNoteCommand}" />
+            <ItemsControl ItemsSource="{Binding CableModels}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:WizardCableModel">
+                  <Border Classes="card">
+                    <StackPanel Spacing="4">
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardCableName}" Text="{Binding Name}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardCableType}" Text="{Binding Type}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardCableLength}" Text="{Binding Length}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardBus}" Text="{Binding Bus}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardCableSpeed}" Text="{Binding Speed}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardCableHubs}" Text="{Binding Hubs}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardCableTiers}" Text="{Binding Tiers}" />
+                      <CheckBox Content="{x:Static res:Strings.WizardCableHost}" IsChecked="{Binding Host}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardCableNote}" Text="{Binding Note}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardQuoteSource}" Text="{Binding Source}" />
+                      <Button Content="{x:Static res:Strings.WizardRemove}" Click="RemoveClick" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Content="{x:Static res:Strings.WizardAddCableModel}" Command="{Binding AddCableModelCommand}" />
+          </StackPanel>
+
+          <!-- 8. Needs a newer app; 9. Notes -->
+          <StackPanel Spacing="4" IsVisible="{Binding ShowsRequires}">
+            <TextBox Text="{Binding Requires}" AcceptsReturn="True" MinHeight="60" />
+            <TextBlock Text="{x:Static res:Strings.WizardRequiresHint}" Classes="hint" />
+          </StackPanel>
+          <StackPanel Spacing="4" IsVisible="{Binding ShowsNotes}">
+            <TextBox Text="{Binding Notes}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="200" />
+            <TextBlock Text="{x:Static res:Strings.WizardNotesHint}" Classes="hint" />
+          </StackPanel>
+
+          <!-- 10. Sign-off, then the review and the save -->
+          <StackPanel Spacing="4" IsVisible="{Binding ShowsSignOff}">
+            <TextBox PlaceholderText="{x:Static res:Strings.WizardSignBy}" Text="{Binding SignBy}" />
+            <TextBox PlaceholderText="{x:Static res:Strings.WizardSignRole}" Text="{Binding SignRole}" />
+            <TextBox PlaceholderText="{x:Static res:Strings.WizardSignCompany}" Text="{Binding SignCompany}" />
+            <TextBox PlaceholderText="{x:Static res:Strings.WizardSignDate}" Text="{Binding SignDate}" />
+          </StackPanel>
+          <StackPanel Spacing="8" IsVisible="{Binding ShowsReview}">
+            <TextBlock Text="{x:Static res:Strings.WizardSummary}" FontWeight="SemiBold" />
+            <SelectableTextBlock Text="{Binding Summary}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Static res:Strings.WizardOpenFlags}" FontWeight="SemiBold" />
+            <SelectableTextBlock Text="{Binding OpenFlags}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Static res:Strings.WizardProblems}" FontWeight="SemiBold" IsVisible="{Binding HasProblems}" />
+            <ItemsControl ItemsSource="{Binding Problems}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:WizardProblem">
+                  <Button Command="{Binding Go}" Background="Transparent" Padding="0" HorizontalAlignment="Left">
+                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Foreground="#B3261E" />
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{x:Static res:Strings.WizardNoProblems}" IsVisible="{Binding !HasProblems}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="{x:Static res:Strings.WizardFile}" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding FileName}" VerticalAlignment="Center" />
+              <Button Content="{x:Static res:Strings.WizardCopy}" Click="CopyClick" />
+            </StackPanel>
+            <TextBox Text="{Binding Yaml}" IsReadOnly="True" FontFamily="monospace" FontSize="12" MinHeight="240" MaxHeight="420" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Content="{Binding SaveText}" Command="{Binding SaveCommand}" />
+              <TextBlock Text="{Binding Status}" VerticalAlignment="Center" TextWrapping="Wrap" />
+            </StackPanel>
           </StackPanel>
         </StackPanel>
       </ScrollViewer>
