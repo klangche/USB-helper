@@ -75,7 +75,7 @@ limits:  # the numbers, for every device unless a scope below says otherwise
 cables:  # notes on cable lengths and approved cable models; they never change a result
   models:  # cables this philosophy names
     - name: O-EC-10  # the model's name
-      type: active_optical  # the cable type: passive, active, active_optical or usb4
+      type: active_optical  # the cable type: passive, active_copper, active_optical or usb4
       length: 10  # in metres
       bus: usb3  # usb2 or usb3; left out: both
       speed: USB 3.2 Gen 2, 10 Gbps; DP 1.4 Alt Mode 4K60  # the data speed, as stated
@@ -85,7 +85,7 @@ cables:  # notes on cable lengths and approved cable models; they never change a
       note: for O-PC-4 installations  # shown with the model
       source: o-ec-10  # which source above
     - name: O-EC-20  # the model's name
-      type: active_optical  # the cable type: passive, active, active_optical or usb4
+      type: active_optical  # the cable type: passive, active_copper, active_optical or usb4
       length: 20  # in metres
       bus: usb3  # usb2 or usb3; left out: both
       speed: USB 3.2 Gen 2, 10 Gbps; DP 1.4 Alt Mode 4K60  # the data speed, as stated
