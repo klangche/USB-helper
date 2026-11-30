@@ -408,4 +408,19 @@ public sealed class CustomV4Tests : IDisposable
         Assert.Equal(UnlockResult.Unlocked, entitlements.Unlock(TestEmail, TestCode));
         Assert.True(window.ShowsConversionOffer);
     }
+
+    // #376: Settings → Test a philosophy file... reads a file as the database does: what it is, or each problem's line.
+    [Fact]
+    public void TestingAPhilosophyFileSaysWhatItIsOrWhatIsWrong()
+    {
+        var (window, log) = Start();
+        var loads = window.TestPhilosophyFile("mine-2026-12-01.yaml", Custom("2026-12-01", 6));
+        Assert.Contains("mine-2026-12-01.yaml loads", loads, StringComparison.Ordinal);
+        Assert.Contains("2026-12-01", loads, StringComparison.Ordinal);
+
+        var wrong = window.TestPhilosophyFile("mine-2026-12-01.yaml", Custom("2026-12-01", 6) + "\nmst: 1\n");
+        Assert.Contains("mine-2026-12-01.yaml:", wrong, StringComparison.Ordinal);
+        Assert.Contains("mst", wrong, StringComparison.Ordinal);
+        Assert.Contains(log.Entries, entry => entry.Text == "Philosophy file tested: mine-2026-12-01.yaml has 1 problem(s)");
+    }
 }

@@ -114,6 +114,18 @@ public sealed partial class PhilosophyDraft
     public Guide Load(HardwareDatabase database, string yaml) =>
         database.ReadGuideVersionsV4(new Dictionary<string, string> { [FileName ?? $"{Id}.yaml"] = yaml }, Id);
 
+    /// <summary>
+    /// A philosophy file as a manufacturer sends it (#376), read as the database reads it: the id is the file name before
+    /// its date, <c>&lt;id&gt;-&lt;YYYY-MM-DD&gt;.yaml</c>. A name without a date is read as is, and the reader says why.
+    /// </summary>
+    /// <exception cref="DatabaseException">The file has one or more problems, each with its line.</exception>
+    public static Guide LoadFile(HardwareDatabase database, string fileName, string yaml)
+    {
+        var dated = System.Text.RegularExpressions.Regex.Match(fileName, @"^(.+)-\d{4}-\d{2}-\d{2}\.yaml$");
+        var id = dated.Success ? dated.Groups[1].Value : Path.GetFileNameWithoutExtension(fileName);
+        return database.ReadGuideVersionsV4(new Dictionary<string, string> { [fileName] = yaml }, id);
+    }
+
     /// <summary>The file name, <c>&lt;id&gt;-&lt;YYYY-MM-DD&gt;.yaml</c>, dated with the sign-off (#389); null without one.</summary>
     public string? FileName => SignedOff is { } signOff ? $"{Id}-{signOff.Date:yyyy-MM-dd}.yaml" : null;
 

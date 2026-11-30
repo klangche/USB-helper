@@ -47,6 +47,9 @@ public partial class SettingsWindow : Window
     /// <summary>The main window's unlock popup content (#238), for the locked branding's link.</summary>
     public UnlockViewModel? Unlock { get; init; }
 
+    /// <summary>Reads a philosophy file by name and text and says what it is or what is wrong (#376).</summary>
+    public Func<string, string, string>? TestPhilosophyFile { get; init; }
+
     private void LogoChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(SettingsViewModel.LogoPreview))
@@ -72,6 +75,30 @@ public partial class SettingsWindow : Window
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
+        }
+    }
+
+    // Test a philosophy file... (#376): pick a .yaml file, read it as the database would, and show the result.
+    private async void TestPhilosophy(object? sender, RoutedEventArgs e)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = Strings.TestPhilosophyButton,
+            FileTypeFilter = [new FilePickerFileType("YAML") { Patterns = ["*.yaml", "*.yml"] }],
+        });
+        if (files.Count == 0 || TestPhilosophyFile == null)
+        {
+            return;
+        }
+        try
+        {
+            await using var stream = await files[0].OpenReadAsync();
+            using var reader = new StreamReader(stream);
+            TestPhilosophyResult.Text = TestPhilosophyFile(files[0].Name, await reader.ReadToEndAsync());
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            TestPhilosophyResult.Text = error.Message;
         }
     }
 

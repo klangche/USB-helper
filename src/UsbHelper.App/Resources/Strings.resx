@@ -1793,4 +1793,17 @@ This version keeps running.</value>
   <data name="WizardNotSet" xml:space="preserve">
     <value>not set</value>
   </data>
+  <data name="TestPhilosophyButton" xml:space="preserve">
+    <value>Test a philosophy file...</value>
+  </data>
+  <data name="TestPhilosophyLoads" xml:space="preserve">
+    <value>{0} loads: "{1}", signed off {2} by {3}.</value>
+  </data>
+  <data name="TestPhilosophyProblems" xml:space="preserve">
+    <value>{0} has {1} problem(s), each with its line:
+{2}</value>
+  </data>
+  <data name="TestPhilosophyNoDatabase" xml:space="preserve">
+    <value>The hardware database is not loaded, so the file cannot be tested.</value>
+  </data>
 </root>
