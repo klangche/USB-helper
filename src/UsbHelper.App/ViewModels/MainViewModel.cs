@@ -293,6 +293,8 @@ public sealed class MainViewModel : ObservableObject
         ComputerIdentity identity, Func<IReadOnlyList<DisplayMonitor>?>? readMonitors = null, EventLog? log = null, SettingsViewModel? settings = null,
         CodeEntitlements? entitlements = null)
     {
+        Disconnected.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasDisconnected));
+        Findings.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasFindings));
         Settings = settings ?? new SettingsViewModel();
         Settings.PropertyChanged += (_, e) =>
         {
@@ -1367,8 +1369,11 @@ public sealed class MainViewModel : ObservableObject
     public string? SelectedControllerId => allControllers ? null : selectedControllerId;
 
     /// <summary>What the status field covers: the selected controller, or all controllers.</summary>
-    public string StatusScope => string.Format(CultureInfo.CurrentCulture, Strings.StatusFor,
-        tree.FirstOrDefault(controller => controller.Id == SelectedControllerId)?.Name ?? Strings.AllControllers);
+    /// <summary>
+    /// What the status field covers (#399): the whole computer, by its name, the same as the tree's header and its count;
+    /// never a controller's own name (Windows gives it in the system's language, such as "USB-styrenhet").
+    /// </summary>
+    public string StatusScope => string.Format(CultureInfo.CurrentCulture, Strings.StatusFor, HostName);
 
     // The device kinds selected by hand, per device id (#276): camera, audio, both or neither. Like the cable marks they
     // last until the app closes.
@@ -1488,6 +1493,12 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Devices that are gone, then devices that disconnected and came back; each can be cleared.</summary>
     public ObservableCollection<DisconnectedItem> Disconnected { get; } = [];
 
+    /// <summary>The heading shows only when a device is listed under it (#399).</summary>
+    public bool HasDisconnected => Disconnected.Count > 0;
+
+    /// <summary>The heading shows only when a finding is listed under it (#399).</summary>
+    public bool HasFindings => Findings.Count > 0;
+
     public ObservableCollection<FindingItem> Findings { get; } = [];
 
     public void Load(IReadOnlyList<UsbNode> detected) => Load(detected, readMonitors());
@@ -1606,13 +1617,12 @@ public sealed class MainViewModel : ObservableObject
         }
         controllerSizes = sizes;
         var selected = judged.FirstOrDefault(controller => controller.Id == SelectedControllerId);
-        report = selected == null
-            ? all
-            : DiagnosticEvaluator.EvaluateAll([selected], profiles, [.. missing.Where(device => device.AncestorIds.Contains(selected.Id))], displays,
-                reconnectedIds, marks, judged, monitors, Guide, thisComputer);
+        // #399: the status field covers the whole computer, with one count, the same as the tree's header. The selected
+        // controller still decides which part of the tree is open.
+        report = all;
         OnPropertyChanged(nameof(SelectedControllerId));
         OnPropertyChanged(nameof(StatusScope));
-        UpdateBusCounts(selected == null ? judged : [selected]);
+        UpdateBusCounts(judged);
 
         var placement = MonitorPlacement.Place(judged, monitors ?? []);
         log.DisplayLinks(placement, judged);

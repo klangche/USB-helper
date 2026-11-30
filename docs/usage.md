@@ -26,7 +26,9 @@ stays one row too, with "(disconnected)". Every other hub
 and device names the bus of its port: "WPP20 (6993:B022, USB 2)". The Mac and the
 PC show the same tree for the same setup.
 
-The selected philosophy's limits are marked in the tree (#371), in its own measure:
+The selected philosophy's limits are noted in Copy tree as text and in the PDF
+report (#371); since #399 the window's rows show only their status, with the
+tier and the hubs in front on the row's hover. The limits are noted in its own measure:
 on the row where its recommended or max is reached ("Ochno: chain max 5 hubs ·
 reached here") or passed ("PureLink: tiers recommended 4 tiers · passed here (5)"), and on the
 deepest hub of each path still within it, with how many more hubs fit behind it
@@ -36,10 +38,9 @@ purple. A device rule, such as a camera rule, is marked on the rows of that kind
 how many more hubs fit in front of the device. When the two halves of a hub shown as
 one have different markings, each names its bus.
 Only what the philosophy states is marked: without a limit there is no marking.
-When part of a count is unknown ("at least"), the marking's outline is dashed and
-hovering it says which part and why. The counts are this computer's as measured
-(#368); without a profile for this computer, the first ticked system's. Copy tree as
-text and the PDF report add the markings after the row.
+The counts are this computer's as measured (#368); without a profile for this
+computer, the first ticked system's. Copy tree as text and the PDF report add the
+markings after the row.
 
 Thin lines join the items, starting at the
 computer. Each line is drawn in the worst status of everything it leads to: a
@@ -138,8 +139,8 @@ are no brackets, just the total. The counts say "at least" when a hub, port or b
 could not be read; a hub on a port whose bus is not reported is in the total but
 on no bus.
 The side panel has a small table, "Hubs, devices and tiers", for what the status
-field covers (the selected controller, or all controllers when the computer's
-row is selected): first the hubs as in the row counts, "Hubs: 3 (2+1)", and the
+field covers: the whole computer, named as in the tree's header, whatever is
+selected (#399), with the same count as the header: first the hubs as in the row counts, "Hubs: 3 (2+1)", and the
 devices, "Devices: 7", then one line each for USB 2 and USB 3, each with that bus's
 own hub count and deepest tier, the marked active cables counted.
 A bus with nothing on it shows zeros; when nothing is connected there is no
@@ -186,8 +187,7 @@ maximum is exceeded), "Potentially unstable on:" (a recommendation is
 exceeded), then one quiet line such as "2 systems not fully known", then "Good
 on:". Click a line (›) to open it: the issues its systems share, each once
 ("Cam Link 4K: tiers 5 exceeds the recommended 3"). Clicking an issue selects
-its device in the tree, as a click in the tree does, so the status field then
-covers that device's controller, and opens what was counted, part by part with
+its device in the tree, as a click in the tree does, and opens what was counted, part by part with
 its origin (#326). The quiet line's ⓘ hover says, one line per system, why it
 is not fully known, for example a count that is only "at least" because the
 computer's own hubs are unknown. What is not known about one hub or device

@@ -881,7 +881,7 @@ public class MainViewModelTests
     }
 
     [Fact]
-    public void TheCountsTableFollowsTheSelectedControllerAndTheHostCoversAll()
+    public void TheCountsTableCoversTheWholeComputerWhateverIsSelected()
     {
         var viewModel = NewViewModel();
         var first = RootWithBuses("ROOT", Hub("HUB-USB2", Hub("INNER", Device("KEYBOARD"))), Hub("HUB-USB3", Device("DISK")));
@@ -889,18 +889,17 @@ public class MainViewModelTests
         var second = RootWithBuses("ROOT2", Hub("A", Device("CAMERA")), Hub("B", Hub("B2", Hub("B3", Device("SSD")))));
         viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [first]), new UsbNode("C2", UsbNodeKind.Controller, "Controller 2", [second])]);
 
+        // #399: one count for the whole computer, the same as the tree's header: the hubs of all controllers per bus,
+        // and each bus's deepest tier on any controller, whatever is selected.
+        string[] all = [Line(Strings.CountsBusUsb2, "3", "4"), Line(Strings.CountsBusUsb3, "4", "5")];
         viewModel.SelectedNode = Group(viewModel, "C1")!;
+        Assert.Equal(all, BusTable(viewModel));
 
-        Assert.Equal([Line(Strings.CountsBusUsb2, "2", "4"), Line(Strings.CountsBusUsb3, "1", "3")], BusTable(viewModel));
-
-        viewModel.SelectedNode = Item(viewModel, "SSD"); // Anything under a controller selects that controller.
-
-        Assert.Equal([Line(Strings.CountsBusUsb2, "1", "3"), Line(Strings.CountsBusUsb3, "3", "5")], BusTable(viewModel));
+        viewModel.SelectedNode = Item(viewModel, "SSD");
+        Assert.Equal(all, BusTable(viewModel));
 
         viewModel.SelectedNode = Item(viewModel, NodeViewModel.HostId);
-
-        // The hubs of all controllers per bus, and each bus's deepest tier on any controller.
-        Assert.Equal([Line(Strings.CountsBusUsb2, "3", "4"), Line(Strings.CountsBusUsb3, "4", "5")], BusTable(viewModel));
+        Assert.Equal(all, BusTable(viewModel));
     }
 
     [Fact]
@@ -1727,7 +1726,7 @@ public class MainViewModelTests
         viewModel.SelectedNode = DisplaysGroup(viewModel);
 
         Assert.Null(viewModel.SelectedControllerId);
-        Assert.Equal(string.Format(CultureInfo.CurrentCulture, Strings.StatusFor, Strings.AllControllers), viewModel.StatusScope);
+        Assert.Equal(string.Format(CultureInfo.CurrentCulture, Strings.StatusFor, viewModel.HostName), viewModel.StatusScope);
     }
 
     // #143: a monitor in the same Windows container as a USB node is shown under that node, not in the Displays group.
@@ -1871,10 +1870,11 @@ public class MainViewModelTests
 
         viewModel.SelectedNode = Group(viewModel, "C2")!;
 
+        // #399: the selection steers the tree; the status covers the whole computer, KEYBOARD on C1 included.
         Assert.Equal("C2", viewModel.SelectedControllerId);
-        Assert.Equal("stable", Word(viewModel));
-        Assert.Equal(StatusColors.Hex(ConnectionStatus.Green), viewModel.OverallColor); // The overall result follows it.
-        Assert.DoesNotContain(viewModel.Findings, finding => finding.Header.EndsWith("KEYBOARD", StringComparison.Ordinal));
+        Assert.Equal("unstable", Word(viewModel));
+        Assert.Equal(StatusColors.Hex(ConnectionStatus.Purple), viewModel.OverallColor);
+        Assert.Contains(viewModel.Findings, finding => finding.Header.EndsWith("KEYBOARD", StringComparison.Ordinal));
         Assert.Equal(StatusColors.Hex(ConnectionStatus.Purple), Item(viewModel, "KEYBOARD").LineColor); // The tree is unchanged.
 
         viewModel.SelectedNode = Item(viewModel, "KEYBOARD");
@@ -1910,7 +1910,7 @@ public class MainViewModelTests
         viewModel.Apply([new UsbChange(UsbChangeKind.Removed, null, Desk[0])]);
 
         Assert.Equal("C3", viewModel.SelectedControllerId);
-        Assert.Equal("stable", Word(viewModel));
+        Assert.Equal("disconnected", Word(viewModel)); // #399: the whole computer, so the keyboard that went with C1 shows.
     }
 
     [Fact]
@@ -1933,16 +1933,30 @@ public class MainViewModelTests
         Assert.Equal("C5", TwoControllers(builtIn, external).SelectedControllerId);
     }
 
+    // #399: "Disconnected and reconnected devices" and "Findings" show only when something is listed under them.
+    [Fact]
+    public void AHeadingWithNothingUnderItIsHidden()
+    {
+        var viewModel = TwoControllers();
+        Assert.False(viewModel.HasDisconnected);
+        Assert.Equal(viewModel.Findings.Count > 0, viewModel.HasFindings);
+
+        viewModel.Apply([new UsbChange(UsbChangeKind.Removed, null, Desk[0])]);
+
+        Assert.True(viewModel.HasDisconnected);
+    }
+
     [Fact]
     public void TheStatusFieldNamesWhatItCovers()
     {
         var viewModel = TwoControllers();
 
-        Assert.Equal("For: Controller", viewModel.StatusScope);
+        // #399: the computer by its name, never a controller's own name, whatever is selected.
+        Assert.Equal($"For: {viewModel.HostName}", viewModel.StatusScope);
 
         viewModel.SelectedNode = Item(viewModel, NodeViewModel.HostId);
 
-        Assert.Equal("For: all controllers", viewModel.StatusScope);
+        Assert.Equal($"For: {viewModel.HostName}", viewModel.StatusScope);
     }
 
     // #298: one USB 3 hub is a hub on USB 2 and a hub on USB 3.
