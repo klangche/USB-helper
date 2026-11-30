@@ -57,7 +57,7 @@ internal static class ProfileSchema
         ["chip_family"] = FieldType.String, // One of that platform's chips.
         ["manufacturer"] = FieldType.String,
         ["model"] = FieldType.String,
-        ["name"] = FieldType.String, // Human-readable, for example "MacBook Neo" for model "Mac17,5". Shown only.
+        ["name"] = FieldType.String, // Human-readable, for example "MacBook Pro (16-inch, 2021)" for model "MacBookPro18,2". Shown only.
         ["chip"] = FieldType.String, // The processor as the operating system reports it.
         ["built_in_hub_levels"] = FieldType.Integer,
         ["exceptions"] = FieldType.StringList,

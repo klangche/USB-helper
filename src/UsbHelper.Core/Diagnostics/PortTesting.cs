@@ -58,7 +58,7 @@ public sealed record PortDifference(PortDifferenceKind Kind, string? Device, Com
 
 /// <summary>"Ports tested" (#342): each port tried with its result, and the ports not tried.</summary>
 /// <param name="Total">
-/// The computer's ports: its computer file's USB <c>ports</c> entries (MacBook Neo: 2), unless the system showed more
+/// The computer's ports: its computer file's USB <c>ports</c> entries (ASUS ROG Strix G713RW: 3), unless the system showed more
 /// ports than the file has entries, which means an entry stands for several ports (MacBook Pro: one <c>thunderbolt4</c>
 /// for three); then, and without a file, the ports seen this session.
 /// </param>

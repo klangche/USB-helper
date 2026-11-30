@@ -25,7 +25,7 @@ public class RealDatabaseV4Tests
         Assert.Contains(Guide.DefaultId, db.Guides.Keys);
     }
 
-    // Evidence-based computer hubs (#325): M-series 1, the MacBook Neo 2, every other chip unknown.
+    // Evidence-based computer hubs (#325): M-series 1, every other chip unknown.
     [Fact]
     public void ComputerHubsAreSetOnlyWhereASourceEstablishesThem()
     {
@@ -34,7 +34,6 @@ public class RealDatabaseV4Tests
         var set = db.Platforms.Values.Where(profile => profile.Find("computer_hubs")?.Scalar != null).Select(profile => profile.Id);
         Assert.Equal(["macos-apple-silicon"], set);
         Assert.Equal(1L, db.Platforms["macos-apple-silicon"].Find("computer_hubs")!.Scalar);
-        Assert.Equal(2L, db.Computers[ComputerProfileId.From("Apple Inc.", "Mac17,5")].Find("computer_hubs")!.Scalar);
     }
 
     // Each value has a note that starts with the value and names its source.

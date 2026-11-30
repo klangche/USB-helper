@@ -537,7 +537,7 @@ USB 2 (USB 3 on Port 1).") or a setup within the limits on one port and over
 one on another. The exported log ends with, and the PDF report has, "Ports
 tested": "Tested on 2 of 3 ports: Port 1 stable, Port 2 potentially unstable
 (Camera on USB 2). Port 3 not tested." The number of ports comes from the checked
-computer's file, one per USB entry under `ports` (MacBook Neo: 2). When the
+computer's file, one per USB entry under `ports` (the ASUS ROG Strix G713RW: 3). When the
 system shows more ports than the file has entries, one entry stands for several
 ports (the MacBook Pro has one `thunderbolt4` entry for three), so the ports
 seen this session count instead, as they do without a file. A port with a

@@ -13,7 +13,6 @@ public class RealGuidesV4Tests
         Directory.EnumerateFiles(RealDatabaseV4Tests.Folder(), "*.yaml", SearchOption.AllDirectories)
             .ToDictionary(path => Path.GetRelativePath(RealDatabaseV4Tests.Folder(), path).Replace('\\', '/'), File.ReadAllText));
 
-    private static ResolvedProfile Neo => Db.Computers[ComputerProfileId.From("Apple Inc.", "Mac17,5")];
 
     private static ResolvedProfile M1Max => Db.Computers.Values.Single(profile => profile.Files[^1].Contains("macbookpro18-2", StringComparison.Ordinal));
 
@@ -31,8 +30,6 @@ public class RealGuidesV4Tests
         var mSeries = Db.Platforms["macos-apple-silicon"];
         Assert.Equal(ConnectionStatus.Green, Status(mSeries, "ochno", 4));
         Assert.Equal(ConnectionStatus.Purple, Status(mSeries, "ochno", 5));
-        Assert.Equal(ConnectionStatus.Green, Status(Neo, "ochno", 3));
-        Assert.Equal(ConnectionStatus.Purple, Status(Neo, "ochno", 4));
 
         // Windows Intel's computer hubs are unknown: the chain is at least 5, within its limit, and the room is 5, over 4.
         var windows = Evaluate(Db.Platforms["windows-intel"], "ochno", 5);

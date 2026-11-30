@@ -235,28 +235,6 @@ public class RealDatabaseTests
         Assert.Equal(127L, windows.Find("usb.max_devices_per_controller")!.Scalar);
         Assert.Equal(5L, windows.Find("usb4.max_router_depth")!.Scalar);
     }
-
-    // Lightware: the MacBook Neo, an A-series Mac, uses three of the seven tiers itself, leaving three hubs (#260).
-    [Fact]
-    public void MacBookNeoIsAnASeriesMac()
-    {
-        var db = HardwareDatabase.Load(DatabaseFolder());
-        var neo = db.Computers[ComputerProfileId.From("Apple Inc.", "Mac17,5")];
-
-        Assert.Equal("MacBook Neo", neo.Find("name")!.Scalar);
-        Assert.Equal("macos", neo.Platform);
-        Assert.Equal("a-series", neo.Chip);
-        Assert.Equal(2L, neo.Find("built_in_hub_levels")!.Scalar);
-        Assert.Equal(7L, GuideLimits.Of(neo, db.DefaultGuide, "tiers.max").Value);
-        Assert.Equal(5L, GuideLimits.Of(neo, db.DefaultGuide, "tiers.recommended").Value);
-        Assert.Equal(false, neo.Find("ports.usb2.displayport_alt_mode")!.Scalar);
-        // Apple: one external display. No MST comes from the guide (A-series: 0).
-        Assert.Equal(1L, neo.Find("displays.max_external")!.Scalar);
-        Assert.Equal(0L, db.DefaultGuide.Mst(neo.Platform, neo.Chip)!.Number);
-        Assert.Equal("partial", neo.Find("verification.status")!.Scalar);
-        Assert.NotEmpty(neo.Find("sources")!.Items);
-    }
-
     [Fact]
     public void MacBookPro16M1MaxIsSelectedByExactModel()
     {
