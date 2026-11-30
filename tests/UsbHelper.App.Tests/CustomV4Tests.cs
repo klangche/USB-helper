@@ -225,8 +225,9 @@ public sealed class CustomV4Tests : IDisposable
         ["limits.buses.usb2.hubs.max"] = "3",
         ["limits.camera_audio.tiers.max"] = "5",
         ["limits.exceeded_note"] = "Call IT",
-        ["platforms.windows.limits.chain.max"] = "6",
+        ["platforms.windows.limits.chain.max"] = "8",
         ["platforms.windows.chips.intel.mst"] = "1",
+        ["platforms.windows.chips.intel.limits.chain.max"] = "6",
     }) + "notes:\n  - \"Made by me\"\n";
 
     // Sets keys of the old blank by their dotted path: each key line is found by its indentation.
@@ -336,7 +337,8 @@ public sealed class CustomV4Tests : IDisposable
         Assert.Equal(("4", "5"), (wizard.Limit("chain").Recommended, wizard.Limit("chain").Max));
         Assert.Equal("7", wizard.Limit("tiers").Max);
         Assert.Contains(wizard.SpecialCases, limit => limit is { Measure: "tiers", Devices: "camera, audio", Max: "5", On: "" });
-        Assert.Contains(wizard.SpecialCases, limit => limit is { Measure: "chain", On: "windows", Max: "6" });
+        Assert.Contains(wizard.SpecialCases, limit => limit is { Measure: "chain", On: "windows", Max: "8" });
+        Assert.Contains(wizard.SpecialCases, limit => limit is { Measure: "chain", On: "windows/intel", Max: "6" });
         Assert.Equal("Made by me", wizard.Notes);
 
         Assert.Equal(Strings.WizardFromOld, Question("counts").Origin);
@@ -350,12 +352,16 @@ public sealed class CustomV4Tests : IDisposable
         Assert.Contains("usb2", Question("special").Note, StringComparison.Ordinal);
         Assert.Contains("windows/intel", Question("special").Note, StringComparison.Ordinal);
         Assert.Contains("Call IT", Question("notes").Note, StringComparison.Ordinal);
-        // Review of #432: windows' chain max 6 replaced the global 5 there; now the strictest wins, so it is a note.
-        Assert.Contains("6", Question("special").Note, StringComparison.Ordinal);
-        Assert.Contains("(windows)", Question("special").Note, StringComparison.Ordinal);
+        // Review of #432: windows' chain max 8, and intel's 6 under it, replaced the global 5 there; now every level
+        // applies and the strictest wins, so each is a note, compared with the strictest above it.
+        var looser = Question("special").Note.Split('\n').Where(line => line.Contains("strictest", StringComparison.Ordinal)).ToList();
+        Assert.Contains(looser, line => line.Contains("(windows)", StringComparison.Ordinal) && line.Contains('8'));
+        Assert.Contains(looser, line => line.Contains("(windows/intel)", StringComparison.Ordinal) && line.Contains('6') && line.Contains('5'));
+        // camera_audio tiers set only its max: the empty recommended used USB-Helper's value.
+        Assert.Contains(Question("special").Note.Split('\n'), line => line.Contains("camera and audio limit for tiers", StringComparison.Ordinal));
         // Each empty half fell back to USB-Helper's value, and so did the camera and audio limit for chain.
         Assert.Contains("recommended", Question("limit:tiers").Note, StringComparison.Ordinal);
-        Assert.Contains("chain", Question("special").Note.Split('\n').Single(line => line.Contains("camera and audio", StringComparison.Ordinal)), StringComparison.Ordinal);
+        Assert.Contains(Question("special").Note.Split('\n'), line => line.Contains("no camera and audio limit for chain", StringComparison.Ordinal));
         Assert.DoesNotContain("recommended , ", Question("counts").Note, StringComparison.Ordinal);
         Assert.Contains("https://example.com/our-rules", Question("source").Note, StringComparison.Ordinal);
         Assert.Empty(wizard.Sources);
@@ -399,5 +405,7 @@ public sealed class CustomV4Tests : IDisposable
         Assert.False(window.ShowsConversionOffer);
         window.ConvertCustomCommand.Execute(null);
         Assert.False(settings.CustomConversionOffered);
+        Assert.Equal(UnlockResult.Unlocked, entitlements.Unlock(TestEmail, TestCode));
+        Assert.True(window.ShowsConversionOffer);
     }
 }

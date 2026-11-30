@@ -63,11 +63,13 @@ public sealed partial class PhilosophyWizardViewModel
                 From("special");
                 foreach (var (half, value) in new[] { ("recommended", recommended), ("max", max) })
                 {
-                    var replaced = above.Select(level => Number(level?.Find($"{prefix}.{half}"))).FirstOrDefault(each => each.Length > 0) ?? "";
-                    if (value.Length > 0 && replaced.Length > 0 && replaced != "none"
-                        && (value == "none" || (long.TryParse(value, out var number) && long.TryParse(replaced, out var before) && number > before)))
+                    // The strictest number of every level above: now each of them applies too.
+                    var strictest = above.Select(level => Number(level?.Find($"{prefix}.{half}"))).Select(each => long.TryParse(each, out var n) ? n : (long?)null)
+                        .Where(each => each != null).Min();
+                    if (strictest is { } before && (value == "none" || (long.TryParse(value, out var number) && number > before)))
                     {
-                        Note("special", string.Format(CultureInfo.CurrentCulture, Strings.WizardConvertLooser, prefix.Replace('_', '/'), half, value, replaced, where));
+                        Note("special", string.Format(CultureInfo.CurrentCulture, Strings.WizardConvertLooser, prefix.Replace('_', '/'), half, value,
+                            before.ToString(CultureInfo.InvariantCulture), where));
                     }
                 }
             }
@@ -125,9 +127,17 @@ public sealed partial class PhilosophyWizardViewModel
                     Note($"limit:{measure}", string.Format(CultureInfo.CurrentCulture, Strings.WizardConvertFallbackHalf, half));
                 }
             }
-            if (Number(global?.Find($"camera_audio.{measure}.recommended")).Length + Number(global?.Find($"camera_audio.{measure}.max")).Length == 0)
+            var camera = new[] { ("recommended", Number(global?.Find($"camera_audio.{measure}.recommended"))), ("max", Number(global?.Find($"camera_audio.{measure}.max"))) };
+            if (camera.All(each => each.Item2.Length == 0))
             {
                 Note("special", string.Format(CultureInfo.CurrentCulture, Strings.WizardConvertCameraFallback, measure));
+            }
+            else
+            {
+                foreach (var (half, _) in camera.Where(each => each.Item2.Length == 0))
+                {
+                    Note("special", string.Format(CultureInfo.CurrentCulture, Strings.WizardConvertCameraFallbackHalf, half, measure));
+                }
             }
         }
         if (root.Find("link")?.Scalar is string link && link.Trim().Length > 0)
