@@ -66,17 +66,17 @@ Every release and every beta (pre-release `vX.Y.Z-beta.N`, see Releases) also ca
 same commit and version as the Windows files. Download the dmg from the release's
 page (not a zip), open it, and drag `USB-helper.app` to the Applications
 folder. These builds are signed ad hoc (#449), not by an Apple developer
-account, and the app's update check ignores them. The dmg is added
+account. The dmg is added
 a little after the Windows files; if the macOS build failed, the release has none.
 
 The first time you open the app, macOS says Apple could not verify it. If you
 trust this download, click Done, open System Settings > Privacy & Security, and
 under Security click Open Anyway next to USB-helper, then confirm with your
-password. This is needed once on each Mac; later starts do not ask again. No
-Terminal is needed.
+password. This is needed once for each version you download; later starts of
+that version do not ask again. No Terminal is needed.
 
-Only if macOS instead says the app is damaged and offers no Open Anyway (a dmg
-from before 0.11.0), run this command in Terminal after installing; it clears quarantine
+Only if macOS instead says the app is damaged and offers no Open Anyway (an
+unsigned dmg, 0.11.0-beta.41 or older), run this command in Terminal after installing; it clears quarantine
 only from USB-helper.app and does not change Gatekeeper settings or any other
 files:
 
