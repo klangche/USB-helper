@@ -8,6 +8,13 @@ namespace UsbHelper.Core.Database;
 // "How to edit" header, and text that is not plainly safe in a '>' block, so the file needs no quotes or escapes.
 public sealed partial class PhilosophyDraft
 {
+    /// <summary>
+    /// The comment beside a cable's type (#434): the kinds the reader accepts, from <see cref="Topology.CableMark.Kinds"/>,
+    /// so a user who follows it never writes a kind that does not load.
+    /// </summary>
+    internal static readonly string CableTypeComment = "the cable type: "
+        + string.Join(", ", Topology.CableMark.Kinds.SkipLast(1)) + " or " + Topology.CableMark.Kinds[^1];
+
     private const string Header = """
         # =============================================================================
         # How to edit
@@ -328,7 +335,7 @@ public sealed partial class PhilosophyDraft
             w.Key(2, "notes", null, "shown beside a cable of that type");
             foreach (var note in CableNotes)
             {
-                w.Key(6, "type", note.Type, "the cable type: passive, active, active_optical or usb4", item: true);
+                w.Key(6, "type", note.Type, CableTypeComment, item: true);
                 w.Key(6, "bus", note.Bus, "usb2 or usb3; left out: both", optional: true);
                 w.Text(6, "text", note.Text, "the note shown beside the cable");
                 w.Key(6, "source", note.Source, "which source above", optional: true);
@@ -341,7 +348,7 @@ public sealed partial class PhilosophyDraft
             foreach (var model in CableModels)
             {
                 w.Text(6, "name", model.Name, "the model's name", item: true);
-                w.Key(6, "type", model.Type, "the cable type: passive, active, active_optical or usb4");
+                w.Key(6, "type", model.Type, CableTypeComment);
                 w.Key(6, "length", Number(model.Length), "in metres");
                 w.Key(6, "bus", model.Bus switch { Detection.UsbBus.Usb2 => "usb2", Detection.UsbBus.Usb3 => "usb3", _ => null }, "usb2 or usb3; left out: both", optional: true);
                 w.Text(6, "speed", model.Speed, "the data speed, as stated");
