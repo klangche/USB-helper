@@ -443,7 +443,8 @@ public class UsbTreeBuilderTests
         var root = Path.Combine(folder!.FullName, "database", "v4");
         var files = Directory.EnumerateFiles(root, "*.yaml", SearchOption.AllDirectories)
             .ToDictionary(file => Path.GetRelativePath(root, file).Replace('\\', '/'), File.ReadAllText);
-        files["guides/routers-test.yaml"] = guide;
+        // Every v4 philosophy file is dated and signed off (#396).
+        files["guides/routers-test-2026-01-01.yaml"] = $"{guide.TrimEnd('\n')}\nsigned off: {{ by: Test, date: 2026-01-01 }}\n";
         return HardwareDatabase.LoadV4(files);
     }
 
@@ -563,7 +564,7 @@ public class UsbTreeBuilderTests
     {
         Assert.DoesNotContain(MarksOn("ochno").Values.SelectMany(list => list), mark => mark.Unit == LimitUnit.Tiers);
         Assert.DoesNotContain(MarksOn("purelink").Values.SelectMany(list => list), mark => mark.Measure == "chain");
-        // The test guide is always guides/routers-test.yaml; here with a rule that states no number.
+        // The test guide is always guides/routers-test-2026-01-01.yaml; here with a rule that states no number.
         var none = "name: No numbers\nselectable: true\nproav: 0\nmeasures:\n  tiers: { counts: [root_hub, computer_hub, hub, device], computer_hub: { from: [detected], unknown: open } }\n"
             + "rules:\n  - { measure: tiers, recommended: none, max: none }\n";
         Assert.Empty(MarksOn("routers-test", custom: none));

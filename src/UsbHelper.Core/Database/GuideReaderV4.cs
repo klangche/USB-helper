@@ -32,12 +32,12 @@ internal static class GuideReaderV4
     /// <param name="baseKinds">The device kinds base.yaml lists.</param>
     /// <param name="chips">Every platform's chip keys, for <c>platforms</c> and <c>on</c>.</param>
     /// <param name="standardCounts">base.yaml's standard counts (#386), for a philosophy in the readable layout.</param>
-    /// <param name="fileDate">The date in a dated file name (<c>ochno-2026-11-24.yaml</c>, #389): the file must then be signed
-    /// off on that date. Null for an undated file, whose sign-off is optional.</param>
+    /// <param name="fileDate">The date in the file name (<c>ochno-2026-11-24.yaml</c>, #389): the file must be signed off on
+    /// that date (#396).</param>
     public static Guide? Read(
         ProfileValue root, string id, IReadOnlyCollection<string> baseElements, IReadOnlyCollection<string> baseKinds,
         IReadOnlyDictionary<string, List<string>> chips, List<DatabaseError> errors,
-        IReadOnlyDictionary<string, IReadOnlyList<string>> standardCounts, DateOnly? fileDate = null)
+        IReadOnlyDictionary<string, IReadOnlyList<string>> standardCounts, DateOnly fileDate)
     {
         var file = root.File;
         void Error(ProfileValue at, string message) => errors.Add(new DatabaseError(file, at.Line, message));
@@ -116,15 +116,12 @@ internal static class GuideReaderV4
         };
     }
 
-    // signed off (#389): by and date required, role and company optional. A dated file must be signed off on its date.
-    private static GuideSignOff? ReadSignOff(ProfileValue? value, DateOnly? fileDate, ProfileValue root, Action<ProfileValue, string> error)
+    // signed off (#389, required since #396): by and date required, role and company optional, on the file name's date.
+    private static GuideSignOff? ReadSignOff(ProfileValue? value, DateOnly fileDate, ProfileValue root, Action<ProfileValue, string> error)
     {
         if (value == null)
         {
-            if (fileDate != null)
-            {
-                error(root, $"Field '{SignedOffField}' is required: by (who approves this version), optionally role and company, and date ({fileDate:yyyy-MM-dd}, as in the file name).");
-            }
+            error(root, $"Field '{SignedOffField}' is required: by (who approves this version), optionally role and company, and date ({fileDate:yyyy-MM-dd}, as in the file name).");
             return null;
         }
         if (value.Kind != ValueKind.Mapping)
@@ -149,7 +146,7 @@ internal static class GuideReaderV4
         {
             error(dateValue ?? value, $"Field '{SignedOffField}': 'date' is required, as YYYY-MM-DD.");
         }
-        else if (fileDate != null && date != fileDate)
+        else if (date != fileDate)
         {
             error(dateValue!, $"Field '{SignedOffField}': 'date' {date:yyyy-MM-dd} must equal the date in the file name, {fileDate:yyyy-MM-dd}.");
         }

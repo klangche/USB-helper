@@ -10,8 +10,8 @@ namespace UsbHelper.App.Tests;
 /// </summary>
 public class HpEliteBookDockTests
 {
-    // USB Standard as these tests need it (#399), in place of every version in the database, dated (#389) or not: the
-    // tiers rule, optionally for Windows only, and what an unknown computer hub is. Undated, so it needs no sign-off.
+    // USB Standard as these tests need it (#399), in place of every version in the database: the tiers rule, optionally
+    // for Windows only, and what an unknown computer hub is.
     private static string UsbStandard(string unknown, string on = "") => $$"""
         name: USB Standard
         selectable: true
@@ -30,12 +30,8 @@ public class HpEliteBookDockTests
         var files = new Dictionary<string, string>(EmbeddedDatabase.Files()[4]);
         if (desktop != null)
         {
-            // As CableNotesTests does: the test's text replaces every version of the guide.
-            foreach (var version in files.Keys.Where(file => System.Text.RegularExpressions.Regex.IsMatch(file, @"^guides/desktop(-\d{4}-\d{2}-\d{2})?\.yaml$")).ToList())
-            {
-                files.Remove(version);
-            }
-            files["guides/desktop.yaml"] = desktop;
+            // The test's text replaces every version of the guide.
+            TestGuides.Replace(files, "desktop", desktop);
         }
         var window = new MainViewModel(Core.Database.DatabaseFormats.Read(4, files), [], setup.Computer, () => setup.Displays);
         window.Load(setup.Controllers);

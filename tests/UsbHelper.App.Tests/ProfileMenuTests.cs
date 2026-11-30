@@ -108,7 +108,8 @@ public class ProfileMenuTests
         var ochno = window.Guides.Single(option => option.Guide?.Id == "ochno");
         var file = ochno.Guide!.File[(ochno.Guide.File.LastIndexOf('/') + 1)..];
 
-        Assert.Contains($"\nOchno · {file}" + (ochno.Guide.SignedOff is { } signOff ? $" · {signOff}" : "") + "\n", ochno.Detail, StringComparison.Ordinal);
+        // Every v4 file is signed off (#396).
+        Assert.Contains($"\nOchno · {file} · {ochno.Guide.SignedOff!}\n", ochno.Detail, StringComparison.Ordinal);
     }
 
     // #295: clicking an operating system's name ticks all of its chips, and again unticks them all.
