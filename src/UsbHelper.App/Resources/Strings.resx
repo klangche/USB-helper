@@ -1481,7 +1481,265 @@ This version keeps running.</value>
   <data name="WizardDiscardDraft" xml:space="preserve">
     <value>Discard</value>
   </data>
-  <data name="WizardLaterSections" xml:space="preserve">
-    <value>Special cases, cables, notes, review and saving follow in the next version (#403); your answers are kept as a draft.</value>
+  <data name="WizardQuestionName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="WizardName" xml:space="preserve">
+    <value>The name in the menu</value>
+  </data>
+  <data name="WizardId" xml:space="preserve">
+    <value>Short name for the file: lower case letters, digits and dashes</value>
+  </data>
+  <data name="WizardIdHint" xml:space="preserve">
+    <value>A Custom philosophy is always saved as custom-&lt;date&gt;.yaml; the short name is only for an exported manufacturer philosophy.</value>
+  </data>
+  <data name="WizardProAv" xml:space="preserve">
+    <value>ProAV: marked in the menu</value>
+  </data>
+  <data name="WizardQuestionBasis" xml:space="preserve">
+    <value>The words it is built on</value>
+  </data>
+  <data name="WizardBasisSource" xml:space="preserve">
+    <value>Which source (its short name)</value>
+  </data>
+  <data name="WizardBasisQuote" xml:space="preserve">
+    <value>Its words, copied exactly</value>
+  </data>
+  <data name="WizardSourceRead" xml:space="preserve">
+    <value>How it was read</value>
+  </data>
+  <data name="WizardOwnCounts" xml:space="preserve">
+    <value>Counts of your own: what each adds up, and how much each element counts.</value>
+  </data>
+  <data name="WizardAddOwnCount" xml:space="preserve">
+    <value>Add a count of your own</value>
+  </data>
+  <data name="WizardOwnCountId" xml:space="preserve">
+    <value>Its name</value>
+  </data>
+  <data name="WizardOwnCountElements" xml:space="preserve">
+    <value>What it adds up, comma separated: root_hub, computer_hub, hub, marked_hub, cable_length, usb4_router, device</value>
+  </data>
+  <data name="WizardOwnCountWeights" xml:space="preserve">
+    <value>Weights, for example marked_hub=2 (1 when not listed)</value>
+  </data>
+  <data name="WizardQuestionActiveCables" xml:space="preserve">
+    <value>Active cables</value>
+  </data>
+  <data name="WizardUsb2Metres" xml:space="preserve">
+    <value>Metres per tier on USB 2</value>
+  </data>
+  <data name="WizardUsb3Metres" xml:space="preserve">
+    <value>Metres per tier on USB 3</value>
+  </data>
+  <data name="WizardActiveCablesHint" xml:space="preserve">
+    <value>An active cable adds a tier for each of these lengths after the first. Leave empty when not stated.</value>
+  </data>
+  <data name="WizardSectionSpecial" xml:space="preserve">
+    <value>Special cases</value>
+  </data>
+  <data name="WizardQuestionSpecial" xml:space="preserve">
+    <value>Limits for cameras, audio, HID, one bus or one system</value>
+  </data>
+  <data name="WizardAddSpecial" xml:space="preserve">
+    <value>Add a special case</value>
+  </data>
+  <data name="WizardMeasure" xml:space="preserve">
+    <value>Which count</value>
+  </data>
+  <data name="WizardBus" xml:space="preserve">
+    <value>Bus: usb2 or usb3; empty for both</value>
+  </data>
+  <data name="WizardDevices" xml:space="preserve">
+    <value>Devices, comma separated: camera, audio, hid; empty for every device</value>
+  </data>
+  <data name="WizardOn" xml:space="preserve">
+    <value>Systems, comma separated: for example windows or macos/apple; empty for every system</value>
+  </data>
+  <data name="WizardRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="WizardSectionCables" xml:space="preserve">
+    <value>Cables</value>
+  </data>
+  <data name="WizardQuestionCables" xml:space="preserve">
+    <value>Cable notes and approved cable models</value>
+  </data>
+  <data name="WizardCablesHint" xml:space="preserve">
+    <value>Notes only: they are shown beside a cable and never change a result.</value>
+  </data>
+  <data name="WizardAddCableNote" xml:space="preserve">
+    <value>Add a note</value>
+  </data>
+  <data name="WizardAddCableModel" xml:space="preserve">
+    <value>Add a cable model</value>
+  </data>
+  <data name="WizardCableType" xml:space="preserve">
+    <value>Type: passive, active_copper, active_optical or usb4</value>
+  </data>
+  <data name="WizardCableText" xml:space="preserve">
+    <value>The note shown beside the cable</value>
+  </data>
+  <data name="WizardCableName" xml:space="preserve">
+    <value>The model's name</value>
+  </data>
+  <data name="WizardCableLength" xml:space="preserve">
+    <value>Length in whole metres</value>
+  </data>
+  <data name="WizardCableSpeed" xml:space="preserve">
+    <value>Data speed, as stated</value>
+  </data>
+  <data name="WizardCableHubs" xml:space="preserve">
+    <value>Hubs inside it</value>
+  </data>
+  <data name="WizardCableTiers" xml:space="preserve">
+    <value>Tiers it adds</value>
+  </data>
+  <data name="WizardCableHost" xml:space="preserve">
+    <value>Can be the cable from the computer</value>
+  </data>
+  <data name="WizardCableNote" xml:space="preserve">
+    <value>Shown with the model</value>
+  </data>
+  <data name="WizardSectionRequires" xml:space="preserve">
+    <value>Needs a newer app</value>
+  </data>
+  <data name="WizardQuestionRequires" xml:space="preserve">
+    <value>What this philosophy needs from the app</value>
+  </data>
+  <data name="WizardRequiresHint" xml:space="preserve">
+    <value>One per line. Asked only because the file you opened has it: an answer this app cannot measure needs a newer app.</value>
+  </data>
+  <data name="WizardSectionNotes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="WizardQuestionNotes" xml:space="preserve">
+    <value>Background notes</value>
+  </data>
+  <data name="WizardNotesHint" xml:space="preserve">
+    <value>Free text, kept word for word. A blank line starts a new note.</value>
+  </data>
+  <data name="WizardSectionReview" xml:space="preserve">
+    <value>Review and save</value>
+  </data>
+  <data name="WizardQuestionSignOff" xml:space="preserve">
+    <value>Sign-off</value>
+  </data>
+  <data name="WizardSignBy" xml:space="preserve">
+    <value>Your name</value>
+  </data>
+  <data name="WizardSignRole" xml:space="preserve">
+    <value>Your role (optional)</value>
+  </data>
+  <data name="WizardSignCompany" xml:space="preserve">
+    <value>Company</value>
+  </data>
+  <data name="WizardSignDate" xml:space="preserve">
+    <value>Date, YYYY-MM-DD</value>
+  </data>
+  <data name="WizardQuestionReview" xml:space="preserve">
+    <value>Review</value>
+  </data>
+  <data name="WizardSummary" xml:space="preserve">
+    <value>Summary</value>
+  </data>
+  <data name="WizardFile" xml:space="preserve">
+    <value>The file</value>
+  </data>
+  <data name="WizardCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="WizardProblems" xml:space="preserve">
+    <value>To fix before saving (click one to go to its question)</value>
+  </data>
+  <data name="WizardNoProblems" xml:space="preserve">
+    <value>No problems: the file loads and can be saved.</value>
+  </data>
+  <data name="WizardOpenFlags" xml:space="preserve">
+    <value>Still flagged</value>
+  </data>
+  <data name="WizardNoFlags" xml:space="preserve">
+    <value>No flags.</value>
+  </data>
+  <data name="WizardSave" xml:space="preserve">
+    <value>Save as Custom</value>
+  </data>
+  <data name="WizardExport" xml:space="preserve">
+    <value>Export...</value>
+  </data>
+  <data name="WizardSaved" xml:space="preserve">
+    <value>Saved as {0}.</value>
+  </data>
+  <data name="WizardNotSaved" xml:space="preserve">
+    <value>Not saved: there is nowhere to save it.</value>
+  </data>
+  <data name="WizardNotSignedOff" xml:space="preserve">
+    <value>Not signed off yet.</value>
+  </data>
+  <data name="WizardProblemOpen" xml:space="preserve">
+    <value>{0} {1}: not answered yet.</value>
+  </data>
+  <data name="WizardProblemNumber" xml:space="preserve">
+    <value>The limit for {0}: '{1}' is not a whole number or none.</value>
+  </data>
+  <data name="WizardProblemOwnName" xml:space="preserve">
+    <value>The count '{0}' has the name of a standard count. Tick it above instead, give it evidence of its own (computer hubs or metres), or give it another name; and use each name once.</value>
+  </data>
+  <data name="WizardProblemElement" xml:space="preserve">
+    <value>The count '{0}': '{1}' is not something USB-Helper counts.</value>
+  </data>
+  <data name="WizardProblemWeights" xml:space="preserve">
+    <value>The count '{0}': weights are written element=whole number, comma separated.</value>
+  </data>
+  <data name="WizardProblemUnknown" xml:space="preserve">
+    <value>When unknown: '{0}' is not 'at least', 'measured' or a whole number.</value>
+  </data>
+  <data name="WizardProblemMetres" xml:space="preserve">
+    <value>Active cables: '{0}' is not a whole number of metres.</value>
+  </data>
+  <data name="WizardProblemCableNumbers" xml:space="preserve">
+    <value>Cable model '{0}': hubs and tiers are whole numbers.</value>
+  </data>
+  <data name="WizardProblemDate" xml:space="preserve">
+    <value>The sign-off date is written YYYY-MM-DD.</value>
+  </data>
+  <data name="WizardNotExported" xml:space="preserve">
+    <value>Not exported: {0}</value>
+  </data>
+  <data name="WizardCustomNotSaved" xml:space="preserve">
+    <value>Not saved: {0}</value>
+  </data>
+  <data name="WizardExportTitle" xml:space="preserve">
+    <value>Export the philosophy</value>
+  </data>
+  <data name="WizardProblemAddress" xml:space="preserve">
+    <value>Source '{0}': '{1}' is not a web address (http or https).</value>
+  </data>
+  <data name="WizardProblemOwnEvidence" xml:space="preserve">
+    <value>The count '{0}': its own computer hubs are any of measured, computer, chip; when unknown is at least, measured or a whole number; metres are whole numbers.</value>
+  </data>
+  <data name="WizardSummarySignOff" xml:space="preserve">
+    <value>Signed off {0} by {1}{2}</value>
+  </data>
+  <data name="WizardOwnHubsFrom" xml:space="preserve">
+    <value>Its own evidence for the computer's hubs: measured, computer, chip (empty: as in section 5)</value>
+  </data>
+  <data name="WizardOwnIfUnknown" xml:space="preserve">
+    <value>Its own 'when unknown' (empty: as in section 5)</value>
+  </data>
+  <data name="WizardOwnUsb2Metres" xml:space="preserve">
+    <value>Its own metres per tier on USB 2 (empty: as in section 5)</value>
+  </data>
+  <data name="WizardOwnUsb3Metres" xml:space="preserve">
+    <value>Its own metres per tier on USB 3 (empty: as in section 5)</value>
+  </data>
+  <data name="WizardLink" xml:space="preserve">
+    <value>The philosophy's own page, an http or https address (optional)</value>
+  </data>
+  <data name="WizardOperatingSystems" xml:space="preserve">
+    <value>What it covers, comma separated: for example windows, macos or windows/intel; empty for all</value>
+  </data>
+  <data name="WizardProblemLink" xml:space="preserve">
+    <value>The philosophy's own page '{0}' is not a web address (http or https).</value>
   </data>
 </root>
