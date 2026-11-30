@@ -704,7 +704,6 @@ public sealed class NodeViewModel : ObservableObject
     /// <summary>The selected philosophy's limit markings on this row (#371); empty for none.</summary>
     public IReadOnlyList<LimitBadge> LimitBadges { get; private set; } = [];
 
-    public bool HasLimitBadges => LimitBadges.Count > 0;
 
     /// <summary>For a hub shown with its other half (#370): the USB 2 half's id, so hovering below that half lights this row too.</summary>
     public string? OtherHalfId { get; private set; }
@@ -1023,7 +1022,6 @@ public sealed class NodeViewModel : ObservableObject
         {
             LimitBadges = badges;
             OnPropertyChanged(nameof(LimitBadges));
-            OnPropertyChanged(nameof(HasLimitBadges));
         }
         var bus = half != null ? Strings.BusBoth
             : context.Layout.Buses.TryGetValue(node.Id, out var known) ? (known == UsbBus.Usb3 ? "USB 3" : "USB 2")

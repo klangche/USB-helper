@@ -46,9 +46,6 @@
   <data name="StatusFor" xml:space="preserve">
     <value>For: {0}</value>
   </data>
-  <data name="AllControllers" xml:space="preserve">
-    <value>all controllers</value>
-  </data>
   <data name="NothingChecked" xml:space="preserve">
     <value>Nothing checked: tick one or more operating systems under "USB philosophy", or a machine under "Known issues", to judge this setup by.</value>
   </data>
@@ -1167,11 +1164,6 @@ This version keeps running.</value>
   </data>
   <data name="LimitMarkRoom" xml:space="preserve">
     <value>{0} more fit behind</value>
-  </data>
-  <data name="LimitMarkAtLeast" xml:space="preserve">
-    <value>{0}
-At least: part of the count is unknown, so the limit may come sooner:
-{1}</value>
   </data>
   <data name="LimitUnitHubs" xml:space="preserve">
     <value>hubs</value>

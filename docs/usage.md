@@ -107,9 +107,9 @@ links nothing, and a monitor without a match stays in the group. The log says
 when a monitor is shown under a USB node and when that ends. While a
 DisplayLink device is connected, indirect monitors
 are not listed in the group: they stay under their DisplayLink device.
-Selecting the group or a monitor in it does not change what the status field
-covers; a monitor shown under a USB node selects that node's controller, like
-anything else under it.
+Selecting the group or a monitor in it does not change which ports are open;
+a monitor shown under a USB node selects that node's controller, like anything
+else under it.
 The group follows monitors as they are connected and removed, and the log
 lists the monitors at start and each one connected or removed. A hub or
 device on a port that Windows reports as a USB-C connector (from its port connector
@@ -159,13 +159,13 @@ device.
 Next to the tree is a
 summary with the overall result, the status field, disconnected and
 reconnected devices and the findings. The overall result, the status field
-and the findings cover one USB
-controller's tree, named under "Status". At start, and when that controller
-disappears, the controller with the most connected hubs and devices (built-in
-hubs not counted) is selected; on a tie the first in the tree. Until you
-choose, a controller that grows past it is selected (see above). Click another
-controller, or anything under it, to switch; click the computer at the top to
-cover all controllers. The hub count is always the whole computer's. The tree
+and the findings cover the whole computer, named under "Status" as in the
+tree's header, with the same count (#399). The selected controller only decides
+which ports are open: at start, and when that controller disappears, the
+controller with the most connected hubs and devices (built-in hubs not counted)
+is selected; on a tie the first in the tree. Until you choose, a controller
+that grows past it is selected (see above). Click another controller, or
+anything under it, to switch; click the computer at the top to open none. The tree
 and the disconnected list always show everything. At start, the platform
 profile for the detected operating system and processor (for example
 `windows-amd` on Windows with an AMD processor) is checked; uncheck it to

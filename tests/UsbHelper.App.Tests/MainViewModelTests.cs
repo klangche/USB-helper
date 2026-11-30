@@ -1933,17 +1933,26 @@ public class MainViewModelTests
         Assert.Equal("C5", TwoControllers(builtIn, external).SelectedControllerId);
     }
 
-    // #399: "Disconnected and reconnected devices" and "Findings" show only when something is listed under them.
+    // #399: "Disconnected and reconnected devices" and "Findings" show only when something is listed under them, and the
+    // window is told when that changes.
     [Fact]
     public void AHeadingWithNothingUnderItIsHidden()
     {
-        var viewModel = TwoControllers();
+        var viewModel = NewViewModel();
+        viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [Hub("ROOT", Device("MOUSE"))])]);
+        var raised = new List<string?>();
+        viewModel.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
         Assert.False(viewModel.HasDisconnected);
-        Assert.Equal(viewModel.Findings.Count > 0, viewModel.HasFindings);
+        Assert.False(viewModel.HasFindings);
 
-        viewModel.Apply([new UsbChange(UsbChangeKind.Removed, null, Desk[0])]);
+        // A device with a problem is a finding; when it is gone, it is listed as disconnected.
+        viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [Hub("ROOT", Device("MOUSE") with { Problem = "Device descriptor request failed" })])]);
+        Assert.True(viewModel.HasFindings);
+        viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [Hub("ROOT", (UsbNode?)null)])]);
 
         Assert.True(viewModel.HasDisconnected);
+        Assert.Contains(nameof(MainViewModel.HasFindings), raised);
+        Assert.Contains(nameof(MainViewModel.HasDisconnected), raised);
     }
 
     [Fact]

@@ -256,10 +256,8 @@ public sealed class MainViewModel : ObservableObject
     private string? notice;
     private bool isLoading = true;
     private string loadingStage = Strings.LoadingDatabase;
-    // The result for the selected controller's tree, or for all controllers; shown in the status field and findings.
-    private SystemsReport report;
     private string? selectedControllerId;
-    // The host is selected: the status covers all controllers.
+    // The host is selected: no controller's ports are opened for it.
     private bool allControllers;
     // Owner decision in #208: until the user selects an item or opens or closes a controller, the selection and the open
     // controller follow what is plugged in. Refresh follows again.
@@ -331,7 +329,6 @@ public sealed class MainViewModel : ObservableObject
         HostName = HostNameFor(null, identity);
         DetectedComputer = string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer,
             identity.Manufacturer ?? Strings.UnknownValue, identity.Model ?? Strings.UnknownValue);
-        report = DiagnosticEvaluator.EvaluateAll(tree, [], []);
         ExportProfileCommand = new RelayCommand(() => Window?.ExportProfile(), () => CanExport);
         ExportLogCommand = new RelayCommand(() => Window?.ExportLog());
         ExitCommand = new RelayCommand(() => Window?.Exit());
@@ -1365,10 +1362,12 @@ public sealed class MainViewModel : ObservableObject
     private static bool Contains(NodeViewModel item, NodeViewModel wanted) =>
         item == wanted || item.Children.Any(child => Contains(child, wanted));
 
-    /// <summary>The controller whose tree the status field and findings cover; null when they cover all controllers.</summary>
+    /// <summary>
+    /// The controller whose ports are open (#68, #208); null when the computer's row is selected. The status field, the
+    /// results and the findings always cover the whole computer (#399).
+    /// </summary>
     public string? SelectedControllerId => allControllers ? null : selectedControllerId;
 
-    /// <summary>What the status field covers: the selected controller, or all controllers.</summary>
     /// <summary>
     /// What the status field covers (#399): the whole computer, by its name, the same as the tree's header and its count;
     /// never a controller's own name (Windows gives it in the system's language, such as "USB-styrenhet").
@@ -1439,9 +1438,9 @@ public sealed class MainViewModel : ObservableObject
         Refresh();
     }
 
-    public string OverallText => string.Format(CultureInfo.CurrentCulture, Strings.Overall, StatusColors.Text(report.Overall));
+    public string OverallText => string.Format(CultureInfo.CurrentCulture, Strings.Overall, StatusColors.Text(lastReport.Overall));
 
-    public string OverallColor => StatusColors.Hex(report.Overall);
+    public string OverallColor => StatusColors.Hex(lastReport.Overall);
 
     /// <summary>One row per checked profile: operating systems first, then computers.</summary>
     public ObservableCollection<StatusRow> StatusRows { get; } = [];
@@ -1593,8 +1592,7 @@ public sealed class MainViewModel : ObservableObject
             NoMstMonitors = all.Profiles.SelectMany(each => each.Report.NoMstMonitors).ToHashSet(),
         };
 
-        // Owner decision in #68: the status and findings cover the selected controller's tree. At start, and when it is
-        // gone, the controller with the most connected hubs and devices (built-in hubs not counted) is selected; on a
+        // Owner decision in #68, since #399 only for which ports are open: at start, and when it is gone, the controller with the most connected hubs and devices (built-in hubs not counted) is selected; on a
         // tie the first.
         // Owner decision in #208: while following, a controller that grew and now has strictly more connected hubs and
         // devices than the selected one is selected; several: the biggest, on a tie the first. The selected controller
@@ -1617,9 +1615,8 @@ public sealed class MainViewModel : ObservableObject
         }
         controllerSizes = sizes;
         var selected = judged.FirstOrDefault(controller => controller.Id == SelectedControllerId);
-        // #399: the status field covers the whole computer, with one count, the same as the tree's header. The selected
-        // controller still decides which part of the tree is open.
-        report = all;
+        // #399: the status field covers the whole computer (lastReport), with one count, the same as the tree's header.
+        // The selected controller only decides which ports are open.
         OnPropertyChanged(nameof(SelectedControllerId));
         OnPropertyChanged(nameof(StatusScope));
         UpdateBusCounts(judged);
@@ -1678,7 +1675,7 @@ public sealed class MainViewModel : ObservableObject
                 : NodeViewModel.HubsNumbers(counted)
             : null;
         // #368: this computer, always, judged with what it measures; the ticked systems below use database values.
-        ThisComputerRow = report.ThisComputer is { } here
+        ThisComputerRow = lastReport.ThisComputer is { } here
             ? new StatusRow(ThisComputerLabel,
                 StatusColors.Word(here.Report.Overall), StatusColors.Hex(here.Report.Overall), ExceededLines(here.Report, hubs))
             : null;
@@ -1686,17 +1683,17 @@ public sealed class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(ThisComputerRows));
         for (var i = 0; i < options.Count; i++)
         {
-            var result = report.Profiles[i].Report;
+            var result = lastReport.Profiles[i].Report;
             StatusRows.Add(new StatusRow(options[i].Label, StatusColors.Word(result.Overall), StatusColors.Hex(result.Overall), ExceededLines(result, hubs)));
         }
         OnPropertyChanged(nameof(NothingChecked));
 
         // #369: every system in exactly one group, by its whole set of findings; the log and the report get the whole
-        // computer's groups, the panel those of what the status field covers.
+        // computer's groups, and so does the panel (#399).
         // #397: one line per group, opened on click. The systems that are not fully known share one quiet line, whose
         // hover says why; findings that are only unknown go to the row's hover and the log, never to a panel line.
         OutcomeRows.Clear();
-        var groups = OutcomeGroups.Group(Systems(report, options));
+        var groups = OutcomeGroups.Group(Systems(lastReport, options));
         var unknownReasons = new List<string>();
         foreach (var group in groups)
         {
@@ -1723,8 +1720,8 @@ public sealed class MainViewModel : ObservableObject
                 "", OutcomeColor(OutcomeKind.Unknown), [], string.Join("\n", unknownReasons)));
         }
         // The tree's rows: what is not known about each hub or device, in its hover (#397).
-        var unknownBySubject = (report.ThisComputer is { } measuredHere ? measuredHere.Report.Findings : [])
-            .Concat(report.Profiles.SelectMany(result => result.Report.Findings))
+        var unknownBySubject = (lastReport.ThisComputer is { } measuredHere ? measuredHere.Report.Findings : [])
+            .Concat(lastReport.Profiles.SelectMany(result => result.Report.Findings))
             .Where(finding => finding.Kind == FactKind.Unknown)
             .GroupBy(finding => finding.SubjectId)
             .ToDictionary(group => group.Key, group => (IReadOnlyList<string>)[.. group.Select(finding => finding.Brief).Distinct()]);
@@ -1746,7 +1743,7 @@ public sealed class MainViewModel : ObservableObject
         Findings.Clear();
         if (options.Count == 0)
         {
-            foreach (var finding in report.Counts.Findings.Where(finding => finding.IsReal).Concat(portFindings))
+            foreach (var finding in lastReport.Counts.Findings.Where(finding => finding.IsReal).Concat(portFindings))
             {
                 Findings.Add(new FindingItem(FindingHeader(finding), finding.Brief));
             }
@@ -1756,8 +1753,8 @@ public sealed class MainViewModel : ObservableObject
         // when several are checked. Detected facts (errors, disconnections) are listed once, unnamed, whichever profile reports them.
         // Owner decision in #85: only real findings are listed; unknowns and database facts are in the log only.
         var strictest = StrictestProfile.Of(profiles, Guide);
-        var findings = report.Profiles[strictest].Report.Findings
-            .Concat(report.Profiles.SelectMany(result => result.Report.Findings).Where(finding => finding.Kind == FactKind.DetectedFact))
+        var findings = lastReport.Profiles[strictest].Report.Findings
+            .Concat(lastReport.Profiles.SelectMany(result => result.Report.Findings).Where(finding => finding.Kind == FactKind.DetectedFact))
             .Where(finding => finding.IsReal)
             .Concat(portFindings)
             .Distinct();
