@@ -95,7 +95,7 @@ public sealed class PlatformGroup : ObservableObject
 /// A guide in the profile menu (#286): one at a time. A guide with <c>selectable: false</c> is shown greyed out.
 /// Custom (#300) is the last one: its guide is null until a valid custom.yaml is saved, and it has an Edit... link.
 /// </summary>
-public sealed class GuideOption(Guide? guide, RelayCommand? edit = null) : ObservableObject
+public sealed class GuideOption(Guide? guide, RelayCommand? edit = null, RelayCommand? wizard = null) : ObservableObject
 {
     private bool isSelected;
     private Guide? guide = guide;
@@ -122,6 +122,9 @@ public sealed class GuideOption(Guide? guide, RelayCommand? edit = null) : Obser
 
     /// <summary>Opens the Custom editor; null for every other guide.</summary>
     public RelayCommand? EditCommand { get; } = edit;
+
+    /// <summary>Opens the philosophy wizard (#402); null for every guide but Custom.</summary>
+    public RelayCommand? WizardCommand { get; } = wizard;
 
     public string Label => IsCustom ? Strings.CustomGuide : Guide!.Name;
 
@@ -663,7 +666,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void AddCustomOption(Guide? custom, bool selected)
     {
-        customOption = new GuideOption(custom, EditCustomGuideCommand) { IsSelected = selected };
+        customOption = new GuideOption(custom, EditCustomGuideCommand, OpenPhilosophyWizardCommand) { IsSelected = selected };
         AddGuideOption(customOption);
     }
 
@@ -726,6 +729,58 @@ public sealed class MainViewModel : ObservableObject
             {
                 Pick(database.DefaultGuide, keep: false);
             }
+        }
+    }
+
+    /// <summary>The Custom entry's Wizard... link (#402): the philosophy wizard, on the draft kept from last time.</summary>
+    public RelayCommand OpenPhilosophyWizardCommand => field ??= new RelayCommand(OpenPhilosophyWizard);
+
+    // The wizard's draft (#387): next to settings.json; in memory only when the settings are.
+    private string? WizardDraftPath => Settings.CustomGuide.Path is { } path ? System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path)!, "philosophy-draft.json") : null;
+
+    private string? wizardDraft;
+
+    private void OpenPhilosophyWizard()
+    {
+        if (database == null || !CustomUnlocked)
+        {
+            return;
+        }
+        string? json = wizardDraft;
+        try
+        {
+            json = WizardDraftPath is { } path && File.Exists(path) ? File.ReadAllText(path) : wizardDraft;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            log.Add($"Philosophy wizard draft not read: {e.Message}");
+        }
+        Window?.ShowPhilosophyWizard(PhilosophyWizardViewModel.FromDraft(json));
+    }
+
+    /// <summary>The wizard closed (#402): its answers are kept as the draft it opens on next time, or the draft is removed.</summary>
+    public void PhilosophyWizardClosed(PhilosophyWizardViewModel wizard, bool keepDraft)
+    {
+        wizardDraft = keepDraft ? wizard.DraftJson() : null;
+        try
+        {
+            if (WizardDraftPath is not { } path)
+            {
+                return;
+            }
+            if (keepDraft)
+            {
+                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, wizardDraft);
+            }
+            else if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            log.Add($"Philosophy wizard draft not saved: {e.Message}");
         }
     }
 

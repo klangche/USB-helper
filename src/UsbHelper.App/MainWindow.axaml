@@ -107,6 +107,9 @@
                         <!-- Custom (#300), last and only while unlocked: opens its editor. -->
                         <Button Content="{x:Static res:Strings.CustomGuideEdit}" Command="{Binding EditCommand}"
                                 IsVisible="{Binding IsCustom}" Padding="6,0" FontSize="12" VerticalAlignment="Center" />
+                        <!-- #402: the philosophy wizard, on the draft kept from last time. -->
+                        <Button Content="{x:Static res:Strings.WizardOpen}" Command="{Binding WizardCommand}"
+                                IsVisible="{Binding IsCustom}" Padding="6,0" FontSize="12" VerticalAlignment="Center" />
                       </StackPanel>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>

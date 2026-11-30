@@ -22,6 +22,14 @@ public interface IMainWindowActions
     /// </summary>
     void ShowCustomGuide(CustomGuideViewModel editor);
 
+    /// <summary>
+    /// Opens the philosophy wizard (#402) on <paramref name="wizard"/>; calls <see cref="MainViewModel.PhilosophyWizardClosed"/>
+    /// with whether to keep a draft when it closes. Nothing by default, for views without it.
+    /// </summary>
+    void ShowPhilosophyWizard(PhilosophyWizardViewModel wizard)
+    {
+    }
+
     void Exit();
 
     /// <summary>Takes a screenshot of the window, asks where to save the full setup export, then writes it.</summary>

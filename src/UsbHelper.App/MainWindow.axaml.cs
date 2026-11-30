@@ -264,6 +264,13 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         (DataContext as MainViewModel)?.CustomGuideClosed();
     }
 
+    async void IMainWindowActions.ShowPhilosophyWizard(PhilosophyWizardViewModel wizard)
+    {
+        var window = new PhilosophyWizardWindow { DataContext = wizard };
+        await window.ShowDialog(this);
+        (DataContext as MainViewModel)?.PhilosophyWizardClosed(wizard, window.KeepDraft);
+    }
+
     void IMainWindowActions.ShowAbout() =>
         _ = new AboutWindow { DataContext = new AboutViewModel { Database = (DataContext as MainViewModel)?.DatabaseVersion, DatabaseDetail = (DataContext as MainViewModel)?.DatabaseMarkerDetail } }.ShowDialog(this);
 
