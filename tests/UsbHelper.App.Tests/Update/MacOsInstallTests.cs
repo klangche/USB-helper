@@ -19,7 +19,7 @@ public sealed class MacOsInstallTests : IDisposable
         Assert.False(start.UseShellExecute);
         Assert.Equal(
             ["-c", MacOsInstall.Script, "usb-helper-update", "4242", "/tmp/u/usb-helper-0.11.0-macos-universal.dmg", "/Applications/USB-helper.app",
-                Path.Combine("/tmp/u", MacOsInstall.FailureFile)],
+                Path.Combine(Path.GetDirectoryName("/tmp/u/usb-helper-0.11.0-macos-universal.dmg")!, MacOsInstall.FailureFile)], // "\tmp\u\..." on Windows
             start.ArgumentList);
     }
 
