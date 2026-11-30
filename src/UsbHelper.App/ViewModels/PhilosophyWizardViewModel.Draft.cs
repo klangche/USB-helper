@@ -44,9 +44,16 @@ public sealed partial class PhilosophyWizardViewModel
                 wizard.SpecialCases.Add(wizard.Ordered(limit));
             }
         }
+        // One answer for the computer's hubs and one for active cables, from the first standard count with them, as the
+        // file's readable form writes them; else from the first count. A count whose evidence differs keeps its own, as a
+        // count of its own, even with a standard name: the file writes it under 'measures' too (#403 review).
+        bool Standard(GuideMeasure measure) => wizard.IsStandard(measure);
+        var hubs = Shared(draft, ComputerHub, Standard);
+        var cables = Shared(draft, CableLength, Standard);
         foreach (var measure in draft.Measures)
         {
-            if (wizard.standard.TryGetValue(measure.Id, out var adds) && adds.SequenceEqual(measure.Counts) && measure.Weights.Count == 0 && StandardCounts.Contains(measure.Id))
+            if (Standard(measure) && (hubs == null || !measure.Counts.Contains(ComputerHub) || SameHubs(measure, hubs))
+                && (cables == null || !measure.Counts.Contains(CableLength) || SameMetres(measure, cables)))
             {
                 wizard.countOrder.Add(measure.Id);
                 _ = measure.Id switch { "chain" => wizard.chain = true, "tiers" => wizard.tiers = true, _ => wizard.room = true };
@@ -56,16 +63,12 @@ public sealed partial class PhilosophyWizardViewModel
                 wizard.OwnCounts.Add(WizardMeasure.From(measure));
             }
         }
-        // One answer for the computer's hubs and one for active cables, from a standard count when there is one; an own
-        // count whose evidence differs keeps its own (#403 review).
-        var hubs = Shared(draft, ComputerHub);
         if (hubs != null)
         {
             (wizard.useMeasured, wizard.useComputer, wizard.useChip) =
                 (hubs.ComputerHubFrom.Contains("detected"), hubs.ComputerHubFrom.Contains("computer"), hubs.ComputerHubFrom.Contains("chip"));
             wizard.ifUnknown = UnknownText(hubs);
         }
-        var cables = Shared(draft, CableLength);
         if (cables != null)
         {
             wizard.usb2Metres = Metres(cables.CableMetresPerTier.GetValueOrDefault("usb2"));
@@ -104,11 +107,18 @@ public sealed partial class PhilosophyWizardViewModel
     private static string Metres(double metres) => metres > 0 ? metres.ToString("0.###", CultureInfo.InvariantCulture) : "";
 
     // The measure the shared answer comes from: the first standard count with the element, else the first count with it.
-    private static GuideMeasure? Shared(PhilosophyDraft draft, string element)
+    private static GuideMeasure? Shared(PhilosophyDraft draft, string element, Func<GuideMeasure, bool> standard)
     {
         var candidates = draft.Measures.Where(measure => measure.Counts.Contains(element)).ToList();
-        return candidates.FirstOrDefault(measure => StandardCounts.Contains(measure.Id)) ?? candidates.FirstOrDefault();
+        return candidates.FirstOrDefault(standard) ?? candidates.FirstOrDefault();
     }
+
+    // A standard count, as base.yaml defines it, with no weights: the readable form can write it as 'counts: <name>'.
+    private bool IsStandard(GuideMeasure measure) =>
+        StandardCounts.Contains(measure.Id) && standard.TryGetValue(measure.Id, out var adds) && adds.SequenceEqual(measure.Counts) && measure.Weights.Count == 0;
+
+    private static bool SameHubs(GuideMeasure a, GuideMeasure b) =>
+        a.ComputerHubFrom.SequenceEqual(b.ComputerHubFrom) && a.ComputerHubUnknown == b.ComputerHubUnknown && a.ComputerHubUnknownDetected == b.ComputerHubUnknownDetected;
 
     private static string HubsText(GuideMeasure measure) => string.Join(", ", measure.ComputerHubFrom.Select(each => each == "detected" ? "measured" : each));
 
@@ -244,7 +254,8 @@ public sealed partial class PhilosophyWizardViewModel
             {
                 yield return ("counts", string.Format(CultureInfo.CurrentCulture, Strings.WizardProblemOwnEvidence, count.Id));
             }
-            if (StandardCounts.Contains(count.Id.Trim()))
+            if (StandardCounts.Contains(count.Id.Trim()) && (Counts.Contains(count.Id.Trim())
+                || count.HubsFrom.Trim().Length + count.IfUnknown.Trim().Length + count.Usb2Metres.Trim().Length + count.Usb3Metres.Trim().Length == 0))
             {
                 yield return ("counts", string.Format(CultureInfo.CurrentCulture, Strings.WizardProblemOwnName, count.Id.Trim()));
             }
