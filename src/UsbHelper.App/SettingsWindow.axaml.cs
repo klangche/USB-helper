@@ -84,7 +84,7 @@ public partial class SettingsWindow : Window
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = Strings.TestPhilosophyButton,
-            FileTypeFilter = [new FilePickerFileType("YAML") { Patterns = ["*.yaml", "*.yml"] }],
+            FileTypeFilter = [new FilePickerFileType("YAML") { Patterns = ["*.yaml"] }],
         });
         if (files.Count == 0 || TestPhilosophyFile == null)
         {

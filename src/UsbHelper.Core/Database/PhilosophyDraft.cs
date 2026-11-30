@@ -116,13 +116,17 @@ public sealed partial class PhilosophyDraft
 
     /// <summary>
     /// A philosophy file as a manufacturer sends it (#376), read as the database reads it: the id is the file name before
-    /// its date, <c>&lt;id&gt;-&lt;YYYY-MM-DD&gt;.yaml</c>. A name without a date is read as is, and the reader says why.
+    /// its date, <c>&lt;id&gt;-&lt;YYYY-MM-DD&gt;.yaml</c>, as the database names its versions. A name without a date is
+    /// read as is, and the reader says why; a name that does not end in <c>.yaml</c> is an error of its own.
     /// </summary>
     /// <exception cref="DatabaseException">The file has one or more problems, each with its line.</exception>
     public static Guide LoadFile(HardwareDatabase database, string fileName, string yaml)
     {
-        var dated = System.Text.RegularExpressions.Regex.Match(fileName, @"^(.+)-\d{4}-\d{2}-\d{2}\.yaml$");
-        var id = dated.Success ? dated.Groups[1].Value : Path.GetFileNameWithoutExtension(fileName);
+        if (!fileName.EndsWith(".yaml", StringComparison.Ordinal) || fileName.Length == ".yaml".Length)
+        {
+            throw new DatabaseException([new DatabaseError(fileName, 0, "A philosophy file is named <id>-<YYYY-MM-DD>.yaml, in lower case, with the date of its sign-off.")]);
+        }
+        var id = HardwareDatabase.GuideVersion(fileName[..^".yaml".Length]).Id;
         return database.ReadGuideVersionsV4(new Dictionary<string, string> { [fileName] = yaml }, id);
     }
 

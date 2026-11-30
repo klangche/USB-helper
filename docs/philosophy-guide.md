@@ -21,13 +21,18 @@ MST. None of that goes in your file. A file that tries (for example with
 1. **What you count.** `chain` is the hubs in a row in front of a device, the
    computer's own hubs included. `tiers` is USB's tiers, from the computer's
    root hub to the device. `room` is only the hubs in the room, not the
-   computer's own. You can also define a count of your own, with weights.
+   computer's own.
 2. **Your limits.** For each count: a recommended number (a warning above it),
    a maximum (a fault above it), or both. You can be stricter for cameras,
    audio or HID devices, on USB 2 or USB 3, or on one computer chip.
 3. **Your cables.** Notes on cable lengths, and the cable models you approve,
    with the hubs and tiers each adds. These are notes only: they never change
    a result.
+
+How the computer's own hubs are counted, and how much active cable adds a
+tier, are part of the first choice: you pick which of the app's facts to use,
+and never give the computer's hubs yourself. For a count of your own, with
+weights, ask the USB-Helper owner.
 
 ## Quote your own documents
 
@@ -39,8 +44,9 @@ see where a number comes from.
 
 ## Two ways to write it
 
-- **The wizard (easiest).** In USB-Helper: unlock the app, pick **Custom** in
-  "USB philosophy", click **Edit...**, and choose **Manufacturer philosophy**.
+- **The wizard (easiest).** It needs an unlocked USB-Helper: ask the
+  USB-Helper owner for an unlock code. Then pick **Custom** in "USB
+  philosophy", click **Edit...**, and choose **A manufacturer's philosophy**.
   It asks one question at a time, lists what is still missing, checks the file
   as the database will, and **Export...** saves it.
 - **The template.** [`v4/guides/.template.yaml`](https://github.com/klangche/USB-helper/blob/database/v4/guides/.template.yaml)
@@ -48,13 +54,14 @@ see where a number comes from.
   key has a comment saying what it means, and ten examples show the usual
   setups (stricter on USB 2, cameras stricter, a room rule for all laptops,
   tiers with cable length, an approved active cable, ...). To use an example,
-  remove the `# ` in front of its lines.
+  remove the `# ` in front of its lines. It needs no unlock code.
 
 ## Test your file
 
-In USB-Helper, open **Settings** and click **Test a philosophy file...**. Pick
-your file. USB-Helper reads it exactly as it reads the philosophies it ships,
-then either says it loads, or lists every problem with its line number.
+In USB-Helper, open **Settings** and click **Test a philosophy file...**; this
+works without an unlock code. Pick your file. USB-Helper reads it exactly as it
+reads the philosophies it ships, then either says it loads, or lists every
+problem with its line number.
 
 Name the file `<your-name>-<YYYY-MM-DD>.yaml`, with the date of your sign-off
 inside it, for example `acme-2026-12-01.yaml`.

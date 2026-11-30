@@ -422,5 +422,11 @@ public sealed class CustomV4Tests : IDisposable
         Assert.Contains("mine-2026-12-01.yaml:", wrong, StringComparison.Ordinal);
         Assert.Contains("mst", wrong, StringComparison.Ordinal);
         Assert.Contains(log.Entries, entry => entry.Text == "Philosophy file tested: mine-2026-12-01.yaml has 1 problem(s)");
+
+        // Review of #376: a name that is not <id>-<date>.yaml says how to name it, and never throws.
+        foreach (var name in new[] { "mine-2026-12-01.yml", "a.y", "MINE-2026-12-01.YAML", ".yaml" })
+        {
+            Assert.Contains("<id>-<YYYY-MM-DD>.yaml", window.TestPhilosophyFile(name, Custom("2026-12-01", 6)), StringComparison.Ordinal);
+        }
     }
 }
