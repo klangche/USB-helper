@@ -464,4 +464,45 @@ public class PortTestingTests
 
         Assert.Equal(["ROOT|port15", "ROOT|port16"], ports.Select(port => port.Id));
     }
+
+    // The owner's HP EliteBook 840 G8 with the USB4 dock (#399): Windows says nothing about its ports, so the devices on
+    // them do. The camera, fingerprint reader and Bluetooth are inside, the empty ports cannot be told apart, and the
+    // dock's two halves are one oval connector, USB-C.
+    private static IReadOnlyList<UsbNode> HpEliteBook()
+    {
+        var root = Path.GetDirectoryName(Path.GetDirectoryName(Database.RealDatabaseTests.DatabaseFolder()))!;
+        var json = File.ReadAllText(Path.Combine(root, "tests", "UsbHelper.App.Tests", "Setup", "hp-elitebook-840-g8-usb4-dock", "setup.json"));
+        return UsbHelper.Core.Export.SetupFile.FromJson(json).Controllers;
+    }
+
+    [Fact]
+    public void OnTheHpOnlyTheDocksPortCountsAndItIsUsbCPort1()
+    {
+        var tree = HpEliteBook();
+        var testing = new PortTesting();
+        testing.Update(tree, Green(tree));
+
+        var port = Assert.Single(testing.Tried).Port;
+        Assert.Equal("USB-C port 1", port.Name);
+        Assert.Equal(UsbBus.Usb3, port.Bus);
+        Assert.Empty(testing.Summary().NotTried);
+        Assert.Equal("Tested on 1 port, all stable. The system does not say how many ports this computer has.",
+            PortTesting.LogText(testing.Summary(), testing.Differences()));
+    }
+
+    // Each reading on its own: the container, then the _PLD user-visible bit; the system's own answer comes first.
+    [Theory]
+    [InlineData(true, null, false)]
+    [InlineData(false, null, true)]
+    [InlineData(null, "010000000000000000", false)]
+    [InlineData(null, "0100000000000000" + "01", true)]
+    public void WhatIsOnAPortSaysWhetherTheUserPlugsIntoIt(bool? inLocalMachine, string? pld, bool counted)
+    {
+        IReadOnlyList<UsbNode> tree = [Controller("C1", Hub("ROOT", Device("THING") with { InLocalMachine = inLocalMachine, PhysicalLocation = pld }))];
+
+        Assert.Equal(counted, PortTesting.PortsOf(tree).Count == 1);
+        // A port the system says is user-connectable counts whatever is on it.
+        IReadOnlyList<UsbNode> said = [Controller("C1", Hub("ROOT", Device("THING") with { InLocalMachine = inLocalMachine, PhysicalLocation = pld }).Connectable(true))];
+        Assert.Single(PortTesting.PortsOf(said));
+    }
 }

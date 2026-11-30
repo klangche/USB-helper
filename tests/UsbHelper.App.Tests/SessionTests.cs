@@ -57,8 +57,9 @@ public class SessionTests
     {
         var (window, log, clock, reads) = Running();
         Assert.NotEmpty(window.Disconnected);
-        // Both ports were tried: the mouse's port keeps its result after the unplug (#342).
-        Assert.StartsWith("Tested on 2 of 2 ports", window.Report(clock.Now.DateTime, null, null, "0.11.0").PortsTested, StringComparison.Ordinal);
+        // Both ports were tried: the mouse's port keeps its result after the unplug (#342). The fake ports do not say
+        // whether they are user-connectable, so there is no total (#399).
+        Assert.StartsWith("Tested on 2 ports:", window.Report(clock.Now.DateTime, null, null, "0.11.0").PortsTested, StringComparison.Ordinal);
         clock.Now += TimeSpan.FromHours(12);
 
         window.SessionTick();
@@ -72,7 +73,7 @@ public class SessionTests
         Assert.DoesNotContain(log.Entries, entry => entry.Text.StartsWith("USB-helper 0.11.0 started", StringComparison.Ordinal));
         Assert.Empty(window.Disconnected);
         // The ports tested start over: only the port in use now.
-        Assert.StartsWith("Tested on 1 of 2 ports", window.Report(clock.Now.DateTime, null, null, "0.11.0").PortsTested, StringComparison.Ordinal);
+        Assert.StartsWith("Tested on 1 port:", window.Report(clock.Now.DateTime, null, null, "0.11.0").PortsTested, StringComparison.Ordinal);
         Assert.Equal(1, reads());
         Assert.DoesNotContain(log.Entries, entry => entry.Text == "Refresh");
         window.Load(Desk, []);

@@ -450,9 +450,17 @@ tested": "Tested on 2 of 3 ports: Port 1 stable, Port 2 potentially unstable
 computer's file, one per USB entry under `ports` (MacBook Neo: 2). When the
 system shows more ports than the file has entries, one entry stands for several
 ports (the MacBook Pro has one `thunderbolt4` entry for three), so the ports
-seen this session count instead, as they do without a file; on a Mac whose
-controllers do not say which ports are its own (Intel Macs), the summary then
-says so. On Apple silicon each USB controller drives the Mac's own USB-C
+seen this session count instead, as they do without a file. A port with a
+built-in device on it (the webcam, a fingerprint reader, Bluetooth) is not one
+of the computer's ports: Windows says so with the device's container or its
+`_PLD` "user visible" bit, which USB-helper uses when the port itself does not
+say (#399). When the system does not say which ports are the user's (Intel Macs,
+and some Windows computers such as the owner's HP EliteBook), an empty port
+cannot be told from a built-in one, so only the ports tried count and there is
+no total: "Tested on 1 port: USB-C port 1 stable. The system does not say how
+many ports this computer has." The two halves of a connector are "USB-C port
+N" when the system says it is USB-C, or, when it does not, when its `_PLD`
+shape is oval (#399). On Apple silicon each USB controller drives the Mac's own USB-C
 receptacles, so its root ports are the Mac's own (#359). Nothing is
 saved; "Refresh and clear log" starts over.
 
