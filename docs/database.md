@@ -403,13 +403,12 @@ USB-Helper's, since `count` is required and never falls back), an empty `link` a
 
 ```yaml
 platform: macos          # a platform file
-chip_family: a-series    # one of its chips; "chip" is the processor name the computer reports
+chip_family: apple-silicon  # one of its chips; "chip" is the processor name the computer reports
 manufacturer: Apple Inc.
-model: Mac17,5
-name: MacBook Neo
-built_in_hub_levels: 2   # optional, when this model differs from its chip
+model: MacBookPro18,2
+name: MacBook Pro (16-inch, 2021)
 displays:
-  max_external: 1
+  max_external: 4
   mst: false             # optional: a hardware fact that wins over the guide's mst
 ```
 
@@ -493,7 +492,7 @@ stays short.
    chips), `manufacturer`
    and `model` exactly as the computer reports them. Do not add an `id`: it is
    computed (see below). If the model is a technical string (for example
-   `Mac17,5`), add `name` (for example `MacBook Neo`): the app shows it, but
+   `MacBookPro18,2`), add `name` (for example `MacBook Pro (16-inch, 2021)`): the app shows it, but
    only `manufacturer` and `model` are matched.
 3. A computer file holds no limits: they are in the guides. Set
    `built_in_hub_levels` or `displays` only where this model differs from its

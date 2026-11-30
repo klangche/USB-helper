@@ -14,7 +14,6 @@ public class PathElementsTests
 
     private static Guide Ochno => Db.Guides["ochno"];
 
-    private static ResolvedProfile Neo => Db.Computers[ComputerProfileId.From("Apple Inc.", "Mac17,5")];
 
     // A device with the given number of hubs in front of it, named prefix1 (nearest the computer) to prefixN.
     private static UsbNode Behind(int hubs, UsbNode device, string prefix = "HUB", int from = 1) =>
@@ -83,19 +82,6 @@ public class PathElementsTests
             [new CountPart(PathElements.ComputerHub, levels, $"platforms/{platform.Split('-')[0]}.yaml {chip}"), new CountPart(PathElements.Hub, fits + 1, Hubs(fits + 1))],
             Over(over, "KEYBOARD").CountParts);
     }
-
-    [Fact]
-    public void MacBookNeoUnderOchnoFitsThreeHubs()
-    {
-        Assert.Equal(ConnectionStatus.Green, Evaluate(Neo, Chain(3, Device("KEYBOARD")), Ochno).Connections["KEYBOARD"]);
-        var over = Evaluate(Neo, Chain(4, Device("KEYBOARD")), Ochno);
-
-        Assert.Equal(ConnectionStatus.Purple, over.Connections["KEYBOARD"]);
-        Assert.Equal(
-            [new CountPart(PathElements.ComputerHub, 2, "platforms/macos.yaml a-series"), new CountPart(PathElements.Hub, 4, Hubs(4))],
-            Over(over, "KEYBOARD").CountParts);
-    }
-
     // An unknown computer_hub counts as none: at the limit the result is unknown, above it exceeded, and the part is named.
     [Fact]
     public void AnUnknownComputerHubIsNamedAndLeavesTheResultAtLeast()

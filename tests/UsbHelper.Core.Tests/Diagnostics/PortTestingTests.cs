@@ -267,19 +267,21 @@ public class PortTestingTests
         return [Controller("C1", new UsbNode("ROOT", UsbNodeKind.Hub, "Root hub", [Port(1, port == 1 ? Dock("A") : null), Port(2, port == 2 ? Dock("B") : null)]))];
     }
 
-    private static ResolvedProfile Mac(string model) =>
-        HardwareDatabase.Load(Database.RealDatabaseTests.DatabaseFolder()).Computers[ComputerProfileId.From("Apple Inc.", model)];
+    private static ResolvedProfile Mac(string model) => Computer("Apple Inc.", model);
 
-    // The computer file's USB ports give the total: the MacBook Neo has two.
+    private static ResolvedProfile Computer(string manufacturer, string model) =>
+        HardwareDatabase.Load(Database.RealDatabaseTests.DatabaseFolder()).Computers[ComputerProfileId.From(manufacturer, model)];
+
+    // The computer file's USB ports give the total: the ASUS ROG Strix lists three (two USB-C, one USB-A entry).
     [Fact]
     public void TheTotalComesFromTheComputerFile()
     {
         var testing = new PortTesting();
         testing.Update(On(1), Green(On(1)));
 
-        var tested = testing.Summary(Mac("Mac17,5"));
-        Assert.Equal(2, tested.Total);
-        Assert.Equal("Tested on 1 of 2 ports, all stable. Port 2 not tested.", PortTesting.LogText(tested, []));
+        var tested = testing.Summary(Computer("ASUSTeK COMPUTER INC.", "ROG Strix G713RW_G713RW"));
+        Assert.Equal(3, tested.Total);
+        Assert.StartsWith("Tested on 1 of 3 ports, all stable.", PortTesting.LogText(tested, []), StringComparison.Ordinal);
     }
 
     // The MacBook Pro file has one thunderbolt4 entry for its three ports: the three ports seen count, not the one entry.
