@@ -685,9 +685,6 @@ This version keeps running.</value>
   <data name="LogoHardToSeeLight" xml:space="preserve">
     <value>This logo is hard to see on the light theme</value>
   </data>
-  <data name="LogoInvert" xml:space="preserve">
-    <value>Invert it</value>
-  </data>
   <data name="LogoUploadDark" xml:space="preserve">
     <value>Upload a logo for the dark theme</value>
   </data>
@@ -1320,5 +1317,17 @@ At least: part of the count is unknown, so the limit may come sooner:
   </data>
   <data name="ProAvTip" xml:space="preserve">
     <value>ProAV philosophy: made for meeting rooms and AV installations</value>
+  </data>
+  <data name="LogoDarkBackground" xml:space="preserve">
+    <value>Dark background</value>
+  </data>
+  <data name="LogoLightBackground" xml:space="preserve">
+    <value>Light background</value>
+  </data>
+  <data name="LogoInvertDark" xml:space="preserve">
+    <value>Invert for dark mode</value>
+  </data>
+  <data name="LogoInvertLight" xml:space="preserve">
+    <value>Invert for light mode</value>
   </data>
 </root>

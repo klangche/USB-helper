@@ -49,24 +49,31 @@
     </StackPanel>
     <TextBlock Text="{Binding LogoMessage}" IsVisible="{Binding LogoMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
                TextWrapping="Wrap" Foreground="#C42B1C" />
-    <!-- A logo too weak on a theme (#340): invert it, with a preview first, or upload one for that theme. Never a
-         background plate. Once the theme has its own logo, it shows with Remove. -->
+    <!-- The logo on both backgrounds, side by side (#340, #399): each theme shows its own logo, else the uploaded one.
+         "Invert for dark mode" (or light) previews an inverted copy before it is kept, or a logo can be uploaded for that
+         theme. Remove goes back to the uploaded logo. Never a background plate. -->
     <ItemsControl ItemsSource="{Binding ThemeOffers}" IsEnabled="{Binding BrandingUnlocked}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <UniformGrid Columns="2" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate>
         <DataTemplate x:DataType="vm:ThemeLogoViewModel">
-          <StackPanel Spacing="6" Margin="0,4,0,0" IsVisible="{Binding Offered}">
-            <TextBlock Text="{Binding HardToSee}" TextWrapping="Wrap" />
-            <StackPanel Orientation="Horizontal" Spacing="10">
-              <Image Width="96" Height="32" Stretch="Uniform" IsVisible="{Binding HasOwnLogo}"
-                     Source="{Binding OwnLogo, Converter={x:Static app:PngConverter.Instance}}" />
-              <Image Width="96" Height="32" Stretch="Uniform" IsVisible="{Binding Previewing}"
-                     Source="{Binding InvertPreview, Converter={x:Static app:PngConverter.Instance}}" />
-              <Button Content="{x:Static res:Strings.LogoInvert}" Click="InvertThemeLogo" IsVisible="{Binding ShowsChoices}" />
-              <Button Content="{Binding UploadLabel}" Click="UploadThemeLogo" IsVisible="{Binding ShowsChoices}" />
-              <Button Content="{x:Static res:Strings.LogoKeepInverted}" Click="KeepInvertedLogo" IsVisible="{Binding Previewing}" />
-              <Button Content="{x:Static res:Strings.LogoCancelInvert}" Click="CancelInvertedLogo" IsVisible="{Binding Previewing}" />
-              <Button Content="{x:Static res:Strings.SettingsRemoveLogo}" Click="RemoveThemeLogo" IsVisible="{Binding HasOwnLogo}" />
-            </StackPanel>
+          <StackPanel Spacing="6" Margin="0,4,10,0" IsVisible="{Binding Shown}">
+            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+            <Border Width="194" Height="66" BorderBrush="Gray" BorderThickness="1" HorizontalAlignment="Left"
+                    Background="{Binding Background, Converter={x:Static app:HexBrushConverter.Instance}}">
+              <Image Stretch="Uniform" Margin="4" Source="{Binding Preview, Converter={x:Static app:PngConverter.Instance}}" />
+            </Border>
+            <TextBlock Text="{Binding HardToSee}" IsVisible="{Binding Offered}" TextWrapping="Wrap" Opacity="0.8" />
+            <WrapPanel>
+              <Button Content="{Binding InvertLabel}" Click="InvertThemeLogo" IsVisible="{Binding ShowsChoices}" Margin="0,0,6,6" />
+              <Button Content="{Binding UploadLabel}" Click="UploadThemeLogo" IsVisible="{Binding ShowsChoices}" Margin="0,0,6,6" />
+              <Button Content="{x:Static res:Strings.LogoKeepInverted}" Click="KeepInvertedLogo" IsVisible="{Binding Previewing}" Margin="0,0,6,6" />
+              <Button Content="{x:Static res:Strings.LogoCancelInvert}" Click="CancelInvertedLogo" IsVisible="{Binding Previewing}" Margin="0,0,6,6" />
+              <Button Content="{x:Static res:Strings.SettingsRemoveLogo}" Click="RemoveThemeLogo" IsVisible="{Binding HasOwnLogo}" Margin="0,0,6,6" />
+            </WrapPanel>
             <TextBlock Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}"
                        TextWrapping="Wrap" Foreground="#C42B1C" />
           </StackPanel>

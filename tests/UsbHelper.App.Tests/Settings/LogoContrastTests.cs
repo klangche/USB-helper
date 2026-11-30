@@ -61,6 +61,38 @@ public sealed class LogoContrastTests : IDisposable
         Assert.Null(LogoContrast.Luminance(Mark("empty.png", SKColors.Transparent)));
     }
 
+    // #399: once a logo is uploaded, Settings shows it on both backgrounds side by side, each with its own invert button.
+    [Fact]
+    public void BothBackgroundsShowTheLogoAndEachCanInvertIt()
+    {
+        var (settings, _) = BlackLogo();
+        var dark = settings.ThemeOffer(LogoTheme.Dark);
+        var light = settings.ThemeOffer(LogoTheme.Light);
+
+        Assert.True(dark.Shown && light.Shown);
+        Assert.Equal(("Dark background", "Invert for dark mode", "#202020"), (dark.Title, dark.InvertLabel, dark.Background));
+        Assert.Equal(("Light background", "Invert for light mode", "#FFFFFF"), (light.Title, light.InvertLabel, light.Background));
+        var uploaded = settings.Branding!.LogoPngs[128];
+        Assert.Equal(uploaded, dark.Preview);
+        Assert.Equal(uploaded, light.Preview);
+
+        // Each theme inverts on its own: the preview shows the inverted copy, then that theme's own logo once kept.
+        dark.Invert();
+        Assert.IsType<byte[]>(dark.Preview);
+        dark.KeepInverted();
+        Assert.Equal(settings.Branding!.Dark!.Pngs[128], dark.Preview);
+        Assert.Equal(uploaded, light.Preview);
+        light.Invert();
+        light.KeepInverted();
+        Assert.NotNull(settings.Branding!.Light);
+        Assert.NotNull(settings.Branding.Dark); // Both inverted copies are kept.
+
+        // Removing one goes back to the uploaded logo on that background only.
+        dark.Remove();
+        Assert.Equal(uploaded, dark.Preview);
+        Assert.Equal(settings.Branding!.Light!.Pngs[128], light.Preview);
+    }
+
     [Fact]
     public void InvertingMakesABlackMarkWhiteAndKeepsTheAlpha()
     {
