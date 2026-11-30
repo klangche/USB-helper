@@ -378,8 +378,9 @@ saving.
 ## Custom philosophy
 
 While unlocked, "USB philosophy" lists **Custom** last, after the ProAV
-guides: your own guide. Picking it before you have saved one, or clicking its
-"Edit..." button, opens the Custom editor: the guide as YAML text, in the same
+guides: your own guide. Its **Edit...** button opens the philosophy wizard
+(below). Picking Custom before you have saved one, or clicking **Edit the
+file...**, opens the Custom editor: the guide as YAML text, in the same
 shape as the other guides (see [database.md](database.md#custom-guide)), with
 every operating system and chip. It starts with your saved guide, else with a
 blank one: every value empty, so everything falls back to USB-Helper's guide
@@ -398,7 +399,9 @@ as a note ("Made by <email>").
 - **Close** closes the editor. Custom picked and closed without saving leaves
   the previous philosophy picked.
 
-**Wizard...**, beside "Edit..." on Custom, opens the philosophy wizard. On
+**Edit...** on Custom opens the philosophy wizard: on the draft you kept, else
+on the dated Custom in use with every answer filled in, as a new version dated
+today, else empty. On
 the left it lists the questions by section, each marked current (●), flagged
 (⚑), done (✓) or needed (!). Clicking one jumps there. On the right is the
 current question, under a bar that counts only the required questions.
@@ -455,11 +458,27 @@ it and the older ones, for example "Custom: using custom-2026-12-05.yaml (signed
 off 2026-12-05 by …); 1 older version kept: custom-2026-12-01.yaml". A v4 file
 is used in place of `custom.yaml`, which is kept as it is and never changed;
 until there is a v4 file, or when the newest has a problem (the log says which),
-`custom.yaml` is judged as before. The philosophy wizard (#402, #403) will
-write these files and offer once to convert an old `custom.yaml`; until then,
-"Edit..." opens the text editor on `custom.yaml` as before. Saving it there
-while a dated file is in use keeps the dated file in use; the log says so
-("Custom stays custom-2026-12-05.yaml: …").
+`custom.yaml` is judged as before. The philosophy wizard writes these files.
+"Edit the file..." still opens the text editor on `custom.yaml`; saving it
+there while a dated file is in use keeps the dated file in use, and the log
+says so ("Custom stays custom-2026-12-05.yaml: …").
+
+**Converting an old Custom (#432).** At the first start with an old
+`custom.yaml` as Custom and no dated file, a bar offers once to convert it.
+**Convert...** opens the wizard filled in from the old file. Each question it
+answers is marked "from your old Custom" in the list, and the others are
+marked "new". What has no exact match now is never guessed: the question shows
+a note with the old value and why, and the answer is left to you. That covers
+the old `hubs` count and its limits (the closest is `room`), limits per bus,
+`mst` (now read from the computer files), the note for an exceeded limit, the
+link, and every value that was empty, including a missing camera and audio
+limit (each used USB-Helper's value then). Limits for one system or chip become
+special cases; one that was looser than the limit above it, or `none`, gets a
+note too: it used to replace that limit, and now the strictest limit that
+applies wins.
+**Not now** closes the bar; it does not come back. Either way `custom.yaml`
+is kept unchanged, and Custom is judged as before until the conversion is
+saved.
 
 ## Guide details and sources
 

@@ -1346,9 +1346,9 @@ This version keeps running.</value>
   <data name="WizardTitle" xml:space="preserve">
     <value>Philosophy wizard</value>
   </data>
-  <data name="WizardOpen" xml:space="preserve">
-    <value>Wizard...</value>
-    <comment>The link next to Custom that opens the philosophy wizard (#402).</comment>
+  <data name="CustomGuideEditFile" xml:space="preserve">
+    <value>Edit the file...</value>
+    <comment>The link next to Custom that opens Custom's text editor (#300, #432).</comment>
   </data>
   <data name="WizardHeading" xml:space="preserve">
     <value>Section {0} · {1}</value>
@@ -1712,6 +1712,42 @@ This version keeps running.</value>
   <data name="WizardExportTitle" xml:space="preserve">
     <value>Export the philosophy</value>
   </data>
+  <data name="WizardFromOld" xml:space="preserve">
+    <value>from your old Custom</value>
+  </data>
+  <data name="WizardNewQuestion" xml:space="preserve">
+    <value>new</value>
+  </data>
+  <data name="WizardConvertHubs" xml:space="preserve">
+    <value>Your old Custom counted 'hubs': the external hubs on each bus. That count does not exist any more. The closest is 'room', the hubs outside the computer; tick it if that is what you meant.</value>
+  </data>
+  <data name="WizardConvertHubLimit" xml:space="preserve">
+    <value>Your old hubs limit{0}: recommended {1}, max {2}. If you tick 'room', it is the closest match.</value>
+  </data>
+  <data name="WizardConvertBusHubs" xml:space="preserve">
+    <value>Your old hubs limit on {0}{1}: recommended {2}, max {3}. The hubs count no longer exists; add a special case if you want a limit on that bus.</value>
+  </data>
+  <data name="WizardConvertExceeded" xml:space="preserve">
+    <value>Your old note when a limit was exceeded{0}: "{1}". There is no such note now; add it to the notes if you want to keep it.</value>
+  </data>
+  <data name="WizardConvertMst" xml:space="preserve">
+    <value>Your old Custom set mst for {0} to {1}. MST is no longer part of a philosophy: USB-Helper reads it from the computer and chip files.</value>
+  </data>
+  <data name="WizardConvertFallback" xml:space="preserve">
+    <value>This limit was empty in your old Custom, so USB-Helper's own value was used. A philosophy now has no fallback: fill it in.</value>
+  </data>
+  <data name="WizardConvertLink" xml:space="preserve">
+    <value>Your old Custom had the link {0}. If your numbers come from it, add it as a source.</value>
+  </data>
+  <data name="ConversionOffer" xml:space="preserve">
+    <value>Your Custom philosophy is in the old format. Convert it once in the philosophy wizard? Until you save the conversion, it is judged as before, and the old file is kept unchanged.</value>
+  </data>
+  <data name="ConversionConvert" xml:space="preserve">
+    <value>Convert...</value>
+  </data>
+  <data name="ConversionNotNow" xml:space="preserve">
+    <value>Not now</value>
+  </data>
   <data name="WizardProblemAddress" xml:space="preserve">
     <value>Source '{0}': '{1}' is not a web address (http or https).</value>
   </data>
@@ -1741,5 +1777,20 @@ This version keeps running.</value>
   </data>
   <data name="WizardProblemLink" xml:space="preserve">
     <value>The philosophy's own page '{0}' is not a web address (http or https).</value>
+  </data>
+  <data name="WizardConvertLooser" xml:space="preserve">
+    <value>Your old {0} {1}{4} was {2}, in place of {3} above it. Now every limit that applies counts and the strictest wins, so {2} has no effect there any more: decide what you want.</value>
+  </data>
+  <data name="WizardConvertFallbackHalf" xml:space="preserve">
+    <value>The {0} of this limit was empty in your old Custom, so USB-Helper's own value was used. A philosophy now has no fallback: fill it in, or leave it empty for none stated.</value>
+  </data>
+  <data name="WizardConvertCameraFallback" xml:space="preserve">
+    <value>Your old Custom had no camera and audio limit for {0}, so USB-Helper's own was used. Add a special case for cameras and audio if you want one.</value>
+  </data>
+  <data name="WizardConvertCameraFallbackHalf" xml:space="preserve">
+    <value>The {0} of your old camera and audio limit for {1} was empty, so USB-Helper's own value was used. Fill it in on that special case, or leave it empty for none stated.</value>
+  </data>
+  <data name="WizardNotSet" xml:space="preserve">
+    <value>not set</value>
   </data>
 </root>

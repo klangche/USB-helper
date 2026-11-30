@@ -441,6 +441,8 @@ public sealed partial class PhilosophyWizardViewModel
         Id = Id,
         Link = Link,
         OperatingSystems = OperatingSystems,
+        Origins = origins.Count == 0 ? null : new Dictionary<string, string>(origins),
+        ConversionNotes = conversionNotes.Count == 0 ? null : new Dictionary<string, string>(conversionNotes),
         BasisSource = BasisSource,
         BasisQuote = BasisQuote,
         OwnCounts = [.. OwnCounts.Select(count => new[] { count.Id, count.Elements, count.Weights, count.HubsFrom, count.IfUnknown, count.Usb2Metres, count.Usb3Metres })],
@@ -551,6 +553,14 @@ public sealed partial class PhilosophyWizardViewModel
         {
             wizard.flagged.Add(key);
         }
+        foreach (var (key, text) in draft.Origins ?? [])
+        {
+            wizard.origins[key] = text ?? "";
+        }
+        foreach (var (key, text) in draft.ConversionNotes ?? [])
+        {
+            wizard.conversionNotes[key] = text ?? "";
+        }
         wizard.Rebuild();
         wizard.Current = wizard.Questions.FirstOrDefault(question => question.Key == draft.Current) ?? wizard.Questions[0];
         return wizard;
@@ -586,6 +596,11 @@ public sealed partial class PhilosophyWizardViewModel
         public string? Link { get; init; }
 
         public string? OperatingSystems { get; init; }
+
+        /// <summary>A conversion's marks and notes (#432), so a kept draft still shows what came from the old file.</summary>
+        public Dictionary<string, string>? Origins { get; init; }
+
+        public Dictionary<string, string>? ConversionNotes { get; init; }
 
         public string? BasisSource { get; init; }
 

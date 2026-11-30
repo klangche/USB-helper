@@ -75,6 +75,12 @@ public sealed class WizardQuestion(string key, int section, string number, strin
         }
     }
 
+    /// <summary>In a conversion of an old custom.yaml (#432): "from your old Custom", "new", or empty.</summary>
+    public string Origin { get; set; } = "";
+
+    /// <summary>Why an old value was not carried over as it was (#432); empty when there is nothing to say.</summary>
+    public string Note { get; set; } = "";
+
     /// <summary>Its state in the list (#387): ● current, ⚑ flagged, ✓ done, ! needed but empty; nothing otherwise.</summary>
     public string Mark => IsCurrent ? "●" : IsFlagged ? "⚑" : IsAnswered ? "✓" : IsRequired ? "!" : "";
 }
@@ -99,6 +105,8 @@ public sealed partial class PhilosophyWizardViewModel : ObservableObject
     private readonly Dictionary<WizardLimit, int> order = [];
     private readonly Dictionary<WizardMeasure, string> ownIds = [];
     private readonly HashSet<string> flagged = [];
+    private readonly Dictionary<string, string> origins = [];
+    private readonly Dictionary<string, string> conversionNotes = [];
     private List<string> countOrder = [];
     private int nextOrder;
     private bool? isManufacturer;
@@ -222,6 +230,8 @@ public sealed partial class PhilosophyWizardViewModel : ObservableObject
                 question.IsCurrent = ReferenceEquals(question, value);
             }
             OnPropertyChanged(nameof(Current));
+            OnPropertyChanged(nameof(CurrentNote));
+            OnPropertyChanged(nameof(HasCurrentNote));
             OnPropertyChanged(nameof(CurrentLimit));
             OnPropertyChanged(nameof(Heading));
             foreach (var shown in new[] { nameof(ShowsType), nameof(ShowsName), nameof(ShowsSource), nameof(ShowsBasis), nameof(ShowsCounts), nameof(ShowsLimit),
@@ -236,6 +246,11 @@ public sealed partial class PhilosophyWizardViewModel : ObservableObject
             }
         }
     }
+
+    /// <summary>The note on the current question from a conversion (#432), shown over its answers.</summary>
+    public string CurrentNote => Current?.Note ?? "";
+
+    public bool HasCurrentNote => CurrentNote.Length > 0;
 
     // Which panel the window shows, for the current question.
     public bool ShowsType => Current?.Key == "type";
@@ -568,6 +583,11 @@ public sealed partial class PhilosophyWizardViewModel : ObservableObject
         Questions.Add(new WizardQuestion("notes", 9, "9", Strings.WizardQuestionNotes));
         Questions.Add(new WizardQuestion("signoff", 10, "10.1", Strings.WizardQuestionSignOff));
         Questions.Add(new WizardQuestion("review", 10, "10.2", Strings.WizardQuestionReview));
+        foreach (var question in Questions)
+        {
+            question.Origin = origins.GetValueOrDefault(question.Key) ?? (origins.Count > 0 ? Strings.WizardNewQuestion : "");
+            question.Note = conversionNotes.GetValueOrDefault(question.Key) ?? "";
+        }
         current = null;
         Current = Questions.FirstOrDefault(question => question.Key == keep) ?? Questions[0];
         Check();

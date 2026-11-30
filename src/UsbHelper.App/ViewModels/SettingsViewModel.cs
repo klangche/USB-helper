@@ -326,6 +326,12 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
+    /// <summary>The one-time offer to convert an old custom.yaml (#432) was shown; it is not shown again.</summary>
+    public bool CustomConversionOffered => current.CustomConversionOffered;
+
+    /// <summary>Keeps that the conversion offer was shown, whatever the answer.</summary>
+    public void ConversionOffered() => Change(current with { CustomConversionOffered = true });
+
     /// <summary>Keeps the picked guide's id, null for USB-Helper's, whatever <see cref="RememberCheckedProfiles"/> says.</summary>
     public void PickedGuide(string? guide) => Change(current with { CheckedGuide = guide });
 
@@ -381,5 +387,5 @@ public sealed class SettingsViewModel : ObservableObject
         && a.RememberCheckedProfiles == b.RememberCheckedProfiles && a.CompanyName == b.CompanyName
         && a.LicenceEmail == b.LicenceEmail && a.LicenceCode == b.LicenceCode
         && a.CheckedOperatingSystems.SequenceEqual(b.CheckedOperatingSystems) && a.CheckedComputers.SequenceEqual(b.CheckedComputers)
-        && a.CheckedGuide == b.CheckedGuide;
+        && a.CheckedGuide == b.CheckedGuide && a.CustomConversionOffered == b.CustomConversionOffered;
 }

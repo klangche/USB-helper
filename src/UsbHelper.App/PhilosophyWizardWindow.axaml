@@ -31,7 +31,10 @@
         <DataTemplate x:DataType="vm:WizardQuestion">
           <Grid ColumnDefinitions="Auto,*,20">
             <TextBlock Grid.Column="0" Text="{Binding Number}" Margin="0,0,8,0" Foreground="#6A6A6A" />
-            <TextBlock Grid.Column="1" Text="{Binding Title}" TextWrapping="Wrap" />
+            <StackPanel Grid.Column="1">
+              <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding Origin}" IsVisible="{Binding Origin, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Classes="hint" />
+            </StackPanel>
             <TextBlock Grid.Column="2" Text="{Binding Mark}" HorizontalAlignment="Right" />
           </Grid>
         </DataTemplate>
@@ -65,6 +68,10 @@
       <ScrollViewer>
         <StackPanel Spacing="8">
           <TextBlock Text="{Binding Current.Title}" FontSize="16" TextWrapping="Wrap" />
+          <!-- #432: why an old value was not carried over as it was. -->
+          <Border IsVisible="{Binding HasCurrentNote}" Background="#FFF4CE" CornerRadius="4" Padding="8">
+            <TextBlock Text="{Binding CurrentNote}" TextWrapping="Wrap" Foreground="#3D3D3D" />
+          </Border>
 
           <!-- 1. Type and name -->
           <StackPanel Spacing="4" IsVisible="{Binding ShowsType}">
