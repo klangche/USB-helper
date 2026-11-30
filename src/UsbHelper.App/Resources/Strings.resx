@@ -1348,7 +1348,7 @@ This version keeps running.</value>
   </data>
   <data name="CustomGuideEditFile" xml:space="preserve">
     <value>Edit the file...</value>
-    <comment>The link next to Custom that opens the philosophy wizard (#402).</comment>
+    <comment>The link next to Custom that opens Custom's text editor (#300, #432).</comment>
   </data>
   <data name="WizardHeading" xml:space="preserve">
     <value>Section {0} · {1}</value>
@@ -1777,5 +1777,17 @@ This version keeps running.</value>
   </data>
   <data name="WizardProblemLink" xml:space="preserve">
     <value>The philosophy's own page '{0}' is not a web address (http or https).</value>
+  </data>
+  <data name="WizardConvertLooser" xml:space="preserve">
+    <value>Your old {0} {1}{4} was {2}, in place of {3} above it. Now every limit that applies counts and the strictest wins, so {2} has no effect there any more: decide what you want.</value>
+  </data>
+  <data name="WizardConvertFallbackHalf" xml:space="preserve">
+    <value>The {0} of this limit was empty in your old Custom, so USB-Helper's own value was used. A philosophy now has no fallback: fill it in, or leave it empty for none stated.</value>
+  </data>
+  <data name="WizardConvertCameraFallback" xml:space="preserve">
+    <value>Your old Custom had no camera and audio limit for {0}, so USB-Helper's own was used. Add a special case for cameras and audio if you want one.</value>
+  </data>
+  <data name="WizardNotSet" xml:space="preserve">
+    <value>not set</value>
   </data>
 </root>

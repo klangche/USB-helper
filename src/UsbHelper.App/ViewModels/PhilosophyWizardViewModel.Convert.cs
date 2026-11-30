@@ -35,52 +35,53 @@ public sealed partial class PhilosophyWizardViewModel
             Note("counts", Strings.WizardConvertHubs);
         }
 
-        // The global limits become each count's own; the platforms' and chips' and camera_audio become special cases.
-        void Limits(ProfileValue? limits, string on)
+        // The global limits become each count's own; the platforms' and chips' and camera_audio become special cases. In the
+        // old file the most specific level replaced the one above it; now every limit that applies counts and the strictest
+        // wins, so a value looser than the one it replaced, or none, has no effect any more: a note says so (#432 review).
+        void Limits(ProfileValue? limits, string on, ProfileValue?[] above)
         {
             if (limits == null)
             {
                 return;
             }
-            foreach (var measure in OldLimits.Where(measure => limits.Find(measure) != null))
+            var where = on.Length == 0 ? "" : $" ({on})";
+            foreach (var (measure, prefix, devices) in OldLimits.Select(measure => (measure, measure, ""))
+                .Concat(OldLimits.Select(measure => (measure, $"camera_audio.{measure}", "camera, audio"))))
             {
-                var (recommended, max) = (Number(limits.Find($"{measure}.recommended")), Number(limits.Find($"{measure}.max")));
+                var (recommended, max) = (Number(limits.Find($"{prefix}.recommended")), Number(limits.Find($"{prefix}.max")));
                 if (recommended.Length + max.Length == 0)
                 {
                     continue;
                 }
-                if (on.Length == 0)
+                if (on.Length == 0 && devices.Length == 0)
                 {
                     (wizard.Limit(measure).Recommended, wizard.Limit(measure).Max) = (recommended, max);
                     From($"limit:{measure}");
+                    continue;
                 }
-                else
+                wizard.SpecialCases.Add(wizard.Ordered(new WizardLimit(measure) { Devices = devices, On = on, Recommended = recommended, Max = max }));
+                From("special");
+                foreach (var (half, value) in new[] { ("recommended", recommended), ("max", max) })
                 {
-                    wizard.SpecialCases.Add(wizard.Ordered(new WizardLimit(measure) { On = on, Recommended = recommended, Max = max }));
-                    From("special");
+                    var replaced = above.Select(level => Number(level?.Find($"{prefix}.{half}"))).FirstOrDefault(each => each.Length > 0) ?? "";
+                    if (value.Length > 0 && replaced.Length > 0 && replaced != "none"
+                        && (value == "none" || (long.TryParse(value, out var number) && long.TryParse(replaced, out var before) && number > before)))
+                    {
+                        Note("special", string.Format(CultureInfo.CurrentCulture, Strings.WizardConvertLooser, prefix.Replace('_', '/'), half, value, replaced, where));
+                    }
                 }
             }
-            foreach (var measure in OldLimits)
-            {
-                var (recommended, max) = (Number(limits.Find($"camera_audio.{measure}.recommended")), Number(limits.Find($"camera_audio.{measure}.max")));
-                if (recommended.Length + max.Length > 0)
-                {
-                    wizard.SpecialCases.Add(wizard.Ordered(new WizardLimit(measure) { Devices = "camera, audio", On = on, Recommended = recommended, Max = max }));
-                    From("special");
-                }
-            }
-            var where = on.Length == 0 ? "" : $" ({on})";
             if (Number(limits.Find("hubs.recommended")).Length + Number(limits.Find("hubs.max")).Length > 0)
             {
                 Note("counts", string.Format(CultureInfo.CurrentCulture, Strings.WizardConvertHubLimit, where,
-                    Number(limits.Find("hubs.recommended")), Number(limits.Find("hubs.max"))));
+                    Shown(Number(limits.Find("hubs.recommended"))), Shown(Number(limits.Find("hubs.max")))));
             }
             foreach (var bus in limits.Find("buses")?.Fields.Keys ?? [])
             {
                 var (recommended, max) = (Number(limits.Find($"buses.{bus}.hubs.recommended")), Number(limits.Find($"buses.{bus}.hubs.max")));
                 if (recommended.Length + max.Length > 0)
                 {
-                    Note("special", string.Format(CultureInfo.CurrentCulture, Strings.WizardConvertBusHubs, bus, where, recommended, max));
+                    Note("special", string.Format(CultureInfo.CurrentCulture, Strings.WizardConvertBusHubs, bus, where, Shown(recommended), Shown(max)));
                 }
             }
             if (limits.Find("exceeded_note")?.Scalar is string exceeded && exceeded.Trim().Length > 0)
@@ -89,14 +90,15 @@ public sealed partial class PhilosophyWizardViewModel
             }
         }
 
-        Limits(root.Find("limits"), "");
+        var global = root.Find("limits");
+        Limits(global, "", []);
         foreach (var (platform, settings) in root.Find("platforms")?.Fields ?? new Dictionary<string, ProfileValue>())
         {
-            Limits(settings.Find("limits"), platform);
+            Limits(settings.Find("limits"), platform, [global]);
             Mst(settings, platform);
             foreach (var (chip, chipSettings) in settings.Find("chips")?.Fields ?? new Dictionary<string, ProfileValue>())
             {
-                Limits(chipSettings.Find("limits"), $"{platform}/{chip}");
+                Limits(chipSettings.Find("limits"), $"{platform}/{chip}", [settings.Find("limits"), global]);
                 Mst(chipSettings, $"{platform}/{chip}");
             }
         }
@@ -108,10 +110,25 @@ public sealed partial class PhilosophyWizardViewModel
             }
         }
 
-        // An empty old limit fell back to USB-Helper's guide; a v4 philosophy has no fallback.
-        foreach (var measure in wizard.Counts.Where(measure => wizard.Limit(measure).IsEmpty))
+        // An empty old value fell back to USB-Helper's guide, each on its own; a v4 philosophy has no fallback.
+        foreach (var measure in wizard.Counts)
         {
-            Note($"limit:{measure}", Strings.WizardConvertFallback);
+            var limit = wizard.Limit(measure);
+            if (limit.IsEmpty)
+            {
+                Note($"limit:{measure}", Strings.WizardConvertFallback);
+            }
+            else
+            {
+                foreach (var half in new[] { ("recommended", limit.Recommended), ("max", limit.Max) }.Where(each => each.Item2.Length == 0).Select(each => each.Item1))
+                {
+                    Note($"limit:{measure}", string.Format(CultureInfo.CurrentCulture, Strings.WizardConvertFallbackHalf, half));
+                }
+            }
+            if (Number(global?.Find($"camera_audio.{measure}.recommended")).Length + Number(global?.Find($"camera_audio.{measure}.max")).Length == 0)
+            {
+                Note("special", string.Format(CultureInfo.CurrentCulture, Strings.WizardConvertCameraFallback, measure));
+            }
         }
         if (root.Find("link")?.Scalar is string link && link.Trim().Length > 0)
         {
@@ -127,6 +144,9 @@ public sealed partial class PhilosophyWizardViewModel
         wizard.Current = wizard.Questions[0];
         return wizard;
     }
+
+    // A value in a note: "not set" when it was empty.
+    private static string Shown(string value) => value.Length == 0 ? Strings.WizardNotSet : value;
 
     // An old limit value as the wizard writes it: a whole number, "none", or empty when it was not stated.
     private static string Number(ProfileValue? value) => value?.Scalar switch

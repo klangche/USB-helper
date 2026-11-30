@@ -720,12 +720,15 @@ public sealed class MainViewModel : ObservableObject
         }
         if (CustomUnlocked && customOption == null)
         {
-            AddCustomOption(ReadCustomGuide(), selected: false);
+            var custom = ReadCustomGuide();
+            AddCustomOption(custom, selected: false);
+            ShowsConversionOffer = custom?.File == CustomGuide.FileName && !Settings.CustomConversionOffered;
         }
         else if (!CustomUnlocked && customOption != null)
         {
             Guides.Remove(customOption);
             customOption = null;
+            ShowsConversionOffer = false;
             if (guide?.Id == CustomGuide.Id)
             {
                 Pick(database.DefaultGuide, keep: false);
@@ -733,7 +736,7 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>The Custom entry's Wizard... link (#402): the philosophy wizard, on the draft kept from last time.</summary>
+    /// <summary>The Custom entry's Edit... link (#402, #432): the philosophy wizard, on the draft kept from last time.</summary>
     public RelayCommand OpenPhilosophyWizardCommand => field ??= new RelayCommand(OpenPhilosophyWizard);
 
     // The wizard's draft (#387): next to settings.json; in memory only when the settings are.
@@ -789,9 +792,9 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Convert...: the wizard, filled in from the old custom.yaml; it is saved as a dated version.</summary>
     public RelayCommand ConvertCustomCommand => field ??= new RelayCommand(() =>
     {
-        ConversionAnswered();
         if (database != null && CustomUnlocked && customOption?.Guide is { } old && old.File == CustomGuide.FileName)
         {
+            ConversionAnswered();
             ShowWizard(PhilosophyWizardViewModel.FromV3(old, database));
         }
     });

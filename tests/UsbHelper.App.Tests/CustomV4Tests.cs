@@ -350,6 +350,13 @@ public sealed class CustomV4Tests : IDisposable
         Assert.Contains("usb2", Question("special").Note, StringComparison.Ordinal);
         Assert.Contains("windows/intel", Question("special").Note, StringComparison.Ordinal);
         Assert.Contains("Call IT", Question("notes").Note, StringComparison.Ordinal);
+        // Review of #432: windows' chain max 6 replaced the global 5 there; now the strictest wins, so it is a note.
+        Assert.Contains("6", Question("special").Note, StringComparison.Ordinal);
+        Assert.Contains("(windows)", Question("special").Note, StringComparison.Ordinal);
+        // Each empty half fell back to USB-Helper's value, and so did the camera and audio limit for chain.
+        Assert.Contains("recommended", Question("limit:tiers").Note, StringComparison.Ordinal);
+        Assert.Contains("chain", Question("special").Note.Split('\n').Single(line => line.Contains("camera and audio", StringComparison.Ordinal)), StringComparison.Ordinal);
+        Assert.DoesNotContain("recommended , ", Question("counts").Note, StringComparison.Ordinal);
         Assert.Contains("https://example.com/our-rules", Question("source").Note, StringComparison.Ordinal);
         Assert.Empty(wizard.Sources);
         wizard.GoTo("counts");
@@ -360,5 +367,37 @@ public sealed class CustomV4Tests : IDisposable
         Assert.Equal("custom-2026-12-10.yaml", window.Guide!.File, StringComparer.Ordinal);
         Assert.Equal(OldCustom, File.ReadAllText(Path.Combine(folder, "custom.yaml")));
         Assert.False(Start().Window.ShowsConversionOffer);
+    }
+
+    // Review of #432: a converted wizard closed with its draft kept still shows the marks and notes when it opens again.
+    [Fact]
+    public void AKeptConversionDraftKeepsItsNotes()
+    {
+        File.WriteAllText(Path.Combine(folder, "custom.yaml"), OldCustom);
+        var (window, view, _) = StartWithView();
+        window.ConvertCustomCommand.Execute(null);
+        window.PhilosophyWizardClosed(view.Wizard!, keepDraft: true);
+        window.Guides.Single(option => option.IsCustom).EditCommand!.Execute(null);
+        var again = view.Wizard!.Questions.Single(question => question.Key == "counts");
+        Assert.Contains("'hubs'", again.Note, StringComparison.Ordinal);
+        Assert.Equal(Strings.WizardFromOld, again.Origin);
+    }
+
+    // Review of #432: locking hides the offer, and unlocking shows it again while it was not answered.
+    [Fact]
+    public void LockingHidesTheOffer()
+    {
+        File.WriteAllText(Path.Combine(folder, "custom.yaml"), OldCustom);
+        var log = new EventLog();
+        var settings = SettingsViewModel.Load(new SettingsFile(Path.Combine(folder, "settings.json")), log);
+        var entitlements = new CodeEntitlements(TestKeys, settings, log);
+        Assert.Equal(UnlockResult.Unlocked, entitlements.Unlock(TestEmail, TestCode));
+        var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: "windows-intel"),
+            log: log, settings: settings, entitlements: entitlements);
+        Assert.True(window.ShowsConversionOffer);
+        entitlements.Remove();
+        Assert.False(window.ShowsConversionOffer);
+        window.ConvertCustomCommand.Execute(null);
+        Assert.False(settings.CustomConversionOffered);
     }
 }

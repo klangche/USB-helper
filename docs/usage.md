@@ -471,7 +471,11 @@ marked "new". What has no exact match now is never guessed: the question shows
 a note with the old value and why, and the answer is left to you. That covers
 the old `hubs` count and its limits (the closest is `room`), limits per bus,
 `mst` (now read from the computer files), the note for an exceeded limit, the
-link, and limits that were empty (they used USB-Helper's value then).
+link, and every value that was empty, including a missing camera and audio
+limit (each used USB-Helper's value then). Limits for one system or chip become
+special cases; one that was looser than the limit above it, or `none`, gets a
+note too: it used to replace that limit, and now the strictest limit that
+applies wins.
 **Not now** closes the bar; it does not come back. Either way `custom.yaml`
 is kept unchanged, and Custom is judged as before until the conversion is
 saved.
