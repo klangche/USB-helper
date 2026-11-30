@@ -10,8 +10,8 @@ namespace UsbHelper.App.Tests;
 /// </summary>
 public class HpEliteBookDockTests
 {
-    // USB Standard as these tests need it (#399), in place of the database's own file under whatever name it has, dated
-    // (#389) or not: the tiers rule, optionally for Windows only, and what an unknown computer hub is.
+    // USB Standard as these tests need it (#399), in place of the database's newest version under whatever name it has,
+    // dated (#389) or not: the tiers rule, optionally for Windows only, and what an unknown computer hub is.
     private static string UsbStandard(string unknown, string on = "") => $$"""
         name: USB Standard
         selectable: true
@@ -34,7 +34,9 @@ public class HpEliteBookDockTests
         var files = new Dictionary<string, string>(EmbeddedDatabase.Files()[4]);
         if (desktop != null)
         {
-            var file = files.Keys.Single(name => name == "guides/desktop.yaml" || name.StartsWith("guides/desktop-", StringComparison.Ordinal));
+            // The newest version is the one used (#389): an undated name sorts before any dated one.
+            var file = files.Keys.Where(name => name == "guides/desktop.yaml" || name.StartsWith("guides/desktop-", StringComparison.Ordinal))
+                .Max(StringComparer.Ordinal)!;
             var date = file.Length > "guides/desktop.yaml".Length ? file["guides/desktop-".Length..^".yaml".Length] : null;
             files[file] = desktop.Replace(SignedOff, date == null ? "" : $"signed off: {{ by: Test, date: {date} }}", StringComparison.Ordinal);
         }
