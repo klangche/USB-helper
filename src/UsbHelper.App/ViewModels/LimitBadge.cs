@@ -1,5 +1,4 @@
 using System.Globalization;
-using Avalonia.Collections;
 using UsbHelper.App.Resources;
 using UsbHelper.Core.Detection;
 using UsbHelper.Core.Diagnostics;
@@ -7,14 +6,11 @@ using UsbHelper.Core.Diagnostics;
 namespace UsbHelper.App.ViewModels;
 
 /// <summary>
-/// A limit marking on a row (#371): "Ochno: max 5 hubs · 2 more fit behind". Orange for a recommendation, purple for a
-/// maximum, as the statuses; a solid outline for a known count, dashed for an "at least" count, whose hover says why.
+/// A limit marking of a row (#371): "Ochno: max 5 hubs · 2 more fit behind", written after the row in Copy tree as text
+/// and the PDF report. Since #399 the window's rows show their status only.
 /// </summary>
-public sealed record LimitBadge(string Text, string Tip, string Color, bool Dashed)
+public sealed record LimitBadge(string Text)
 {
-    /// <summary>The outline's dashes: none for a known count.</summary>
-    public AvaloniaList<double>? DashArray => Dashed ? [3, 2] : null;
-
     /// <param name="withBus">Name the bus of the row's half: the two halves of a hub shown as one have different markings.</param>
     public static LimitBadge Of(LimitMark mark, bool withBus = false)
     {
@@ -40,11 +36,7 @@ public sealed record LimitBadge(string Text, string Tip, string Color, bool Dash
             LimitPlace.RoomInFront => string.Format(CultureInfo.CurrentCulture, Strings.LimitMarkRoomInFront, mark.Room),
             _ => string.Format(CultureInfo.CurrentCulture, Strings.LimitMarkRoom, mark.Room),
         };
-        var text = $"{label} · {place}";
-        var tip = mark.AtLeast
-            ? string.Format(CultureInfo.CurrentCulture, Strings.LimitMarkAtLeast, text, string.Join(Environment.NewLine, mark.Unknown))
-            : text;
-        return new LimitBadge(text, tip, StatusColors.Hex(mark.Level == LimitLevel.Max ? ConnectionStatus.Purple : ConnectionStatus.Orange), mark.AtLeast);
+        return new LimitBadge($"{label} · {place}");
     }
 
     private static string? BusText(UsbBus? bus) => bus switch { UsbBus.Usb2 => Strings.GuideLineUsb2, UsbBus.Usb3 => Strings.GuideLineUsb3, _ => null };
