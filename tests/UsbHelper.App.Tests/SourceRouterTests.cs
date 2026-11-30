@@ -117,7 +117,7 @@ public sealed class SourceRouterTests : IDisposable
         {
             ["base.yaml"] = Base,
             ["platforms/windows.yaml"] = "name: Windows\nchips:\n  intel: { name: Intel, computer_hubs: 0 }\n",
-            ["guides/usb-helper.yaml"] = Guide,
+            [TestGuides.File("usb-helper")] = TestGuides.Signed(Guide),
         });
 
         var entries = SourceRouter.EntriesOf(db.DefaultGuide);

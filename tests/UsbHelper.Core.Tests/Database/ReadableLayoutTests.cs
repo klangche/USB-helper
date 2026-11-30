@@ -182,7 +182,7 @@ public partial class ReadableLayoutTests
             ["base.yaml"] = Base,
             ["platforms/windows.yaml"] = V4Tests.Windows,
             ["platforms/macos.yaml"] = V4Tests.MacOs,
-            ["guides/usb-helper.yaml"] = V4Tests.UsbHelper,
+            ["guides/usb-helper-2026-01-01.yaml"] = V4Tests.UsbHelper,
         };
         foreach (var (file, yaml) in guides)
         {
@@ -191,10 +191,10 @@ public partial class ReadableLayoutTests
         return files;
     }
 
-    private static Guide Load(string yaml, string id = "guide") => HardwareDatabase.LoadV4(Files(($"guides/{id}.yaml", yaml))).Guides[id];
+    private static Guide Load(string yaml, string id = "guide") => V4Tests.LoadV4(Files(($"guides/{id}-2026-01-01.yaml", yaml))).Guides[id];
 
     private static DatabaseError Error(string yaml) =>
-        Assert.Single(Assert.Throws<DatabaseException>(() => HardwareDatabase.LoadV4(Files(("guides/guide.yaml", yaml)))).Errors);
+        Assert.Single(Assert.Throws<DatabaseException>(() => V4Tests.LoadV4(Files(("guides/guide-2026-01-01.yaml", yaml)))).Errors);
 
     // Everything a guide is read into, line numbers left out: they differ between the two forms.
     private static string Loaded(Guide guide, bool root = true) => LineNumbers().Replace(JsonSerializer.Serialize(new
@@ -227,7 +227,7 @@ public partial class ReadableLayoutTests
         var readable = Load(ReadableRoom, "room");
 
         // V4Tests.Room writes one platform as "on: windows/intel", not a list: the same rule, so only what is read is compared.
-        Assert.Equal(Loaded(HardwareDatabase.LoadV4(Files(("guides/room.yaml", V4Tests.Room))).Guides["room"], root: false), Loaded(readable, root: false));
+        Assert.Equal(Loaded(V4Tests.LoadV4(Files(("guides/room-2026-01-01.yaml", V4Tests.Room))).Guides["room"], root: false), Loaded(readable, root: false));
         Assert.Equal(["room|||", "chain|||", "chain|usb2||", "chain||audio|", "chain||camera|", "chain|||windows/intel"], readable.Rules.Select(rule => rule.Selector));
     }
 
@@ -239,7 +239,7 @@ public partial class ReadableLayoutTests
     [Fact]
     public void AReadableBusRuleJudgesAsTheFullForm()
     {
-        var db = HardwareDatabase.LoadV4(Files(("guides/room.yaml", ReadableRoom)));
+        var db = V4Tests.LoadV4(Files(("guides/room-2026-01-01.yaml", ReadableRoom)));
         var tree = new[] { Controller("C1", RootWithBuses("ROOT", Hub("TWO1", Hub("TWO2", Device("USB2DEV"))), Hub("THREE1", Hub("THREE2", Device("USB3DEV"))))) };
 
         var report = DiagnosticEvaluator.Evaluate(tree, db.Platforms["macos-apple-silicon"], [], externalDisplays: 0, guide: db.Guides["room"]);
@@ -336,13 +336,13 @@ public partial class ReadableLayoutTests
     {
         var error = Error(ReadableRoom.Replace(from, to, StringComparison.Ordinal));
 
-        Assert.Equal("guides/guide.yaml", error.File);
+        Assert.Equal("guides/guide-2026-01-01.yaml", error.File);
         Assert.Equal(line, error.Line);
         Assert.StartsWith(message, error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void AFileInTheFullFormIsLeftAsItIs() => Assert.False(GuideLayout.IsReadable(ProfileFileReader.Read(FullOchno, "guides/ochno.yaml", [])!));
+    public void AFileInTheFullFormIsLeftAsItIs() => Assert.False(GuideLayout.IsReadable(ProfileFileReader.Read(FullOchno, "guides/ochno-2026-01-01.yaml", [])!));
 
     // Every v4 philosophy in the readable layout (#386): block style only, and a comment on every key.
     [Fact]
