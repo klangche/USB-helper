@@ -129,7 +129,6 @@ public class ProfileMenuTests
         // A newer database keeps the uncovered ticks and their note.
         window.ReplaceDatabase(UsbHelper.Core.Database.DatabaseFormats.Read(4, files), new UsbHelper.App.Update.DatabaseVersion(new string('b', 40), DateTimeOffset.UnixEpoch, BuiltIn: false));
         Assert.Contains("Debian", window.UncoveredText, StringComparison.OrdinalIgnoreCase);
-        debian = window.PlatformGroups.Single(group => group.Chips[0].Profile.Platform == "debian");
 
         window.Guides.Single(option => option.Guide?.Id == "usb-helper").IsSelected = true;
 
