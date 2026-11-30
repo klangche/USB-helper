@@ -1317,4 +1317,8 @@ This version keeps running.</value>
     <value>No MST on:</value>
     <comment>A results line (#399): a display would be duplicated on these systems for lack of MST.</comment>
   </data>
+  <data name="OutcomeNoMstIssue" xml:space="preserve">
+    <value>⚠ {0} is duplicated: use a second USB-C port or DisplayLink to extend it.</value>
+    <comment>The "No MST on:" line's issue (#399): the duplicated display's name; no system is named.</comment>
+  </data>
 </root>

@@ -791,24 +791,29 @@ public sealed class MainViewModel : ObservableObject
     private void BuildOutcomeRows(IReadOnlyList<ProfileOption> options)
     {
         OutcomeRows.Clear();
-        static bool IsMst(Finding finding) => finding.Brief.StartsWith("⚠ No MST", StringComparison.Ordinal);
-        var systems = (lastReport.ThisComputer is { } here ? [(ThisComputerLabel, here.Report)] : Array.Empty<(string, DiagnosticReport)>())
-            .Concat(lastReport.Profiles.Select((profile, i) => (options[i].Label, profile.Report)))
-            .Select(each => (Outcome: new SystemOutcome(each.Item1, each.Item2.Judged, [.. each.Item2.Findings.Where(finding => !IsMst(finding))]), each.Item2.NoMst))
-            .ToList();
-        var grouped = OutcomeGroups.Group([.. systems.Select(each => each.Outcome)]);
-        var noMst = systems.Where(each => each.NoMst).Select(each => each.Outcome.Name).ToHashSet();
+        // A duplicated display's warning (#296): a predicted risk on a display the report lists as duplicated.
+        static bool IsMst(DiagnosticReport report, Finding finding) =>
+            finding.Kind == FactKind.PredictedRisk && report.NoMstMonitors.Contains(finding.SubjectId);
+        List<(string Name, DiagnosticReport Report)> named =
+        [
+            .. lastReport.ThisComputer is { } here ? [(ThisComputerLabel, here.Report)] : Array.Empty<(string, DiagnosticReport)>(),
+            .. lastReport.Profiles.Select((profile, i) => (options[i].Label, profile.Report)),
+        ];
+        var grouped = OutcomeGroups.Group([.. named.Select(each => new SystemOutcome(each.Name, each.Report.Judged,
+            [.. each.Report.Findings.Where(finding => !IsMst(each.Report, finding))]))]);
+        var noMst = named.Where(each => each.Report.NoMst).Select(each => each.Name).ToHashSet();
         var unknownReasons = new List<string>();
         var noMstSystems = new List<string>();
         var stable = new List<OutcomeRow>();
-        foreach (var group in grouped)
+        // Every system that is not stable on one line (#399), its issues each said once, in the worst one's colour.
+        var notStable = grouped.Where(group => group.Kind is OutcomeKind.Unstable or OutcomeKind.PotentiallyUnstable).ToList();
+        if (notStable.Count > 0)
         {
-            if (group.Kind is OutcomeKind.Unstable or OutcomeKind.PotentiallyUnstable)
-            {
-                OutcomeRows.Add(Row(Strings.OutcomeNotStable, group.Systems, OutcomeColor(group.Kind),
-                    [.. group.Findings.Where(finding => finding.Kind != FactKind.Unknown).Select(Issue)]));
-                continue;
-            }
+            OutcomeRows.Add(Row(Strings.OutcomeNotStable, [.. notStable.SelectMany(group => group.Systems)], OutcomeColor(notStable.Min(group => group.Kind)),
+                [.. notStable.SelectMany(group => group.Findings).Where(finding => finding.Kind != FactKind.Unknown).Select(Issue).DistinctBy(issue => issue.Key)]));
+        }
+        foreach (var group in grouped.Except(notStable))
+        {
             // A system that is not unstable but would duplicate a display is on the "No MST" line only.
             noMstSystems.AddRange(group.Systems.Where(noMst.Contains));
             var rest = group.Systems.Where(system => !noMst.Contains(system)).ToList();
@@ -830,10 +835,13 @@ public sealed class MainViewModel : ObservableObject
         }
         if (noMstSystems.Count > 0)
         {
-            // Each duplicated display once, whichever systems it is duplicated on.
-            var mst = lastReport.Profiles.Select(profile => profile.Report).Append(lastReport.ThisComputer?.Report).OfType<DiagnosticReport>()
-                .SelectMany(result => result.Findings).Where(IsMst).DistinctBy(finding => finding.SubjectId);
-            OutcomeRows.Add(Row(Strings.OutcomeNoMst, noMstSystems, OutcomeColor(OutcomeKind.PotentiallyUnstable), [.. mst.Select(Issue)]));
+            // Each duplicated display once, named by the display, not by a system (#399: never repeated per system); only
+            // from the systems on this line.
+            var mst = named.Where(each => noMstSystems.Contains(each.Name))
+                .SelectMany(each => each.Report.Findings.Where(finding => IsMst(each.Report, finding)))
+                .DistinctBy(finding => finding.SubjectId)
+                .Select(finding => new OutcomeIssue(string.Format(CultureInfo.CurrentCulture, Strings.OutcomeNoMstIssue, finding.SubjectName), finding.SubjectId));
+            OutcomeRows.Add(Row(Strings.OutcomeNoMst, noMstSystems, OutcomeColor(OutcomeKind.PotentiallyUnstable), [.. mst.Select(Opened)]));
         }
         foreach (var row in stable)
         {
@@ -861,10 +869,12 @@ public sealed class MainViewModel : ObservableObject
         return row;
     }
 
-    private OutcomeIssue Issue(Finding finding)
+    private OutcomeIssue Issue(Finding finding) => Opened(new OutcomeIssue(finding.Brief, finding.SubjectId, finding.CountParts.Count == 0 ? null
+        : string.Format(CultureInfo.CurrentCulture, Strings.OutcomeCounted, string.Join(" + ", finding.CountParts))));
+
+    // An issue, opened again when the user had it open (#406).
+    private OutcomeIssue Opened(OutcomeIssue issue)
     {
-        var issue = new OutcomeIssue(finding.Brief, finding.SubjectId, finding.CountParts.Count == 0 ? null
-            : string.Format(CultureInfo.CurrentCulture, Strings.OutcomeCounted, string.Join(" + ", finding.CountParts)));
         issue.IsOpen = openIssues.Contains(issue.Key);
         issue.PropertyChanged += (_, e) =>
         {

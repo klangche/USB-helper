@@ -492,10 +492,10 @@
             </Button>
           </WrapPanel>
           <TextBlock Text="{x:Static res:Strings.NothingChecked}" IsVisible="{Binding NothingChecked}" TextWrapping="Wrap" />
-          <!-- #369, #397: the results, one line per group, worst first: "Unstable on:", "Potentially unstable on:", then
-               one quiet line for the systems not fully known (why is in its hover), then "Good on:". A line opens on click
-               to show the issues its systems share, said once; clicking an issue selects its device in the tree and opens
-               what was counted. -->
+          <!-- #369, #397, #399: the results, worst first, each system on one line only: "Not stable on:", "No MST on:",
+               "Stable on:", then one quiet line for the systems not fully known (why is in its hover). A line opens on
+               click to show its issues, each said once; clicking an issue selects its device in the tree and opens what
+               was counted. -->
           <ItemsControl ItemsSource="{Binding OutcomeRows}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:OutcomeRow">

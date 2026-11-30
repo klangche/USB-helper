@@ -67,8 +67,41 @@ public class CalmerWindowTests
         var window = Window();
 
         var noMst = Assert.Single(window.OutcomeRows, row => row.Title == "No MST on:");
-        Assert.StartsWith("⚠ No MST", Assert.Single(noMst.Issues).Text, StringComparison.Ordinal);
-        Assert.DoesNotContain(window.OutcomeRows.Where(row => row != noMst).SelectMany(row => row.Issues), issue => issue.Text.StartsWith("⚠ No MST", StringComparison.Ordinal));
+        // Named by the display, never by a system: macOS lacks MST too, but it is on "Not stable on:" only.
+        Assert.Equal("⚠ Monitor 2 is duplicated: use a second USB-C port or DisplayLink to extend it.", Assert.Single(noMst.Issues).Text);
+        Assert.DoesNotContain(window.OutcomeRows.Where(row => row != noMst).SelectMany(row => row.Issues),
+            issue => issue.SubjectId == "M2" || issue.Text.Contains("MST", StringComparison.Ordinal));
+    }
+
+    // Five hubs: Apple silicon is on tier 8, over USB-Helper's max 7; this computer on tier 7, over its recommended 5.
+    // Two different issues, one "Not stable on:" line (#399), purple for the worst.
+    [Fact]
+    public void EverySystemThatIsNotStableIsOnOneLine()
+    {
+        var keyboard = new UsbNode("KEYBOARD", UsbNodeKind.Device, "KEYBOARD", []) { InLocalMachine = false };
+        var window = Window([Controller("C1", Hub("ROOT", Hub("HUB1", Hub("HUB2", Hub("HUB3", Hub("HUB4", Hub("HUB5", keyboard))))), local: null))]);
+
+        var line = Assert.Single(window.OutcomeRows, row => row.Title == "Not stable on:");
+        Assert.Contains(Label(window, "macos-apple-silicon"), line.Systems, StringComparison.Ordinal);
+        Assert.Contains("measured", line.Systems, StringComparison.Ordinal);
+        Assert.Equal(StatusColors.Hex(Core.Diagnostics.ConnectionStatus.Purple), line.Color);
+        Assert.Equal(line.Issues.Count, line.Issues.Select(issue => issue.Key).Distinct().Count());
+        Assert.Contains(line.Issues, issue => issue.Text.Contains("maximum", StringComparison.Ordinal));
+        Assert.Contains(line.Issues, issue => issue.Text.Contains("recommended", StringComparison.Ordinal));
+    }
+
+    // The philosophy's details are built once per guide, and again when another guide is picked (#406).
+    [Fact]
+    public void ThePhilosophysDetailsFollowThePickedGuide()
+    {
+        var window = Window();
+        var before = window.GuideInfo;
+        Assert.Same(before, window.GuideInfo);
+
+        window.Guides.Single(option => option.Guide?.Id == "ochno").IsSelected = true;
+
+        Assert.NotSame(before, window.GuideInfo);
+        Assert.StartsWith(GuideLine.For(window.Guide!), window.GuideInfo!.Summary, StringComparison.Ordinal);
     }
 
     // #406: clicking an issue selects its device, which builds the results again; the line stays open and the count shows.
