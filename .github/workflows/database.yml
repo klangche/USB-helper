@@ -1,8 +1,8 @@
 name: Database
 
 # A pull request to the database branch (#288): its files must load and pass every test with the code of dev and, when
-# that reads the same format, with the code of the last release, so neither the next beta nor the released app can get a
-# file it cannot read.
+# that reads the same format, with the code of the last release and of the newest beta (#422), so neither the next beta,
+# the released app nor a beta in use can get a file it cannot read.
 on:
   pull_request:
     branches: [database]
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        code: [dev, last-release]
+        code: [dev, last-release, last-beta]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -27,9 +27,15 @@ jobs:
         id: code
         shell: bash
         run: |
-          if [ "${{ matrix.code }}" = last-release ]; then
-            tag=$(git tag --list | release/last-release.sh)
-            if [ -z "$tag" ]; then echo "No release yet."; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "${{ matrix.code }}" != dev ]; then
+            if [ "${{ matrix.code }}" = last-release ]; then
+              tag=$(git tag --list | release/last-release.sh)
+            else
+              # The newest beta (#422): vX.Y.Z-beta.N, compared by version, so beta.29 comes after beta.3.
+              tag=$(git tag --list | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$' || true; } | sort -V | tail -n 1)
+            fi
+            if [ -z "$tag" ]; then echo "No ${{ matrix.code }} yet."; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+            echo "Checking with the code of $tag."
             git checkout --quiet "$tag"
             if [ ! -f release/database.sh ]; then
               echo "$tag reads its own built-in database (from before #288): nothing to check."
