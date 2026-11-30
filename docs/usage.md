@@ -551,18 +551,21 @@ File > Settings opens the settings. Each change is saved at once:
   shown, even when it is hard to see on the theme; the company name takes its
   place only when there is no logo. The name is for text: the logs, the text
   export and the footer of the PDF.
-- **A logo that is hard to see on a theme.** The app follows the system's
-  light or dark theme. When the logo's contrast with the top bar is below 3:1
-  on a theme (for example a black logo on the dark theme), Settings shows "This
-  logo is hard to see on the dark theme" (or light) under the logo, with two
-  choices: "Invert it" shows an inverted copy (colours inverted, transparency
-  kept), which "Keep" saves for that theme and "Cancel" drops; closing Settings
-  while the copy shows keeps it too (#360); "Upload a logo
-  for the dark theme" (or light) uses the same file picker and crop tool. Either
-  can be removed again with "Remove". The logo is never put on another
-  background. On each theme the top bar shows that theme's own logo, else the
-  logo when its contrast there is 3:1 or more, else the company name; a theme
-  change while the app runs updates it at once. The PDF has a white page, so it
+- **The logo on both themes (#340, #399).** The app follows the system's
+  light or dark theme. Under the logo, Settings shows it on a "Light background"
+  and a "Dark background" side by side, each as that theme shows it. Each has
+  "Invert for dark mode" (or light), which shows an inverted copy (colours
+  inverted, transparency kept) that "Keep" saves for that theme and "Cancel"
+  drops; closing Settings while the copy shows keeps it too (#360). "Upload a
+  logo for the dark theme" (or light) uses the same file picker and crop tool.
+  Both inverted copies can be kept, one per theme, and each can be removed
+  again with "Remove", which goes back to the uploaded logo on that background.
+  When the logo's contrast with the top bar is below 3:1 on a theme (for
+  example a black logo on the dark theme), that preview also says "This logo
+  is hard to see on the dark theme" (or light). The logo is never put on
+  another background plate. On each theme the top bar shows that theme's own
+  logo, else the uploaded logo; a theme change while the app runs updates it at
+  once. The PDF has a white page, so it
   uses the light theme's choice. A new, recropped or removed logo also removes
   the theme logos made from the old one.
 
