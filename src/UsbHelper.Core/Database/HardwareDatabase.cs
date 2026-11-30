@@ -268,8 +268,8 @@ public sealed class HardwareDatabase
         foreach (var group in versions)
         {
             var ordered = group.OrderBy(each => each.Version.Date).ThenBy(each => each.File, StringComparer.Ordinal).ToList();
-            // One id, one spelling: "Ochno-2026-11-24.yaml" next to "ochno-2026-11-24.yaml" (or "Ochno.yaml" next to
-            // "ochno.yaml") would make the id depend on the order the files are read in.
+            // One id, one spelling: "Ochno-2026-11-24.yaml" next to "ochno-2026-11-24.yaml" would make the id depend on
+            // the order the files are read in.
             if (ordered.Select(each => each.Version.Id).Distinct(StringComparer.Ordinal).Count() > 1)
             {
                 errors.Add(new DatabaseError(ordered[^1].File, 0,
