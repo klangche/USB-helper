@@ -162,7 +162,7 @@ public class V4Tests
     public void APhilosophyCoversOnlyTheOperatingSystemsItNames()
     {
         var db = HardwareDatabase.LoadV4(Files(("guides/room.yaml",
-            Room.Replace("proav: 1\n", "proav: 1\noperating systems: [macos, windows/intel]\n", StringComparison.Ordinal))));
+            Room.Replace("proav: 1\n", "proav: 1\noperating systems: macos, windows/intel\n", StringComparison.Ordinal))));
         var room = db.Guides["room"];
 
         Assert.Equal(["macos", "windows/intel"], room.OperatingSystems);

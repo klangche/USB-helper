@@ -166,7 +166,7 @@ limits:  # the numbers, for every device unless a scope below says otherwise
   with the owner's own numbers (USB-Helper, Unisynk), which have no source to quote. Unknown measures, path elements and
   device kinds, and two rules with the same measure, bus, devices and platforms, are errors with the file and line.
 - `operating systems:` (optional, #418) lists what the philosophy covers, as platforms or platform/chip, for example
-  `operating systems: [windows, macos]` or `[windows, android/exynos]`. Left out, it covers every operating system. The
+  `operating systems: windows, macos` or `windows, android/exynos` (a YAML list works too). Left out, it covers every operating system. The
   menu shows only the covered ones while the philosophy is selected; a tick on another one is kept, hidden and not judged.
   A name that is not in `platforms/` is an error with the file and line.
 - The line shown when hovering the ⓘ next to a guide in the menu (#397) is generated from its rules, with the words from the strings file, for example

@@ -111,9 +111,13 @@ internal static class GuideReaderV4
         {
             Error(link, "Field 'link' must be an http or https address.");
         }
-        IReadOnlyList<string>? operatingSystems = root.Find(OperatingSystemsField) is { } covered
-            ? [.. Texts(covered, OperatingSystemsField, Error)]
-            : null;
+        // A list, or in the readable layout (#386) one line: "operating systems: windows, macos".
+        IReadOnlyList<string>? operatingSystems = root.Find(OperatingSystemsField) switch
+        {
+            null => null,
+            { Kind: ValueKind.String, Scalar: string line } => [.. line.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)],
+            var covered => [.. Texts(covered, OperatingSystemsField, Error)],
+        };
         foreach (var each in operatingSystems ?? [])
         {
             var parts = each.Split('/');
