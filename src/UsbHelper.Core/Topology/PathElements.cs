@@ -57,9 +57,13 @@ public sealed record DevicePath(IReadOnlyList<string> Hubs, IReadOnlyList<(strin
 
     /// <summary>
     /// True when <see cref="ComputerHubs"/> is the whole count, possibly none (#330): the system says the node's connector
-    /// is outside the computer (Windows' InLocalMachineContainer), so every hub between it and the root hub was seen.
+    /// is outside the computer (Windows' InLocalMachineContainer), so every hub between it and the root hub was seen, or
+    /// that the node is built into the computer (#399), which has no computer hub in front of an external port.
     /// </summary>
     public bool ComputerHubsMeasured { get; init; }
+
+    /// <summary>The node is built into the computer (#399), such as a webcam on an internal port.</summary>
+    public bool BuiltIn { get; init; }
 
     /// <summary>The USB4 device routers in front of this node (#332), from its controller; null when not read.</summary>
     public int? Usb4Routers { get; init; }

@@ -26,6 +26,12 @@ public sealed record DiagnosticReport(
     /// </summary>
     public ConnectionStatus Judged { get; init; }
 
+    /// <summary>
+    /// A profile was judged and the philosophy has a number for it (#399): a grey result is then "not fully known", not
+    /// "no profile, or no limit to judge by".
+    /// </summary>
+    public bool HasLimit { get; init; }
+
     /// <summary>Tier of every counted hub and device, by id (see <see cref="Topology.TopologyCounts.Depths"/>).</summary>
     public IReadOnlyDictionary<string, Topology.ConnectionDepth> Depths { get; init; } = new Dictionary<string, Topology.ConnectionDepth>();
 

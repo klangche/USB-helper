@@ -52,11 +52,18 @@ internal static class RuleJudge
         {
             // Hubs the system reports inside the computer (#330) take the place of the database value on this path, so
             // they are never counted twice.
-            var computerHub = measured && (path.ComputerHubs.Count > 0 || path.ComputerHubsMeasured) && measure.ComputerHubFrom.Contains("detected")
+            var detected = (path.ComputerHubs.Count > 0 || path.ComputerHubsMeasured) && measure.ComputerHubFrom.Contains("detected");
+            var computerHub = measured && detected
                 ? new CountPart(PathElements.ComputerHub, path.ComputerHubs.Count, path.ComputerHubs.Count > 0
                     ? $"detected: {string.Join(", ", path.ComputerHubs)}"
-                    : "detected: none, the device is outside the computer")
+                    : path.BuiltIn ? "detected: none, built into the computer" : "detected: none, the device is outside the computer")
                 : ComputerHub(measure, guide, profile, bus);
+            // "unknown: detected" (#399): a ticked system the database does not know is judged with what this computer measures.
+            if (computerHub.Count == null && measure.ComputerHubUnknownDetected && detected)
+            {
+                computerHub = new CountPart(PathElements.ComputerHub, path.ComputerHubs.Count,
+                    $"detected on this computer: the database does not know {profile.Id}'s");
+            }
             parts.Add(computerHub with { Count = computerHub.Count * measure.Weight(PathElements.ComputerHub) });
         }
         foreach (var part in path.Parts(tiers: true))
