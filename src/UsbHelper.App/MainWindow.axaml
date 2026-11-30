@@ -21,9 +21,9 @@
           <ItemsControl ItemsSource="{Binding Lines}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="app:GuideInfoLine">
-                <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" Margin="{Binding Indent, Converter={x:Static app:LeftMarginConverter.Instance}}"
-                                     FontWeight="{Binding IsHeading, Converter={x:Static app:LeftMarginConverter.Bold}}"
-                                     FontStyle="{Binding IsQuote, Converter={x:Static app:LeftMarginConverter.Italic}}" />
+                <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" Margin="{Binding Indent, Converter={x:Static app:GuideInfoLineConverters.Instance}}"
+                                     FontWeight="{Binding IsHeading, Converter={x:Static app:GuideInfoLineConverters.Bold}}"
+                                     FontStyle="{Binding IsQuote, Converter={x:Static app:GuideInfoLineConverters.Italic}}" />
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
@@ -500,13 +500,13 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:OutcomeRow">
                 <StackPanel Margin="0,0,0,6" Spacing="2">
-                  <Button Command="{Binding Toggle}" IsHitTestVisible="{Binding CanExpand}" Background="Transparent" BorderThickness="0"
+                  <Button Command="{Binding Toggle}" IsHitTestVisible="{Binding CanExpand}" Focusable="{Binding CanExpand}" Background="Transparent" BorderThickness="0"
                           Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                           ToolTip.Tip="{Binding Hint}" AutomationProperties.HelpText="{Binding Hint}">
                     <DockPanel>
                       <TextBlock DockPanel.Dock="Right" Text="{Binding Chevron}" FontWeight="Bold" Margin="8,0,0,0" VerticalAlignment="Center" />
                       <TextBlock DockPanel.Dock="Right" Text="ⓘ" IsVisible="{Binding IsQuiet}" Opacity="0.7" Margin="8,0,0,0" VerticalAlignment="Center" />
-                      <TextBlock DockPanel.Dock="Left" Text="●" Foreground="{Binding Color, Converter={x:Static app:HexBrushConverter.Instance}}"
+                      <TextBlock DockPanel.Dock="Left" Text="{Binding Mark}" Foreground="{Binding Color, Converter={x:Static app:HexBrushConverter.Instance}}"
                                  Margin="0,0,6,0" VerticalAlignment="Center" />
                       <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Opacity="{Binding TitleOpacity}">
                         <Run Text="{Binding Title}" FontWeight="SemiBold" />

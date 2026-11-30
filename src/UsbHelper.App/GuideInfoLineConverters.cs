@@ -9,9 +9,9 @@ namespace UsbHelper.App;
 /// For a line of a philosophy's details panel (#397): its indent as a left margin, and a heading's weight and a quote's
 /// style.
 /// </summary>
-public sealed class LeftMarginConverter : IValueConverter
+public sealed class GuideInfoLineConverters : IValueConverter
 {
-    public static LeftMarginConverter Instance { get; } = new();
+    public static GuideInfoLineConverters Instance { get; } = new();
 
     public static FuncValueConverter<bool, FontWeight> Bold { get; } = new(heading => heading ? FontWeight.SemiBold : FontWeight.Normal);
 

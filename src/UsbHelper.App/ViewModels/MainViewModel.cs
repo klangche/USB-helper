@@ -165,6 +165,9 @@ public sealed class OutcomeIssue(string text, string subjectId, string? counted 
     }
 
     public bool ShowsCounted => IsOpen && Counted != null;
+
+    /// <summary>Which issue this is, to open it again when the results are built again (#406).</summary>
+    public string Key => $"{SubjectId}|{Text}";
 }
 
 /// <summary>
@@ -190,6 +193,12 @@ public sealed class OutcomeRow(string title, string systems, string color, IRead
     public bool IsQuiet => Hint != null;
 
     public double TitleOpacity => IsQuiet ? 0.7 : 1;
+
+    /// <summary>A filled dot in the group's colour; a hollow one for the quiet line (#397).</summary>
+    public string Mark => IsQuiet ? "○" : "●";
+
+    /// <summary>Which line this is, to open it again when the results are built again (#406).</summary>
+    public string Key => IsQuiet ? "quiet" : $"{Title}|{Systems}";
 
     /// <summary>The line has something to open: its issues, or for the quiet line its reasons.</summary>
     public bool CanExpand => Issues.Count > 0 || IsQuiet;
@@ -768,13 +777,104 @@ public sealed class MainViewModel : ObservableObject
         [.. (result.ThisComputer is { } here ? [SystemOutcome.From(ThisComputerLabel, here.Report)] : Array.Empty<SystemOutcome>())
             .Concat(result.Profiles.Select((profile, i) => SystemOutcome.From(options[i].Label, profile.Report)))];
 
-    // The panel's titles (#397) name the outcome; the report and the log keep "Same issue on:" (#369).
-    private static string PanelTitle(OutcomeKind kind) => kind switch
+    // The lines and issues opened by the user, kept when the results are built again (#406): a click on an issue selects
+    // its device, which builds them again.
+    private readonly HashSet<string> openRows = [];
+    private readonly HashSet<string> openIssues = [];
+
+    /// <summary>
+    /// The results, one line per group (#397, #399), worst first: "Not stable on:" (a maximum or a recommendation is
+    /// exceeded, each issue said once), "No MST on:" (a display would be duplicated; never mixed into the others), "Stable
+    /// on:", then one quiet line for the systems not fully known, whose hover says why. A system is on one line only, the
+    /// worst that applies. Findings that are only unknown go to the tree rows' hover and the log, never to a line.
+    /// </summary>
+    private void BuildOutcomeRows(IReadOnlyList<ProfileOption> options)
     {
-        OutcomeKind.Unstable => Strings.OutcomeUnstable,
-        OutcomeKind.PotentiallyUnstable => Strings.OutcomePotentiallyUnstable,
-        _ => OutcomeTitle(kind),
-    };
+        OutcomeRows.Clear();
+        static bool IsMst(Finding finding) => finding.Brief.StartsWith("⚠ No MST", StringComparison.Ordinal);
+        var systems = (lastReport.ThisComputer is { } here ? [(ThisComputerLabel, here.Report)] : Array.Empty<(string, DiagnosticReport)>())
+            .Concat(lastReport.Profiles.Select((profile, i) => (options[i].Label, profile.Report)))
+            .Select(each => (Outcome: new SystemOutcome(each.Item1, each.Item2.Judged, [.. each.Item2.Findings.Where(finding => !IsMst(finding))]), each.Item2.NoMst))
+            .ToList();
+        var grouped = OutcomeGroups.Group([.. systems.Select(each => each.Outcome)]);
+        var noMst = systems.Where(each => each.NoMst).Select(each => each.Outcome.Name).ToHashSet();
+        var unknownReasons = new List<string>();
+        var noMstSystems = new List<string>();
+        var stable = new List<OutcomeRow>();
+        foreach (var group in grouped)
+        {
+            if (group.Kind is OutcomeKind.Unstable or OutcomeKind.PotentiallyUnstable)
+            {
+                OutcomeRows.Add(Row(Strings.OutcomeNotStable, group.Systems, OutcomeColor(group.Kind),
+                    [.. group.Findings.Where(finding => finding.Kind != FactKind.Unknown).Select(Issue)]));
+                continue;
+            }
+            // A system that is not unstable but would duplicate a display is on the "No MST" line only.
+            noMstSystems.AddRange(group.Systems.Where(noMst.Contains));
+            var rest = group.Systems.Where(system => !noMst.Contains(system)).ToList();
+            if (rest.Count == 0)
+            {
+                continue;
+            }
+            if (group.Kind == OutcomeKind.Unknown)
+            {
+                // The unknown that leaves a count open says most: "the computer's own hubs are unknown" before a hub's port.
+                var reason = (group.Findings.FirstOrDefault(finding => finding.Kind == FactKind.Unknown && finding.CountParts.Count > 0)
+                    ?? group.Findings.FirstOrDefault(finding => finding.Kind == FactKind.Unknown))?.Brief ?? Strings.OutcomeNotKnownReason;
+                var more = group.Findings.Count(finding => finding.Kind == FactKind.Unknown) - 1;
+                unknownReasons.AddRange(rest.Select(system => string.Format(CultureInfo.CurrentCulture,
+                    more > 0 ? Strings.OutcomeNotKnownSystemMore : Strings.OutcomeNotKnownSystem, system, reason, more)));
+                continue;
+            }
+            stable.Add(Row(Strings.OutcomeStable, rest, OutcomeColor(OutcomeKind.Good), []));
+        }
+        if (noMstSystems.Count > 0)
+        {
+            // Each duplicated display once, whichever systems it is duplicated on.
+            var mst = lastReport.Profiles.Select(profile => profile.Report).Append(lastReport.ThisComputer?.Report).OfType<DiagnosticReport>()
+                .SelectMany(result => result.Findings).Where(IsMst).DistinctBy(finding => finding.SubjectId);
+            OutcomeRows.Add(Row(Strings.OutcomeNoMst, noMstSystems, OutcomeColor(OutcomeKind.PotentiallyUnstable), [.. mst.Select(Issue)]));
+        }
+        foreach (var row in stable)
+        {
+            OutcomeRows.Add(row);
+        }
+        if (unknownReasons.Count > 0)
+        {
+            OutcomeRows.Add(Row(string.Format(CultureInfo.CurrentCulture, unknownReasons.Count == 1 ? Strings.OutcomeNotKnownOne : Strings.OutcomeNotKnownMany, unknownReasons.Count),
+                [], OutcomeColor(OutcomeKind.Unknown), [], string.Join("\n", unknownReasons)));
+        }
+    }
+
+    // A line, opened again when the user had it open (#406).
+    private OutcomeRow Row(string title, IReadOnlyList<string> systems, string color, IReadOnlyList<OutcomeIssue> issues, string? hint = null)
+    {
+        var row = new OutcomeRow(title, string.Join(", ", systems), color, issues, hint);
+        row.IsExpanded = openRows.Contains(row.Key);
+        row.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(OutcomeRow.IsExpanded))
+            {
+                _ = row.IsExpanded ? openRows.Add(row.Key) : openRows.Remove(row.Key);
+            }
+        };
+        return row;
+    }
+
+    private OutcomeIssue Issue(Finding finding)
+    {
+        var issue = new OutcomeIssue(finding.Brief, finding.SubjectId, finding.CountParts.Count == 0 ? null
+            : string.Format(CultureInfo.CurrentCulture, Strings.OutcomeCounted, string.Join(" + ", finding.CountParts)));
+        issue.IsOpen = openIssues.Contains(issue.Key);
+        issue.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(OutcomeIssue.IsOpen))
+            {
+                _ = issue.IsOpen ? openIssues.Add(issue.Key) : openIssues.Remove(issue.Key);
+            }
+        };
+        return issue;
+    }
 
     private static string OutcomeTitle(OutcomeKind kind) => kind switch
     {
@@ -872,12 +972,16 @@ public sealed class MainViewModel : ObservableObject
     public bool HasGuideNoLink => guide != null && GuideLink == null;
 
     /// <summary>The selected philosophy's details behind its ⓘ button over the results (#397); null for a v3 guide.</summary>
-    public GuideInfo? GuideInfo => GuideInfo.Of(guide, database?.Platforms);
+    public GuideInfo? GuideInfo => guideInfo ??= GuideInfo.Of(guide, database?.Platforms);
+
+    // Built once per guide (#406), not for every binding.
+    private GuideInfo? guideInfo;
 
     public bool HasGuideInfo => GuideInfo != null;
 
     private void OnGuideChanged()
     {
+        guideInfo = null;
         OnPropertyChanged(nameof(GuideInfo));
         OnPropertyChanged(nameof(HasGuideInfo));
         OnPropertyChanged(nameof(GuideText));
@@ -1691,40 +1795,13 @@ public sealed class MainViewModel : ObservableObject
 
         // #369: every system in exactly one group, by its whole set of findings; the log and the report get the whole
         // computer's groups, and so does the panel (#399).
-        // #397: one line per group, opened on click. The systems that are not fully known share one quiet line, whose
-        // hover says why; findings that are only unknown go to the row's hover and the log, never to a panel line.
-        OutcomeRows.Clear();
-        var groups = OutcomeGroups.Group(Systems(lastReport, options));
-        var unknownReasons = new List<string>();
-        foreach (var group in groups)
-        {
-            if (group.Kind == OutcomeKind.Unknown)
-            {
-                // The unknown that leaves a count open says most: "the computer's own hubs are unknown" before a hub's port.
-                var reason = (group.Findings.FirstOrDefault(finding => finding.Kind == FactKind.Unknown && finding.CountParts.Count > 0)
-                    ?? group.Findings.FirstOrDefault(finding => finding.Kind == FactKind.Unknown))?.Brief ?? Strings.OutcomeNotKnownReason;
-                var more = group.Findings.Count(finding => finding.Kind == FactKind.Unknown) - 1;
-                unknownReasons.AddRange(group.Systems.Select(system => string.Format(CultureInfo.CurrentCulture,
-                    more > 0 ? Strings.OutcomeNotKnownSystemMore : Strings.OutcomeNotKnownSystem, system, reason, more)));
-                continue;
-            }
-            OutcomeRows.Add(new OutcomeRow(PanelTitle(group.Kind), string.Join(", ", group.Systems), OutcomeColor(group.Kind),
-                [.. group.Findings.Where(finding => finding.Kind != FactKind.Unknown).Select(finding => new OutcomeIssue(finding.Brief, finding.SubjectId,
-                    finding.CountParts.Count == 0 ? null
-                    : string.Format(CultureInfo.CurrentCulture, Strings.OutcomeCounted, string.Join(" + ", finding.CountParts))))]));
-        }
-        if (unknownReasons.Count > 0)
-        {
-            var good = OutcomeRows.Count(row => row.Color == OutcomeColor(OutcomeKind.Good));
-            OutcomeRows.Insert(OutcomeRows.Count - good, new OutcomeRow(
-                string.Format(CultureInfo.CurrentCulture, unknownReasons.Count == 1 ? Strings.OutcomeNotKnownOne : Strings.OutcomeNotKnownMany, unknownReasons.Count),
-                "", OutcomeColor(OutcomeKind.Unknown), [], string.Join("\n", unknownReasons)));
-        }
-        // The tree's rows: what is not known about each hub or device, in its hover (#397).
+        BuildOutcomeRows(options);
+        // The tree's rows: what is not known about each hub or device, in its hover (#397); what is not known about the
+        // computer itself, in the computer's row (#406).
         var unknownBySubject = (lastReport.ThisComputer is { } measuredHere ? measuredHere.Report.Findings : [])
             .Concat(lastReport.Profiles.SelectMany(result => result.Report.Findings))
             .Where(finding => finding.Kind == FactKind.Unknown)
-            .GroupBy(finding => finding.SubjectId)
+            .GroupBy(finding => finding.SubjectId == DiagnosticEvaluator.ComputerId ? NodeViewModel.HostId : finding.SubjectId)
             .ToDictionary(group => group.Key, group => (IReadOnlyList<string>)[.. group.Select(finding => finding.Brief).Distinct()]);
         foreach (var row in Flat(Roots[0]))
         {
