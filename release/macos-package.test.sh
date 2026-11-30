@@ -66,6 +66,12 @@ quarantine_command='xattr -dr com.apple.quarantine /Applications/USB-helper.app'
 grep -Fq "USB-helper 0.8.0-ci" "$read_first"
 [[ $(grep -Fxc "   $quarantine_command" "$read_first") == 1 ]]
 [[ $(grep -Fxc "$quarantine_command" "$root/docs/install.md") == 1 ]]
+# Ad hoc signed (#449): the bundle's seal holds on the disk image, so Gatekeeper offers Open Anyway, and the
+# instructions lead there before the Terminal fallback.
+codesign --verify --deep --strict "$mountpoint/USB-helper.app"
+codesign --display --verbose=2 "$mountpoint/USB-helper.app" 2>&1 | grep -Fxq 'Signature=adhoc'
+grep -Fq 'Open Anyway' "$read_first"
+grep -Fq 'Open Anyway' "$root/docs/install.md"
 grep -Fq 'only from USB-helper.app' "$read_first"
 grep -Fq 'does not change Gatekeeper' "$read_first"
 grep -Fq 'only from USB-helper.app and does not change' "$root/docs/install.md"
