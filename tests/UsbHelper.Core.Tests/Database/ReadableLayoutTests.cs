@@ -368,7 +368,7 @@ public partial class ReadableLayoutTests
     }
 
     // The structure lines of a file: keys and list items, not comments or the text of a '>' or '|' block.
-    private static List<string> LintProblems(string text)
+    internal static List<string> LintProblems(string text)
     {
         var problems = new List<string>();
         var blockIndent = -1;

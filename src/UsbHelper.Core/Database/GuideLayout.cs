@@ -37,11 +37,12 @@ internal static class GuideLayout
     /// <param name="standard">The standard counts base.yaml defines (<c>counts</c>), each with the path elements it adds.</param>
     public static ProfileValue Expand(ProfileValue root, IReadOnlyDictionary<string, IReadOnlyList<string>> standard, Action<ProfileValue, string> error)
     {
+        // Every text is trimmed, readable or not (#400): a '>' block ends with a line break, in either form.
+        root = Trimmed(root);
         if (!IsReadable(root))
         {
             return root;
         }
-        root = Trimmed(root);
         var file = root.File;
         ProfileValue Text(string text, ProfileValue at) => ProfileValue.CreateScalar(ValueKind.String, text, file, at.Line);
         ProfileValue List(IEnumerable<string> texts, ProfileValue at) => ProfileValue.CreateList([.. texts.Select(text => Text(text, at))], file, at.Line);
