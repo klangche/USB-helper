@@ -99,7 +99,7 @@ limits:  # the numbers, for every device unless a scope below says otherwise
 - `computer_hubs`: `use` is the evidence for the computer's own hubs, in order (`measured` is what this computer
   reports, the full form's `detected`); `if unknown` is `at least` (the count is a minimum), `measured` (#399: a
   ticked system the database does not know is judged on the hubs this computer measures on the path, the full form's
-  `unknown: detected`) or a number of hubs to assume. It applies to every count that adds `computer_hub`.
+  `unknown: detected`; it needs `measured` in `use`) or a number of hubs to assume. It applies to every count that adds `computer_hub`.
 - `active cables`: `usb2` and `usb3`, the metres per extra tier of a marked active cable, for every count that adds
   `cable_length`.
 - `limits`: per count, `recommended` and/or `max` (empty = not stated, a number = the limit, `none` = deliberately no
@@ -133,7 +133,7 @@ limits:  # the numbers, for every device unless a scope below says otherwise
     host, is shown); with several, every entry needs its own unique `name`. A quote gives `text`, the entry's name as
     `file` (optional with a single PDF) and `page`. A plain `link` still works as one link entry;
   - `measures`: each a sum of path elements (`counts`), with optional `weights`, and which evidence it accepts for
-    `computer_hub` (`from: [detected, computer, chip]`) and what to do when that is unknown (`unknown: open`, `detected` (#399) for what this computer measures, or a
+    `computer_hub` (`from: [detected, computer, chip]`) and what to do when that is unknown (`unknown: open`, `detected` (#399) for what this computer measures, which needs `detected` in `from`, or a
     number). `detected` hubs (#330) take the place of the computer or chip value on that path, so none is counted
     twice: on Windows a hub behind a port that is not user-connectable, or one Windows puts in the computer's own
     container (`InLocalMachineContainer`), with an external port behind it, and a detected 0 when the device is

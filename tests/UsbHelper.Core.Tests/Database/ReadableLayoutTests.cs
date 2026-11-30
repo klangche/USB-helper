@@ -264,10 +264,15 @@ public partial class ReadableLayoutTests
     [Fact]
     public void IfUnknownMeasuredIsRead()
     {
-        var guide = Load(ReadableRoom.Replace("  if unknown: at least\n", "  if unknown: measured\n", StringComparison.Ordinal), "room");
+        var guide = Load(ReadableRoom.Replace("  if unknown: at least\n", "  if unknown: measured\n", StringComparison.Ordinal)
+            .Replace("  use: computer, chip\n", "  use: measured, computer, chip\n", StringComparison.Ordinal), "room");
 
         Assert.True(guide.MeasureDefinitions["chain"].ComputerHubUnknownDetected);
         Assert.Null(guide.MeasureDefinitions["chain"].ComputerHubUnknown);
+        // Without "measured" in use, it is an error on the "if unknown" line, not a quiet "at least".
+        var error = Error(ReadableRoom.Replace("  if unknown: at least\n", "  if unknown: measured\n", StringComparison.Ordinal));
+        Assert.Equal(15, error.Line);
+        Assert.Contains("needs 'detected' in 'from'", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

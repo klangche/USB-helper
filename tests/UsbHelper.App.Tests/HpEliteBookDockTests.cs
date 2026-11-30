@@ -52,6 +52,23 @@ public class HpEliteBookDockTests
         Assert.Equal(string.Format(System.Globalization.CultureInfo.CurrentCulture, Strings.Overall, Strings.StatusGreen), window.OverallText);
     }
 
+    // Two grey systems, one with a limit and one without: a count is incomplete, so "not fully known"; the one without a
+    // limit alone keeps "no limit to judge by" (#399).
+    [Theory]
+    [InlineData(new[] { "windows-intel", "macos-apple-silicon" }, true)]
+    [InlineData(new[] { "macos-apple-silicon" }, false)]
+    public void TheOverallLineLooksOnlyAtTheGreySystems(string[] ticked, bool notFullyKnown)
+    {
+        var window = Load("desktop", yaml => yaml.Replace("  - { measure: tiers, max: 7, source: usb2 }", "  - { measure: tiers, on: [windows], max: 7, source: usb2 }", StringComparison.Ordinal));
+        foreach (var option in window.OperatingSystems.Concat(window.Computers))
+        {
+            option.IsChecked = ticked.Contains(option.Profile.Id);
+        }
+
+        Assert.All(window.StatusRows, row => Assert.Equal(StatusColors.Word(Core.Diagnostics.ConnectionStatus.Grey), row.Word));
+        Assert.Contains(notFullyKnown ? Strings.StatusNotFullyKnown : Strings.StatusGrey, window.OverallText, StringComparison.Ordinal);
+    }
+
     // With nothing ticked the grey line keeps its first meaning.
     [Fact]
     public void WithNothingTickedTheOverallLineSaysSo()

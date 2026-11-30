@@ -506,6 +506,10 @@ internal static class GuideReaderV4
                 else if (unknownValue?.Scalar is "detected")
                 {
                     unknownDetected = true;
+                    if (!from.Contains("detected"))
+                    {
+                        error(unknownValue, $"Measure '{id}': computer_hub 'unknown: detected' needs 'detected' in 'from'.");
+                    }
                 }
                 else if (unknownValue?.Scalar is not "open")
                 {

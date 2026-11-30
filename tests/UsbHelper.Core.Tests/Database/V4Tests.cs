@@ -499,6 +499,31 @@ public class V4Tests
             RuleJudge.Parts(guide.MeasureDefinitions["chain"], guide, db.Platforms["windows-intel"], TopologyCounts.Paths(tree)[id], null, measured: false)[0]);
     }
 
+    // "unknown: detected" without "detected" evidence would quietly be "open": the database says so instead (#399).
+    [Fact]
+    public void UnknownDetectedNeedsDetectedEvidence()
+    {
+        var error = Error(Files(("guides/room.yaml", Room.Replace("unknown: open", "unknown: detected", StringComparison.Ordinal))));
+
+        Assert.Equal("guides/room.yaml", error.File);
+        Assert.Contains("computer_hub 'unknown: detected' needs 'detected' in 'from'.", error.Message, StringComparison.Ordinal);
+    }
+
+    // HasLimit (#399): the guide has a number for the profile, so grey means a count is incomplete, not "no limit".
+    [Fact]
+    public void AReportSaysWhetherTheGuideHasALimitForItsProfile()
+    {
+        var onlyMac = Detected.Replace("  - { measure: chain, max: 5 }", "  - { measure: chain, on: [macos], max: 5 }", StringComparison.Ordinal);
+        var db = HardwareDatabase.LoadV4(Files(("guides/detected.yaml", Detected), ("guides/onlymac.yaml", onlyMac.Replace("name: Detected", "name: Only Mac", StringComparison.Ordinal))));
+        var tree = Chain(1, Device("KEYBOARD"));
+
+        var withLimit = DiagnosticEvaluator.Evaluate(tree, db.Platforms["windows-amd"], [], externalDisplays: 0, guide: db.Guides["detected"]);
+        var without = DiagnosticEvaluator.Evaluate(tree, db.Platforms["windows-amd"], [], externalDisplays: 0, guide: db.Guides["onlymac"]);
+
+        Assert.Equal((ConnectionStatus.Grey, true), (withLimit.Overall, withLimit.HasLimit));
+        Assert.Equal((ConnectionStatus.Grey, false), (without.Overall, without.HasLimit));
+    }
+
     // A guide's number for an unknown computer_hub is used, with the guide as its origin.
     [Fact]
     public void AnAssumedComputerHubComesFromTheGuide()

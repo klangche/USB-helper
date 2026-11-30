@@ -1440,7 +1440,8 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public string OverallText => string.Format(CultureInfo.CurrentCulture, Strings.Overall,
-        lastReport.Overall == ConnectionStatus.Grey && lastReport.Profiles.Any(profile => profile.Report.HasLimit)
+        // #399: grey because a count is incomplete when any grey system has a limit to judge by.
+        lastReport.Overall == ConnectionStatus.Grey && lastReport.Profiles.Any(profile => profile.Report.Overall == ConnectionStatus.Grey && profile.Report.HasLimit)
             ? Strings.StatusNotFullyKnown : StatusColors.Text(lastReport.Overall));
 
     public string OverallColor => StatusColors.Hex(lastReport.Overall);
