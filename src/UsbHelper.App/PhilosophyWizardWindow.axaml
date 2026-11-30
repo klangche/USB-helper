@@ -126,6 +126,10 @@
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardOwnCountId}" Text="{Binding Id}" />
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardOwnCountElements}" Text="{Binding Elements}" />
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardOwnCountWeights}" Text="{Binding Weights}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardOwnHubsFrom}" Text="{Binding HubsFrom}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardOwnIfUnknown}" Text="{Binding IfUnknown}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardOwnUsb2Metres}" Text="{Binding Usb2Metres}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardOwnUsb3Metres}" Text="{Binding Usb3Metres}" />
                       <Button Content="{x:Static res:Strings.WizardRemove}" Click="RemoveClick" />
                     </StackPanel>
                   </Border>

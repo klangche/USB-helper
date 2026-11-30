@@ -190,4 +190,80 @@ public class PhilosophyWizardSaveTests
         Assert.Equal(["https://example.com/b.pdf", "https://example.com/p"], files.Select(file => file.Url!.ToString()));
         Assert.Equal(source.Quotes, edited.ToSource().Quotes);
     }
+
+    // Review of #403: an edited PDF keeps its entry's name and place, so the quotes that name it still find it.
+    [Fact]
+    public void EditingAQuotedSourcesPdfKeepsItsQuotes()
+    {
+        var wizard = PhilosophyWizardViewModel.From(PhilosophyDraft.From(Database.Guides["extron"]), Database);
+        var source = wizard.Sources.Single(source => source.Id == "whitepaper");
+        Assert.NotEmpty(source.Original!.Quotes);
+        source.Pdf = "https://example.com/rev2.pdf";
+        wizard.GoTo("review");
+        Assert.Empty(wizard.Problems.Select(problem => problem.Text));
+        var written = wizard.ToDraft().Sources.Single(each => each.Id == source.Id);
+        Assert.Equal(source.Original!.Files.Select(file => file.Name), written.Files.Select(file => file.Name));
+        Assert.Contains(written.Files, file => file.Url?.ToString() == "https://example.com/rev2.pdf" && file.Sha256 == null);
+    }
+
+    // Review of #403: a link or PDF that is not a web address does not count, and the review says which.
+    [Fact]
+    public void ALinkThatIsNotAWebAddressIsAProblemOfTheSource()
+    {
+        var wizard = Manufacturer();
+        wizard.Sources[0].Link = "";
+        wizard.Sources[0].Pdf = "guide.pdf";
+        Assert.False(wizard.Questions.Single(question => question.Key == "source").IsAnswered);
+        wizard.GoTo("review");
+        Assert.Contains(wizard.Problems, problem => problem.Question == "source" && problem.Text.Contains("guide.pdf", StringComparison.Ordinal));
+    }
+
+    // Review of #403: an own count with evidence of its own keeps it through the wizard and its draft.
+    [Fact]
+    public void AnOwnCountKeepsItsOwnEvidence()
+    {
+        var draft = PhilosophyDraft.From(Database.Guides["usb-helper"]);
+        draft.Measures.Add(new GuideMeasure("load", ["computer_hub", "hub", "cable_length"], new Dictionary<string, int>(), ["detected"], 2, 0)
+        {
+            CableMetresPerTier = new Dictionary<string, double> { ["usb2"] = 4 },
+        });
+        draft.Rules.Add(new GuideRule("load", null, [], [], null, 6, false, false, null, null, "", 0));
+        var wizard = PhilosophyWizardViewModel.From(draft, Database);
+        Assert.Equal(("measured", "2", "4"), (wizard.OwnCounts[0].HubsFrom, wizard.OwnCounts[0].IfUnknown, wizard.OwnCounts[0].Usb2Metres));
+        Assert.Equal(draft.ToYaml(Database.StandardCounts), wizard.ToDraft().ToYaml(Database.StandardCounts));
+        Assert.Equal(draft.ToYaml(Database.StandardCounts), PhilosophyWizardViewModel.FromDraft(wizard.DraftJson(), Database).ToDraft().ToYaml(Database.StandardCounts));
+    }
+
+    // Review of #403: renaming an own count keeps its limit, and the draft holds no limit per keystroke.
+    [Fact]
+    public void RenamingAnOwnCountKeepsItsLimit()
+    {
+        var wizard = new PhilosophyWizardViewModel(Database) { IsManufacturer = false };
+        wizard.AddOwnCountCommand.Execute(null);
+        wizard.Limit("count1").Max = "3";
+        foreach (var typed in new[] { "l", "lo", "load" })
+        {
+            wizard.OwnCounts[0].Id = typed;
+        }
+        Assert.Equal("3", wizard.Limit("load").Max);
+        Assert.Contains(wizard.Questions, question => question.Key == "limit:load");
+        var json = wizard.DraftJson();
+        foreach (var gone in new[] { "count1", "\"l\"", "\"lo\"" })
+        {
+            Assert.DoesNotContain($"\"Measure\":{(gone.StartsWith('"') ? gone : $"\"{gone}\"")}", json, StringComparison.Ordinal);
+        }
+        Assert.Equal("3", PhilosophyWizardViewModel.FromDraft(json, Database).Limit("load").Max);
+    }
+
+    // A special case's problem goes to the special cases, not to the count's own limit.
+    [Fact]
+    public void ASpecialCasesProblemGoesToTheSpecialCases()
+    {
+        var wizard = Manufacturer();
+        wizard.AddSpecialCommand.Execute(null);
+        (wizard.SpecialCases[0].Measure, wizard.SpecialCases[0].Devices, wizard.SpecialCases[0].Max) = ("room", "camera", "3");
+        wizard.GoTo("review");
+        Assert.Contains(wizard.Problems, problem => problem.Question == "special");
+        Assert.DoesNotContain(wizard.Problems, problem => problem.Question == "limit:room");
+    }
 }
