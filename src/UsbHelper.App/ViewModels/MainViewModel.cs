@@ -33,23 +33,57 @@ public sealed class ProfileOption(string label, ResolvedProfile profile) : Obser
 
     /// <summary>The chip's name in the profile menu, for example <c>M-series</c>; the computer's label for a computer.</summary>
     public string ChipLabel => Profile.ChipName is { Length: > 0 } chip ? chip : Label;
+    /// <summary>
+    /// False when the selected guide does not cover this operating system or chip (#418): hidden from the menu and left out
+    /// of the results, but its tick is kept for a guide that covers it.
+    /// </summary>
+    public bool IsShown
+    {
+        get => isShown;
+        set => SetField(ref isShown, value);
+    }
+
+    private bool isShown = true;
 }
 
 /// <summary>One operating system in the profile menu (#286), with a tick per chip.</summary>
-public sealed class PlatformGroup(string name, IReadOnlyList<ProfileOption> chips, Action<Action>? batch = null)
+public sealed class PlatformGroup : ObservableObject
 {
-    public string Name { get; } = name;
+    private readonly Action<Action>? batch;
 
-    public IReadOnlyList<ProfileOption> Chips { get; } = chips;
+    public PlatformGroup(string name, IReadOnlyList<ProfileOption> chips, Action<Action>? batch = null)
+    {
+        Name = name;
+        Chips = chips;
+        this.batch = batch;
+        foreach (var chip in chips)
+        {
+            chip.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ProfileOption.IsShown))
+                {
+                    OnPropertyChanged(nameof(IsShown));
+                }
+            };
+        }
+    }
+
+    /// <summary>The operating system has a chip the selected guide covers (#418).</summary>
+    public bool IsShown => Chips.Any(chip => chip.IsShown);
+
+    public string Name { get; }
+
+    public IReadOnlyList<ProfileOption> Chips { get; }
 
     /// <summary>Clicking the name (#295): ticks every chip, or unticks them all when every one is ticked already.</summary>
     public RelayCommand ToggleAll => field ??= new RelayCommand(() =>
     {
-        var tick = !Chips.All(chip => chip.IsChecked);
+        var shown = Chips.Where(chip => chip.IsShown).ToList(); // A chip the guide does not cover is left as it is (#418).
+        var tick = !shown.All(chip => chip.IsChecked);
         // One check of the setup for all chips, not one per chip (owner: "faster to click all three separately").
         (batch ?? (change => change()))(() =>
         {
-            foreach (var chip in Chips)
+            foreach (var chip in shown)
             {
                 chip.IsChecked = tick;
             }
@@ -991,6 +1025,10 @@ public sealed class MainViewModel : ObservableObject
 
     private void OnGuideChanged()
     {
+        foreach (var option in OperatingSystems)
+        {
+            option.IsShown = guide?.Covers(option.Profile) ?? true; // #418: only the operating systems the guide covers.
+        }
         guideInfo = null;
         OnPropertyChanged(nameof(GuideInfo));
         OnPropertyChanged(nameof(HasGuideInfo));
@@ -1047,7 +1085,8 @@ public sealed class MainViewModel : ObservableObject
     private void KeepCheckedProfiles() => Settings.CheckedProfiles(
         [.. OperatingSystems.Where(option => option.IsChecked).Select(option => option.Profile.Id)]);
 
-    private IReadOnlyList<ProfileOption> Checked => [.. OperatingSystems.Where(option => option.IsChecked), .. Computers.Where(option => option.IsChecked)];
+    // An operating system the guide does not cover is left out, though still ticked (#418).
+    private IReadOnlyList<ProfileOption> Checked => [.. OperatingSystems.Where(option => option.IsChecked && option.IsShown), .. Computers.Where(option => option.IsChecked)];
 
     public bool NothingChecked => StatusRows.Count == 0;
 

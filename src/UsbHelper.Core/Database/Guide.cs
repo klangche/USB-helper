@@ -133,6 +133,16 @@ public sealed class Guide(string id, string name, bool selectable, ProfileValue 
     /// </summary>
     public IReadOnlyList<string> Unsupported { get; init; } = [];
 
+    /// <summary>
+    /// The operating systems the guide covers (#418), as platforms ("windows") or platform/chip ("android/exynos"); null
+    /// when it does not say, so it covers all of them.
+    /// </summary>
+    public IReadOnlyList<string>? OperatingSystems { get; init; }
+
+    /// <summary>The guide covers <paramref name="profile"/>'s operating system and chip (#418).</summary>
+    public bool Covers(ResolvedProfile profile) => OperatingSystems == null
+        || OperatingSystems.Any(each => each == profile.Platform || each == profile.Platform + "/" + profile.Chip);
+
     /// <summary>The guide needs a newer USB-Helper (<see cref="Unsupported"/>).</summary>
     public bool NeedsNewerApp => Unsupported.Count > 0;
 

@@ -156,6 +156,34 @@ public class V4Tests
         Assert.Contains("the same measure, bus, devices and platforms as the rule on line 14", error.Message, StringComparison.Ordinal);
     }
 
+    // #418: a philosophy may name the operating systems it covers, as a platform or platform/chip; without the field it
+    // covers every one.
+    [Fact]
+    public void APhilosophyCoversOnlyTheOperatingSystemsItNames()
+    {
+        var db = HardwareDatabase.LoadV4(Files(("guides/room.yaml",
+            Room.Replace("proav: 1\n", "proav: 1\noperating systems: [macos, windows/intel]\n", StringComparison.Ordinal))));
+        var room = db.Guides["room"];
+
+        Assert.Equal(["macos", "windows/intel"], room.OperatingSystems);
+        Assert.True(room.Covers(db.Platforms["macos-apple-silicon"]));
+        Assert.True(room.Covers(db.Platforms["windows-intel"]));
+        Assert.False(room.Covers(db.Platforms["windows-amd"]));
+        Assert.Null(Db.Guides["room"].OperatingSystems);
+        Assert.True(Db.Guides["room"].Covers(db.Platforms["windows-amd"]));
+    }
+
+    [Fact]
+    public void AnUnknownOperatingSystemIsRejectedWithFileAndLine()
+    {
+        var error = Error(Files(("guides/room.yaml",
+            Room.Replace("proav: 1\n", "proav: 1\noperating systems: [debian]\n", StringComparison.Ordinal))));
+
+        Assert.Equal("guides/room.yaml", error.File);
+        Assert.True(error.Line > 0);
+        Assert.Contains("'debian', which is not a platform or platform/chip", error.Message, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("measure: room,", "measure: rooms,", "'measure' must be one of")]
     [InlineData("counts: [hub, marked_hub]", "counts: [hub, wormhole]", "unknown path element 'wormhole'")]

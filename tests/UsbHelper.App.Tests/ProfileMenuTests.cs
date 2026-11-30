@@ -100,6 +100,32 @@ public class ProfileMenuTests
         Assert.StartsWith("hub chain max 5", v4.Guides.Single(option => option.Guide?.Id == "ochno").Detail, StringComparison.Ordinal);
     }
 
+    // #418: only the operating systems the selected philosophy covers are shown and judged; a tick on another one is kept,
+    // hidden and left out, and counts again under a philosophy that covers it.
+    [Fact]
+    public void APhilosophyShowsAndJudgesOnlyTheOperatingSystemsItCovers()
+    {
+        var files = EmbeddedDatabase.Files()[4].ToDictionary();
+        var unisynk = files.Keys.Single(file => file.StartsWith("guides/unisynk", StringComparison.Ordinal));
+        files[unisynk] = files[unisynk].Replace("\nproav: 1", "\noperating systems: [windows, macos]\nproav: 1", StringComparison.Ordinal);
+        var window = new MainViewModel(UsbHelper.Core.Database.DatabaseFormats.Read(4, files), [], new ComputerIdentity("", "", Platform: "windows-intel"));
+        var debian = window.PlatformGroups.Single(group => group.Chips[0].Profile.Platform == "debian");
+        debian.ToggleAll.Execute(null);
+
+        window.Guides.Single(option => option.Guide?.Id == "unisynk").IsSelected = true;
+
+        Assert.False(debian.IsShown);
+        Assert.All(debian.Chips, chip => Assert.True(chip.IsChecked));
+        Assert.True(window.PlatformGroups.Single(group => group.Chips[0].Profile.Platform == "windows").IsShown);
+        window.Load([]);
+        Assert.NotEmpty(window.StatusRows);
+        Assert.DoesNotContain(window.StatusRows, row => row.Label.Contains("Debian", StringComparison.OrdinalIgnoreCase));
+
+        window.Guides.Single(option => option.Guide?.Id == "usb-helper").IsSelected = true;
+
+        Assert.True(debian.IsShown);
+    }
+
     // The hover's last line names the philosophy's file and sign-off (#389).
     [Fact]
     public void AV4GuidesHoverNamesItsFileAndSignOff()

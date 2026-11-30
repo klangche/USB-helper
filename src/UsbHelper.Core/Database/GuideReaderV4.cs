@@ -20,7 +20,10 @@ internal static class GuideReaderV4
     public static readonly IReadOnlyList<string> ComputerHubEvidence = ["detected", "computer", "chip"];
 
     private static readonly string[] TopFields =
-        ["name", "selectable", "proav", "own", "basis", "sources", "measures", "rules", "cables", "requires", "notes", "verification", SignedOffField];
+        ["name", "selectable", "proav", "own", OperatingSystemsField, "basis", "sources", "measures", "rules", "cables", "requires", "notes", "verification", SignedOffField];
+
+    /// <summary>The operating systems a philosophy covers (#418): platforms or platform/chip; left out, all of them.</summary>
+    public const string OperatingSystemsField = "operating systems";
 
     /// <summary>The sign-off of a philosophy's version (#389).</summary>
     public const string SignedOffField = "signed off";
@@ -103,8 +106,20 @@ internal static class GuideReaderV4
         var measures = ReadMeasures(root.Find("measures"), baseElements, Error);
         var rules = ReadRules(root.Find("rules"), measures, baseKinds, chips, sources, manufacturer, Error);
         var (cableNotes, cableModels) = ReadCables(root.Find("cables"), sources, Error);
+        IReadOnlyList<string>? operatingSystems = root.Find(OperatingSystemsField) is { } covered
+            ? [.. Texts(covered, OperatingSystemsField, Error)]
+            : null;
+        foreach (var each in operatingSystems ?? [])
+        {
+            var parts = each.Split('/');
+            if (!chips.TryGetValue(parts[0], out var platformChips) || parts.Length > 2 || (parts.Length == 2 && !platformChips.Contains(parts[1])))
+            {
+                Error(root.Find(OperatingSystemsField)!, $"Field '{OperatingSystemsField}' names '{each}', which is not a platform or platform/chip.");
+            }
+        }
         return new Guide(id, name, selectable.Value, root, null)
         {
+            OperatingSystems = operatingSystems,
             CableNotes = cableNotes,
             CableModels = cableModels,
             Format = 4,
