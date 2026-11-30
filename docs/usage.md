@@ -412,7 +412,9 @@ is used in place of `custom.yaml`, which is kept as it is and never changed;
 until there is a v4 file, or when the newest has a problem (the log says which),
 `custom.yaml` is judged as before. The philosophy wizard (#402, #403) will
 write these files and offer once to convert an old `custom.yaml`; until then,
-"Edit..." opens the text editor on `custom.yaml` as before.
+"Edit..." opens the text editor on `custom.yaml` as before. Saving it there
+while a dated file is in use keeps the dated file in use; the log says so
+("Custom stays custom-2026-12-05.yaml: …").
 
 ## Guide details and sources
 

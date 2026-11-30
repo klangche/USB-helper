@@ -56,4 +56,30 @@ public class CustomV4Tests
     [InlineData("custom-latest.yaml", false)]
     [InlineData("mine-2026-12-01.yaml", false)]
     public void OnlyDatedCustomFilesAreVersions(string name, bool version) => Assert.Equal(version, CustomGuide.IsVersionFile(name));
+
+    // Review of #420: a format 3 database names the reason, not "file not found".
+    [Fact]
+    public void AFormat3DatabaseSaysTheDatedFileNeedsFormat4()
+    {
+        var error = Assert.Single(Assert.Throws<DatabaseException>(() => CustomGuide.LoadV4(HardwareDatabase.Load(RealDatabaseTests.DatabaseFolder()),
+            new Dictionary<string, string> { ["custom-2026-12-01.yaml"] = Custom("2026-12-01", 6) })).Errors);
+
+        Assert.Equal("The database in use is format 3; a dated custom file needs format 4.", error.Message);
+    }
+
+    // As in the database (#389): every version is checked, so a broken older file stops a valid newer one too, and the
+    // app falls back to custom.yaml; an impossible date in the name is no date.
+    [Theory]
+    [InlineData("custom-2026-11-01.yaml", "2026-11-02")]
+    [InlineData("custom-2026-02-30.yaml", "2026-02-30")]
+    public void AnyBrokenVersionStopsTheSet(string broken, string signedOn)
+    {
+        var errors = Assert.Throws<DatabaseException>(() => CustomGuide.LoadV4(Real(), new Dictionary<string, string>
+        {
+            [broken] = Custom(signedOn, 6),
+            ["custom-2026-12-05.yaml"] = Custom("2026-12-05", 5),
+        })).Errors;
+
+        Assert.Equal(broken, Assert.Single(errors).File);
+    }
 }

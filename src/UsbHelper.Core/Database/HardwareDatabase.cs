@@ -18,13 +18,14 @@ public sealed class HardwareDatabase
     private readonly IReadOnlyDictionary<string, List<string>> chips;
     private readonly long? maxTiers;
 
-    // base.yaml's usb section, for a v4 guide read later (#401: the user's Custom).
-    private ProfileValue? usb;
+    // base.yaml's usb section, for a v4 guide read later (#401: the user's Custom); set once, when the database is made.
+    private readonly ProfileValue? usb;
 
     private HardwareDatabase(
         Dictionary<string, ResolvedProfile> platforms, Dictionary<string, ResolvedProfile> computers, Dictionary<string, Guide> guides,
-        IReadOnlyDictionary<string, List<string>> chips, long? maxTiers, int format)
+        IReadOnlyDictionary<string, List<string>> chips, long? maxTiers, int format, ProfileValue? usb = null)
     {
+        this.usb = usb;
         Format = format;
         Platforms = platforms;
         Computers = computers;
@@ -93,10 +94,9 @@ public sealed class HardwareDatabase
         {
             throw new DatabaseException(errors);
         }
-        return new HardwareDatabase(platforms, computers, guides, chips, MaxTiers(usb), format)
+        return new HardwareDatabase(platforms, computers, guides, chips, MaxTiers(usb), format, usb)
         {
             StandardCounts = format == 4 ? GuideLayout.Standard(usb?.Find("counts")) : [],
-            usb = usb,
         };
     }
 
@@ -254,10 +254,6 @@ public sealed class HardwareDatabase
         return guides;
     }
 
-    // v4 (#327): no fallback between guides; each states its own rules. A file is guides/<id>-<YYYY-MM-DD>.yaml, signed
-    // off on that date (#389); an undated file is an error (#396). Several versions of one id may sit side by side, and
-    // the newest is used. Older ones are read to check them, then kept as history. Ids are compared ignoring case, and
-    // one id spelled two ways is an error, so two versions never share an id and a date.
     /// <summary>
     /// Reads the versions of a v4 guide kept outside the database (#401: the user's <c>custom-&lt;YYYY-MM-DD&gt;.yaml</c>
     /// files), by file name: each dated and signed off, the newest used and the older kept, as in <c>guides/</c> (#389).
@@ -266,8 +262,13 @@ public sealed class HardwareDatabase
     /// <exception cref="DatabaseException">A file has one or more problems, or none is a version of <paramref name="id"/>.</exception>
     internal Guide ReadGuideVersionsV4(IReadOnlyDictionary<string, string> files, string id)
     {
+        if (Format != 4 || usb == null)
+        {
+            throw new DatabaseException([new DatabaseError($"{id}-<YYYY-MM-DD>.yaml", 0,
+                $"The database in use is format {Format}; a dated {id} file needs format 4.")]);
+        }
         var errors = new List<DatabaseError>();
-        var guides = Format == 4 && usb != null ? ReadGuidesV4(files, usb, chips, errors, inDatabase: false) : [];
+        var guides = ReadGuidesV4(files, usb, chips, errors, inDatabase: false);
         if (errors.Count > 0 || !guides.TryGetValue(id, out var guide))
         {
             throw new DatabaseException(errors.Count > 0 ? errors : [new DatabaseError($"{id}-<YYYY-MM-DD>.yaml", 0, "File not found.")]);
@@ -275,6 +276,10 @@ public sealed class HardwareDatabase
         return guide;
     }
 
+    // v4 (#327): no fallback between guides; each states its own rules. A file is guides/<id>-<YYYY-MM-DD>.yaml, signed
+    // off on that date (#389); an undated file is an error (#396). Several versions of one id may sit side by side, and
+    // the newest is used. Older ones are read to check them, then kept as history. Ids are compared ignoring case, and
+    // one id spelled two ways is an error, so two versions never share an id and a date.
     // inDatabase: the files of the database, of which only guides/ are guides and USB-Helper's is required; else every
     // file is a guide, named <id>-<YYYY-MM-DD>.yaml.
     private static Dictionary<string, Guide> ReadGuidesV4(

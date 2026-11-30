@@ -711,6 +711,12 @@ public sealed class MainViewModel : ObservableObject
     private void UseCustomGuide(Guide custom)
     {
         log.Add($"Custom guide saved to {Settings.CustomGuide.Path ?? CustomGuide.FileName}");
+        // A dated Custom file (#401) is used in place of custom.yaml, after a save of custom.yaml too, as at every start.
+        if (ReadCustomGuide() is { } inUse && inUse.File != CustomGuide.FileName)
+        {
+            log.Add($"Custom stays {inUse.File}: a dated Custom file is used in place of {CustomGuide.FileName} (#401)");
+            custom = inUse;
+        }
         if (customOption != null)
         {
             customOption.Guide = custom;
