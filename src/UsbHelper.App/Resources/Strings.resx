@@ -1712,4 +1712,25 @@ This version keeps running.</value>
   <data name="WizardExportTitle" xml:space="preserve">
     <value>Export the philosophy</value>
   </data>
+  <data name="WizardProblemAddress" xml:space="preserve">
+    <value>Source '{0}': '{1}' is not a web address (http or https).</value>
+  </data>
+  <data name="WizardProblemOwnEvidence" xml:space="preserve">
+    <value>The count '{0}': its own computer hubs are any of measured, computer, chip; when unknown is at least, measured or a whole number; metres are whole numbers.</value>
+  </data>
+  <data name="WizardSummarySignOff" xml:space="preserve">
+    <value>Signed off {0} by {1}{2}</value>
+  </data>
+  <data name="WizardOwnHubsFrom" xml:space="preserve">
+    <value>Its own evidence for the computer's hubs: measured, computer, chip (empty: as in section 5)</value>
+  </data>
+  <data name="WizardOwnIfUnknown" xml:space="preserve">
+    <value>Its own 'when unknown' (empty: as in section 5)</value>
+  </data>
+  <data name="WizardOwnUsb2Metres" xml:space="preserve">
+    <value>Its own metres per tier on USB 2 (empty: as in section 5)</value>
+  </data>
+  <data name="WizardOwnUsb3Metres" xml:space="preserve">
+    <value>Its own metres per tier on USB 3 (empty: as in section 5)</value>
+  </data>
 </root>

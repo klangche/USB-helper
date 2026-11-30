@@ -67,8 +67,11 @@ public sealed class WizardSource : WizardItem
     /// <summary>How it was read, for example "the copy quoted in #325".</summary>
     public string Read { get => read; set => Set(ref read, value); }
 
-    /// <summary>A link or a PDF is given: what a manufacturer philosophy needs.</summary>
-    public bool HasDocument => !string.IsNullOrWhiteSpace(Link) || !string.IsNullOrWhiteSpace(Pdf);
+    /// <summary>A link or a PDF is given as a web address: what a manufacturer philosophy needs.</summary>
+    public bool HasDocument => Url(Link) != null || Url(Pdf) != null;
+
+    /// <summary>The link or PDF as typed, when it is given but is not an http or https address.</summary>
+    public IEnumerable<string> NotAddresses => new[] { Link, Pdf }.Where(text => text.Trim().Length > 0 && Url(text) == null).Select(text => text.Trim());
 
     /// <summary>A loaded source's answers: its link, its first PDF and what it is.</summary>
     public static WizardSource From(GuideSource source) => new()
@@ -86,31 +89,46 @@ public sealed class WizardSource : WizardItem
     private static SourceFile? FirstPdf(GuideSource source) => source.Files.FirstOrDefault(file => file.IsPdf);
 
     /// <summary>
-    /// As a source of the file. A loaded source keeps its entries and quotes while its link and PDF are unchanged; a
-    /// changed link or PDF replaces the entry it was, and the other entries are kept.
+    /// As a source of the file. A loaded source keeps its entries and quotes. A changed link or PDF replaces the entry it
+    /// was, in its place and under its name, so the quotes that name it still find it; the other entries are kept.
     /// </summary>
     public GuideSource ToSource()
     {
         var files = Original?.Files.ToList() ?? [];
+        var quoted = Original?.Quotes.Select(quote => quote.File).ToHashSet() ?? [];
         var original = Original == null ? null : From(Original);
+        void Replace(int at, string text, bool isPdf)
+        {
+            if (Url(text) is not { } url)
+            {
+                if (at >= 0)
+                {
+                    files.RemoveAt(at);
+                }
+                return;
+            }
+            // A new PDF is the first entry; a link with no entry of its own is the source's 'link' field, beside its PDFs.
+            if (at < 0)
+            {
+                if (isPdf)
+                {
+                    files.Insert(0, PhilosophyDraft.FileFor(url, isPdf));
+                }
+                return;
+            }
+            // A name the reader made from the old address follows the new one, unless a quote names it.
+            var old = files[at];
+            var name = old.Url != null && old.Name == PhilosophyDraft.FileFor(old.Url, isPdf).Name && !quoted.Contains(old.Name)
+                ? PhilosophyDraft.FileFor(url, isPdf).Name : old.Name;
+            files[at] = old with { Url = url, Name = name, Sha256 = null, Size = null };
+        }
         if (original?.Pdf != Pdf.Trim())
         {
-            if (original != null && FirstPdf(Original!) is { } old)
-            {
-                files.Remove(old);
-            }
-            if (Url(Pdf) is { } url)
-            {
-                files.Insert(0, PhilosophyDraft.FileFor(url, isPdf: true));
-            }
+            Replace(files.FindIndex(file => file.IsPdf), Pdf, isPdf: true);
         }
         if (original?.Link != Link.Trim())
         {
-            files.RemoveAll(file => !file.IsPdf && original != null && file.Url?.ToString() == original.Link);
-            if (Url(Link) is { } url && files.Count > 0)
-            {
-                files.Add(PhilosophyDraft.FileFor(url, isPdf: false));
-            }
+            Replace(files.FindIndex(file => !file.IsPdf && original != null && file.Url?.ToString() == original.Link), Link, isPdf: false);
         }
         // Only a link: the reader makes the one entry from it, as before #333.
         if (files.Count == 0 && Url(Link) is { } only)
@@ -124,7 +142,8 @@ public sealed class WizardSource : WizardItem
         };
     }
 
-    private static Uri? Url(string text) => Uri.TryCreate(text.Trim(), UriKind.Absolute, out var url) ? url : null;
+    private static Uri? Url(string text) =>
+        Uri.TryCreate(text.Trim(), UriKind.Absolute, out var url) && url.Scheme is "http" or "https" ? url : null;
 
     internal static string? Text(string text) => text.Trim().Length == 0 ? null : text.Trim();
 }
@@ -201,6 +220,10 @@ public sealed class WizardMeasure : WizardItem
     private string id = "";
     private string elements = "";
     private string weights = "";
+    private string hubsFrom = "";
+    private string ifUnknown = "";
+    private string usb2Metres = "";
+    private string usb3Metres = "";
 
     /// <summary>The path elements a count can add up (<see cref="Core.Topology.PathElements"/>).</summary>
     public static readonly IReadOnlyList<string> Known =
@@ -213,6 +236,20 @@ public sealed class WizardMeasure : WizardItem
 
     /// <summary>Comma separated element=whole number, for example "marked_hub=2"; 1 when not listed.</summary>
     public string Weights { get => weights; set => Set(ref weights, value); }
+
+    /// <summary>
+    /// This count's own evidence for the computer's hubs, comma separated: measured, computer, chip. Empty: as the answer
+    /// in section 5, which every count shares unless it says otherwise (#403).
+    /// </summary>
+    public string HubsFrom { get => hubsFrom; set => Set(ref hubsFrom, value); }
+
+    /// <summary>This count's own "when unknown"; empty: as section 5.</summary>
+    public string IfUnknown { get => ifUnknown; set => Set(ref ifUnknown, value); }
+
+    /// <summary>This count's own metres per tier on USB 2; empty: as section 5.</summary>
+    public string Usb2Metres { get => usb2Metres; set => Set(ref usb2Metres, value); }
+
+    public string Usb3Metres { get => usb3Metres; set => Set(ref usb3Metres, value); }
 
     /// <summary>The weights, or null when one is not element=whole number.</summary>
     public IReadOnlyDictionary<string, int>? WeightMap

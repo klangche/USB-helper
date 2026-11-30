@@ -97,6 +97,7 @@ public sealed partial class PhilosophyWizardViewModel : ObservableObject
     private readonly HardwareDatabase? database;
     private readonly Dictionary<string, WizardLimit> limits = [];
     private readonly Dictionary<WizardLimit, int> order = [];
+    private readonly Dictionary<WizardMeasure, string> ownIds = [];
     private readonly HashSet<string> flagged = [];
     private List<string> countOrder = [];
     private int nextOrder;
@@ -138,7 +139,24 @@ public sealed partial class PhilosophyWizardViewModel : ObservableObject
         };
         signDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         Watch(Sources, () => Check());
-        Watch(OwnCounts, Rebuild);
+        // Renaming an own count takes its limit along (#403 review): no answer is lost, and no limit is left per keystroke.
+        OwnCounts.CollectionChanged += (_, e) =>
+        {
+            foreach (var count in e.NewItems?.OfType<WizardMeasure>() ?? [])
+            {
+                ownIds[count] = count.Id.Trim();
+                count.Changed += (_, _) =>
+                {
+                    if (ownIds[count] is var old && count.Id.Trim() is var now && old != now)
+                    {
+                        MoveLimit(count, old, now);
+                        ownIds[count] = now;
+                    }
+                    Rebuild();
+                };
+            }
+            Rebuild();
+        };
         Watch(SpecialCases, () => Check());
         Watch(CableNotes, () => Check());
         Watch(CableModels, () => Check());
@@ -472,6 +490,19 @@ public sealed partial class PhilosophyWizardViewModel : ObservableObject
             limits[measure] = limit;
         }
         return limit;
+    }
+
+    // An own count's limit follows its new name, unless the old name is still another count's or the new one has answers.
+    private void MoveLimit(WizardMeasure count, string old, string now)
+    {
+        if (old.Length == 0 || now.Length == 0 || Counts.Contains(old) || OwnCounts.Any(other => other != count && other.Id.Trim() == old)
+            || !limits.TryGetValue(old, out var limit) || (limits.TryGetValue(now, out var there) && !there.IsEmpty))
+        {
+            return;
+        }
+        limits.Remove(old);
+        limits[now] = limit;
+        limit.Measure = now;
     }
 
     // The evidence of the counts as chosen: what adds the computer's own hubs, and what converts a cable's length.

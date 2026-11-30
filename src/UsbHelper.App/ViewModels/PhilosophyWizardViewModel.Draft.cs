@@ -56,16 +56,32 @@ public sealed partial class PhilosophyWizardViewModel
                 wizard.OwnCounts.Add(WizardMeasure.From(measure));
             }
         }
-        if (draft.Measures.FirstOrDefault(measure => measure.Counts.Contains(ComputerHub)) is { } hubs)
+        // One answer for the computer's hubs and one for active cables, from a standard count when there is one; an own
+        // count whose evidence differs keeps its own (#403 review).
+        var hubs = Shared(draft, ComputerHub);
+        if (hubs != null)
         {
             (wizard.useMeasured, wizard.useComputer, wizard.useChip) =
                 (hubs.ComputerHubFrom.Contains("detected"), hubs.ComputerHubFrom.Contains("computer"), hubs.ComputerHubFrom.Contains("chip"));
-            wizard.ifUnknown = hubs.ComputerHubUnknown?.ToString(CultureInfo.InvariantCulture) ?? (hubs.ComputerHubUnknownDetected ? "measured" : "at least");
+            wizard.ifUnknown = UnknownText(hubs);
         }
-        if (draft.Measures.FirstOrDefault(measure => measure.CableMetresPerTier.Count > 0) is { } cables)
+        var cables = Shared(draft, CableLength);
+        if (cables != null)
         {
             wizard.usb2Metres = Metres(cables.CableMetresPerTier.GetValueOrDefault("usb2"));
             wizard.usb3Metres = Metres(cables.CableMetresPerTier.GetValueOrDefault("usb3"));
+        }
+        foreach (var (own, measure) in wizard.OwnCounts.Select(own => (own, draft.Measures.First(measure => measure.Id == own.Id))))
+        {
+            if (hubs != null && measure.Counts.Contains(ComputerHub))
+            {
+                own.HubsFrom = HubsText(measure) == HubsText(hubs) ? "" : HubsText(measure);
+                own.IfUnknown = UnknownText(measure) == UnknownText(hubs) ? "" : UnknownText(measure);
+            }
+            if (measure.Counts.Contains(CableLength) && (cables == null || !SameMetres(measure, cables)))
+            {
+                (own.Usb2Metres, own.Usb3Metres) = (Metres(measure.CableMetresPerTier.GetValueOrDefault("usb2")), Metres(measure.CableMetresPerTier.GetValueOrDefault("usb3")));
+            }
         }
         foreach (var note in draft.CableNotes)
         {
@@ -87,26 +103,41 @@ public sealed partial class PhilosophyWizardViewModel
 
     private static string Metres(double metres) => metres > 0 ? metres.ToString("0.###", CultureInfo.InvariantCulture) : "";
 
+    // The measure the shared answer comes from: the first standard count with the element, else the first count with it.
+    private static GuideMeasure? Shared(PhilosophyDraft draft, string element)
+    {
+        var candidates = draft.Measures.Where(measure => measure.Counts.Contains(element)).ToList();
+        return candidates.FirstOrDefault(measure => StandardCounts.Contains(measure.Id)) ?? candidates.FirstOrDefault();
+    }
+
+    private static string HubsText(GuideMeasure measure) => string.Join(", ", measure.ComputerHubFrom.Select(each => each == "detected" ? "measured" : each));
+
+    private static string UnknownText(GuideMeasure measure) =>
+        measure.ComputerHubUnknown?.ToString(CultureInfo.InvariantCulture) ?? (measure.ComputerHubUnknownDetected ? "measured" : "at least");
+
+    private static bool SameMetres(GuideMeasure a, GuideMeasure b) =>
+        a.CableMetresPerTier.Count == b.CableMetresPerTier.Count && a.CableMetresPerTier.All(each => b.CableMetresPerTier.GetValueOrDefault(each.Key) == each.Value);
+
     /// <summary>The philosophy the answers make (#403): what the review shows and the save writes.</summary>
     public PhilosophyDraft ToDraft()
     {
         var manufacturer = IsManufacturer == true;
         List<string> from = [.. new[] { (UseMeasured, "detected"), (UseComputer, "computer"), (UseChip, "chip") }.Where(each => each.Item1).Select(each => each.Item2)];
-        var unknown = (int?)WizardItem.Whole(IfUnknown);
-        var metres = new Dictionary<string, double>();
-        foreach (var (bus, text) in new[] { ("usb2", Usb2Metres), ("usb3", Usb3Metres) })
+        var metres = MetresOf(Usb2Metres, Usb3Metres);
+        // An own count's own evidence, where it gives one; else the shared answers of section 5.
+        GuideMeasure Measure(string id, IReadOnlyList<string> elements, IReadOnlyDictionary<string, int> weights, WizardMeasure? own = null)
         {
-            if (WizardItem.Whole(text) is { } value)
+            var ownFrom = own == null || own.HubsFrom.Trim().Length == 0 ? null
+                : WizardItem.Split(own.HubsFrom).Select(each => each == "measured" ? "detected" : each).ToList();
+            var whenUnknown = own == null || own.IfUnknown.Trim().Length == 0 ? IfUnknown.Trim() : own.IfUnknown.Trim();
+            var ownMetres = own == null || own.Usb2Metres.Trim().Length + own.Usb3Metres.Trim().Length == 0 ? null : MetresOf(own.Usb2Metres, own.Usb3Metres);
+            var hubs = elements.Contains(ComputerHub);
+            return new(id, elements, weights, hubs ? ownFrom ?? from : [], hubs ? (int?)WizardItem.Whole(whenUnknown) : null, 0)
             {
-                metres[bus] = value;
-            }
-        }
-        GuideMeasure Measure(string id, IReadOnlyList<string> elements, IReadOnlyDictionary<string, int> weights) =>
-            new(id, elements, weights, elements.Contains(ComputerHub) ? from : [], elements.Contains(ComputerHub) ? unknown : null, 0)
-            {
-                ComputerHubUnknownDetected = elements.Contains(ComputerHub) && IfUnknown.Trim() == "measured",
-                CableMetresPerTier = elements.Contains(CableLength) ? metres : new Dictionary<string, double>(),
+                ComputerHubUnknownDetected = hubs && whenUnknown == "measured",
+                CableMetresPerTier = elements.Contains(CableLength) ? ownMetres ?? metres : new Dictionary<string, double>(),
             };
+        }
         var counts = AllCounts;
         var plain = limits.Values.Where(limit => counts.Contains(limit.Measure) && !limit.IsEmpty);
         return new PhilosophyDraft
@@ -122,7 +153,7 @@ public sealed partial class PhilosophyWizardViewModel
             Measures =
             [
                 .. Counts.Select(count => Measure(count, standard.GetValueOrDefault(count) ?? [], new Dictionary<string, int>())),
-                .. OwnCounts.Where(count => count.Id.Trim().Length > 0).Select(count => Measure(count.Id.Trim(), WizardItem.Split(count.Elements), count.WeightMap ?? new Dictionary<string, int>())),
+                .. OwnCounts.Where(count => count.Id.Trim().Length > 0).Select(count => Measure(count.Id.Trim(), WizardItem.Split(count.Elements), count.WeightMap ?? new Dictionary<string, int>(), count)),
             ],
             Rules = [.. plain.Concat(SpecialCases).OrderBy(limit => order.GetValueOrDefault(limit)).Select(limit => limit.ToRule())],
             CableNotes = [.. CableNotes.Select(note => note.ToNote())],
@@ -130,6 +161,19 @@ public sealed partial class PhilosophyWizardViewModel
             Notes = [.. Paragraphs().Split(Notes.Replace("\r\n", "\n", StringComparison.Ordinal).Trim()).Select(note => note.Trim()).Where(note => note.Length > 0)],
             SignedOff = SignBy.Trim().Length > 0 && Date(SignDate) is { } date ? new GuideSignOff(SignBy.Trim(), WizardSource.Text(SignRole), WizardSource.Text(SignCompany), date) : null,
         };
+    }
+
+    private static Dictionary<string, double> MetresOf(string usb2, string usb3)
+    {
+        var metres = new Dictionary<string, double>();
+        foreach (var (bus, text) in new[] { ("usb2", usb2), ("usb3", usb3) })
+        {
+            if (WizardItem.Whole(text) is { } value)
+            {
+                metres[bus] = value;
+            }
+        }
+        return metres;
     }
 
     [GeneratedRegex(@"\n\s*\n")]
@@ -185,8 +229,21 @@ public sealed partial class PhilosophyWizardViewModel
                 yield return (key, string.Format(CultureInfo.CurrentCulture, Strings.WizardProblemNumber, limit.Measure, text.Trim()));
             }
         }
+        foreach (var source in Sources)
+        {
+            foreach (var text in source.NotAddresses)
+            {
+                yield return ("source", string.Format(CultureInfo.CurrentCulture, Strings.WizardProblemAddress, source.Id, text));
+            }
+        }
         foreach (var count in OwnCounts)
         {
+            if (WizardItem.Split(count.HubsFrom).Any(each => each is not ("measured" or "computer" or "chip"))
+                || !(count.IfUnknown.Trim() is "" or "at least" or "measured" || WizardItem.Whole(count.IfUnknown) != null)
+                || !WizardItem.EmptyOrWhole(count.Usb2Metres) || !WizardItem.EmptyOrWhole(count.Usb3Metres))
+            {
+                yield return ("counts", string.Format(CultureInfo.CurrentCulture, Strings.WizardProblemOwnEvidence, count.Id));
+            }
             if (StandardCounts.Contains(count.Id.Trim()))
             {
                 yield return ("counts", string.Format(CultureInfo.CurrentCulture, Strings.WizardProblemOwnName, count.Id.Trim()));
@@ -297,13 +354,16 @@ public sealed partial class PhilosophyWizardViewModel
         };
         if (draft.Measures.FirstOrDefault(measure => measure.Counts.Contains(ComputerHub)) is { } hubs)
         {
-            lines.Add($"{Strings.WizardSectionHubs}: {string.Join(", ", hubs.ComputerHubFrom)}; {IfUnknown.Trim()}");
+            lines.Add($"{Strings.WizardSectionHubs}: {HubsText(hubs)}; {IfUnknown.Trim()}");
         }
         lines.Add($"{Strings.WizardSectionSource}: {(draft.Sources.Count == 0 ? "-" : string.Join(", ", draft.Sources.Select(source => source.Id)))}");
         lines.Add($"{Strings.WizardSectionSpecial}: {SpecialCases.Count}");
         lines.Add($"{Strings.WizardSectionCables}: {draft.CableNotes.Count} + {draft.CableModels.Count}");
         lines.Add($"{Strings.WizardSectionNotes}: {draft.Notes.Count}");
-        lines.Add(draft.SignedOff?.ToString() ?? Strings.WizardNotSignedOff);
+        lines.Add(draft.SignedOff is { } signOff
+            ? string.Format(CultureInfo.CurrentCulture, Strings.WizardSummarySignOff, signOff.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), signOff.By,
+                string.Join(", ", new[] { signOff.Role, signOff.Company }.OfType<string>()) is { Length: > 0 } who ? $" ({who})" : "")
+            : Strings.WizardNotSignedOff);
         return string.Join('\n', lines);
     }
 
@@ -345,7 +405,7 @@ public sealed partial class PhilosophyWizardViewModel
             Original = source.Original == null ? null : JsonSerializer.Serialize(source.Original),
         })],
         [.. Counts],
-        [.. limits.Values.Concat(SpecialCases).OrderBy(limit => order.GetValueOrDefault(limit)).Select(limit =>
+        [.. limits.Values.Where(limit => AllCounts.Contains(limit.Measure) || !limit.IsEmpty).Concat(SpecialCases).OrderBy(limit => order.GetValueOrDefault(limit)).Select(limit =>
             new WizardDraftLimit(limit.Measure, limit.Recommended, limit.Max, limit.Quote, limit.Source, null)
             {
                 Bus = limit.Bus,
@@ -362,7 +422,7 @@ public sealed partial class PhilosophyWizardViewModel
         Id = Id,
         BasisSource = BasisSource,
         BasisQuote = BasisQuote,
-        OwnCounts = [.. OwnCounts.Select(count => new[] { count.Id, count.Elements, count.Weights })],
+        OwnCounts = [.. OwnCounts.Select(count => new[] { count.Id, count.Elements, count.Weights, count.HubsFrom, count.IfUnknown, count.Usb2Metres, count.Usb3Metres })],
         Usb2Metres = Usb2Metres,
         Usb3Metres = Usb3Metres,
         CableNotes = [.. CableNotes.Select(note => new[] { note.Type, note.Bus, note.Text, note.Source, note.Quote })],
@@ -423,9 +483,19 @@ public sealed partial class PhilosophyWizardViewModel
                 wizard.SpecialCases.Add(answer);
             }
         }
-        foreach (var count in (draft.OwnCounts ?? []).OfType<string?[]>().Where(count => count.Length == 3))
+        foreach (var count in (draft.OwnCounts ?? []).OfType<string?[]>().Where(count => count.Length >= 3))
         {
-            wizard.OwnCounts.Add(new WizardMeasure { Id = count[0] ?? "", Elements = count[1] ?? "", Weights = count[2] ?? "" });
+            string At(int index) => index < count.Length ? count[index] ?? "" : "";
+            wizard.OwnCounts.Add(new WizardMeasure
+            {
+                Id = At(0),
+                Elements = At(1),
+                Weights = At(2),
+                HubsFrom = At(3),
+                IfUnknown = At(4),
+                Usb2Metres = At(5),
+                Usb3Metres = At(6),
+            });
         }
         var counts = draft.Counts ?? [];
         wizard.countOrder = [.. counts.OfType<string>()];
