@@ -73,11 +73,17 @@ public partial class App : Application
             UpdateKind.MacOs => $"macOS app; updates open the release page: {cannotInstall}",
             _ => "Portable; updates open the release page",
         });
+        // The script reports a failed install, after this app had quit, through a file the next start reads.
+        var lastFailure = kind == UpdateKind.MacOs ? MacOsInstall.TakeFailure(MacOsUpdateFolder) : null;
+        if (lastFailure != null)
+        {
+            log.Add($"The last update could not be installed: {lastFailure}");
+        }
         var http = new HttpClient();
         var viewModel = new MainViewModel(platform.ReadIdentity(), platform.ReadMonitors, log, settings)
         {
             Update = new UpdateViewModel(http, AppVersion.Current, kind, kind == UpdateKind.MacOs ? MacOsUpdateFolder : UpdateFolder,
-                file => Install(file, bundle, desktop), page => OpenPage(page, desktop, log), log, UpdateCheckTimeout, settings, cannotInstall),
+                file => Install(file, bundle, desktop), page => OpenPage(page, desktop, log), log, UpdateCheckTimeout, settings, cannotInstall, lastFailure),
         };
         // #341: "Restart" starts the installed version, then this one closes.
         viewModel.RestartRequested = () => Restart(desktop, log);

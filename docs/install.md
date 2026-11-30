@@ -73,8 +73,8 @@ The first time you open the app, macOS says Apple could not verify it. If you
 trust this download, click Done, open System Settings > Privacy & Security, and
 under Security click Open Anyway next to USB-helper, then confirm with your
 password. This is needed once for each version you download; later starts of
-that version and in-app updates (see Updates) do not ask again. No Terminal is
-needed.
+that version do not ask again. In-app updates (see Updates) are expected not to
+ask either; this is not yet tested on a real Mac. No Terminal is needed.
 
 Only if macOS instead says the app is damaged and offers no Open Anyway (an
 unsigned dmg, 0.11.0-beta.41 or older), run this command in Terminal after installing; it clears quarantine
@@ -106,7 +106,7 @@ settings), the app asks GitHub Releases (no account or token) for the newest
 stable release and the newest beta, in the background: the window works as
 normal meanwhile. Only releases with a published SHA-256 file
 (`usb-helper-<version>-windows-x64.zip.sha256`, `.msi.sha256` for an
-installed app, or `macos-universal.dmg.sha256` on macOS) count, so that every download can be verified. If either is
+installed app, or `usb-helper-<version>-macos-universal.dmg.sha256` on macOS) count, so that every download can be verified. If either is
 newer than the running version, a small window opens over the main window with
 the running version, "Update to stable X", "Update to beta Y" (whichever are
 newer; the beta only when betas are on in the settings) and "Skip"; the main
@@ -151,9 +151,12 @@ SHA-256 file to `USB-helper-update` in your temp folder, verifies it and
 quits, like the `.msi`. A small script then waits for the app to close,
 copies the new USB-helper.app from the `.dmg` next to the installed one, swaps
 them, deletes the `.dmg` and opens the new version. If any step fails, the old
-app stays and opens again. The app downloads the `.dmg` itself, not through a
-browser, so the new version gets no quarantine flag and Gatekeeper does not ask
-again. This needs write access to the folder that holds USB-helper.app (such as
+app stays and opens again; the next start logs why and shows it when the update
+is offered again. If macOS asks to allow USB-helper to change apps (Privacy &
+Security > App Management), allow it and update again. The app downloads the
+`.dmg` itself, not through a browser, so the new version gets no quarantine flag
+and Gatekeeper is not expected to ask again; this is not yet tested on a real
+Mac. This needs write access to the folder that holds USB-helper.app (such as
 Applications, which an administrator account has); without it, a choice opens
 the release page instead, as for the portable app, and the log says why.
 

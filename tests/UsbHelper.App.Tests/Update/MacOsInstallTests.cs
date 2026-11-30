@@ -18,7 +18,8 @@ public sealed class MacOsInstallTests : IDisposable
         Assert.Equal("/bin/sh", start.FileName);
         Assert.False(start.UseShellExecute);
         Assert.Equal(
-            ["-c", MacOsInstall.Script, "usb-helper-update", "4242", "/tmp/u/usb-helper-0.11.0-macos-universal.dmg", "/Applications/USB-helper.app"],
+            ["-c", MacOsInstall.Script, "usb-helper-update", "4242", "/tmp/u/usb-helper-0.11.0-macos-universal.dmg", "/Applications/USB-helper.app",
+                Path.Combine("/tmp/u", MacOsInstall.FailureFile)],
             start.ArgumentList);
     }
 
@@ -54,6 +55,7 @@ public sealed class MacOsInstallTests : IDisposable
             return;
         }
         var (app, dmg, opened) = Fixture(attachWorks: true);
+        File.WriteAllText(Path.Combine(root, MacOsInstall.FailureFile), "an older failure");
 
         Run(dmg, app);
 
@@ -62,6 +64,27 @@ public sealed class MacOsInstallTests : IDisposable
         Assert.False(Directory.Exists(app + ".new"));
         Assert.False(File.Exists(dmg));
         Assert.Equal(app, File.ReadAllText(opened).Trim());
+        Assert.Null(MacOsInstall.TakeFailure(root)); // a success clears an older failure
+    }
+
+    [Fact]
+    public void WhenTheCopyFailsHalfwayTheOldAppStaysAndTheNextStartLearnsWhy()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        var (app, dmg, opened) = Fixture(attachWorks: true, dittoWorks: false);
+
+        Run(dmg, app);
+
+        Assert.Equal("old", File.ReadAllText(Path.Combine(app, "Contents", "version")));
+        Assert.False(Directory.Exists(app + ".old"));
+        Assert.False(Directory.Exists(app + ".new"));
+        Assert.False(File.Exists(dmg));
+        Assert.Equal(app, File.ReadAllText(opened).Trim());
+        Assert.Equal($"the new app could not be copied next to {app}", MacOsInstall.TakeFailure(root));
+        Assert.Null(MacOsInstall.TakeFailure(root)); // read once
     }
 
     [Fact]
@@ -77,11 +100,12 @@ public sealed class MacOsInstallTests : IDisposable
 
         Assert.Equal("old", File.ReadAllText(Path.Combine(app, "Contents", "version")));
         Assert.Equal(app, File.ReadAllText(opened).Trim());
+        Assert.Equal("the downloaded .dmg could not be opened", MacOsInstall.TakeFailure(root));
     }
 
     [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
     // An installed app with "old" in it, a "dmg" whose attach copies in an app with "new", and open writing its argument.
-    private (string App, string Dmg, string Opened) Fixture(bool attachWorks)
+    private (string App, string Dmg, string Opened) Fixture(bool attachWorks, bool dittoWorks = true)
     {
         var app = Path.Combine(root, "Applications", "USB-helper.app");
         Directory.CreateDirectory(Path.Combine(app, "Contents"));
@@ -103,7 +127,8 @@ public sealed class MacOsInstallTests : IDisposable
               fi
               """
             : """[ "$1" = attach ] && exit 1""");
-        Fake(bin, "ditto", """cp -R "$1" "$2" """);
+        // A failing ditto copies part of the app first, as a full disk would.
+        Fake(bin, "ditto", dittoWorks ? """cp -R "$1" "$2" """ : """mkdir -p "$2/Contents"; exit 1""");
         Fake(bin, "open", $"""echo "$1" > '{opened}'""");
         return (app, dmg, opened);
     }

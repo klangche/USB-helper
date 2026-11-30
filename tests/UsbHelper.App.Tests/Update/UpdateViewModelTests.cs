@@ -330,6 +330,18 @@ public sealed class UpdateViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task AMacOsInstallThatFailedAfterTheAppQuitIsShownWhenTheUpdateIsOfferedAgain()
+    {
+        var model = new UpdateViewModel(MacOsGitHub().Client(), "0.6.0", UpdateKind.MacOs, Path.Combine(parent, "download"), restarted.Add, opened.Add, log,
+            TimeSpan.FromSeconds(60), Unlocked(), lastFailure: "the downloaded .dmg could not be opened");
+
+        await model.CheckAsync();
+
+        Assert.True(model.IsOffered);
+        Assert.Contains("the downloaded .dmg could not be opened", model.Status);
+    }
+
+    [Fact]
     public async Task AMacOsAppThatCannotReplaceItselfOpensTheReleasePageAndExplainsHowToReplaceTheApp()
     {
         var github = MacOsGitHub();

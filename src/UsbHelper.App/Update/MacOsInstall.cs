@@ -5,27 +5,44 @@ namespace UsbHelper.App.Update;
 /// <summary>
 /// Replaces this macOS app with the one in a downloaded, verified .dmg and starts it (#450), as the .msi does on Windows.
 /// A small shell script does it after this app has quit, so no file of the running app changes under it. The .dmg was
-/// downloaded by the app itself, not a browser, so the new app carries no quarantine flag and Gatekeeper does not ask.
+/// downloaded by the app itself, not a browser, so the new app carries no quarantine flag for Gatekeeper to check.
 /// </summary>
 public static class MacOsInstall
 {
+    /// <summary>The file in the .dmg's folder where the script writes why an install failed; the next start reads it.</summary>
+    public const string FailureFile = "last-update-failed.txt";
+
     /// <summary>
-    /// $1 the app's process id, $2 the .dmg, $3 the installed USB-helper.app. Waits for the app to quit, copies the new app
-    /// next to the old one, swaps them, and opens the result. On any failure the old app stays, and is opened again.
+    /// $1 the app's process id, $2 the .dmg, $3 the installed USB-helper.app, $4 the failure file. Waits for the app to
+    /// quit, copies the new app next to the old one, swaps them, and opens the result. Each step runs only when the one
+    /// before worked; on any failure the old app stays, the reason goes to the failure file, and the old app opens again.
     /// </summary>
     public const string Script = """
-        pid=$1; dmg=$2; app=$3
+        pid=$1; dmg=$2; app=$3; failed=$4
+        fail() { echo "$1" > "$failed"; }
         while kill -0 "$pid" 2>/dev/null; do sleep 0.2; done
-        mount=$(mktemp -d) || { open "$app"; exit 1; }
-        if hdiutil attach -nobrowse -readonly -noautoopen -mountpoint "$mount" "$dmg" >/dev/null; then
-          rm -rf "$app.new" "$app.old"
-          if ditto "$mount/USB-helper.app" "$app.new" && mv "$app" "$app.old"; then
-            if mv "$app.new" "$app"; then rm -rf "$app.old"; else mv "$app.old" "$app"; fi
+        rm -f "$failed"
+        if ! mount=$(mktemp -d); then
+          fail "no temporary folder for the .dmg"
+        elif ! hdiutil attach -nobrowse -readonly -noautoopen -mountpoint "$mount" "$dmg" >/dev/null; then
+          fail "the downloaded .dmg could not be opened"
+        else
+          if ! rm -rf "$app.new" "$app.old"; then
+            fail "an earlier $app.new or $app.old could not be removed"
+          elif ! ditto "$mount/USB-helper.app" "$app.new"; then
+            fail "the new app could not be copied next to $app"
+          elif ! mv "$app" "$app.old"; then
+            fail "$app could not be moved; macOS may ask to allow USB-helper under Privacy & Security > App Management"
+          elif ! mv "$app.new" "$app"; then
+            mv "$app.old" "$app"
+            fail "the new app could not be put in place"
+          else
+            rm -rf "$app.old"
           fi
           rm -rf "$app.new"
           hdiutil detach "$mount" -quiet || hdiutil detach -force "$mount" -quiet
         fi
-        rmdir "$mount" 2>/dev/null
+        [ -n "$mount" ] && rmdir "$mount" 2>/dev/null
         rm -f "$dmg"
         open "$app"
         """;
@@ -34,8 +51,28 @@ public static class MacOsInstall
     public static ProcessStartInfo StartInfo(int processId, string dmg, string app) => new("/bin/sh")
     {
         UseShellExecute = false,
-        ArgumentList = { "-c", Script, "usb-helper-update", processId.ToString(System.Globalization.CultureInfo.InvariantCulture), dmg, app },
+        ArgumentList =
+        {
+            "-c", Script, "usb-helper-update", processId.ToString(System.Globalization.CultureInfo.InvariantCulture), dmg, app,
+            Path.Combine(Path.GetDirectoryName(dmg)!, FailureFile),
+        },
     };
+
+    /// <summary>Why the last install from <paramref name="folder"/> failed, or null; the file is deleted once read.</summary>
+    public static string? TakeFailure(string folder)
+    {
+        var path = Path.Combine(folder, FailureFile);
+        try
+        {
+            var reason = File.ReadAllText(path).Trim();
+            File.Delete(path);
+            return reason.Length > 0 ? reason : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>
     /// The USB-helper.app this app runs from: the nearest folder above <paramref name="baseDirectory"/> (the app's
