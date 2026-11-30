@@ -74,7 +74,7 @@ limits:  # the numbers, for every device unless a scope below says otherwise
 cables:  # notes on cable lengths and approved cable models; they never change a result
   models:  # cables this philosophy names
     - name: Pro AV USB-C 240W, 2 m  # the model's name
-      type: passive  # the cable type: passive, active, active_optical or usb4
+      type: passive  # the cable type: passive, active_copper, active_optical or usb4
       length: 2  # in metres
       hubs: 0  # hubs inside it
       tiers: 0  # tiers it adds
@@ -83,7 +83,7 @@ cables:  # notes on cable lengths and approved cable models; they never change a
         stated
       source: pro-av-cable  # which source above
     - name: Pro AV USB-C 240W, 3 m  # the model's name
-      type: passive  # the cable type: passive, active, active_optical or usb4
+      type: passive  # the cable type: passive, active_copper, active_optical or usb4
       length: 3  # in metres
       hubs: 0  # hubs inside it
       tiers: 0  # tiers it adds
@@ -92,7 +92,7 @@ cables:  # notes on cable lengths and approved cable models; they never change a
         stated
       source: pro-av-cable  # which source above
     - name: Pro AV USB-C 240W, 5 m  # the model's name
-      type: passive  # the cable type: passive, active, active_optical or usb4
+      type: passive  # the cable type: passive, active_copper, active_optical or usb4
       length: 5  # in metres
       hubs: 0  # hubs inside it
       tiers: 0  # tiers it adds

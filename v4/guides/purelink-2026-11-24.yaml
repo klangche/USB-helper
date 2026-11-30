@@ -60,27 +60,27 @@ limits:  # the numbers, for every device unless a scope below says otherwise
 
 cables:  # notes on cable lengths and approved cable models; they never change a result
   notes:  # shown beside a cable of that type
-    - type: passive  # the cable type: passive, active, active_optical or usb4
+    - type: passive  # the cable type: passive, active_copper, active_optical or usb4
       bus: usb3  # usb2 or usb3; left out: both
       text: passive USB 3.2 Gen 1 about 2 m, Gen 2 about 1 m (indicative)  # the note shown beside the cable
       source: v6  # which source above
       quote: Practical passive-cable design guidance (not universal USB-IF length guarantees)  # its words, copied exactly
-    - type: usb4  # the cable type: passive, active, active_optical or usb4
+    - type: usb4  # the cable type: passive, active_copper, active_optical or usb4
       text: passive USB4 / Thunderbolt about 0.8–1 m (indicative)  # the note shown beside the cable
       source: v6  # which source above
       quote: Practical passive-cable design guidance (not universal USB-IF length guarantees)  # its words, copied exactly
-    - type: usb4  # the cable type: passive, active, active_optical or usb4
+    - type: usb4  # the cable type: passive, active_copper, active_optical or usb4
       text: >  # the note shown beside the cable
         Thunderbolt 4: universal 2-metre cable compatibility
       source: v6  # which source above
       quote: universal 2-metre cable compatibility  # its words, copied exactly
-    - type: active_optical  # the cable type: passive, active, active_optical or usb4
+    - type: active_optical  # the cable type: passive, active_copper, active_optical or usb4
       text: active optical cables up to 15 m (indicative)  # the note shown beside the cable
       source: v6  # which source above
       quote: Active optical (AOC) cables can manage up to 15m  # its words, copied exactly
   models:  # cables this philosophy names
     - name: PureInstall PI6600 (21002)  # the model's name
-      type: passive  # the cable type: passive, active, active_optical or usb4
+      type: passive  # the cable type: passive, active_copper, active_optical or usb4
       length: 5  # in metres
       bus: usb3  # usb2 or usb3; left out: both
       speed: USB 3.2 Gen 1  # the data speed, as stated
