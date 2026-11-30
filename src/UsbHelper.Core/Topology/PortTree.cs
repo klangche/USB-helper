@@ -236,7 +236,7 @@ public sealed record PortTree(IReadOnlyList<PortGroup> Groups, IReadOnlyDictiona
 
         public void Internal(UsbNode hub)
         {
-            foreach (var port in hub.Children.Where(port => port.Kind == UsbNodeKind.Port && port.UserConnectable == false))
+            foreach (var port in hub.Children.Where(port => port.Kind == UsbNodeKind.Port && PortTesting.Connectable(port) == false))
             {
                 var outside = port.Children.Concat(keptAt(port)).Where(node => node.InLocalMachine == false).ToList();
                 if (outside.Count > 0)

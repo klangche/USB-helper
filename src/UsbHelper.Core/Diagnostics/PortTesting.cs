@@ -62,7 +62,10 @@ public sealed record PortDifference(PortDifferenceKind Kind, string? Device, Com
 /// ports than the file has entries, which means an entry stands for several ports (MacBook Pro: one <c>thunderbolt4</c>
 /// for three); then, and without a file, the ports seen this session.
 /// </param>
-/// <param name="SeenOnly">The total is the ports seen, and some do not say whether they are built in (macOS).</param>
+/// <param name="SeenOnly">
+/// No total (#399): some ports, and what is on them, do not say whether they are the user's (Intel Macs, some Windows
+/// computers), so <see cref="Total"/> is not shown.
+/// </param>
 public sealed record PortsTested(IReadOnlyList<PortResult> Tried, IReadOnlyList<ComputerPort> NotTried, int Total, bool SeenOnly);
 
 /// <summary>
@@ -217,13 +220,19 @@ public sealed class PortTesting
     {
         var ports = Ports(tree, pairs);
         Learn(ports);
+        var occupied = Occupied(tree, pairs);
         foreach (var (port, halves) in ports)
         {
-            seen[port.Id] = port;
-            SeenPortsUnknown |= halves.Any(half => half.UserConnectable == null);
+            var unknown = halves.All(half => Connectable(half) == null);
+            SeenPortsUnknown |= unknown;
+            // An empty port the system says nothing about may be built in (#399): it is not counted as one of the computer's.
+            if (!unknown || occupied.ContainsKey(port.Id))
+            {
+                seen[port.Id] = port;
+            }
         }
         var buses = Topology.TopologyCounts.Buses(tree);
-        foreach (var (port, nodes) in Occupied(tree, pairs).Values)
+        foreach (var (port, nodes) in occupied.Values)
         {
             results[port.Id] = new PortResult(port,
                 nodes.Select(node => connections.GetValueOrDefault(node.Id, ConnectionStatus.Grey)).Max(),
@@ -312,7 +321,7 @@ public sealed class PortTesting
             fromFile ? inFile : seenCount, !fromFile && SeenPortsUnknown);
     }
 
-    /// <summary>True when any port seen does not say whether it is user-connectable.</summary>
+    /// <summary>True when any port seen does not say whether it is user-connectable, nor does what is on it.</summary>
     public bool SeenPortsUnknown { get; private set; }
 
     /// <summary>The summary as the log, the exported log and the report write it, in English.</summary>
@@ -323,9 +332,13 @@ public sealed class PortTesting
             return "Ports tested: none.";
         }
         var stable = tested.Tried.All(result => result.Status == ConnectionStatus.Green);
+        // Without a total (#399): the system does not say which empty ports are the computer's.
+        var count = tested.SeenOnly
+            ? string.Create(CultureInfo.InvariantCulture, $"{tested.Tried.Count} {(tested.Tried.Count == 1 ? "port" : "ports")}")
+            : string.Create(CultureInfo.InvariantCulture, $"{tested.Tried.Count} of {tested.Total} ports");
         var text = stable
-            ? string.Create(CultureInfo.InvariantCulture, $"Tested on {tested.Tried.Count} of {tested.Total} ports, all stable.")
-            : string.Create(CultureInfo.InvariantCulture, $"Tested on {tested.Tried.Count} of {tested.Total} ports: ")
+            ? $"Tested on {count}, all stable."
+            : $"Tested on {count}: "
               + string.Join(", ", tested.Tried.Select(result => $"{result.Port.Name} {Word(result.Status)}{Reason(result, differences)}")) + ".";
         foreach (var port in tested.NotTried)
         {
@@ -333,7 +346,7 @@ public sealed class PortTesting
         }
         if (tested.SeenOnly)
         {
-            text += " The ports are those seen this session: the system does not say which ports are built in.";
+            text += " The system does not say how many ports this computer has.";
         }
         return text;
     }
@@ -407,7 +420,8 @@ public sealed class PortTesting
             var bus = each.Halves.Any(half => half.Bus == UsbBus.Usb3) ? UsbBus.Usb3 : main.Bus;
             var usbC = each.Halves.Any(half => half.UsbC == true) ? true : main.UsbC;
             // A USB-C connector with both halves is named as the computer's port (#358): "USB-C port 1", in tree order.
-            if (usbC == true && each.Halves.Count == 2)
+            // When the system does not say, an oval connector in the device's _PLD is USB-C (#399).
+            if ((usbC == true || (usbC == null && each.Halves.Any(half => PldShape(half) == PldOval))) && each.Halves.Count == 2)
             {
                 name = string.Create(CultureInfo.InvariantCulture, $"USB-C port {++usbCPorts}");
             }
@@ -483,7 +497,30 @@ public sealed class PortTesting
 
     // User-connectable or unknown ports of the root hub, and of hubs behind its ports that are not user-connectable.
     private static IEnumerable<(UsbNode Port, UsbNode Hub)> OwnPortNodes(UsbNode builtInHub) =>
-        builtInHub.Children.SelectMany(port => port.UserConnectable == false
+        builtInHub.Children.SelectMany(port => Connectable(port) == false
             ? port.Children.Where(node => node.Kind == UsbNodeKind.Hub).SelectMany(OwnPortNodes)
             : [(port, builtInHub)]);
+
+    // Whether the user can plug into the port: the system's answer, else what is on it says (#399, as #354 found on the
+    // Asus): a node in the computer's own container, or with the _PLD user-visible bit clear, is built in; one outside
+    // the computer, or user-visible, is on a port the user plugged into. Null when nothing says.
+    internal static bool? Connectable(UsbNode port) =>
+        port.UserConnectable ?? (port.Children.FirstOrDefault() is { } node
+            ? node.InLocalMachine == true ? false
+            : node.InLocalMachine == false ? true
+            : PldByte(node, 8) is { } visible ? (visible & 1) != 0
+            : null
+            : null);
+
+    // The _PLD shape (ACPI, bits 74 to 77) of the device on a port; null without a _PLD.
+    private const int PldOval = 1;
+
+    private static int? PldShape(UsbNode port) =>
+        port.Children.FirstOrDefault() is { } node && PldByte(node, 9) is { } shape ? (shape >> 2) & 0xF : null;
+
+    // Byte <paramref name="index"/> of the device's _PLD buffer, given as hex; null when it has none or it is too short.
+    private static int? PldByte(UsbNode node, int index) =>
+        node.PhysicalLocation is { } pld && pld.Length >= 2 * (index + 1)
+        && int.TryParse(pld.AsSpan(2 * index, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var value)
+            ? value : null;
 }
