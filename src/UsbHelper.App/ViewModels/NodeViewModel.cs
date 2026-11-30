@@ -354,14 +354,14 @@ public sealed class NodeViewModel : ObservableObject
     private bool kindByUser;
 
     /// <summary>
-    /// The symbol in front of a camera's or audio device's name (#276): a camera, a microphone, or both; a hand-selected
-    /// kind is marked with "✎", also "Neither" on its own. Null for every other row.
+    /// The letter in front of a camera's or audio device's name (#276): "A" audio, "C" camera, "M" multimedia (both); a
+    /// hand-selected kind is marked with "✎", also "Neither" on its own. Null for every other row.
     /// </summary>
     public string? KindSymbol => DeviceKind switch
     {
-        UsbDeviceKind.Camera => "📷",
-        UsbDeviceKind.Audio => "🎙",
-        UsbDeviceKind.CameraAndAudio => "📷🎙",
+        UsbDeviceKind.Camera => "C",
+        UsbDeviceKind.Audio => "A",
+        UsbDeviceKind.CameraAndAudio => "M",
         _ => null,
     } is { } symbol ? KindByUser ? symbol + "✎" : symbol : KindByUser ? "✎" : null;
 
@@ -388,11 +388,21 @@ public sealed class NodeViewModel : ObservableObject
         ? Strings.KindNeither + Environment.NewLine + Strings.KindSelectedByHand
         : string.Join(Environment.NewLine, new[]
         {
+            KindWord(DeviceKind),
             DeviceKind switch { UsbDeviceKind.Camera => Strings.KindCamera, UsbDeviceKind.Audio => Strings.KindAudio, _ => Strings.KindCameraAndAudio },
             KindByUser ? Strings.KindSelectedByHand : Strings.KindReported,
             Strings.KindWhyStricter,
             KindLimits,
         }.Where(line => line != null));
+
+    /// <summary>"Audio", "Camera" or "Audio and camera" for a camera or audio device; null otherwise.</summary>
+    internal static string? KindWord(UsbDeviceKind? kind) => kind switch
+    {
+        UsbDeviceKind.Camera => Strings.KindWordCamera,
+        UsbDeviceKind.Audio => Strings.KindWordAudio,
+        UsbDeviceKind.CameraAndAudio => Strings.KindWordCameraAndAudio,
+        _ => null,
+    };
 
     /// <summary>A connected DisplayLink device: the view shows it as a display.</summary>
     public bool IsDisplay
@@ -614,7 +624,8 @@ public sealed class NodeViewModel : ObservableObject
 
     /// <summary>
     /// As text: for a controller, its hub count, with the hubs per bus in brackets (USB 2, USB 3), any USB4 routers, and its deepest
-    /// tier (#217, #298, #359). For the host: the same over all controllers, hubs summed (#208). Null for everything else
+    /// tier (#217, #298, #359). For the host: the same over all controllers, hubs summed (#208). For a computer port: the same for
+    /// what is behind that port only. Null for everything else
     /// and for a controller with nothing connected.
     /// </summary>
     public string? Counts => counts?.ToString();
@@ -757,7 +768,7 @@ public sealed class NodeViewModel : ObservableObject
             group = new NodeViewModel(DisplaysId, portId: null, isDisconnected: false, hasLine: true, mark);
             Children.Add(group);
         }
-        UpdateGroups(layout, report, marks, new Context(monitors.Linked, layout, limits ?? new Dictionary<string, IReadOnlyList<LimitMark>>(), guide), group);
+        UpdateGroups(layout, report, marks, new Context(monitors.Linked, layout, limits ?? new Dictionary<string, IReadOnlyList<LimitMark>>(), guide, controllers), group);
         if (group != null)
         {
             group.Text = Strings.DisplaysGroup;
@@ -774,7 +785,7 @@ public sealed class NodeViewModel : ObservableObject
     // What the tree's parts need besides the report and the marks: the monitors linked to USB nodes (#143) and the tree
     // by port (#370), for the hubs shown with their other half and the bus of each port.
     private sealed record Context(IReadOnlyDictionary<string, IReadOnlyList<DisplayMonitor>> Linked, PortTree Layout,
-        IReadOnlyDictionary<string, IReadOnlyList<LimitMark>> Limits, Guide? Guide);
+        IReadOnlyDictionary<string, IReadOnlyList<LimitMark>> Limits, Guide? Guide, IReadOnlyList<UsbNode> Controllers);
 
     // A port is shown when something is on it, it has a problem, or a disconnected device is kept at it.
     private static bool Shown(UsbNode port, DiagnosticReport report, PortTree layout) =>
@@ -844,6 +855,8 @@ public sealed class NodeViewModel : ObservableObject
         PortName = port == null ? null : group.Name;
         PortBadge = group.UsbC == true ? Strings.UsbCPort : null;
         PortType = PortBadge;
+        // A computer port's own counts, as the host's but only for what is behind this port, so one port can be checked.
+        SetCounts(port == null ? null : TreeCounts(context.Controllers, marks, group.Nodes));
         SetNote(group.Reasons.Count == 0 ? null : string.Join("\n", group.Reasons.Select(ReasonText)));
         var wanted = group.Nodes
             .Where(node => node.Kind != UsbNodeKind.Port || Shown(node, report, context.Layout))
@@ -1066,7 +1079,10 @@ public sealed class NodeViewModel : ObservableObject
         {
             depth = halfDepth;
         }
-        DepthText = !IsDisconnected && node.Kind is UsbNodeKind.Hub or UsbNodeKind.Device && depth != null ? DepthLine(depth) : null;
+        // "Audio Tier 3, 1 hub in front": a camera's or audio device's kind before its tier.
+        DepthText = !IsDisconnected && node.Kind is UsbNodeKind.Hub or UsbNodeKind.Device && depth != null
+            ? KindWord(DeviceKind) is { } word ? word + " " + DepthLine(depth) : DepthLine(depth)
+            : null;
         PortType = node.Kind == UsbNodeKind.Port && node.UsbC == true ? Strings.UsbCPort : null;
 
         var wanted = node.Children
@@ -1152,9 +1168,10 @@ public sealed class NodeViewModel : ObservableObject
     // "Hubs: 4 (3+1), devices: 7, deepest tier: 4" (#217, #298, #307): the sum of the hubs on each bus and, in brackets, per bus in a
     // fixed order, USB 2, USB 3 (#195), then any USB4 routers (#359). The deepest tier is of any bus. Without any known bus there are no brackets. "At least" when a hub, port or bus could not be read; a hub on a port whose bus is unknown
     // is in the total but on neither bus. Null when nothing is connected.
-    private static CountsText? TreeCounts(IReadOnlyList<UsbNode> tree, IReadOnlyDictionary<string, CableMark> marks)
+    private static CountsText? TreeCounts(IReadOnlyList<UsbNode> tree, IReadOnlyDictionary<string, CableMark> marks,
+        IReadOnlyList<UsbNode>? ports = null)
     {
-        if (Count(tree, marks) is not { } counted)
+        if (Count(tree, marks, ports) is not { } counted)
         {
             return null;
         }
@@ -1203,19 +1220,29 @@ public sealed class NodeViewModel : ObservableObject
     /// Counts <paramref name="tree"/> for the row counter and the side panel's table (#265), so both follow one rule;
     /// the user's marks in <paramref name="marks"/> count in the tiers and hubs. Null when nothing is connected.
     /// </summary>
-    internal static CountedTree? Count(IReadOnlyList<UsbNode> tree, IReadOnlyDictionary<string, CableMark> marks)
+    /// <param name="ports">
+    /// Only one computer port: its halves, with what is on them. The tiers still count from the computer, so they are the
+    /// same as on the host's row. Null for the whole tree.
+    /// </param>
+    internal static CountedTree? Count(IReadOnlyList<UsbNode> tree, IReadOnlyDictionary<string, CableMark> marks,
+        IReadOnlyList<UsbNode>? ports = null)
     {
-        var depths = TopologyCounts.Depths(tree, marks).Values;
-        var perBus = TopologyCounts.PerBus(tree, marks);
-        var atLeast = TopologyCounts.Unreadable(tree).Any() || (perBus.AnyBusKnown && perBus.BusUnknown);
+        IReadOnlySet<string>? onPorts = ports == null ? null : PortIds(ports).ToHashSet();
+        var depths = TopologyCounts.Depths(tree, marks, onPorts).Values;
+        var perBus = TopologyCounts.PerBus(tree, marks, onPorts);
+        var atLeast = TopologyCounts.Unreadable(ports ?? tree).Any() || (perBus.AnyBusKnown && perBus.BusUnknown);
         if (!depths.Any() && !atLeast)
         {
             return null;
         }
         return new CountedTree(
             new BusCounts(perBus.Hubs, depths.Select(depth => depth.Tier).DefaultIfEmpty(0).Max()),
-            perBus, TopologyCounts.DeviceCount(tree), atLeast);
+            perBus, TopologyCounts.DeviceCount(tree, onPorts), atLeast);
     }
+
+    // Every port in and below these nodes.
+    private static IEnumerable<string> PortIds(IEnumerable<UsbNode> nodes) => nodes
+        .SelectMany(node => PortIds(node.Children).Prepend(node.Kind == UsbNodeKind.Port ? node.Id : null)).OfType<string>();
 
     /// <summary>
     /// The counts in pieces, so the window can show "(3+1)" with the hubs of each bus in bold; hovering shows the text

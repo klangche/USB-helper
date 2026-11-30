@@ -1049,6 +1049,15 @@ This version keeps running.</value>
   <data name="PortNeverDetected" xml:space="preserve">
     <value>Not detected: DisplayPort lanes, power and the cable's e-marker.</value>
   </data>
+  <data name="KindWordAudio" xml:space="preserve">
+    <value>Audio</value>
+  </data>
+  <data name="KindWordCamera" xml:space="preserve">
+    <value>Camera</value>
+  </data>
+  <data name="KindWordCameraAndAudio" xml:space="preserve">
+    <value>Audio and camera</value>
+  </data>
   <data name="KindCamera" xml:space="preserve">
     <value>A camera.</value>
   </data>

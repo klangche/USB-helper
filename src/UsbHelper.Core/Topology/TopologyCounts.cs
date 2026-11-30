@@ -82,9 +82,14 @@ public static class TopologyCounts
     /// with an unknown bus is left out of both and sets <see cref="PerBusCounts.BusUnknown"/>: never guessed.
     /// </summary>
     /// <param name="marks">The user's marks per port id, for active cables and extenders the operating system does not show.</param>
-    public static PerBusCounts PerBus(IReadOnlyList<UsbNode> tree, IReadOnlyDictionary<string, CableMark>? marks = null)
+    /// <param name="onPorts">
+    /// Only the hubs and devices plugged into these ports, for one of the computer's ports and what is behind it; null for
+    /// all. The USB4 routers are then left out: a controller reports them, not a port.
+    /// </param>
+    public static PerBusCounts PerBus(IReadOnlyList<UsbNode> tree, IReadOnlyDictionary<string, CableMark>? marks = null,
+        IReadOnlySet<string>? onPorts = null)
     {
-        var entries = Counted(tree, marks).ToList();
+        var entries = Counted(tree, marks).Where(entry => onPorts == null || onPorts.Contains(entry.Port.Id)).ToList();
         BusCounts On(UsbBus? bus)
         {
             var onBus = entries.Where(entry => entry.Bus == bus).ToList();
@@ -92,7 +97,7 @@ public static class TopologyCounts
                 onBus.Count(entry => entry.Node.Kind == UsbNodeKind.Hub) + MarkedHubs(entries, marks, port => port.Bus == bus),
                 onBus.Select(entry => entry.Depth.Tier).DefaultIfEmpty(0).Max());
         }
-        var routers = tree.Where(node => node.Kind == UsbNodeKind.Controller && node.Usb4Routers != null).ToList();
+        var routers = onPorts != null ? [] : tree.Where(node => node.Kind == UsbNodeKind.Controller && node.Usb4Routers != null).ToList();
         return new PerBusCounts(On(UsbBus.Usb2), On(UsbBus.Usb3), routers.Count == 0 ? null : routers.Sum(node => node.Usb4Routers!.Value), On(null).Hubs,
             entries.Any(entry => entry.Bus == null), entries.Any(entry => entry.Bus != null));
     }
@@ -108,8 +113,10 @@ public static class TopologyCounts
     /// Tier of every connected hub and device, by id. Root hubs, built-in hubs and controllers are not included.
     /// </summary>
     /// <param name="marks">The user's marks per port id, for active cables and extenders the operating system does not show.</param>
-    public static IReadOnlyDictionary<string, ConnectionDepth> Depths(IReadOnlyList<UsbNode> tree, IReadOnlyDictionary<string, CableMark>? marks = null) =>
-        Counted(tree, marks).ToDictionary(entry => entry.Node.Id, entry => entry.Depth);
+    /// <param name="onPorts">Only the hubs and devices plugged into these ports, as in <see cref="PerBus"/>; null for all.</param>
+    public static IReadOnlyDictionary<string, ConnectionDepth> Depths(IReadOnlyList<UsbNode> tree, IReadOnlyDictionary<string, CableMark>? marks = null,
+        IReadOnlySet<string>? onPorts = null) =>
+        Counted(tree, marks).Where(entry => onPorts == null || onPorts.Contains(entry.Port.Id)).ToDictionary(entry => entry.Node.Id, entry => entry.Depth);
 
     /// <summary>
     /// The path of every connected hub and device, by id (#326): the external hubs in front of it and the marks on the way.
@@ -122,7 +129,8 @@ public static class TopologyCounts
     /// The connected USB devices (#307): every counted node that is not a hub, once, on whichever bus. Root hubs, hubs
     /// (both halves of a USB 3 hub), controllers and ports are not devices.
     /// </summary>
-    public static int DeviceCount(IReadOnlyList<UsbNode> tree) => Counted(tree, null).Count(entry => entry.Node.Kind == UsbNodeKind.Device);
+    public static int DeviceCount(IReadOnlyList<UsbNode> tree, IReadOnlySet<string>? onPorts = null) =>
+        Counted(tree, null).Count(entry => entry.Node.Kind == UsbNodeKind.Device && (onPorts == null || onPorts.Contains(entry.Port.Id)));
 
     /// <summary>Every element of <paramref name="tree"/> for which <see cref="CannotBeRead"/> is true.</summary>
     public static IEnumerable<UsbNode> Unreadable(IReadOnlyList<UsbNode> tree) =>

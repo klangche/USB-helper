@@ -20,7 +20,10 @@ internal static class GuideReaderV4
     public static readonly IReadOnlyList<string> ComputerHubEvidence = ["detected", "computer", "chip"];
 
     private static readonly string[] TopFields =
-        ["name", "selectable", "proav", "own", "basis", "sources", "measures", "rules", "cables", "requires", "notes", "verification", SignedOffField];
+        ["name", "link", "selectable", "proav", "own", OperatingSystemsField, "basis", "sources", "measures", "rules", "cables", "requires", "notes", "verification", SignedOffField];
+
+    /// <summary>The operating systems a philosophy covers (#418): platforms or platform/chip; left out, all of them.</summary>
+    public const string OperatingSystemsField = "operating systems";
 
     /// <summary>The sign-off of a philosophy's version (#389).</summary>
     public const string SignedOffField = "signed off";
@@ -104,8 +107,29 @@ internal static class GuideReaderV4
         var measures = ReadMeasures(root.Find("measures"), baseElements, Error);
         var rules = ReadRules(root.Find("rules"), measures, baseKinds, chips, sources, manufacturer, Error);
         var (cableNotes, cableModels) = ReadCables(root.Find("cables"), sources, Error);
+        // The philosophy's own page (#417); a source's page is never used in its place.
+        if (root.Find("link") is { Kind: not ValueKind.Null } link && Guide.WebLink(link.Scalar as string) == null)
+        {
+            Error(link, "Field 'link' must be an http or https address.");
+        }
+        // A list, or in the readable layout (#386) one line: "operating systems: windows, macos".
+        IReadOnlyList<string>? operatingSystems = root.Find(OperatingSystemsField) switch
+        {
+            null => null,
+            { Kind: ValueKind.String, Scalar: string line } => [.. line.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)],
+            var covered => [.. Texts(covered, OperatingSystemsField, Error)],
+        };
+        foreach (var each in operatingSystems ?? [])
+        {
+            var parts = each.Split('/');
+            if (!chips.TryGetValue(parts[0], out var platformChips) || parts.Length > 2 || (parts.Length == 2 && !platformChips.Contains(parts[1])))
+            {
+                Error(root.Find(OperatingSystemsField)!, $"Field '{OperatingSystemsField}' names '{each}', which is not a platform or platform/chip.");
+            }
+        }
         return new Guide(id, name, selectable.Value, root, null)
         {
+            OperatingSystems = operatingSystems,
             CableNotes = cableNotes,
             CableModels = cableModels,
             Format = 4,

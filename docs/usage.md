@@ -423,6 +423,19 @@ hides Custom and USB-Helper's guide applies; so it does at start when the app
 is locked or `custom.yaml` is missing or invalid (the log says why). The file
 is kept, and Custom is back once unlocked.
 
+Custom in the v4 format (#401) is a file `custom-<YYYY-MM-DD>.yaml` next to
+`settings.json`, written like the database's philosophies: dated and signed off
+on that date (#389, #396). With several, the newest is used and the log names
+it and the older ones, for example "Custom: using custom-2026-12-05.yaml (signed
+off 2026-12-05 by …); 1 older version kept: custom-2026-12-01.yaml". A v4 file
+is used in place of `custom.yaml`, which is kept as it is and never changed;
+until there is a v4 file, or when the newest has a problem (the log says which),
+`custom.yaml` is judged as before. The philosophy wizard (#402, #403) will
+write these files and offer once to convert an old `custom.yaml`; until then,
+"Edit..." opens the text editor on `custom.yaml` as before. Saving it there
+while a dated file is in use keeps the dated file in use; the log says so
+("Custom stays custom-2026-12-05.yaml: …").
+
 ## Guide details and sources
 
 A philosophy's details sit behind the ⓘ next to its name, in the USB

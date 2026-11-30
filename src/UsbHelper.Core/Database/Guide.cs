@@ -65,14 +65,10 @@ public sealed class Guide(string id, string name, bool selectable, ProfileValue 
     public bool Counts(string measure) => Format < 4 && Count.Contains(measure);
 
     /// <summary>
-    /// The guide's page: its <c>link</c> (#310), else the first web link among its <c>sources</c>, such as PureLink's
-    /// whitepaper; null when there is none.
+    /// The guide's page: its own <c>link</c> (#310); null when it has none. A source's link is the source's page, not
+    /// the guide's, so it is never used in its place.
     /// </summary>
-    public Uri? Link => WebLink(Root.Find("link")?.Scalar as string)
-        ?? SourceDefinitions.Values.Select(source => WebLink(source.Link)).FirstOrDefault(uri => uri != null)
-        ?? Root.Find("sources")?.Items
-        .Select(item => WebLink((item.Scalar as string)?.Trim().Split(' ', 2)[0]))
-        .FirstOrDefault(uri => uri != null);
+    public Uri? Link => WebLink(Root.Find("link")?.Scalar as string);
 
     /// <summary>An absolute http or https address; null for anything else.</summary>
     internal static Uri? WebLink(string? text) =>
@@ -136,6 +132,16 @@ public sealed class Guide(string id, string name, bool selectable, ProfileValue 
     /// newer USB-Helper" and nothing is judged by it.
     /// </summary>
     public IReadOnlyList<string> Unsupported { get; init; } = [];
+
+    /// <summary>
+    /// The operating systems the guide covers (#418), as platforms ("windows") or platform/chip ("android/exynos"); null
+    /// when it does not say, so it covers all of them.
+    /// </summary>
+    public IReadOnlyList<string>? OperatingSystems { get; init; }
+
+    /// <summary>The guide covers <paramref name="profile"/>'s operating system and chip (#418).</summary>
+    public bool Covers(ResolvedProfile profile) => OperatingSystems == null
+        || OperatingSystems.Any(each => each == profile.Platform || each == profile.Platform + "/" + profile.Chip);
 
     /// <summary>The guide needs a newer USB-Helper (<see cref="Unsupported"/>).</summary>
     public bool NeedsNewerApp => Unsupported.Count > 0;

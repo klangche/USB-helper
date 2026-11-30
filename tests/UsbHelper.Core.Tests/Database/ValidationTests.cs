@@ -415,11 +415,11 @@ public class ValidationTests
         Assert.Contains(db.LoadErrors(), error => error.File == "guides/guide.yaml" && error.Message.StartsWith("Field 'link'", StringComparison.Ordinal) && error.Line > 0);
     }
 
-    // #310: Guide.Link is the guide's link when it has one, else the first web address in its sources.
+    // #310: Guide.Link is the guide's own link; a source's web address is the source's page, never the guide's.
     [Theory]
     [InlineData("link: https://example.com/guide\n", "https://example.com/guide")]
-    [InlineData("link:\n", "https://example.com/source")]
-    public void LinkComesBeforeTheFirstWebSource(string link, string expected)
+    [InlineData("link:\n", null)]
+    public void OnlyTheGuidesOwnLinkIsItsPage(string link, string? expected)
     {
         using var db = WithCopy(content => content.Replace("link:\n", link, StringComparison.Ordinal)
             + "sources:\n  - \"A book\"\n  - \"https://example.com/source (the whitepaper)\"\n");
