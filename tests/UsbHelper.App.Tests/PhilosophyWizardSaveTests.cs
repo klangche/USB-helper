@@ -266,4 +266,28 @@ public class PhilosophyWizardSaveTests
         Assert.Contains(wizard.Problems, problem => problem.Question == "special");
         Assert.DoesNotContain(wizard.Problems, problem => problem.Question == "limit:room");
     }
+
+    // Review of #403: a standard count with evidence of its own is kept as a count of its own, as the file writes it.
+    [Fact]
+    public void AStandardCountWithItsOwnEvidenceKeepsIt()
+    {
+        var draft = PhilosophyDraft.From(Database.Guides["ochno"]);
+        var chain = draft.Measures.First(measure => measure.Id == "chain");
+        draft.Measures[draft.Measures.IndexOf(chain)] = chain with { ComputerHubUnknown = 1 };
+        draft.Measures.Add(new GuideMeasure("tiers", Database.StandardCounts["tiers"], new Dictionary<string, int>(), ["computer"], null, 0)
+        {
+            CableMetresPerTier = new Dictionary<string, double> { ["usb2"] = 5 },
+        });
+        draft.Rules.Add(new GuideRule("tiers", null, [], [], null, 7, false, false, "ochno", "seven", "", 0));
+        var yaml = draft.ToYaml(Database.StandardCounts);
+        Assert.Contains("measures:", yaml, StringComparison.Ordinal);
+
+        var wizard = PhilosophyWizardViewModel.From(draft, Database);
+        Assert.False(wizard.Tiers);
+        Assert.Equal("tiers", wizard.OwnCounts.Single().Id);
+        Assert.Equal(yaml, wizard.ToDraft().ToYaml(Database.StandardCounts));
+        Assert.Equal(yaml, PhilosophyWizardViewModel.FromDraft(wizard.DraftJson(), Database).ToDraft().ToYaml(Database.StandardCounts));
+        wizard.GoTo("review");
+        Assert.DoesNotContain(wizard.Problems, problem => problem.Question == "counts");
+    }
 }

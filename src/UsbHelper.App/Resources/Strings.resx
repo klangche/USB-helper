@@ -1683,7 +1683,7 @@ This version keeps running.</value>
     <value>The limit for {0}: '{1}' is not a whole number or none.</value>
   </data>
   <data name="WizardProblemOwnName" xml:space="preserve">
-    <value>The count '{0}' has the name of a standard count; tick it above instead, or give yours another name.</value>
+    <value>The count '{0}' has the name of a standard count. Tick it above instead, give it evidence of its own (computer hubs or metres), or give it another name; and use each name once.</value>
   </data>
   <data name="WizardProblemElement" xml:space="preserve">
     <value>The count '{0}': '{1}' is not something USB-Helper counts.</value>
