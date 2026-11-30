@@ -15,6 +15,7 @@
 name: USB Standard  # the name in the menu
 selectable: true  # true: it can be picked in the menu
 proav: 0  # 1: ProAV, marked in the menu · 0: general purpose
+operating systems: windows, macos  # what it covers: a platform or platform/chip; left out = all
 
 signed off:  # who approves this version; the file name ends with the same date
   by: USB-Helper (owner)  # who approves it
