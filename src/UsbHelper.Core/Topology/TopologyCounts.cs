@@ -204,10 +204,11 @@ public static class TopologyCounts
                     }
                     continue;
                 }
-                // A node on an internal port (a built-in webcam) has no computer_hub in front of an external port. A node
-                // outside the computer on its own port: the computer hubs in front of it are known, possibly none.
+                // A node on an internal port (a built-in webcam) has no computer_hub in front of an external port: a
+                // measured none (#399). A node outside the computer on its own port: the computer hubs in front of it
+                // are known, possibly none.
                 var measured = outside ? portPath with { ComputerHubsMeasured = true } : portPath;
-                var nodePath = inside ? portPath with { ComputerHubs = [] } : measured;
+                var nodePath = inside ? portPath with { ComputerHubs = [], ComputerHubsMeasured = true, BuiltIn = true } : measured;
                 yield return (connected, new ConnectionDepth(Tier: above + 1, HubsInFront: hubs), port.Bus, port, nodePath);
                 if (connected.Kind == UsbNodeKind.Hub)
                 {

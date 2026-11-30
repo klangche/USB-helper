@@ -199,9 +199,16 @@ computer is always one of the systems, for example "MacBook Pro (16-inch, 2021),
 its own computer file if there is one, else its operating system and chip,
 judged with what it measures, such as the hub an M1 Max hides inside itself
 (its tier limit) or Windows saying a hub is part of the computer, wherever the
-philosophy accepts `detected`. Each checked profile is judged with the
+philosophy accepts `detected`, and a device built into it, such as the
+webcam, as having no computer hub in front (#399). Each checked profile is judged with the
 database's values only, never with what this computer measures, so a Mac
-with "Windows Intel" checked judges Windows as Windows is in the database. Below it are only
+with "Windows Intel" checked judges Windows as Windows is in the database,
+unless the philosophy says `if unknown: measured`: then a system whose own hubs
+the database does not know is judged on what this computer measures, and the
+count's origin says so (#399). When a checked system is grey although the
+philosophy has a limit for it, the "Overall" line says "Not fully known: a
+count is incomplete"; "Unknown: no profile, or no limit to judge by" is only
+for when nothing is checked or the philosophy has no number for it. Below it are only
 the checks that are exceeded: hubs, tiers and external displays, each with its count and
 limit. The hubs line shows the hubs as in the row counts and the bus that is over
 its limit, for example "External hubs: 3 (2+1), limit 1 on USB 2 (exceeded)". A check that is within its limit, or whose limit or count is unknown,

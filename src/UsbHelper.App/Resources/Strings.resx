@@ -314,6 +314,10 @@
   <data name="StatusGrey" xml:space="preserve">
     <value>Unknown: no profile, or no limit to judge by</value>
   </data>
+  <data name="StatusNotFullyKnown" xml:space="preserve">
+    <value>Not fully known: a count is incomplete</value>
+    <comment>The overall line when a ticked system is grey although the philosophy has a limit for it (#399).</comment>
+  </data>
   <data name="StatusOrange" xml:space="preserve">
     <value>Potentially unstable: above a recommendation</value>
   </data>

@@ -453,16 +453,50 @@ public class V4Tests
     {
         Assert.Empty(TopologyCounts.Paths(WebcamOnlyTree)["WEBCAM"].ComputerHubs);
         Assert.Empty(TopologyCounts.Paths(WebcamOnlyTree)["KEYBOARD"].ComputerHubs);
-        Assert.Equal(new CountPart(PathElements.ComputerHub, 0, "platforms/windows.yaml intel"), ComputerHubOf("windows-intel", WebcamOnlyTree, "WEBCAM"));
+        Assert.Equal(BuiltIn, ComputerHubOf("windows-intel", WebcamOnlyTree, "WEBCAM"));
         Assert.Equal(new CountPart(PathElements.ComputerHub, 0, "platforms/windows.yaml intel"), ComputerHubOf("windows-intel", WebcamOnlyTree, "KEYBOARD"));
     }
 
-    // A built-in device behind it (a webcam on an internal port), and a device on the root's own port, get no detected hub.
+    // A built-in device behind it (a webcam on an internal port) is measured as built in; a device on the root's own port
+    // of unknown kind gets the database value.
     [Fact]
     public void AnInternalHubWithoutAnExternalPortBehindItIsNotCounted()
     {
-        Assert.Equal(new CountPart(PathElements.ComputerHub, 0, "platforms/windows.yaml intel"), ComputerHubOf("windows-intel", InternalHubTree, "WEBCAM"));
+        Assert.Equal(BuiltIn, ComputerHubOf("windows-intel", InternalHubTree, "WEBCAM"));
         Assert.Equal(new CountPart(PathElements.ComputerHub, 0, "platforms/windows.yaml intel"), ComputerHubOf("windows-intel", InternalHubTree, "MOUSE"));
+    }
+
+    private static readonly CountPart BuiltIn = new(PathElements.ComputerHub, 0, "detected: none, built into the computer");
+
+    // The HP EliteBook on #399: the camera sits on the root hub, in the computer's own container, and no port says whether
+    // it is user-connectable. Its computer hubs are measured, 0, not the database's unknown.
+    [Fact]
+    public void ABuiltInDeviceHasADetectedZero()
+    {
+        IReadOnlyList<UsbNode> tree = [Controller("C1", Hub("ROOT", Device("CAMERA") with { InLocalMachine = true }))];
+
+        Assert.True(TopologyCounts.Paths(tree)["CAMERA"].ComputerHubsMeasured);
+        Assert.Equal(BuiltIn, ComputerHubOf("windows-amd", tree, "CAMERA"));
+    }
+
+    // "unknown: detected" (#399, USB Standard): a ticked system whose computer hubs the database does not know is judged
+    // with what this computer measures on the path; without a reading it stays "at least".
+    [Theory]
+    [InlineData("WPP20", 0, "detected on this computer: the database does not know windows-amd's")]
+    [InlineData("KEYBOARD", null, "platforms/windows.yaml amd: unknown")]
+    public void AnUnknownComputerHubCanComeFromWhatIsDetected(string id, int? count, string origin)
+    {
+        var db = HardwareDatabase.LoadV4(Files(("guides/detected.yaml", Detected.Replace("unknown: open", "unknown: detected", StringComparison.Ordinal))));
+        var guide = db.Guides["detected"];
+        var tree = id == "WPP20" ? OutsideTree : Chain(1, Device("KEYBOARD"));
+
+        var part = RuleJudge.Parts(guide.MeasureDefinitions["chain"], guide, db.Platforms["windows-amd"], TopologyCounts.Paths(tree)[id], null, measured: false)[0];
+
+        Assert.True(guide.MeasureDefinitions["chain"].ComputerHubUnknownDetected);
+        Assert.Equal(new CountPart(PathElements.ComputerHub, count, origin), part);
+        // A known value still comes from the database.
+        Assert.Equal(new CountPart(PathElements.ComputerHub, 0, "platforms/windows.yaml intel"),
+            RuleJudge.Parts(guide.MeasureDefinitions["chain"], guide, db.Platforms["windows-intel"], TopologyCounts.Paths(tree)[id], null, measured: false)[0]);
     }
 
     // A guide's number for an unknown computer_hub is used, with the guide as its origin.

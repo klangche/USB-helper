@@ -1439,7 +1439,9 @@ public sealed class MainViewModel : ObservableObject
         Refresh();
     }
 
-    public string OverallText => string.Format(CultureInfo.CurrentCulture, Strings.Overall, StatusColors.Text(lastReport.Overall));
+    public string OverallText => string.Format(CultureInfo.CurrentCulture, Strings.Overall,
+        lastReport.Overall == ConnectionStatus.Grey && lastReport.Profiles.Any(profile => profile.Report.HasLimit)
+            ? Strings.StatusNotFullyKnown : StatusColors.Text(lastReport.Overall));
 
     public string OverallColor => StatusColors.Hex(lastReport.Overall);
 

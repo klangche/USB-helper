@@ -489,6 +489,7 @@ internal static class GuideReaderV4
             List<string> from = [.. ComputerHubEvidence];
             int? unknown = null;
             var unknownLine = 0;
+            var unknownDetected = false;
             if (measure.Find("computer_hub") is { } computerHub)
             {
                 from = [.. Texts(computerHub.Find("from"), $"measures.{id}.computer_hub.from", error)];
@@ -502,9 +503,13 @@ internal static class GuideReaderV4
                     unknown = (int)number;
                     unknownLine = unknownValue.Line;
                 }
+                else if (unknownValue?.Scalar is "detected")
+                {
+                    unknownDetected = true;
+                }
                 else if (unknownValue?.Scalar is not "open")
                 {
-                    error(unknownValue ?? computerHub, $"Measure '{id}': computer_hub 'unknown' must be 'open' or a whole number.");
+                    error(unknownValue ?? computerHub, $"Measure '{id}': computer_hub 'unknown' must be 'open', 'detected' or a whole number.");
                 }
             }
             var metres = new Dictionary<string, double>();
@@ -521,7 +526,7 @@ internal static class GuideReaderV4
                     metres[key[..4]] = Convert.ToDouble(field.Scalar, System.Globalization.CultureInfo.InvariantCulture);
                 }
             }
-            measures[id] = new GuideMeasure(id, counts, weights, from, unknown, unknownLine) { CableMetresPerTier = metres };
+            measures[id] = new GuideMeasure(id, counts, weights, from, unknown, unknownLine) { CableMetresPerTier = metres, ComputerHubUnknownDetected = unknownDetected };
         }
         return measures;
     }
