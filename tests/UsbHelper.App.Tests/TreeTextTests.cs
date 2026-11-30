@@ -37,11 +37,11 @@ public class TreeTextTests
 
     private static readonly string Golden = string.Join(Environment.NewLine,
         "Dell Inc. Latitude 7450 (Hubs: 3, devices: 2, deepest tier: 5)", // All controllers (#210).
-        "|-- Port 1 [USB-C]", // #370: a row per port of the computer; no controller or root hub rows.
+        "|-- Port 1 [USB-C] (Hubs: 3, devices: 1, deepest tier: 5)", // #370: a row per port of the computer, with its own counts.
         "|   `-- [+2 Hub] HUB - unknown", // No profile is checked, so every result is unknown. The marked line counts: +2 hubs, which are 2 tiers too (#307).
         "|       `-- Port 1",
         "|           `-- KEYBOARD (046D:C31C) - unknown",
-        "|-- Port 2",
+        "|-- Port 2 (Hubs: 0, devices: 1, deepest tier: 2)",
         "|   `-- [Display] DL (17E9:6006) - unknown (Extended display: DisplayLink driver required)",
         "`-- Displays",
         "    |-- Monitor (built-in)",
@@ -73,7 +73,7 @@ public class TreeTextTests
         var lines = TreeText.Render(viewModel.Roots[0]).Split(Environment.NewLine);
 
         Assert.Equal("Dell Inc. Latitude 7450 (Hubs: 2 (1+1), devices: 2, deepest tier: 3)", lines[0]);
-        Assert.Equal("|-- Port 1", lines[1]); // #370: the counts are the host's; the rows are ports.
+        Assert.Equal("|-- Port 1 (Hubs: 1 (1+0), devices: 1, deepest tier: 3)", lines[1]); // #370: each port has its own counts.
         Assert.Equal("|   `-- HUB-USB2 (USB 2) - unknown", lines[2]); // With the bus of its port.
     }
 

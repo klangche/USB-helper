@@ -133,7 +133,8 @@ public class TreeByPortTests
     {
         var lines = TreeText.Render(viewModel.Roots[0]).Split(Environment.NewLine).Skip(1).ToList();
         var builtIn = lines.FindIndex(line => line.EndsWith("Built into the computer", StringComparison.Ordinal));
-        return [.. (builtIn < 0 ? lines : lines.Take(builtIn)).Select(line => line[4..])];
+        // A port's counts depend on the computer (its own hubs, what it can read), so the rows are compared without them.
+        return [.. (builtIn < 0 ? lines : lines.Take(builtIn)).Select(line => System.Text.RegularExpressions.Regex.Replace(line[4..], @" \(Hubs: .*\)$", ""))];
     }
 
     private static readonly string[] DockRows =

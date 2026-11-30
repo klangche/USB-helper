@@ -120,7 +120,7 @@ public class V4Tests
         Assert.Equal(4, db.Format);
         Assert.Equal(6, db.Guides["room"].Rules.Count);
         Assert.Equal(["room", "chain"], db.Guides["room"].Count);
-        Assert.Equal(new Uri("https://example.com/room"), db.Guides["room"].Link);
+        Assert.Null(db.Guides["room"].Link); // A source's link is not the guide's page.
         Assert.Equal(1L, db.Platforms["macos-apple-silicon"].Find("computer_hubs.usb3")?.Scalar);
         Assert.Same(db, DatabaseFormats.Choose(new Dictionary<int, Func<HardwareDatabase>> { [3] = () => throw new InvalidOperationException(), [4] = () => db }, _ => { }).Database);
     }
