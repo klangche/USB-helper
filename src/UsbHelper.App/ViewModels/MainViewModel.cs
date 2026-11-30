@@ -736,6 +736,30 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Settings → Test a philosophy file... (#376): <paramref name="yaml"/>, named <paramref name="fileName"/>, read as the
+    /// database reads a philosophy. What it is when it loads; else every problem with its line.
+    /// </summary>
+    public string TestPhilosophyFile(string fileName, string yaml)
+    {
+        if (database == null)
+        {
+            return Strings.TestPhilosophyNoDatabase;
+        }
+        try
+        {
+            var guide = PhilosophyDraft.LoadFile(database, fileName, yaml);
+            log.Add($"Philosophy file tested: {fileName} loads");
+            return string.Format(CultureInfo.CurrentCulture, Strings.TestPhilosophyLoads, fileName, guide.Name,
+                guide.SignedOff is { } signOff ? signOff.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "-", guide.SignedOff?.By ?? "-");
+        }
+        catch (DatabaseException e)
+        {
+            log.Add($"Philosophy file tested: {fileName} has {e.Errors.Count} problem(s)");
+            return string.Format(CultureInfo.CurrentCulture, Strings.TestPhilosophyProblems, fileName, e.Errors.Count, string.Join('\n', e.Errors));
+        }
+    }
+
     /// <summary>The Custom entry's Edit... link (#402, #432): the philosophy wizard, on the draft kept from last time.</summary>
     public RelayCommand OpenPhilosophyWizardCommand => field ??= new RelayCommand(OpenPhilosophyWizard);
 

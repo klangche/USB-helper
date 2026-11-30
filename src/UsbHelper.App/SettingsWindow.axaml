@@ -81,6 +81,12 @@
       </ItemsControl.ItemTemplate>
     </ItemsControl>
 
+    <!-- #376: a philosophy file, for example a manufacturer's, read as the database reads it. -->
+    <StackPanel Spacing="4">
+      <Button Content="{x:Static res:Strings.TestPhilosophyButton}" Click="TestPhilosophy" />
+      <SelectableTextBlock x:Name="TestPhilosophyResult" TextWrapping="Wrap" FontFamily="monospace" FontSize="12" />
+    </StackPanel>
+
     <TextBlock Text="{x:Static res:Strings.SettingsSavedAt}" TextWrapping="Wrap" Opacity="0.7" />
     <SelectableTextBlock Text="{Binding FilePath}" TextWrapping="Wrap" FontFamily="monospace" Opacity="0.7" />
 

@@ -602,6 +602,13 @@ source) says "Unlock codes are not available in this build".
 
 File > Settings opens the settings. Each change is saved at once:
 
+- **Test a philosophy file...** (#376) reads a philosophy file, for example one
+  a manufacturer wrote, exactly as the database reads its philosophies. It says
+  the file loads, with its name and sign-off, or lists every problem with its
+  line. Name the file `<name>-<YYYY-MM-DD>.yaml`, with the date of its sign-off.
+  For manufacturers, [philosophy-guide.md](philosophy-guide.md) explains what
+  goes in the file.
+
 - **Check for updates at start** (on by default): off, the app does not ask
   GitHub after it starts; Help > Check for updates still works.
 - **Download database updates** (on by default): off, the app does not ask
