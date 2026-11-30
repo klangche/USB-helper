@@ -17,13 +17,13 @@ public sealed class SourceFilesTests : IDisposable
         var room = V4Tests.Room.Replace(
             "sources:\n  room: { link: \"https://example.com/room\", title: \"Room guide\", version: \"1.0\" }",
             "sources:\n  room: { title: \"Room guide\", version: \"1.0\" }\n" + sources, StringComparison.Ordinal);
-        return HardwareDatabase.LoadV4(new Dictionary<string, string>
+        return V4Tests.LoadV4(new Dictionary<string, string>
         {
             ["base.yaml"] = V4Tests.Base,
             ["platforms/windows.yaml"] = V4Tests.Windows,
             ["platforms/macos.yaml"] = V4Tests.MacOs,
-            ["guides/usb-helper.yaml"] = V4Tests.UsbHelper,
-            ["guides/room.yaml"] = room,
+            ["guides/usb-helper-2026-01-01.yaml"] = V4Tests.UsbHelper,
+            ["guides/room-2026-01-01.yaml"] = room,
         });
     }
 

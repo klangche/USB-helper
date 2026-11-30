@@ -36,7 +36,7 @@ public class GuideLineTests
         {
             ["base.yaml"] = Base,
             ["platforms/windows.yaml"] = "name: Windows\nchips:\n  intel: { name: Intel, computer_hubs: 0 }\n  amd: { name: AMD, computer_hubs: null }\n",
-            ["guides/usb-helper.yaml"] = $"name: USB Standard\nselectable: true\nproav: 0\n{Measures}\nrules:\n{rules}\n",
+            [TestGuides.File("usb-helper")] = TestGuides.Signed($"name: USB Standard\nselectable: true\nproav: 0\n{Measures}\nrules:\n{rules}\n"),
         });
         return (db.DefaultGuide, db);
     }
@@ -120,8 +120,8 @@ public class GuideLineTests
         {
             ["base.yaml"] = Base,
             ["platforms/windows.yaml"] = "name: Windows\nchips:\n  intel: { name: Intel, computer_hubs: 0 }\n",
-            ["guides/usb-helper.yaml"] = $"name: USB Standard\nselectable: true\nproav: 0\n{Measures}\nrules:\n  - {{ measure: chain, max: 5 }}\n",
-            ["guides/future.yaml"] = "name: Future\nselectable: true\nproav: 1\nrequires: [laser_link]\n",
+            [TestGuides.File("usb-helper")] = TestGuides.Signed($"name: USB Standard\nselectable: true\nproav: 0\n{Measures}\nrules:\n  - {{ measure: chain, max: 5 }}\n"),
+            [TestGuides.File("future")] = TestGuides.Signed("name: Future\nselectable: true\nproav: 1\nrequires: [laser_link]\n"),
         });
 
         Assert.Equal("needs a newer USB-Helper", GuideLine.For(db.Guides["future"]));

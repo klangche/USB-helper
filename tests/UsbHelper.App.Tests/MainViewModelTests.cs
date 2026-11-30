@@ -2356,10 +2356,9 @@ public class MainViewModelTests
         Assert.Equal(viewModel.Guide?.Name, report.Philosophy);
     }
 
-    // A v4 philosophy is named with its file, and with its sign-off once the database's files are signed off (#389, #395);
-    // the report takes it from the setup export.
+    // A v4 philosophy is named with its file and its sign-off (#389, #396); the report takes it from the setup export.
     [Fact]
-    public void AV4PhilosophyIsNamedWithItsFileAndAnySignOff()
+    public void AV4PhilosophyIsNamedWithItsFileAndSignOff()
     {
         var viewModel = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: "windows-intel"));
         viewModel.Load(Desk);
@@ -2367,7 +2366,7 @@ public class MainViewModelTests
         var report = viewModel.Report(new DateTime(2026, 11, 24, 12, 0, 0), null, null, "0.11.0");
 
         Assert.Equal(viewModel.Guide!.VersionHover, report.Philosophy);
-        Assert.StartsWith($"{viewModel.Guide.Name} · {viewModel.Guide.File[(viewModel.Guide.File.LastIndexOf('/') + 1)..]}", report.Philosophy, StringComparison.Ordinal);
+        Assert.Equal($"{viewModel.Guide.Name} · {viewModel.Guide.File[(viewModel.Guide.File.LastIndexOf('/') + 1)..]} · {viewModel.Guide.SignedOff!}", report.Philosophy);
     }
 
     [Fact]
