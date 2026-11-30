@@ -1,0 +1,163 @@
+# =============================================================================
+# Template  –  A USB philosophy for a manufacturer, format v4 (#376)
+# =============================================================================
+# What this is
+#   USB-Helper checks a USB setup (computer, docks, hubs, cables, cameras) and
+#   judges it with a "philosophy": the counts and limits a manufacturer uses.
+#   This file is one philosophy. Fill it in with your own counts, limits and
+#   approved cables, each quoted from your own documents, and send it back.
+#   The easiest way is the wizard in USB-Helper: Custom → Edit... → "A
+#   manufacturer's philosophy". It asks the same questions and writes this file
+#   for you.
+#
+# What you do NOT fill in
+#   USB-Helper measures the setup itself, and it knows the computers: their
+#   built-in hubs, their chips, MST and their ports. None of that goes here;
+#   the app rejects it (for example 'mst'). You decide only three things:
+#     1. what you count:   chain, tiers or room; and how: which of the app's
+#                          facts about the computer's own hubs to use, and, if
+#                          you count tiers, how much active cable adds a tier;
+#     2. your limits:      a recommended number, a maximum, or both;
+#     3. your cables:      notes and the models you approve (they never change
+#                          a result).
+#   For a count of your own, with weights, ask the USB-Helper owner.
+#
+# How to edit
+#   Every key has a short comment saying what it means. Indent with spaces.
+#   In a limit: empty or left out = not stated, a number = the limit,
+#   none = deliberately no limit.
+#   Long text goes in a block: a line ending in '>', then the text indented
+#   below it, with no quotes or escapes.
+#   Quote your own words exactly, and say where they are (document, version,
+#   page). A manufacturer philosophy needs a source and a quote for each limit.
+#
+# Examples
+#   Lines that start with '# Example N:' are followed by commented lines. To
+#   use one, remove the '# ' in front of each of its lines (keep the spaces
+#   before it). Every example loads on its own; several can be combined.
+#   An example that changes a line you already have says so: replace that line.
+#
+# Possible setups
+#   - The same limit everywhere:    one number under limits (as below).
+#   - Stricter on USB 2:            Example 1.
+#   - Cameras stricter:             Example 2.
+#   - Audio on USB 2 only:          Example 3.
+#   - One computer chip stricter:   Example 4.
+#   - A room rule for all laptops:  Example 5 (as Ochno: chain 5, room 4).
+#   - Tiers and cable length:       Example 6 (as Crestron: 7 tiers, a tier per
+#                                   5 m of active cable on USB 2, 3 m on USB 3).
+#   - An approved active cable that adds 0 hubs: Example 7.
+#
+# Test it
+#   Open it in USB-Helper: Settings → Test a philosophy file... lists any
+#   problem with its line. Name the file <your-name>-<YYYY-MM-DD>.yaml with
+#   the date you sign it off below.
+# =============================================================================
+
+name: Your philosophy  # the name in the menu
+selectable: false  # true: it can be picked in the menu; false while it is a draft
+proav: 1  # 1: ProAV, marked in the menu · 0: general purpose
+
+# Example 8: the philosophy's own page, and the systems it covers.
+# link: https://example.com/your-usb-guide  # the philosophy's own page
+# operating systems: windows, macos  # what it covers: a platform or platform/chip; left out = all
+
+signed off:  # who approves this version; the file name ends with the same date
+  by: Your name  # who approves it
+  role: Your role  # their role
+  company: Your company  # the company that approves it
+  date: 2026-12-01  # YYYY-MM-DD
+
+basis:  # the words the philosophy is built on
+  source: your-doc  # which source below
+  quote: Replace this with the exact words your philosophy is built on.  # its words, copied exactly
+
+sources:  # where the rules come from, each with a short name
+  your-doc:  # the short name the rules use
+    link: https://example.com/your-usb-guide  # the web page
+    title: The title of your document  # the document's title
+    author: Your company  # who wrote it
+    version: Rev 1.0, 2026-12-01  # which version or date
+    # Example 9: a PDF and the page each quote is on (#333). Several files each get a name.
+    # files:  # the documents
+    #   - name: Your USB guide (PDF, Rev 1.0)  # the name shown for it
+    #     pdf: https://example.com/your-usb-guide.pdf  # the PDF's address; with no public download, leave it empty and add sha256: with the file's SHA-256
+    # quotes:  # the words quoted, with where they are
+    #   - text: Replace this with the exact words.  # the words, copied exactly
+    #     file: Your USB guide (PDF, Rev 1.0)  # which file above
+    #     page: 12  # the page in it
+
+counts: tiers  # chain = hubs in front of a device · tiers = USB tiers · room = only the room's hubs
+# Example 5: replace the line above with this one.
+# counts: tiers, chain, room  # chain = hubs in front of a device · tiers = USB tiers · room = only the room's hubs
+
+computer_hubs:  # how to count the computer's own hubs: which of the app's facts to use; you never give the hubs
+  use: measured, computer, chip  # measured = this computer, computer = its file, chip = its chip's file
+  if unknown: at least  # when the app does not know: at least = the count is a minimum · measured = what this computer measures · a number = assume that many
+
+# Example 6: an active cable adds a tier for each of these lengths after the first.
+# active cables:  # an active cable adds a tier for each of these lengths after the first
+#   usb2: 5  # metres, on USB 2
+#   usb3: 3  # metres, on USB 3
+
+limits:  # the numbers, for every device unless a scope below says otherwise
+  tiers:  # what 'tiers' may reach
+    recommended: 5  # a warning above this
+    max: 7  # a fault above this
+    source: your-doc  # which source above
+    quote: Replace this with the exact words for this limit.  # its words, copied exactly
+    # Example 1: stricter on USB 2.
+    # usb2:  # only on USB 2
+    #   max: 6  # a fault above this
+    #   source: your-doc  # which source above
+    #   quote: Replace this with the exact words for USB 2.  # its words, copied exactly
+    # Example 2: cameras stricter.
+    # cameras:  # for cameras
+    #   max: 5  # a fault above this
+    #   source: your-doc  # which source above
+    #   quote: Replace this with the exact words for cameras.  # its words, copied exactly
+    # Example 3: audio, on USB 2 only.
+    # audio:  # for audio
+    #   usb2:  # only on USB 2
+    #     max: 4  # a fault above this
+    #     source: your-doc  # which source above
+    #     quote: Replace this with the exact words for audio on USB 2.  # its words, copied exactly
+    # Example 4: one computer chip stricter.
+    # on windows/intel:  # windows/intel only
+    #   max: 6  # a fault above this
+    #   source: your-doc  # which source above
+    #   quote: Replace this with the exact words for that chip.  # its words, copied exactly
+  # Example 5: a chain and a room limit, as Ochno has (with the counts line of Example 5).
+  # chain:  # what 'chain' may reach
+  #   max: 5  # a fault above this
+  #   source: your-doc  # which source above
+  #   quote: Replace this with the exact words for the chain.  # its words, copied exactly
+  # room:  # what 'room' may reach
+  #   max: 4  # a fault above this
+  #   source: your-doc  # which source above
+  #   quote: Replace this with the exact words for the room.  # its words, copied exactly
+
+# Example 7: cable notes and the cable models you approve. They are shown beside a cable and never change a result.
+# cables:  # notes on cable lengths and approved cable models; they never change a result
+#   notes:  # shown beside a cable of that type
+#     - type: passive  # the cable type: passive, active_copper, active_optical or usb4
+#       bus: usb3  # usb2 or usb3; left out: both
+#       text: passive USB 3 about 3 m per run  # the note shown beside the cable
+#       source: your-doc  # which source above
+#       quote: Replace this with the exact words about passive cables.  # its words, copied exactly
+#   models:  # cables this philosophy names
+#     - name: Your active cable, 10 m  # the model's name
+#       type: active_optical  # the cable type: passive, active_copper, active_optical or usb4
+#       length: 10  # in metres
+#       bus: usb3  # usb2 or usb3; left out: both
+#       speed: USB 3.2 Gen 2, 10 Gbps  # the data speed, as stated
+#       hubs: 0  # hubs inside it
+#       tiers: 0  # tiers it adds
+#       host: false  # false: not to be used as the cable from the computer
+#       note: for your installations  # shown with the model
+#       source: your-doc  # which source above
+
+# Example 10: notes, kept word for word.
+# notes:  # background, kept word for word
+#   - >
+#     Anything else a reader should know, for example the setups your numbers were tested with.
