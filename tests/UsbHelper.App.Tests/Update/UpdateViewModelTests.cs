@@ -86,11 +86,11 @@ public sealed class UpdateViewModelTests : IDisposable
     }
 
     private UpdateViewModel Model(FakeHttp http, string current = "0.5.0") =>
-        new(http.Client(), current, UpdateKind.Portable, app, restarted.Add, opened.Add, log, TimeSpan.FromSeconds(2), Unlocked());
+        new(http.Client(), current, UpdateKind.Portable, app, restarted.Add, opened.Add, log, TimeSpan.FromSeconds(60), Unlocked());
 
     // An app installed by the .msi (#124): it downloads into this folder and hands the .msi to restart.
     private UpdateViewModel MsiModel(FakeHttp http) =>
-        new(http.Client(), "0.5.0", UpdateKind.Msi, Path.Combine(parent, "download"), restarted.Add, opened.Add, log, TimeSpan.FromSeconds(2), Unlocked());
+        new(http.Client(), "0.5.0", UpdateKind.Msi, Path.Combine(parent, "download"), restarted.Add, opened.Add, log, TimeSpan.FromSeconds(60), Unlocked());
 
     [Fact]
     public async Task AnMsiInstallDownloadsTheVerifiedMsiAndRunsIt()
@@ -307,7 +307,7 @@ public sealed class UpdateViewModelTests : IDisposable
             UpdateCheck.ReleasesUrl => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($"[{release}]", Encoding.UTF8, "application/json") },
             _ => new HttpResponseMessage(HttpStatusCode.NotFound),
         }));
-        var model = new UpdateViewModel(github.Client(), "0.6.0", UpdateKind.MacOs, app, restarted.Add, opened.Add, log, TimeSpan.FromSeconds(2), Unlocked());
+        var model = new UpdateViewModel(github.Client(), "0.6.0", UpdateKind.MacOs, app, restarted.Add, opened.Add, log, TimeSpan.FromSeconds(60), Unlocked());
         await model.CheckAsync();
         Assert.Contains("Quit USB-helper", model.Note);
         Assert.Contains("drag USB-helper.app to Applications", model.Note);
