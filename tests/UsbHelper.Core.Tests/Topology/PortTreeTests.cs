@@ -181,4 +181,17 @@ public class PortTreeTests
 
         Assert.Equal(["HUB3"], layout.OtherHalves.Keys); // A3 and B2 are on different connectors.
     }
+
+    // The owner's HP (#399): the camera, fingerprint reader and Bluetooth are built in, the dock is USB-C port 1.
+    [Fact]
+    public void OnTheHpTheBuiltInDevicesAreBuiltInAndTheDockIsUsbCPort1()
+    {
+        var layout = PortTree.Build(Diagnostics.PortTestingTests.HpEliteBook());
+
+        // The empty ports that say nothing are still shown, as before; only the dock's has something on it.
+        Assert.Equal(["USB-C port 1"], layout.Groups.Where(group => group.Kind == PortGroupKind.Port && group.Nodes.Any(port => port.Children.Count > 0))
+            .Select(group => group.Name));
+        var builtIn = Assert.Single(layout.Groups, group => group.Kind == PortGroupKind.BuiltIn);
+        Assert.Equal(["1/1/2", "1/1/7", "1/1/10"], builtIn.Nodes.Select(node => node.Id));
+    }
 }

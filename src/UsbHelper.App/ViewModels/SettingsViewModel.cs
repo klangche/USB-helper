@@ -146,7 +146,10 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>The company name and logo for reports, or null when branding is locked or empty; see <see cref="Settings.Branding"/>.</summary>
     public Branding? Branding => Settings.Branding.Read(current.CompanyName, logo, BrandingUnlocked, themes, Luminance);
 
-    /// <summary>The offers for a logo that is hard to see on the light and on the dark theme (#340), in that order.</summary>
+    /// <summary>
+    /// The logo on the light and on the dark background (#340, #399), in that order: shown side by side once a logo is
+    /// uploaded, each with its invert and upload, and a hint where the logo is hard to see.
+    /// </summary>
     public IReadOnlyList<ThemeLogoViewModel> ThemeOffers { get; }
 
     /// <summary>The offer for <paramref name="theme"/>.</summary>
@@ -192,7 +195,7 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Keeps every inverted copy still previewed (#360): closing Settings after "Invert it" keeps the copy shown, as
+    /// Keeps every inverted copy still previewed (#360): closing Settings after "Invert for dark mode" (or light) keeps the copy shown, as
     /// "Keep" would; only "Cancel" discards it.
     /// </summary>
     public void KeepPreviewedLogos()
