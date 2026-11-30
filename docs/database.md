@@ -166,7 +166,7 @@ limits:  # the numbers, for every device unless a scope below says otherwise
   device kinds, and two rules with the same measure, bus, devices and platforms, are errors with the file and line.
 - `operating systems:` (optional, #418) lists what the philosophy covers, as platforms or platform/chip, for example
   `operating systems: windows, macos` or `windows, android/exynos` (a YAML list works too). Left out, it covers every operating system. The
-  menu shows only the covered ones while the philosophy is selected; a tick on another one is kept, hidden and not judged.
+  menu greys out the others while the philosophy is selected; a tick on one of them is kept but not judged.
   A name that is not in `platforms/` is an error with the file and line.
 - The line shown when hovering the ⓘ next to a guide in the menu (#397) is generated from its rules, with the words from the strings file, for example
   "hub chain max 5; USB 2: hub chain max 2; cameras and audio: tiers recommended 3, max 4".
