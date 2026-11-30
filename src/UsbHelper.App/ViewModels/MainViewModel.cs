@@ -1363,8 +1363,9 @@ public sealed class MainViewModel : ObservableObject
         item == wanted || item.Children.Any(child => Contains(child, wanted));
 
     /// <summary>
-    /// The controller whose ports are open (#68, #208); null when the computer's row is selected. The status field, the
-    /// results and the findings always cover the whole computer (#399).
+    /// The selected controller (#68, #208): while the tree follows what is plugged in, the one whose ports are open; null
+    /// when the computer's row is selected. Since #399 nothing else depends on it: the status field, the results and the
+    /// findings always cover the whole computer.
     /// </summary>
     public string? SelectedControllerId => allControllers ? null : selectedControllerId;
 

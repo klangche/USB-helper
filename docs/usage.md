@@ -160,12 +160,12 @@ Next to the tree is a
 summary with the overall result, the status field, disconnected and
 reconnected devices and the findings. The overall result, the status field
 and the findings cover the whole computer, named under "Status" as in the
-tree's header, with the same count (#399). The selected controller only decides
-which ports are open: at start, and when that controller disappears, the
-controller with the most connected hubs and devices (built-in hubs not counted)
-is selected; on a tie the first in the tree. Until you choose, a controller
-that grows past it is selected (see above). Click another controller, or
-anything under it, to switch; click the computer at the top to open none. The tree
+tree's header, with the same count (#399). While the tree follows what is plugged in (see above), the selected controller
+decides which ports are open: at start, and when that controller disappears,
+the controller with the most connected hubs and devices (built-in hubs not
+counted) is selected; on a tie the first in the tree, and a controller that
+grows past it is selected. Clicking anything stops the following, and the
+ports stay as they are until you open or close them, or Refresh. The tree
 and the disconnected list always show everything. At start, the platform
 profile for the detected operating system and processor (for example
 `windows-amd` on Windows with an AMD processor) is checked; uncheck it to
