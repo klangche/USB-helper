@@ -1,0 +1,22 @@
+HP HP EliteBook 840 G8 Notebook PC (Hubs: 4 (2+2), devices: 7, deepest tier: 4)
+|-- Port 3 on USB Root Hub (USB 3.0) (2)
+|   `-- USB3.2 Hub + USB2.0 Hub (1DA0:901A, USB 2 + USB 3) - unknown
+|       |-- Port 2
+|       |   `-- USB3.1 Hub + USB2.1 Hub (05E3:0626, USB 2 + USB 3) - unknown (USB-Helper: tiers recommended 5 tiers · 1 more fit behind) (USB-Helper: tiers max 7 tiers · 3 more fit behind)
+|       |       `-- Port 4
+|       |           `-- USB 10/100/1000 LAN (0BDA:8153, USB 3) - unknown
+|       |-- Port 3
+|       |   `-- Parade Tech USB2.0 HUB (1DA0:5513, USB 2) - unknown
+|       |-- Port 4
+|       |   `-- Billboard Device (1DA0:901C, USB 2) - unknown
+|       `-- Port 5
+|           `-- HID device (1DA0:901D, USB 2) - unknown
+|-- Built into the computer
+|   |-- Port 2
+|   |   `-- HP HD Camera (04F2:B6BF, USB 2) - unknown (USB-Helper: tiers recommended 3 tiers (camera) · 1 more hubs fit in front) (USB-Helper: tiers max 5 tiers (camera) · 3 more hubs fit in front)
+|   |-- Port 7
+|   |   `-- Synaptics FS7605 Touch Fingerprint Sensor with PurePrint(TM) (06CB:00F0, USB 2) - unknown
+|   `-- Port 10
+|       `-- Intel(R) Wireless Bluetooth(R) (8087:0026, USB 2) - unknown
+`-- Displays
+    `-- Monitor (built-in)

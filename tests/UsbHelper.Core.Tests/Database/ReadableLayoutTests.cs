@@ -260,6 +260,21 @@ public partial class ReadableLayoutTests
         Assert.Null(guide.MeasureDefinitions["chain"].ComputerHubUnknown);
     }
 
+    // #399: "if unknown: measured" judges a ticked system with what this computer measures.
+    [Fact]
+    public void IfUnknownMeasuredIsRead()
+    {
+        var guide = Load(ReadableRoom.Replace("  if unknown: at least\n", "  if unknown: measured\n", StringComparison.Ordinal)
+            .Replace("  use: computer, chip\n", "  use: measured, computer, chip\n", StringComparison.Ordinal), "room");
+
+        Assert.True(guide.MeasureDefinitions["chain"].ComputerHubUnknownDetected);
+        Assert.Null(guide.MeasureDefinitions["chain"].ComputerHubUnknown);
+        // Without "measured" in use, it is an error on the "if unknown" line, not a quiet "at least".
+        var error = Error(ReadableRoom.Replace("  if unknown: at least\n", "  if unknown: measured\n", StringComparison.Ordinal));
+        Assert.Equal(15, error.Line);
+        Assert.Contains("needs 'detected' in 'from'", error.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void ScopesNest()
     {
@@ -316,7 +331,7 @@ public partial class ReadableLayoutTests
     [InlineData("    on windows/intel:\n", "    on macos:\n      on windows/intel:\n        max: 1\n    on windows/intel:\n", 40, "Limit 'chain', on macos, on windows/intel: a scope cannot sit inside another platform scope")]
     [InlineData("    usb2:\n", "    usb9:\n", 27, "Limit 'chain': unknown field 'usb9'.")]
     [InlineData("counts: room, chain", "counts: room, hops", 12, "'hops' is not a standard count in base.yaml (chain, tiers, room); write it out under 'measures'.")]
-    [InlineData("  if unknown: at least", "  if unknown: maybe", 15, "'computer_hubs: if unknown' must be 'at least' or a number of hubs.")]
+    [InlineData("  if unknown: at least", "  if unknown: maybe", 15, "'computer_hubs: if unknown' must be 'at least', 'measured' or a number of hubs.")]
     public void AMistakeNamesTheReadableKeyAndItsLine(string from, string to, int line, string message)
     {
         var error = Error(ReadableRoom.Replace(from, to, StringComparison.Ordinal));

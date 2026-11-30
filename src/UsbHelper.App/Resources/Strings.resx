@@ -46,9 +46,6 @@
   <data name="StatusFor" xml:space="preserve">
     <value>For: {0}</value>
   </data>
-  <data name="AllControllers" xml:space="preserve">
-    <value>all controllers</value>
-  </data>
   <data name="NothingChecked" xml:space="preserve">
     <value>Nothing checked: tick one or more operating systems under "USB philosophy", or a machine under "Known issues", to judge this setup by.</value>
   </data>
@@ -316,6 +313,10 @@
   </data>
   <data name="StatusGrey" xml:space="preserve">
     <value>Unknown: no profile, or no limit to judge by</value>
+  </data>
+  <data name="StatusNotFullyKnown" xml:space="preserve">
+    <value>Not fully known: a count is incomplete</value>
+    <comment>The overall line when a ticked system is grey although the philosophy has a limit for it (#399).</comment>
   </data>
   <data name="StatusOrange" xml:space="preserve">
     <value>Potentially unstable: above a recommendation</value>
@@ -1165,11 +1166,6 @@ This version keeps running.</value>
   <data name="LimitMarkRoom" xml:space="preserve">
     <value>{0} more fit behind</value>
   </data>
-  <data name="LimitMarkAtLeast" xml:space="preserve">
-    <value>{0}
-At least: part of the count is unknown, so the limit may come sooner:
-{1}</value>
-  </data>
   <data name="LimitUnitHubs" xml:space="preserve">
     <value>hubs</value>
   </data>
@@ -1240,14 +1236,6 @@ At least: part of the count is unknown, so the limit may come sooner:
   </data>
   <data name="DatabaseMarkerOthers" xml:space="preserve">
     <value>Also built in, not used: {0}</value>
-  </data>
-  <data name="OutcomeUnstable" xml:space="preserve">
-    <value>Unstable on:</value>
-    <comment>A results line (#397): a maximum is exceeded or a connection has an error on these systems.</comment>
-  </data>
-  <data name="OutcomePotentiallyUnstable" xml:space="preserve">
-    <value>Potentially unstable on:</value>
-    <comment>A results line (#397): a recommendation is exceeded on these systems.</comment>
   </data>
   <data name="OutcomeNotKnownOne" xml:space="preserve">
     <value>1 system not fully known</value>
@@ -1329,5 +1317,21 @@ At least: part of the count is unknown, so the limit may come sooner:
   </data>
   <data name="LogoInvertLight" xml:space="preserve">
     <value>Invert for light mode</value>
+  </data>
+  <data name="OutcomeNotStable" xml:space="preserve">
+    <value>Not stable on:</value>
+    <comment>A results line (#399): a maximum or a recommendation is exceeded on these systems.</comment>
+  </data>
+  <data name="OutcomeStable" xml:space="preserve">
+    <value>Stable on:</value>
+    <comment>A results line (#399): within every known limit on these systems.</comment>
+  </data>
+  <data name="OutcomeNoMst" xml:space="preserve">
+    <value>No MST on:</value>
+    <comment>A results line (#399): a display would be duplicated on these systems for lack of MST.</comment>
+  </data>
+  <data name="OutcomeNoMstIssue" xml:space="preserve">
+    <value>⚠ {0} is duplicated: use a second USB-C port or DisplayLink to extend it.</value>
+    <comment>The "No MST on:" line's issue (#399): the duplicated display's name; no system is named.</comment>
   </data>
 </root>

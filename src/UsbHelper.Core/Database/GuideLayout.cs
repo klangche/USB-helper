@@ -58,7 +58,7 @@ internal static class GuideLayout
         {
             if (hubs.Kind != ValueKind.Mapping || hubs.Find("use") is not { } use)
             {
-                error(hubs, "'computer_hubs' says which evidence for the computer's own hubs to use: 'use:' (measured, computer, chip) and 'if unknown:' (at least, or a number).");
+                error(hubs, "'computer_hubs' says which evidence for the computer's own hubs to use: 'use:' (measured, computer, chip) and 'if unknown:' (at least, measured, or a number).");
             }
             else
             {
@@ -70,11 +70,12 @@ internal static class GuideLayout
                 var unknown = hubs.Find("if unknown") is { } given
                     ? given.Scalar is long count ? ProfileValue.CreateScalar(ValueKind.Integer, count, file, given.Line)
                     : given.Scalar is "at least" ? Text("open", given)
+                    : given.Scalar is "measured" ? Text("detected", given)
                     : null
                     : Text("open", hubs);
                 if (unknown == null)
                 {
-                    error(hubs.Find("if unknown")!, "'computer_hubs: if unknown' must be 'at least' or a number of hubs.");
+                    error(hubs.Find("if unknown")!, "'computer_hubs: if unknown' must be 'at least', 'measured' or a number of hubs.");
                 }
                 computerHub = Map(new() { ["from"] = List(from, use), ["unknown"] = unknown ?? Text("open", hubs) }, hubs);
             }

@@ -415,6 +415,7 @@ public static class DiagnosticEvaluator
         return new DiagnosticReport(overall, connections, hubs, tiers, displays, disconnected, findings)
         {
             Judged = connections.Values.Where(status => status != ConnectionStatus.Red).Concat(limits).Max(),
+            HasLimit = anyLimitKnown,
             Depths = depths,
             NoMstMonitors = noMst,
             HubsBus = hubsMax.First(each => ReferenceEquals(each.Check, hubs)).Bus,

@@ -78,7 +78,7 @@ counts: chain, room  # chain = hubs in front of a device · tiers = USB tiers ·
 
 computer_hubs:  # the hubs inside the computer
   use: measured, computer, chip  # measured = this computer, computer = its file, chip = its chip's file
-  if unknown: at least  # at least = the count is a minimum · a number = assume that many
+  if unknown: at least  # at least = the count is a minimum · measured = what this computer measures · a number = assume that many
 
 limits:  # the numbers, for every device unless a scope below says otherwise
   chain:  # what 'chain' may reach
@@ -97,8 +97,9 @@ limits:  # the numbers, for every device unless a scope below says otherwise
   (in words) and `adds` (its path elements): `chain` (computer_hub, hub, marked_hub), `tiers` (root_hub, computer_hub,
   hub, marked_hub, cable_length, device) and `room` (hub, marked_hub). A count named under `limits` is used too.
 - `computer_hubs`: `use` is the evidence for the computer's own hubs, in order (`measured` is what this computer
-  reports, the full form's `detected`); `if unknown` is `at least` (the count is a minimum) or a number of hubs to
-  assume. It applies to every count that adds `computer_hub`.
+  reports, the full form's `detected`); `if unknown` is `at least` (the count is a minimum), `measured` (#399: a
+  ticked system the database does not know is judged on the hubs this computer measures on the path, the full form's
+  `unknown: detected`; it needs `measured` in `use`) or a number of hubs to assume. It applies to every count that adds `computer_hub`.
 - `active cables`: `usb2` and `usb3`, the metres per extra tier of a marked active cable, for every count that adds
   `cable_length`.
 - `limits`: per count, `recommended` and/or `max` (empty = not stated, a number = the limit, `none` = deliberately no
@@ -132,11 +133,11 @@ limits:  # the numbers, for every device unless a scope below says otherwise
     host, is shown); with several, every entry needs its own unique `name`. A quote gives `text`, the entry's name as
     `file` (optional with a single PDF) and `page`. A plain `link` still works as one link entry;
   - `measures`: each a sum of path elements (`counts`), with optional `weights`, and which evidence it accepts for
-    `computer_hub` (`from: [detected, computer, chip]`) and what to do when that is unknown (`unknown: open`, or a
+    `computer_hub` (`from: [detected, computer, chip]`) and what to do when that is unknown (`unknown: open`, `detected` (#399) for what this computer measures, which needs `detected` in `from`, or a
     number). `detected` hubs (#330) take the place of the computer or chip value on that path, so none is counted
     twice: on Windows a hub behind a port that is not user-connectable, or one Windows puts in the computer's own
     container (`InLocalMachineContainer`), with an external port behind it, and a detected 0 when the device is
-    outside the computer on the computer's own port; on macOS the hubs a controller hides, 7 less its
+    outside the computer on the computer's own port, or built into it on an internal port (#399); on macOS the hubs a controller hides, 7 less its
     `UsbHostControllerTierLimit` (6 on an M1 Max, so 1). `cable_length` may give `usb2_metres_per_tier` and
     `usb3_metres_per_tier`: an active cable marked with its length (#331) then adds a tier per that many metres
     after the first, so at 5 m per tier a 10 m cable adds 1;

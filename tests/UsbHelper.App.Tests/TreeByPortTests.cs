@@ -331,7 +331,6 @@ public class TreeByPortTests
 
         Assert.Empty(dock.LimitBadges);
         Assert.Equal(["Ochno: chain max 5 hubs · 2 more fit behind", "Ochno: room max 4 hubs · 2 more fit behind"], genesys.LimitBadges.Select(badge => badge.Text));
-        Assert.All(genesys.LimitBadges, badge => Assert.Equal(("#8E24AA", false), (badge.Color, badge.Dashed)));
         Assert.Contains(TreeText.Render(viewModel.Roots[0]).Split(Environment.NewLine),
             line => line.EndsWith("USB3.1 Hub + USB2.1 Hub (05E3:0626, USB 2 + USB 3) - stable (Ochno: chain max 5 hubs · 2 more fit behind) (Ochno: room max 4 hubs · 2 more fit behind)", StringComparison.Ordinal));
     }

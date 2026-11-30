@@ -21,9 +21,9 @@
           <ItemsControl ItemsSource="{Binding Lines}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="app:GuideInfoLine">
-                <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" Margin="{Binding Indent, Converter={x:Static app:LeftMarginConverter.Instance}}"
-                                     FontWeight="{Binding IsHeading, Converter={x:Static app:LeftMarginConverter.Bold}}"
-                                     FontStyle="{Binding IsQuote, Converter={x:Static app:LeftMarginConverter.Italic}}" />
+                <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" Margin="{Binding Indent, Converter={x:Static app:GuideInfoLineConverters.Instance}}"
+                                     FontWeight="{Binding IsHeading, Converter={x:Static app:GuideInfoLineConverters.Bold}}"
+                                     FontStyle="{Binding IsQuote, Converter={x:Static app:GuideInfoLineConverters.Italic}}" />
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
@@ -426,24 +426,8 @@
                              IsVisible="{Binding RowStatusWord, Converter={x:Static ObjectConverters.IsNotNull}}"
                              Foreground="{Binding LineColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
                   <TextBlock Text="{Binding DisplayNote}" IsVisible="{Binding HasDisplayBelow}" />
-                  <!-- Where the selected philosophy's recommended and max are reached (#371): orange or purple, dashed for "at least". -->
-                  <ItemsControl ItemsSource="{Binding LimitBadges}" IsVisible="{Binding HasLimitBadges}" VerticalAlignment="Center">
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" Spacing="4" />
-                      </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="vm:LimitBadge">
-                        <Panel ToolTip.Tip="{Binding Tip}" VerticalAlignment="Center">
-                          <Rectangle Stroke="{Binding Color, Converter={x:Static app:HexBrushConverter.Instance}}" StrokeThickness="1"
-                                     StrokeDashArray="{Binding DashArray}" RadiusX="3" RadiusY="3" />
-                          <TextBlock Text="{Binding Text}" FontSize="10" Margin="4,1"
-                                     Foreground="{Binding Color, Converter={x:Static app:HexBrushConverter.Instance}}" />
-                        </Panel>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
+                  <!-- #399: a row shows its status only; the philosophy's limits are in the log, the tree text and the report.
+                       The tier and the hubs in front are on the row's hover. -->
                   <!-- "Hubs: 4 (3+1), ...": the hubs per bus in brackets, USB 2, USB 3 (#217, #298), then any USB4 routers (#359); hovering
                        shows the text and which bus is which. -->
                   <StackPanel Orientation="Horizontal" Opacity="0.7" ToolTip.Tip="{Binding CountsTip}"
@@ -508,21 +492,21 @@
             </Button>
           </WrapPanel>
           <TextBlock Text="{x:Static res:Strings.NothingChecked}" IsVisible="{Binding NothingChecked}" TextWrapping="Wrap" />
-          <!-- #369, #397: the results, one line per group, worst first: "Unstable on:", "Potentially unstable on:", then
-               one quiet line for the systems not fully known (why is in its hover), then "Good on:". A line opens on click
-               to show the issues its systems share, said once; clicking an issue selects its device in the tree and opens
-               what was counted. -->
+          <!-- #369, #397, #399: the results, worst first, each system on one line only: "Not stable on:", "No MST on:",
+               "Stable on:", then one quiet line for the systems not fully known (why is in its hover). A line opens on
+               click to show its issues, each said once; clicking an issue selects its device in the tree and opens what
+               was counted. -->
           <ItemsControl ItemsSource="{Binding OutcomeRows}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:OutcomeRow">
                 <StackPanel Margin="0,0,0,6" Spacing="2">
-                  <Button Command="{Binding Toggle}" IsHitTestVisible="{Binding CanExpand}" Background="Transparent" BorderThickness="0"
+                  <Button Command="{Binding Toggle}" IsHitTestVisible="{Binding CanExpand}" Focusable="{Binding CanExpand}" Background="Transparent" BorderThickness="0"
                           Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                           ToolTip.Tip="{Binding Hint}" AutomationProperties.HelpText="{Binding Hint}">
                     <DockPanel>
                       <TextBlock DockPanel.Dock="Right" Text="{Binding Chevron}" FontWeight="Bold" Margin="8,0,0,0" VerticalAlignment="Center" />
                       <TextBlock DockPanel.Dock="Right" Text="ⓘ" IsVisible="{Binding IsQuiet}" Opacity="0.7" Margin="8,0,0,0" VerticalAlignment="Center" />
-                      <TextBlock DockPanel.Dock="Left" Text="●" Foreground="{Binding Color, Converter={x:Static app:HexBrushConverter.Instance}}"
+                      <TextBlock DockPanel.Dock="Left" Text="{Binding Mark}" Foreground="{Binding Color, Converter={x:Static app:HexBrushConverter.Instance}}"
                                  Margin="0,0,6,0" VerticalAlignment="Center" />
                       <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Opacity="{Binding TitleOpacity}">
                         <Run Text="{Binding Title}" FontWeight="SemiBold" />
@@ -573,7 +557,8 @@
             </ItemsControl>
           </StackPanel>
 
-          <TextBlock Text="{x:Static res:Strings.Disconnected}" FontWeight="Bold" Margin="0,8,0,0" />
+          <!-- #399: a heading shows only when something is under it. -->
+          <TextBlock Text="{x:Static res:Strings.Disconnected}" FontWeight="Bold" Margin="0,8,0,0" IsVisible="{Binding HasDisconnected}" />
           <ItemsControl ItemsSource="{Binding Disconnected}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:DisconnectedItem">
@@ -585,7 +570,7 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
 
-          <TextBlock Text="{x:Static res:Strings.Findings}" FontWeight="Bold" Margin="0,8,0,0" />
+          <TextBlock Text="{x:Static res:Strings.Findings}" FontWeight="Bold" Margin="0,8,0,0" IsVisible="{Binding HasFindings}" />
           <ItemsControl ItemsSource="{Binding Findings}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:FindingItem">

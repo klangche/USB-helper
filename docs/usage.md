@@ -26,7 +26,9 @@ stays one row too, with "(disconnected)". Every other hub
 and device names the bus of its port: "WPP20 (6993:B022, USB 2)". The Mac and the
 PC show the same tree for the same setup.
 
-The selected philosophy's limits are marked in the tree (#371), in its own measure:
+The selected philosophy's limits are noted in Copy tree as text and in the PDF
+report (#371); since #399 the window's rows show only their status, with the
+tier and the hubs in front on the row's hover. The limits are noted in its own measure:
 on the row where its recommended or max is reached ("Ochno: chain max 5 hubs ·
 reached here") or passed ("PureLink: tiers recommended 4 tiers · passed here (5)"), and on the
 deepest hub of each path still within it, with how many more hubs fit behind it
@@ -36,10 +38,9 @@ purple. A device rule, such as a camera rule, is marked on the rows of that kind
 how many more hubs fit in front of the device. When the two halves of a hub shown as
 one have different markings, each names its bus.
 Only what the philosophy states is marked: without a limit there is no marking.
-When part of a count is unknown ("at least"), the marking's outline is dashed and
-hovering it says which part and why. The counts are this computer's as measured
-(#368); without a profile for this computer, the first ticked system's. Copy tree as
-text and the PDF report add the markings after the row.
+The counts are this computer's as measured (#368); without a profile for this
+computer, the first ticked system's. Copy tree as text and the PDF report add the
+markings after the row.
 
 Thin lines join the items, starting at the
 computer. Each line is drawn in the worst status of everything it leads to: a
@@ -106,9 +107,9 @@ links nothing, and a monitor without a match stays in the group. The log says
 when a monitor is shown under a USB node and when that ends. While a
 DisplayLink device is connected, indirect monitors
 are not listed in the group: they stay under their DisplayLink device.
-Selecting the group or a monitor in it does not change what the status field
-covers; a monitor shown under a USB node selects that node's controller, like
-anything else under it.
+Selecting the group or a monitor in it does not change which ports are open;
+a monitor shown under a USB node selects that node's controller, like anything
+else under it.
 The group follows monitors as they are connected and removed, and the log
 lists the monitors at start and each one connected or removed. A hub or
 device on a port that Windows reports as a USB-C connector (from its port connector
@@ -138,8 +139,8 @@ are no brackets, just the total. The counts say "at least" when a hub, port or b
 could not be read; a hub on a port whose bus is not reported is in the total but
 on no bus.
 The side panel has a small table, "Hubs, devices and tiers", for what the status
-field covers (the selected controller, or all controllers when the computer's
-row is selected): first the hubs as in the row counts, "Hubs: 3 (2+1)", and the
+field covers: the whole computer, named as in the tree's header, whatever is
+selected (#399), with the same count as the header: first the hubs as in the row counts, "Hubs: 3 (2+1)", and the
 devices, "Devices: 7", then one line each for USB 2 and USB 3, each with that bus's
 own hub count and deepest tier, the marked active cables counted.
 A bus with nothing on it shows zeros; when nothing is connected there is no
@@ -158,13 +159,13 @@ device.
 Next to the tree is a
 summary with the overall result, the status field, disconnected and
 reconnected devices and the findings. The overall result, the status field
-and the findings cover one USB
-controller's tree, named under "Status". At start, and when that controller
-disappears, the controller with the most connected hubs and devices (built-in
-hubs not counted) is selected; on a tie the first in the tree. Until you
-choose, a controller that grows past it is selected (see above). Click another
-controller, or anything under it, to switch; click the computer at the top to
-cover all controllers. The hub count is always the whole computer's. The tree
+and the findings cover the whole computer, named under "Status" as in the
+tree's header, with the same count (#399). While the tree follows what is plugged in (see above), the selected controller
+decides which ports are open: at start, and when that controller disappears,
+the controller with the most connected hubs and devices (built-in hubs not
+counted) is selected; on a tie the first in the tree, and a controller that
+grows past it is selected. Clicking anything stops the following, and the
+ports stay as they are until you open or close them, or Refresh. The tree
 and the disconnected list always show everything. At start, the platform
 profile for the detected operating system and processor (for example
 `windows-amd` on Windows with an AMD processor) is checked; uncheck it to
@@ -181,27 +182,39 @@ checked profiles, judged by the picked philosophy; the status field says
 "Judged by the PureLink philosophy". The
 status field groups the results by outcome (#369): every system, this
 computer and each checked profile, is in exactly one group, by its whole set of
-findings. Each group is one line, worst first (#397): "Unstable on:" (a
-maximum is exceeded), "Potentially unstable on:" (a recommendation is
-exceeded), then one quiet line such as "2 systems not fully known", then "Good
-on:". Click a line (›) to open it: the issues its systems share, each once
-("Cam Link 4K: tiers 5 exceeds the recommended 3"). Clicking an issue selects
-its device in the tree, as a click in the tree does, so the status field then
-covers that device's controller, and opens what was counted, part by part with
-its origin (#326). The quiet line's ⓘ hover says, one line per system, why it
-is not fully known, for example a count that is only "at least" because the
+findings. Each group is one line, worst first, and each system is on one line
+only, the worst that applies (#397, #399): "Not stable on:" (a maximum or a
+recommendation is exceeded), "No MST on:" (a display would be duplicated for
+lack of MST; the display has a ⚠ in the tree, and the warning is never one of
+the other lines' issues), "Stable on:", and last one quiet line with a hollow
+mark, such as "○ 2 systems not fully known". Click a line (›) to open it: the
+issues its systems share, each once ("Cam Link 4K: tiers 5 exceeds the
+recommended 3"). Clicking an issue selects its device in the tree, as a click
+in the tree does, and opens what was counted, part by part with its origin
+(#326); the lines and issues you opened stay open when the results are built
+again (#406). The quiet line's ⓘ hover says, one line per system, why it is
+not fully known, for example a count that is only "at least" because the
 computer's own hubs are unknown. What is not known about one hub or device
 (for example whether its port is built in) is in that row's hover in the tree
-("Not known: …") and in the log, never a line of its own. The exported log ends
+("Not known: …"), what is not known about the computer itself in the
+computer's row, and both in the log, never a line of their own. The exported log ends
 with every group in full under "Results by outcome" ("Same issue on:",
 "Unknown on:", "Good on:"), and the PDF report lists them too. This
 computer is always one of the systems, for example "MacBook Pro (16-inch, 2021), measured" (#368):
 its own computer file if there is one, else its operating system and chip,
 judged with what it measures, such as the hub an M1 Max hides inside itself
 (its tier limit) or Windows saying a hub is part of the computer, wherever the
-philosophy accepts `detected`. Each checked profile is judged with the
+philosophy accepts `detected`, and a device built into it, such as the
+webcam, as having no computer hub in front (#399). Each checked profile is judged with the
 database's values only, never with what this computer measures, so a Mac
-with "Windows Intel" checked judges Windows as Windows is in the database. Below it are only
+with "Windows Intel" checked judges Windows as Windows is in the database,
+unless the philosophy says `if unknown: measured`: then a system whose own hubs
+the database does not know is judged on what this computer measures, and the
+count's origin says so (#399). When a checked system is grey although the
+philosophy has a limit for it, the "Overall" line says "Not fully known: a
+count is incomplete" (also when another grey system has no limit);
+"Unknown: no profile, or no limit to judge by" is only for when nothing is
+checked or no grey system has a number in the philosophy. Below it are only
 the checks that are exceeded: hubs, tiers and external displays, each with its count and
 limit. The hubs line shows the hubs as in the row counts and the bus that is over
 its limit, for example "External hubs: 3 (2+1), limit 1 on USB 2 (exceeded)". A check that is within its limit, or whose limit or count is unknown,
