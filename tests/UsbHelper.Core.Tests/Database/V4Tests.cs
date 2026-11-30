@@ -134,7 +134,7 @@ public class V4Tests
         Assert.Equal(4, db.Format);
         Assert.Equal(6, db.Guides["room"].Rules.Count);
         Assert.Equal(["room", "chain"], db.Guides["room"].Count);
-        Assert.Equal(new Uri("https://example.com/room"), db.Guides["room"].Link);
+        Assert.Null(db.Guides["room"].Link); // A source's link is not the guide's page.
         Assert.Equal(1L, db.Platforms["macos-apple-silicon"].Find("computer_hubs.usb3")?.Scalar);
         Assert.Same(db, DatabaseFormats.Choose(new Dictionary<int, Func<HardwareDatabase>> { [3] = () => throw new InvalidOperationException(), [4] = () => db }, _ => { }).Database);
     }
@@ -168,6 +168,49 @@ public class V4Tests
         var error = Error(Files(("guides/room-2026-01-01.yaml", Room + "\n  - { measure: room, max: 3, source: room, quote: \"three\" }\n")));
 
         Assert.Contains("the same measure, bus, devices and platforms as the rule on line 14", error.Message, StringComparison.Ordinal);
+    }
+
+    // #418: a philosophy may name the operating systems it covers, as a platform or platform/chip; without the field it
+    // covers every one.
+    [Fact]
+    public void APhilosophyCoversOnlyTheOperatingSystemsItNames()
+    {
+        var db = LoadV4(Files(("guides/room-2026-01-01.yaml",
+            Room.Replace("proav: 1\n", "proav: 1\noperating systems: macos, windows/intel\n", StringComparison.Ordinal))));
+        var room = db.Guides["room"];
+
+        Assert.Equal(["macos", "windows/intel"], room.OperatingSystems);
+        Assert.True(room.Covers(db.Platforms["macos-apple-silicon"]));
+        Assert.True(room.Covers(db.Platforms["windows-intel"]));
+        Assert.False(room.Covers(db.Platforms["windows-amd"]));
+        Assert.Null(Db.Guides["room"].OperatingSystems);
+        Assert.True(Db.Guides["room"].Covers(db.Platforms["windows-amd"]));
+    }
+
+    // #417: a philosophy's own page is its link; a source's page is not.
+    [Theory]
+    [InlineData("link: https://example.com/page\n", "https://example.com/page")]
+    [InlineData("", null)]
+    public void APhilosophysLinkIsItsOwnPage(string link, string? expected)
+    {
+        var db = LoadV4(Files(("guides/room-2026-01-01.yaml", Room.Replace("proav: 1\n", "proav: 1\n" + link, StringComparison.Ordinal))));
+
+        Assert.Equal(expected, db.Guides["room"].Link?.ToString());
+    }
+
+    [Fact]
+    public void AWrongLinkIsRejected() => Assert.Contains("Field 'link' must be", Error(Files(("guides/room-2026-01-01.yaml",
+        Room.Replace("proav: 1\n", "proav: 1\nlink: page\n", StringComparison.Ordinal)))).Message, StringComparison.Ordinal);
+
+    [Fact]
+    public void AnUnknownOperatingSystemIsRejectedWithFileAndLine()
+    {
+        var error = Error(Files(("guides/room-2026-01-01.yaml",
+            Room.Replace("proav: 1\n", "proav: 1\noperating systems: [debian]\n", StringComparison.Ordinal))));
+
+        Assert.Equal("guides/room-2026-01-01.yaml", error.File);
+        Assert.True(error.Line > 0);
+        Assert.Contains("'debian', which is not a platform or platform/chip", error.Message, StringComparison.Ordinal);
     }
 
     [Theory]

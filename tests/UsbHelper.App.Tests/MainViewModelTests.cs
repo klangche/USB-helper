@@ -602,7 +602,10 @@ public class MainViewModelTests
 
         // #370: the controllers are no rows; the host counts both. HUB is tier 2; KEYBOARD behind it is tier 3.
         Assert.Equal("Hubs: 1, devices: 3, deepest tier: 3", Item(viewModel, NodeViewModel.HostId).Counts);
-        Assert.All(All(viewModel.Roots).Where(item => item.Id != NodeViewModel.HostId), item => Assert.Null(item.Counts));
+        // Each computer port has its own counts, so one port can be checked; hubs and devices have none.
+        Assert.Equal(["Hubs: 1, devices: 1, deepest tier: 3", "Hubs: 0, devices: 1, deepest tier: 2", "Hubs: 0, devices: 1, deepest tier: 2"],
+            viewModel.Roots[0].Children.Select(item => item.Counts).OfType<string>());
+        Assert.All(All(viewModel.Roots).Where(item => item.Id != NodeViewModel.HostId && item.PortName == null), item => Assert.Null(item.Counts));
     }
 
     // Owner decision in #208: the host shows the hubs of all controllers and the deepest tier of any of them.
@@ -764,14 +767,15 @@ public class MainViewModelTests
             Device("MYSTERY") with { DeviceKind = UsbDeviceKind.Unknown })])]);
         var camera = Item(viewModel, "CAM");
 
-        Assert.Equal("📷", camera.KindSymbol);
-        Assert.StartsWith(Strings.KindCamera + Environment.NewLine + Strings.KindReported + Environment.NewLine + Strings.KindWhyStricter,
+        Assert.Equal("C", camera.KindSymbol);
+        Assert.StartsWith("Camera Tier ", camera.DepthText, StringComparison.Ordinal);
+        Assert.StartsWith("Camera" + Environment.NewLine + Strings.KindCamera + Environment.NewLine + Strings.KindReported + Environment.NewLine + Strings.KindWhyStricter,
             camera.KindTip, StringComparison.Ordinal);
         Assert.Null(Item(viewModel, "MYSTERY").KindSymbol);
 
         viewModel.SelectKind("MYSTERY", UsbDeviceKind.Audio);
         var mystery = Item(viewModel, "MYSTERY");
-        Assert.Equal("🎙✎", mystery.KindSymbol);
+        Assert.Equal("A✎", mystery.KindSymbol);
         Assert.True(mystery.KindByUser);
         Assert.Contains(Strings.KindSelectedByHand, mystery.KindTip);
         Assert.Contains(log.Entries, entry => entry.Text == "Device kind of MYSTERY selected by hand: audio");
@@ -828,7 +832,7 @@ public class MainViewModelTests
         Assert.Equal(expected + Environment.NewLine + Strings.CountsPerBusTip, controller.CountsTip);
         Assert.Equal("Hubs: 3 (2+1)", viewModel.BusCountsHubs);
         Assert.True(controller.HasCountsPerBus);
-        Assert.False(Item(viewModel, "port|ROOT|port1").HasCountsPerBus);
+        Assert.True(Item(viewModel, "port|ROOT|port1").HasCountsPerBus); // A computer port has its own counts too.
     }
 
     [Fact]
@@ -1103,8 +1107,9 @@ public class MainViewModelTests
 
         viewModel.Apply([new UsbChange(UsbChangeKind.Added, "HUB", Port("HUB", 2, Device("STICK")))]);
 
-        // The new port, the lines of the sibling branch it now continues past, and the device counts of the host (#307).
-        Assert.Equal(["host", "HUB", "HUB|port1", "KEYBOARD"], notified.Order());
+        // The new port, the lines of the sibling branch it now continues past, and the device counts of the host (#307) and
+        // of the computer port it is behind.
+        Assert.Equal(["host", "HUB", "HUB|port1", "KEYBOARD", "port|ROOT|port1"], notified.Order());
         Assert.All(before, entry => Assert.Same(entry.Value, Item(viewModel, entry.Key)));
         Assert.Same(before["MOUSE"], viewModel.SelectedNode);
         Assert.Equal("STICK", Item(viewModel, "STICK").Text);

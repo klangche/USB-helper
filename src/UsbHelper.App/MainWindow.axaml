@@ -115,7 +115,8 @@
                 <ItemsControl ItemsSource="{Binding PlatformGroups}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:PlatformGroup">
-                      <StackPanel Orientation="Horizontal" Spacing="12">
+                      <!-- Only the operating systems and chips the selected philosophy covers (#418). -->
+                      <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsShown}">
                         <!-- The name ticks or unticks all of its chips (#295); a plain word, not a button look. -->
                         <Button Classes="word" Content="{Binding Name}" Command="{Binding ToggleAll}" Width="120" FontWeight="SemiBold"
                                 VerticalAlignment="Center" Cursor="Hand">
@@ -142,7 +143,7 @@
                           </ItemsControl.ItemsPanel>
                           <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:ProfileOption">
-                              <CheckBox Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" />
+                              <CheckBox Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" IsVisible="{Binding IsShown}" />
                             </DataTemplate>
                           </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -402,8 +403,8 @@
                   <!-- The status dot, in the same colour as the elbow. -->
                   <Ellipse Width="8" Height="8" VerticalAlignment="Center" IsVisible="{Binding HasStatus}"
                            Fill="{Binding LineColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
-                  <!-- A camera's or audio device's symbol (#276); hovering says why it is judged more strictly. -->
-                  <TextBlock Text="{Binding KindSymbol}" ToolTip.Tip="{Binding KindTip}" VerticalAlignment="Center"
+                  <!-- A camera's or audio device's letter, A, C or M (#276); hovering names it and says why it is judged more strictly. -->
+                  <TextBlock Text="{Binding KindSymbol}" ToolTip.Tip="{Binding KindTip}" VerticalAlignment="Center" FontWeight="SemiBold"
                              IsVisible="{Binding KindSymbol, Converter={x:Static ObjectConverters.IsNotNull}}" />
                   <!-- A collapsed item's name is bold (#100). -->
                   <TextBlock Text="{Binding Text}" Classes.collapsed="{Binding IsCollapsed}" />
