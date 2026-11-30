@@ -21,6 +21,8 @@ public sealed partial class PhilosophyWizardViewModel
             selectable = draft.Selectable,
             Name = draft.Name,
             Id = draft.Id,
+            Link = draft.Link ?? "",
+            OperatingSystems = draft.OperatingSystems == null ? "" : string.Join(", ", draft.OperatingSystems),
             BasisSource = draft.Basis?.Source ?? "",
             BasisQuote = draft.Basis?.Quote ?? "",
             Requires = string.Join('\n', draft.Requires),
@@ -157,6 +159,8 @@ public sealed partial class PhilosophyWizardViewModel
             Selectable = selectable,
             ProAv = manufacturer || ProAv,
             Own = !manufacturer && (own || ProAv),
+            Link = WizardSource.Text(Link),
+            OperatingSystems = OperatingSystems.Trim().Length == 0 ? null : [.. WizardItem.Split(OperatingSystems)],
             Basis = BasisSource.Trim().Length + BasisQuote.Trim().Length == 0 ? null : new DraftBasis(WizardSource.Text(BasisSource), WizardSource.Text(BasisQuote)),
             Requires = [.. Requires.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)],
             Sources = [.. Sources.Select(source => source.ToSource())],
@@ -238,6 +242,10 @@ public sealed partial class PhilosophyWizardViewModel
             {
                 yield return (key, string.Format(CultureInfo.CurrentCulture, Strings.WizardProblemNumber, limit.Measure, text.Trim()));
             }
+        }
+        if (Link.Trim().Length > 0 && !(Uri.TryCreate(Link.Trim(), UriKind.Absolute, out var page) && page.Scheme is "http" or "https"))
+        {
+            yield return ("name", string.Format(CultureInfo.CurrentCulture, Strings.WizardProblemLink, Link.Trim()));
         }
         foreach (var source in Sources)
         {
@@ -431,6 +439,8 @@ public sealed partial class PhilosophyWizardViewModel
         Selectable = selectable,
         Name = Name,
         Id = Id,
+        Link = Link,
+        OperatingSystems = OperatingSystems,
         BasisSource = BasisSource,
         BasisQuote = BasisQuote,
         OwnCounts = [.. OwnCounts.Select(count => new[] { count.Id, count.Elements, count.Weights, count.HubsFrom, count.IfUnknown, count.Usb2Metres, count.Usb3Metres })],
@@ -466,6 +476,7 @@ public sealed partial class PhilosophyWizardViewModel
         wizard.IsManufacturer = draft.IsManufacturer;
         (wizard.proAv, wizard.own, wizard.selectable) = (draft.ProAv, draft.Own, draft.Selectable ?? true);
         (wizard.Name, wizard.Id, wizard.BasisSource, wizard.BasisQuote) = (draft.Name ?? "", draft.Id ?? "", draft.BasisSource ?? "", draft.BasisQuote ?? "");
+        (wizard.Link, wizard.OperatingSystems) = (draft.Link ?? "", draft.OperatingSystems ?? "");
         foreach (var source in draft.Sources ?? [])
         {
             if (source == null)
@@ -571,6 +582,10 @@ public sealed partial class PhilosophyWizardViewModel
         public string? Name { get; init; }
 
         public string? Id { get; init; }
+
+        public string? Link { get; init; }
+
+        public string? OperatingSystems { get; init; }
 
         public string? BasisSource { get; init; }
 

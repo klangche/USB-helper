@@ -23,6 +23,15 @@ public class PhilosophyWizardSaveTests
         var wizard = PhilosophyWizardViewModel.From(draft, Database);
         Assert.Equal(draft.ToYaml(Database.StandardCounts), wizard.ToDraft().ToYaml(Database.StandardCounts));
 
+        // The same philosophy as the database loaded: its own page and what it covers too (#417, #418).
+        var saved = wizard.ToDraft();
+        saved.Id = id;
+        var loaded = saved.Load(Database, saved.ToYaml(Database.StandardCounts));
+        var original = Database.Guides[id];
+        Assert.Equal(original.Root.Find("link")?.Scalar, loaded.Root.Find("link")?.Scalar);
+        Assert.Equal(original.OperatingSystems, loaded.OperatingSystems);
+        Assert.Equal(original.Rules.Select(rule => rule.Selector), loaded.Rules.Select(rule => rule.Selector));
+
         // The same through the draft kept on closing (#402).
         var again = PhilosophyWizardViewModel.FromDraft(wizard.DraftJson(), Database);
         Assert.Equal(draft.ToYaml(Database.StandardCounts), again.ToDraft().ToYaml(Database.StandardCounts));
@@ -289,5 +298,21 @@ public class PhilosophyWizardSaveTests
         Assert.Equal(yaml, PhilosophyWizardViewModel.FromDraft(wizard.DraftJson(), Database).ToDraft().ToYaml(Database.StandardCounts));
         wizard.GoTo("review");
         Assert.DoesNotContain(wizard.Problems, problem => problem.Question == "counts");
+    }
+
+    // #417, #418: the philosophy's own page and what it covers are asked, written and checked.
+    [Fact]
+    public void TheOwnPageAndTheSystemsCoveredAreWritten()
+    {
+        var wizard = Manufacturer();
+        (wizard.Link, wizard.OperatingSystems) = ("https://example.com/acme-usb", "windows, macos");
+        var draft = wizard.ToDraft();
+        var guide = draft.Load(Database, draft.ToYaml(Database.StandardCounts));
+        Assert.Equal("https://example.com/acme-usb", guide.Link!.ToString());
+        Assert.Equal(["windows", "macos"], guide.OperatingSystems);
+
+        wizard.Link = "acme.com";
+        wizard.GoTo("review");
+        Assert.Contains(wizard.Problems, problem => problem.Question == "name" && problem.Text.Contains("acme.com", StringComparison.Ordinal));
     }
 }
