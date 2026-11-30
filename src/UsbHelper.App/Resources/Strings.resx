@@ -1773,7 +1773,7 @@ This version keeps running.</value>
     <value>The philosophy's own page, an http or https address (optional)</value>
   </data>
   <data name="WizardOperatingSystems" xml:space="preserve">
-    <value>What it covers, comma separated: for example windows, macos or windows/intel; empty for all</value>
+    <value>Operating systems it covers: untick what it does not cover. Click a name to tick or untick all its chips.</value>
   </data>
   <data name="WizardProblemLink" xml:space="preserve">
     <value>The philosophy's own page '{0}' is not a web address (http or https).</value>
