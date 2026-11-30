@@ -37,6 +37,12 @@ public sealed partial class PhilosophyDraft
 
     public DraftBasis? Basis { get; set; }
 
+    /// <summary>The philosophy's own page (#417); null for none.</summary>
+    public string? Link { get; set; }
+
+    /// <summary>What it covers (#418): platforms or platform/chip; null for all.</summary>
+    public List<string>? OperatingSystems { get; set; }
+
     /// <summary>What the philosophy needs from the app (<c>requires</c>): path elements or device kinds.</summary>
     public List<string> Requires { get; set; } = [];
 
@@ -70,6 +76,8 @@ public sealed partial class PhilosophyDraft
             ProAv = guide.ProAv,
             Own = root.Find("own")?.Scalar is true,
             Basis = basis == null ? null : new DraftBasis(basis.Find("source")?.Scalar as string, basis.Find("quote")?.Scalar as string),
+            Link = root.Find("link")?.Scalar as string,
+            OperatingSystems = guide.OperatingSystems?.ToList(),
             Requires = [.. root.Find("requires")?.Items.Select(item => item.Scalar).OfType<string>() ?? []],
             Sources = [.. guide.SourceDefinitions.Values],
             Measures = [.. guide.MeasureDefinitions.Values],
@@ -92,7 +100,7 @@ public sealed partial class PhilosophyDraft
     {
         try
         {
-            database.ReadGuideVersionsV4(new Dictionary<string, string> { [FileName ?? $"{Id}.yaml"] = yaml }, Id);
+            Load(database, yaml);
             return [];
         }
         catch (DatabaseException e)
@@ -100,6 +108,11 @@ public sealed partial class PhilosophyDraft
             return e.Errors;
         }
     }
+
+    /// <summary><paramref name="yaml"/>, this draft's file, read as the database reads a philosophy (#403).</summary>
+    /// <exception cref="DatabaseException">The file has one or more problems, each with its line.</exception>
+    public Guide Load(HardwareDatabase database, string yaml) =>
+        database.ReadGuideVersionsV4(new Dictionary<string, string> { [FileName ?? $"{Id}.yaml"] = yaml }, Id);
 
     /// <summary>The file name, <c>&lt;id&gt;-&lt;YYYY-MM-DD&gt;.yaml</c>, dated with the sign-off (#389); null without one.</summary>
     public string? FileName => SignedOff is { } signOff ? $"{Id}-{signOff.Date:yyyy-MM-dd}.yaml" : null;

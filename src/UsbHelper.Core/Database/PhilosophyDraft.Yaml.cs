@@ -39,6 +39,11 @@ public sealed partial class PhilosophyDraft
         {
             w.Key(0, "own", "true", "the owner's own numbers: no manufacturer to quote");
         }
+        w.Text(0, "link", Link, "the philosophy's own page");
+        if (OperatingSystems != null)
+        {
+            w.Key(0, "operating systems", string.Join(", ", OperatingSystems), "what it covers: a platform or platform/chip; left out = all");
+        }
         if (Requires.Count > 0)
         {
             w.Key(0, "requires", null, "what this philosophy needs from the app");

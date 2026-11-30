@@ -115,6 +115,8 @@ public sealed partial class PhilosophyWizardViewModel : ObservableObject
     private bool selectable = true;
     private string name = "";
     private string id = "";
+    private string link = "";
+    private string operatingSystems = "";
     private string basisSource = "";
     private string basisQuote = "";
     private bool chain;
@@ -369,6 +371,12 @@ public sealed partial class PhilosophyWizardViewModel : ObservableObject
 
     /// <summary>The short name the file is named after: lower case letters, digits and dashes. Custom is always "custom".</summary>
     public string Id { get => id; set => SetText(ref id, value); }
+
+    /// <summary>The philosophy's own page (#417), optional: an http or https address.</summary>
+    public string Link { get => link; set => SetText(ref link, value); }
+
+    /// <summary>What it covers (#418), comma separated: windows, macos or windows/intel; empty for all.</summary>
+    public string OperatingSystems { get => operatingSystems; set => SetText(ref operatingSystems, value); }
 
     /// <summary>2. Source: required for a manufacturer philosophy (a link and/or a PDF), optional for a custom one.</summary>
     public ObservableCollection<WizardSource> Sources { get; } = [];

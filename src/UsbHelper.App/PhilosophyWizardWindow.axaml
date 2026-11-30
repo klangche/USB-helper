@@ -83,6 +83,8 @@
             <TextBox PlaceholderText="{x:Static res:Strings.WizardName}" Text="{Binding Name}" />
             <TextBox PlaceholderText="{x:Static res:Strings.WizardId}" Text="{Binding Id}" IsVisible="{Binding IsManufacturerType}" />
             <TextBlock Text="{x:Static res:Strings.WizardIdHint}" Classes="hint" />
+            <TextBox PlaceholderText="{x:Static res:Strings.WizardLink}" Text="{Binding Link}" />
+            <TextBox PlaceholderText="{x:Static res:Strings.WizardOperatingSystems}" Text="{Binding OperatingSystems}" />
           </StackPanel>
 
           <!-- 2. Sources and the words it is built on -->

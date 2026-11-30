@@ -1769,4 +1769,13 @@ This version keeps running.</value>
   <data name="WizardOwnUsb3Metres" xml:space="preserve">
     <value>Its own metres per tier on USB 3 (empty: as in section 5)</value>
   </data>
+  <data name="WizardLink" xml:space="preserve">
+    <value>The philosophy's own page, an http or https address (optional)</value>
+  </data>
+  <data name="WizardOperatingSystems" xml:space="preserve">
+    <value>What it covers, comma separated: for example windows, macos or windows/intel; empty for all</value>
+  </data>
+  <data name="WizardProblemLink" xml:space="preserve">
+    <value>The philosophy's own page '{0}' is not a web address (http or https).</value>
+  </data>
 </root>
