@@ -398,6 +398,26 @@ as a note ("Made by <email>").
 - **Close** closes the editor. Custom picked and closed without saving leaves
   the previous philosophy picked.
 
+**Wizard...**, beside "Edit..." on Custom, opens the philosophy wizard. On
+the left it lists the questions by section, each marked current (●), flagged
+(⚑), done (✓) or needed (!). Clicking one jumps there. On the right is the
+current question, under a bar that counts only the required questions.
+
+1. **Type:** custom or manufacturer.
+2. **Source:** documents with a link or a PDF. Required for a manufacturer
+   philosophy, optional for a custom one.
+3. **What you count:** chain, tiers, room.
+4. **Limits** for each count: recommended and maximum, as whole numbers. A
+   manufacturer philosophy also needs the quote and its source.
+5. **The computer's own hubs:** asked only when chain or tiers is counted.
+   Which values to accept, and what to assume when they are unknown.
+
+Previous, Next, Flag, Previous flag and Next flag move through the questions.
+**Keep draft** closes the wizard and keeps the answers in
+`philosophy-draft.json` next to the settings file; it opens on them next time.
+Closing the window does the same. **Discard** closes it and removes the draft.
+Saving the answers as a philosophy comes in a later version.
+
 Custom is kept as the picked philosophy through restarts. Locking the app
 hides Custom and USB-Helper's guide applies; so it does at start when the app
 is locked or `custom.yaml` is missing or invalid (the log says why). The file

@@ -1334,4 +1334,145 @@ This version keeps running.</value>
     <value>⚠ {0} is duplicated: use a second USB-C port or DisplayLink to extend it.</value>
     <comment>The "No MST on:" line's issue (#399): the duplicated display's name; no system is named.</comment>
   </data>
+  <data name="WizardTitle" xml:space="preserve">
+    <value>Philosophy wizard</value>
+  </data>
+  <data name="WizardOpen" xml:space="preserve">
+    <value>Wizard...</value>
+    <comment>The link next to Custom that opens the philosophy wizard (#402).</comment>
+  </data>
+  <data name="WizardHeading" xml:space="preserve">
+    <value>Section {0} · {1}</value>
+    <comment>Over the question: the section's number and name.</comment>
+  </data>
+  <data name="WizardProgress" xml:space="preserve">
+    <value>{0}% of the required questions answered</value>
+  </data>
+  <data name="WizardSectionType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="WizardSectionSource" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="WizardSectionCounts" xml:space="preserve">
+    <value>What you count</value>
+  </data>
+  <data name="WizardSectionLimits" xml:space="preserve">
+    <value>Limits</value>
+  </data>
+  <data name="WizardSectionHubs" xml:space="preserve">
+    <value>The computer's own hubs</value>
+  </data>
+  <data name="WizardQuestionType" xml:space="preserve">
+    <value>Is this your own philosophy, or a manufacturer's?</value>
+  </data>
+  <data name="WizardQuestionSource" xml:space="preserve">
+    <value>Where do the numbers come from?</value>
+  </data>
+  <data name="WizardQuestionCounts" xml:space="preserve">
+    <value>What do you count?</value>
+  </data>
+  <data name="WizardQuestionLimit" xml:space="preserve">
+    <value>Limits for {0}</value>
+    <comment>A count's name: chain, tiers or room.</comment>
+  </data>
+  <data name="WizardQuestionHubsUse" xml:space="preserve">
+    <value>Which evidence for the computer's own hubs do you accept?</value>
+  </data>
+  <data name="WizardQuestionHubsUnknown" xml:space="preserve">
+    <value>And when they are not known?</value>
+  </data>
+  <data name="WizardCustom" xml:space="preserve">
+    <value>My own philosophy (Custom)</value>
+  </data>
+  <data name="WizardManufacturer" xml:space="preserve">
+    <value>A manufacturer's philosophy: it needs a link or a PDF, and a quote for every limit</value>
+  </data>
+  <data name="WizardAddSource" xml:space="preserve">
+    <value>Add a source</value>
+  </data>
+  <data name="WizardSourceId" xml:space="preserve">
+    <value>Short name</value>
+  </data>
+  <data name="WizardSourceTitle" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="WizardSourceLink" xml:space="preserve">
+    <value>Web page (http or https)</value>
+  </data>
+  <data name="WizardSourcePdf" xml:space="preserve">
+    <value>PDF (http or https)</value>
+  </data>
+  <data name="WizardSourceVersion" xml:space="preserve">
+    <value>Version or date</value>
+  </data>
+  <data name="WizardSourceAuthor" xml:space="preserve">
+    <value>Author</value>
+  </data>
+  <data name="WizardCountChain" xml:space="preserve">
+    <value>chain: hubs in a row in front of a device, the computer's own hubs included</value>
+  </data>
+  <data name="WizardCountTiers" xml:space="preserve">
+    <value>tiers: USB tiers, from the computer's root hub to the device itself</value>
+  </data>
+  <data name="WizardCountRoom" xml:space="preserve">
+    <value>room: only the hubs in the room, not the computer's own</value>
+  </data>
+  <data name="WizardRecommended" xml:space="preserve">
+    <value>Recommended (a warning above it): a whole number, or none</value>
+  </data>
+  <data name="WizardMax" xml:space="preserve">
+    <value>Maximum (a fault above it): a whole number, or none</value>
+  </data>
+  <data name="WizardQuote" xml:space="preserve">
+    <value>The source's exact words (required for a manufacturer)</value>
+  </data>
+  <data name="WizardQuoteSource" xml:space="preserve">
+    <value>From which source (its short name)</value>
+  </data>
+  <data name="WizardPage" xml:space="preserve">
+    <value>Page (optional)</value>
+  </data>
+  <data name="WizardUseMeasured" xml:space="preserve">
+    <value>What this computer measures</value>
+  </data>
+  <data name="WizardUseComputer" xml:space="preserve">
+    <value>The computer's file in the database</value>
+  </data>
+  <data name="WizardUseChip" xml:space="preserve">
+    <value>The chip's file in the database</value>
+  </data>
+  <data name="WizardIfUnknownHint" xml:space="preserve">
+    <value>at least (the count is a minimum), measured, or a number of hubs to assume</value>
+  </data>
+  <data name="WizardPrevious" xml:space="preserve">
+    <value>◀ Previous</value>
+  </data>
+  <data name="WizardNext" xml:space="preserve">
+    <value>Next ▶</value>
+  </data>
+  <data name="WizardFlag" xml:space="preserve">
+    <value>⚑ Flag this question</value>
+  </data>
+  <data name="WizardPreviousFlag" xml:space="preserve">
+    <value>◀ Previous flag</value>
+  </data>
+  <data name="WizardNextFlag" xml:space="preserve">
+    <value>Next flag ▶</value>
+  </data>
+  <data name="WizardClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="WizardSaveDraftQuestion" xml:space="preserve">
+    <value>Keep these answers as a draft? The wizard opens on it next time.</value>
+  </data>
+  <data name="WizardKeepDraft" xml:space="preserve">
+    <value>Keep the draft</value>
+  </data>
+  <data name="WizardDiscardDraft" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="WizardLaterSections" xml:space="preserve">
+    <value>Special cases, cables, notes, review and saving follow in the next version (#403); your answers are kept as a draft.</value>
+  </data>
 </root>
