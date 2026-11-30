@@ -128,8 +128,8 @@
                 <ItemsControl ItemsSource="{Binding PlatformGroups}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:PlatformGroup">
-                      <!-- An operating system or chip the selected philosophy does not cover is greyed out (#418); the menu keeps its layout. -->
-                      <StackPanel Orientation="Horizontal" Spacing="12" IsEnabled="{Binding IsShown}">
+                      <!-- An operating system or chip the selected philosophy does not cover stays clickable; the results name it (#453). -->
+                      <StackPanel Orientation="Horizontal" Spacing="12">
                         <!-- The name ticks or unticks all of its chips (#295); a plain word, not a button look. -->
                         <Button Classes="word" Content="{Binding Name}" Command="{Binding ToggleAll}" Width="120" FontWeight="SemiBold"
                                 VerticalAlignment="Center" Cursor="Hand">
@@ -156,7 +156,7 @@
                           </ItemsControl.ItemsPanel>
                           <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:ProfileOption">
-                              <CheckBox Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" IsEnabled="{Binding IsShown}" />
+                              <CheckBox Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" />
                             </DataTemplate>
                           </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -512,6 +512,8 @@
             </Button>
           </WrapPanel>
           <TextBlock Text="{x:Static res:Strings.NothingChecked}" IsVisible="{Binding NothingChecked}" TextWrapping="Wrap" />
+          <!-- #453: the ticked systems the philosophy has no data for, left out of the results below. -->
+          <TextBlock Text="{Binding UncoveredText}" IsVisible="{Binding HasUncovered}" TextWrapping="Wrap" Opacity="0.7" />
           <!-- #369, #397, #399: the results, worst first, each system on one line only: "Not stable on:", "No MST on:",
                "Stable on:", then one quiet line for the systems not fully known (why is in its hover). A line opens on
                click to show its issues, each said once; clicking an issue selects its device in the tree and opens what
