@@ -370,3 +370,47 @@ public sealed class WizardCableModel : WizardItem
 
 /// <summary>A problem the review shows (#403), with the question it belongs to; clicking it goes there.</summary>
 public sealed record WizardProblem(string Question, string Text, RelayCommand Go);
+
+/// <summary>A chip in the wizard's operating systems (#418): ticked when the philosophy covers it.</summary>
+public sealed class WizardChip(string chip, string name, Action changed) : ObservableObject
+{
+    private bool isChecked = true;
+
+    public string Chip { get; } = chip;
+
+    public string Name { get; } = name;
+
+    public bool IsChecked
+    {
+        get => isChecked;
+        set
+        {
+            if (SetField(ref isChecked, value))
+            {
+                changed();
+            }
+        }
+    }
+
+    /// <summary>Sets the tick without telling the wizard, for reading what is typed or loaded.</summary>
+    internal void Load(bool value) => SetField(ref isChecked, value, nameof(IsChecked));
+}
+
+/// <summary>An operating system in the wizard (#418), with a tick per chip; its name ticks or unticks them all.</summary>
+public sealed class WizardSystem(string platform, string name, IReadOnlyList<WizardChip> chips)
+{
+    public string Platform { get; } = platform;
+
+    public string Name { get; } = name;
+
+    public IReadOnlyList<WizardChip> Chips { get; } = chips;
+
+    public RelayCommand ToggleAll => field ??= new RelayCommand(() =>
+    {
+        var tick = !Chips.All(chip => chip.IsChecked);
+        foreach (var chip in Chips)
+        {
+            chip.IsChecked = tick;
+        }
+    });
+}

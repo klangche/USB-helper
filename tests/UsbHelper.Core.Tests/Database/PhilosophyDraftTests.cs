@@ -42,6 +42,30 @@ public partial class PhilosophyDraftTests
     [GeneratedRegex("\"\\w*Line\":\\d+,?")]
     private static partial Regex LineNumbers();
 
+    // #434: every cable type the written comment names loads as a cable note's and a cable model's type.
+    [Fact]
+    public void EveryCableTypeTheCommentNamesLoads()
+    {
+        var named = PhilosophyDraft.CableTypeComment["the cable type: ".Length..].Replace(" or ", ", ", StringComparison.Ordinal)
+            .Split(", ");
+        Assert.Equal(UsbHelper.Core.Topology.CableMark.Kinds, named);
+        foreach (var kind in named)
+        {
+            var draft = PhilosophyDraft.From(HardwareDatabase.LoadV4(RealFiles()).Guides["purelink"]);
+            draft.CableNotes = [.. draft.CableNotes.Select(note => note with { Type = kind })];
+            draft.CableModels = [.. draft.CableModels.Select(model => model with { Type = kind })];
+            Assert.NotEmpty(draft.CableNotes);
+            Assert.NotEmpty(draft.CableModels);
+
+            var guide = WithDraft(draft).Guides["purelink"];
+
+            Assert.All(guide.CableNotes, note => Assert.Equal(kind, note.Type));
+            Assert.All(guide.CableModels, model => Assert.Equal(kind, model.Type));
+            Assert.Contains("# " + PhilosophyDraft.CableTypeComment, draft.ToYaml(HardwareDatabase.LoadV4(RealFiles()).StandardCounts),
+                StringComparison.Ordinal);
+        }
+    }
+
     public static TheoryData<string> RealIds() => [.. HardwareDatabase.LoadV4(RealFiles()).Guides.Keys.Order(StringComparer.Ordinal)];
 
     // Each real philosophy, From -> ToYaml -> load, judges and reads as the original.

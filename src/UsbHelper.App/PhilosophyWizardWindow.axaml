@@ -84,7 +84,30 @@
             <TextBox PlaceholderText="{x:Static res:Strings.WizardId}" Text="{Binding Id}" IsVisible="{Binding IsManufacturerType}" />
             <TextBlock Text="{x:Static res:Strings.WizardIdHint}" Classes="hint" />
             <TextBox PlaceholderText="{x:Static res:Strings.WizardLink}" Text="{Binding Link}" />
-            <TextBox PlaceholderText="{x:Static res:Strings.WizardOperatingSystems}" Text="{Binding OperatingSystems}" />
+            <!-- #418: what it covers, as tick boxes per system and chip; untick what it does not cover. A name ticks or unticks all its chips. -->
+            <TextBlock Text="{x:Static res:Strings.WizardOperatingSystems}" Classes="hint" />
+            <ItemsControl ItemsSource="{Binding Systems}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:WizardSystem">
+                  <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Button Content="{Binding Name}" Command="{Binding ToggleAll}" Width="120" FontWeight="SemiBold" Background="Transparent"
+                            BorderThickness="0" Padding="0" VerticalAlignment="Center" Cursor="Hand" />
+                    <ItemsControl ItemsSource="{Binding Chips}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <WrapPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:WizardChip">
+                          <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked}" Margin="0,0,12,0" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
           </StackPanel>
 
           <!-- 2. Sources and the words it is built on -->
