@@ -42,7 +42,8 @@ internal static class GuideReaderV4
         var file = root.File;
         void Error(ProfileValue at, string message) => errors.Add(new DatabaseError(file, at.Line, message));
 
-        var name = root.Find("name")?.Scalar as string;
+        // Trimmed: a name written as a '>' block (#400) ends with a line break, read before the readable layout trims text.
+        var name = (root.Find("name")?.Scalar as string)?.Trim();
         var selectable = root.Find("selectable")?.Scalar as bool?;
         if (string.IsNullOrEmpty(name))
         {

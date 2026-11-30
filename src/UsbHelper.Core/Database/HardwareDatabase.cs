@@ -41,6 +41,12 @@ public sealed class HardwareDatabase
     /// <summary>Every guide, selectable or not, by id (the file name).</summary>
     public IReadOnlyDictionary<string, Guide> Guides { get; }
 
+    /// <summary>
+    /// base.yaml's standard counts (#386), each with the path elements it adds: what a philosophy in the readable layout
+    /// may name under <c>counts</c>. Empty in format 3.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> StandardCounts { get; private init; } = new Dictionary<string, IReadOnlyList<string>>();
+
     /// <summary>USB-Helper's guide (<see cref="Guide.DefaultId"/>): ticked at start, and the fallback of every other guide.</summary>
     public Guide DefaultGuide => Guides[Guide.DefaultId];
 
@@ -84,7 +90,10 @@ public sealed class HardwareDatabase
         {
             throw new DatabaseException(errors);
         }
-        return new HardwareDatabase(platforms, computers, guides, chips, MaxTiers(usb), format);
+        return new HardwareDatabase(platforms, computers, guides, chips, MaxTiers(usb), format)
+        {
+            StandardCounts = format == 4 ? GuideLayout.Standard(usb?.Find("counts")) : [],
+        };
     }
 
     /// <summary>
