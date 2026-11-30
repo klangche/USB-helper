@@ -6,16 +6,21 @@
 #   judges it with a "philosophy": the counts and limits a manufacturer uses.
 #   This file is one philosophy. Fill it in with your own counts, limits and
 #   approved cables, each quoted from your own documents, and send it back.
-#   The easiest way is the wizard in USB-Helper: Custom → Edit... → Manufacturer
-#   philosophy. It asks the same questions and writes this file for you.
+#   The easiest way is the wizard in USB-Helper: Custom → Edit... → "A
+#   manufacturer's philosophy". It asks the same questions and writes this file
+#   for you.
 #
 # What you do NOT fill in
 #   USB-Helper measures the setup itself, and it knows the computers: their
 #   built-in hubs, their chips, MST and their ports. None of that goes here;
 #   the app rejects it (for example 'mst'). You decide only three things:
-#     1. what you count:   chain, tiers, room, or a count of your own;
+#     1. what you count:   chain, tiers or room; and how: which of the app's
+#                          facts about the computer's own hubs to use, and, if
+#                          you count tiers, how much active cable adds a tier;
 #     2. your limits:      a recommended number, a maximum, or both;
-#     3. your cables:      notes and the models you approve (never a result).
+#     3. your cables:      notes and the models you approve (they never change
+#                          a result).
+#   For a count of your own, with weights, ask the USB-Helper owner.
 #
 # How to edit
 #   Every key has a short comment saying what it means. Indent with spaces.
@@ -76,7 +81,7 @@ sources:  # where the rules come from, each with a short name
     # Example 9: a PDF and the page each quote is on (#333). Several files each get a name.
     # files:  # the documents
     #   - name: Your USB guide (PDF, Rev 1.0)  # the name shown for it
-    #     pdf: https://example.com/your-usb-guide.pdf  # the PDF's address; empty: no public download, open a local copy
+    #     pdf: https://example.com/your-usb-guide.pdf  # the PDF's address; with no public download, leave it empty and add sha256: with the file's SHA-256
     # quotes:  # the words quoted, with where they are
     #   - text: Replace this with the exact words.  # the words, copied exactly
     #     file: Your USB guide (PDF, Rev 1.0)  # which file above
@@ -86,9 +91,9 @@ counts: tiers  # chain = hubs in front of a device · tiers = USB tiers · room 
 # Example 5: replace the line above with this one.
 # counts: tiers, chain, room  # chain = hubs in front of a device · tiers = USB tiers · room = only the room's hubs
 
-computer_hubs:  # the hubs inside the computer
+computer_hubs:  # how to count the computer's own hubs: which of the app's facts to use; you never give the hubs
   use: measured, computer, chip  # measured = this computer, computer = its file, chip = its chip's file
-  if unknown: at least  # at least = the count is a minimum · measured = what this computer measures · a number = assume that many
+  if unknown: at least  # when the app does not know: at least = the count is a minimum · measured = what this computer measures · a number = assume that many
 
 # Example 6: an active cable adds a tier for each of these lengths after the first.
 # active cables:  # an active cable adds a tier for each of these lengths after the first
