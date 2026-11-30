@@ -182,17 +182,22 @@ checked profiles, judged by the picked philosophy; the status field says
 "Judged by the PureLink philosophy". The
 status field groups the results by outcome (#369): every system, this
 computer and each checked profile, is in exactly one group, by its whole set of
-findings. Each group is one line, worst first (#397): "Unstable on:" (a
-maximum is exceeded), "Potentially unstable on:" (a recommendation is
-exceeded), then one quiet line such as "2 systems not fully known", then "Good
-on:". Click a line (›) to open it: the issues its systems share, each once
-("Cam Link 4K: tiers 5 exceeds the recommended 3"). Clicking an issue selects
-its device in the tree, as a click in the tree does, and opens what was counted, part by part with
-its origin (#326). The quiet line's ⓘ hover says, one line per system, why it
-is not fully known, for example a count that is only "at least" because the
+findings. Each group is one line, worst first, and each system is on one line
+only, the worst that applies (#397, #399): "Not stable on:" (a maximum or a
+recommendation is exceeded), "No MST on:" (a display would be duplicated for
+lack of MST; the display has a ⚠ in the tree, and the warning is never one of
+the other lines' issues), "Stable on:", and last one quiet line with a hollow
+mark, such as "○ 2 systems not fully known". Click a line (›) to open it: the
+issues its systems share, each once ("Cam Link 4K: tiers 5 exceeds the
+recommended 3"). Clicking an issue selects its device in the tree, as a click
+in the tree does, and opens what was counted, part by part with its origin
+(#326); the lines and issues you opened stay open when the results are built
+again (#406). The quiet line's ⓘ hover says, one line per system, why it is
+not fully known, for example a count that is only "at least" because the
 computer's own hubs are unknown. What is not known about one hub or device
 (for example whether its port is built in) is in that row's hover in the tree
-("Not known: …") and in the log, never a line of its own. The exported log ends
+("Not known: …"), what is not known about the computer itself in the
+computer's row, and both in the log, never a line of their own. The exported log ends
 with every group in full under "Results by outcome" ("Same issue on:",
 "Unknown on:", "Good on:"), and the PDF report lists them too. This
 computer is always one of the systems, for example "MacBook Pro (16-inch, 2021), measured" (#368):

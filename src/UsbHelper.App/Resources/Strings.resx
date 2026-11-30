@@ -1236,14 +1236,6 @@ This version keeps running.</value>
   <data name="DatabaseMarkerOthers" xml:space="preserve">
     <value>Also built in, not used: {0}</value>
   </data>
-  <data name="OutcomeUnstable" xml:space="preserve">
-    <value>Unstable on:</value>
-    <comment>A results line (#397): a maximum is exceeded or a connection has an error on these systems.</comment>
-  </data>
-  <data name="OutcomePotentiallyUnstable" xml:space="preserve">
-    <value>Potentially unstable on:</value>
-    <comment>A results line (#397): a recommendation is exceeded on these systems.</comment>
-  </data>
   <data name="OutcomeNotKnownOne" xml:space="preserve">
     <value>1 system not fully known</value>
   </data>
@@ -1312,5 +1304,21 @@ This version keeps running.</value>
   </data>
   <data name="ProAvTip" xml:space="preserve">
     <value>ProAV philosophy: made for meeting rooms and AV installations</value>
+  </data>
+  <data name="OutcomeNotStable" xml:space="preserve">
+    <value>Not stable on:</value>
+    <comment>A results line (#399): a maximum or a recommendation is exceeded on these systems.</comment>
+  </data>
+  <data name="OutcomeStable" xml:space="preserve">
+    <value>Stable on:</value>
+    <comment>A results line (#399): within every known limit on these systems.</comment>
+  </data>
+  <data name="OutcomeNoMst" xml:space="preserve">
+    <value>No MST on:</value>
+    <comment>A results line (#399): a display would be duplicated on these systems for lack of MST.</comment>
+  </data>
+  <data name="OutcomeNoMstIssue" xml:space="preserve">
+    <value>⚠ {0} is duplicated: use a second USB-C port or DisplayLink to extend it.</value>
+    <comment>The "No MST on:" line's issue (#399): the duplicated display's name; no system is named.</comment>
   </data>
 </root>
