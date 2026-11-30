@@ -173,6 +173,21 @@ public class V4Tests
         Assert.True(Db.Guides["room"].Covers(db.Platforms["windows-amd"]));
     }
 
+    // #417: a philosophy's own page is its link; a source's page is not.
+    [Theory]
+    [InlineData("link: https://example.com/page\n", "https://example.com/page")]
+    [InlineData("", null)]
+    public void APhilosophysLinkIsItsOwnPage(string link, string? expected)
+    {
+        var db = HardwareDatabase.LoadV4(Files(("guides/room.yaml", Room.Replace("proav: 1\n", "proav: 1\n" + link, StringComparison.Ordinal))));
+
+        Assert.Equal(expected, db.Guides["room"].Link?.ToString());
+    }
+
+    [Fact]
+    public void AWrongLinkIsRejected() => Assert.Contains("Field 'link' must be", Error(Files(("guides/room.yaml",
+        Room.Replace("proav: 1\n", "proav: 1\nlink: page\n", StringComparison.Ordinal)))).Message, StringComparison.Ordinal);
+
     [Fact]
     public void AnUnknownOperatingSystemIsRejectedWithFileAndLine()
     {
