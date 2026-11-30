@@ -1346,8 +1346,8 @@ This version keeps running.</value>
   <data name="WizardTitle" xml:space="preserve">
     <value>Philosophy wizard</value>
   </data>
-  <data name="WizardOpen" xml:space="preserve">
-    <value>Wizard...</value>
+  <data name="CustomGuideEditFile" xml:space="preserve">
+    <value>Edit the file...</value>
     <comment>The link next to Custom that opens the philosophy wizard (#402).</comment>
   </data>
   <data name="WizardHeading" xml:space="preserve">
