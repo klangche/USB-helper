@@ -18,6 +18,9 @@ public sealed class HardwareDatabase
     private readonly IReadOnlyDictionary<string, List<string>> chips;
     private readonly long? maxTiers;
 
+    // base.yaml's usb section, for a v4 guide read later (#401: the user's Custom).
+    private ProfileValue? usb;
+
     private HardwareDatabase(
         Dictionary<string, ResolvedProfile> platforms, Dictionary<string, ResolvedProfile> computers, Dictionary<string, Guide> guides,
         IReadOnlyDictionary<string, List<string>> chips, long? maxTiers, int format)
@@ -93,6 +96,7 @@ public sealed class HardwareDatabase
         return new HardwareDatabase(platforms, computers, guides, chips, MaxTiers(usb), format)
         {
             StandardCounts = format == 4 ? GuideLayout.Standard(usb?.Find("counts")) : [],
+            usb = usb,
         };
     }
 
@@ -254,13 +258,33 @@ public sealed class HardwareDatabase
     // off on that date (#389); an undated file is an error (#396). Several versions of one id may sit side by side, and
     // the newest is used. Older ones are read to check them, then kept as history. Ids are compared ignoring case, and
     // one id spelled two ways is an error, so two versions never share an id and a date.
+    /// <summary>
+    /// Reads the versions of a v4 guide kept outside the database (#401: the user's <c>custom-&lt;YYYY-MM-DD&gt;.yaml</c>
+    /// files), by file name: each dated and signed off, the newest used and the older kept, as in <c>guides/</c> (#389).
+    /// </summary>
+    /// <returns>The newest version of <paramref name="id"/>.</returns>
+    /// <exception cref="DatabaseException">A file has one or more problems, or none is a version of <paramref name="id"/>.</exception>
+    internal Guide ReadGuideVersionsV4(IReadOnlyDictionary<string, string> files, string id)
+    {
+        var errors = new List<DatabaseError>();
+        var guides = Format == 4 && usb != null ? ReadGuidesV4(files, usb, chips, errors, inDatabase: false) : [];
+        if (errors.Count > 0 || !guides.TryGetValue(id, out var guide))
+        {
+            throw new DatabaseException(errors.Count > 0 ? errors : [new DatabaseError($"{id}-<YYYY-MM-DD>.yaml", 0, "File not found.")]);
+        }
+        return guide;
+    }
+
+    // inDatabase: the files of the database, of which only guides/ are guides and USB-Helper's is required; else every
+    // file is a guide, named <id>-<YYYY-MM-DD>.yaml.
     private static Dictionary<string, Guide> ReadGuidesV4(
-        IReadOnlyDictionary<string, string> files, ProfileValue usb, IReadOnlyDictionary<string, List<string>> chips, List<DatabaseError> errors)
+        IReadOnlyDictionary<string, string> files, ProfileValue usb, IReadOnlyDictionary<string, List<string>> chips, List<DatabaseError> errors,
+        bool inDatabase = true)
     {
         var elements = usb.Find("path_elements")?.Fields.Keys.ToList() ?? [];
         var kinds = usb.Find("device_kinds")?.Fields.Keys.ToList() ?? [];
         var standardCounts = GuideLayout.Standard(usb.Find("counts"));
-        var all = files.Keys.Where(IsGuideFile).Select(file => (File: file, Version: GuideVersion(FileId(file)))).ToList();
+        var all = files.Keys.Where(file => !inDatabase || IsGuideFile(file)).Select(file => (File: file, Version: GuideVersion(FileId(file)))).ToList();
         foreach (var (file, _) in all.Where(each => each.Version.Date == null).OrderBy(each => each.File, StringComparer.Ordinal))
         {
             errors.Add(new DatabaseError(file, 0,
@@ -269,7 +293,7 @@ public sealed class HardwareDatabase
         var versions = all.Where(each => each.Version.Date != null)
             .GroupBy(each => each.Version.Id, StringComparer.OrdinalIgnoreCase).OrderBy(group => group.Key, StringComparer.Ordinal);
         // An undated default guide has its own error above, not also "file not found".
-        if (!all.Any(each => string.Equals(each.Version.Id, Guide.DefaultId, StringComparison.OrdinalIgnoreCase)))
+        if (inDatabase && !all.Any(each => string.Equals(each.Version.Id, Guide.DefaultId, StringComparison.OrdinalIgnoreCase)))
         {
             errors.Add(new DatabaseError($"guides/{Guide.DefaultId}-<YYYY-MM-DD>.yaml", 0, "File not found: USB-Helper's guide is the default and the fallback of every other guide."));
         }

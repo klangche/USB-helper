@@ -636,9 +636,27 @@ public sealed class MainViewModel : ObservableObject
     // Custom is for unlocked users only (#300).
     private bool CustomUnlocked => Entitlements.IsUnlocked(Feature.Pro);
 
-    // custom.yaml as a guide; null when there is none or it cannot be used, with the reason in the log.
+    // Custom as a guide: the newest custom-<YYYY-MM-DD>.yaml (#401), else custom.yaml as before, which is kept and judged
+    // as today until a v4 version is saved; null when there is none or it cannot be used, with the reason in the log.
     private Guide? ReadCustomGuide()
     {
+        try
+        {
+            if (Settings.CustomGuide.ReadVersions() is { Count: > 0 } versions)
+            {
+                var custom = CustomGuide.LoadV4(database!, versions);
+                log.Add(custom.VersionLine);
+                return custom;
+            }
+        }
+        catch (DatabaseException e)
+        {
+            log.Add($"Custom guide not used: {e.Errors[0].File} has {e.Errors.Count} problem(s), first: {e.Errors[0]}");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            log.Add($"Custom guide not used: its dated files could not be read ({e.Message})");
+        }
         try
         {
             return Settings.CustomGuide.Read() is { } yaml ? CustomGuide.Load(database!, yaml) : null;
