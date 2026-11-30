@@ -63,12 +63,21 @@ public partial class App : Application
         // Installed by the .msi (#124) or unzipped (#123): the update takes the matching release asset.
         // The app runs from the app folder below USB-helper.exe (#130).
         var kind = OperatingSystem.IsMacOS() ? UpdateKind.MacOs : UpdateKinds.For(UpdateKinds.TopFolder(AppContext.BaseDirectory), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
-        log.Add(kind == UpdateKind.Msi ? "Installed by the .msi; updates use the .msi" : "Portable or macOS; updates open the release page");
+        // macOS (#450): the app replaces itself from the next .dmg, unless its bundle's folder is not writable.
+        var bundle = kind == UpdateKind.MacOs ? MacOsInstall.Bundle(AppContext.BaseDirectory) : null;
+        var cannotInstall = kind == UpdateKind.MacOs ? MacOsInstall.CannotReplace(bundle) : null;
+        log.Add(kind switch
+        {
+            UpdateKind.Msi => "Installed by the .msi; updates use the .msi",
+            UpdateKind.MacOs when cannotInstall == null => "macOS app; updates use the .dmg",
+            UpdateKind.MacOs => $"macOS app; updates open the release page: {cannotInstall}",
+            _ => "Portable; updates open the release page",
+        });
         var http = new HttpClient();
         var viewModel = new MainViewModel(platform.ReadIdentity(), platform.ReadMonitors, log, settings)
         {
-            Update = new UpdateViewModel(http, AppVersion.Current, kind, UpdateFolder,
-                msi => InstallMsi(msi, desktop), page => OpenPage(page, desktop, log), log, UpdateCheckTimeout, settings),
+            Update = new UpdateViewModel(http, AppVersion.Current, kind, kind == UpdateKind.MacOs ? MacOsUpdateFolder : UpdateFolder,
+                file => Install(file, bundle, desktop), page => OpenPage(page, desktop, log), log, UpdateCheckTimeout, settings, cannotInstall),
         };
         // #341: "Restart" starts the installed version, then this one closes.
         viewModel.RestartRequested = () => Restart(desktop, log);
@@ -81,6 +90,9 @@ public partial class App : Application
     // version's .msi to remove it at the next upgrade or an uninstall from Apps (#222).
     private static string UpdateFolder =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "USB-helper-installer");
+
+    // The macOS update's .dmg (#450), in the user's own temp folder; the install script deletes it when done.
+    private static string MacOsUpdateFolder => Path.Combine(Path.GetTempPath(), "USB-helper-update");
 
     // GitHub's answer within this time, or the check is skipped (#111).
     private static readonly TimeSpan UpdateCheckTimeout = TimeSpan.FromSeconds(2);
@@ -98,10 +110,12 @@ public partial class App : Application
     }
 
     // Runs the downloaded .msi, which upgrades this install in place and starts the new version when it is done (#124,
-    // #147), and closes this app so its files can be replaced.
-    private static void InstallMsi(string msi, IClassicDesktopStyleApplicationLifetime desktop)
+    // #147), or on macOS the script that swaps in the app from the .dmg once this one has quit (#450); then closes this
+    // app so its files can be replaced.
+    private static void Install(string file, string? bundle, IClassicDesktopStyleApplicationLifetime desktop)
     {
-        Process.Start(MsiInstall.StartInfo(msi))!.Dispose();
+        var start = bundle != null ? MacOsInstall.StartInfo(Environment.ProcessId, file, bundle) : MsiInstall.StartInfo(file);
+        Process.Start(start)!.Dispose();
         desktop.Shutdown();
     }
 

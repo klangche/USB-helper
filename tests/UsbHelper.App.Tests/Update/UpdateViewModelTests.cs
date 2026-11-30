@@ -296,18 +296,45 @@ public sealed class UpdateViewModelTests : IDisposable
         Assert.Equal("Opened the release page of 0.7.0-beta.1", log.Entries[^1].Text);
     }
 
-    [Fact]
-    public async Task AMacOsAppOpensTheReleasePageAndExplainsHowToReplaceTheApp()
+    // GitHub with beta 0.7.0-beta.1 and its macOS .dmg.
+    private static FakeHttp MacOsGitHub()
     {
         var tag = "v0.7.0-beta.1";
         var dmg = $"https://github.com/klangche/USB-helper/releases/download/{tag}/usb-helper-0.7.0-beta.1-macos-universal.dmg";
         var release = $$"""{"tag_name":"{{tag}}","draft":false,"prerelease":true,"assets":[{"name":"usb-helper-0.7.0-beta.1-macos-universal.dmg","browser_download_url":"{{dmg}}"},{"name":"usb-helper-0.7.0-beta.1-macos-universal.dmg.sha256","browser_download_url":"{{dmg}}.sha256"}]}""";
-        var github = new FakeHttp((request, _) => Task.FromResult(request.RequestUri!.ToString() switch
+        var image = Encoding.UTF8.GetBytes("dmg 0.7.0-beta.1");
+        return new FakeHttp((request, _) => Task.FromResult(request.RequestUri!.ToString() switch
         {
             UpdateCheck.ReleasesUrl => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($"[{release}]", Encoding.UTF8, "application/json") },
+            var url when url == dmg => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(image) },
+            var url when url == dmg + ".sha256" => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Checksum(image)) },
             _ => new HttpResponseMessage(HttpStatusCode.NotFound),
         }));
-        var model = new UpdateViewModel(github.Client(), "0.6.0", UpdateKind.MacOs, app, restarted.Add, opened.Add, log, TimeSpan.FromSeconds(60), Unlocked());
+    }
+
+    [Fact]
+    public async Task AMacOsAppDownloadsAndVerifiesTheDmgAndInstallsIt()
+    {
+        var download = Path.Combine(parent, "download");
+        var model = new UpdateViewModel(MacOsGitHub().Client(), "0.6.0", UpdateKind.MacOs, download, restarted.Add, opened.Add, log, TimeSpan.FromSeconds(60), Unlocked());
+        await model.CheckAsync();
+        Assert.Null(model.Note); // like the .msi: no steps for the user
+
+        await model.InstallAsync(stable: false);
+
+        var dmg = Path.Combine(download, "usb-helper-0.7.0-beta.1-macos-universal.dmg");
+        Assert.Equal([dmg], restarted);
+        Assert.Equal("dmg 0.7.0-beta.1", File.ReadAllText(dmg));
+        Assert.Empty(opened);
+        Assert.Empty(Directory.GetFiles(app)); // the running app is never touched; the script replaces it after it quits
+    }
+
+    [Fact]
+    public async Task AMacOsAppThatCannotReplaceItselfOpensTheReleasePageAndExplainsHowToReplaceTheApp()
+    {
+        var github = MacOsGitHub();
+        var model = new UpdateViewModel(github.Client(), "0.6.0", UpdateKind.MacOs, app, restarted.Add, opened.Add, log, TimeSpan.FromSeconds(60), Unlocked(),
+            cannotInstall: "/Applications is not writable");
         await model.CheckAsync();
         Assert.Contains("Quit USB-helper", model.Note);
         Assert.Contains("drag USB-helper.app to Applications", model.Note);
@@ -317,7 +344,7 @@ public sealed class UpdateViewModelTests : IDisposable
         Assert.Equal([new Uri("https://github.com/klangche/USB-helper/releases/tag/v0.7.0-beta.1")], opened);
         Assert.Empty(restarted);
         Assert.DoesNotContain(github.Requests, url => url.ToString().Contains("/releases/download/", StringComparison.Ordinal));
-        Assert.Empty(Directory.GetFiles(app)); // the running app is never touched
+        Assert.Empty(Directory.GetFiles(app));
         Assert.False(model.IsOffered);
     }
 

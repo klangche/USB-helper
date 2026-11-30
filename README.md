@@ -64,7 +64,7 @@ Download from the [releases](https://github.com/klangche/USB-helper/releases):
   see [Install](docs/install.md).
 
 Releases marked pre-release are betas of the next version. The app checks for
-updates at start and can update an installed `.msi` by itself.
+updates at start and can update an installed `.msi` and the macOS app by itself.
 
 ## Usage
 
