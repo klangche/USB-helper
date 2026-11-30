@@ -175,7 +175,7 @@ public class V4Tests
     [Fact]
     public void APhilosophyCoversOnlyTheOperatingSystemsItNames()
     {
-        var db = HardwareDatabase.LoadV4(Files(("guides/room.yaml",
+        var db = LoadV4(Files(("guides/room-2026-01-01.yaml",
             Room.Replace("proav: 1\n", "proav: 1\noperating systems: macos, windows/intel\n", StringComparison.Ordinal))));
         var room = db.Guides["room"];
 
@@ -193,22 +193,22 @@ public class V4Tests
     [InlineData("", null)]
     public void APhilosophysLinkIsItsOwnPage(string link, string? expected)
     {
-        var db = HardwareDatabase.LoadV4(Files(("guides/room.yaml", Room.Replace("proav: 1\n", "proav: 1\n" + link, StringComparison.Ordinal))));
+        var db = LoadV4(Files(("guides/room-2026-01-01.yaml", Room.Replace("proav: 1\n", "proav: 1\n" + link, StringComparison.Ordinal))));
 
         Assert.Equal(expected, db.Guides["room"].Link?.ToString());
     }
 
     [Fact]
-    public void AWrongLinkIsRejected() => Assert.Contains("Field 'link' must be", Error(Files(("guides/room.yaml",
+    public void AWrongLinkIsRejected() => Assert.Contains("Field 'link' must be", Error(Files(("guides/room-2026-01-01.yaml",
         Room.Replace("proav: 1\n", "proav: 1\nlink: page\n", StringComparison.Ordinal)))).Message, StringComparison.Ordinal);
 
     [Fact]
     public void AnUnknownOperatingSystemIsRejectedWithFileAndLine()
     {
-        var error = Error(Files(("guides/room.yaml",
+        var error = Error(Files(("guides/room-2026-01-01.yaml",
             Room.Replace("proav: 1\n", "proav: 1\noperating systems: [debian]\n", StringComparison.Ordinal))));
 
-        Assert.Equal("guides/room.yaml", error.File);
+        Assert.Equal("guides/room-2026-01-01.yaml", error.File);
         Assert.True(error.Line > 0);
         Assert.Contains("'debian', which is not a platform or platform/chip", error.Message, StringComparison.Ordinal);
     }
