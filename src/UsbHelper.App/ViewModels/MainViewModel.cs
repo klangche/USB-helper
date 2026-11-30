@@ -537,7 +537,8 @@ public sealed class MainViewModel : ObservableObject
     /// </summary>
     public void ReplaceDatabase(HardwareDatabase loaded, DatabaseVersion version)
     {
-        var ticked = Checked.Select(option => option.Profile.Id).ToHashSet();
+        // Every tick, also on a system the guide does not cover (#453), so its note stays.
+        var ticked = OperatingSystems.Concat(Computers).Where(option => option.IsChecked).Select(option => option.Profile.Id).ToHashSet();
         OperatingSystems.Clear();
         Computers.Clear();
         PlatformGroups.Clear();

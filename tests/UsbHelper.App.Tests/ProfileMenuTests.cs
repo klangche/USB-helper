@@ -119,13 +119,17 @@ public class ProfileMenuTests
 
         window.Guides.Single(option => option.Guide?.Id == "unisynk").IsSelected = true;
 
-        Assert.True(reads <= 1, $"{reads} display reads on one switch");
+        Assert.Equal(0, reads); // #453: a switch reuses the last display reading.
         Assert.All(debian.Chips, chip => Assert.True(chip.IsChecked));
         Assert.All(debian.Chips, chip => Assert.False(chip.IsCovered));
         Assert.NotEmpty(window.StatusRows);
         Assert.DoesNotContain(window.StatusRows, row => row.Label.Contains("Debian", StringComparison.OrdinalIgnoreCase));
         Assert.True(window.HasUncovered);
         Assert.Contains("Debian", window.UncoveredText, StringComparison.OrdinalIgnoreCase);
+        // A newer database keeps the uncovered ticks and their note.
+        window.ReplaceDatabase(UsbHelper.Core.Database.DatabaseFormats.Read(4, files), new UsbHelper.App.Update.DatabaseVersion(new string('b', 40), DateTimeOffset.UnixEpoch, BuiltIn: false));
+        Assert.Contains("Debian", window.UncoveredText, StringComparison.OrdinalIgnoreCase);
+        debian = window.PlatformGroups.Single(group => group.Chips[0].Profile.Platform == "debian");
 
         window.Guides.Single(option => option.Guide?.Id == "usb-helper").IsSelected = true;
 
