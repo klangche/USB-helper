@@ -212,40 +212,46 @@ public sealed class CustomV4Tests : IDisposable
         Assert.Contains("custom-2026-12-01.yaml", wizard.Status, StringComparison.Ordinal);
     }
 
-    // An old custom.yaml (#300) with values that map, and values that do not.
-    private const string OldCustom = """
-        name: Custom
-        selectable: true
-        proav: 1
-        count: [chain, tiers, hubs]
-        link: https://example.com/our-rules
-        notes:
-          - "Made by me"
-        limits:
-          tiers:
-            max: 7
-          chain:
-            recommended: 4
-            max: 5
-          hubs:
-            max: 4
-          buses:
-            usb2:
-              hubs:
-                max: 3
-          camera_audio:
-            tiers:
-              max: 5
-          exceeded_note: Call IT
-        platforms:
-          windows:
-            limits:
-              chain:
-                max: 6
-            chips:
-              intel:
-                mst: 1
-        """;
+    // An old custom.yaml (#300) with values that map, and values that do not: the blank with these values set.
+    private static readonly string OldCustom = OldWith(new()
+    {
+        ["proav"] = "1",
+        ["count"] = "[chain, tiers, hubs]",
+        ["link"] = "https://example.com/our-rules",
+        ["limits.tiers.max"] = "7",
+        ["limits.chain.recommended"] = "4",
+        ["limits.chain.max"] = "5",
+        ["limits.hubs.max"] = "4",
+        ["limits.buses.usb2.hubs.max"] = "3",
+        ["limits.camera_audio.tiers.max"] = "5",
+        ["limits.exceeded_note"] = "Call IT",
+        ["platforms.windows.limits.chain.max"] = "6",
+        ["platforms.windows.chips.intel.mst"] = "1",
+    }) + "notes:\n  - \"Made by me\"\n";
+
+    // Sets keys of the old blank by their dotted path: each key line is found by its indentation.
+    private static string OldWith(Dictionary<string, string> values)
+    {
+        var path = new List<string>();
+        var lines = CustomGuide.Blank(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4])).Split('\n');
+        for (var i = 0; i < lines.Length; i++)
+        {
+            var text = lines[i].Split('#')[0].TrimEnd();
+            if (text.Trim().Length == 0 || !text.Contains(':', StringComparison.Ordinal))
+            {
+                continue;
+            }
+            var depth = (text.Length - text.TrimStart().Length) / 2;
+            path.RemoveRange(Math.Min(depth, path.Count), path.Count - Math.Min(depth, path.Count));
+            var key = text.Trim()[..text.Trim().IndexOf(':', StringComparison.Ordinal)];
+            path.Add(key);
+            if (values.TryGetValue(string.Join('.', path), out var value))
+            {
+                lines[i] = $"{new string(' ', depth * 2)}{key}: {value}";
+            }
+        }
+        return string.Join('\n', lines);
+    }
 
     private (MainViewModel Window, FakeWindow View, EventLog Log) StartWithView()
     {
@@ -294,8 +300,8 @@ public sealed class CustomV4Tests : IDisposable
     public void TheConversionIsOfferedOnce()
     {
         File.WriteAllText(Path.Combine(folder, "custom.yaml"), OldCustom);
-        var (window, view, _) = StartWithView();
-        Assert.True(window.ShowsConversionOffer);
+        var (window, view, log) = StartWithView();
+        Assert.True(window.ShowsConversionOffer, string.Join(" | ", log.Entries.Select(entry => entry.Text)));
         window.NotNowCommand.Execute(null);
         Assert.False(window.ShowsConversionOffer);
         Assert.Null(view.Wizard);
