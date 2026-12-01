@@ -348,6 +348,7 @@ public sealed class UpdateViewModelTests : IDisposable
         var model = new UpdateViewModel(github.Client(), "0.6.0", UpdateKind.MacOs, app, restarted.Add, opened.Add, log, TimeSpan.FromSeconds(60), Unlocked(),
             cannotInstall: "/Applications is not writable");
         await model.CheckAsync();
+        Assert.Contains("cannot update itself where it is now", model.Note);
         Assert.Contains("Quit USB-helper", model.Note);
         Assert.Contains("drag USB-helper.app to Applications", model.Note);
 
