@@ -9,7 +9,10 @@ public enum UpdateKind
     /// <summary>Installed by the per-user .msi (#124): updated by running the next .msi.</summary>
     Msi,
 
-    /// <summary>The macOS app (#163): an update opens the release page; the user quits the app and replaces USB-helper.app from the .dmg there.</summary>
+    /// <summary>
+    /// The macOS app (#163): updated by replacing USB-helper.app from the next .dmg (#450). When it cannot replace itself
+    /// (<see cref="MacOsInstall.CannotReplace"/>), an update opens the release page instead.
+    /// </summary>
     MacOs,
 }
 
@@ -46,5 +49,5 @@ public static class UpdateKinds
     };
 
     /// <summary>True when an update opens the release page instead of downloading and installing it.</summary>
-    public static bool OpensReleasePage(this UpdateKind kind) => kind != UpdateKind.Msi;
+    public static bool OpensReleasePage(this UpdateKind kind) => kind == UpdateKind.Portable;
 }
