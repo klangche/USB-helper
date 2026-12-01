@@ -120,10 +120,10 @@ public sealed class GuideOption(Guide? guide, RelayCommand? edit = null, RelayCo
     /// <summary>Custom (#300): the user's own guide, edited in its own window.</summary>
     public bool IsCustom => EditCommand != null;
 
-    /// <summary>"Edit...": opens the philosophy wizard on Custom (#402, #432); null for every other guide.</summary>
+    /// <summary>"Wizard...": opens the philosophy wizard on Custom (#402, #432); null for every other guide.</summary>
     public RelayCommand? EditCommand { get; } = edit;
 
-    /// <summary>"Edit the file...": opens Custom's text editor (#300); null for every guide but Custom.</summary>
+    /// <summary>"Edit raw file...": opens Custom's text editor (#300); null for every guide but Custom.</summary>
     public RelayCommand? EditFileCommand { get; } = editFile;
 
     public string Label => IsCustom ? Strings.CustomGuide : Guide!.Name;
@@ -823,7 +823,7 @@ public sealed class MainViewModel : ObservableObject
         }
     });
 
-    /// <summary>Not now: the offer is not shown again; "Edit the file..." still edits the old file.</summary>
+    /// <summary>Not now: the offer is not shown again; "Edit raw file..." still edits the old file.</summary>
     public RelayCommand NotNowCommand => field ??= new RelayCommand(ConversionAnswered);
 
     private void ConversionAnswered()

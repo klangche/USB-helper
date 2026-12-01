@@ -10,7 +10,7 @@ namespace UsbHelper.App.ViewModels;
 // answers, the review checks it, and the save writes it. The draft kept on closing (#402) holds the answers as typed.
 public sealed partial class PhilosophyWizardViewModel
 {
-    /// <summary>A wizard with every answer of a philosophy filled in (#403), as "Edit..." opens it.</summary>
+    /// <summary>A wizard with every answer of a philosophy filled in (#403), as "Wizard..." opens it.</summary>
     public static PhilosophyWizardViewModel From(PhilosophyDraft draft, HardwareDatabase? database = null)
     {
         var wizard = new PhilosophyWizardViewModel(database)
@@ -458,6 +458,29 @@ public sealed partial class PhilosophyWizardViewModel
         SignDate = SignDate,
     });
 
+    /// <summary>The guide a new philosophy starts from: USB Standard, the USB-IF specification's limits.</summary>
+    public const string UsbIfGuide = "desktop";
+
+    /// <summary>
+    /// A new philosophy, started from the USB-IF standard: its counts, limits and computer hubs, on every system. The type,
+    /// name and sign-off are left to answer. Null when the database has no USB Standard guide.
+    /// </summary>
+    public static PhilosophyWizardViewModel? FromUsbIf(HardwareDatabase? database)
+    {
+        if (database?.Guides.GetValueOrDefault(UsbIfGuide) is not { } usbIf)
+        {
+            return null;
+        }
+        var wizard = From(PhilosophyDraft.From(usbIf), database);
+        wizard.IsManufacturer = null;
+        (wizard.proAv, wizard.own, wizard.selectable) = (false, false, true);
+        (wizard.Name, wizard.Id, wizard.Link, wizard.OperatingSystems, wizard.Notes) = ("", "", "", "", "");
+        (wizard.SignBy, wizard.SignRole, wizard.SignCompany) = ("", "", "");
+        wizard.SignDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        wizard.GoTo("type");
+        return wizard;
+    }
+
     /// <summary>A wizard opened on a draft kept by <see cref="DraftJson"/>; a fresh one when it cannot be read.</summary>
     public static PhilosophyWizardViewModel FromDraft(string? json, HardwareDatabase? database = null)
     {
@@ -473,7 +496,7 @@ public sealed partial class PhilosophyWizardViewModel
         }
         if (draft == null)
         {
-            return wizard;
+            return FromUsbIf(database) ?? wizard;
         }
         wizard.IsManufacturer = draft.IsManufacturer;
         (wizard.proAv, wizard.own, wizard.selectable) = (draft.ProAv, draft.Own, draft.Selectable ?? true);

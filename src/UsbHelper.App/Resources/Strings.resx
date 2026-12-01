@@ -918,7 +918,7 @@ This version keeps running.</value>
     <value>Custom</value>
   </data>
   <data name="CustomGuideEdit" xml:space="preserve">
-    <value>Edit…</value>
+    <value>Wizard…</value>
   </data>
   <data name="CustomGuideTitle" xml:space="preserve">
     <value>Custom guide</value>
@@ -1347,7 +1347,7 @@ This version keeps running.</value>
     <value>Philosophy wizard</value>
   </data>
   <data name="CustomGuideEditFile" xml:space="preserve">
-    <value>Edit the file...</value>
+    <value>Edit raw file…</value>
     <comment>The link next to Custom that opens Custom's text editor (#300, #432).</comment>
   </data>
   <data name="WizardHeading" xml:space="preserve">
@@ -1428,10 +1428,10 @@ This version keeps running.</value>
     <value>room: only the hubs in the room, not the computer's own</value>
   </data>
   <data name="WizardRecommended" xml:space="preserve">
-    <value>Recommended (a warning above it): a whole number, or none</value>
+    <value>Recommended (a warning above it)</value>
   </data>
   <data name="WizardMax" xml:space="preserve">
-    <value>Maximum (a fault above it): a whole number, or none</value>
+    <value>Maximum (a fault above it)</value>
   </data>
   <data name="WizardQuote" xml:space="preserve">
     <value>The source's exact words (required for a manufacturer)</value>
@@ -1548,10 +1548,10 @@ This version keeps running.</value>
     <value>Which count</value>
   </data>
   <data name="WizardBus" xml:space="preserve">
-    <value>Bus: usb2 or usb3; empty for both</value>
+    <value>Bus</value>
   </data>
   <data name="WizardDevices" xml:space="preserve">
-    <value>Devices, comma separated: camera, audio, hid; empty for every device</value>
+    <value>Devices</value>
   </data>
   <data name="WizardOn" xml:space="preserve">
     <value>Systems, comma separated: for example windows or macos/apple; empty for every system</value>
@@ -1575,7 +1575,7 @@ This version keeps running.</value>
     <value>Add a cable model</value>
   </data>
   <data name="WizardCableType" xml:space="preserve">
-    <value>Type: passive, active_copper, active_optical or usb4</value>
+    <value>Cable type</value>
   </data>
   <data name="WizardCableText" xml:space="preserve">
     <value>The note shown beside the cable</value>
@@ -1584,7 +1584,7 @@ This version keeps running.</value>
     <value>The model's name</value>
   </data>
   <data name="WizardCableLength" xml:space="preserve">
-    <value>Length in whole metres</value>
+    <value>Length in metres</value>
   </data>
   <data name="WizardCableSpeed" xml:space="preserve">
     <value>Data speed, as stated</value>
@@ -1805,5 +1805,47 @@ This version keeps running.</value>
   </data>
   <data name="TestPhilosophyNoDatabase" xml:space="preserve">
     <value>The hardware database is not loaded, so the file cannot be tested.</value>
+  </data>
+  <data name="WizardChoiceBothBuses" xml:space="preserve">
+    <value>USB 2 and USB 3</value>
+  </data>
+  <data name="WizardChoicePassive" xml:space="preserve">
+    <value>Passive</value>
+  </data>
+  <data name="WizardChoiceActiveCopper" xml:space="preserve">
+    <value>Active copper</value>
+  </data>
+  <data name="WizardChoiceActiveOptical" xml:space="preserve">
+    <value>Active optical (AOC)</value>
+  </data>
+  <data name="WizardChoiceUsb4" xml:space="preserve">
+    <value>USB4 / Thunderbolt</value>
+  </data>
+  <data name="WizardChoiceEveryDevice" xml:space="preserve">
+    <value>Every device</value>
+  </data>
+  <data name="WizardChoiceCameras" xml:space="preserve">
+    <value>Cameras</value>
+  </data>
+  <data name="WizardChoiceAudio" xml:space="preserve">
+    <value>Audio</value>
+  </data>
+  <data name="WizardChoiceCamerasAndAudio" xml:space="preserve">
+    <value>Cameras and audio</value>
+  </data>
+  <data name="WizardChoiceHid" xml:space="preserve">
+    <value>Keyboards and mice (HID)</value>
+  </data>
+  <data name="WizardIfUnknownMeasured" xml:space="preserve">
+    <value>Use what this computer measures (USB-IF standard)</value>
+  </data>
+  <data name="WizardIfUnknownAtLeast" xml:space="preserve">
+    <value>Count it as a minimum ("at least")</value>
+  </data>
+  <data name="WizardIfUnknownAssume" xml:space="preserve">
+    <value>Assume this many hubs:</value>
+  </data>
+  <data name="WizardStartsFromUsbIf" xml:space="preserve">
+    <value>Starts from the USB-IF standard: tiers, at most 7. Change only what your philosophy does differently.</value>
   </data>
 </root>

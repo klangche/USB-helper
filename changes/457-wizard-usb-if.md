@@ -1,0 +1,3 @@
+Type: Changed
+Summary: The philosophy wizard has + and - buttons, sliders and drop-downs, and a new philosophy starts from the USB-IF standard. Custom's buttons say Wizard... and Edit raw file...
+Breaking: no

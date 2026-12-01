@@ -378,7 +378,7 @@ saving.
 ## Custom philosophy
 
 While unlocked, "USB philosophy" lists **Custom** last, after the ProAV
-guides: your own guide. Its **Edit...** button opens the philosophy wizard
+guides: your own guide. Its **Wizard...** button opens the philosophy wizard
 (below). Picking Custom before you have saved one, or clicking **Edit the
 file...**, opens the Custom editor: the guide as YAML text, in the same
 shape as the other guides (see [database.md](database.md#custom-guide)), with
@@ -399,9 +399,11 @@ as a note ("Made by <email>").
 - **Close** closes the editor. Custom picked and closed without saving leaves
   the previous philosophy picked.
 
-**Edit...** on Custom opens the philosophy wizard: on the draft you kept, else
+**Wizard...** on Custom opens the philosophy wizard: on the draft you kept, else
 on the dated Custom in use with every answer filled in, as a new version dated
-today, else empty. On
+today, else a new philosophy that starts from the USB-IF standard (tiers,
+at most 7, the computer's hubs as measured). Numbers have + and - buttons and
+sliders; bus, cable type and devices are drop-downs. On
 the left it lists the questions by section, each marked current (●), flagged
 (⚑), done (✓) or needed (!). Clicking one jumps there. On the right is the
 current question, under a bar that counts only the required questions.
@@ -459,7 +461,7 @@ off 2026-12-05 by …); 1 older version kept: custom-2026-12-01.yaml". A v4 file
 is used in place of `custom.yaml`, which is kept as it is and never changed;
 until there is a v4 file, or when the newest has a problem (the log says which),
 `custom.yaml` is judged as before. The philosophy wizard writes these files.
-"Edit the file..." still opens the text editor on `custom.yaml`; saving it
+"Edit raw file..." still opens the text editor on `custom.yaml`; saving it
 there while a dated file is in use keeps the dated file in use, and the log
 says so ("Custom stays custom-2026-12-05.yaml: …").
 
