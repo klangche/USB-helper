@@ -43,35 +43,24 @@ public class HpEliteBookDockTests
         return window;
     }
 
-    // Bugs 1 and 2: this computer is judged with what it measures; windows-intel's computer hubs are unknown in the database.
-    // A guide that keeps an unknown count open (at least) shows it; the real guides use what is measured since #457.
-    [Fact]
-    public void TheMeasuredComputerIsGreenAndTheOverallLineSaysWhyTheTickedSystemIsNotKnown()
+    // Bugs 1 and 2: this computer is judged with what it measures; windows-intel's computer hubs are unknown in the
+    // database, so that ticked system is grey and not judged (#468), whatever the guide says about an unknown count: it
+    // never borrows this computer's measurement.
+    [Theory]
+    [InlineData("open")]
+    [InlineData("detected")]
+    public void TheMeasuredComputerIsGreenAndATickedSystemWithoutAValueIsNotJudged(string unknown)
     {
-        var window = Load("desktop", UsbStandard("open"));
+        var window = Load("desktop", UsbStandard(unknown));
 
         Assert.Equal(StatusColors.Word(Core.Diagnostics.ConnectionStatus.Green), window.ThisComputerRow!.Word);
         Assert.Equal(StatusColors.Word(Core.Diagnostics.ConnectionStatus.Grey), window.StatusRows.Single().Word);
-        Assert.DoesNotContain("no profile", window.OverallText, StringComparison.Ordinal);
-        Assert.Contains(Strings.StatusNotFullyKnown, window.OverallText, StringComparison.Ordinal);
+        Assert.Contains(Strings.StatusGrey, window.OverallText, StringComparison.Ordinal);
     }
 
-    // Bug 3: USB Standard judges a ticked system with unknown computer hubs on what this computer measures. The database
-    // change is a separate pull request on the database branch, so this test gives the built-in copy its own USB Standard.
-    [Fact]
-    public void UsbStandardJudgesTheTickedSystemOnWhatIsMeasured()
-    {
-        var window = Load("desktop", UsbStandard("detected"));
-
-        Assert.Equal(StatusColors.Word(Core.Diagnostics.ConnectionStatus.Green), window.ThisComputerRow!.Word);
-        Assert.Equal(StatusColors.Word(Core.Diagnostics.ConnectionStatus.Green), window.StatusRows.Single().Word);
-        Assert.Equal(string.Format(System.Globalization.CultureInfo.CurrentCulture, Strings.Overall, Strings.StatusGreen), window.OverallText);
-    }
-
-    // Two grey systems, one with a limit and one without: a count is incomplete, so "not fully known"; the one without a
-    // limit alone keeps "no limit to judge by" (#399).
+    // Grey systems: one the guide does not define (#468) and one without a limit both read "no limit to judge by".
     [Theory]
-    [InlineData(new[] { "windows-intel", "macos-apple-silicon" }, true)]
+    [InlineData(new[] { "windows-intel", "macos-apple-silicon" }, false)]
     [InlineData(new[] { "macos-apple-silicon" }, false)]
     public void TheOverallLineLooksOnlyAtTheGreySystems(string[] ticked, bool notFullyKnown)
     {

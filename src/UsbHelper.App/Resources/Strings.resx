@@ -47,7 +47,7 @@
     <value>For: {0}</value>
   </data>
   <data name="UncoveredSystems" xml:space="preserve">
-    <value>The {0} philosophy has no data for: {1}. Left out of the results.</value>
+    <value>OS and/or chip is not defined in the {0} philosophy: {1}. Stability is not judged on this philosophy.</value>
   </data>
   <data name="NothingChecked" xml:space="preserve">
     <value>Nothing checked: tick one or more operating systems under "USB philosophy", or a machine under "Known issues", to judge this setup by.</value>

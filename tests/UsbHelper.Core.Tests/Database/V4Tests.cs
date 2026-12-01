@@ -299,16 +299,17 @@ public class V4Tests
         Assert.Equal(new CountPart(PathElements.ComputerHub, null, "platforms/windows.yaml amd: unknown"), finding.CountParts[0]);
     }
 
-    // A value from evidence the measure does not accept is unknown, and the part says why.
+    // A value from evidence the measure does not accept is used as USB-IF counts it (#468: USB-IF is the default where a
+    // philosophy does not say), and the part says so.
     [Fact]
-    public void EvidenceTheMeasureDoesNotAcceptIsUnknown()
+    public void EvidenceTheMeasureDoesNotAcceptIsCountedAsUsbIfDoes()
     {
         var db = LoadV4(Files(("guides/room-2026-01-01.yaml", Room.Replace("from: [computer, chip]", "from: [computer]", StringComparison.Ordinal))));
 
         var report = DiagnosticEvaluator.Evaluate(Chain(6, Device("KEYBOARD")), db.Platforms["macos-apple-silicon"], [], externalDisplays: 0, guide: db.Guides["room"]);
 
         var finding = Assert.Single(report.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.Contains("the maximum 5.", StringComparison.Ordinal));
-        Assert.Equal(new CountPart(PathElements.ComputerHub, null, "platforms/macos.yaml: not evidence Room accepts"), finding.CountParts[0]);
+        Assert.Equal(new CountPart(PathElements.ComputerHub, 1, "platforms/macos.yaml apple-silicon, as USB-IF counts it: Room does not say"), finding.CountParts[0]);
     }
 
     // own: true marks the owner's own numbers: a ProAV guide without quotes.
@@ -536,24 +537,42 @@ public class V4Tests
         Assert.Equal(BuiltIn, ComputerHubOf("windows-amd", tree, "CAMERA"));
     }
 
-    // "unknown: detected" (#399, USB Standard): a ticked system whose computer hubs the database does not know is judged
-    // with what this computer measures on the path; without a reading it stays "at least".
+    // #468 (replacing #399): a ticked system never borrows what this computer measures. With no value of its own, from
+    // its computer file or chip, it is grey with one note, and nothing on it is judged by the guide.
     [Theory]
-    [InlineData("WPP20", 0, "detected on this computer: the database does not know windows-amd's")]
-    [InlineData("KEYBOARD", null, "platforms/windows.yaml amd: unknown")]
-    public void AnUnknownComputerHubCanComeFromWhatIsDetected(string id, int? count, string origin)
+    [InlineData("WPP20")]
+    [InlineData("KEYBOARD")]
+    public void ATickedSystemWithNoComputerHubValueIsGreyAndNotJudged(string id)
     {
         var db = LoadV4(Files(("guides/detected-2026-01-01.yaml", Detected.Replace("unknown: open", "unknown: detected", StringComparison.Ordinal))));
         var guide = db.Guides["detected"];
-        var tree = id == "WPP20" ? OutsideTree : Chain(1, Device("KEYBOARD"));
+        var tree = id == "WPP20" ? OutsideTree : Chain(6, Device("KEYBOARD"));
 
         var part = RuleJudge.Parts(guide.MeasureDefinitions["chain"], guide, db.Platforms["windows-amd"], TopologyCounts.Paths(tree)[id], null, measured: false)[0];
+        var report = DiagnosticEvaluator.Evaluate(tree, db.Platforms["windows-amd"], [], externalDisplays: 0, guide: guide, measured: false);
 
-        Assert.True(guide.MeasureDefinitions["chain"].ComputerHubUnknownDetected);
-        Assert.Equal(new CountPart(PathElements.ComputerHub, count, origin), part);
-        // A known value still comes from the database.
+        Assert.Equal(new CountPart(PathElements.ComputerHub, null, "platforms/windows.yaml amd: unknown"), part);
+        Assert.Equal(ConnectionStatus.Grey, report.Connections[id]);
+        Assert.Contains(report.Findings, finding => finding.Kind == FactKind.Unknown
+            && finding.Message == "OS and/or chip is not defined in the Detected philosophy. Stability is not judged on this philosophy.");
+        Assert.DoesNotContain(report.Findings, finding => finding.Kind == FactKind.PredictedRisk);
+        // A known value still comes from the database, and is judged.
         Assert.Equal(new CountPart(PathElements.ComputerHub, 0, "platforms/windows.yaml intel"),
             RuleJudge.Parts(guide.MeasureDefinitions["chain"], guide, db.Platforms["windows-intel"], TopologyCounts.Paths(tree)[id], null, measured: false)[0]);
+    }
+
+    // #468: an operating system or chip the philosophy does not cover is grey with the same note, also this computer.
+    [Fact]
+    public void ASystemThePhilosophyDoesNotCoverIsGreyAndNotJudged()
+    {
+        var onlyMac = Detected.Replace("proav: 0\n", "proav: 0\noperating systems: macos\n", StringComparison.Ordinal);
+        var db = LoadV4(Files(("guides/detected-2026-01-01.yaml", onlyMac)));
+
+        var report = DiagnosticEvaluator.Evaluate(Chain(6, Device("KEYBOARD")), db.Platforms["windows-intel"], [], externalDisplays: 0, guide: db.Guides["detected"]);
+
+        Assert.Equal(ConnectionStatus.Grey, report.Connections["KEYBOARD"]);
+        Assert.Contains(report.Findings, finding => finding.Message == RuleJudge.NotDefinedText(db.Guides["detected"]));
+        Assert.DoesNotContain(report.Findings, finding => finding.Kind == FactKind.PredictedRisk);
     }
 
     // "unknown: detected" without "detected" evidence would quietly be "open": the database says so instead (#399).

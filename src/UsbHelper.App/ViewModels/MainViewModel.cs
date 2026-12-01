@@ -35,8 +35,8 @@ public sealed class ProfileOption(string label, ResolvedProfile profile) : Obser
     /// <summary>The chip's name in the profile menu, for example <c>M-series</c>; the computer's label for a computer.</summary>
     public string ChipLabel => Profile.ChipName is { Length: > 0 } chip ? chip : Label;
     /// <summary>
-    /// False when the selected guide does not cover this operating system or chip (#418): left out of the results, named
-    /// in a note instead (#453); it stays clickable and its tick is kept for a guide that covers it.
+    /// False when the selected guide does not cover this operating system or chip (#418): grey in the results and not
+    /// judged by the guide (#468), and named in a note (#453); it stays clickable and its tick is kept.
     /// </summary>
     public bool IsCovered { get; set; } = true;
 }
@@ -1253,12 +1253,13 @@ public sealed class MainViewModel : ObservableObject
     private void KeepCheckedProfiles() => Settings.CheckedProfiles(
         [.. OperatingSystems.Where(option => option.IsChecked).Select(option => option.Profile.Id)]);
 
-    // An operating system the guide does not cover is left out, though still ticked (#418), and named in a note (#453).
-    private IReadOnlyList<ProfileOption> Checked => [.. OperatingSystems.Where(option => option.IsChecked && option.IsCovered), .. Computers.Where(option => option.IsChecked)];
+    // An operating system the guide does not cover is still judged: grey, not judged by the guide (#468), and named in a
+    // note (#453).
+    private IReadOnlyList<ProfileOption> Checked => [.. OperatingSystems.Where(option => option.IsChecked), .. Computers.Where(option => option.IsChecked)];
 
     /// <summary>
-    /// The ticked operating systems the selected guide has no data for (#453), left out of the results: "The X philosophy
-    /// has no data for: ..."; empty when there are none.
+    /// The ticked operating systems the selected guide does not define (#453, #468), grey in the results: "OS and/or chip
+    /// is not defined in the X philosophy: ..."; empty when there are none.
     /// </summary>
     public string UncoveredText { get; private set; } = "";
 
