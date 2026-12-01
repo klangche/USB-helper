@@ -492,7 +492,7 @@ public sealed class NodeViewModel : ObservableObject
 
     public bool HasStatus => Status != null;
 
-    /// <summary>A warning that is not a status (#296): "⚠ no MST" on a display that is duplicated; null for none.</summary>
+    /// <summary>A warning that is not a status (#296): "⚠ MST" on a display that is duplicated; null for none.</summary>
     public string? WarningBadge
     {
         get;

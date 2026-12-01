@@ -433,8 +433,8 @@
                           BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}">
                     <TextBlock Text="{Binding PortBadge}" />
                   </Border>
-                  <!-- A warning that is not a status (#296): "⚠ no MST" on a display duplicated for lack of MST. -->
-                  <!-- The triangle at the text's size, "no MST" smaller, in the warning's orange; hovering the row explains it. -->
+                  <!-- A warning that is not a status (#296): "⚠ MST" on a display duplicated for lack of MST. -->
+                  <!-- The triangle at the text's size, "MST" smaller, in the warning's orange; hovering the row explains it. -->
                   <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center"
                               IsVisible="{Binding WarningBadge, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <TextBlock Text="⚠" Foreground="#EF6C00" VerticalAlignment="Center" />
