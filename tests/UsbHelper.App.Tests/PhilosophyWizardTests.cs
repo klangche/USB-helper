@@ -211,4 +211,60 @@ public class PhilosophyWizardTests
         Assert.Null(wizard.IsManufacturer);
         Assert.Equal("type", wizard.Current!.Key);
     }
+
+    // Emptying the number to type a new one keeps "assume this many hubs" picked, so its box stays (#457).
+    [Fact]
+    public void AssumingHubsStaysPickedWhileTheNumberIsRetyped()
+    {
+        var wizard = new PhilosophyWizardViewModel { IfUnknownAssume = true };
+        Assert.Equal("1", wizard.IfUnknown);
+
+        wizard.IfUnknown = "";
+        Assert.True(wizard.IfUnknownAssume);
+
+        wizard.IfUnknownMeasured = true;
+        Assert.False(wizard.IfUnknownAssume);
+        Assert.Equal("measured", wizard.IfUnknown);
+    }
+
+    // − and + step by one, from empty + starts at the minimum, and a value outside the bounds steps towards them (#457).
+    [Theory]
+    [InlineData("3", 1, "4")]
+    [InlineData("3", -1, "2")]
+    [InlineData("1", -1, "1")]
+    [InlineData("20", 1, "20")]
+    [InlineData("", 1, "1")]
+    [InlineData("", -1, "")]
+    [InlineData("none", -1, "none")]
+    [InlineData("150", -1, "149")]
+    public void TheStepperStepsByOne(string text, int by, string expected)
+    {
+        AvaloniaUiThread.Run(() =>
+        {
+            var stepper = new NumberStepper { Minimum = 1, Text = text };
+            stepper.Step(by);
+            Assert.Equal(expected, stepper.Text);
+        });
+    }
+
+    // A limit the slider cannot show stays as it is; only a move writes, and the start writes "not stated" (#457 review).
+    [Theory]
+    [InlineData("15", 15d)]
+    [InlineData("25", 20d)]
+    [InlineData("none", 0d)]
+    [InlineData("", 0d)]
+    public void TheSliderNeverRewritesALimit(string text, double shown)
+    {
+        AvaloniaUiThread.Run(() =>
+        {
+            var slider = new LimitSlider { Maximum = 20, Text = text };
+            Assert.Equal(shown, slider.Value);
+            Assert.Equal(text, slider.Text);
+
+            slider.Value = 7;
+            Assert.Equal("7", slider.Text);
+            slider.Value = 0;
+            Assert.Equal("", slider.Text);
+        });
+    }
 }

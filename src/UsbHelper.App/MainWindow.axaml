@@ -114,8 +114,8 @@
                                 ToolTip.Tip="{x:Static res:Strings.ProAvTip}">
                           <TextBlock Text="{x:Static res:Strings.ProAvMark}" Foreground="White" FontSize="8" FontWeight="SemiBold" />
                         </Border>
-                        <!-- Custom (#300), last and only while unlocked. Edit... opens the philosophy wizard (#402, #432);
-                             Edit the file... the text editor. -->
+                        <!-- Custom (#300), last and only while unlocked. Wizard... opens the philosophy wizard (#402, #432);
+                             Edit raw file... the text editor. -->
                         <Button Content="{x:Static res:Strings.CustomGuideEdit}" Command="{Binding EditCommand}"
                                 IsVisible="{Binding IsCustom}" Padding="6,0" FontSize="12" VerticalAlignment="Center" />
                         <Button Content="{x:Static res:Strings.CustomGuideEditFile}" Command="{Binding EditFileCommand}"

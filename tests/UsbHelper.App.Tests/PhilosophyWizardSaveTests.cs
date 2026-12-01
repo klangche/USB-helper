@@ -37,6 +37,37 @@ public class PhilosophyWizardSaveTests
         Assert.Equal(draft.ToYaml(Database.StandardCounts), again.ToDraft().ToYaml(Database.StandardCounts));
     }
 
+    // A loaded philosophy that assumes a number of hubs (Crestron: 1) has that button picked (#457 review).
+    [Fact]
+    public void ALoadedNumberOfHubsPicksAssume()
+    {
+        var wizard = PhilosophyWizardViewModel.From(PhilosophyDraft.From(Database.Guides["crestron"]), Database);
+        Assert.True(wizard.IfUnknownAssume);
+        Assert.Equal("1", wizard.IfUnknown);
+    }
+
+    // A new philosophy starts from the USB-IF standard: tiers, max 7, every system; only the type, name and sign-off are left.
+    [Fact]
+    public void ANewPhilosophyStartsFromTheUsbIfStandard()
+    {
+        var wizard = PhilosophyWizardViewModel.FromDraft(null, Database);
+        Assert.Null(wizard.IsManufacturer);
+        Assert.Equal("", wizard.Name);
+        Assert.Equal("", wizard.OperatingSystems);
+        Assert.True(wizard.Tiers);
+        Assert.Equal("7", wizard.Limit("tiers").Max);
+        Assert.Equal("measured", wizard.IfUnknown);
+        Assert.Equal("", wizard.SignBy);
+        Assert.Equal("type", wizard.Current!.Key);
+
+        wizard.IsManufacturer = false;
+        wizard.Name = "Mine";
+        wizard.SignBy = "Me";
+        wizard.GoTo("review");
+        Assert.Empty(wizard.Problems.Select(problem => $"{problem.Question}: {problem.Text}"));
+        Assert.True(wizard.SaveCommand.CanExecute(null));
+    }
+
     [Theory]
     [MemberData(nameof(RealIds))]
     public void EachRealPhilosophyIsCompleteAndHasNoProblem(string id)

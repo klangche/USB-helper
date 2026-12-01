@@ -73,7 +73,7 @@ public sealed class PlatformGroup : ObservableObject
 
 /// <summary>
 /// A guide in the profile menu (#286): one at a time. A guide with <c>selectable: false</c> is shown greyed out.
-/// Custom (#300) is the last one: its guide is null until a valid custom.yaml is saved, and it has an Edit... link.
+/// Custom (#300) is the last one: its guide is null until a valid custom.yaml is saved, and it has Wizard... and Edit raw file... links.
 /// </summary>
 public sealed class GuideOption(Guide? guide, RelayCommand? edit = null, RelayCommand? editFile = null) : ObservableObject
 {
@@ -100,10 +100,10 @@ public sealed class GuideOption(Guide? guide, RelayCommand? edit = null, RelayCo
     /// <summary>Custom (#300): the user's own guide, edited in its own window.</summary>
     public bool IsCustom => EditCommand != null;
 
-    /// <summary>"Edit...": opens the philosophy wizard on Custom (#402, #432); null for every other guide.</summary>
+    /// <summary>"Wizard...": opens the philosophy wizard on Custom (#402, #432); null for every other guide.</summary>
     public RelayCommand? EditCommand { get; } = edit;
 
-    /// <summary>"Edit the file...": opens Custom's text editor (#300); null for every guide but Custom.</summary>
+    /// <summary>"Edit raw file...": opens Custom's text editor (#300); null for every guide but Custom.</summary>
     public RelayCommand? EditFileCommand { get; } = editFile;
 
     public string Label => IsCustom ? Strings.CustomGuide : Guide!.Name;
@@ -741,7 +741,7 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>The Custom entry's Edit... link (#402, #432): the philosophy wizard, on the draft kept from last time.</summary>
+    /// <summary>The Custom entry's Wizard... link (#402, #432): the philosophy wizard, on the draft kept from last time.</summary>
     public RelayCommand OpenPhilosophyWizardCommand => field ??= new RelayCommand(OpenPhilosophyWizard);
 
     // The wizard's draft (#387): next to settings.json; in memory only when the settings are.
@@ -804,7 +804,7 @@ public sealed class MainViewModel : ObservableObject
         }
     });
 
-    /// <summary>Not now: the offer is not shown again; "Edit the file..." still edits the old file.</summary>
+    /// <summary>Not now: the offer is not shown again; "Edit raw file..." still edits the old file.</summary>
     public RelayCommand NotNowCommand => field ??= new RelayCommand(ConversionAnswered);
 
     private void ConversionAnswered()
@@ -868,7 +868,7 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>The Custom entry's Edit... link (#300); also picking Custom before a valid custom.yaml exists.</summary>
+    /// <summary>The Custom entry's Edit raw file... link (#300); also picking Custom before a valid custom.yaml exists.</summary>
     public RelayCommand EditCustomGuideCommand => field ??= new RelayCommand(EditCustomGuide);
 
     private void EditCustomGuide()

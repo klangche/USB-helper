@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:UsbHelper.App.ViewModels"
         xmlns:res="using:UsbHelper.App.Resources"
+        xmlns:app="using:UsbHelper.App"
         x:Class="UsbHelper.App.PhilosophyWizardWindow"
         x:DataType="vm:PhilosophyWizardViewModel"
         Width="980" Height="700" ShowInTaskbar="False"
@@ -13,6 +14,21 @@
       <Setter Property="FontSize" Value="12" />
       <Setter Property="Foreground" Value="#6A6A6A" />
       <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.label">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Slider.limit">
+      <Setter Property="Minimum" Value="0" />
+      <Setter Property="Maximum" Value="20" />
+      <Setter Property="TickFrequency" Value="1" />
+      <Setter Property="IsSnapToTickEnabled" Value="True" />
+      <Setter Property="TickPlacement" Value="BottomRight" />
+      <Setter Property="Width" Value="240" />
+    </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="MinWidth" Value="220" />
     </Style>
     <Style Selector="Border.card">
       <Setter Property="BorderBrush" Value="#D0D0D0" />
@@ -166,10 +182,21 @@
 
           <!-- 4. A count's own limits -->
           <StackPanel Spacing="4" IsVisible="{Binding ShowsLimit}">
-            <TextBox PlaceholderText="{x:Static res:Strings.WizardRecommended}" Text="{Binding CurrentLimit.Recommended}" />
-            <TextBox PlaceholderText="{x:Static res:Strings.WizardMax}" Text="{Binding CurrentLimit.Max}" />
-            <TextBox PlaceholderText="{x:Static res:Strings.WizardQuote}" Text="{Binding CurrentLimit.Quote}" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="60" />
-            <TextBox PlaceholderText="{x:Static res:Strings.WizardQuoteSource}" Text="{Binding CurrentLimit.Source}" />
+            <TextBlock Text="{x:Static res:Strings.WizardStartsFromUsbIf}" Classes="hint" IsVisible="{Binding StartedFromUsbIf}" />
+            <TextBlock Text="{x:Static res:Strings.WizardRecommended}" />
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <app:NumberStepper Text="{Binding CurrentLimit.Recommended}" Minimum="1" />
+              <app:LimitSlider Classes="limit" Text="{Binding CurrentLimit.Recommended}" />
+            </StackPanel>
+            <TextBlock Text="{x:Static res:Strings.WizardMax}" />
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <app:NumberStepper Text="{Binding CurrentLimit.Max}" Minimum="1" />
+              <app:LimitSlider Classes="limit" Text="{Binding CurrentLimit.Max}" />
+            </StackPanel>
+            <!-- Quotes are for a manufacturer philosophy only; a custom one hides them. -->
+            <TextBox PlaceholderText="{x:Static res:Strings.WizardQuote}" Text="{Binding CurrentLimit.Quote}" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="60"
+                     IsVisible="{Binding !IsCustomType}" />
+            <TextBox PlaceholderText="{x:Static res:Strings.WizardQuoteSource}" Text="{Binding CurrentLimit.Source}" IsVisible="{Binding !IsCustomType}" />
           </StackPanel>
 
           <!-- 5. The computer's own hubs and active cables -->
@@ -179,12 +206,18 @@
             <CheckBox Content="{x:Static res:Strings.WizardUseChip}" IsChecked="{Binding UseChip}" />
           </StackPanel>
           <StackPanel Spacing="4" IsVisible="{Binding ShowsHubsUnknown}">
-            <TextBox PlaceholderText="{x:Static res:Strings.WizardIfUnknownHint}" Text="{Binding IfUnknown}" />
-            <TextBlock Text="{x:Static res:Strings.WizardIfUnknownHint}" Classes="hint" />
+            <RadioButton GroupName="unknown" Content="{x:Static res:Strings.WizardIfUnknownMeasured}" IsChecked="{Binding IfUnknownMeasured}" />
+            <RadioButton GroupName="unknown" Content="{x:Static res:Strings.WizardIfUnknownAtLeast}" IsChecked="{Binding IfUnknownAtLeast}" />
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <RadioButton GroupName="unknown" Content="{x:Static res:Strings.WizardIfUnknownAssume}" IsChecked="{Binding IfUnknownAssume}" />
+              <app:NumberStepper Text="{Binding IfUnknown}" IsVisible="{Binding IfUnknownAssume}" Maximum="5" />
+            </StackPanel>
           </StackPanel>
           <StackPanel Spacing="4" IsVisible="{Binding ShowsActiveCables}">
-            <TextBox PlaceholderText="{x:Static res:Strings.WizardUsb2Metres}" Text="{Binding Usb2Metres}" />
-            <TextBox PlaceholderText="{x:Static res:Strings.WizardUsb3Metres}" Text="{Binding Usb3Metres}" />
+            <TextBlock Text="{x:Static res:Strings.WizardUsb2Metres}" />
+            <app:NumberStepper Text="{Binding Usb2Metres}" Minimum="1" />
+            <TextBlock Text="{x:Static res:Strings.WizardUsb3Metres}" />
+            <app:NumberStepper Text="{Binding Usb3Metres}" Minimum="1" />
             <TextBlock Text="{x:Static res:Strings.WizardActiveCablesHint}" Classes="hint" />
           </StackPanel>
 
@@ -195,14 +228,29 @@
                 <DataTemplate x:DataType="vm:WizardLimit">
                   <Border Classes="card">
                     <StackPanel Spacing="4">
-                      <TextBox PlaceholderText="{x:Static res:Strings.WizardMeasure}" Text="{Binding Measure}" />
-                      <TextBox PlaceholderText="{x:Static res:Strings.WizardDevices}" Text="{Binding Devices}" />
-                      <TextBox PlaceholderText="{x:Static res:Strings.WizardBus}" Text="{Binding Bus}" />
+                      <TextBlock Text="{x:Static res:Strings.WizardMeasure}" />
+                      <ComboBox ItemsSource="{Binding $parent[Window].((vm:PhilosophyWizardViewModel)DataContext).AllCounts}" SelectedItem="{Binding Measure}" />
+                      <TextBlock Text="{x:Static res:Strings.WizardDevices}" />
+                      <ComboBox ItemsSource="{x:Static vm:WizardChoices.Devices}" SelectedValueBinding="{Binding Value, x:DataType=vm:WizardChoice}"
+                                DisplayMemberBinding="{Binding Label, x:DataType=vm:WizardChoice}" SelectedValue="{Binding Devices}" />
+                      <TextBlock Text="{x:Static res:Strings.WizardBus}" />
+                      <ComboBox ItemsSource="{x:Static vm:WizardChoices.Buses}" SelectedValueBinding="{Binding Value, x:DataType=vm:WizardChoice}"
+                                DisplayMemberBinding="{Binding Label, x:DataType=vm:WizardChoice}" SelectedValue="{Binding Bus}" />
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardOn}" Text="{Binding On}" />
-                      <TextBox PlaceholderText="{x:Static res:Strings.WizardRecommended}" Text="{Binding Recommended}" />
-                      <TextBox PlaceholderText="{x:Static res:Strings.WizardMax}" Text="{Binding Max}" />
-                      <TextBox PlaceholderText="{x:Static res:Strings.WizardQuote}" Text="{Binding Quote}" TextWrapping="Wrap" AcceptsReturn="True" />
-                      <TextBox PlaceholderText="{x:Static res:Strings.WizardQuoteSource}" Text="{Binding Source}" />
+                      <TextBlock Text="{x:Static res:Strings.WizardRecommended}" />
+                      <StackPanel Orientation="Horizontal" Spacing="12">
+                        <app:NumberStepper Text="{Binding Recommended}" Minimum="1" />
+                        <app:LimitSlider Classes="limit" Text="{Binding Recommended}" />
+                      </StackPanel>
+                      <TextBlock Text="{x:Static res:Strings.WizardMax}" />
+                      <StackPanel Orientation="Horizontal" Spacing="12">
+                        <app:NumberStepper Text="{Binding Max}" Minimum="1" />
+                        <app:LimitSlider Classes="limit" Text="{Binding Max}" />
+                      </StackPanel>
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardQuote}" Text="{Binding Quote}" TextWrapping="Wrap" AcceptsReturn="True"
+                               IsVisible="{Binding !$parent[Window].((vm:PhilosophyWizardViewModel)DataContext).IsCustomType}" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardQuoteSource}" Text="{Binding Source}"
+                               IsVisible="{Binding !$parent[Window].((vm:PhilosophyWizardViewModel)DataContext).IsCustomType}" />
                       <Button Content="{x:Static res:Strings.WizardRemove}" Click="RemoveClick" />
                     </StackPanel>
                   </Border>
@@ -220,11 +268,16 @@
                 <DataTemplate x:DataType="vm:WizardCableNote">
                   <Border Classes="card">
                     <StackPanel Spacing="4">
-                      <TextBox PlaceholderText="{x:Static res:Strings.WizardCableType}" Text="{Binding Type}" />
-                      <TextBox PlaceholderText="{x:Static res:Strings.WizardBus}" Text="{Binding Bus}" />
+                      <TextBlock Text="{x:Static res:Strings.WizardCableType}" />
+                      <ComboBox ItemsSource="{x:Static vm:WizardChoices.CableTypes}" SelectedValueBinding="{Binding Value, x:DataType=vm:WizardChoice}"
+                                DisplayMemberBinding="{Binding Label, x:DataType=vm:WizardChoice}" SelectedValue="{Binding Type}" />
+                      <TextBlock Text="{x:Static res:Strings.WizardBus}" />
+                      <ComboBox ItemsSource="{x:Static vm:WizardChoices.Buses}" SelectedValueBinding="{Binding Value, x:DataType=vm:WizardChoice}"
+                                DisplayMemberBinding="{Binding Label, x:DataType=vm:WizardChoice}" SelectedValue="{Binding Bus}" />
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardCableText}" Text="{Binding Text}" TextWrapping="Wrap" AcceptsReturn="True" />
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardQuoteSource}" Text="{Binding Source}" />
-                      <TextBox PlaceholderText="{x:Static res:Strings.WizardQuote}" Text="{Binding Quote}" TextWrapping="Wrap" AcceptsReturn="True" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardQuote}" Text="{Binding Quote}" TextWrapping="Wrap" AcceptsReturn="True"
+                               IsVisible="{Binding !$parent[Window].((vm:PhilosophyWizardViewModel)DataContext).IsCustomType}" />
                       <Button Content="{x:Static res:Strings.WizardRemove}" Click="RemoveClick" />
                     </StackPanel>
                   </Border>
@@ -238,12 +291,19 @@
                   <Border Classes="card">
                     <StackPanel Spacing="4">
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardCableName}" Text="{Binding Name}" />
-                      <TextBox PlaceholderText="{x:Static res:Strings.WizardCableType}" Text="{Binding Type}" />
-                      <TextBox PlaceholderText="{x:Static res:Strings.WizardCableLength}" Text="{Binding Length}" />
-                      <TextBox PlaceholderText="{x:Static res:Strings.WizardBus}" Text="{Binding Bus}" />
+                      <TextBlock Text="{x:Static res:Strings.WizardCableType}" />
+                      <ComboBox ItemsSource="{x:Static vm:WizardChoices.CableTypes}" SelectedValueBinding="{Binding Value, x:DataType=vm:WizardChoice}"
+                                DisplayMemberBinding="{Binding Label, x:DataType=vm:WizardChoice}" SelectedValue="{Binding Type}" />
+                      <TextBlock Text="{x:Static res:Strings.WizardCableLength}" />
+                      <app:NumberStepper Text="{Binding Length}" Minimum="1" Maximum="100" />
+                      <TextBlock Text="{x:Static res:Strings.WizardBus}" />
+                      <ComboBox ItemsSource="{x:Static vm:WizardChoices.Buses}" SelectedValueBinding="{Binding Value, x:DataType=vm:WizardChoice}"
+                                DisplayMemberBinding="{Binding Label, x:DataType=vm:WizardChoice}" SelectedValue="{Binding Bus}" />
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardCableSpeed}" Text="{Binding Speed}" />
-                      <TextBox PlaceholderText="{x:Static res:Strings.WizardCableHubs}" Text="{Binding Hubs}" />
-                      <TextBox PlaceholderText="{x:Static res:Strings.WizardCableTiers}" Text="{Binding Tiers}" />
+                      <TextBlock Text="{x:Static res:Strings.WizardCableHubs}" />
+                      <app:NumberStepper Text="{Binding Hubs}" />
+                      <TextBlock Text="{x:Static res:Strings.WizardCableTiers}" />
+                      <app:NumberStepper Text="{Binding Tiers}" />
                       <CheckBox Content="{x:Static res:Strings.WizardCableHost}" IsChecked="{Binding Host}" />
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardCableNote}" Text="{Binding Note}" />
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardQuoteSource}" Text="{Binding Source}" />

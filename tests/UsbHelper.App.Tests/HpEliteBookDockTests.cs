@@ -44,10 +44,11 @@ public class HpEliteBookDockTests
     }
 
     // Bugs 1 and 2: this computer is judged with what it measures; windows-intel's computer hubs are unknown in the database.
+    // A guide that keeps an unknown count open (at least) shows it; the real guides use what is measured since #457.
     [Fact]
     public void TheMeasuredComputerIsGreenAndTheOverallLineSaysWhyTheTickedSystemIsNotKnown()
     {
-        var window = Load("usb-helper");
+        var window = Load("desktop", UsbStandard("open"));
 
         Assert.Equal(StatusColors.Word(Core.Diagnostics.ConnectionStatus.Green), window.ThisComputerRow!.Word);
         Assert.Equal(StatusColors.Word(Core.Diagnostics.ConnectionStatus.Grey), window.StatusRows.Single().Word);
