@@ -119,13 +119,18 @@ public class RealGuidesV4Tests
     }
 
     // #368: the connected computer is judged with what it measures (an M1 Max's tier limit 6: one hidden hub); a ticked
-    // system only with database values, so Windows Intel's own hubs stay unknown and its count is "at least".
+    // system only with database values, so Windows Intel's own hubs stay unknown and its count is "at least". Ochno as it
+    // was before #457, when an unknown count stayed open.
     [Fact]
     public void ThisComputerUsesItsMeasuredHubsAndATickedSystemOnlyTheDatabase()
     {
+        var open = HardwareDatabase.LoadV4(
+            Directory.EnumerateFiles(RealDatabaseV4Tests.Folder(), "*.yaml", SearchOption.AllDirectories)
+                .ToDictionary(path => Path.GetRelativePath(RealDatabaseV4Tests.Folder(), path).Replace('\\', '/'),
+                    path => File.ReadAllText(path).Replace("if unknown: measured", "if unknown: at least", StringComparison.Ordinal)));
         UsbNode[] tree = [Controller("C1", Hub("ROOT", Behind(6, Device("KEYBOARD"))).Connectable(true)) with { TierLimit = 6 }];
-        var all = DiagnosticEvaluator.EvaluateAll(tree, [Db.Platforms["windows-intel"]], [], externalDisplays: 0, guide: Db.Guides["ochno"],
-            thisComputer: Db.Platforms["macos-apple-silicon"]);
+        var all = DiagnosticEvaluator.EvaluateAll(tree, [open.Platforms["windows-intel"]], [], externalDisplays: 0, guide: open.Guides["ochno"],
+            thisComputer: open.Platforms["macos-apple-silicon"]);
         CountPart ComputerHubOf(DiagnosticReport report) => report.Findings
             .First(finding => finding.SubjectId == "KEYBOARD" && finding.CountParts.Count > 0).CountParts
             .Single(part => part.Element == PathElements.ComputerHub);
