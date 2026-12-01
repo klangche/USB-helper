@@ -1297,7 +1297,7 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Help > Unlock..., the top bar's Unlock... and the status line's "Unlocked to" (#238): opens the unlock popup.</summary>
     public RelayCommand UnlockCommand { get; }
 
-    /// <summary>Edit > Copy tree as text (#134): the same text the log gets.</summary>
+    /// <summary>File > Copy tree as text (#134): the same text the log gets.</summary>
     public RelayCommand CopyTreeCommand { get; }
 
     /// <summary>File > Export full setup (#135).</summary>
