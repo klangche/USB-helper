@@ -46,6 +46,9 @@
   <data name="StatusFor" xml:space="preserve">
     <value>For: {0}</value>
   </data>
+  <data name="UncoveredSystems" xml:space="preserve">
+    <value>The {0} philosophy has no data for: {1}. Left out of the results.</value>
+  </data>
   <data name="NothingChecked" xml:space="preserve">
     <value>Nothing checked: tick one or more operating systems under "USB philosophy", or a machine under "Known issues", to judge this setup by.</value>
   </data>

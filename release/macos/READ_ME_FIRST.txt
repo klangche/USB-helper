@@ -1,7 +1,17 @@
 USB-helper {version} for macOS (universal)
 
-This is an unsigned app. Drag USB-helper.app to the Applications folder.
-If Gatekeeper blocks it and you trust this download, open Terminal and run:
+This app is signed ad hoc, not by an Apple developer account. Drag
+USB-helper.app to the Applications folder and open it. The first time,
+macOS says Apple could not verify it. If you trust this download:
+
+1. Click Done.
+2. Open System Settings > Privacy & Security.
+3. Under Security, click Open Anyway next to USB-helper, and confirm with
+   your password.
+
+This is needed once for each version you download; later starts of that
+version do not ask again. If macOS instead says the app is damaged and offers no Open Anyway,
+open Terminal and run:
 
    xattr -dr com.apple.quarantine /Applications/USB-helper.app
 

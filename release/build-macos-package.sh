@@ -103,6 +103,17 @@ plutil -lint "$app/Contents/Info.plist"
 cp "$script_dir/../src/UsbHelper.App/Assets/usb-helper.icns" "$resources/usb-helper.icns"
 cp "$script_dir/macos/USB-helper" "$app/Contents/MacOS/USB-helper"
 chmod +x "$app/Contents/MacOS/USB-helper"
+# Ad hoc signature (#449): no Apple account, but a signed bundle makes Gatekeeper offer "Open Anyway" in System Settings
+# instead of calling the downloaded app "damaged", which only a Terminal command got past. Every Mach-O file is signed
+# first (Apple silicon runs no unsigned code), then the bundle, which seals all its files; no --deep, which Apple
+# deprecates for signing. Nothing may change inside the bundle after this.
+while IFS= read -r -d '' file; do
+  if file -b "$file" | grep -q '^Mach-O'; then
+    codesign --force --sign - --timestamp=none "$file"
+  fi
+done < <(find "$resources" -type f -print0)
+codesign --force --sign - --timestamp=none "$app"
+codesign --verify --deep --strict --verbose=2 "$app"
 stage="$temporary/package"
 mkdir -p "$stage"
 cp -R "$app" "$stage/"
@@ -144,6 +155,7 @@ for entry in \
     exit 1
   fi
 done
+codesign --verify --deep --strict "$mountpoint/USB-helper.app"
 if [[ ! -L $mountpoint/Applications || $(readlink "$mountpoint/Applications") != /Applications ]]; then
   echo "The macOS disk image has no Applications-folder link." >&2
   exit 1
