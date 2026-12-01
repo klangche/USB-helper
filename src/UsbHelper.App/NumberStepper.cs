@@ -48,13 +48,9 @@ public sealed class NumberStepper : UserControl
     {
         if (long.TryParse(Text?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var value))
         {
-            // A value already outside the bounds steps by one towards them, never jumps.
+            // Always one step; a value already outside the bounds steps towards them.
             var next = value + by;
             if ((by > 0 && next <= Maximum) || (by < 0 && next >= Minimum))
-            {
-                Text = (value < Minimum ? Math.Max(next, Minimum) : next).ToString(CultureInfo.InvariantCulture);
-            }
-            else if (value > Maximum && by < 0)
             {
                 Text = next.ToString(CultureInfo.InvariantCulture);
             }

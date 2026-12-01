@@ -21,7 +21,7 @@
     </Style>
     <Style Selector="Slider.limit">
       <Setter Property="Minimum" Value="0" />
-      <Setter Property="Maximum" Value="10" />
+      <Setter Property="Maximum" Value="20" />
       <Setter Property="TickFrequency" Value="1" />
       <Setter Property="IsSnapToTickEnabled" Value="True" />
       <Setter Property="TickPlacement" Value="BottomRight" />
@@ -186,12 +186,12 @@
             <TextBlock Text="{x:Static res:Strings.WizardRecommended}" />
             <StackPanel Orientation="Horizontal" Spacing="12">
               <app:NumberStepper Text="{Binding CurrentLimit.Recommended}" Minimum="1" />
-              <Slider Classes="limit" Value="{Binding CurrentLimit.Recommended, Converter={x:Static app:WholeNumberConverter.Instance}}" />
+              <app:LimitSlider Classes="limit" Text="{Binding CurrentLimit.Recommended}" />
             </StackPanel>
             <TextBlock Text="{x:Static res:Strings.WizardMax}" />
             <StackPanel Orientation="Horizontal" Spacing="12">
               <app:NumberStepper Text="{Binding CurrentLimit.Max}" Minimum="1" />
-              <Slider Classes="limit" Value="{Binding CurrentLimit.Max, Converter={x:Static app:WholeNumberConverter.Instance}}" />
+              <app:LimitSlider Classes="limit" Text="{Binding CurrentLimit.Max}" />
             </StackPanel>
             <!-- Quotes are for a manufacturer philosophy only; a custom one hides them. -->
             <TextBox PlaceholderText="{x:Static res:Strings.WizardQuote}" Text="{Binding CurrentLimit.Quote}" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="60"
@@ -240,12 +240,12 @@
                       <TextBlock Text="{x:Static res:Strings.WizardRecommended}" />
                       <StackPanel Orientation="Horizontal" Spacing="12">
                         <app:NumberStepper Text="{Binding Recommended}" Minimum="1" />
-                        <Slider Classes="limit" Value="{Binding Recommended, Converter={x:Static app:WholeNumberConverter.Instance}}" />
+                        <app:LimitSlider Classes="limit" Text="{Binding Recommended}" />
                       </StackPanel>
                       <TextBlock Text="{x:Static res:Strings.WizardMax}" />
                       <StackPanel Orientation="Horizontal" Spacing="12">
                         <app:NumberStepper Text="{Binding Max}" Minimum="1" />
-                        <Slider Classes="limit" Value="{Binding Max, Converter={x:Static app:WholeNumberConverter.Instance}}" />
+                        <app:LimitSlider Classes="limit" Text="{Binding Max}" />
                       </StackPanel>
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardQuote}" Text="{Binding Quote}" TextWrapping="Wrap" AcceptsReturn="True"
                                IsVisible="{Binding !$parent[Window].((vm:PhilosophyWizardViewModel)DataContext).IsCustomType}" />

@@ -37,6 +37,15 @@ public class PhilosophyWizardSaveTests
         Assert.Equal(draft.ToYaml(Database.StandardCounts), again.ToDraft().ToYaml(Database.StandardCounts));
     }
 
+    // A loaded philosophy that assumes a number of hubs (Crestron: 1) has that button picked (#457 review).
+    [Fact]
+    public void ALoadedNumberOfHubsPicksAssume()
+    {
+        var wizard = PhilosophyWizardViewModel.From(PhilosophyDraft.From(Database.Guides["crestron"]), Database);
+        Assert.True(wizard.IfUnknownAssume);
+        Assert.Equal("1", wizard.IfUnknown);
+    }
+
     // A new philosophy starts from the USB-IF standard: tiers, max 7, every system; only the type, name and sign-off are left.
     [Fact]
     public void ANewPhilosophyStartsFromTheUsbIfStandard()

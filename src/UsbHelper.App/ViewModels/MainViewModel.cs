@@ -73,7 +73,7 @@ public sealed class PlatformGroup : ObservableObject
 
 /// <summary>
 /// A guide in the profile menu (#286): one at a time. A guide with <c>selectable: false</c> is shown greyed out.
-/// Custom (#300) is the last one: its guide is null until a valid custom.yaml is saved, and it has an Edit... link.
+/// Custom (#300) is the last one: its guide is null until a valid custom.yaml is saved, and it has Wizard... and Edit raw file... links.
 /// </summary>
 public sealed class GuideOption(Guide? guide, RelayCommand? edit = null, RelayCommand? editFile = null) : ObservableObject
 {
@@ -741,7 +741,7 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>The Custom entry's Edit... link (#402, #432): the philosophy wizard, on the draft kept from last time.</summary>
+    /// <summary>The Custom entry's Wizard... link (#402, #432): the philosophy wizard, on the draft kept from last time.</summary>
     public RelayCommand OpenPhilosophyWizardCommand => field ??= new RelayCommand(OpenPhilosophyWizard);
 
     // The wizard's draft (#387): next to settings.json; in memory only when the settings are.
@@ -868,7 +868,7 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>The Custom entry's Edit... link (#300); also picking Custom before a valid custom.yaml exists.</summary>
+    /// <summary>The Custom entry's Edit raw file... link (#300); also picking Custom before a valid custom.yaml exists.</summary>
     public RelayCommand EditCustomGuideCommand => field ??= new RelayCommand(EditCustomGuide);
 
     private void EditCustomGuide()

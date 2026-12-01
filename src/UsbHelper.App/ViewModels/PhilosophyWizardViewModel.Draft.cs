@@ -69,7 +69,7 @@ public sealed partial class PhilosophyWizardViewModel
         {
             (wizard.useMeasured, wizard.useComputer, wizard.useChip) =
                 (hubs.ComputerHubFrom.Contains("detected"), hubs.ComputerHubFrom.Contains("computer"), hubs.ComputerHubFrom.Contains("chip"));
-            wizard.ifUnknown = UnknownText(hubs);
+            wizard.IfUnknown = UnknownText(hubs);
         }
         if (cables != null)
         {

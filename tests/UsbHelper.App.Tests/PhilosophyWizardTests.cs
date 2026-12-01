@@ -246,4 +246,25 @@ public class PhilosophyWizardTests
             Assert.Equal(expected, stepper.Text);
         });
     }
+
+    // A limit the slider cannot show stays as it is; only a move writes, and the start writes "not stated" (#457 review).
+    [Theory]
+    [InlineData("15", 15d)]
+    [InlineData("25", 20d)]
+    [InlineData("none", 0d)]
+    [InlineData("", 0d)]
+    public void TheSliderNeverRewritesALimit(string text, double shown)
+    {
+        AvaloniaUiThread.Run(() =>
+        {
+            var slider = new LimitSlider { Maximum = 20, Text = text };
+            Assert.Equal(shown, slider.Value);
+            Assert.Equal(text, slider.Text);
+
+            slider.Value = 7;
+            Assert.Equal("7", slider.Text);
+            slider.Value = 0;
+            Assert.Equal("", slider.Text);
+        });
+    }
 }
