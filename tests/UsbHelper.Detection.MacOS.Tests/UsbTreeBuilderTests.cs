@@ -503,14 +503,14 @@ public class UsbTreeBuilderTests
         Assert.Equal(2, PartsOf(windows, "chain").Sum(part => part.Count ?? 0));
         Assert.Equal(PartsOf(mac, "routers"), PartsOf(windows, "routers"));
 
-        // PureLink does not accept a chip's value: ticked macOS M-series is "at least", this Mac uses its measured hub.
+        // PureLink does not accept a chip's value, and when the computer's hubs are unknown it uses what this computer
+        // measures (#457): the ticked macOS M-series and this Mac both count the measured hidden hub.
         var purelink = DiagnosticEvaluator.EvaluateAll(tree, [db.Platforms["macos-apple-silicon"]], [], externalDisplays: 0, guide: db.Guides["purelink"],
             thisComputer: db.Platforms["macos-apple-silicon"]);
         Assert.Contains(purelink.ThisComputer!.Report.Findings, finding => finding.SubjectId == wpp20
             && finding.Message.StartsWith("PureLink: tiers 5 exceeds the recommended 4.", StringComparison.Ordinal));
-        // Ticked: at least 4 (root 1 + hubs 2 + device 1, the hidden hub unknown), within the recommended 4, so unknown.
-        Assert.DoesNotContain(purelink.Profiles.Single().Report.Findings, finding => finding.SubjectId == wpp20 && finding.Kind == FactKind.PredictedRisk);
-        Assert.Equal(ConnectionStatus.Grey, purelink.Profiles.Single().Report.Connections[wpp20]);
+        Assert.Contains(purelink.Profiles.Single().Report.Findings, finding => finding.SubjectId == wpp20
+            && finding.Message.StartsWith("PureLink: tiers 5 exceeds the recommended 4.", StringComparison.Ordinal));
     }
 
     // #371: where the selected philosophy's limits fall on the recorded M1 Max dock, with this Mac's measured counts.
@@ -612,11 +612,13 @@ public class UsbTreeBuilderTests
     [Fact]
     public void AnAtLeastCountMarksWithWhy()
     {
-        var db = DockDatabase(DockGuide(0, 0, 0));
+        // Like PureLink before #457: the computer's hubs only as measured, and "at least" when unknown.
+        var db = DockDatabase("name: Routers test\nselectable: true\nproav: 0\nmeasures:\n  tiers:\n    counts: [root_hub, computer_hub, hub, device]\n"
+            + "    computer_hub: { from: [detected], unknown: open }\nrules:\n  - { measure: tiers, recommended: 4, max: 7 }\n");
         var tree = UsbTreeBuilder.Build(DockControllers, MacThunderbolt.Parse(DockThunderbolt));
 
-        // A ticked macOS M-series system: PureLink does not take a chip's hub, so its hub is unknown.
-        var marks = LimitMarks.Of(tree, db.Guides["purelink"], db.Platforms["macos-apple-silicon"], measured: false);
+        // A ticked macOS M-series system, not measured: its hub is unknown.
+        var marks = LimitMarks.Of(tree, db.Guides["routers-test"], db.Platforms["macos-apple-silicon"], measured: false);
 
         // At least 4 (the hidden hub unknown): the recommended 4 is reached at WPP20 at the earliest.
         var mark = Assert.Single(marks[Find(tree, "WPP20").Id], each => each.Level == LimitLevel.Recommended);
