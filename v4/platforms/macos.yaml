@@ -7,7 +7,7 @@ chips:
   intel:
     name: Intel
     architecture: x64
-    computer_hubs: null
+    computer_hubs: 0
   apple-silicon:
     name: M-series
     architecture: arm64
@@ -18,6 +18,7 @@ chips:
     computer_hubs: null
 
 notes:
+  - "computer_hubs 0 for Intel on 2026-12-01 (owner): Intel chips behave as the USB standard expects, with no hub of their own. A computer file still overrides it."
   - "displays.mst moved here from the philosophy files on 2026-11-23 (#367): MST is a fact about the computer. The values are unchanged; every philosophy had the same ones."
   - "Generic macOS platform profile, one entry per chip family."
   - "intel, built_in_hub_levels 0: five hubs fit in a row (PureLink). Until 2026-11-16 this profile had max_hops 7 from the usb-script config, which is above the USB maximum."
