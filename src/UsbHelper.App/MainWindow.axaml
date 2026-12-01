@@ -57,12 +57,12 @@
         <MenuItem Header="{x:Static res:Strings.MenuExportSetup}" Command="{Binding ExportSetupCommand}" />
         <MenuItem Header="{x:Static res:Strings.MenuShowLog}" Command="{Binding ShowLogCommand}" />
         <Separator />
+        <!-- No Edit menu, as on macOS (#179): its only item sits here. -->
+        <MenuItem Header="{x:Static res:Strings.MenuCopyTree}" Command="{Binding CopyTreeCommand}" />
+        <Separator />
         <MenuItem Header="{x:Static res:Strings.MenuSettings}" Command="{Binding SettingsCommand}" />
         <Separator />
         <MenuItem Header="{x:Static res:Strings.MenuExit}" Command="{Binding ExitCommand}" />
-      </MenuItem>
-      <MenuItem Header="{x:Static res:Strings.MenuEdit}">
-        <MenuItem Header="{x:Static res:Strings.MenuCopyTree}" Command="{Binding CopyTreeCommand}" />
       </MenuItem>
       <MenuItem Header="{x:Static res:Strings.MenuHelp}">
         <MenuItem Header="{x:Static res:Strings.MenuCheckForUpdates}" Command="{Binding Update.CheckNow}"
@@ -97,6 +97,13 @@
                     <DataTemplate x:DataType="vm:GuideOption">
                       <StackPanel Orientation="Horizontal" Spacing="8">
                         <RadioButton GroupName="Guides" IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsEnabled}" Content="{Binding Label}" />
+                        <!-- The ProAV mark (#299): guides for ProAV rooms; a general-purpose guide such as USB Standard has none.
+                             It sits next to the name; the ⓘ comes after it.
+                             #397: a one-line hover only; the details are behind the ⓘ. -->
+                        <Border IsVisible="{Binding IsProAv}" Background="#8A8A8A" CornerRadius="2" Padding="3,0" VerticalAlignment="Center"
+                                ToolTip.Tip="{x:Static res:Strings.ProAvTip}">
+                          <TextBlock Text="{x:Static res:Strings.ProAvMark}" Foreground="White" FontSize="8" FontWeight="SemiBold" />
+                        </Border>
                         <!-- #397: the philosophy's details sit behind one ⓘ: its rules, sign-off and source on hover, everything on click. -->
                         <Button Content="ⓘ" IsVisible="{Binding HasInfo}" Padding="2,0" Background="Transparent" BorderThickness="0"
                                 VerticalAlignment="Center" ToolTip.Tip="{Binding Detail}" AutomationProperties.Name="{x:Static res:Strings.GuideInfoButtonTip}"
@@ -107,12 +114,6 @@
                             </Flyout>
                           </Button.Flyout>
                         </Button>
-                        <!-- The ProAV mark (#299): guides for ProAV rooms; a general-purpose guide such as USB Standard has none.
-                             #397: a one-line hover only; the details are behind the ⓘ. -->
-                        <Border IsVisible="{Binding IsProAv}" Background="#8A8A8A" CornerRadius="2" Padding="3,0" VerticalAlignment="Center"
-                                ToolTip.Tip="{x:Static res:Strings.ProAvTip}">
-                          <TextBlock Text="{x:Static res:Strings.ProAvMark}" Foreground="White" FontSize="8" FontWeight="SemiBold" />
-                        </Border>
                         <!-- Custom (#300), last and only while unlocked. Wizard... opens the philosophy wizard (#402, #432);
                              Edit raw file... the text editor. -->
                         <Button Content="{x:Static res:Strings.CustomGuideEdit}" Command="{Binding EditCommand}"

@@ -25,15 +25,21 @@ public class RealDatabaseV4Tests
         Assert.Contains(Guide.DefaultId, db.Guides.Keys);
     }
 
-    // Evidence-based computer hubs (#325): M-series 1, every other chip unknown.
+    // Evidence-based computer hubs (#325): M-series 1, Intel and AMD 0, every other chip unknown.
     [Fact]
     public void ComputerHubsAreSetOnlyWhereASourceEstablishesThem()
     {
         var db = HardwareDatabase.LoadV4(Files());
 
         var set = db.Platforms.Values.Where(profile => profile.Find("computer_hubs")?.Scalar != null).Select(profile => profile.Id);
-        Assert.Equal(["macos-apple-silicon"], set);
+        // M-series has one hub of its own; Intel and AMD none (owner, 2026-12-01); every other chip is unknown.
+        Assert.Contains("macos-apple-silicon", set);
         Assert.Equal(1L, db.Platforms["macos-apple-silicon"].Find("computer_hubs")!.Scalar);
+        Assert.All(set.Where(id => id != "macos-apple-silicon"), id =>
+        {
+            Assert.Matches("-(intel|amd)$", id);
+            Assert.Equal(0L, db.Platforms[id].Find("computer_hubs")!.Scalar);
+        });
     }
 
     // Each value has a note that starts with the value and names its source.

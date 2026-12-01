@@ -227,9 +227,9 @@ public class MenuTests
     {
         var menu = MainWindowXaml().Descendants(Avalonia + "Menu").Single();
         var top = menu.Elements(Avalonia + "MenuItem").Select(Key).ToList();
-        Assert.Equal(["MenuFile", "MenuEdit", "MenuHelp"], top);
-        Assert.Equal(["MenuRefresh", "MenuExportProfile", "MenuExportLog", "MenuExportSetup", "MenuShowLog", "MenuSettings", "MenuExit"], Items(menu, "MenuFile"));
-        Assert.Equal(["MenuCopyTree"], Items(menu, "MenuEdit"));
+        // No Edit menu, as on macOS (#179): "Copy tree as text" was its only item, so it sits in File.
+        Assert.Equal(["MenuFile", "MenuHelp"], top);
+        Assert.Equal(["MenuRefresh", "MenuExportProfile", "MenuExportLog", "MenuExportSetup", "MenuShowLog", "MenuCopyTree", "MenuSettings", "MenuExit"], Items(menu, "MenuFile"));
         Assert.Equal("{Binding CopyTreeCommand}", (string?)MenuItem(MainWindowXaml(), "MenuCopyTree").Attribute("Command"));
         Assert.Equal(["MenuCheckForUpdates", "MenuUnlock", "MenuAbout"], Items(menu, "MenuHelp"));
         Assert.Equal("{Binding UnlockCommand}", (string?)MenuItem(MainWindowXaml(), "MenuUnlock").Attribute("Command"));

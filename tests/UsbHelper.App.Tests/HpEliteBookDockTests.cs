@@ -43,7 +43,7 @@ public class HpEliteBookDockTests
         return window;
     }
 
-    // Bugs 1 and 2: this computer is judged with what it measures; windows-intel's computer hubs are unknown in the
+    // Bugs 1 and 2: this computer is judged with what it measures; windows-arm's computer hubs are unknown in the
     // database, so that ticked system is grey and not judged (#468), whatever the guide says about an unknown count: it
     // never borrows this computer's measurement.
     [Theory]
@@ -52,6 +52,10 @@ public class HpEliteBookDockTests
     public void TheMeasuredComputerIsGreenAndATickedSystemWithoutAValueIsNotJudged(string unknown)
     {
         var window = Load("desktop", UsbStandard(unknown));
+        foreach (var option in window.OperatingSystems.Concat(window.Computers))
+        {
+            option.IsChecked = option.Profile.Id == "windows-arm";
+        }
 
         Assert.Equal(StatusColors.Word(Core.Diagnostics.ConnectionStatus.Green), window.ThisComputerRow!.Word);
         Assert.Equal(StatusColors.Word(Core.Diagnostics.ConnectionStatus.Grey), window.StatusRows.Single().Word);
@@ -61,7 +65,7 @@ public class HpEliteBookDockTests
     // The overall line names why the grey systems are grey: one the guide does not define (#468), one whose count is open
     // although the guide has a limit (#399), or one without a limit.
     [Theory]
-    [InlineData(new[] { "windows-intel", "macos-apple-silicon" }, "open", "notDefined")]
+    [InlineData(new[] { "windows-arm", "macos-apple-silicon" }, "open", "notDefined")]
     [InlineData(new[] { "windows-amd" }, "1", "notFullyKnown")]
     [InlineData(new[] { "macos-apple-silicon" }, "open", "grey")]
     public void TheOverallLineLooksOnlyAtTheGreySystems(string[] ticked, string unknown, string expected)
