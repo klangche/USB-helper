@@ -100,31 +100,40 @@ public class ProfileMenuTests
         Assert.StartsWith("hub chain max 5", v4.Guides.Single(option => option.Guide?.Id == "ochno").Detail, StringComparison.Ordinal);
     }
 
-    // #418: only the operating systems the selected philosophy covers are shown and judged; a tick on another one is kept,
-    // hidden and left out, and counts again under a philosophy that covers it.
+    // #418, #453: an operating system the selected philosophy does not cover stays ticked and clickable, is left out of the
+    // results and named in a note; it counts again under a philosophy that covers it. A switch reads the displays at most once.
     [Fact]
-    public void APhilosophyShowsAndJudgesOnlyTheOperatingSystemsItCovers()
+    public void APhilosophyJudgesOnlyTheOperatingSystemsItCoversAndNamesTheOthers()
     {
         var files = EmbeddedDatabase.Files()[4].ToDictionary();
         var unisynk = files.Keys.Single(file => file.StartsWith("guides/unisynk", StringComparison.Ordinal));
         files[unisynk] = System.Text.RegularExpressions.Regex.Replace(files[unisynk], "^operating systems:.*\n", "",
             System.Text.RegularExpressions.RegexOptions.Multiline).Replace("\nproav: 1", "\noperating systems: windows, macos\nproav: 1", StringComparison.Ordinal);
-        var window = new MainViewModel(UsbHelper.Core.Database.DatabaseFormats.Read(4, files), [], new ComputerIdentity("", "", Platform: "windows-intel"));
+        var reads = 0;
+        var window = new MainViewModel(UsbHelper.Core.Database.DatabaseFormats.Read(4, files), [], new ComputerIdentity("", "", Platform: "windows-intel"),
+            readMonitors: () => { reads++; return null; });
+        window.Load([]);
         var debian = window.PlatformGroups.Single(group => group.Chips[0].Profile.Platform == "debian");
         debian.ToggleAll.Execute(null);
+        reads = 0;
 
         window.Guides.Single(option => option.Guide?.Id == "unisynk").IsSelected = true;
 
-        Assert.False(debian.IsShown);
+        Assert.Equal(0, reads); // #453: a switch reuses the last display reading.
         Assert.All(debian.Chips, chip => Assert.True(chip.IsChecked));
-        Assert.True(window.PlatformGroups.Single(group => group.Chips[0].Profile.Platform == "windows").IsShown);
-        window.Load([]);
+        Assert.All(debian.Chips, chip => Assert.False(chip.IsCovered));
         Assert.NotEmpty(window.StatusRows);
         Assert.DoesNotContain(window.StatusRows, row => row.Label.Contains("Debian", StringComparison.OrdinalIgnoreCase));
+        Assert.True(window.HasUncovered);
+        Assert.Contains("Debian", window.UncoveredText, StringComparison.OrdinalIgnoreCase);
+        // A newer database keeps the uncovered ticks and their note.
+        window.ReplaceDatabase(UsbHelper.Core.Database.DatabaseFormats.Read(4, files), new UsbHelper.App.Update.DatabaseVersion(new string('b', 40), DateTimeOffset.UnixEpoch, BuiltIn: false));
+        Assert.Contains("Debian", window.UncoveredText, StringComparison.OrdinalIgnoreCase);
 
         window.Guides.Single(option => option.Guide?.Id == "usb-helper").IsSelected = true;
 
-        Assert.True(debian.IsShown);
+        Assert.False(window.HasUncovered);
+        Assert.Contains(window.StatusRows, row => row.Label.Contains("Debian", StringComparison.OrdinalIgnoreCase));
     }
 
     // The hover's last line names the philosophy's file and sign-off (#389).
