@@ -106,7 +106,8 @@ public class ProfileMenuTests
     public void APhilosophyShowsAndJudgesOnlyTheOperatingSystemsItCovers()
     {
         var files = EmbeddedDatabase.Files()[4].ToDictionary();
-        var unisynk = files.Keys.Single(file => file.StartsWith("guides/unisynk", StringComparison.Ordinal));
+        // The newest version: older ones are kept beside it (#389).
+        var unisynk = files.Keys.Where(file => file.StartsWith("guides/unisynk", StringComparison.Ordinal)).Order(StringComparer.Ordinal).Last();
         files[unisynk] = System.Text.RegularExpressions.Regex.Replace(files[unisynk], "^operating systems:.*\n", "",
             System.Text.RegularExpressions.RegexOptions.Multiline).Replace("\nproav: 1", "\noperating systems: windows, macos\nproav: 1", StringComparison.Ordinal);
         var window = new MainViewModel(UsbHelper.Core.Database.DatabaseFormats.Read(4, files), [], new ComputerIdentity("", "", Platform: "windows-intel"));
