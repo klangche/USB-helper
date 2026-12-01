@@ -4,10 +4,8 @@
 
 # USB-helper
 
-**See every hub, port and device behind a computer, and know whether the setup will hold.**
-
 A portable diagnostic tool that shows a computer's USB topology as a live tree
-and checks a BYOD/BYOM setup against that computer's hardware limits.
+and checks a BYOD/BYOM setup (bring your own device / monitor) against that computer's hardware limits.
 
 [![Latest release](https://img.shields.io/github/v/release/klangche/USB-helper?sort=semver&display_name=tag&label=release&color=2ea44f)](https://github.com/klangche/USB-helper/releases/latest)
 [![Latest beta](https://img.shields.io/github/v/release/klangche/USB-helper?include_prereleases&sort=semver&display_name=tag&label=beta&color=8957e5)](https://github.com/klangche/USB-helper/releases)
@@ -41,24 +39,22 @@ many hubs, how deep the tiers, and how many displays.
 |---|---|
 | **Live USB tree** | Controllers, hubs, occupied ports and devices, updated on every plug and unplug without rebuilding the tree. |
 | **Follows what you plug in** | The busiest controller is opened and selected; a dock or hub plugged in later takes over until you pick something yourself. Refresh starts following again. |
-| **Counts per USB bus** | Hubs per bus (USB 2, USB 3, USB 4), devices and deepest tier, e.g. *Hubs: 4 (3+1+0), devices: 7, deepest tier: 4*. The two halves of a USB 3 hub are kept apart. |
-| **Checks against limits** | Hub count, tier depth and recommended tiers per model and platform. One unstable device colours its path up to the computer. |
+| **Counts per USB bus** | Hubs per bus (USB 2, USB 3, USB 4), devices and deepest tier, e.g. *Hubs: 4 (3+1+0), devices: 7, deepest tier: 4*. The two halves of a USB 3 hub are kept apart. Every hub and device shows its own tier and the hubs in front of it. |
+| **Checks against limits** | Hub count, tier depth and recommended tiers per model and platform, each line coloured by [status](#status-colours). One unstable device colours its path up to the computer. |
 | **Displays** | Each active monitor and its output type, monitors inside USB-C hubs, DisplayLink adapters, display-count and MST checks. |
 | **Active cables** | Cables the OS cannot see can be marked (*+2 hubs*, *+1 tier*) and count in every check. |
-| **Honest results** | Detected facts, verified database facts, predicted risks and unknowns are kept apart. Unknown is never replaced by a guess. |
+| **Honest results** | Detected facts, verified database facts, predicted risks and unknowns are kept apart. Unknown is never replaced by a guess. No bandwidth or speed analysis. |
 | **Log and exports** | A timed event log, the tree as text, and a setup export without serial numbers: PDF report, log, setup JSON, tree, screenshot; one part alone or several as a zip. |
 
 ### Status colours
 
 | Colour | Meaning |
 |---|---|
-| 🟢 Green | Stable |
-| 🟠 Orange | Potentially unstable |
-| 🟣 Purple | Unstable |
-| 🔴 Red | Missing |
-| ⚪ Grey | Unknown |
-
-No bandwidth or speed analysis is done.
+| Green | Stable |
+| Orange | Potentially unstable |
+| Purple | Unstable |
+| Red | Missing |
+| Grey | Unknown |
 
 ### Unlocked features
 
@@ -76,7 +72,7 @@ A code from the project owner, for one email address, unlocks:
 | Platform | Package | Notes |
 |---|---|---|
 | **Windows x64** | `.msi` (per user) or portable `.zip` | No administrator rights. Also runs on Windows 11 on ARM through emulation. |
-| **macOS** | Universal `.dmg` | Apple silicon and Intel. Signed ad hoc (no Apple developer account). |
+| **macOS** | Universal `.dmg` with every release and beta | Apple silicon and Intel. Signed ad hoc (no Apple developer account). |
 | Linux | | Planned. |
 
 ## Install
