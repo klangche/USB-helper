@@ -7,11 +7,11 @@ chips:
   intel:
     name: Intel
     architecture: x64
-    computer_hubs: null
+    computer_hubs: 0
   amd:
     name: AMD
     architecture: x64
-    computer_hubs: null
+    computer_hubs: 0
   arm:
     name: ARM
     architecture: arm64
@@ -20,6 +20,8 @@ chips:
       mst: false
 
 notes:
+  - "intel, computer_hubs 0: Intel chips behave as the USB 2.0 specification expects, with no hub of their own (owner decision 2026-12-01). A computer file still overrides it."
+  - "amd, computer_hubs 0: AMD chips behave as the USB 2.0 specification expects, with no hub of their own (owner decision 2026-12-01). A computer file still overrides it."
   - "displays.mst moved here from the philosophy files on 2026-11-23 (#367): MST is a fact about the computer. The values are unchanged; every philosophy had the same ones."
   - "Generic Windows platform profile, one entry per processor family."
   - "built_in_hub_levels 0 for every chip: the computer's own port is on tier 1, so five hubs fit in a row (PureLink). Until 2026-11-16 Intel and AMD had max_hops 7 from the usb-script config, which is above the USB maximum; ARM had 5 from the same config, tested in practice."
