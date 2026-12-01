@@ -1,0 +1,93 @@
+using System.Globalization;
+using UsbHelper.App.Resources;
+
+namespace UsbHelper.App.ViewModels;
+
+/// <summary>The parts the export popup can include.</summary>
+[Flags]
+public enum ExportParts
+{
+    None = 0,
+    Setup = 1,
+    Tree = 2,
+    Screenshot = 4,
+    Log = 8,
+    Pdf = 16,
+    All = Setup | Tree | Screenshot | Log | Pdf,
+}
+
+/// <summary>
+/// The export popup: the room or system name and the ticked parts. Only the PDF is ticked at first, and only when it can
+/// be made; one part is saved as that file alone, several as a zip.
+/// </summary>
+public sealed class ExportOptions : ObservableObject
+{
+    private readonly MainViewModel main;
+    private ExportParts parts;
+
+    public ExportOptions(MainViewModel main)
+    {
+        this.main = main;
+        parts = PdfAvailable ? ExportParts.Pdf : ExportParts.None;
+    }
+
+    /// <summary>The room or system name (#186), shared with the main window for the tree text and the report.</summary>
+    public string Name
+    {
+        get => main.RoomName;
+        set
+        {
+            main.RoomName = value;
+            Changed();
+        }
+    }
+
+    public bool PdfAvailable => main.PdfTip == null;
+
+    /// <summary>Why the PDF cannot be ticked, for its tooltip; null when it can.</summary>
+    public string? PdfTip => main.PdfTip;
+
+    public bool IncludePdf { get => Has(ExportParts.Pdf); set => Set(ExportParts.Pdf, value); }
+
+    public bool IncludeLog { get => Has(ExportParts.Log); set => Set(ExportParts.Log, value); }
+
+    public bool IncludeSetup { get => Has(ExportParts.Setup); set => Set(ExportParts.Setup, value); }
+
+    public bool IncludeTree { get => Has(ExportParts.Tree); set => Set(ExportParts.Tree, value); }
+
+    public bool IncludeScreenshot { get => Has(ExportParts.Screenshot); set => Set(ExportParts.Screenshot, value); }
+
+    public ExportParts Parts => parts;
+
+    /// <summary>Why Save is disabled; null when it is enabled. A PDF needs a room name (#232).</summary>
+    public string? Hint =>
+        parts == ExportParts.None ? Strings.ExportNothingTicked
+        : IncludePdf && string.IsNullOrWhiteSpace(Name) ? Strings.ExportPdfNeedsRoom
+        : null;
+
+    public bool CanSave => Hint == null;
+
+    /// <summary>The file name the save dialog will suggest.</summary>
+    public string FileName => string.Format(CultureInfo.CurrentCulture, Strings.ExportFileName, main.SaveFileName(parts, DateTime.Now));
+
+    private bool Has(ExportParts part) => parts.HasFlag(part);
+
+    private void Set(ExportParts part, bool on, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
+    {
+        var next = on && (part != ExportParts.Pdf || PdfAvailable) ? parts | part : parts & ~part;
+        if (next != parts)
+        {
+            parts = next;
+            OnPropertyChanged(name);
+            OnPropertyChanged(nameof(Parts));
+            Changed();
+        }
+    }
+
+    private void Changed()
+    {
+        OnPropertyChanged(nameof(Hint));
+        OnPropertyChanged(nameof(CanSave));
+        OnPropertyChanged(nameof(FileName));
+    }
+}

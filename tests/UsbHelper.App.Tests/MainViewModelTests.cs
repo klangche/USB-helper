@@ -2277,7 +2277,7 @@ public class MainViewModelTests
         Assert.Contains(log.Entries, entry => entry.Text.Contains("comes from an unverified profile", StringComparison.Ordinal));
     }
 
-    // #232: File > Export PDF needs the tree, the unlock and a room name; its tooltip says which is missing.
+    // #232: the PDF needs the tree and the unlock; the export popup asks for the room name.
     private static (MainViewModel ViewModel, CodeEntitlements Entitlements) PdfViewModel()
     {
         var log = new EventLog();
@@ -2287,58 +2287,63 @@ public class MainViewModelTests
     }
 
     [Fact]
-    public void ExportPdfIsDisabledWhileLocked()
+    public void ThePdfIsUnavailableWhileLocked()
     {
         var (viewModel, _) = PdfViewModel();
         viewModel.Load(Desk, monitors: []);
-        viewModel.RoomName = "Room 4.12";
 
-        Assert.False(viewModel.ExportPdfCommand.CanExecute(null));
-        Assert.Equal("Enter a code to unlock PDF reports", viewModel.ExportPdfTip);
+        Assert.Equal("Enter a code to unlock PDF reports", viewModel.PdfTip);
+        var options = new ExportOptions(viewModel);
+        Assert.False(options.PdfAvailable);
+        Assert.Equal(ExportParts.None, options.Parts); // Nothing ticked: Save waits for a tick.
+        options.IncludePdf = true;
+        Assert.False(options.IncludePdf);
+        Assert.False(options.CanSave);
+        Assert.Equal("Tick at least one part to export", options.Hint);
     }
 
+    [Fact]
+    public void ThePdfIsAvailableWhenUnlockedWithTheTree()
+    {
+        var (viewModel, entitlements) = PdfViewModel();
+        Assert.Equal(UnlockResult.Unlocked, entitlements.Unlock(TestEmail, TestCode));
+        Assert.Equal("Wait until the USB tree is read", viewModel.PdfTip);
+
+        viewModel.Load(Desk, monitors: []);
+
+        Assert.Null(viewModel.PdfTip);
+        entitlements.Remove();
+        Assert.NotNull(viewModel.PdfTip);
+    }
+
+    // The export popup: only the PDF is ticked at first; the PDF needs a room name (#232).
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public void ExportPdfIsDisabledWithoutARoomName(string room)
+    public void ThePopupTicksOnlyThePdfAndAsksForARoomName(string room)
     {
         var (viewModel, entitlements) = PdfViewModel();
         Assert.Equal(UnlockResult.Unlocked, entitlements.Unlock(TestEmail, TestCode));
         viewModel.Load(Desk, monitors: []);
         viewModel.RoomName = room;
+        var options = new ExportOptions(viewModel);
 
-        Assert.False(viewModel.ExportPdfCommand.CanExecute(null));
-        Assert.Equal("Enter a room name to export a PDF", viewModel.ExportPdfTip);
-    }
+        Assert.Equal(ExportParts.Pdf, options.Parts);
+        Assert.Equal("Enter a room name to export a PDF", options.Hint);
+        Assert.False(options.CanSave);
 
-    [Fact]
-    public void ExportPdfIsEnabledWhenUnlockedWithARoomNameAndTheTree()
-    {
-        var (viewModel, entitlements) = PdfViewModel();
-        var changed = 0;
-        viewModel.ExportPdfCommand.CanExecuteChanged += (_, _) => changed++;
-        Assert.Equal(UnlockResult.Unlocked, entitlements.Unlock(TestEmail, TestCode));
-        viewModel.RoomName = "Room 4.12";
-        var tips = new List<string?>();
-        viewModel.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(MainViewModel.ExportPdfTip))
-            {
-                tips.Add(viewModel.ExportPdfTip);
-            }
-        };
-        Assert.False(viewModel.ExportPdfCommand.CanExecute(null));
-        Assert.Equal("Wait until the USB tree is read", viewModel.ExportPdfTip);
+        options.Name = "Room 4.12";
+        Assert.True(options.CanSave);
+        Assert.Equal("Room 4.12", viewModel.RoomName);
+        Assert.EndsWith(".pdf", options.FileName);
 
-        viewModel.Load(Desk, monitors: []);
+        options.IncludeLog = true;
+        Assert.Equal(ExportParts.Pdf | ExportParts.Log, options.Parts);
+        Assert.EndsWith(".zip", options.FileName);
 
-        Assert.True(viewModel.ExportPdfCommand.CanExecute(null));
-        Assert.Null(viewModel.ExportPdfTip);
-        Assert.Equal([null], tips); // Raised when the tree arrives.
-        Assert.True(changed >= 3); // On unlock, on the room name and on the tree.
-
-        entitlements.Remove();
-        Assert.False(viewModel.ExportPdfCommand.CanExecute(null));
+        options.IncludePdf = false;
+        Assert.Equal(ExportParts.Log, options.Parts);
+        Assert.EndsWith(".txt", options.FileName);
     }
 
     [Fact]
@@ -2347,7 +2352,7 @@ public class MainViewModelTests
         var viewModel = NewViewModel();
         viewModel.RoomName = " Room 4/12 ";
 
-        Assert.Equal("usb-helper_Room 4-12_2026-11-13_09-05-07.pdf", viewModel.PdfFileName(new DateTime(2026, 11, 13, 9, 5, 7)));
+        Assert.Equal("usb-helper_Room 4-12_2026-11-13_09-05-07.pdf", viewModel.SaveFileName(ExportParts.Pdf, new DateTime(2026, 11, 13, 9, 5, 7)));
     }
 
     [Fact]
@@ -2399,18 +2404,30 @@ public class MainViewModelTests
         Assert.Equal(TestEmail, viewModel.Report(created, null, null, "0.9.0").LicensedTo);
     }
 
+    // One part alone is written as that file, not as a zip.
     [Fact]
-    public void ExportPdfWritesAPdfAndLogsIt()
+    public void ThePdfAloneIsWrittenAsAPdf()
     {
-        var log = new EventLog();
-        var viewModel = new MainViewModel(null, [], new ComputerIdentity(null, null), log: log);
+        var (viewModel, entitlements) = PdfViewModel();
+        Assert.Equal(UnlockResult.Unlocked, entitlements.Unlock(TestEmail, TestCode));
         viewModel.Load(Desk, monitors: []);
         using var output = new MemoryStream();
 
-        viewModel.ExportPdf(output, new DateTime(2026, 11, 13, 9, 30, 0), "0.9.0-test");
+        viewModel.Export(output, ExportParts.Pdf, [], new DateTime(2026, 11, 13, 9, 30, 0), "0.9.0-test");
 
         Assert.Equal("%PDF"u8.ToArray(), output.ToArray()[..4]);
-        Assert.Equal("PDF exported", log.Entries[^1].Text);
+    }
+
+    [Fact]
+    public void TheLogAloneIsWrittenAsText()
+    {
+        var viewModel = NewViewModel();
+        viewModel.Load(Desk, monitors: []);
+        using var output = new MemoryStream();
+
+        viewModel.Export(output, ExportParts.Log, [], new DateTime(2026, 11, 13, 9, 30, 0), "0.9.0-test");
+
+        Assert.Contains("Tree:", System.Text.Encoding.UTF8.GetString(output.ToArray()));
     }
 
     // #229: the company logo, or the name when there is no logo, at the right end of the top bar, only while unlocked.

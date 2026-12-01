@@ -37,7 +37,7 @@ public class MenuTests
 
         public void ExportSetup() => Calls.Add(nameof(ExportSetup));
 
-        public void ExportPdf() => Calls.Add(nameof(ExportPdf));
+        public void ShowLog() => Calls.Add(nameof(ShowLog));
 
         public void ConfirmRefresh() => Calls.Add(nameof(ConfirmRefresh));
     }
@@ -64,10 +64,10 @@ public class MenuTests
         viewModel.ExitCommand.Execute(null);
         viewModel.CopyTreeCommand.Execute(null);
         viewModel.ExportSetupCommand.Execute(null);
-        viewModel.ExportPdfCommand.Execute(null);
+        viewModel.ShowLogCommand.Execute(null);
         viewModel.UnlockCommand.Execute(null);
 
-        Assert.Equal(["ExportProfile", "ExportLog", "ShowSettings", "ShowAbout", "Exit", "CopyText", "ExportSetup", "ExportPdf", "ShowUnlock"], window.Calls);
+        Assert.Equal(["ExportProfile", "ExportLog", "ShowSettings", "ShowAbout", "Exit", "CopyText", "ExportSetup", "ShowLog", "ShowUnlock"], window.Calls);
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public class MenuTests
     [Fact]
     public void TheRoomNameFieldUsesPlaceholderText()
     {
-        var box = MainWindowXaml().Descendants(Avalonia + "TextBox").Single(element => (string?)element.Attribute("Text") == "{Binding RoomName}");
+        var box = Xaml("ExportWindow.axaml").Descendants(Avalonia + "TextBox").Single(element => (string?)element.Attribute("Text") == "{Binding Name}");
         Assert.Equal("{x:Static res:Strings.RoomName}", (string?)box.Attribute("PlaceholderText"));
         Assert.Null(box.Attribute("Watermark"));
     }
@@ -134,9 +134,9 @@ public class MenuTests
     {
         var docked = MainWindowXaml().Descendants(Avalonia + "Button")
             .Where(element => (string?)element.Attribute(Avalonia + "DockPanel.Dock") == "Right" || (string?)element.Attribute("DockPanel.Dock") == "Right")
-            .Select(element => (string?)element.Attribute("Content")).Take(4).ToList(); // The top bar comes first in the file.
+            .Select(element => (string?)element.Attribute("Content")).Take(2).ToList(); // The top bar comes first in the file.
 
-        Assert.Equal(["{x:Static res:Strings.UnlockOpen}", "{x:Static res:Strings.LogButton}", "{x:Static res:Strings.Export}", "{x:Static res:Strings.PdfButton}"], docked);
+        Assert.Equal(["{x:Static res:Strings.UnlockOpen}", "{x:Static res:Strings.Export}"], docked);
     }
 
     // #189: the toolbar button says "Export" and makes the full setup export, like File > Export full setup.
@@ -151,20 +151,16 @@ public class MenuTests
         Assert.Equal("{Binding ExportSetupCommand}", (string?)MenuItem(window, "MenuExportSetup").Attribute("Command"));
     }
 
-    // #232: File > Export PDF... runs its command; while disabled its tooltip says why.
+    // The log window left the top bar: File > Show log opens it, on the Mac too.
     [Fact]
-    public void ExportPdfSaysWhyItIsDisabled()
+    public void ShowLogIsInTheFileMenu()
     {
-        var item = MenuItem(MainWindowXaml(), "MenuExportPdf");
-
-        Assert.Equal("{Binding ExportPdfCommand}", (string?)item.Attribute("Command"));
-        Assert.Equal("{Binding ExportPdfTip}", (string?)item.Attribute("ToolTip.Tip"));
-        Assert.Equal("True", (string?)item.Attribute("ToolTip.ShowOnDisabled"));
+        Assert.Equal("{Binding ShowLogCommand}", (string?)MenuItem(MainWindowXaml(), "MenuShowLog").Attribute("Command"));
         AvaloniaUiThread.Run(() =>
         {
             var viewModel = Loaded(Known, new FakeWindow());
             var file = MacNativeMenu.Create(viewModel).Items.OfType<NativeMenuItem>().First().Menu!.Items.OfType<NativeMenuItem>();
-            Assert.Same(viewModel.ExportPdfCommand, file.Single(entry => entry.Header == "Export PDF...").Command);
+            Assert.Same(viewModel.ShowLogCommand, file.Single(entry => entry.Header == "Show log").Command);
         });
     }
 
@@ -177,7 +173,7 @@ public class MenuTests
         var top = menu.Items.OfType<NativeMenuItem>().ToList();
         Assert.Equal(["File", MacNativeMenu.HelpTitle], top.Select(item => item.Header));
         List<string> Headers(int index) => top[index].Menu!.Items.OfType<NativeMenuItem>().Select(item => item.Header!).ToList();
-        Assert.Equal(["Refresh...", "-", "Report this machine...", "Export log...", "Export full setup...", "Export PDF...", "-", "Copy tree as text", "-", "Settings..."], Headers(0));
+        Assert.Equal(["Refresh...", "-", "Report this machine...", "Export log...", "Export...", "Show log", "-", "Copy tree as text", "-", "Settings..."], Headers(0));
         Assert.Equal(["Check for updates", "-", "Unlock...", "About USB-helper"], Headers(1));
         // #238: Help > Unlock... opens the unlock popup.
         var unlock = top[1].Menu!.Items.OfType<NativeMenuItem>().Single(item => item.Header == "Unlock...");
@@ -232,7 +228,7 @@ public class MenuTests
         var menu = MainWindowXaml().Descendants(Avalonia + "Menu").Single();
         var top = menu.Elements(Avalonia + "MenuItem").Select(Key).ToList();
         Assert.Equal(["MenuFile", "MenuEdit", "MenuHelp"], top);
-        Assert.Equal(["MenuRefresh", "MenuExportProfile", "MenuExportLog", "MenuExportSetup", "MenuExportPdf", "MenuSettings", "MenuExit"], Items(menu, "MenuFile"));
+        Assert.Equal(["MenuRefresh", "MenuExportProfile", "MenuExportLog", "MenuExportSetup", "MenuShowLog", "MenuSettings", "MenuExit"], Items(menu, "MenuFile"));
         Assert.Equal(["MenuCopyTree"], Items(menu, "MenuEdit"));
         Assert.Equal("{Binding CopyTreeCommand}", (string?)MenuItem(MainWindowXaml(), "MenuCopyTree").Attribute("Command"));
         Assert.Equal(["MenuCheckForUpdates", "MenuUnlock", "MenuAbout"], Items(menu, "MenuHelp"));
@@ -312,16 +308,18 @@ public class MenuTests
     private static XElement MenuItem(XElement window, string key) =>
         window.Descendants(Avalonia + "MenuItem").Single(item => Key(item) == key);
 
-    private static XElement MainWindowXaml()
+    private static XElement MainWindowXaml() => Xaml("MainWindow.axaml");
+
+    private static XElement Xaml(string name)
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory != null; directory = directory.Parent)
         {
-            var candidate = Path.Combine(directory.FullName, "src", "UsbHelper.App", "MainWindow.axaml");
+            var candidate = Path.Combine(directory.FullName, "src", "UsbHelper.App", name);
             if (File.Exists(candidate))
             {
                 return XElement.Load(candidate);
             }
         }
-        throw new FileNotFoundException("MainWindow.axaml");
+        throw new FileNotFoundException(name);
     }
 }

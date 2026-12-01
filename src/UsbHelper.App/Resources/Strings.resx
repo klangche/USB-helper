@@ -366,9 +366,6 @@
   <data name="MarkActiveExtension" xml:space="preserve">
     <value>{0} (active extender)</value>
   </data>
-  <data name="LogButton" xml:space="preserve">
-    <value>Log</value>
-  </data>
   <data name="LogTitle" xml:space="preserve">
     <value>USB-helper log</value>
   </data>
@@ -437,25 +434,10 @@ This version keeps running.</value>
     <value>E_xit</value>
   </data>
   <data name="MenuExportSetup" xml:space="preserve">
-    <value>Export full set_up...</value>
+    <value>_Export...</value>
   </data>
   <data name="ProAvMark" xml:space="preserve">
     <value>ProAV</value>
-  </data>
-  <data name="PdfButton" xml:space="preserve">
-    <value>PDF</value>
-  </data>
-  <data name="MenuExportPdf" xml:space="preserve">
-    <value>Export _PDF...</value>
-  </data>
-  <data name="ExportPdfTitle" xml:space="preserve">
-    <value>Save the PDF report</value>
-  </data>
-  <data name="ExportPdfSaved" xml:space="preserve">
-    <value>Saved {0}: the setup report as PDF.</value>
-  </data>
-  <data name="ExportPdfFailed" xml:space="preserve">
-    <value>The PDF could not be saved: {0}</value>
   </data>
   <data name="ExportPdfLocked" xml:space="preserve">
     <value>Enter a code to unlock PDF reports</value>
@@ -470,10 +452,10 @@ This version keeps running.</value>
     <value>Room or system name</value>
   </data>
   <data name="ExportSetupTitle" xml:space="preserve">
-    <value>Save the full setup</value>
+    <value>Export</value>
   </data>
   <data name="ExportSetupSaved" xml:space="preserve">
-    <value>Saved {0}: the detected setup, the tree as text, a screenshot and the log.</value>
+    <value>Saved {0}.</value>
   </data>
   <data name="ExportSetupFailed" xml:space="preserve">
     <value>The setup could not be saved: {0}</value>
@@ -1805,5 +1787,32 @@ This version keeps running.</value>
   </data>
   <data name="TestPhilosophyNoDatabase" xml:space="preserve">
     <value>The hardware database is not loaded, so the file cannot be tested.</value>
+  </data>
+  <data name="MenuShowLog" xml:space="preserve">
+    <value>Show lo_g</value>
+  </data>
+  <data name="ExportPartPdf" xml:space="preserve">
+    <value>PDF report</value>
+  </data>
+  <data name="ExportPartLog" xml:space="preserve">
+    <value>Log</value>
+  </data>
+  <data name="ExportPartSetup" xml:space="preserve">
+    <value>Detected setup (setup.json)</value>
+  </data>
+  <data name="ExportPartTree" xml:space="preserve">
+    <value>USB tree as text</value>
+  </data>
+  <data name="ExportPartScreenshot" xml:space="preserve">
+    <value>Screenshot</value>
+  </data>
+  <data name="ExportNothingTicked" xml:space="preserve">
+    <value>Tick at least one part to export</value>
+  </data>
+  <data name="ExportFileName" xml:space="preserve">
+    <value>File: {0}</value>
+  </data>
+  <data name="ExportSave" xml:space="preserve">
+    <value>Save...</value>
   </data>
 </root>

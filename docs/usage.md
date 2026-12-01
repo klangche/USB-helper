@@ -253,7 +253,7 @@ Gen 1 about 2 m (indicative); PureInstall PI6600 (21002) is rated 5 m", or "Ochn
 O-EC-10 is not allowed as the host cable." These notes never change a status.
 Click the "+" again to change the mark, or pick "None" to remove it. Marks last until the app closes.
 
-Click "Log" in the top bar to open the log: every event of this session with
+Choose File > Show log to open the log: every event of this session with
 its time, newest at the bottom. It lists the start and loading stages, the
 database load result and which database is in use ("Database in use: built in,
 2026-11-18 (9c92cfe)"), the database update check, per controller its hubs per bus ("Hubs of ...: 3 (2+1)
@@ -270,11 +270,15 @@ example to send with a bug report; File > Export log does the same from the
 main window. The log is kept in memory only and starts empty each time the app
 starts.
 
-To explain a setup to someone, or to report one to the developers, use File >
-Export full setup (or "Export" in the top bar). Type a name in the "Room or
-system name" box in the top bar first if you like; it is not saved between
-runs. The export saves one zip, `usb-helper_<room>_<date>_<time>.zip`
-(without the room when none is entered), with these files:
+To explain a setup to someone, or to report one to the developers, click
+"Export" in the top bar (or File > Export). A popup asks for the room or system
+name (not saved between runs) and what to include. Only the PDF report is
+ticked at first; when the PDF is not available (locked, or the tree is not read
+yet) it is greyed out, its tooltip says why, and nothing is ticked. A PDF needs
+a room name. One ticked part is saved as that file alone
+(`usb-helper_<room>_<date>_<time>.pdf`, `.txt`, `.json` or `.png`); several
+are saved as one zip, `usb-helper_<room>_<date>_<time>.zip` (without the room
+when none is entered). The parts:
 
 - `setup.json`: everything the app detected and found, with a `format_version`:
   the app version, the computer (manufacturer, model, processor, platform
@@ -290,7 +294,7 @@ runs. The export saves one zip, `usb-helper_<room>_<date>_<time>.zip`
 - `screenshot.png`: the main window as shown.
 - `log.txt`: the log.
 - `report.pdf`: the PDF report (see below), only when unlocked (see
-  [Unlock](#unlock)). If the PDF cannot be made, the zip still holds the other
+  [Unlock](#unlock)). If the PDF cannot be made, a zip still holds the other
   files and the log says why.
 
 When they are set, the company name (only when unlocked), the room and the
@@ -309,12 +313,10 @@ name the computer by its network name instead. The developers can load
 `setup.json` in the tests as if the app had detected it, so a reported setup
 becomes a test case.
 
-File > Export PDF saves the "USB setup report" as one PDF,
-`usb-helper_<room>_<date>_<time>.pdf`. It needs the unlock, a room name and a
-read USB tree; until then the menu item is greyed out and its tooltip says why
-("Enter a code to unlock PDF reports", "Enter a room name to export a PDF",
-"Wait until the USB tree is read"). The report covers all controllers, in this
-order:
+The PDF report ("USB setup report") needs the unlock, a room name and a read
+USB tree; the export popup says which is missing ("Enter a code to unlock PDF
+reports", "Enter a room name to export a PDF", "Wait until the USB tree is
+read"). The report covers all controllers, in this order:
 
 - **Summary**: the computer, the checked profiles, the overall result and the
   hub, USB device, tier and display counts; below the hub count, the hubs per bus, for
@@ -345,7 +347,7 @@ is `unverified`. It never holds the company name, room or licensed email. Send
 the file to the developers; they add model-specific limits from cited sources.
 
 The menu bar at the top has File (Refresh, Report this machine, Export
-log, Export full setup, Export PDF, Settings, Exit), Edit (Copy tree as text)
+log, Export, Show log, Settings, Exit), Edit (Copy tree as text)
 and Help (Check for updates, Unlock, About USB-helper). Copy tree as text puts
 the tree on the clipboard as plain text, the same text the log gets, for
 pasting into an email:
