@@ -1809,13 +1809,17 @@ public class MainViewModelTests
 
         Assert.Equal(ConnectionStatus.Green, Item(viewModel, "display|A").Status);
         Assert.Equal(ConnectionStatus.Green, Item(viewModel, "display|B").Status);
-        Assert.Equal("⚠ no MST", Item(viewModel, "display|B").WarningBadge); // A warning on the duplicated display.
+        Assert.Equal("⚠ MST", Item(viewModel, "display|B").WarningBadge); // A warning on the duplicated display.
         // Its line is orange and its hover explains it, but its status stays stable (owner 2026-11-18).
         Assert.Equal(StatusColors.Hex(ConnectionStatus.Orange), Item(viewModel, "display|B").LineColor);
         Assert.Equal(StatusColors.Hex(ConnectionStatus.Orange), Item(viewModel, "display|B").ElbowColor);
         Assert.Contains("does not natively support MST", Item(viewModel, "display|B").StatusText, StringComparison.Ordinal);
         Assert.Null(Item(viewModel, "display|B").RowStatusWord);
         Assert.Null(Item(viewModel, "display|A").WarningBadge);
+        // The exported text tree says "⚠ MST" too, once (the duplicated display only).
+        var text = string.Join(Environment.NewLine, viewModel.Roots.Select(root => TreeText.Render(root)));
+        Assert.Single(text.Split(Environment.NewLine), line => line.EndsWith(" ⚠ MST", StringComparison.Ordinal));
+        Assert.DoesNotContain("no MST", text, StringComparison.Ordinal);
         var row = viewModel.StatusRows.Single();
         Assert.Equal("stable", row.Word);
         Assert.Contains(row.Details, line => line.Contains("no MST", StringComparison.Ordinal));

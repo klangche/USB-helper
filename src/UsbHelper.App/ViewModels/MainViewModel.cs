@@ -1917,7 +1917,7 @@ public sealed class MainViewModel : ObservableObject
             : all.Profiles.SelectMany((result, i) => result.Report.Findings.Select(finding => ((string?)options[i].Label, finding))))
             .Concat(thisComputerFindings));
         // The tree needs only each line's worst status and the missing devices, which are the same for every profile.
-        // A display duplicated for lack of MST on any checked system gets the "⚠ no MST" warning in the tree.
+        // A display duplicated for lack of MST on any checked system gets the "⚠ MST" warning in the tree.
         var lines = all.Counts with
         {
             Connections = all.Connections,
