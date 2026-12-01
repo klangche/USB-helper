@@ -7,7 +7,7 @@ using UsbHelper.App.ViewModels;
 
 namespace UsbHelper.App;
 
-/// <summary>The Custom editor (#300): opened by picking Custom without a valid custom.yaml, or by its Edit... link.</summary>
+/// <summary>The Custom editor (#300): opened by picking Custom without a valid custom.yaml, or by its Edit raw file... link.</summary>
 public partial class CustomGuideWindow : Window
 {
     private static readonly FilePickerFileType Yaml = new("YAML") { Patterns = ["*.yaml", "*.yml"] };

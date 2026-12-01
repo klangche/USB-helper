@@ -35,16 +35,10 @@ public sealed class ProfileOption(string label, ResolvedProfile profile) : Obser
     /// <summary>The chip's name in the profile menu, for example <c>M-series</c>; the computer's label for a computer.</summary>
     public string ChipLabel => Profile.ChipName is { Length: > 0 } chip ? chip : Label;
     /// <summary>
-    /// False when the selected guide does not cover this operating system or chip (#418): greyed out in the menu and left out
-    /// of the results, but its tick is kept for a guide that covers it.
+    /// False when the selected guide does not cover this operating system or chip (#418): left out of the results, named
+    /// in a note instead (#453); it stays clickable and its tick is kept for a guide that covers it.
     /// </summary>
-    public bool IsShown
-    {
-        get => isShown;
-        set => SetField(ref isShown, value);
-    }
-
-    private bool isShown = true;
+    public bool IsCovered { get; set; } = true;
 }
 
 /// <summary>One operating system in the profile menu (#286), with a tick per chip.</summary>
@@ -57,20 +51,7 @@ public sealed class PlatformGroup : ObservableObject
         Name = name;
         Chips = chips;
         this.batch = batch;
-        foreach (var chip in chips)
-        {
-            chip.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName == nameof(ProfileOption.IsShown))
-                {
-                    OnPropertyChanged(nameof(IsShown));
-                }
-            };
-        }
     }
-
-    /// <summary>The operating system has a chip the selected guide covers (#418).</summary>
-    public bool IsShown => Chips.Any(chip => chip.IsShown);
 
     public string Name { get; }
 
@@ -79,12 +60,11 @@ public sealed class PlatformGroup : ObservableObject
     /// <summary>Clicking the name (#295): ticks every chip, or unticks them all when every one is ticked already.</summary>
     public RelayCommand ToggleAll => field ??= new RelayCommand(() =>
     {
-        var shown = Chips.Where(chip => chip.IsShown).ToList(); // A chip the guide does not cover is left as it is (#418).
-        var tick = !shown.All(chip => chip.IsChecked);
+        var tick = !Chips.All(chip => chip.IsChecked);
         // One check of the setup for all chips, not one per chip (owner: "faster to click all three separately").
         (batch ?? (change => change()))(() =>
         {
-            foreach (var chip in shown)
+            foreach (var chip in Chips)
             {
                 chip.IsChecked = tick;
             }
@@ -94,7 +74,7 @@ public sealed class PlatformGroup : ObservableObject
 
 /// <summary>
 /// A guide in the profile menu (#286): one at a time. A guide with <c>selectable: false</c> is shown greyed out.
-/// Custom (#300) is the last one: its guide is null until a valid custom.yaml is saved, and it has an Edit... link.
+/// Custom (#300) is the last one: its guide is null until a valid custom.yaml is saved, and it has Wizard... and Edit raw file... links.
 /// </summary>
 public sealed class GuideOption(Guide? guide, RelayCommand? edit = null, RelayCommand? editFile = null) : ObservableObject
 {
@@ -121,10 +101,10 @@ public sealed class GuideOption(Guide? guide, RelayCommand? edit = null, RelayCo
     /// <summary>Custom (#300): the user's own guide, edited in its own window.</summary>
     public bool IsCustom => EditCommand != null;
 
-    /// <summary>"Edit...": opens the philosophy wizard on Custom (#402, #432); null for every other guide.</summary>
+    /// <summary>"Wizard...": opens the philosophy wizard on Custom (#402, #432); null for every other guide.</summary>
     public RelayCommand? EditCommand { get; } = edit;
 
-    /// <summary>"Edit the file...": opens Custom's text editor (#300); null for every guide but Custom.</summary>
+    /// <summary>"Edit raw file...": opens Custom's text editor (#300); null for every guide but Custom.</summary>
     public RelayCommand? EditFileCommand { get; } = editFile;
 
     public string Label => IsCustom ? Strings.CustomGuide : Guide!.Name;
@@ -558,7 +538,8 @@ public sealed class MainViewModel : ObservableObject
     /// </summary>
     public void ReplaceDatabase(HardwareDatabase loaded, DatabaseVersion version)
     {
-        var ticked = Checked.Select(option => option.Profile.Id).ToHashSet();
+        // Every tick, also on a system the guide does not cover (#453), so its note stays.
+        var ticked = OperatingSystems.Concat(Computers).Where(option => option.IsChecked).Select(option => option.Profile.Id).ToHashSet();
         OperatingSystems.Clear();
         Computers.Clear();
         PlatformGroups.Clear();
@@ -761,7 +742,7 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>The Custom entry's Edit... link (#402, #432): the philosophy wizard, on the draft kept from last time.</summary>
+    /// <summary>The Custom entry's Wizard... link (#402, #432): the philosophy wizard, on the draft kept from last time.</summary>
     public RelayCommand OpenPhilosophyWizardCommand => field ??= new RelayCommand(OpenPhilosophyWizard);
 
     // The wizard's draft (#387): next to settings.json; in memory only when the settings are.
@@ -824,7 +805,7 @@ public sealed class MainViewModel : ObservableObject
         }
     });
 
-    /// <summary>Not now: the offer is not shown again; "Edit the file..." still edits the old file.</summary>
+    /// <summary>Not now: the offer is not shown again; "Edit raw file..." still edits the old file.</summary>
     public RelayCommand NotNowCommand => field ??= new RelayCommand(ConversionAnswered);
 
     private void ConversionAnswered()
@@ -888,7 +869,7 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>The Custom entry's Edit... link (#300); also picking Custom before a valid custom.yaml exists.</summary>
+    /// <summary>The Custom entry's Edit raw file... link (#300); also picking Custom before a valid custom.yaml exists.</summary>
     public RelayCommand EditCustomGuideCommand => field ??= new RelayCommand(EditCustomGuide);
 
     private void EditCustomGuide()
@@ -1176,7 +1157,7 @@ public sealed class MainViewModel : ObservableObject
             Settings.PickedGuide(value is { Id: not Guide.DefaultId } kept ? kept.Id : null);
         }
         KeepCheckedProfiles();
-        Refresh();
+        Refresh(monitors); // #453: the displays did not change, so a switch does not read them again.
     }
 
     /// <summary>Which guide the results are judged by, for the status field.</summary>
@@ -1210,7 +1191,7 @@ public sealed class MainViewModel : ObservableObject
     {
         foreach (var option in OperatingSystems)
         {
-            option.IsShown = guide?.Covers(option.Profile) ?? true; // #418: only the operating systems the guide covers.
+            option.IsCovered = guide?.Covers(option.Profile) ?? true; // #418: only the operating systems the guide covers.
         }
         guideInfo = null;
         OnPropertyChanged(nameof(GuideInfo));
@@ -1250,8 +1231,12 @@ public sealed class MainViewModel : ObservableObject
     {
         foreach (var option in options.OrderBy(option => option.Label, StringComparer.CurrentCultureIgnoreCase))
         {
-            option.PropertyChanged += (_, _) =>
+            option.PropertyChanged += (_, e) =>
             {
+                if (e.PropertyName != nameof(ProfileOption.IsChecked))
+                {
+                    return; // #453: only a tick is judged again; one refresh per change, not one per property.
+                }
                 log.ProfileChecked(option.Label, option.IsChecked);
                 if (batching)
                 {
@@ -1268,8 +1253,16 @@ public sealed class MainViewModel : ObservableObject
     private void KeepCheckedProfiles() => Settings.CheckedProfiles(
         [.. OperatingSystems.Where(option => option.IsChecked).Select(option => option.Profile.Id)]);
 
-    // An operating system the guide does not cover is left out, though still ticked (#418).
-    private IReadOnlyList<ProfileOption> Checked => [.. OperatingSystems.Where(option => option.IsChecked && option.IsShown), .. Computers.Where(option => option.IsChecked)];
+    // An operating system the guide does not cover is left out, though still ticked (#418), and named in a note (#453).
+    private IReadOnlyList<ProfileOption> Checked => [.. OperatingSystems.Where(option => option.IsChecked && option.IsCovered), .. Computers.Where(option => option.IsChecked)];
+
+    /// <summary>
+    /// The ticked operating systems the selected guide has no data for (#453), left out of the results: "The X philosophy
+    /// has no data for: ..."; empty when there are none.
+    /// </summary>
+    public string UncoveredText { get; private set; } = "";
+
+    public bool HasUncovered => UncoveredText.Length > 0;
 
     public bool NothingChecked => StatusRows.Count == 0;
 
@@ -1951,7 +1944,7 @@ public sealed class MainViewModel : ObservableObject
             : all.Profiles.SelectMany((result, i) => result.Report.Findings.Select(finding => ((string?)options[i].Label, finding))))
             .Concat(thisComputerFindings));
         // The tree needs only each line's worst status and the missing devices, which are the same for every profile.
-        // A display duplicated for lack of MST on any checked system gets the "⚠ no MST" warning in the tree.
+        // A display duplicated for lack of MST on any checked system gets the "⚠ MST" warning in the tree.
         var lines = all.Counts with
         {
             Connections = all.Connections,
@@ -2057,6 +2050,11 @@ public sealed class MainViewModel : ObservableObject
         // #369: every system in exactly one group, by its whole set of findings; the log and the report get the whole
         // computer's groups, and so does the panel (#399).
         BuildOutcomeRows(options);
+        var uncovered = OperatingSystems.Where(option => option.IsChecked && !option.IsCovered).Select(option => option.Label).ToList();
+        UncoveredText = uncovered.Count == 0 || guide == null ? ""
+            : string.Format(CultureInfo.CurrentCulture, Strings.UncoveredSystems, guide.Name, string.Join(", ", uncovered));
+        OnPropertyChanged(nameof(UncoveredText));
+        OnPropertyChanged(nameof(HasUncovered));
         // The tree's rows: what is not known about each hub or device, in its hover (#397); what is not known about the
         // computer itself, in the computer's row (#406).
         var unknownBySubject = (lastReport.ThisComputer is { } measuredHere ? measuredHere.Report.Findings : [])

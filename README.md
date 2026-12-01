@@ -49,7 +49,7 @@ that model's profile from a reviewed, cited hardware database.
 - **Windows x64** (also runs on Windows 11 on ARM through emulation): per-user
   `.msi` installer or portable zip, no administrator rights.
 - **macOS** (Apple silicon and Intel): universal disk image with every release
-  and beta, unsigned.
+  and beta, signed ad hoc (no Apple developer account).
 - Linux: planned.
 
 ## Install
@@ -60,7 +60,8 @@ Download from the [releases](https://github.com/klangche/USB-helper/releases):
   user) or `usb-helper-<version>-windows-x64.zip` (portable; follow
   `READ_ME_FIRST.txt` in it).
 - macOS: `usb-helper-<version>-macos-universal.dmg`; drag the app to
-  Applications. If Gatekeeper blocks it, see [Install](docs/install.md).
+  Applications. The first start needs Open Anyway in System Settings once,
+  see [Install](docs/install.md).
 
 Releases marked pre-release are betas of the next version. The app checks for
 updates at start and can update an installed `.msi` by itself.

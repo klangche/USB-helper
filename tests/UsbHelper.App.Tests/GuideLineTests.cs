@@ -93,6 +93,18 @@ public class GuideLineTests
         Assert.Equal("hub chain max 5; Windows AMD: hub chain max 4", Line("  - { measure: chain, max: 5 }\n  - { measure: chain, on: windows/amd, max: 4 }"));
     }
 
+    // Unisynk counts the hub chain and the room as Ochno does, cameras and audio warned one lower (#457). Until the
+    // database branch has unisynk-2026-12-01.yaml, its older tiers version is still the newest, so both are accepted.
+    [Fact]
+    public void UnisynkHasItsLine()
+    {
+        var db = DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]);
+        var line = GuideLine.For(db.Guides["unisynk"], db.Platforms);
+
+        Assert.True(line == "hub chain max 5; cameras and audio: hub chain recommended 4; hubs in the room max 4; cameras and audio: hubs in the room recommended 3"
+            || line.StartsWith("tiers recommended 4, max 6; cameras and audio: tiers recommended 3, max 4; ", StringComparison.Ordinal), line);
+    }
+
     // The generated line of each real v4 guide (#329).
     [Theory]
     [InlineData("ochno", "hub chain max 5; hubs in the room max 4")]
@@ -101,7 +113,6 @@ public class GuideLineTests
     [InlineData("purelink", "tiers recommended 4, max 7")]
     [InlineData("desktop", "tiers max 7")]
     [InlineData("usb-helper", "tiers recommended 5, max 7; cameras and audio: tiers recommended 3, max 5; ")]
-    [InlineData("unisynk", "tiers recommended 4, max 6; cameras and audio: tiers recommended 3, max 4; ")]
     public void EachRealGuideHasItsLine(string guide, string line)
     {
         var db = DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]);

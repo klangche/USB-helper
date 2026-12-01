@@ -465,7 +465,55 @@ public sealed partial class PhilosophyWizardViewModel : ObservableObject
     public bool UseChip { get => useChip; set => SetChecked(ref useChip, value); }
 
     /// <summary>When unknown: "at least" (the count is a minimum), "measured" or a whole number of hubs to assume.</summary>
-    public string IfUnknown { get => ifUnknown; set => SetText(ref ifUnknown, value); }
+    public string IfUnknown
+    {
+        get => ifUnknown;
+        set
+        {
+            SetText(ref ifUnknown, value);
+            if (WizardItem.Whole(ifUnknown) != null || ifUnknown.Trim() is "measured" or "at least")
+            {
+                ifUnknownAssume = WizardItem.Whole(ifUnknown) != null;
+            }
+            OnPropertyChanged(nameof(IfUnknownMeasured));
+            OnPropertyChanged(nameof(IfUnknownAtLeast));
+            OnPropertyChanged(nameof(IfUnknownAssume));
+        }
+    }
+
+    /// <summary>The "measured" button of 5.2 (the USB-IF standard's answer).</summary>
+    public bool IfUnknownMeasured { get => IfUnknown.Trim() == "measured"; set => Choose(value, "measured"); }
+
+    /// <summary>The "at least" button of 5.2.</summary>
+    public bool IfUnknownAtLeast { get => IfUnknown.Trim() == "at least"; set => Choose(value, "at least"); }
+
+    /// <summary>The "assume a number of hubs" button of 5.2; picking it starts at 1.</summary>
+    /// <summary>Kept apart from the text, so emptying the number to type a new one keeps this button and the box.</summary>
+    public bool IfUnknownAssume
+    {
+        get => ifUnknownAssume;
+        set
+        {
+            if (value && !ifUnknownAssume)
+            {
+                ifUnknownAssume = true;
+                IfUnknown = "1";
+            }
+        }
+    }
+
+    private bool ifUnknownAssume;
+
+    /// <summary>A new philosophy started from the USB-IF standard (<see cref="FromUsbIf"/>); the limits say so.</summary>
+    public bool StartedFromUsbIf { get; private set; }
+
+    private void Choose(bool picked, string answer)
+    {
+        if (picked)
+        {
+            IfUnknown = answer;
+        }
+    }
 
     /// <summary>5.3 Active cables: an active cable adds a tier per these metres after the first, on USB 2; empty: not stated.</summary>
     public string Usb2Metres { get => usb2Metres; set => SetText(ref usb2Metres, value); }
@@ -638,6 +686,7 @@ public sealed partial class PhilosophyWizardViewModel : ObservableObject
             question.Origin = origins.GetValueOrDefault(question.Key) ?? (origins.Count > 0 ? Strings.WizardNewQuestion : "");
             question.Note = conversionNotes.GetValueOrDefault(question.Key) ?? "";
         }
+        OnPropertyChanged(nameof(AllCounts));
         current = null;
         Current = Questions.FirstOrDefault(question => question.Key == keep) ?? Questions[0];
         Check();
