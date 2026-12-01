@@ -103,7 +103,7 @@ public class ProfileMenuTests
     // #418, #453: an operating system the selected philosophy does not cover stays ticked and clickable, is left out of the
     // results and named in a note; it counts again under a philosophy that covers it. A switch reads the displays at most once.
     [Fact]
-    public void APhilosophyJudgesOnlyTheOperatingSystemsItCoversAndNamesTheOthers()
+    public void APhilosophyJudgesOnlyTheOperatingSystemsItCoversAndShowsTheOthersGrey()
     {
         var files = EmbeddedDatabase.Files()[4].ToDictionary();
         // The newest version: older ones are kept beside it (#389).
@@ -124,9 +124,13 @@ public class ProfileMenuTests
         Assert.All(debian.Chips, chip => Assert.True(chip.IsChecked));
         Assert.All(debian.Chips, chip => Assert.False(chip.IsCovered));
         Assert.NotEmpty(window.StatusRows);
-        Assert.DoesNotContain(window.StatusRows, row => row.Label.Contains("Debian", StringComparison.OrdinalIgnoreCase));
+        // #468: grey, with the note, never judged by the philosophy.
+        Assert.All(window.StatusRows.Where(row => row.Label.Contains("Debian", StringComparison.OrdinalIgnoreCase)),
+            row => Assert.Equal(StatusColors.Word(UsbHelper.Core.Diagnostics.ConnectionStatus.Grey), row.Word));
+        Assert.Contains(window.StatusRows, row => row.Label.Contains("Debian", StringComparison.OrdinalIgnoreCase));
         Assert.True(window.HasUncovered);
         Assert.Contains("Debian", window.UncoveredText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("is not defined in the Unisynk philosophy", window.UncoveredText, StringComparison.Ordinal);
         // A newer database keeps the uncovered ticks and their note.
         window.ReplaceDatabase(UsbHelper.Core.Database.DatabaseFormats.Read(4, files), new UsbHelper.App.Update.DatabaseVersion(new string('b', 40), DateTimeOffset.UnixEpoch, BuiltIn: false));
         Assert.Contains("Debian", window.UncoveredText, StringComparison.OrdinalIgnoreCase);

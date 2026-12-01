@@ -89,6 +89,13 @@ public static class DiagnosticEvaluator
                 $"{rulesGuide.Name} needs a newer USB-Helper ({string.Join(", ", rulesGuide.Unsupported)}); nothing is judged by it."));
             rulesGuide = null;
         }
+        // #468: a system the guide does not define is grey with one note, not judged by the guide.
+        var notDefined = rulesGuide != null && profile != null && RuleJudge.NotDefined(rulesGuide, profile, measured);
+        if (notDefined)
+        {
+            findings.Add(new Finding(FactKind.Unknown, ComputerId, computer, RuleJudge.NotDefinedText(rulesGuide!)));
+            rulesGuide = null;
+        }
 
         var unreadable = TopologyCounts.Unreadable(tree).ToList();
         foreach (var node in unreadable)
@@ -270,7 +277,8 @@ public static class DiagnosticEvaluator
 
         // Owner decision in #39: stability is judged on the limits the profile knows; an unknown limit is a finding,
         // and only a profile without any limit leaves the lines unknown.
-        var anyLimitKnown = all.Any(limit => limit.Limit != null) || (rulesGuide != null && profile != null && RuleJudge.AnyLimit(rulesGuide, profile));
+        var anyLimitKnown = !notDefined
+            && (all.Any(limit => limit.Limit != null) || (rulesGuide != null && profile != null && RuleJudge.AnyLimit(rulesGuide, profile)));
         var connections = new Dictionary<string, ConnectionStatus>();
         foreach (var (_, port) in Ports(tree))
         {
@@ -416,6 +424,7 @@ public static class DiagnosticEvaluator
         {
             Judged = connections.Values.Where(status => status != ConnectionStatus.Red).Concat(limits).Max(),
             HasLimit = anyLimitKnown,
+            NotDefined = notDefined,
             Depths = depths,
             NoMstMonitors = noMst,
             HubsBus = hubsMax.First(each => ReferenceEquals(each.Check, hubs)).Bus,

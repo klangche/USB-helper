@@ -55,16 +55,19 @@ public class RealGuidesV4Tests
     }
 
     // A camera on tier 5 is over PureLink's recommendation, not its maximum; there is no camera rule. A chip value is
-    // not evidence PureLink accepts, so an M1 Max MacBook Pro without a model value is "at least".
+    // not evidence PureLink accepts, so an M1 Max MacBook Pro without a model value is counted as USB-IF does (#468):
+    // with the M-series chip's one hub, the keyboard behind three hubs is on tier 6.
     [Fact]
-    public void PureLinkRecommendsFourTiersAndAcceptsOnlyModelValues()
+    public void PureLinkRecommendsFourTiersAndCountsAsUsbIfWhereItDoesNotSay()
     {
         var camera = Device("CAMERA") with { DeviceKind = UsbDeviceKind.Camera };
         Assert.Equal(ConnectionStatus.Orange, Status(Db.Platforms["windows-intel"], "purelink", 3, camera));
 
         var m1Max = Evaluate(M1Max, "purelink", 3);
         Assert.Contains(m1Max.Findings, finding => finding.SubjectId == "KEYBOARD"
-            && finding.Message.StartsWith("PureLink: tiers at least 5 exceeds the recommended 4.", StringComparison.Ordinal));
+            && finding.Message.StartsWith("PureLink: tiers 6 exceeds the recommended 4.", StringComparison.Ordinal)
+            && finding.CountParts.Any(part => part.Element == PathElements.ComputerHub && part.Count == 1
+                && part.Origin.EndsWith("as USB-IF counts it: PureLink does not say", StringComparison.Ordinal)));
     }
 
     // An active cable with a length (#331): Crestron's first 5 m (USB 2) or 3 m (USB 3) are free, then a tier per 5 m or 3 m.
@@ -119,8 +122,8 @@ public class RealGuidesV4Tests
     }
 
     // #368: the connected computer is judged with what it measures (an M1 Max's tier limit 6: one hidden hub); a ticked
-    // system only with database values, so Windows Intel's own hubs stay unknown and its count is "at least". Ochno as it
-    // was before #457, when an unknown count stayed open.
+    // system only with database values. Ochno has no value for Windows Intel's own hubs, so that system is grey with
+    // one note and not judged (#468); it never borrows the Mac's measurement.
     [Fact]
     public void ThisComputerUsesItsMeasuredHubsAndATickedSystemOnlyTheDatabase()
     {
@@ -138,9 +141,10 @@ public class RealGuidesV4Tests
         var measured = ComputerHubOf(all.ThisComputer!.Report);
         Assert.Equal(1, measured.Count);
         Assert.StartsWith("detected", measured.Origin, StringComparison.Ordinal);
-        var ticked = ComputerHubOf(all.Profiles.Single().Report);
-        Assert.Null(ticked.Count);
-        Assert.DoesNotContain("detected", ticked.Origin, StringComparison.Ordinal);
+        var ticked = all.Profiles.Single().Report;
+        Assert.Equal(ConnectionStatus.Grey, ticked.Connections["KEYBOARD"]);
+        Assert.Contains(ticked.Findings, finding => finding.Message == RuleJudge.NotDefinedText(open.Guides["ochno"]));
+        Assert.DoesNotContain(ticked.Findings, finding => finding.Kind == FactKind.PredictedRisk);
     }
 
     // #369 review: a disconnected device makes the overall red, but the outcome group follows what is judged: a chain over

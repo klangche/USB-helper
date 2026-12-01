@@ -498,19 +498,21 @@ public class UsbTreeBuilderTests
         Assert.Equal(3, PartsOf(mac, "chain").Sum(part => part.Count ?? 0)); // Measured hidden hub 1 + dock hubs 2.
         Assert.Equal(5, PartsOf(mac, "tiers").Sum(part => part.Count ?? 0)); // Root 1 + hidden hub 1 + hubs 2 + device 1.
         Assert.Contains(PartsOf(mac, "chain"), part => part.Element == "computer_hub" && part.Count == 1 && part.Origin.StartsWith("detected", StringComparison.Ordinal));
-        // Windows Intel's own hubs are unknown in the database: "at least", never the Mac's measured 1.
-        Assert.Contains(PartsOf(windows, "chain"), part => part.Element == "computer_hub" && part.Count == null);
-        Assert.Equal(2, PartsOf(windows, "chain").Sum(part => part.Count ?? 0));
-        Assert.Equal(PartsOf(mac, "routers"), PartsOf(windows, "routers"));
+        // Windows Intel's own hubs are unknown to this guide: grey and not judged (#468), never with the Mac's measured 1.
+        Assert.Equal(ConnectionStatus.Grey, windows.Connections[wpp20]);
+        Assert.Contains(windows.Findings, finding => finding.Message == "OS and/or chip is not defined in the Routers test philosophy. Stability is not judged on this philosophy.");
+        Assert.DoesNotContain(windows.Findings, finding => finding.Kind == FactKind.PredictedRisk);
 
-        // PureLink does not accept a chip's value, and when the computer's hubs are unknown it uses what this computer
-        // measures (#457): the ticked macOS M-series and this Mac both count the measured hidden hub.
+        // PureLink does not accept a chip's value and gives no number for unknown, so the ticked macOS M-series counts its
+        // chip's hub as USB-IF does (#468); this Mac counts the hidden hub it measures. Both are 1 here.
         var purelink = DiagnosticEvaluator.EvaluateAll(tree, [db.Platforms["macos-apple-silicon"]], [], externalDisplays: 0, guide: db.Guides["purelink"],
             thisComputer: db.Platforms["macos-apple-silicon"]);
         Assert.Contains(purelink.ThisComputer!.Report.Findings, finding => finding.SubjectId == wpp20
             && finding.Message.StartsWith("PureLink: tiers 5 exceeds the recommended 4.", StringComparison.Ordinal));
         Assert.Contains(purelink.Profiles.Single().Report.Findings, finding => finding.SubjectId == wpp20
-            && finding.Message.StartsWith("PureLink: tiers 5 exceeds the recommended 4.", StringComparison.Ordinal));
+            && finding.Message.StartsWith("PureLink: tiers 5 exceeds the recommended 4.", StringComparison.Ordinal)
+            && finding.CountParts.Any(part => part.Element == "computer_hub"
+                && part.Origin.EndsWith("as USB-IF counts it: PureLink does not say", StringComparison.Ordinal)));
     }
 
     // #371: where the selected philosophy's limits fall on the recorded M1 Max dock, with this Mac's measured counts.
@@ -612,13 +614,15 @@ public class UsbTreeBuilderTests
     [Fact]
     public void AnAtLeastCountMarksWithWhy()
     {
-        // Like PureLink before #457: the computer's hubs only as measured, and "at least" when unknown.
+        // The computer's hubs only from a computer file, and "at least" when unknown.
         var db = DockDatabase("name: Routers test\nselectable: true\nproav: 0\nmeasures:\n  tiers:\n    counts: [root_hub, computer_hub, hub, device]\n"
-            + "    computer_hub: { from: [detected], unknown: open }\nrules:\n  - { measure: tiers, recommended: 4, max: 7 }\n");
+            + "    computer_hub: { from: [computer], unknown: open }\nrules:\n  - { measure: tiers, recommended: 4, max: 7 }\n");
         var tree = UsbTreeBuilder.Build(DockControllers, MacThunderbolt.Parse(DockThunderbolt));
 
-        // A ticked macOS M-series system, not measured: its hub is unknown.
-        var marks = LimitMarks.Of(tree, db.Guides["routers-test"], db.Platforms["macos-apple-silicon"], measured: false);
+        // This computer, as Windows AMD, which has no hub value anywhere, and the guide does not take what it measures: its
+        // hub is unknown. (A ticked system with no value is not judged at all and gets no marks, #468.)
+        var marks = LimitMarks.Of(tree, db.Guides["routers-test"], db.Platforms["windows-amd"], measured: true);
+        Assert.Empty(LimitMarks.Of(tree, db.Guides["routers-test"], db.Platforms["windows-amd"], measured: false));
 
         // At least 4 (the hidden hub unknown): the recommended 4 is reached at WPP20 at the earliest.
         var mark = Assert.Single(marks[Find(tree, "WPP20").Id], each => each.Level == LimitLevel.Recommended);

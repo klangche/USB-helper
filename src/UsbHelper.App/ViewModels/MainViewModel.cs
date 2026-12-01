@@ -35,8 +35,8 @@ public sealed class ProfileOption(string label, ResolvedProfile profile) : Obser
     /// <summary>The chip's name in the profile menu, for example <c>M-series</c>; the computer's label for a computer.</summary>
     public string ChipLabel => Profile.ChipName is { Length: > 0 } chip ? chip : Label;
     /// <summary>
-    /// False when the selected guide does not cover this operating system or chip (#418): left out of the results, named
-    /// in a note instead (#453); it stays clickable and its tick is kept for a guide that covers it.
+    /// False when the selected guide does not cover this operating system or chip (#418): grey in the results and not
+    /// judged by the guide (#468), and named in a note (#453); it stays clickable and its tick is kept.
     /// </summary>
     public bool IsCovered { get; set; } = true;
 }
@@ -1253,12 +1253,13 @@ public sealed class MainViewModel : ObservableObject
     private void KeepCheckedProfiles() => Settings.CheckedProfiles(
         [.. OperatingSystems.Where(option => option.IsChecked).Select(option => option.Profile.Id)]);
 
-    // An operating system the guide does not cover is left out, though still ticked (#418), and named in a note (#453).
-    private IReadOnlyList<ProfileOption> Checked => [.. OperatingSystems.Where(option => option.IsChecked && option.IsCovered), .. Computers.Where(option => option.IsChecked)];
+    // An operating system the guide does not cover is still judged: grey, not judged by the guide (#468), and named in a
+    // note (#453).
+    private IReadOnlyList<ProfileOption> Checked => [.. OperatingSystems.Where(option => option.IsChecked), .. Computers.Where(option => option.IsChecked)];
 
     /// <summary>
-    /// The ticked operating systems the selected guide has no data for (#453), left out of the results: "The X philosophy
-    /// has no data for: ..."; empty when there are none.
+    /// The ticked operating systems the selected guide does not define (#453, #468), grey in the results: "OS and/or chip
+    /// is not defined in the X philosophy: ..."; empty when there are none.
     /// </summary>
     public string UncoveredText { get; private set; } = "";
 
@@ -1797,7 +1798,10 @@ public sealed class MainViewModel : ObservableObject
     public string OverallText => string.Format(CultureInfo.CurrentCulture, Strings.Overall,
         // #399: grey because a count is incomplete when any grey system has a limit to judge by.
         lastReport.Overall == ConnectionStatus.Grey && lastReport.Profiles.Any(profile => profile.Report.Overall == ConnectionStatus.Grey && profile.Report.HasLimit)
-            ? Strings.StatusNotFullyKnown : StatusColors.Text(lastReport.Overall));
+            ? Strings.StatusNotFullyKnown
+            // #468: grey because the philosophy does not define a ticked system.
+            : lastReport.Overall == ConnectionStatus.Grey && lastReport.Profiles.Any(profile => profile.Report.NotDefined) ? Strings.StatusNotDefined
+            : StatusColors.Text(lastReport.Overall));
 
     public string OverallColor => StatusColors.Hex(lastReport.Overall);
 
@@ -2089,7 +2093,9 @@ public sealed class MainViewModel : ObservableObject
         // Owner decision in #68 (rule in #72): only the strictest checked profile's findings are listed, named after it
         // when several are checked. Detected facts (errors, disconnections) are listed once, unnamed, whichever profile reports them.
         // Owner decision in #85: only real findings are listed; unknowns and database facts are in the log only.
-        var strictest = StrictestProfile.Of(profiles, Guide);
+        // #468: a system the guide does not define is never the strictest; its findings are only its note.
+        var defined = Enumerable.Range(0, profiles.Count).Where(i => !lastReport.Profiles[i].Report.NotDefined).ToList();
+        var strictest = defined.Count == 0 ? 0 : defined[StrictestProfile.Of([.. defined.Select(i => profiles[i])], Guide)];
         var findings = lastReport.Profiles[strictest].Report.Findings
             .Concat(lastReport.Profiles.SelectMany(result => result.Report.Findings).Where(finding => finding.Kind == FactKind.DetectedFact))
             .Where(finding => finding.IsReal)

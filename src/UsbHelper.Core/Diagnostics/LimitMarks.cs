@@ -73,7 +73,8 @@ public static class LimitMarks
         bool measured, IReadOnlyDictionary<string, CableMark>? marks = null)
     {
         var result = new Dictionary<string, List<LimitMark>>();
-        if (guide is not { Format: >= 4 } || profile == null)
+        // A system the guide does not define (#468) is not judged, so it gets no marks either.
+        if (guide is not { Format: >= 4 } || profile == null || RuleJudge.NotDefined(guide, profile, measured))
         {
             return new Dictionary<string, IReadOnlyList<LimitMark>>();
         }

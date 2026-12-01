@@ -207,10 +207,14 @@ judged with what it measures, such as the hub an M1 Max hides inside itself
 philosophy accepts `detected`, and a device built into it, such as the
 webcam, as having no computer hub in front (#399). Each checked profile is judged with the
 database's values only, never with what this computer measures, so a Mac
-with "Windows Intel" checked judges Windows as Windows is in the database,
-unless the philosophy says `if unknown: measured`: then a system whose own hubs
-the database does not know is judged on what this computer measures, and the
-count's origin says so (#399). When a checked system is grey although the
+with "Windows Intel" checked judges Windows as Windows is in the database: its
+computer file, else its chip value, as USB-IF counts them where the philosophy
+does not say (#468). A checked system with no value, or one whose operating
+system or chip the philosophy does not cover, is grey with the note "OS and/or
+chip is not defined in the X philosophy. Stability is not judged on this
+philosophy.", it gets no limit marks in the tree, its findings are not listed
+under "Findings", and the "Overall" line says "Unknown: OS and/or chip not
+defined in the philosophy". When a checked system is grey although the
 philosophy has a limit for it, the "Overall" line says "Not fully known: a
 count is incomplete" (also when another grey system has no limit);
 "Unknown: no profile, or no limit to judge by" is only for when nothing is
