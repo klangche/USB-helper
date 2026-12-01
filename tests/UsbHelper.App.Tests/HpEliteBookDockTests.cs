@@ -55,23 +55,43 @@ public class HpEliteBookDockTests
 
         Assert.Equal(StatusColors.Word(Core.Diagnostics.ConnectionStatus.Green), window.ThisComputerRow!.Word);
         Assert.Equal(StatusColors.Word(Core.Diagnostics.ConnectionStatus.Grey), window.StatusRows.Single().Word);
-        Assert.Contains(Strings.StatusGrey, window.OverallText, StringComparison.Ordinal);
+        Assert.Contains(Strings.StatusNotDefined, window.OverallText, StringComparison.Ordinal);
     }
 
-    // Grey systems: one the guide does not define (#468) and one without a limit both read "no limit to judge by".
+    // The overall line names why the grey systems are grey: one the guide does not define (#468), one whose count is open
+    // although the guide has a limit (#399), or one without a limit.
     [Theory]
-    [InlineData(new[] { "windows-intel", "macos-apple-silicon" }, false)]
-    [InlineData(new[] { "macos-apple-silicon" }, false)]
-    public void TheOverallLineLooksOnlyAtTheGreySystems(string[] ticked, bool notFullyKnown)
+    [InlineData(new[] { "windows-intel", "macos-apple-silicon" }, "open", "notDefined")]
+    [InlineData(new[] { "windows-amd" }, "1", "notFullyKnown")]
+    [InlineData(new[] { "macos-apple-silicon" }, "open", "grey")]
+    public void TheOverallLineLooksOnlyAtTheGreySystems(string[] ticked, string unknown, string expected)
     {
-        var window = Load("desktop", UsbStandard("open", on: "on: [windows], "));
+        // USB4 routers are not measured on Windows (#267), so a routers rule leaves the count open where it applies.
+        var guide = UsbStandard(unknown, on: "on: [windows], ").Replace("measures:\n", "measures:\n  routers: { counts: [usb4_router] }\n", StringComparison.Ordinal)
+            + "\n  - { measure: routers, on: [windows], max: 5 }\n";
+        var window = Load("desktop", guide);
         foreach (var option in window.OperatingSystems.Concat(window.Computers))
         {
             option.IsChecked = ticked.Contains(option.Profile.Id);
         }
 
         Assert.All(window.StatusRows, row => Assert.Equal(StatusColors.Word(Core.Diagnostics.ConnectionStatus.Grey), row.Word));
-        Assert.Contains(notFullyKnown ? Strings.StatusNotFullyKnown : Strings.StatusGrey, window.OverallText, StringComparison.Ordinal);
+        Assert.Contains(expected switch { "notDefined" => Strings.StatusNotDefined, "notFullyKnown" => Strings.StatusNotFullyKnown, _ => Strings.StatusGrey },
+            window.OverallText, StringComparison.Ordinal);
+    }
+
+    // #468: the findings panel lists the strictest system the philosophy defines, never one it does not (Debian here).
+    [Fact]
+    public void TheFindingsComeFromASystemThePhilosophyDefines()
+    {
+        var window = Load("desktop", UsbStandard("1").Replace("proav: 0", "proav: 0\noperating systems: windows", StringComparison.Ordinal)
+            .Replace("max: 7", "max: 2", StringComparison.Ordinal));
+        foreach (var option in window.OperatingSystems.Concat(window.Computers))
+        {
+            option.IsChecked = option.Profile.Id is "windows-intel" || option.Profile.Platform == "debian";
+        }
+
+        Assert.Contains(window.Findings, finding => finding.Message.Contains("exceeds the maximum 2", StringComparison.Ordinal));
     }
 
     // With nothing ticked the grey line keeps its first meaning.

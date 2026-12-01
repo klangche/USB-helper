@@ -97,39 +97,45 @@ internal static class RuleJudge
 
     /// <summary>
     /// The computer's own hubs on a bus: the profile's <c>computer_hubs</c> when it comes from evidence the measure
-    /// accepts (a computer file or a chip's platform file); else, as USB-IF does, from any computer file or chip value
-    /// (#468: USB-IF is the default where a philosophy does not say); else the guide's assumption for unknown, else unknown.
+    /// accepts (a computer file or a chip's platform file); else the guide's own number for unknown; else, as USB-IF does,
+    /// from any computer file or chip value (#468: USB-IF is the default where a philosophy does not say); else unknown.
     /// </summary>
     public static CountPart ComputerHub(GuideMeasure measure, Guide guide, ResolvedProfile profile, UsbBus? bus)
     {
         var value = profile.Find("computer_hubs");
         var evidence = value == null ? null : value.File.StartsWith("computers/", StringComparison.Ordinal) ? "computer" : "chip";
-        if (value != null && evidence != null)
+        long? count = null;
+        if (value != null)
         {
             var key = bus switch { UsbBus.Usb2 => "usb2", UsbBus.Usb3 => "usb3", _ => null };
-            long? count = value.Kind == ValueKind.Mapping
+            count = value.Kind == ValueKind.Mapping
                 ? key != null ? value.Find(key)?.Scalar as long? : value.Fields.Values.Select(each => each.Scalar as long?).Max()
                 : value.Scalar as long?;
-            var origin = (evidence == "chip" ? $"{value.File} {profile.Chip}" : $"{value.File} computer_hubs")
-                + (measure.ComputerHubFrom.Contains(evidence) ? "" : $", as USB-IF counts it: {guide.Name} does not say");
-            if (count != null)
-            {
-                return new CountPart(PathElements.ComputerHub, (int)count, origin);
-            }
         }
-        return measure.ComputerHubUnknown is { } assumed
-            ? new CountPart(PathElements.ComputerHub, assumed, $"{guide.File}:{measure.ComputerHubUnknownLine} when unknown")
-            : new CountPart(PathElements.ComputerHub, null,
-                value == null ? "not in the database"
-                : evidence != null && measure.ComputerHubFrom.Contains(evidence)
-                    ? $"{value.File} {(evidence == "chip" ? profile.Chip : "computer_hubs")}: unknown"
-                    : $"{value.File}: not evidence {guide.Name} accepts");
+        var origin = value == null ? "" : evidence == "chip" ? $"{value.File} {profile.Chip}" : $"{value.File} computer_hubs";
+        var accepted = evidence != null && measure.ComputerHubFrom.Contains(evidence);
+        if (count != null && accepted)
+        {
+            return new CountPart(PathElements.ComputerHub, (int)count, origin);
+        }
+        // The philosophy's own number for unknown says how many (owner decision on #468); only where it says nothing is
+        // USB-IF the default: the computer file or chip value, also evidence the measure leaves out.
+        if (measure.ComputerHubUnknown is { } assumed)
+        {
+            return new CountPart(PathElements.ComputerHub, assumed, $"{guide.File}:{measure.ComputerHubUnknownLine} when unknown");
+        }
+        if (count != null)
+        {
+            return new CountPart(PathElements.ComputerHub, (int)count, $"{origin}, as USB-IF counts it: {guide.Name} does not say");
+        }
+        return new CountPart(PathElements.ComputerHub, null, value == null ? "not in the database" : $"{origin}: unknown");
     }
 
     /// <summary>
     /// True when <paramref name="guide"/> cannot judge <paramref name="profile"/> (#468): it does not cover its operating
     /// system or chip, or, for a ticked system (not <paramref name="measured"/>), a rule counts the computer's own hubs and
-    /// neither the profile nor the guide gives a number for them. Such a system is grey, never judged.
+    /// neither the profile nor the guide gives a number for them. Such a system is grey, never judged. A value for only one
+    /// bus counts as defined; the other bus is then "at least".
     /// </summary>
     public static bool NotDefined(Guide guide, ResolvedProfile profile, bool measured) =>
         !guide.Covers(profile)

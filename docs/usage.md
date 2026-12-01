@@ -212,7 +212,9 @@ computer file, else its chip value, as USB-IF counts them where the philosophy
 does not say (#468). A checked system with no value, or one whose operating
 system or chip the philosophy does not cover, is grey with the note "OS and/or
 chip is not defined in the X philosophy. Stability is not judged on this
-philosophy." When a checked system is grey although the
+philosophy.", it gets no limit marks in the tree, its findings are not listed
+under "Findings", and the "Overall" line says "Unknown: OS and/or chip not
+defined in the philosophy". When a checked system is grey although the
 philosophy has a limit for it, the "Overall" line says "Not fully known: a
 count is incomplete" (also when another grey system has no limit);
 "Unknown: no profile, or no limit to judge by" is only for when nothing is

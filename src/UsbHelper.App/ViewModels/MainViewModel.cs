@@ -1798,7 +1798,10 @@ public sealed class MainViewModel : ObservableObject
     public string OverallText => string.Format(CultureInfo.CurrentCulture, Strings.Overall,
         // #399: grey because a count is incomplete when any grey system has a limit to judge by.
         lastReport.Overall == ConnectionStatus.Grey && lastReport.Profiles.Any(profile => profile.Report.Overall == ConnectionStatus.Grey && profile.Report.HasLimit)
-            ? Strings.StatusNotFullyKnown : StatusColors.Text(lastReport.Overall));
+            ? Strings.StatusNotFullyKnown
+            // #468: grey because the philosophy does not define a ticked system.
+            : lastReport.Overall == ConnectionStatus.Grey && lastReport.Profiles.Any(profile => profile.Report.NotDefined) ? Strings.StatusNotDefined
+            : StatusColors.Text(lastReport.Overall));
 
     public string OverallColor => StatusColors.Hex(lastReport.Overall);
 
@@ -2090,7 +2093,9 @@ public sealed class MainViewModel : ObservableObject
         // Owner decision in #68 (rule in #72): only the strictest checked profile's findings are listed, named after it
         // when several are checked. Detected facts (errors, disconnections) are listed once, unnamed, whichever profile reports them.
         // Owner decision in #85: only real findings are listed; unknowns and database facts are in the log only.
-        var strictest = StrictestProfile.Of(profiles, Guide);
+        // #468: a system the guide does not define is never the strictest; its findings are only its note.
+        var defined = Enumerable.Range(0, profiles.Count).Where(i => !lastReport.Profiles[i].Report.NotDefined).ToList();
+        var strictest = defined.Count == 0 ? 0 : defined[StrictestProfile.Of([.. defined.Select(i => profiles[i])], Guide)];
         var findings = lastReport.Profiles[strictest].Report.Findings
             .Concat(lastReport.Profiles.SelectMany(result => result.Report.Findings).Where(finding => finding.Kind == FactKind.DetectedFact))
             .Where(finding => finding.IsReal)

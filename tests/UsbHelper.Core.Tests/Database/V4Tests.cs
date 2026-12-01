@@ -573,6 +573,26 @@ public class V4Tests
         Assert.Equal(ConnectionStatus.Grey, report.Connections["KEYBOARD"]);
         Assert.Contains(report.Findings, finding => finding.Message == RuleJudge.NotDefinedText(db.Guides["detected"]));
         Assert.DoesNotContain(report.Findings, finding => finding.Kind == FactKind.PredictedRisk);
+        Assert.True(report.NotDefined);
+    }
+
+    // #468: a system the philosophy does not define is still coloured by what happens: a reconnect or a reported problem
+    // is purple, a disconnected device red.
+    [Fact]
+    public void ASystemThePhilosophyDoesNotDefineIsStillColouredByWhatHappens()
+    {
+        var onlyMac = Detected.Replace("proav: 0\n", "proav: 0\noperating systems: macos\n", StringComparison.Ordinal);
+        var db = LoadV4(Files(("guides/detected-2026-01-01.yaml", onlyMac)));
+        var windows = db.Platforms["windows-intel"];
+        UsbNode[] tree = [Controller("C1", Hub("ROOT", Device("KEYBOARD"), Device("MOUSE") with { Problem = "Device descriptor request failed." }))];
+        var gone = new MissingDevice(Device("CAMERA"), "ROOT|port3", "Port 3", ["C1", "ROOT"]);
+
+        var report = DiagnosticEvaluator.Evaluate(tree, windows, [gone], externalDisplays: 0, reconnected: ["KEYBOARD"], guide: db.Guides["detected"]);
+
+        Assert.True(report.NotDefined);
+        Assert.Equal(ConnectionStatus.Purple, report.Connections["KEYBOARD"]);
+        Assert.Equal(ConnectionStatus.Purple, report.Connections["MOUSE"]);
+        Assert.Equal(ConnectionStatus.Red, report.Connections["CAMERA"]);
     }
 
     // "unknown: detected" without "detected" evidence would quietly be "open": the database says so instead (#399).

@@ -10,11 +10,12 @@ namespace UsbHelper.Core.Database;
 /// <param name="Weights">How much each element counts; 1 when not given.</param>
 /// <param name="ComputerHubFrom">
 /// Which evidence for <c>computer_hub</c> the guide accepts: <c>detected</c>, <c>computer</c> (a computer file), <c>chip</c>
-/// (a platform file). A value from anywhere else counts as unknown.
+/// (a platform file). A value from anywhere else is used only where the guide gives no number for unknown, as USB-IF
+/// counts it (#468).
 /// </param>
 /// <param name="ComputerHubUnknown">
-/// The number to use when <c>computer_hub</c> is unknown; null for <c>open</c> and <c>detected</c>: the result is then "at least",
-/// unless <see cref="ComputerHubUnknownDetected"/>.
+/// The number to use when <c>computer_hub</c> is unknown; null for <c>open</c> and <c>detected</c>: then USB-IF's value
+/// (computer file, then chip), else a ticked system is not judged (#468).
 /// </param>
 /// <param name="ComputerHubUnknownLine">The line of that number, for the count's origin.</param>
 public sealed record GuideMeasure(
@@ -28,8 +29,8 @@ public sealed record GuideMeasure(
     public IReadOnlyDictionary<string, double> CableMetresPerTier { get; init; } = new Dictionary<string, double>();
 
     /// <summary>
-    /// <c>unknown: detected</c> (#399): when the database does not know a system's computer hubs, the ones this computer
-    /// measures on the path are used, so a ticked system is judged on what is detected; "at least" only without a reading.
+    /// <c>unknown: detected</c> (#399): this computer is judged on what it measures. Since #468 a ticked system no longer
+    /// borrows that measurement, so for judging this is the same as <c>open</c>; it is kept so guides read and write back.
     /// </summary>
     public bool ComputerHubUnknownDetected { get; init; }
 

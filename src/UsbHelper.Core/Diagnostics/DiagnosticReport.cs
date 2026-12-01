@@ -32,6 +32,9 @@ public sealed record DiagnosticReport(
     /// </summary>
     public bool HasLimit { get; init; }
 
+    /// <summary>True when the guide does not define this system (#468): grey, with a note, and not judged by the guide.</summary>
+    public bool NotDefined { get; init; }
+
     /// <summary>Tier of every counted hub and device, by id (see <see cref="Topology.TopologyCounts.Depths"/>).</summary>
     public IReadOnlyDictionary<string, Topology.ConnectionDepth> Depths { get; init; } = new Dictionary<string, Topology.ConnectionDepth>();
 

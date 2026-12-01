@@ -99,8 +99,9 @@ limits:  # the numbers, for every device unless a scope below says otherwise
   reports, the full form's `detected`); `if unknown` is `at least` (the count is a minimum), `measured` (the full
   form's `unknown: detected`; it needs `measured` in `use`) or a number of hubs to assume. It applies to every count
   that adds `computer_hub`. Where the philosophy does not say, USB-IF is the default (#468, owner decision
-  2026-12-01): this computer counts what it measures; a ticked system its computer file, then its chip value, even
-  when `use` leaves those out, and never what this computer measures (`measured` in `if unknown` no longer borrows it,
+  2026-12-01): this computer counts what it measures; a ticked system the evidence `use` accepts, else the
+  philosophy's own number in `if unknown`, else its computer file, then its chip value, as USB-IF counts them, even
+  when `use` leaves those out; never what this computer measures (`measured` in `if unknown` no longer borrows it,
   replacing #399). A ticked system with no value at all, and a system whose operating system or chip is not in
   `operating systems`, is grey with the note "OS and/or chip is not defined in the X philosophy. Stability is not
   judged on this philosophy.", and the philosophy judges nothing on it. Within the philosophy's limits is green;
