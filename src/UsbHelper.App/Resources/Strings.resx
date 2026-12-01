@@ -466,9 +466,6 @@ This version keeps running.</value>
   <data name="ExportSetupFailed" xml:space="preserve">
     <value>The setup could not be saved: {0}</value>
   </data>
-  <data name="MenuEdit" xml:space="preserve">
-    <value>_Edit</value>
-  </data>
   <data name="MenuCopyTree" xml:space="preserve">
     <value>_Copy tree as text</value>
   </data>

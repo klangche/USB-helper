@@ -294,7 +294,7 @@ when none is entered). The parts:
   checked profile's result with every finding, the unknown ones included,
   the database in use (`database`, for example "Database v4 · 2026-11-24
   (abc1234)") and the philosophy with its file and sign-off (`philosophy`).
-- `tree.txt`: the tree as text, as Edit > Copy tree as text gives it.
+- `tree.txt`: the tree as text, as File > Copy tree as text gives it.
 - `screenshot.png`: the main window as shown.
 - `log.txt`: the log.
 - `report.pdf`: the PDF report (see below), only when unlocked (see
@@ -302,7 +302,7 @@ when none is entered). The parts:
   files and the log says why.
 
 When they are set, the company name (only when unlocked), the room and the
-licensed email head `tree.txt` and Edit > Copy tree as text ("Company: ...",
+licensed email head `tree.txt` and File > Copy tree as text ("Company: ...",
 "Room: ...", "Licensed to: ...") and are in `setup.json`. The log lists the
 company name and the licensed email at the top and each time they change.
 
@@ -351,8 +351,7 @@ is `unverified`. It never holds the company name, room or licensed email. Send
 the file to the developers; they add model-specific limits from cited sources.
 
 The menu bar at the top has File (Refresh, Report this machine, Export
-log, Export, Show log, Settings, Exit), Edit (Copy tree as text)
-and Help (Check for updates, Unlock, About USB-helper). Copy tree as text puts
+log, Export, Show log, Copy tree as text, Settings, Exit) and Help (Check for updates, Unlock, About USB-helper). Copy tree as text puts
 the tree on the clipboard as plain text, the same text the log gets, for
 pasting into an email:
 
@@ -490,7 +489,7 @@ saved.
 
 ## Guide details and sources
 
-A philosophy's details sit behind the ⓘ next to its name, in the USB
+A philosophy's details sit behind the ⓘ after its name and ProAV mark, in the USB
 philosophy menu and after "Judged by …" over the results (#397). Its hover
 gives the menu line (what it counts and its limits), who signed it off and
 when, with its file (#389), and its source. A click opens a panel with
