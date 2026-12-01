@@ -2418,6 +2418,35 @@ public class MainViewModelTests
         Assert.Equal("%PDF"u8.ToArray(), output.ToArray()[..4]);
     }
 
+    // The PDF alone while it cannot be made: an error, never an empty file saved as a success.
+    [Fact]
+    public void ThePdfAloneFailsWhenItIsUnavailable()
+    {
+        var (viewModel, _) = PdfViewModel();
+        viewModel.Load(Desk, monitors: []);
+        using var output = new MemoryStream();
+
+        Assert.Throws<InvalidOperationException>(() => viewModel.Export(output, ExportParts.Pdf, [], DateTime.Now, "0.9.0-test"));
+        Assert.Equal(0, output.Length);
+    }
+
+    // The PDF box follows the licence while the popup is open.
+    [Fact]
+    public void ThePopupUnticksThePdfWhenTheLicenceIsRemoved()
+    {
+        var (viewModel, entitlements) = PdfViewModel();
+        Assert.Equal(UnlockResult.Unlocked, entitlements.Unlock(TestEmail, TestCode));
+        viewModel.Load(Desk, monitors: []);
+        var options = new ExportOptions(viewModel);
+        Assert.True(options.IncludePdf);
+
+        entitlements.Remove();
+
+        Assert.False(options.PdfAvailable);
+        Assert.False(options.IncludePdf);
+        options.Close();
+    }
+
     [Fact]
     public void TheLogAloneIsWrittenAsText()
     {

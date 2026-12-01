@@ -1400,7 +1400,12 @@ public sealed class MainViewModel : ObservableObject
         {
             files.Add(("report.pdf", report));
         }
-        if (single && files.Count == 1)
+        if (files.Count == 0)
+        {
+            // The PDF alone, and it became unavailable after the popup closed: no empty file is saved as a success.
+            throw new InvalidOperationException(PdfTip ?? Strings.ExportNothingTicked);
+        }
+        if (single)
         {
             output.Write(files[0].Content);
         }

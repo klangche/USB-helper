@@ -50,7 +50,6 @@ public sealed class CustomGuideTests : IDisposable
 
         public void ExportSetup() { }
 
-
         public void ConfirmRefresh() { }
 
         public void CopyText(string text) { }

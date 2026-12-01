@@ -288,7 +288,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         {
             var screenshot = Screenshot();
             var options = new ExportOptions(viewModel);
-            if (await new ExportWindow { DataContext = options }.ShowDialog<bool?>(this) != true)
+            var save = await new ExportWindow { DataContext = options }.ShowDialog<bool?>(this);
+            options.Close();
+            if (save != true)
             {
                 return;
             }

@@ -60,7 +60,6 @@ public sealed class CustomV4Tests : IDisposable
 
         public void ExportSetup() { }
 
-
         public void ConfirmRefresh() { }
 
         public void CopyText(string text) { }

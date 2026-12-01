@@ -29,6 +29,25 @@ public sealed class ExportOptions : ObservableObject
     {
         this.main = main;
         parts = PdfAvailable ? ExportParts.Pdf : ExportParts.None;
+        main.PropertyChanged += PdfTipChanged;
+    }
+
+    /// <summary>Stops following the main window; call when the popup closes.</summary>
+    public void Close() => main.PropertyChanged -= PdfTipChanged;
+
+    // The licence or the tree can change while the popup is open: the PDF box and its tooltip follow.
+    private void PdfTipChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(MainViewModel.PdfTip))
+        {
+            return;
+        }
+        OnPropertyChanged(nameof(PdfAvailable));
+        OnPropertyChanged(nameof(PdfTip));
+        if (!PdfAvailable)
+        {
+            IncludePdf = false;
+        }
     }
 
     /// <summary>The room or system name (#186), shared with the main window for the tree text and the report.</summary>

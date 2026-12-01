@@ -294,7 +294,7 @@ when none is entered). The parts:
 - `screenshot.png`: the main window as shown.
 - `log.txt`: the log.
 - `report.pdf`: the PDF report (see below), only when unlocked (see
-  [Unlock](#unlock)). If the PDF cannot be made, a zip still holds the other
+  [Unlock](#unlock)) and a room name is entered. If the PDF cannot be made, a zip still holds the other
   files and the log says why.
 
 When they are set, the company name (only when unlocked), the room and the
