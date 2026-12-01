@@ -31,7 +31,7 @@ public class RealGuidesV4Tests
         Assert.Equal(ConnectionStatus.Green, Status(mSeries, "ochno", 4));
         Assert.Equal(ConnectionStatus.Purple, Status(mSeries, "ochno", 5));
 
-        // Windows Intel has no hub of its own: the chain is 5, within its limit, and the room is 5, over 4.
+        // Windows Intel has no hub of its own (or, in an older database, an unknown count): the chain is (at least) 5, within its limit, and the room is 5, over 4.
         var windows = Evaluate(Db.Platforms["windows-intel"], "ochno", 5);
         Assert.Equal(ConnectionStatus.Purple, windows.Connections["KEYBOARD"]);
         Assert.Contains(windows.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.StartsWith("Ochno: room 5 exceeds the maximum 4.", StringComparison.Ordinal));
