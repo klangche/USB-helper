@@ -477,6 +477,7 @@ public sealed partial class PhilosophyWizardViewModel
         (wizard.Name, wizard.Id, wizard.Link, wizard.OperatingSystems, wizard.Notes) = ("", "", "", "", "");
         (wizard.SignBy, wizard.SignRole, wizard.SignCompany) = ("", "", "");
         wizard.SignDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        wizard.StartedFromUsbIf = true;
         wizard.GoTo("type");
         return wizard;
     }

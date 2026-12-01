@@ -182,7 +182,7 @@
 
           <!-- 4. A count's own limits -->
           <StackPanel Spacing="4" IsVisible="{Binding ShowsLimit}">
-            <TextBlock Text="{x:Static res:Strings.WizardStartsFromUsbIf}" Classes="hint" />
+            <TextBlock Text="{x:Static res:Strings.WizardStartsFromUsbIf}" Classes="hint" IsVisible="{Binding StartedFromUsbIf}" />
             <TextBlock Text="{x:Static res:Strings.WizardRecommended}" />
             <StackPanel Orientation="Horizontal" Spacing="12">
               <app:NumberStepper Text="{Binding CurrentLimit.Recommended}" Minimum="1" />
@@ -276,7 +276,8 @@
                                 DisplayMemberBinding="{Binding Label, x:DataType=vm:WizardChoice}" SelectedValue="{Binding Bus}" />
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardCableText}" Text="{Binding Text}" TextWrapping="Wrap" AcceptsReturn="True" />
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardQuoteSource}" Text="{Binding Source}" />
-                      <TextBox PlaceholderText="{x:Static res:Strings.WizardQuote}" Text="{Binding Quote}" TextWrapping="Wrap" AcceptsReturn="True" />
+                      <TextBox PlaceholderText="{x:Static res:Strings.WizardQuote}" Text="{Binding Quote}" TextWrapping="Wrap" AcceptsReturn="True"
+                               IsVisible="{Binding !$parent[Window].((vm:PhilosophyWizardViewModel)DataContext).IsCustomType}" />
                       <Button Content="{x:Static res:Strings.WizardRemove}" Click="RemoveClick" />
                     </StackPanel>
                   </Border>

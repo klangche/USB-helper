@@ -379,7 +379,7 @@ saving.
 
 While unlocked, "USB philosophy" lists **Custom** last, after the ProAV
 guides: your own guide. Its **Wizard...** button opens the philosophy wizard
-(below). Picking Custom before you have saved one, or clicking **Edit the
+(below). Picking Custom before you have saved one, or clicking **Edit raw
 file...**, opens the Custom editor: the guide as YAML text, in the same
 shape as the other guides (see [database.md](database.md#custom-guide)), with
 every operating system and chip. It starts with your saved guide, else with a

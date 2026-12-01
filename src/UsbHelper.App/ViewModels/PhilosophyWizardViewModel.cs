@@ -471,6 +471,10 @@ public sealed partial class PhilosophyWizardViewModel : ObservableObject
         set
         {
             SetText(ref ifUnknown, value);
+            if (WizardItem.Whole(ifUnknown) != null || ifUnknown.Trim() is "measured" or "at least")
+            {
+                ifUnknownAssume = WizardItem.Whole(ifUnknown) != null;
+            }
             OnPropertyChanged(nameof(IfUnknownMeasured));
             OnPropertyChanged(nameof(IfUnknownAtLeast));
             OnPropertyChanged(nameof(IfUnknownAssume));
@@ -484,7 +488,24 @@ public sealed partial class PhilosophyWizardViewModel : ObservableObject
     public bool IfUnknownAtLeast { get => IfUnknown.Trim() == "at least"; set => Choose(value, "at least"); }
 
     /// <summary>The "assume a number of hubs" button of 5.2; picking it starts at 1.</summary>
-    public bool IfUnknownAssume { get => WizardItem.Whole(IfUnknown) != null; set => Choose(value && !IfUnknownAssume, "1"); }
+    /// <summary>Kept apart from the text, so emptying the number to type a new one keeps this button and the box.</summary>
+    public bool IfUnknownAssume
+    {
+        get => ifUnknownAssume;
+        set
+        {
+            if (value && !ifUnknownAssume)
+            {
+                ifUnknownAssume = true;
+                IfUnknown = "1";
+            }
+        }
+    }
+
+    private bool ifUnknownAssume;
+
+    /// <summary>A new philosophy started from the USB-IF standard (<see cref="FromUsbIf"/>); the limits say so.</summary>
+    public bool StartedFromUsbIf { get; private set; }
 
     private void Choose(bool picked, string answer)
     {
