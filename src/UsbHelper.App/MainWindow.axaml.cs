@@ -276,8 +276,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
     void IMainWindowActions.Exit() => Close();
 
-    // Takes the screenshot first, so it shows the window as it was when the user chose the menu item. Async void, run by
-    // the command: any failure is shown instead of ending the app.
+    // Takes the screenshot first, so it shows the window as it was when the user chose Export. Then the export popup asks for
+    // the name and the parts. Async void, run by the command: any failure is shown instead of ending the app.
     async void IMainWindowActions.ExportSetup()
     {
         if (DataContext is not MainViewModel viewModel)
@@ -287,54 +287,34 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         try
         {
             var screenshot = Screenshot();
+            var options = new ExportOptions(viewModel);
+            var save = await new ExportWindow { DataContext = options }.ShowDialog<bool?>(this);
+            options.Close();
+            if (save != true)
+            {
+                return;
+            }
+            var now = DateTime.Now;
+            var name = viewModel.SaveFileName(options.Parts, now);
+            var extension = Path.GetExtension(name)[1..];
             var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = Strings.ExportSetupTitle,
-                SuggestedFileName = viewModel.SetupFileName(DateTime.Now),
-                DefaultExtension = "zip",
-                FileTypeChoices = [new FilePickerFileType("Zip") { Patterns = ["*.zip"] }],
+                SuggestedFileName = name,
+                DefaultExtension = extension,
+                FileTypeChoices = [new FilePickerFileType(extension.ToUpperInvariant()) { Patterns = [$"*.{extension}"] }],
             });
             if (file == null)
             {
                 return;
             }
             await using var stream = await file.OpenWriteAsync();
-            viewModel.ExportSetup(stream, screenshot, DateTime.Now);
+            viewModel.Export(stream, options.Parts, screenshot, now);
             ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ExportSetupSaved, file.Name);
         }
         catch (Exception ex)
         {
             ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ExportSetupFailed, ex.Message);
-        }
-    }
-
-    // File > Export PDF (#232). Async void, run by the command: any failure is shown instead of ending the app.
-    async void IMainWindowActions.ExportPdf()
-    {
-        if (DataContext is not MainViewModel viewModel)
-        {
-            return;
-        }
-        try
-        {
-            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-            {
-                Title = Strings.ExportPdfTitle,
-                SuggestedFileName = viewModel.PdfFileName(DateTime.Now),
-                DefaultExtension = "pdf",
-                FileTypeChoices = [new FilePickerFileType("PDF") { Patterns = ["*.pdf"] }],
-            });
-            if (file == null)
-            {
-                return;
-            }
-            await using var stream = await file.OpenWriteAsync();
-            viewModel.ExportPdf(stream, DateTime.Now);
-            ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ExportPdfSaved, file.Name);
-        }
-        catch (Exception ex)
-        {
-            ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ExportPdfFailed, ex.Message);
         }
     }
 
@@ -354,7 +334,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     void IMainWindowActions.CopyText(string text) => _ = Clipboard?.SetTextAsync(text);
 
     // One log window at a time: a second click brings the open one to the front.
-    private void OpenLog(object? sender, RoutedEventArgs e)
+    void IMainWindowActions.ShowLog()
     {
         if (logWindow != null)
         {

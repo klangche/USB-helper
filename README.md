@@ -33,15 +33,15 @@ that model's profile from a reviewed, cited hardware database.
   and unknowns are kept apart. Unknown is never replaced by a guess. No
   bandwidth or speed analysis.
 - **Log and exports**: a timed log of every event, the tree as text, and a
-  full setup export (zip with JSON, tree, screenshot and log, and
-  `report.pdf` when unlocked) without serial numbers.
+  setup export without serial numbers: tick what to include (PDF report,
+  log, setup JSON, tree, screenshot); one part is saved alone, several as a zip.
 - **Unlock code**: a code from the project owner, for one email address,
   unlocks company branding, the PDF report and beta updates. Without it the
   app gets stable releases only.
 - **Company branding** (unlocked): a company name and logo (SVG, PNG or WebP,
   cropped to 3:1, transparency kept) in the top bar and the PDF report; the
   name also in the exports.
-- **PDF report** (unlocked): File > Export PDF saves a "USB setup report" for
+- **PDF report** (unlocked): Export > PDF report saves a "USB setup report" for
   a room: summary, USB tree, results per profile, displays and findings.
 
 ## Platforms
@@ -71,8 +71,8 @@ updates at start and can update an installed `.msi` by itself.
 Start USB-helper. The tree fills in as devices are read, and the platform
 profile for your operating system and processor is checked. Pick your computer
 model under "Computers" if it is not matched already, plug in the setup, and
-read the colours and the findings next to the tree. Click "Log" for every
-event, and use File > Export full setup to send a setup to someone.
+read the colours and the findings next to the tree. Use File > Show log for
+every event, and "Export" in the top bar to send a setup to someone.
 
 ## Documentation
 

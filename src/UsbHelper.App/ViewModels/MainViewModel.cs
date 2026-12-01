@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Text;
 using UsbHelper.App.Licensing;
 using UsbHelper.App.Report;
 using UsbHelper.App.Resources;
@@ -344,7 +345,7 @@ public sealed class MainViewModel : ObservableObject
         entitlements.Changed += (_, _) =>
         {
             LogCompanyAndLicence();
-            ExportPdfChanged();
+            OnPropertyChanged(nameof(PdfTip));
             CustomAccessChanged();
         };
         LogCompanyAndLicence();
@@ -363,7 +364,7 @@ public sealed class MainViewModel : ObservableObject
         UnlockCommand = new RelayCommand(() => Window?.ShowUnlock());
         CopyTreeCommand = new RelayCommand(() => Window?.CopyText(TreeWithHeader()), () => Roots.Count > 0);
         ExportSetupCommand = new RelayCommand(() => Window?.ExportSetup(), () => Roots.Count > 0);
-        ExportPdfCommand = new RelayCommand(() => Window?.ExportPdf(), () => ExportPdfTip == null);
+        ShowLogCommand = new RelayCommand(() => Window?.ShowLog());
         RefreshCommand = new RelayCommand(() => Window?.ConfirmRefresh(), () => !IsLoading);
     }
 
@@ -1301,21 +1302,14 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>File > Export full setup (#135).</summary>
     public RelayCommand ExportSetupCommand { get; }
 
-    /// <summary>File > Export PDF (#232): enabled once the tree is read, when unlocked and a room name is entered.</summary>
-    public RelayCommand ExportPdfCommand { get; }
+    /// <summary>File > Show log: opens the log window, which left the top bar for the export popup.</summary>
+    public RelayCommand ShowLogCommand { get; }
 
-    /// <summary>Why File > Export PDF is disabled, for its tooltip; null when it is enabled.</summary>
-    public string? ExportPdfTip =>
+    /// <summary>Why the export popup cannot include the PDF report (#232), for its tooltip; null when it can.</summary>
+    public string? PdfTip =>
         !Entitlements.IsUnlocked(Feature.Pro) ? Strings.ExportPdfLocked
-        : Room == null ? Strings.ExportPdfNeedsRoom
         : Roots.Count == 0 ? Strings.ExportPdfNoTree
         : null;
-
-    private void ExportPdfChanged()
-    {
-        OnPropertyChanged(nameof(ExportPdfTip));
-        ExportPdfCommand.Refresh();
-    }
 
     /// <summary>The room or system name the user typed (#186), for the setup export's file name. Not saved between runs.</summary>
     public string RoomName
@@ -1323,10 +1317,7 @@ public sealed class MainViewModel : ObservableObject
         get => roomName;
         set
         {
-            if (SetField(ref roomName, value ?? ""))
-            {
-                ExportPdfChanged();
-            }
+            SetField(ref roomName, value ?? "");
         }
     }
 
@@ -1334,12 +1325,17 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>
     /// <c>usb-helper_&lt;room or system name&gt;_YYYY-MM-DD_HH-mm-ss.zip</c>, or without the name when none is entered (#186);
-    /// the save dialog lets the user change it. Characters a file name cannot hold become <c>-</c>.
+    /// one part alone keeps its own extension instead of a zip. The save dialog lets the user change it. Characters a file
+    /// name cannot hold become <c>-</c>.
     /// </summary>
-    public string SetupFileName(DateTime time) => FileName(time, "zip");
-
-    /// <summary>The PDF report's name (#232): as <see cref="SetupFileName"/>, ending in <c>.pdf</c>.</summary>
-    public string PdfFileName(DateTime time) => FileName(time, "pdf");
+    public string SaveFileName(ExportParts parts, DateTime time) => FileName(time, parts switch
+    {
+        ExportParts.Pdf => "pdf",
+        ExportParts.Setup => "json",
+        ExportParts.Screenshot => "png",
+        ExportParts.Tree or ExportParts.Log => "txt",
+        _ => "zip",
+    });
 
     private string FileName(DateTime time, string extension)
     {
@@ -1350,36 +1346,67 @@ public sealed class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Writes the full setup export (#135) to <paramref name="output"/>: setup.json, the tree as text, the window's
-    /// <paramref name="screenshot"/> (PNG) and the log; when unlocked also the PDF report (#232), with or without a room.
+    /// Writes the ticked <paramref name="parts"/> to <paramref name="output"/>: one part as that file alone, several as a zip
+    /// of setup.json, tree.txt, screenshot.png, log.txt and report.pdf (#135, #232). The PDF only when <see cref="PdfTip"/>
+    /// allows it. A zip never fails because of the PDF: without it, the other files are still written.
     /// </summary>
-    public void ExportSetup(Stream output, byte[] screenshot, DateTime created, string? appVersion = null)
+    public void Export(Stream output, ExportParts parts, byte[] screenshot, DateTime created, string? appVersion = null)
     {
         var version = appVersion ?? AppVersion.Current;
-        byte[]? report = null;
-        if (Entitlements.IsUnlocked(Feature.Pro))
+        if (PdfTip != null)
         {
-            // The zip never fails because of the PDF: without it, the other files are still written.
+            parts &= ~ExportParts.Pdf;
+        }
+        var single = (parts & (parts - 1)) == 0;
+        byte[]? report = null;
+        if (parts.HasFlag(ExportParts.Pdf))
+        {
             try
             {
                 using var pdf = new MemoryStream();
                 WriteReport(pdf, BrandedReport(created, version));
                 report = pdf.ToArray();
             }
-            catch (Exception e)
+            catch (Exception e) when (!single)
             {
                 log.Add($"PDF report could not be made: {e.Message}");
             }
         }
-        SetupZip.Write(output, Setup(DateOnly.FromDateTime(created), version).ToJson(), TreeWithHeader(), screenshot, log.Export(), report);
-        log.Add("Setup exported");
-    }
-
-    /// <summary>File > Export PDF (#232): writes the PDF report to <paramref name="output"/>.</summary>
-    public void ExportPdf(Stream output, DateTime created, string? appVersion = null)
-    {
-        WriteReport(output, BrandedReport(created, appVersion ?? AppVersion.Current));
-        log.Add("PDF exported");
+        List<(string Name, byte[] Content)> files = [];
+        if (parts.HasFlag(ExportParts.Setup))
+        {
+            files.Add(("setup.json", Encoding.UTF8.GetBytes(Setup(DateOnly.FromDateTime(created), version).ToJson())));
+        }
+        if (parts.HasFlag(ExportParts.Tree))
+        {
+            files.Add(("tree.txt", Encoding.UTF8.GetBytes(TreeWithHeader())));
+        }
+        if (parts.HasFlag(ExportParts.Screenshot))
+        {
+            files.Add(("screenshot.png", screenshot));
+        }
+        if (parts.HasFlag(ExportParts.Log))
+        {
+            files.Add(("log.txt", Encoding.UTF8.GetBytes(log.Export())));
+        }
+        if (report != null)
+        {
+            files.Add(("report.pdf", report));
+        }
+        if (files.Count == 0)
+        {
+            // The PDF alone, and it became unavailable after the popup closed: no empty file is saved as a success.
+            throw new InvalidOperationException(PdfTip ?? Strings.ExportNothingTicked);
+        }
+        if (single)
+        {
+            output.Write(files[0].Content);
+        }
+        else
+        {
+            SetupZip.Write(output, files);
+        }
+        log.Add($"Exported {string.Join(", ", files.Select(file => file.Name))}");
     }
 
     /// <summary>Writes the PDF report; tests replace it to make it fail.</summary>
@@ -1847,7 +1874,7 @@ public sealed class MainViewModel : ObservableObject
         LogTree();
         CopyTreeCommand.Refresh();
         ExportSetupCommand.Refresh();
-        ExportPdfChanged();
+        OnPropertyChanged(nameof(PdfTip));
     }
 
     public void Apply(IReadOnlyList<UsbChange> changes)

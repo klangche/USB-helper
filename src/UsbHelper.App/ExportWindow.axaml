@@ -1,0 +1,30 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="using:UsbHelper.App.Resources"
+        xmlns:vm="using:UsbHelper.App.ViewModels"
+        x:Class="UsbHelper.App.ExportWindow"
+        x:DataType="vm:ExportOptions"
+        Width="420" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Title="{x:Static res:Strings.ExportSetupTitle}">
+
+  <!-- The export popup: the room or system name and what to include. One part is saved alone, several as a zip. -->
+  <StackPanel Margin="16" Spacing="12">
+    <TextBox Text="{Binding Name}" PlaceholderText="{x:Static res:Strings.RoomName}" />
+    <StackPanel Spacing="4">
+      <CheckBox Content="{x:Static res:Strings.ExportPartPdf}" IsChecked="{Binding IncludePdf}" IsEnabled="{Binding PdfAvailable}"
+                ToolTip.Tip="{Binding PdfTip}" ToolTip.ShowOnDisabled="True" />
+      <CheckBox Content="{x:Static res:Strings.ExportPartLog}" IsChecked="{Binding IncludeLog}" />
+      <CheckBox Content="{x:Static res:Strings.ExportPartSetup}" IsChecked="{Binding IncludeSetup}" />
+      <CheckBox Content="{x:Static res:Strings.ExportPartTree}" IsChecked="{Binding IncludeTree}" />
+      <CheckBox Content="{x:Static res:Strings.ExportPartScreenshot}" IsChecked="{Binding IncludeScreenshot}" />
+    </StackPanel>
+    <TextBlock Text="{Binding FileName}" TextWrapping="Wrap" Opacity="0.7" />
+    <TextBlock Text="{Binding Hint}" TextWrapping="Wrap" Foreground="#B03A2E"
+               IsVisible="{Binding Hint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button Content="{x:Static res:Strings.ExportSave}" IsDefault="True" IsEnabled="{Binding CanSave}" Click="SaveClick" />
+      <Button Content="{x:Static res:Strings.RefreshCancel}" IsCancel="True" Click="CancelClick" />
+    </StackPanel>
+  </StackPanel>
+</Window>

@@ -76,7 +76,7 @@ public class SetupExportTests
     private static Dictionary<string, byte[]> Export(MainViewModel viewModel)
     {
         using var zip = new MemoryStream();
-        viewModel.ExportSetup(zip, Png, Created, Version);
+        viewModel.Export(zip, ExportParts.All, Png, Created, Version);
         zip.Position = 0;
         using var archive = new ZipArchive(zip, ZipArchiveMode.Read);
         return archive.Entries.ToDictionary(entry => entry.FullName, entry =>
@@ -101,7 +101,7 @@ public class SetupExportTests
         Assert.Equal(TreeText.Render(viewModel.Roots[0], null, "Room 4.12", null), Text(files["tree.txt"]));
         Assert.Equal(Png, files["screenshot.png"]);
         Assert.Contains("Tree:", Text(files["log.txt"]));
-        Assert.Contains(log.Entries, entry => entry.Text == "Setup exported");
+        Assert.Contains(log.Entries, entry => entry.Text == "Exported setup.json, tree.txt, screenshot.png, log.txt");
     }
 
     // #232: unlocked, the zip also holds the PDF report, with or without a room name.
@@ -162,9 +162,9 @@ public class SetupExportTests
     {
         var viewModel = NewViewModel();
 
-        Assert.Equal("usb-helper_2026-11-03_18-02-41.zip", viewModel.SetupFileName(new DateTime(2026, 11, 3, 18, 2, 41)));
+        Assert.Equal("usb-helper_2026-11-03_18-02-41.zip", viewModel.SaveFileName(ExportParts.All, new DateTime(2026, 11, 3, 18, 2, 41)));
         viewModel.RoomName = "   ";
-        Assert.Equal("usb-helper_2026-11-03_18-02-41.zip", viewModel.SetupFileName(new DateTime(2026, 11, 3, 18, 2, 41)));
+        Assert.Equal("usb-helper_2026-11-03_18-02-41.zip", viewModel.SaveFileName(ExportParts.All, new DateTime(2026, 11, 3, 18, 2, 41)));
     }
 
     [Fact]
@@ -173,7 +173,7 @@ public class SetupExportTests
         var viewModel = NewViewModel();
         viewModel.RoomName = " Room 4.12 ";
 
-        Assert.Equal("usb-helper_Room 4.12_2026-11-03_09-05-07.zip", viewModel.SetupFileName(new DateTime(2026, 11, 3, 9, 5, 7)));
+        Assert.Equal("usb-helper_Room 4.12_2026-11-03_09-05-07.zip", viewModel.SaveFileName(ExportParts.All, new DateTime(2026, 11, 3, 9, 5, 7)));
     }
 
     [Fact]
@@ -182,7 +182,7 @@ public class SetupExportTests
         var viewModel = NewViewModel();
         viewModel.RoomName = "B2/Lab:3*?\"<>|\t";
 
-        Assert.Equal("usb-helper_B2-Lab-3-------_2026-11-03_09-05-07.zip", viewModel.SetupFileName(new DateTime(2026, 11, 3, 9, 5, 7)));
+        Assert.Equal("usb-helper_B2-Lab-3-------_2026-11-03_09-05-07.zip", viewModel.SaveFileName(ExportParts.All, new DateTime(2026, 11, 3, 9, 5, 7)));
     }
 
     [Fact]
