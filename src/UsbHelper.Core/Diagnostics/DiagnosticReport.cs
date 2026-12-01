@@ -41,7 +41,7 @@ public sealed record DiagnosticReport(
     /// </summary>
     public bool NoMst => NoMstMonitors.Count > 0;
 
-    /// <summary>The displays that are duplicated for lack of MST, by monitor id: each gets a "⚠ no MST" warning.</summary>
+    /// <summary>The displays that are duplicated for lack of MST, by monitor id: each gets a "⚠ MST" warning.</summary>
     public IReadOnlySet<string> NoMstMonitors { get; init; } = new HashSet<string>();
 
     /// <summary>

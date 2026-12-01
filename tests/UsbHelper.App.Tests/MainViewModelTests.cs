@@ -1820,6 +1820,9 @@ public class MainViewModelTests
         var text = string.Join(Environment.NewLine, viewModel.Roots.Select(root => TreeText.Render(root)));
         Assert.Single(text.Split(Environment.NewLine), line => line.EndsWith(" ⚠ MST", StringComparison.Ordinal));
         Assert.DoesNotContain("no MST", text, StringComparison.Ordinal);
+        // The report's tree carries it as an "MST" badge on that display only (#460).
+        var badged = viewModel.Roots.SelectMany(UsbHelper.App.Report.ReportRow.Of).Where(each => each.Badges.Contains("MST"));
+        Assert.Equal(Item(viewModel, "display|B").Text, Assert.Single(badged).Text);
         var row = viewModel.StatusRows.Single();
         Assert.Equal("stable", row.Word);
         Assert.Contains(row.Details, line => line.Contains("no MST", StringComparison.Ordinal));
