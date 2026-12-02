@@ -353,9 +353,9 @@ File > Send this machine to the project (also under "Computers") does both in on
 step (#487): it copies the profile and opens the project's "Computer profile"
 form in the browser with the model, platform and version filled in; paste the
 profile into it. In the philosophy wizard, **Send to the project...** next to
-Copy does the same for a philosophy with the "Philosophy" form.
+Copy (in the review) does the same for a philosophy with the "Philosophy" form.
 
-The menu bar at the top has File (Refresh, Report this machine, Export
+The menu bar at the top has File (Refresh, Report this machine, Send this machine to the project, Export
 log, Export, Show log, Copy tree as text, Settings, Exit) and Help (Check for updates, Unlock, About USB-helper). Copy tree as text puts
 the tree on the clipboard as plain text, the same text the log gets, for
 pasting into an email:

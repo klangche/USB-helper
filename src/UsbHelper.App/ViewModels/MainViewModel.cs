@@ -1295,7 +1295,9 @@ public sealed class MainViewModel : ObservableObject
     {
         Window?.CopyText(ExportProfile());
         var model = $"{identity.Manufacturer} {identity.Model}".Trim();
-        Window?.OpenLink(Submissions.Computer(model, DetectedComputer, RunningVersion));
+        // The operating system and chip as detected; never the machine's name.
+        var platform = string.Join(", ", new[] { identity.Platform, identity.Chip }.Where(each => !string.IsNullOrWhiteSpace(each)));
+        Window?.OpenLink(Submissions.Computer(model, platform.Length == 0 ? null : platform, RunningVersion));
         log.Add("Copied this computer's profile and opened the project's Computer profile form");
     }
 

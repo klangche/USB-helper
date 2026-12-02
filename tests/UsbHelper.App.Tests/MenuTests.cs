@@ -111,7 +111,7 @@ public class MenuTests
     public void SendingThisMachineCopiesItsProfileAndOpensTheForm()
     {
         var window = new LinkWindow();
-        var viewModel = Loaded(Known, window);
+        var viewModel = Loaded(new ComputerIdentity("LENOVO", "21K5", "Intel Core i7", "windows-intel", "PC-ROOM-12"), window);
 
         Assert.True(viewModel.SendProfileCommand.CanExecute(null));
         viewModel.SendProfileCommand.Execute(null);
@@ -120,7 +120,8 @@ public class MenuTests
         Assert.Contains("21K5", copied, StringComparison.Ordinal);
         var url = Assert.Single(window.Opened).AbsoluteUri;
         Assert.StartsWith("https://github.com/klangche/USB-helper/issues/new?template=computer.yml&title=Computer%3A%20LENOVO%2021K5", url, StringComparison.Ordinal);
-        Assert.Contains("&model=LENOVO%2021K5", url, StringComparison.Ordinal);
+        Assert.Contains("&model=LENOVO%2021K5&platform=windows-intel%2C%20Intel%20Core%20i7&version=", url, StringComparison.Ordinal);
+        Assert.DoesNotContain("PC-ROOM-12", url, StringComparison.Ordinal); // never the machine's name
         Assert.Contains("&version=", url, StringComparison.Ordinal);
         Assert.False(Loaded(new ComputerIdentity(null, "21K5"), new FakeWindow()).SendProfileCommand.CanExecute(null));
     }
