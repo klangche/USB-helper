@@ -1,0 +1,51 @@
+name: Computer profile
+description: Send a computer the hardware database does not know yet (File > Report this machine)
+title: "Computer: <manufacturer> <model>"
+labels: [computer]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Thank you! In USB-helper, click File > Report this machine and save the file, then paste its contents below.
+        The file never holds your company name, room or licensed email. It is added to the hardware database once its
+        limits are checked against sources.
+  - type: input
+    id: model
+    attributes:
+      label: Manufacturer and model
+      placeholder: Dell Latitude 7440
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system and chip
+      placeholder: Windows 11, Intel Core i7-1365U
+    validations:
+      required: true
+  - type: textarea
+    id: yaml
+    attributes:
+      label: The file from Report this machine
+      description: Paste the whole .yaml file.
+      render: yaml
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources (optional)
+      description: Links to the manufacturer's specifications or measurements that give USB limits for this model.
+  - type: input
+    id: version
+    attributes:
+      label: USB-helper version
+      description: Help > About, or the top of the log.
+      placeholder: 0.11.0-beta.49
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: The text above holds no serial numbers, names or other personal data.
+          required: true
