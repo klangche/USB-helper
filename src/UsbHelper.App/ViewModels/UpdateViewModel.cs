@@ -41,6 +41,11 @@ public sealed class UpdateViewModel(
     private bool isOffered;
     private bool isBusy;
     private string? status;
+
+    // The running download (#489), so Cancel can stop it; null when none runs. Cancel sets cancelled, so the download's
+    // own timeout still reads as a failure.
+    private CancellationTokenSource? downloading;
+    private bool cancelled;
     private string message = "";
     private string closeText = Strings.UpdateSkip;
 
@@ -59,11 +64,25 @@ public sealed class UpdateViewModel(
             if (SetField(ref isBusy, value))
             {
                 OnPropertyChanged(nameof(CanChoose));
+                OnPropertyChanged(nameof(CanCancel));
             }
         }
     }
 
     public bool CanChoose => !IsBusy;
+
+    /// <summary>True while a download runs: Cancel is shown (#489).</summary>
+    public bool CanCancel => IsBusy;
+
+    /// <summary>Stops the running download (#489); the partial file is deleted and this version keeps running.</summary>
+    public RelayCommand Cancel => new(() =>
+    {
+        if (downloading != null)
+        {
+            cancelled = true;
+            downloading.Cancel();
+        }
+    });
 
     public string Message
     {
@@ -189,6 +208,8 @@ public sealed class UpdateViewModel(
         try
         {
             using var cancel = new CancellationTokenSource(DownloadTimeout);
+            downloading = cancel;
+            cancelled = false;
             var progress = new Progress<int>(percent =>
             {
                 if (IsBusy)
@@ -220,12 +241,22 @@ public sealed class UpdateViewModel(
             log.Add($"Downloaded {release.Version} to {file}; installing it");
             restart(file);
         }
+        catch (OperationCanceledException) when (cancelled)
+        {
+            log.Add($"Update to {release.Version} cancelled");
+            IsBusy = false;
+            Status = Strings.UpdateCancelled;
+        }
         catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException or OperationCanceledException
             or InvalidDataException or System.ComponentModel.Win32Exception)
         {
             log.Add($"Update to {release.Version} failed: {e.Message}");
             IsBusy = false;
             Status = string.Format(CultureInfo.CurrentCulture, Strings.UpdateFailed, e.Message);
+        }
+        finally
+        {
+            downloading = null;
         }
     }
 

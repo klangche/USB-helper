@@ -162,7 +162,9 @@ the release page instead, as for the portable app, and the log says why.
 
 A `.msi` or `.dmg` download that fails verification is never run; the window shows why
 and the current version keeps running. A download that stalls is given up
-after 10 minutes.
+after 10 minutes. While it downloads, **Cancel** (or closing the window) stops
+the download and deletes what was downloaded; this version keeps running and
+the window offers the update again (#489).
 
 Portable: on a choice, the app opens that release's page on GitHub in the
 browser and keeps running; it does not download, unzip or replace itself.
