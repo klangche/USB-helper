@@ -333,6 +333,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     // Fire and forget: a clipboard Windows cannot open leaves the old content, nothing else breaks.
     void IMainWindowActions.CopyText(string text) => _ = Clipboard?.SetTextAsync(text);
 
+    void IMainWindowActions.OpenLink(Uri url) => _ = Launcher.LaunchUriAsync(url);
+
     // One log window at a time: a second click brings the open one to the front.
     void IMainWindowActions.ShowLog()
     {

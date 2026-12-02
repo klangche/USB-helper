@@ -357,6 +357,7 @@ public sealed class MainViewModel : ObservableObject
         DetectedComputer = string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer,
             identity.Manufacturer ?? Strings.UnknownValue, identity.Model ?? Strings.UnknownValue);
         ExportProfileCommand = new RelayCommand(() => Window?.ExportProfile(), () => CanExport);
+        SendProfileCommand = new RelayCommand(SendProfile, () => CanExport);
         ExportLogCommand = new RelayCommand(() => Window?.ExportLog());
         ExitCommand = new RelayCommand(() => Window?.Exit());
         AboutCommand = new RelayCommand(() => Window?.ShowAbout());
@@ -1284,6 +1285,20 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>File > Report this machine and the button in "Known issues"; enabled when <see cref="CanExport"/>.</summary>
     public RelayCommand ExportProfileCommand { get; }
 
+    /// <summary>
+    /// File > Send this machine to the project (#487): this computer's profile on the clipboard, and the project's
+    /// "Computer profile" form in the browser with the model, platform and version filled in.
+    /// </summary>
+    public RelayCommand SendProfileCommand { get; }
+
+    private void SendProfile()
+    {
+        Window?.CopyText(ExportProfile());
+        var model = $"{identity.Manufacturer} {identity.Model}".Trim();
+        Window?.OpenLink(Submissions.Computer(model, DetectedComputer, RunningVersion));
+        log.Add("Copied this computer's profile and opened the project's Computer profile form");
+    }
+
     /// <summary>File > Export log: the same export as the log window's button.</summary>
     public RelayCommand ExportLogCommand { get; }
 
@@ -1617,6 +1632,7 @@ public sealed class MainViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(CanExport)); // Not before the USB tree is known.
                 ExportProfileCommand.Refresh();
+                SendProfileCommand.Refresh();
                 RefreshCommand.Refresh();
             }
         }

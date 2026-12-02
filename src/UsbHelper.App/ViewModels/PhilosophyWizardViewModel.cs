@@ -560,6 +560,13 @@ public sealed partial class PhilosophyWizardViewModel : ObservableObject
     /// <summary>The file name the save writes: custom-&lt;date&gt;.yaml for Custom, &lt;id&gt;-&lt;date&gt;.yaml for a manufacturer.</summary>
     public string? FileName { get; private set; }
 
+    /// <summary>
+    /// The project's "Philosophy" form (#487) with this philosophy's name, who signs it off and the app version filled
+    /// in; the window puts <see cref="Yaml"/> on the clipboard and opens it. Null while the name is empty.
+    /// </summary>
+    public Uri? SendUrl => Name.Trim().Length == 0 ? null
+        : Submissions.Philosophy(Name, SignCompany.Trim().Length > 0 ? SignCompany : SignBy, AppVersion.Current);
+
     /// <summary>"Save as Custom" or "Export...".</summary>
     public string SaveText => IsManufacturer == true ? Strings.WizardExport : Strings.WizardSave;
 

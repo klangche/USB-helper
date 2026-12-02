@@ -50,4 +50,9 @@ public interface IMainWindowActions
 
     /// <summary>Puts <paramref name="text"/> on the clipboard.</summary>
     void CopyText(string text);
+
+    /// <summary>Opens <paramref name="url"/> in the browser (#487). Nothing by default, for views without it.</summary>
+    void OpenLink(Uri url)
+    {
+    }
 }

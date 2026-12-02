@@ -349,6 +349,11 @@ controllers with their root hub ports, and the number of active external
 displays. It sets no limits, so it uses the platform profile's, and the status
 is `unverified`. It never holds the company name, room or licensed email. Send
 the file to the developers; they add model-specific limits from cited sources.
+File > Send this machine to the project (also under "Computers") does both in one
+step (#487): it copies the profile and opens the project's "Computer profile"
+form in the browser with the model, platform and version filled in; paste the
+profile into it. In the philosophy wizard, **Send to the project...** next to
+Copy does the same for a philosophy with the "Philosophy" form.
 
 The menu bar at the top has File (Refresh, Report this machine, Export
 log, Export, Show log, Copy tree as text, Settings, Exit) and Help (Check for updates, Unlock, About USB-helper). Copy tree as text puts

@@ -6,8 +6,8 @@ body:
   - type: markdown
     attributes:
       value: >
-        Thank you! In USB-helper, make the philosophy with the wizard (Custom > Wizard...) and click Save as Custom, then
-        paste the saved custom-<date>.yaml file below (see docs/usage.md, Settings). A philosophy is reviewed against its
+        Thank you! In USB-helper, make the philosophy with the wizard (Custom > Wizard...). Its Send to the project...
+        button copies the file and opens this form: paste it below. Or paste a saved custom-<date>.yaml file. A philosophy is reviewed against its
         sources before it is added.
   - type: input
     id: name

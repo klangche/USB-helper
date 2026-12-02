@@ -353,6 +353,8 @@
               <TextBlock Text="{x:Static res:Strings.WizardFile}" FontWeight="SemiBold" VerticalAlignment="Center" />
               <TextBlock Text="{Binding FileName}" VerticalAlignment="Center" />
               <Button Content="{x:Static res:Strings.WizardCopy}" Click="CopyClick" />
+              <!-- #487: the file on the clipboard and the project's Philosophy form in the browser. -->
+              <Button Content="{x:Static res:Strings.WizardSend}" Click="SendClick" IsEnabled="{Binding !HasProblems}" />
             </StackPanel>
             <TextBox Text="{Binding Yaml}" IsReadOnly="True" FontFamily="monospace" FontSize="12" MinHeight="240" MaxHeight="420" />
             <StackPanel Orientation="Horizontal" Spacing="8">
