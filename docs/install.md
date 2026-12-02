@@ -76,8 +76,8 @@ password. This is needed once for each version you download; later starts of
 that version do not ask again. In-app updates (see Updates) are expected not to
 ask either; this is not yet tested on a real Mac. No Terminal is needed.
 
-The opened disk image shows the app, an arrow to Applications and these first-start steps
-(#492), plus `READ_ME_FIRST.txt` and the license.
+The opened disk image shows the app, an arrow to Applications and these
+first-start steps (#492), plus `READ_ME_FIRST.txt` and the license.
 
 ### From 0.5.0
 

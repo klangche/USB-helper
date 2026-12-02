@@ -131,7 +131,7 @@ cp "$script_dir/../src/UsbHelper.App/Assets/usb-helper.icns" "$stage/.VolumeIcon
 # mounted disk because the background is referred to by an alias, which needs the file on its volume.
 tiffutil -cathidpicheck "$script_dir/macos/background.png" "$script_dir/macos/background@2x.png" -out "$stage/.background.tiff"
 python3 -m venv "$temporary/venv"
-"$temporary/venv/bin/pip" install --quiet --disable-pip-version-check ds-store==1.3.4 mac-alias==2.2.4
+"$temporary/venv/bin/pip" install --quiet --disable-pip-version-check --require-hashes --no-deps -r "$script_dir/macos/requirements.txt"
 writable="$temporary/writable.dmg"
 retry hdiutil create -volname USB-helper -srcfolder "$stage" -ov -format UDRW "$writable"
 mkdir "$mountpoint"
