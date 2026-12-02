@@ -69,15 +69,23 @@ folder. These builds are signed ad hoc (#449), not by an Apple developer
 account. The dmg is added
 a little after the Windows files; if the macOS build failed, the release has none.
 
-The first time you open the app, macOS says Apple could not verify it. If you
-trust this download, click Done, open System Settings > Privacy & Security, and
-under Security click Open Anyway next to USB-helper, then confirm with your
-password. This is needed once for each version you download; later starts of
-that version do not ask again. In-app updates (see Updates) are expected not to
-ask either; this is not yet tested on a real Mac. No Terminal is needed.
+Before the first start, run this command in Terminal after installing. Without
+it, macOS says Apple could not verify the app and offers Move to Trash. It
+clears quarantine only from USB-helper.app and does not change Gatekeeper
+settings or any other files:
 
-The opened disk image shows the app, an arrow to Applications and these
-first-start steps (#492), plus `READ_ME_FIRST.txt` and the license.
+```
+xattr -dr com.apple.quarantine /Applications/USB-helper.app
+```
+
+If macOS instead offers Open Anyway (System Settings > Privacy & Security),
+that works too. This is needed once for each version you download. In-app
+updates (see Updates) are expected not to need it; this is not yet tested on a
+real Mac.
+
+The opened disk image shows the app, an arrow to Applications and a note
+pointing to this command (#492, #494), plus `READ_ME_FIRST.txt` and the
+license.
 
 ### From 0.5.0
 

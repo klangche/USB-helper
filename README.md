@@ -83,8 +83,8 @@ Download from the [releases page](https://github.com/klangche/USB-helper/release
   user) or `usb-helper-<version>-windows-x64.zip` (portable; follow
   `READ_ME_FIRST.txt` in it).
 - **macOS**: `usb-helper-<version>-macos-universal.dmg`; drag the app to
-  Applications. The first start needs *Open Anyway* in System Settings once,
-  see [Install](docs/install.md).
+  Applications. The first start needs one Terminal command (in
+  `READ_ME_FIRST.txt`), see [Install](docs/install.md).
 
 Releases marked pre-release are betas of the next version. The app checks for
 updates at start and can update an installed `.msi` and the macOS app by itself.

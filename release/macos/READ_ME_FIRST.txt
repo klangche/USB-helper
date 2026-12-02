@@ -1,16 +1,17 @@
 USB-helper {version} for macOS (universal)
 
 This app is signed ad hoc, not by an Apple developer account. Drag
-USB-helper.app to the Applications folder and open it. The first time,
-macOS says Apple could not verify it. If you trust this download:
+USB-helper.app to the Applications folder. Before the first start, open
+Terminal and run:
 
-1. Click Done.
-2. Open System Settings > Privacy & Security.
-3. Under Security, click Open Anyway next to USB-helper, and confirm with
-   your password.
+   xattr -dr com.apple.quarantine /Applications/USB-helper.app
 
-This is needed once for each version you download; later starts of that
-version do not ask again. No .NET installation is needed.
+This clears quarantine only from USB-helper.app. It does not change Gatekeeper
+settings or affect other files. Then open USB-helper.app from Applications.
+Without it, macOS says Apple could not verify the app and offers Move to
+Trash; if it also offers Open Anyway in System Settings > Privacy & Security,
+that works too. This is needed once for each version you download; in-app
+updates do not need it. No .NET installation is needed.
 
 Source PDFs are drawn by PDFium (https://pdfium.googlesource.com/pdfium/),
 Copyright 2014 The PDFium Authors, under the BSD 3-Clause and Apache 2.0

@@ -67,16 +67,19 @@ finder_info=$(xattr -px com.apple.FinderInfo "$mountpoint" | tr -d ' \n')
 [[ $(diskutil info -plist "$mountpoint" | plutil -extract FilesystemType raw -o - -) == hfs ]]
 [[ $(tiffutil -info "$mountpoint/.background.tiff" | grep -c 'Image Width') == 2 ]]
 read_first="$mountpoint/READ_ME_FIRST.txt"
+quarantine_command='xattr -dr com.apple.quarantine /Applications/USB-helper.app'
 grep -Fq "USB-helper 0.8.0-ci" "$read_first"
-# Ad hoc signed (#449): the bundle's seal holds on the disk image, so Gatekeeper offers Open Anyway and a first
-# install needs no Terminal (#492).
+# A first install needs the quarantine command (#494): ad hoc signing alone gets Move to Trash.
+[[ $(grep -Fxc "   $quarantine_command" "$read_first") == 1 ]]
+[[ $(grep -Fxc "$quarantine_command" "$root/docs/install.md") == 1 ]]
 codesign --verify --deep --strict "$mountpoint/USB-helper.app"
 signature=$(codesign --display --verbose=2 "$mountpoint/USB-helper.app" 2>&1)
 grep -Fxq 'Signature=adhoc' <<< "$signature"
-grep -Fq 'Open Anyway' "$read_first"
-grep -Fq 'Open Anyway' "$root/docs/install.md"
-if grep -Eiq 'sudo|spctl|xattr|Terminal' "$read_first" || grep -Fq 'xattr -dr' "$root/docs/install.md"; then
-  echo "The macOS install instructions still send the user to Terminal." >&2
+grep -Fq 'only from USB-helper.app' "$read_first"
+grep -Fq 'does not change Gatekeeper' "$read_first"
+grep -Fq 'only from USB-helper.app and does not change' "$root/docs/install.md"
+if grep -Eiq 'sudo|spctl|xattr.*[*?]' "$read_first"; then
+  echo "READ_ME_FIRST contains an unsafe quarantine instruction." >&2
   exit 1
 fi
 (cd "$output" && shasum -a 256 -c "$(basename "$archive").sha256")
