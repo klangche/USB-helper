@@ -127,12 +127,18 @@ archive="$output/$name"
 # in the Finder flags) on the root folder. The flag can only be set on a mounted, writable disk, so the image is made
 # writable first, then compressed.
 cp "$script_dir/../src/UsbHelper.App/Assets/usb-helper.icns" "$stage/.VolumeIcon.icns"
+# The window (#492): a Retina background (1x and 2x in one TIFF) and a .DS_Store with icon positions, written on the
+# mounted disk because the background is referred to by an alias, which needs the file on its volume.
+tiffutil -cathidpicheck "$script_dir/macos/background.png" "$script_dir/macos/background@2x.png" -out "$stage/.background.tiff"
+python3 -m venv "$temporary/venv"
+"$temporary/venv/bin/pip" install --quiet --disable-pip-version-check ds-store==1.3.4 mac-alias==2.2.4
 writable="$temporary/writable.dmg"
 retry hdiutil create -volname USB-helper -srcfolder "$stage" -ov -format UDRW "$writable"
 mkdir "$mountpoint"
 attach -nobrowse -readwrite -mountpoint "$mountpoint" "$writable"
 mounted=1
 xattr -wx com.apple.FinderInfo 0000000000000000040000000000000000000000000000000000000000000000 "$mountpoint"
+"$temporary/venv/bin/python" "$script_dir/macos/dmg-layout.py" "$mountpoint"
 detach "$device"
 mounted=0
 rm -f "$archive"
@@ -146,6 +152,8 @@ for entry in \
   USB-helper.app/Contents/MacOS/USB-helper \
   USB-helper.app/Contents/Resources/usb-helper.icns \
   .VolumeIcon.icns \
+  .background.tiff \
+  .DS_Store \
   USB-helper.app/Contents/Resources/osx-arm64/UsbHelper \
   USB-helper.app/Contents/Resources/osx-x64/UsbHelper \
   LICENSE.txt \

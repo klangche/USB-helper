@@ -76,16 +76,8 @@ password. This is needed once for each version you download; later starts of
 that version do not ask again. In-app updates (see Updates) are expected not to
 ask either; this is not yet tested on a real Mac. No Terminal is needed.
 
-Only if macOS instead says the app is damaged and offers no Open Anyway (an
-unsigned dmg, 0.11.0-beta.41 or older), run this command in Terminal after installing; it clears quarantine
-only from USB-helper.app and does not change Gatekeeper settings or any other
-files:
-
-```
-xattr -dr com.apple.quarantine /Applications/USB-helper.app
-```
-
-The disk image also includes `READ_ME_FIRST.txt` and the license.
+The opened disk image shows the app, an arrow to Applications and these first-start steps
+(#492), plus `READ_ME_FIRST.txt` and the license.
 
 ### From 0.5.0
 
