@@ -51,6 +51,7 @@ jobs:
           release/next-version.test.sh
           release/tags.test.sh
           release/msi-version.test.sh
+          release/old-betas.test.sh
 
       # The manufacturer guide as a PDF (#438): pandoc, and the runner's Chrome to print it.
       - name: Test the guide PDF
@@ -345,3 +346,22 @@ jobs:
             args+=(--prerelease)
           fi
           gh release create "$TAG" usb-helper-*-windows-x64.zip usb-helper-*-windows-x64.zip.sha256 usb-helper-*-windows-x64.msi usb-helper-*-windows-x64.msi.sha256 usb-helper-*-philosophy-guide.pdf --target "$GITHUB_SHA" --title "$TAG" --generate-notes "${args[@]}"
+
+      # A stable release replaces its betas: delete the files of every beta at or below this version
+      # (release/old-betas.sh). Tags and release notes stay; the app's update check skips releases without files.
+      # Betas of a later version stay. Only on main, after the release above exists.
+      - name: Remove old beta files
+        if: github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.version.outputs.version }}
+        shell: bash
+        run: |
+          tags=$(gh api "repos/$GH_REPO/releases?per_page=100" --paginate --jq '.[].tag_name')
+          for tag in $(printf '%s\n' "$tags" | source/release/old-betas.sh "$TAG"); do
+            gh release view "$tag" --json assets --jq '.assets[].name' | while read -r name; do
+              gh release delete-asset "$tag" "$name" --yes
+              echo "Deleted $tag/$name"
+            done
+          done
