@@ -51,6 +51,7 @@ jobs:
           release/next-version.test.sh
           release/tags.test.sh
           release/msi-version.test.sh
+          release/old-betas.test.sh
 
       # The manufacturer guide as a PDF (#438): pandoc, and the runner's Chrome to print it.
       - name: Test the guide PDF
@@ -345,3 +346,35 @@ jobs:
             args+=(--prerelease)
           fi
           gh release create "$TAG" usb-helper-*-windows-x64.zip usb-helper-*-windows-x64.zip.sha256 usb-helper-*-windows-x64.msi usb-helper-*-windows-x64.msi.sha256 usb-helper-*-philosophy-guide.pdf --target "$GITHUB_SHA" --title "$TAG" --generate-notes "${args[@]}"
+
+
+  # A stable release replaces its betas: delete the files of every beta at or below this version
+  # (release/old-betas.sh). Tags and release notes stay; the app's update check skips releases without files.
+  # Betas of a later version stay. Its own job, so a failure never marks the release as failed and it can be
+  # re-run alone. At most 300 files per run (API write limits; awk caps it, not head, which would end awk with SIGPIPE under pipefail); the next stable release deletes the rest.
+  remove-old-beta-files:
+    needs: [version, github-release]
+    if: github.event_name == 'push' && github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: release
+
+      - name: Remove old beta files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.version.outputs.version }}
+        shell: bash
+        run: |
+          releases=$(gh api "repos/$GH_REPO/releases?per_page=100" --paginate --jq '.[] | [.tag_name, (.assets[] | "\(.id) \(.name)")] | select(length > 1) | .[0] as $t | .[1:][] | "\($t) \(.)"')
+          old=$(gh api "repos/$GH_REPO/releases?per_page=100" --paginate --jq '.[].tag_name' | release/old-betas.sh "$TAG")
+          files=$(printf '%s\n' "$releases" | awk 'NR == FNR { if ($0 != "") old[$0] = 1; next } $1 in old && ++n <= 300' <(printf '%s\n' "$old") -)
+          [ -n "$files" ] || { echo "No old beta files."; exit 0; }
+          while read -r tag id name; do
+            gh api -X DELETE "repos/$GH_REPO/releases/assets/$id"
+            echo "Deleted $tag/$name"
+          done <<< "$files"
