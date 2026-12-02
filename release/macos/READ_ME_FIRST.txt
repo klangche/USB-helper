@@ -10,14 +10,7 @@ macOS says Apple could not verify it. If you trust this download:
    your password.
 
 This is needed once for each version you download; later starts of that
-version do not ask again. If macOS instead says the app is damaged and offers no Open Anyway,
-open Terminal and run:
-
-   xattr -dr com.apple.quarantine /Applications/USB-helper.app
-
-This clears quarantine only from USB-helper.app. It does not change Gatekeeper
-settings or affect other files. Then open USB-helper.app from Applications.
-No .NET installation is needed.
+version do not ask again. No .NET installation is needed.
 
 Source PDFs are drawn by PDFium (https://pdfium.googlesource.com/pdfium/),
 Copyright 2014 The PDFium Authors, under the BSD 3-Clause and Apache 2.0
