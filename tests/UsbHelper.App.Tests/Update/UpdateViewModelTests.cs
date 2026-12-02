@@ -349,7 +349,7 @@ public sealed class UpdateViewModelTests : IDisposable
             cannotInstall: "/Applications is not writable");
         await model.CheckAsync();
         Assert.Contains("cannot update itself where it is now", model.Note);
-        Assert.Contains("Quit USB-helper", model.Note);
+        Assert.Contains("browser: quit USB-helper", model.Note);
         Assert.Contains("drag USB-helper.app to Applications", model.Note);
 
         await model.InstallAsync(stable: false);
