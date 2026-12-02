@@ -133,7 +133,8 @@ tiffutil -cathidpicheck "$script_dir/macos/background.png" "$script_dir/macos/ba
 python3 -m venv "$temporary/venv"
 "$temporary/venv/bin/pip" install --quiet --disable-pip-version-check --require-hashes --no-deps -r "$script_dir/macos/requirements.txt"
 writable="$temporary/writable.dmg"
-retry hdiutil create -volname USB-helper -srcfolder "$stage" -ov -format UDRW "$writable"
+# HFS+, not hdiutil's default APFS (#494): Finder resolves the background's alias only on HFS+.
+retry hdiutil create -volname USB-helper -fs HFS+ -srcfolder "$stage" -ov -format UDRW "$writable"
 mkdir "$mountpoint"
 attach -nobrowse -readwrite -mountpoint "$mountpoint" "$writable"
 mounted=1

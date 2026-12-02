@@ -63,6 +63,8 @@ finder_info=$(xattr -px com.apple.FinderInfo "$mountpoint" | tr -d ' \n')
 [[ -L $mountpoint/Applications && $(readlink "$mountpoint/Applications") == /Applications ]]
 # The window (#492): a Retina background and the Finder layout.
 [[ -s $mountpoint/.DS_Store ]]
+# HFS+ (#494): on APFS, Finder cannot resolve the background's alias and shows none.
+[[ $(diskutil info -plist "$mountpoint" | plutil -extract FilesystemType raw -o - -) == hfs ]]
 [[ $(tiffutil -info "$mountpoint/.background.tiff" | grep -c 'Image Width') == 2 ]]
 read_first="$mountpoint/READ_ME_FIRST.txt"
 grep -Fq "USB-helper 0.8.0-ci" "$read_first"
