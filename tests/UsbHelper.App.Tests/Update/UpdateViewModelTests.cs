@@ -361,6 +361,45 @@ public sealed class UpdateViewModelTests : IDisposable
         Assert.False(model.IsOffered);
     }
 
+    // #489: Cancel stops a running download; nothing is installed, the partial file is gone, and the choices work again.
+    [Fact]
+    public async Task CancelStopsTheDownloadAndThisVersionKeepsRunning()
+    {
+        var started = new TaskCompletionSource();
+        var github = GitHub();
+        var http = new FakeHttp(async (request, cancel) =>
+        {
+            if (request.RequestUri!.ToString() == Download("v0.6.0", "msi"))
+            {
+                started.TrySetResult();
+                await Task.Delay(Timeout.Infinite, cancel); // a download that does not finish by itself
+            }
+            return await github.Client().SendAsync(new HttpRequestMessage(request.Method, request.RequestUri), cancel);
+        });
+        var folder = Path.Combine(parent, "download");
+        var model = new UpdateViewModel(http.Client(), "0.5.0", UpdateKind.Msi, folder, restarted.Add, opened.Add, log, TimeSpan.FromSeconds(60), Unlocked());
+        await model.CheckAsync();
+
+        var install = model.InstallAsync(stable: true);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.True(model.IsBusy);
+        Assert.True(model.CanCancel);
+        model.Cancel.Execute(null);
+        await install.WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Empty(restarted);
+        Assert.False(model.IsBusy);
+        Assert.False(model.CanCancel);
+        Assert.True(model.CanChoose);
+        Assert.True(model.IsOffered);
+        Assert.Equal("The update was cancelled. This version keeps running.", model.Status);
+        Assert.Equal("Update to 0.6.0 cancelled", log.Entries[^1].Text);
+        Assert.Empty(Directory.GetFiles(folder, "*.msi"));
+        // Cancel with nothing running does nothing.
+        model.Cancel.Execute(null);
+        Assert.False(model.IsBusy);
+    }
+
     [Fact]
     public async Task AnMsiInstallHasNoNote()
     {

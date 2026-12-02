@@ -413,6 +413,12 @@ Keep USB-helper.exe together with the "app" folder next to it, or download USB-h
   <data name="UpdateCheckFailed" xml:space="preserve">
     <value>The update check failed: {0}</value>
   </data>
+  <data name="UpdateCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="UpdateCancelled" xml:space="preserve">
+    <value>The update was cancelled. This version keeps running.</value>
+  </data>
   <data name="UpdateClose" xml:space="preserve">
     <value>OK</value>
   </data>
