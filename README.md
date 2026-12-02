@@ -72,7 +72,7 @@ A code from the project owner, for one email address, unlocks:
 | Platform | Package | Notes |
 |---|---|---|
 | **Windows x64** | `.msi` (per user) or portable `.zip` | No administrator rights. Also runs on Windows 11 on ARM through emulation. |
-| **macOS** | Universal `.dmg` with every release and beta | Apple silicon and Intel. Signed ad hoc (no Apple developer account). |
+| **macOS** | Universal `.dmg` with every release and beta | Apple silicon and Intel. Signed ad hoc (no paid Apple developer account yet), so the first start needs [one Terminal command](#first-install-on-macos). |
 | Linux | | Planned. |
 
 ## Install
@@ -85,6 +85,23 @@ Download from the [releases page](https://github.com/klangche/USB-helper/release
 - **macOS**: `usb-helper-<version>-macos-universal.dmg`; drag the app to
   Applications. The first start needs one Terminal command (in
   `READ_ME_FIRST.txt`), see [Install](docs/install.md).
+
+### First install on macOS
+
+<img src="docs/images/macos-dmg.png" alt="The opened macOS disk image: drag USB-helper to Applications, then run the Terminal command from READ_ME_FIRST.txt" width="560">
+
+This step is for macOS only. USB-helper is not yet in the paid Apple Developer
+Program, so the app is signed ad hoc and not notarized by Apple. macOS
+therefore quarantines the download and offers only *Move to Trash* on the
+first start. After dragging the app to Applications, run once per downloaded
+version:
+
+```
+xattr -dr com.apple.quarantine /Applications/USB-helper.app
+```
+
+It clears quarantine only from USB-helper.app and changes no Gatekeeper
+settings. In-app updates do not need it. Windows needs no such step.
 
 Releases marked pre-release are betas of the next version. The app checks for
 updates at start and can update an installed `.msi` and the macOS app by itself.

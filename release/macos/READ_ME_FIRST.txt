@@ -1,6 +1,7 @@
 USB-helper {version} for macOS (universal)
 
-This app is signed ad hoc, not by an Apple developer account. Drag
+This app is signed ad hoc and not notarized by Apple: USB-helper is not yet
+in the paid Apple Developer Program, so macOS quarantines the download. Drag
 USB-helper.app to the Applications folder. Before the first start, open
 Terminal and run:
 
