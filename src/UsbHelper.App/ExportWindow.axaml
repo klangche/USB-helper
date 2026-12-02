@@ -19,9 +19,10 @@
       <CheckBox Content="{x:Static res:Strings.ExportPartTree}" IsChecked="{Binding IncludeTree}" />
       <CheckBox Content="{x:Static res:Strings.ExportPartScreenshot}" IsChecked="{Binding IncludeScreenshot}" />
     </StackPanel>
-    <TextBlock Text="{Binding FileName}" TextWrapping="Wrap" Opacity="0.7" />
-    <TextBlock Text="{Binding Hint}" TextWrapping="Wrap" Foreground="#B03A2E"
-               IsVisible="{Binding Hint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <!-- Both lines keep one line's height whatever they say (a blank when there is no hint): on macOS a dialog that
+         changes its own height while open took clicks at the wrong place, and its buttons stopped working. -->
+    <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FileName}" Opacity="0.7" />
+    <TextBlock Text="{Binding Hint, TargetNullValue=' '}" TextTrimming="CharacterEllipsis" Foreground="#B03A2E" />
     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
       <Button Content="{x:Static res:Strings.ExportSave}" IsDefault="True" IsEnabled="{Binding CanSave}" Click="SaveClick" />
       <Button Content="{x:Static res:Strings.RefreshCancel}" IsCancel="True" Click="CancelClick" />

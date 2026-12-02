@@ -205,6 +205,17 @@ public class MenuTests
         Assert.Equal("{Binding ExportSetupCommand}", (string?)MenuItem(window, "MenuExportSetup").Attribute("Command"));
     }
 
+    // The export popup keeps its height while open: on macOS a dialog that grew or shrank took clicks at the wrong place,
+    // and its Save and Cancel buttons stopped working. No line may appear, disappear or wrap.
+    [Fact]
+    public void TheExportPopupNeverChangesItsHeight()
+    {
+        var popup = Xaml("ExportWindow.axaml");
+
+        Assert.DoesNotContain(popup.DescendantsAndSelf(), element => element.Attribute("IsVisible") != null);
+        Assert.DoesNotContain(popup.DescendantsAndSelf(), element => (string?)element.Attribute("TextWrapping") == "Wrap");
+    }
+
     // The log window left the top bar: File > Show log opens it, on the Mac too.
     [Fact]
     public void ShowLogIsInTheFileMenu()
