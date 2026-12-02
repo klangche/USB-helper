@@ -53,6 +53,15 @@ public partial class PhilosophyWizardWindow : Window
         Close();
     }
 
+    private void SendClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is PhilosophyWizardViewModel { SendUrl: { } url } wizard)
+        {
+            _ = Clipboard?.SetTextAsync(wizard.Yaml);
+            _ = Launcher.LaunchUriAsync(url);
+        }
+    }
+
     private void CopyClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is PhilosophyWizardViewModel wizard)

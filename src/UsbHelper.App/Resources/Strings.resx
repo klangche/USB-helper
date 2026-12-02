@@ -433,6 +433,15 @@ This version keeps running.</value>
   <data name="MenuFile" xml:space="preserve">
     <value>_File</value>
   </data>
+  <data name="MenuSendProfile" xml:space="preserve">
+    <value>Se_nd this machine to the project...</value>
+  </data>
+  <data name="SendProfile" xml:space="preserve">
+    <value>Send this machine to the project</value>
+  </data>
+  <data name="WizardSend" xml:space="preserve">
+    <value>Send to the project...</value>
+  </data>
   <data name="MenuExportProfile" xml:space="preserve">
     <value>Report this _machine...</value>
   </data>

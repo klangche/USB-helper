@@ -42,7 +42,7 @@ public class MenuTests
         public void ConfirmRefresh() => Calls.Add(nameof(ConfirmRefresh));
     }
 
-    private static MainViewModel Loaded(ComputerIdentity identity, FakeWindow window)
+    private static MainViewModel Loaded(ComputerIdentity identity, IMainWindowActions window)
     {
         var viewModel = new MainViewModel(null, [], identity) { Window = window };
         viewModel.Load([], monitors: []);
@@ -96,10 +96,64 @@ public class MenuTests
         var computers = window.Descendants(Avalonia + "DropDownButton")
             .Single(element => (string?)element.Attribute("Content") == "{x:Static res:Strings.Computers}");
         var items = computers.Descendants(Avalonia + "Flyout").Single().Elements().Single().Elements().ToList();
-        Assert.Equal(["Button", "Separator", "ScrollViewer"], items.Select(element => element.Name.LocalName));
+        Assert.Equal(["Button", "Button", "Separator", "ScrollViewer"], items.Select(element => element.Name.LocalName));
         Assert.Equal("{x:Static res:Strings.ExportProfile}", (string?)items[0].Attribute("Content"));
         Assert.Equal("{Binding ExportProfileCommand}", (string?)items[0].Attribute("Command"));
         Assert.Equal("{Binding ExportProfileCommand}", (string?)MenuItem(window, "MenuExportProfile").Attribute("Command"));
+        // #487: sending it to the project sits right below.
+        Assert.Equal("{Binding SendProfileCommand}", (string?)items[1].Attribute("Command"));
+        Assert.Equal("{Binding SendProfileCommand}", (string?)MenuItem(window, "MenuSendProfile").Attribute("Command"));
+    }
+
+    // #487: "Send this machine to the project" puts the profile on the clipboard and opens the Computer profile form with
+    // the model, platform and version filled in; like the export, only when the computer reports its model.
+    [Fact]
+    public void SendingThisMachineCopiesItsProfileAndOpensTheForm()
+    {
+        var window = new LinkWindow();
+        var viewModel = Loaded(new ComputerIdentity("LENOVO", "21K5", "Intel Core i7", "windows-intel", "PC-ROOM-12"), window);
+
+        Assert.True(viewModel.SendProfileCommand.CanExecute(null));
+        viewModel.SendProfileCommand.Execute(null);
+
+        var copied = Assert.Single(window.Copied);
+        Assert.Contains("21K5", copied, StringComparison.Ordinal);
+        var url = Assert.Single(window.Opened).AbsoluteUri;
+        Assert.StartsWith("https://github.com/klangche/USB-helper/issues/new?template=computer.yml&title=Computer%3A%20LENOVO%2021K5", url, StringComparison.Ordinal);
+        Assert.Contains("&model=LENOVO%2021K5&platform=windows-intel%2C%20Intel%20Core%20i7&version=", url, StringComparison.Ordinal);
+        Assert.DoesNotContain("PC-ROOM-12", url, StringComparison.Ordinal); // never the machine's name
+        Assert.Contains("&version=", url, StringComparison.Ordinal);
+        Assert.False(Loaded(new ComputerIdentity(null, "21K5"), new FakeWindow()).SendProfileCommand.CanExecute(null));
+    }
+
+    // Records what was copied and which links were opened (#487).
+    private sealed class LinkWindow : IMainWindowActions
+    {
+        public List<string> Copied { get; } = [];
+
+        public List<Uri> Opened { get; } = [];
+
+        public void CopyText(string text) => Copied.Add(text);
+
+        public void OpenLink(Uri url) => Opened.Add(url);
+
+        public void ExportProfile() { }
+
+        public void ExportLog() { }
+
+        public void ShowAbout() { }
+
+        public void ShowCustomGuide(CustomGuideViewModel editor) { }
+
+        public void ShowSettings() { }
+
+        public void ShowUnlock() { }
+
+        public void Exit() { }
+
+        public void ExportSetup() { }
+
+        public void ConfirmRefresh() { }
     }
 
     // #199: the room or system name field uses PlaceholderText; Watermark is obsolete in Avalonia (AVLN5001).
@@ -173,7 +227,7 @@ public class MenuTests
         var top = menu.Items.OfType<NativeMenuItem>().ToList();
         Assert.Equal(["File", MacNativeMenu.HelpTitle], top.Select(item => item.Header));
         List<string> Headers(int index) => top[index].Menu!.Items.OfType<NativeMenuItem>().Select(item => item.Header!).ToList();
-        Assert.Equal(["Refresh...", "-", "Report this machine...", "Export log...", "Export...", "Show log", "-", "Copy tree as text", "-", "Settings..."], Headers(0));
+        Assert.Equal(["Refresh...", "-", "Report this machine...", "Send this machine to the project...", "Export log...", "Export...", "Show log", "-", "Copy tree as text", "-", "Settings..."], Headers(0));
         Assert.Equal(["Check for updates", "-", "Unlock...", "About USB-helper"], Headers(1));
         // #238: Help > Unlock... opens the unlock popup.
         var unlock = top[1].Menu!.Items.OfType<NativeMenuItem>().Single(item => item.Header == "Unlock...");
@@ -229,7 +283,7 @@ public class MenuTests
         var top = menu.Elements(Avalonia + "MenuItem").Select(Key).ToList();
         // No Edit menu, as on macOS (#179): "Copy tree as text" was its only item, so it sits in File.
         Assert.Equal(["MenuFile", "MenuHelp"], top);
-        Assert.Equal(["MenuRefresh", "MenuExportProfile", "MenuExportLog", "MenuExportSetup", "MenuShowLog", "MenuCopyTree", "MenuSettings", "MenuExit"], Items(menu, "MenuFile"));
+        Assert.Equal(["MenuRefresh", "MenuExportProfile", "MenuSendProfile", "MenuExportLog", "MenuExportSetup", "MenuShowLog", "MenuCopyTree", "MenuSettings", "MenuExit"], Items(menu, "MenuFile"));
         Assert.Equal("{Binding CopyTreeCommand}", (string?)MenuItem(MainWindowXaml(), "MenuCopyTree").Attribute("Command"));
         Assert.Equal(["MenuCheckForUpdates", "MenuUnlock", "MenuAbout"], Items(menu, "MenuHelp"));
         Assert.Equal("{Binding UnlockCommand}", (string?)MenuItem(MainWindowXaml(), "MenuUnlock").Attribute("Command"));

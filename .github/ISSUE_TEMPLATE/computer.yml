@@ -6,7 +6,8 @@ body:
   - type: markdown
     attributes:
       value: >
-        Thank you! In USB-helper, click File > Report this machine and save the file, then paste its contents below.
+        Thank you! In USB-helper, File > Send this machine to the project copies the file and opens this form: paste it
+        below. Or click File > Report this machine, save the file and paste its contents.
         The file never holds your company name, room or licensed email. It is added to the hardware database once its
         limits are checked against sources.
   - type: input
