@@ -1880,7 +1880,6 @@ public class MainViewModelTests
         viewModel.Load(Desk);
 
         Assert.True(viewModel.CanExport);
-        Assert.Equal("Dell-Inc.-Latitude-7450.yaml", viewModel.ExportFileName);
         Assert.Contains("manufacturer: \"Dell Inc.\"", viewModel.ExportProfile());
         Assert.Contains("Detected: USB controllers: 1, external hubs: 1", viewModel.ExportProfile());
     }

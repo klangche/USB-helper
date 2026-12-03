@@ -356,8 +356,7 @@ public sealed class MainViewModel : ObservableObject
         HostName = HostNameFor(null, identity);
         DetectedComputer = string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer,
             identity.Manufacturer ?? Strings.UnknownValue, identity.Model ?? Strings.UnknownValue);
-        ExportProfileCommand = new RelayCommand(() => Window?.ExportProfile(), () => CanExport);
-        SendProfileCommand = new RelayCommand(SendProfile, () => CanExport);
+        ExportProfileCommand = new RelayCommand(ReportMachine, () => CanExport);
         ExportLogCommand = new RelayCommand(() => Window?.ExportLog());
         ExitCommand = new RelayCommand(() => Window?.Exit());
         AboutCommand = new RelayCommand(() => Window?.ShowAbout());
@@ -1273,8 +1272,6 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>A profile can only be exported when the computer reports manufacturer and model: its id comes from them.</summary>
     public bool CanExport => !IsLoading && !string.IsNullOrWhiteSpace(identity.Manufacturer) && !string.IsNullOrWhiteSpace(identity.Model);
 
-    public string ExportFileName => ComputerProfileExport.FileName(identity);
-
     /// <summary>This computer as a computer profile YAML, to send to the developers.</summary>
     public string ExportProfile() =>
         ComputerProfileExport.ToYaml(identity, tree, DisplayMonitor.ExternalCount(readMonitors()), AppVersion.Current, DateOnly.FromDateTime(DateTime.Now));
@@ -1282,23 +1279,23 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>The view that carries out the commands below; set by the main window.</summary>
     public IMainWindowActions? Window { get; set; }
 
-    /// <summary>File > Report this machine and the button in "Known issues"; enabled when <see cref="CanExport"/>.</summary>
+    /// <summary>
+    /// File > Report this machine and the button under "Computers"; enabled when <see cref="CanExport"/>. One step: this
+    /// computer's profile on the clipboard, the project's "Computer profile" form in the browser with the model, platform
+    /// and version filled in (#487), and a popup showing the profile with Copy and Close.
+    /// </summary>
     public RelayCommand ExportProfileCommand { get; }
 
-    /// <summary>
-    /// File > Send this machine to the project (#487): this computer's profile on the clipboard, and the project's
-    /// "Computer profile" form in the browser with the model, platform and version filled in.
-    /// </summary>
-    public RelayCommand SendProfileCommand { get; }
-
-    private void SendProfile()
+    private void ReportMachine()
     {
-        Window?.CopyText(ExportProfile());
+        var yaml = ExportProfile();
+        Window?.CopyText(yaml);
         var model = $"{identity.Manufacturer} {identity.Model}".Trim();
         // The operating system and chip as detected; never the machine's name.
         var platform = string.Join(", ", new[] { identity.Platform, identity.Chip }.Where(each => !string.IsNullOrWhiteSpace(each)));
         Window?.OpenLink(Submissions.Computer(model, platform.Length == 0 ? null : platform, RunningVersion));
         log.Add("Copied this computer's profile and opened the project's Computer profile form");
+        Window?.ShowProfile(yaml);
     }
 
     /// <summary>File > Export log: the same export as the log window's button.</summary>
@@ -1634,7 +1631,6 @@ public sealed class MainViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(CanExport)); // Not before the USB tree is known.
                 ExportProfileCommand.Refresh();
-                SendProfileCommand.Refresh();
                 RefreshCommand.Refresh();
             }
         }

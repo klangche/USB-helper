@@ -138,8 +138,6 @@ public class CompanyAndLicenceTests
 
         public void ConfirmRefresh() { }
 
-        public void ExportProfile() { }
-
         public void ExportLog() { }
 
         public void ShowSettings() { }

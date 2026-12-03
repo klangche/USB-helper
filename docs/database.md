@@ -492,7 +492,7 @@ from its platform profile through built-in hubs, unusual ports, display limits
 or other quirks. Every other computer uses its platform profile, so the list
 stays short.
 
-1. Start from a file exported by the app ("Report this machine"), or copy
+1. Start from the profile the app copies ("Report this machine"), or copy
    `v3/computers/.template.yaml` on the `database` branch. Save it there as
    `v3/computers/<manufacturer>/<model>.yaml`.
 2. Set `platform` (a file in `v3/platforms/`), `chip_family` (one of its

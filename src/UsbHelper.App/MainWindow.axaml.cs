@@ -189,8 +189,6 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
     }
 
-    void IMainWindowActions.ExportProfile() => ExportProfile();
-
     async void IMainWindowActions.ExportLog()
     {
         if (DataContext is MainViewModel viewModel && await LogWindow.SaveLog(this, viewModel.Log) is { } result)
@@ -335,6 +333,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
     void IMainWindowActions.OpenLink(Uri url) => _ = Launcher.LaunchUriAsync(url);
 
+    void IMainWindowActions.ShowProfile(string yaml) => _ = new ProfileWindow { Yaml = yaml }.ShowDialog(this);
+
     // One log window at a time: a second click brings the open one to the front.
     void IMainWindowActions.ShowLog()
     {
@@ -382,38 +382,6 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             return true;
         }
         return false;
-    }
-
-    // Asks where to save, then writes this computer as a computer profile. Async void, run by the command: any failure
-    // (no access to the folder, a disk error, a name the encoder rejects) is shown instead of ending the app.
-    private async void ExportProfile()
-    {
-        if (DataContext is not MainViewModel viewModel)
-        {
-            return;
-        }
-        try
-        {
-            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-            {
-                Title = Strings.ExportTitle,
-                SuggestedFileName = viewModel.ExportFileName,
-                DefaultExtension = "yaml",
-                FileTypeChoices = [new FilePickerFileType("YAML") { Patterns = ["*.yaml"] }],
-            });
-            if (file == null)
-            {
-                return;
-            }
-            await using var stream = await file.OpenWriteAsync();
-            await using var writer = new StreamWriter(stream);
-            await writer.WriteAsync(viewModel.ExportProfile());
-            ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ExportSaved, file.Name);
-        }
-        catch (Exception ex)
-        {
-            ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ExportFailed, ex.Message);
-        }
     }
 
     // A source entry was clicked (#333).

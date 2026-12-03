@@ -46,8 +46,6 @@ public sealed class CustomV4Tests : IDisposable
 
         public void ShowPhilosophyWizard(PhilosophyWizardViewModel wizard) => Wizard = wizard;
 
-        public void ExportProfile() { }
-
         public void ExportLog() { }
 
         public void ShowSettings() { }
