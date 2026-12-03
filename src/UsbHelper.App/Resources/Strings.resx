@@ -544,6 +544,12 @@ This version keeps running.</value>
   <data name="MarkCableSet" xml:space="preserve">
     <value>Set</value>
   </data>
+  <data name="MarkReset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="MarkResetAll" xml:space="preserve">
+    <value>Reset all</value>
+  </data>
   <data name="PdfMark" xml:space="preserve">
     <value>PDF</value>
   </data>

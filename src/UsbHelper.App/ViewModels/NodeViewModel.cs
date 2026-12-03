@@ -60,9 +60,11 @@ public sealed class NodeViewModel : ObservableObject
     private IReadOnlyList<string> groupPortIds = [];
     private IReadOnlyList<string> groupControllerIds = [];
     private readonly Action<string, CableMark?> mark;
+    private readonly Action resetAll;
 
-    private NodeViewModel(string id, string? portId, bool isDisconnected, bool hasLine, Action<string, CableMark?> mark)
+    private NodeViewModel(string id, string? portId, bool isDisconnected, bool hasLine, Action<string, CableMark?> mark, Action resetAll)
     {
+        this.resetAll = resetAll;
         Id = id;
         PortId = portId;
         IsDisconnected = isDisconnected;
@@ -114,6 +116,36 @@ public sealed class NodeViewModel : ObservableObject
 
     /// <summary>Sets the mark from the menu: the parameter is the place in <see cref="MarkChoices"/>, 0 for none.</summary>
     public System.Windows.Input.ICommand SetMark => field ??= new IndexCommand(index => MarkIndex = index);
+
+    /// <summary>Reset in the menu: removes this line's mark and what was typed for a cable.</summary>
+    public System.Windows.Input.ICommand ResetMark => field ??= new IndexCommand(_ =>
+    {
+        ClearTyped();
+        Mark = null;
+    });
+
+    /// <summary>Forgets what was typed for a cable on this line and, with <paramref name="below"/>, every line below it.</summary>
+    internal void ClearTyped(bool below = false)
+    {
+        foreach (var child in below ? Children : [])
+        {
+            child.ClearTyped(below);
+        }
+        CableMetres = null;
+        noLength = false;
+        cableBusIndex = null;
+        cableKindIndex = null;
+        cableModelIndex = null;
+        cableHost = null;
+        OnPropertyChanged(nameof(CableMetresText));
+        OnPropertyChanged(nameof(CableBusIndex));
+        OnPropertyChanged(nameof(CableKindIndex));
+        OnPropertyChanged(nameof(CableModelIndex));
+        OnPropertyChanged(nameof(CableHost));
+    }
+
+    /// <summary>Reset all in the menu: removes every manually added cable and extender mark.</summary>
+    public System.Windows.Input.ICommand ResetAllMarks => field ??= new IndexCommand(_ => resetAll());
 
     private sealed class IndexCommand(Action<int> run) : System.Windows.Input.ICommand
     {
@@ -777,12 +809,13 @@ public sealed class NodeViewModel : ObservableObject
     /// <param name="controllers">The tree itself, for the counts.</param>
     /// <param name="marks">The user's marks per port id.</param>
     /// <param name="mark">Sets the mark (null for none) on a port id; called when the user marks a line.</param>
+    /// <param name="resetAll">Removes every mark; called from the menu's Reset all.</param>
     public static NodeViewModel Host(
         string name, IReadOnlyList<UsbNode> controllers, PortTree layout, DiagnosticReport report, IReadOnlyDictionary<string, CableMark> marks,
-        Action<string, CableMark?> mark, MonitorPlacement monitors, IReadOnlyDictionary<string, IReadOnlyList<LimitMark>>? limits = null,
+        Action<string, CableMark?> mark, Action resetAll, MonitorPlacement monitors, IReadOnlyDictionary<string, IReadOnlyList<LimitMark>>? limits = null,
         Guide? guide = null)
     {
-        var host = new NodeViewModel(HostId, portId: null, isDisconnected: false, hasLine: false, mark);
+        var host = new NodeViewModel(HostId, portId: null, isDisconnected: false, hasLine: false, mark, resetAll);
         host.UpdateHost(name, controllers, layout, report, marks, monitors, limits, guide);
         return host;
     }
@@ -812,7 +845,7 @@ public sealed class NodeViewModel : ObservableObject
         }
         else if (group == null && listed.Count > 0)
         {
-            group = new NodeViewModel(DisplaysId, portId: null, isDisconnected: false, hasLine: true, mark);
+            group = new NodeViewModel(DisplaysId, portId: null, isDisconnected: false, hasLine: true, mark, resetAll);
             Children.Add(group);
         }
         UpdateGroups(layout, report, marks, new Context(monitors.Linked, layout, limits ?? new Dictionary<string, IReadOnlyList<LimitMark>>(), guide, controllers), group);
@@ -875,7 +908,7 @@ public sealed class NodeViewModel : ObservableObject
         foreach (var group in layout.Groups)
         {
             var item = Children.FirstOrDefault(child => child.Id == group.Id)
-                ?? new NodeViewModel(group.Id, portId: null, isDisconnected: false, hasLine: true, mark);
+                ?? new NodeViewModel(group.Id, portId: null, isDisconnected: false, hasLine: true, mark, resetAll);
             item.UpdateGroup(group, report, marks, context);
             if (item.hasContent || group.Reasons.Count > 0)
             {
@@ -933,7 +966,7 @@ public sealed class NodeViewModel : ObservableObject
                 var below = (routerItem?.Children ?? Children).ToList();
                 (routerItem?.Children ?? Children).Clear();
                 Children.Clear();
-                routerItem = new NodeViewModel(router.Id, portId: null, isDisconnected: false, hasLine: true, mark);
+                routerItem = new NodeViewModel(router.Id, portId: null, isDisconnected: false, hasLine: true, mark, resetAll);
                 foreach (var item in below)
                 {
                     routerItem.Children.Add(item);
@@ -1042,7 +1075,7 @@ public sealed class NodeViewModel : ObservableObject
             var item = Children.Skip(start).FirstOrDefault(child => child.Id == id);
             if (item == null)
             {
-                item = new NodeViewModel(id, portId: null, isDisconnected: false, hasLine: true, mark);
+                item = new NodeViewModel(id, portId: null, isDisconnected: false, hasLine: true, mark, resetAll);
                 Children.Insert(start + i, item);
             }
             else if (Children.IndexOf(item) is var at && at != start + i)
@@ -1211,7 +1244,7 @@ public sealed class NodeViewModel : ObservableObject
             if (existing == null)
             {
                 // A disconnected device has nothing behind it now, so its line cannot be marked.
-                var item = new NodeViewModel(child.Id, disconnected ? null : portId, disconnected, hasLine: true, mark);
+                var item = new NodeViewModel(child.Id, disconnected ? null : portId, disconnected, hasLine: true, mark, resetAll);
                 item.Update(child, report, marks, context, childIsLast);
                 Children.Insert(i, item);
                 continue;

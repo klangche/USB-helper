@@ -542,6 +542,32 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public void ResetClearsThisLineAndResetAllClearsEveryMark()
+    {
+        var viewModel = TwoProfiles();
+        viewModel.Computers.Single().IsChecked = true;
+        var hub = Item(viewModel, "HUB");
+        hub.Mark = CableMark.OfTiers(5);
+        hub.CableMetresText = "12";
+        Item(viewModel, "KEYBOARD").Mark = CableMark.OfHubs(1);
+
+        Item(viewModel, "HUB").ResetMark.Execute(null);
+
+        Assert.False(Item(viewModel, "HUB").IsUserMarked);
+        Assert.Equal("5", Item(viewModel, "HUB").CableMetresText);
+        Assert.True(Item(viewModel, "KEYBOARD").IsUserMarked);
+
+        Item(viewModel, "HUB").Mark = CableMark.OfTiers(5);
+        Item(viewModel, "KEYBOARD").CableMetresText = "9";
+        Item(viewModel, "MOUSE").ResetAllMarks.Execute(null);
+
+        Assert.False(Item(viewModel, "HUB").IsUserMarked);
+        Assert.False(Item(viewModel, "KEYBOARD").IsUserMarked);
+        Assert.Equal("5", Item(viewModel, "KEYBOARD").CableMetresText);
+        Assert.Equal(ConnectionStatus.Green, Item(viewModel, "KEYBOARD").Status);
+    }
+
+    [Fact]
     public void DisplayLinkDeviceIsShownAsADisplayAndItsHubsSayTheyHaveOne()
     {
         var viewModel = NewViewModel();
