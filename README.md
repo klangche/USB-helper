@@ -10,7 +10,7 @@ and checks a BYOD/BYOM setup (bring your own device / monitor) against that comp
 [![Latest release](https://img.shields.io/github/v/release/klangche/USB-helper?sort=semver&display_name=tag&label=release&color=2ea44f)](https://github.com/klangche/USB-helper/releases/latest)
 [![Latest beta](https://img.shields.io/github/v/release/klangche/USB-helper?include_prereleases&sort=semver&display_name=tag&label=beta&color=8957e5)](https://github.com/klangche/USB-helper/releases)
 [![Release build](https://img.shields.io/github/actions/workflow/status/klangche/USB-helper/release.yml?label=release%20build&logo=githubactions&logoColor=white)](https://github.com/klangche/USB-helper/actions/workflows/release.yml)
-[![Downloads](https://img.shields.io/github/downloads/klangche/USB-helper/total?color=0969da)](https://github.com/klangche/USB-helper/releases)
+[![Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fklangche%2FUSB-helper%2Fdownloads%2Fbadge.json)](https://github.com/klangche/USB-helper/releases)
 <br>
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey)](#platforms)
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)

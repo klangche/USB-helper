@@ -52,6 +52,7 @@ jobs:
           release/tags.test.sh
           release/msi-version.test.sh
           release/old-betas.test.sh
+          release/downloads.test.sh
 
       # The manufacturer guide as a PDF (#438): pandoc, and the runner's Chrome to print it.
       - name: Test the guide PDF
@@ -352,10 +353,14 @@ jobs:
   # with its files. The git tags stay, so history and changelog links still work. Stable releases and betas of a later
   # version stay. Its own job, so a failure never marks the release as failed and it can be re-run alone. At most 300
   # releases per run (API write limits; awk caps it, not head, which would end awk with SIGPIPE under pipefail).
+  # Their download counts are saved first, so the README badge does not drop (#526, release/downloads-update.sh).
   remove-old-betas:
     needs: [version, github-release]
     if: github.event_name == 'push' && github.ref_name == 'main'
     runs-on: ubuntu-latest
+    concurrency:
+      group: downloads
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
@@ -374,6 +379,7 @@ jobs:
           old=$(printf '%s\n' "$releases" | cut -d' ' -f1 | release/old-betas.sh "$TAG")
           betas=$(printf '%s\n' "$releases" | awk 'NR == FNR { if ($0 != "") old[$0] = 1; next } $1 in old && ++n <= 300' <(printf '%s\n' "$old") -)
           [ -n "$betas" ] || { echo "No old beta releases."; exit 0; }
+          release/downloads-update.sh $(cut -d' ' -f1 <<< "$betas")
           while read -r tag id; do
             gh api -X DELETE "repos/$GH_REPO/releases/$id"
             echo "Deleted release $tag (tag kept)"
