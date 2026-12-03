@@ -23,4 +23,4 @@ if git -C "$work" diff --cached --quiet; then
 fi
 git -C "$work" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
   commit -q -m "Update download count"
-git -C "$work" push -q origin HEAD:downloads
+git push -q origin "$(git -C "$work" rev-parse HEAD):refs/heads/downloads"  # from the main checkout: its credentials
