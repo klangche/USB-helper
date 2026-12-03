@@ -393,6 +393,19 @@ public class ReportPdfTests
         Assert.Contains(document.GetPages(), page => ContentOrderTextExtractor.GetText(page).Contains("Profile 45"));
     }
 
+    // A row shows the kind badge and the tier as the window does, and its limit markings whole under it, never cut.
+    [Fact]
+    public void A_tree_row_shows_kind_and_tier_and_its_limits_uncut()
+    {
+        var all = string.Join(" ", string.Join("\n", PageTexts(Pdf(ReportSamples.Full(null)))).Split((char[])['\n', ' '], StringSplitOptions.RemoveEmptyEntries));
+
+        Assert.Contains("Tier 4, 2 hubs in front", all);
+        Assert.Contains("Audio", all);
+        Assert.Contains(ReportSamples.JabraLimit, all);
+        Assert.Contains("USB-Helper: tiers max 7 tiers · 3 more fit behind", all);
+        Assert.DoesNotContain("…", all);
+    }
+
     // #247: only a tree that does not fit at 70% continues, at 70%, and a row is never split.
     [Fact]
     public void A_very_long_tree_continues_at_70_percent_without_splitting_a_row()

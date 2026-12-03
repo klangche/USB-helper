@@ -109,7 +109,7 @@ public class CableNotesTests
         Assert.Contains("PureLink PureInstall PI6600 (21002): 5 m passive, USB 3.2 Gen 1", dock.CableNoteLines);
         Assert.Equal(before, (StatusOf(viewModel, "DOCK"), StatusOf(viewModel, "CAMERA")));
         // The notes are in the report's rows too.
-        Assert.Contains(viewModel.Report(DateTime.Now, null, null, "0").Tree, row => row.Notes.Any(note => note.StartsWith("PureLink: passive", StringComparison.Ordinal)));
+        Assert.Contains(viewModel.Report(DateTime.Now, null, null, "0").Tree, row => row.Limits.Any(note => note.StartsWith("PureLink: passive", StringComparison.Ordinal)));
     }
 
     [Fact]
