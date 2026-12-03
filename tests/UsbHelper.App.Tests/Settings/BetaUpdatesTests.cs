@@ -232,11 +232,7 @@ public sealed class BetaUpdatesTests
         var checkbox = window.Descendants(avalonia + "CheckBox").Single(element => (string?)element.Attribute("Content") == "{x:Static res:Strings.SettingsOfferBetas}");
         Assert.Equal("{Binding BetasOffered}", (string?)checkbox.Attribute("IsChecked"));
         Assert.Equal("{Binding BetasUnlocked}", (string?)checkbox.Attribute("IsEnabled"));
-
-        var link = window.Descendants(avalonia + "HyperlinkButton").Single(element => (string?)element.Attribute("Content") == "{x:Static res:Strings.UnlockBetasNeeded}");
-        Assert.Equal("OpenUnlock", (string?)link.Attribute("Click"));
-        Assert.Equal("{Binding !BetasUnlocked}", (string?)link.Attribute("IsVisible"));
-        Assert.Equal("Enter a code to unlock beta updates", Resources.Strings.UnlockBetasNeeded);
+        Assert.Contains("beta updates", Resources.Strings.SettingsLockedText, StringComparison.Ordinal);
     }
 
     private static XElement Xaml(string file)

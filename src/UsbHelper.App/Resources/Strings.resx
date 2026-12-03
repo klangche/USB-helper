@@ -755,11 +755,14 @@ This version keeps running.</value>
   <data name="UnlockNoMatch" xml:space="preserve">
     <value>This code does not match this email</value>
   </data>
-  <data name="UnlockNeeded" xml:space="preserve">
-    <value>Enter a code to unlock</value>
+  <data name="SettingsLockedTitle" xml:space="preserve">
+    <value>Pro features</value>
   </data>
-  <data name="UnlockBetasNeeded" xml:space="preserve">
-    <value>Enter a code to unlock beta updates</value>
+  <data name="SettingsLockedText" xml:space="preserve">
+    <value>Locked: beta updates and company branding. Unlocking also unlocks PDF reports.</value>
+  </data>
+  <data name="ExportPdfUnlock" xml:space="preserve">
+    <value>Unlock for PDF report</value>
   </data>
   <data name="UnlockNotAvailable" xml:space="preserve">
     <value>Unlock codes are not available in this build</value>

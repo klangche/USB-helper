@@ -62,10 +62,14 @@ public sealed class UnlockPlacementTests
         Assert.DoesNotContain("Strings.UnlockCode", text, StringComparison.Ordinal);
         Assert.DoesNotContain("Strings.SupportTitle", text, StringComparison.Ordinal);
 
-        // The branding's link; beta updates have their own (#246).
-        var link = settings.Descendants(Avalonia + "HyperlinkButton").Single(element => (string?)element.Attribute("Content") == "{x:Static res:Strings.UnlockNeeded}");
-        Assert.Equal("OpenUnlock", (string?)link.Attribute("Click"));
-        Assert.Equal("{Binding !BrandingUnlocked}", (string?)link.Attribute("IsVisible"));
+        // One locked-features section with one Unlock button, which says it also unlocks PDF reports.
+        Assert.Empty(settings.Descendants(Avalonia + "HyperlinkButton"));
+        var locked = Named(settings, "LockedFeatures");
+        Assert.Equal("{Binding !BrandingUnlocked}", (string?)locked.Attribute("IsVisible"));
+        var button = Assert.Single(settings.Descendants(Avalonia + "Button"), element => (string?)element.Attribute("Click") == "OpenUnlock");
+        Assert.Same(locked, button.Parent);
+        Assert.Equal("{x:Static res:Strings.UnlockOpen}", (string?)button.Attribute("Content"));
+        Assert.Contains("PDF reports", Resources.Strings.SettingsLockedText, StringComparison.Ordinal);
     }
 
     [Fact]
