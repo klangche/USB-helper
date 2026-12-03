@@ -93,8 +93,8 @@ Download from the [releases page](https://github.com/klangche/USB-helper/release
 This step is for macOS only. USB-helper is not yet in the paid Apple Developer
 Program, so the app is signed ad hoc and not notarized by Apple. macOS
 therefore quarantines the download and offers only *Move to Trash* on the
-first start. After dragging the app to Applications, run once per downloaded
-version:
+first start. On a first install or a manual update (a downloaded dmg), after
+dragging the app to Applications, run:
 
 ```
 xattr -dr com.apple.quarantine /Applications/USB-helper.app
