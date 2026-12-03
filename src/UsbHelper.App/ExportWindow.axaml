@@ -12,7 +12,7 @@
   <StackPanel Margin="16" Spacing="12">
     <TextBox Text="{Binding Name}" PlaceholderText="{x:Static res:Strings.RoomName}" />
     <StackPanel Spacing="4">
-      <CheckBox Content="{x:Static res:Strings.ExportPartPdf}" IsChecked="{Binding IncludePdf}" IsEnabled="{Binding PdfAvailable}"
+      <CheckBox Content="{Binding PdfLabel}" IsChecked="{Binding IncludePdf}" IsEnabled="{Binding PdfAvailable}"
                 ToolTip.Tip="{Binding PdfTip}" ToolTip.ShowOnDisabled="True" />
       <CheckBox Content="{x:Static res:Strings.ExportPartLog}" IsChecked="{Binding IncludeLog}" />
       <CheckBox Content="{x:Static res:Strings.ExportPartSetup}" IsChecked="{Binding IncludeSetup}" />

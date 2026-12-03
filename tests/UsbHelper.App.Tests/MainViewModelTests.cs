@@ -2331,6 +2331,7 @@ public class MainViewModelTests
         Assert.Equal("Enter a code to unlock PDF reports", viewModel.PdfTip);
         var options = new ExportOptions(viewModel);
         Assert.False(options.PdfAvailable);
+        Assert.Equal("Unlock for PDF report", options.PdfLabel);
         Assert.Equal(ExportParts.None, options.Parts); // Nothing ticked: Save waits for a tick.
         options.IncludePdf = true;
         Assert.False(options.IncludePdf);
@@ -2348,8 +2349,11 @@ public class MainViewModelTests
         viewModel.Load(Desk, monitors: []);
 
         Assert.Null(viewModel.PdfTip);
+        var options = new ExportOptions(viewModel);
+        Assert.Equal("PDF report", options.PdfLabel);
         entitlements.Remove();
         Assert.NotNull(viewModel.PdfTip);
+        Assert.Equal("Unlock for PDF report", options.PdfLabel);
     }
 
     // The export popup: only the PDF is ticked at first; the PDF needs a room name (#232).
