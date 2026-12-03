@@ -8,7 +8,10 @@ import sys
 from ds_store import DSStore
 from mac_alias import Alias
 
-root = sys.argv[1]
+# The real path (#500): on macOS the temp folder is under /var, a link to /private/var, while the alias library takes
+# the volume's mount point from statfs (/private/var/...). Mixed, the alias got a path climbing out of the volume
+# (/../../var/.../.background.tiff), and Finder showed no background.
+root = os.path.realpath(sys.argv[1])
 # 640x480 content (the background's size) plus the title bar.
 bounds = "{{200, 120}, {640, 508}}"
 icons = {
@@ -17,7 +20,10 @@ icons = {
     "READ_ME_FIRST.txt": (260, 390),
     "LICENSE.txt": (380, 390),
 }
-background = Alias.for_file(os.path.join(root, ".background.tiff")).to_bytes()
+alias = Alias.for_file(os.path.join(root, ".background.tiff"))
+if alias.target.posix_path != b"/.background.tiff" or alias.volume.name != b"USB-helper":
+    sys.exit(f"Background alias points at {alias.volume.name!r} {alias.target.posix_path!r}, not USB-helper/.background.tiff")
+background = alias.to_bytes()
 
 with DSStore.open(os.path.join(root, ".DS_Store"), "w+") as store:
     store["."]["vSrn"] = ("long", 1)
