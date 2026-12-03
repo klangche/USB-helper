@@ -1272,8 +1272,6 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>A profile can only be exported when the computer reports manufacturer and model: its id comes from them.</summary>
     public bool CanExport => !IsLoading && !string.IsNullOrWhiteSpace(identity.Manufacturer) && !string.IsNullOrWhiteSpace(identity.Model);
 
-    public string ExportFileName => ComputerProfileExport.FileName(identity);
-
     /// <summary>This computer as a computer profile YAML, to send to the developers.</summary>
     public string ExportProfile() =>
         ComputerProfileExport.ToYaml(identity, tree, DisplayMonitor.ExternalCount(readMonitors()), AppVersion.Current, DateOnly.FromDateTime(DateTime.Now));

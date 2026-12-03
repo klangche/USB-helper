@@ -137,7 +137,6 @@ public class MenuTests
 
         public void ShowProfile(string yaml) => Shown.Add(yaml);
 
-
         public void ExportLog() { }
 
         public void ShowAbout() { }

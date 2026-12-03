@@ -138,7 +138,6 @@ public class CompanyAndLicenceTests
 
         public void ConfirmRefresh() { }
 
-
         public void ExportLog() { }
 
         public void ShowSettings() { }

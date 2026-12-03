@@ -187,7 +187,6 @@ public class TreeTextTests
 
         public void ConfirmRefresh() { }
 
-
         public void ExportLog() { }
 
         public void ShowSettings() { }

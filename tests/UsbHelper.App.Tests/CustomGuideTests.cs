@@ -36,7 +36,6 @@ public sealed class CustomGuideTests : IDisposable
 
         public void ShowPhilosophyWizard(PhilosophyWizardViewModel wizard) => Wizard = wizard;
 
-
         public void ExportLog() { }
 
         public void ShowSettings() { }
