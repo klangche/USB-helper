@@ -135,7 +135,8 @@ public sealed record ReportRow(
         item.PortType,
         [.. new[] { item.DisplayNote, item.Counts }.OfType<string>()])
     {
-        Kind = item.KindBadge,
+        // The kind word without "✎": the PDF font has no glyph for it.
+        Kind = item.TierText != null ? NodeViewModel.KindWord(item.DeviceKind) : null,
         Tier = item.TierText,
         Limits = [.. item.LimitBadges.Select(badge => badge.Text).Concat(item.CableNoteLines)],
     };
