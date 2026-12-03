@@ -97,15 +97,6 @@
   <data name="ExportProfile" xml:space="preserve">
     <value>Report this machine</value>
   </data>
-  <data name="ExportTitle" xml:space="preserve">
-    <value>Save this computer as a computer profile</value>
-  </data>
-  <data name="ExportSaved" xml:space="preserve">
-    <value>Saved {0}. Send this file to the USB-helper developers.</value>
-  </data>
-  <data name="ExportFailed" xml:space="preserve">
-    <value>The computer profile could not be saved: {0}</value>
-  </data>
   <data name="DetectedComputer" xml:space="preserve">
     <value>Detected: {0} {1}</value>
   </data>
@@ -433,14 +424,20 @@ This version keeps running.</value>
   <data name="MenuFile" xml:space="preserve">
     <value>_File</value>
   </data>
-  <data name="MenuSendProfile" xml:space="preserve">
-    <value>Se_nd this machine to the project...</value>
-  </data>
-  <data name="SendProfile" xml:space="preserve">
-    <value>Send this machine to the project</value>
-  </data>
   <data name="WizardSend" xml:space="preserve">
     <value>Send to the project...</value>
+  </data>
+  <data name="ProfileTitle" xml:space="preserve">
+    <value>Report this machine</value>
+  </data>
+  <data name="ProfileCopied" xml:space="preserve">
+    <value>This computer's profile is copied. Paste it into the "Computer profile" form that opened in your browser.</value>
+  </data>
+  <data name="ProfileCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="ProfileClose" xml:space="preserve">
+    <value>Close</value>
   </data>
   <data name="MenuExportProfile" xml:space="preserve">
     <value>Report this _machine...</value>

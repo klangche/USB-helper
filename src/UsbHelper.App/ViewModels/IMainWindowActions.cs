@@ -3,9 +3,6 @@ namespace UsbHelper.App.ViewModels;
 /// <summary>What the main window's commands need from the view: file pickers, windows and closing the app.</summary>
 public interface IMainWindowActions
 {
-    /// <summary>Asks where to save this computer's profile, then writes it.</summary>
-    void ExportProfile();
-
     /// <summary>Asks where to save the log, then writes it.</summary>
     void ExportLog();
 
@@ -53,6 +50,11 @@ public interface IMainWindowActions
 
     /// <summary>Opens <paramref name="url"/> in the browser (#487). Nothing by default, for views without it.</summary>
     void OpenLink(Uri url)
+    {
+    }
+
+    /// <summary>Shows this computer's profile in a popup with Copy and Close. Nothing by default, for views without it.</summary>
+    void ShowProfile(string yaml)
     {
     }
 }

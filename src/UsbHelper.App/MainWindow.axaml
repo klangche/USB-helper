@@ -53,7 +53,6 @@
         <MenuItem Header="{x:Static res:Strings.MenuRefresh}" Command="{Binding RefreshCommand}" InputGesture="F5" />
         <Separator />
         <MenuItem Header="{x:Static res:Strings.MenuExportProfile}" Command="{Binding ExportProfileCommand}" />
-        <MenuItem Header="{x:Static res:Strings.MenuSendProfile}" Command="{Binding SendProfileCommand}" />
         <MenuItem Header="{x:Static res:Strings.MenuExportLog}" Command="{Binding ExportLogCommand}" />
         <MenuItem Header="{x:Static res:Strings.MenuExportSetup}" Command="{Binding ExportSetupCommand}" />
         <MenuItem Header="{x:Static res:Strings.MenuShowLog}" Command="{Binding ShowLogCommand}" />
@@ -174,11 +173,10 @@
         <DropDownButton.Flyout>
           <!-- A click outside also reaches what is under it, so the other menu opens in one click (#295). -->
           <Flyout Placement="BottomEdgeAlignedLeft" OverlayDismissEventPassThrough="True">
-            <!-- The profile export of this computer sits on top of the list (#189). -->
+            <!-- Reporting this computer sits on top of the list (#189): the profile on the clipboard, the project's form in
+                 the browser (#487) and a popup showing the profile. -->
             <StackPanel Spacing="4">
               <Button Content="{x:Static res:Strings.ExportProfile}" Command="{Binding ExportProfileCommand}" HorizontalAlignment="Stretch" />
-              <!-- #487: the profile on the clipboard and the project's form in the browser. -->
-              <Button Content="{x:Static res:Strings.SendProfile}" Command="{Binding SendProfileCommand}" HorizontalAlignment="Stretch" />
               <Separator />
               <ScrollViewer MaxHeight="480">
                 <ItemsControl ItemsSource="{Binding Computers}">
