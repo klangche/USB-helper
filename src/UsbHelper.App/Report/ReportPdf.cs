@@ -57,6 +57,8 @@ public static class ReportPdf
         ReportTree.Place(layout, model.Tree);
         Results(layout, model);
         Displays(layout, model);
+        Outcomes(layout, model);
+        PortsTested(layout, model);
         Findings(layout, model);
 
         var computer = string.Join(" ", new[] { model.Computer.Manufacturer, model.Computer.Model }.OfType<string>());
@@ -76,7 +78,7 @@ public static class ReportPdf
             {
                 draw(canvas);
             }
-            Footer(canvas, model, logo != null, i + 1, pages.Count);
+            Footer(canvas, model, i + 1, pages.Count);
             document.EndPage();
         }
         document.Close();
@@ -139,6 +141,11 @@ public static class ReportPdf
         {
             lines.Add((Caption, string.Format(CultureInfo.InvariantCulture, Strings.ReportLicensedTo, email), captionLine));
         }
+        // Which database and philosophy judged it, with its file and sign-off (#389).
+        foreach (var line in new[] { model.Database, model.Philosophy }.OfType<string>())
+        {
+            lines.Add((Caption, line, captionLine));
+        }
         var textHeight = lines.Sum(line => line.Advance) - captionLine + 8;
         var height = Math.Max(textHeight, logo == null ? 0 : Logo.Box.Height) + 18;
         layout.Place(height, (canvas, top) =>
@@ -197,9 +204,11 @@ public static class ReportPdf
             : value.ToString(CultureInfo.InvariantCulture);
         var figures = new (string Label, string Value, string? Note)[]
         {
-            // #298: "3", and below it "(2+1+0): USB 2, USB 3, USB 4".
-            (Strings.LimitHubs, Number(counts.Hubs), counts.Usb2Hubs is { } usb2 && counts.Usb3Hubs is { } usb3 && counts.Usb4Hubs is { } usb4
-                ? string.Format(CultureInfo.InvariantCulture, Strings.ReportPerBus, usb2, usb3, usb4) : null),
+            // #298, #359: "3", and below it "(2+1): USB 2, USB 3", then " · USB4 routers: 1" when there are any.
+            (Strings.LimitHubs, Number(counts.Hubs), counts.Usb2Hubs is { } usb2 && counts.Usb3Hubs is { } usb3
+                ? string.Format(CultureInfo.InvariantCulture, Strings.ReportPerBus, usb2, usb3)
+                    + (counts.Usb4Routers is > 0 and var routers ? string.Format(CultureInfo.InvariantCulture, Strings.CountsRouters, routers) : "")
+                : null),
             (Strings.ReportDevices, Number(counts.Devices), null),
             (Strings.LimitTiers, Number(counts.DeepestTier), null),
             (Strings.LimitDisplays, counts.ExternalDisplays?.ToString(CultureInfo.InvariantCulture) ?? Strings.WordUnknown, null),
@@ -380,6 +389,36 @@ public static class ReportPdf
         }
     }
 
+    // The results grouped by outcome (#369), the same lines as the exported log; issues indented under their group.
+    private static void Outcomes(ReportLayout layout, ReportModel model)
+    {
+        if (model.Outcomes.Count == 0)
+        {
+            return;
+        }
+        Heading(layout, Strings.ReportOutcomes, BodyLine);
+        foreach (var line in model.Outcomes.SelectMany(text => Body.Wrap(text, ReportLayout.Width)))
+        {
+            layout.Place(BodyLine, (canvas, top) => Body.Draw(canvas, line, ReportLayout.Left, top + 9));
+        }
+    }
+
+    // "Ports tested" (#342), only when the setup was tried on a port: the summary, wrapped to the text width. How the
+    // ports differ is listed with the findings.
+    private static void PortsTested(ReportLayout layout, ReportModel model)
+    {
+        if (model.PortsTested is not { } summary)
+        {
+            return;
+        }
+        var lines = Body.Wrap(summary, ReportLayout.Width);
+        Heading(layout, Strings.ReportPortsTested, BodyLine);
+        foreach (var line in lines)
+        {
+            layout.Place(BodyLine, (canvas, top) => Body.Draw(canvas, line, ReportLayout.Left, top + 9));
+        }
+    }
+
     // The findings, one short line each (#247): a mark, the subject in medium weight, the message, and the profiles it
     // applies to in grey where it is not the subject itself. Small labels for the groups, no rules.
     private static void Findings(ReportLayout layout, ReportModel model)
@@ -521,11 +560,12 @@ public static class ReportPdf
         yield return word;
     }
 
-    // The company name only when there is no logo (#232); the licensed email under the middle line.
-    private static void Footer(SKCanvas canvas, ReportModel model, bool hasLogo, int page, int pages)
+    // The company name and the room, with a logo too (#390); the licensed email under the middle line.
+    private static void Footer(SKCanvas canvas, ReportModel model, int page, int pages)
     {
         var y = ReportLayout.PageHeight - ReportLayout.Mm(12);
-        var left = string.Join(" - ", new[] { hasLogo ? null : model.CompanyName, model.RoomName }.OfType<string>());
+        // The company name is text for the end of the page, with a logo too (owner 2026-11-24).
+        var left = string.Join(" - ", new[] { model.CompanyName, model.RoomName }.OfType<string>());
         Caption.Draw(canvas, Caption.Fit(left, ReportLayout.Span(4)), ReportLayout.Left, y);
         Caption.Draw(canvas, string.Format(CultureInfo.InvariantCulture, Strings.ReportGeneratedBy, model.AppVersion),
             ReportLayout.PageWidth / 2, y, Align.Center);

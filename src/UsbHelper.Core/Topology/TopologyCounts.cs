@@ -22,24 +22,34 @@ public sealed record BusCounts(int Hubs, int DeepestTier);
 /// True when a counted hub or device is on a port whose bus the operating system does not report. It is in neither
 /// bus's numbers, so they are then minimums.
 /// </param>
-/// <param name="Usb4">Always zeros for now: USB 4 is not detected yet (#267), but it is shown (#298).</param>
+/// <param name="Usb4Routers">
+/// The USB4 routers the controllers report (#332, #359): a USB4 dock is a router, not a hub, and its USB hubs count on
+/// USB 2 and USB 3. Each controller reports the routers in the chain on its port, the deepest router's depth (one dock:
+/// 1; a dock behind a dock: 2), as the rules count them on a path; this is the sum over the controllers. Docks that
+/// branch from one router are not seen apart, so the number is then a minimum. Null when no controller measures them.
+/// </param>
 /// <param name="UnknownBusHubs">The hubs on ports whose bus is not reported, the hubs their marks add included.</param>
 /// <param name="AnyBusKnown">True when at least one counted hub or device is on a port with a known bus.</param>
-public sealed record PerBusCounts(BusCounts Usb2, BusCounts Usb3, BusCounts Usb4, int UnknownBusHubs, bool BusUnknown, bool AnyBusKnown)
+public sealed record PerBusCounts(BusCounts Usb2, BusCounts Usb3, int? Usb4Routers, int UnknownBusHubs, bool BusUnknown, bool AnyBusKnown)
 {
     /// <summary>
     /// The hubs shown to the user (#298): the sum of the hubs on each bus, plus those on an unknown bus. A USB 3 hub
     /// counts once on USB 2 and once on USB 3, because the operating system reports each half as a hub.
     /// </summary>
-    public int Hubs => Usb2.Hubs + Usb3.Hubs + Usb4.Hubs + UnknownBusHubs;
+    public int Hubs => Usb2.Hubs + Usb3.Hubs + UnknownBusHubs;
 
     /// <summary>
-    /// "3 (2+1+0)": the hubs, then in brackets those on USB 2, USB 3 and USB 4 (#298); just "3" when no bus is known.
+    /// "3 (2+1)": the hubs, then in brackets those on USB 2 and USB 3 (#298, #359); just "3" when no bus is known.
     /// Invariant, for the English log and exports; the app formats its own.
     /// </summary>
     public string HubsText => AnyBusKnown
-        ? string.Create(CultureInfo.InvariantCulture, $"{Hubs} ({Usb2.Hubs}+{Usb3.Hubs}+{Usb4.Hubs})")
+        ? string.Create(CultureInfo.InvariantCulture, $"{Hubs} ({Usb2.Hubs}+{Usb3.Hubs})")
         : Hubs.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>"USB4 routers: 1" when a controller reports a USB4 router (#359), else null. Invariant, as <see cref="HubsText"/>.</summary>
+    public string? RoutersText => Usb4Routers is > 0 and var routers
+        ? string.Create(CultureInfo.InvariantCulture, $"USB4 routers: {routers}")
+        : null;
 }
 
 /// <summary>
@@ -72,9 +82,14 @@ public static class TopologyCounts
     /// with an unknown bus is left out of both and sets <see cref="PerBusCounts.BusUnknown"/>: never guessed.
     /// </summary>
     /// <param name="marks">The user's marks per port id, for active cables and extenders the operating system does not show.</param>
-    public static PerBusCounts PerBus(IReadOnlyList<UsbNode> tree, IReadOnlyDictionary<string, CableMark>? marks = null)
+    /// <param name="onPorts">
+    /// Only the hubs and devices plugged into these ports, for one of the computer's ports and what is behind it; null for
+    /// all. The USB4 routers are then left out: a controller reports them, not a port.
+    /// </param>
+    public static PerBusCounts PerBus(IReadOnlyList<UsbNode> tree, IReadOnlyDictionary<string, CableMark>? marks = null,
+        IReadOnlySet<string>? onPorts = null)
     {
-        var entries = Counted(tree, marks).ToList();
+        var entries = Counted(tree, marks).Where(entry => onPorts == null || onPorts.Contains(entry.Port.Id)).ToList();
         BusCounts On(UsbBus? bus)
         {
             var onBus = entries.Where(entry => entry.Bus == bus).ToList();
@@ -82,7 +97,8 @@ public static class TopologyCounts
                 onBus.Count(entry => entry.Node.Kind == UsbNodeKind.Hub) + MarkedHubs(entries, marks, port => port.Bus == bus),
                 onBus.Select(entry => entry.Depth.Tier).DefaultIfEmpty(0).Max());
         }
-        return new PerBusCounts(On(UsbBus.Usb2), On(UsbBus.Usb3), new BusCounts(0, 0), On(null).Hubs,
+        var routers = onPorts != null ? [] : tree.Where(node => node.Kind == UsbNodeKind.Controller && node.Usb4Routers != null).ToList();
+        return new PerBusCounts(On(UsbBus.Usb2), On(UsbBus.Usb3), routers.Count == 0 ? null : routers.Sum(node => node.Usb4Routers!.Value), On(null).Hubs,
             entries.Any(entry => entry.Bus == null), entries.Any(entry => entry.Bus != null));
     }
 
@@ -97,14 +113,24 @@ public static class TopologyCounts
     /// Tier of every connected hub and device, by id. Root hubs, built-in hubs and controllers are not included.
     /// </summary>
     /// <param name="marks">The user's marks per port id, for active cables and extenders the operating system does not show.</param>
-    public static IReadOnlyDictionary<string, ConnectionDepth> Depths(IReadOnlyList<UsbNode> tree, IReadOnlyDictionary<string, CableMark>? marks = null) =>
-        Counted(tree, marks).ToDictionary(entry => entry.Node.Id, entry => entry.Depth);
+    /// <param name="onPorts">Only the hubs and devices plugged into these ports, as in <see cref="PerBus"/>; null for all.</param>
+    public static IReadOnlyDictionary<string, ConnectionDepth> Depths(IReadOnlyList<UsbNode> tree, IReadOnlyDictionary<string, CableMark>? marks = null,
+        IReadOnlySet<string>? onPorts = null) =>
+        Counted(tree, marks).Where(entry => onPorts == null || onPorts.Contains(entry.Port.Id)).ToDictionary(entry => entry.Node.Id, entry => entry.Depth);
+
+    /// <summary>
+    /// The path of every connected hub and device, by id (#326): the external hubs in front of it and the marks on the way.
+    /// </summary>
+    /// <param name="marks">The user's marks per port id, for active cables and extenders the operating system does not show.</param>
+    public static IReadOnlyDictionary<string, DevicePath> Paths(IReadOnlyList<UsbNode> tree, IReadOnlyDictionary<string, CableMark>? marks = null) =>
+        Counted(tree, marks).ToDictionary(entry => entry.Node.Id, entry => entry.Path);
 
     /// <summary>
     /// The connected USB devices (#307): every counted node that is not a hub, once, on whichever bus. Root hubs, hubs
     /// (both halves of a USB 3 hub), controllers and ports are not devices.
     /// </summary>
-    public static int DeviceCount(IReadOnlyList<UsbNode> tree) => Counted(tree, null).Count(entry => entry.Node.Kind == UsbNodeKind.Device);
+    public static int DeviceCount(IReadOnlyList<UsbNode> tree, IReadOnlySet<string>? onPorts = null) =>
+        Counted(tree, null).Count(entry => entry.Node.Kind == UsbNodeKind.Device && (onPorts == null || onPorts.Contains(entry.Port.Id)));
 
     /// <summary>Every element of <paramref name="tree"/> for which <see cref="CannotBeRead"/> is true.</summary>
     public static IEnumerable<UsbNode> Unreadable(IReadOnlyList<UsbNode> tree) =>
@@ -138,40 +164,63 @@ public static class TopologyCounts
         tree.SelectMany(controller => controller.Children).SelectMany(PossiblyBuiltInBelow);
 
     // The hubs added by the marks on the ports of the counted hubs and devices that match.
-    private static int MarkedHubs(IEnumerable<(UsbNode Node, ConnectionDepth Depth, UsbBus? Bus, UsbNode Port)> entries,
+    private static int MarkedHubs(IEnumerable<(UsbNode Node, ConnectionDepth Depth, UsbBus? Bus, UsbNode Port, DevicePath Path)> entries,
         IReadOnlyDictionary<string, CableMark>? marks, Func<UsbNode, bool> match) =>
         marks == null ? 0
         : entries.Select(entry => entry.Port).DistinctBy(port => port.Id).Where(match).Sum(port => marks.GetValueOrDefault(port.Id)?.Hubs ?? 0);
 
-    private static IEnumerable<(UsbNode Node, ConnectionDepth Depth, UsbBus? Bus, UsbNode Port)> Counted(IReadOnlyList<UsbNode> tree, IReadOnlyDictionary<string, CableMark>? marks) =>
-        tree.SelectMany(controller => controller.Children).SelectMany(rootHub => Below(rootHub, hubsAbove: 1, inFront: 0, builtIn: true, marks));
+    private static IEnumerable<(UsbNode Node, ConnectionDepth Depth, UsbBus? Bus, UsbNode Port, DevicePath Path)> Counted(IReadOnlyList<UsbNode> tree, IReadOnlyDictionary<string, CableMark>? marks) =>
+        tree.SelectMany(controller => controller.Children.SelectMany(rootHub =>
+            Below(rootHub, hubsAbove: 1, inFront: 0, builtIn: true, marks, new DevicePath([], [])
+            {
+                ComputerHubs = Hidden(controller),
+                Usb4Routers = controller.Usb4Routers,
+                Usb4Link = controller.Usb4Link,
+            })));
+
+    // The hubs a controller does not show, from its tier limit (#330), as detected computer hubs in front of every port.
+    private static IReadOnlyList<string> Hidden(UsbNode controller) =>
+        [.. Enumerable.Repeat(string.Create(CultureInfo.InvariantCulture, $"{controller.Name} tier limit {controller.TierLimit}"), controller.HiddenHubs)];
 
     // hubsAbove counts the hub itself, every counted hub above it, root hub included, and every tier marked above it.
     // inFront counts the external hubs above the hub's ports, the hub itself included unless it is built in, and every
     // hub marked above them.
     // builtIn: the hub is the root hub or built into the computer, so its ports may be the computer's own.
-    private static IEnumerable<(UsbNode Node, ConnectionDepth Depth, UsbBus? Bus, UsbNode Port)> Below(
-        UsbNode hub, int hubsAbove, int inFront, bool builtIn, IReadOnlyDictionary<string, CableMark>? marks)
+    private static IEnumerable<(UsbNode Node, ConnectionDepth Depth, UsbBus? Bus, UsbNode Port, DevicePath Path)> Below(
+        UsbNode hub, int hubsAbove, int inFront, bool builtIn, IReadOnlyDictionary<string, CableMark>? marks, DevicePath path)
     {
         foreach (var port in hub.Children)
         {
             var mark = marks?.GetValueOrDefault(port.Id);
             var above = hubsAbove + (mark?.Tiers ?? 0);
             var hubs = inFront + (mark?.Hubs ?? 0);
+            var portPath = mark == null ? path : path with { Marks = [.. path.Marks, (PortName(hub, port), mark)] };
             foreach (var connected in port.Children)
             {
-                if (connected.Kind == UsbNodeKind.Hub && builtIn && port.UserConnectable == false)
+                // Inside the computer (#330): on a port that is not user-connectable, or a node Windows puts in the
+                // computer's own container (InLocalMachineContainer). Outside: a node Windows puts in another container.
+                // The container is the stronger evidence: it describes the device itself, not the port, so when the two
+                // disagree (an internal port with a device outside the PC on it), the node counts as outside.
+                var inside = builtIn && connected.InLocalMachine != false && (port.UserConnectable == false || connected.InLocalMachine == true);
+                var outside = builtIn && connected.InLocalMachine == false;
+                if (connected.Kind == UsbNodeKind.Hub && inside)
                 {
-                    foreach (var entry in Below(connected, above, hubs, builtIn: true, marks))
+                    // A hub built into the computer (#330): not an external hub, but a computer_hub for what is behind it.
+                    foreach (var entry in Below(connected, above, hubs, builtIn: true, marks, portPath with { ComputerHubs = [.. portPath.ComputerHubs, connected.Name] }))
                     {
                         yield return entry;
                     }
                     continue;
                 }
-                yield return (connected, new ConnectionDepth(Tier: above + 1, HubsInFront: hubs), port.Bus, port);
+                // A node on an internal port (a built-in webcam) has no computer_hub in front of an external port: a
+                // measured none (#399). A node outside the computer on its own port: the computer hubs in front of it
+                // are known, possibly none.
+                var measured = outside ? portPath with { ComputerHubsMeasured = true } : portPath;
+                var nodePath = inside ? portPath with { ComputerHubs = [], ComputerHubsMeasured = true, BuiltIn = true } : measured;
+                yield return (connected, new ConnectionDepth(Tier: above + 1, HubsInFront: hubs), port.Bus, port, nodePath);
                 if (connected.Kind == UsbNodeKind.Hub)
                 {
-                    foreach (var entry in Below(connected, above + 1, hubs + 1, builtIn: false, marks))
+                    foreach (var entry in Below(connected, above + 1, hubs + 1, builtIn: false, marks, measured with { Hubs = [.. measured.Hubs, connected.Name] }))
                     {
                         yield return entry;
                     }
@@ -180,9 +229,15 @@ public static class TopologyCounts
         }
     }
 
+    // "Port 2 of HUB1", as the user sees the port the mark is on.
+    private static string PortName(UsbNode hub, UsbNode port) => $"{port.Name} of {hub.Name}";
+
+    // A hub in the computer's own container is built in, and one outside it is known to be external (#330), as Below
+    // counts them; only a hub with neither reading on a port of unknown kind is possibly built in.
     private static IEnumerable<UsbNode> PossiblyBuiltInBelow(UsbNode builtInHub) =>
         builtInHub.Children.SelectMany(port => port.Children.Where(node => node.Kind == UsbNodeKind.Hub).SelectMany(hub =>
-            port.UserConnectable == false ? PossiblyBuiltInBelow(hub)
+            hub.InLocalMachine == false ? []
+            : port.UserConnectable == false || hub.InLocalMachine == true ? PossiblyBuiltInBelow(hub)
             : port.UserConnectable == null ? [hub]
             : []));
 }

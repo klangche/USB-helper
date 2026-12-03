@@ -86,11 +86,11 @@ public sealed class UpdateViewModelTests : IDisposable
     }
 
     private UpdateViewModel Model(FakeHttp http, string current = "0.5.0") =>
-        new(http.Client(), current, UpdateKind.Portable, app, restarted.Add, opened.Add, log, TimeSpan.FromSeconds(2), Unlocked());
+        new(http.Client(), current, UpdateKind.Portable, app, restarted.Add, opened.Add, log, TimeSpan.FromSeconds(60), Unlocked());
 
     // An app installed by the .msi (#124): it downloads into this folder and hands the .msi to restart.
     private UpdateViewModel MsiModel(FakeHttp http) =>
-        new(http.Client(), "0.5.0", UpdateKind.Msi, Path.Combine(parent, "download"), restarted.Add, opened.Add, log, TimeSpan.FromSeconds(2), Unlocked());
+        new(http.Client(), "0.5.0", UpdateKind.Msi, Path.Combine(parent, "download"), restarted.Add, opened.Add, log, TimeSpan.FromSeconds(60), Unlocked());
 
     [Fact]
     public async Task AnMsiInstallDownloadsTheVerifiedMsiAndRunsIt()
@@ -296,20 +296,60 @@ public sealed class UpdateViewModelTests : IDisposable
         Assert.Equal("Opened the release page of 0.7.0-beta.1", log.Entries[^1].Text);
     }
 
-    [Fact]
-    public async Task AMacOsAppOpensTheReleasePageAndExplainsHowToReplaceTheApp()
+    // GitHub with beta 0.7.0-beta.1 and its macOS .dmg.
+    private static FakeHttp MacOsGitHub()
     {
         var tag = "v0.7.0-beta.1";
         var dmg = $"https://github.com/klangche/USB-helper/releases/download/{tag}/usb-helper-0.7.0-beta.1-macos-universal.dmg";
         var release = $$"""{"tag_name":"{{tag}}","draft":false,"prerelease":true,"assets":[{"name":"usb-helper-0.7.0-beta.1-macos-universal.dmg","browser_download_url":"{{dmg}}"},{"name":"usb-helper-0.7.0-beta.1-macos-universal.dmg.sha256","browser_download_url":"{{dmg}}.sha256"}]}""";
-        var github = new FakeHttp((request, _) => Task.FromResult(request.RequestUri!.ToString() switch
+        var image = Encoding.UTF8.GetBytes("dmg 0.7.0-beta.1");
+        return new FakeHttp((request, _) => Task.FromResult(request.RequestUri!.ToString() switch
         {
             UpdateCheck.ReleasesUrl => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($"[{release}]", Encoding.UTF8, "application/json") },
+            var url when url == dmg => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(image) },
+            var url when url == dmg + ".sha256" => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Checksum(image)) },
             _ => new HttpResponseMessage(HttpStatusCode.NotFound),
         }));
-        var model = new UpdateViewModel(github.Client(), "0.6.0", UpdateKind.MacOs, app, restarted.Add, opened.Add, log, TimeSpan.FromSeconds(2), Unlocked());
+    }
+
+    [Fact]
+    public async Task AMacOsAppDownloadsAndVerifiesTheDmgAndInstallsIt()
+    {
+        var download = Path.Combine(parent, "download");
+        var model = new UpdateViewModel(MacOsGitHub().Client(), "0.6.0", UpdateKind.MacOs, download, restarted.Add, opened.Add, log, TimeSpan.FromSeconds(60), Unlocked());
         await model.CheckAsync();
-        Assert.Contains("Quit USB-helper", model.Note);
+        Assert.Null(model.Note); // like the .msi: no steps for the user
+
+        await model.InstallAsync(stable: false);
+
+        var dmg = Path.Combine(download, "usb-helper-0.7.0-beta.1-macos-universal.dmg");
+        Assert.Equal([dmg], restarted);
+        Assert.Equal("dmg 0.7.0-beta.1", File.ReadAllText(dmg));
+        Assert.Empty(opened);
+        Assert.Empty(Directory.GetFiles(app)); // the running app is never touched; the script replaces it after it quits
+    }
+
+    [Fact]
+    public async Task AMacOsInstallThatFailedAfterTheAppQuitIsShownWhenTheUpdateIsOfferedAgain()
+    {
+        var model = new UpdateViewModel(MacOsGitHub().Client(), "0.6.0", UpdateKind.MacOs, Path.Combine(parent, "download"), restarted.Add, opened.Add, log,
+            TimeSpan.FromSeconds(60), Unlocked(), lastFailure: "the downloaded .dmg could not be opened");
+
+        await model.CheckAsync();
+
+        Assert.True(model.IsOffered);
+        Assert.Contains("the downloaded .dmg could not be opened", model.Status);
+    }
+
+    [Fact]
+    public async Task AMacOsAppThatCannotReplaceItselfOpensTheReleasePageAndExplainsHowToReplaceTheApp()
+    {
+        var github = MacOsGitHub();
+        var model = new UpdateViewModel(github.Client(), "0.6.0", UpdateKind.MacOs, app, restarted.Add, opened.Add, log, TimeSpan.FromSeconds(60), Unlocked(),
+            cannotInstall: "/Applications is not writable");
+        await model.CheckAsync();
+        Assert.Contains("cannot update itself where it is now", model.Note);
+        Assert.Contains("browser: quit USB-helper", model.Note);
         Assert.Contains("drag USB-helper.app to Applications", model.Note);
 
         await model.InstallAsync(stable: false);
@@ -317,8 +357,47 @@ public sealed class UpdateViewModelTests : IDisposable
         Assert.Equal([new Uri("https://github.com/klangche/USB-helper/releases/tag/v0.7.0-beta.1")], opened);
         Assert.Empty(restarted);
         Assert.DoesNotContain(github.Requests, url => url.ToString().Contains("/releases/download/", StringComparison.Ordinal));
-        Assert.Empty(Directory.GetFiles(app)); // the running app is never touched
+        Assert.Empty(Directory.GetFiles(app));
         Assert.False(model.IsOffered);
+    }
+
+    // #489: Cancel stops a running download; nothing is installed, the partial file is gone, and the choices work again.
+    [Fact]
+    public async Task CancelStopsTheDownloadAndThisVersionKeepsRunning()
+    {
+        var started = new TaskCompletionSource();
+        var github = GitHub();
+        var http = new FakeHttp(async (request, cancel) =>
+        {
+            if (request.RequestUri!.ToString() == Download("v0.6.0", "msi"))
+            {
+                started.TrySetResult();
+                await Task.Delay(Timeout.Infinite, cancel); // a download that does not finish by itself
+            }
+            return await github.Client().SendAsync(new HttpRequestMessage(request.Method, request.RequestUri), cancel);
+        });
+        var folder = Path.Combine(parent, "download");
+        var model = new UpdateViewModel(http.Client(), "0.5.0", UpdateKind.Msi, folder, restarted.Add, opened.Add, log, TimeSpan.FromSeconds(60), Unlocked());
+        await model.CheckAsync();
+
+        var install = model.InstallAsync(stable: true);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.True(model.IsBusy);
+        Assert.True(model.CanCancel);
+        model.Cancel.Execute(null);
+        await install.WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Empty(restarted);
+        Assert.False(model.IsBusy);
+        Assert.False(model.CanCancel);
+        Assert.True(model.CanChoose);
+        Assert.True(model.IsOffered);
+        Assert.Equal("The update was cancelled. This version keeps running.", model.Status);
+        Assert.Equal("Update to 0.6.0 cancelled", log.Entries[^1].Text);
+        Assert.Empty(Directory.GetFiles(folder, "*.msi"));
+        // Cancel with nothing running does nothing.
+        model.Cancel.Execute(null);
+        Assert.False(model.IsBusy);
     }
 
     [Fact]

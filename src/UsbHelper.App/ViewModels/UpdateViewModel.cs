@@ -9,23 +9,29 @@ namespace UsbHelper.App.ViewModels;
 /// The update popup (#123, #131): shown while <see cref="IsOffered"/>. <see cref="CheckAsync"/> runs after the window
 /// shows and never blocks it; when a newer stable release or beta exists, the popup offers each with "Skip". Help > Check
 /// for updates (<see cref="CheckNow"/>) runs it again and also says when there is nothing newer or the check failed. A
-/// picked release: an .msi install downloads and verifies the .msi (#124) and hands it to <paramref name="restart"/>; the
-/// portable and macOS apps open the release's page in the browser and do not download or replace themselves (#131, #163): on macOS the user quits the app and replaces USB-helper.app from the .dmg.
+/// picked release: an .msi install downloads and verifies the .msi (#124), and the macOS app the .dmg (#450), and hands it to
+/// <paramref name="restart"/>; the portable app, and a macOS app that cannot replace itself, open the release's page in the
+/// browser and do not download or replace themselves (#131, #163).
 /// </summary>
 /// <param name="current">This app's version.</param>
 /// <param name="kind">How this app was installed: which release asset it takes.</param>
 /// <param name="folder">
-/// The folder the .msi is downloaded to and kept in (Msi only). It must outlast the install: Windows Installer may need
+/// The folder the .msi or .dmg is downloaded to (Msi and macOS). The .msi is kept there: Windows Installer may need
 /// the installed version's .msi again to remove it, at the next update or an uninstall from Apps (#222).
 /// </param>
-/// <param name="restart">Runs the given .msi and closes this app (Msi only).</param>
-/// <param name="openPage">Opens a release page in the browser (portable only).</param>
+/// <param name="restart">Installs the given .msi or .dmg and closes this app (Msi and macOS).</param>
+/// <param name="openPage">Opens a release page in the browser (portable, or macOS when it cannot replace itself).</param>
 /// <param name="settings">Whether to check at start and to offer betas (#126, only while unlocked: #246); the defaults when null.</param>
+/// <param name="cannotInstall">Why this app cannot replace itself (macOS, #450), or null: then a choice opens the release page.</param>
+/// <param name="lastFailure">Why the last macOS install failed after the app quit (#450), or null: shown when an update is offered again.</param>
 public sealed class UpdateViewModel(
     HttpClient http, string current, UpdateKind kind, string folder, Action<string> restart, Action<Uri> openPage, EventLog log,
-    TimeSpan timeout, SettingsViewModel? settings = null)
+    TimeSpan timeout, SettingsViewModel? settings = null, string? cannotInstall = null,
+    string? lastFailure = null)
     : ObservableObject
 {
+    private readonly bool opensReleasePage = kind.OpensReleasePage() || cannotInstall != null;
+
     private readonly SettingsViewModel settings = settings ?? new SettingsViewModel();
 
     // A whole update download (about 80 MB): ends one that stalls, leaves time for a slow line.
@@ -35,6 +41,11 @@ public sealed class UpdateViewModel(
     private bool isOffered;
     private bool isBusy;
     private string? status;
+
+    // The running download (#489), so Cancel can stop it; null when none runs. Cancel sets cancelled, so the download's
+    // own timeout still reads as a failure.
+    private CancellationTokenSource? downloading;
+    private bool cancelled;
     private string message = "";
     private string closeText = Strings.UpdateSkip;
 
@@ -53,11 +64,25 @@ public sealed class UpdateViewModel(
             if (SetField(ref isBusy, value))
             {
                 OnPropertyChanged(nameof(CanChoose));
+                OnPropertyChanged(nameof(CanCancel));
             }
         }
     }
 
     public bool CanChoose => !IsBusy;
+
+    /// <summary>True while a download runs: Cancel is shown (#489).</summary>
+    public bool CanCancel => IsBusy;
+
+    /// <summary>Stops the running download (#489); the partial file is deleted and this version keeps running.</summary>
+    public RelayCommand Cancel => new(() =>
+    {
+        if (downloading != null)
+        {
+            cancelled = true;
+            downloading.Cancel();
+        }
+    });
 
     public string Message
     {
@@ -84,8 +109,8 @@ public sealed class UpdateViewModel(
     /// <summary>The beta choice's text, or null when no newer beta exists.</summary>
     public string? BetaText => found?.Beta is { } beta ? string.Format(CultureInfo.CurrentCulture, Strings.UpdateToBeta, beta.Version) : null;
 
-    /// <summary>The hint that a choice opens the release page (portable, macOS); null for an .msi install or with nothing to choose.</summary>
-    public string? Note => !kind.OpensReleasePage() || (found?.Stable == null && found?.Beta == null) ? null
+    /// <summary>The hint that a choice opens the release page (portable, macOS that cannot replace itself); null when it installs or with nothing to choose.</summary>
+    public string? Note => !opensReleasePage || (found?.Stable == null && found?.Beta == null) ? null
         : kind == UpdateKind.MacOs ? Strings.UpdateMacOsNote : Strings.UpdatePortableNote;
 
     /// <summary>The download's progress, or why the update failed.</summary>
@@ -154,7 +179,7 @@ public sealed class UpdateViewModel(
         OnPropertyChanged(nameof(StableText));
         OnPropertyChanged(nameof(BetaText));
         OnPropertyChanged(nameof(Note));
-        Status = null;
+        Status = newer && lastFailure != null ? string.Format(CultureInfo.CurrentCulture, Strings.UpdateFailed, lastFailure) : null;
         CloseText = newer ? Strings.UpdateSkip : Strings.UpdateClose;
         Message = newer ? string.Format(CultureInfo.CurrentCulture, Strings.UpdateAvailable, current)
             : result.SkippedBecause is { } reason ? string.Format(CultureInfo.CurrentCulture, Strings.UpdateCheckFailed, reason)
@@ -163,7 +188,7 @@ public sealed class UpdateViewModel(
     }
 
     /// <summary>
-    /// The picked release. Portable and macOS: opens its page and closes the popup. Msi: downloads, verifies and runs it; a failure
+    /// The picked release. Portable (or macOS that cannot replace itself): opens its page and closes the popup. Msi and macOS: downloads, verifies and installs it; a failure
     /// is shown in <see cref="Status"/> and this app keeps running.
     /// </summary>
     public async Task InstallAsync(bool stable)
@@ -172,7 +197,7 @@ public sealed class UpdateViewModel(
         {
             return;
         }
-        if (kind.OpensReleasePage())
+        if (opensReleasePage)
         {
             openPage(release.Page);
             log.Add($"Opened the release page of {release.Version}");
@@ -183,6 +208,8 @@ public sealed class UpdateViewModel(
         try
         {
             using var cancel = new CancellationTokenSource(DownloadTimeout);
+            downloading = cancel;
+            cancelled = false;
             var progress = new Progress<int>(percent =>
             {
                 if (IsBusy)
@@ -193,7 +220,7 @@ public sealed class UpdateViewModel(
             // Windows Installer may need the installed version's .msi to remove it during this upgrade or a later
             // uninstall (#222), so that one stays. Older ones (about 80 MB each) are no longer installed and go.
             Directory.CreateDirectory(folder);
-            var msi = Path.Combine(folder, release.Download.Segments[^1]);
+            var file = Path.Combine(folder, release.Download.Segments[^1]);
             var installed = Path.Combine(folder, MsiName(current));
             foreach (var old in Directory.GetFiles(folder, "*.msi"))
             {
@@ -210,9 +237,15 @@ public sealed class UpdateViewModel(
                     }
                 }
             }
-            await VerifiedDownload.DownloadAsync(http, release, msi, ((IProgress<int>)progress).Report, cancel.Token);
-            log.Add($"Downloaded {release.Version} to {msi}; installing it");
-            restart(msi);
+            await VerifiedDownload.DownloadAsync(http, release, file, ((IProgress<int>)progress).Report, cancel.Token);
+            log.Add($"Downloaded {release.Version} to {file}; installing it");
+            restart(file);
+        }
+        catch (OperationCanceledException) when (cancelled)
+        {
+            log.Add($"Update to {release.Version} cancelled");
+            IsBusy = false;
+            Status = Strings.UpdateCancelled;
         }
         catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException or OperationCanceledException
             or InvalidDataException or System.ComponentModel.Win32Exception)
@@ -220,6 +253,10 @@ public sealed class UpdateViewModel(
             log.Add($"Update to {release.Version} failed: {e.Message}");
             IsBusy = false;
             Status = string.Format(CultureInfo.CurrentCulture, Strings.UpdateFailed, e.Message);
+        }
+        finally
+        {
+            downloading = null;
         }
     }
 

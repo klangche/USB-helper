@@ -1,0 +1,82 @@
+USB-helper 0.11.0-beta.26 started 2026-11-25 07:55
+
+2026-11-25 07:55:58  USB-helper 0.11.0-beta.26 started 2026-11-25 07:55
+2026-11-25 07:55:58  Installed by the .msi; updates use the .msi
+2026-11-25 07:55:59  Loading database
+2026-11-25 07:56:00  Database format v4 in use
+2026-11-25 07:56:00  Database loaded: 16 platform profiles, 3 computer profiles, 7 guides
+2026-11-25 07:56:00  Crestron: using guides/crestron.yaml
+2026-11-25 07:56:00  USB Standard: using guides/desktop.yaml
+2026-11-25 07:56:00  Extron: using guides/extron.yaml
+2026-11-25 07:56:00  Ochno: using guides/ochno.yaml
+2026-11-25 07:56:00  PureLink: using guides/purelink.yaml
+2026-11-25 07:56:00  Unisynk: using guides/unisynk.yaml
+2026-11-25 07:56:00  USB-Helper: using guides/usb-helper.yaml
+2026-11-25 07:56:00  Database in use: v4, built in, 2026-11-24 (c490285)
+2026-11-25 07:56:00  Reading USB devices
+2026-11-25 07:56:00  Reading displays
+2026-11-25 07:56:00  USB devices read: 2 controllers
+2026-11-25 07:56:00  Device kind of HP HD Camera: camera
+2026-11-25 07:56:00  Device kind of Synaptics FS7605 Touch Fingerprint Sensor with PurePrint(TM): neither camera nor audio
+2026-11-25 07:56:00  Device kind of Intel(R) Wireless Bluetooth(R): neither camera nor audio
+2026-11-25 07:56:01  Displays read: 1
+2026-11-25 07:56:01  Display: unnamed (built-in)
+2026-11-25 07:56:01  Finding (windows-intel, detected): This computer: 0 external displays are active (DisplayLink and wireless displays not counted).
+2026-11-25 07:56:01  Finding (HP HP EliteBook 840 G8 Notebook PC, measured, detected): This computer: 0 external displays are active (DisplayLink and wireless displays not counted).
+2026-11-25 07:56:01  Results: Unknown on: HP HP EliteBook 840 G8 Notebook PC, measured, windows-intel
+2026-11-25 07:56:01  Tree:
+HP HP EliteBook 840 G8 Notebook PC (Hubs: 0 (0+0), devices: 3, deepest tier: 2)
+|-- Built into the computer
+|   |-- Port 2
+|   |   `-- HP HD Camera (04F2:B6BF, USB 2) - unknown (USB-Helper: tiers recommended 3 tiers (camera) · 1 more hubs fit in front) (USB-Helper: tiers max 5 tiers (camera) · 3 more hubs fit in front)
+|   |-- Port 7
+|   |   `-- Synaptics FS7605 Touch Fingerprint Sensor with PurePrint(TM) (06CB:00F0, USB 2) - unknown
+|   `-- Port 10
+|       `-- Intel(R) Wireless Bluetooth(R) (8087:0026, USB 2) - unknown
+`-- Displays
+    `-- Monitor (built-in)
+2026-11-25 07:56:01  Following USB changes
+2026-11-25 07:56:01  Update check: 0.11.0-beta.26 is up to date (newest with a SHA-256: stable 0.10.0, beta 0.11.0-beta.26)
+2026-11-25 07:56:01  Database update check (v4): built in, 2026-11-24 (c490285) is up to date (newest on GitHub: fdb2a19, 2026-11-24)
+2026-11-25 07:56:01  Database update check (v3): built in, 2026-11-24 (c490285) is up to date (newest on GitHub: d62b1c3, 2026-11-18)
+2026-11-25 07:56:19  Connected: USB3.2 Hub on Port 3 of USB Root Hub (USB 3.0)
+2026-11-25 07:56:19  Connected: USB3.1 Hub on Port 2 of USB3.2 Hub
+2026-11-25 07:56:19  Connected: USB 10/100/1000 LAN on Port 4 of USB3.1 Hub
+2026-11-25 07:56:19  Device kind of USB 10/100/1000 LAN: neither camera nor audio
+2026-11-25 07:56:19  Connected: USB2.0 Hub on Port 6 of USB Root Hub (USB 3.0)
+2026-11-25 07:56:19  Connected: USB2.1 Hub on Port 2 of USB2.0 Hub
+2026-11-25 07:56:19  Connected: Parade Tech USB2.0 HUB on Port 3 of USB2.0 Hub
+2026-11-25 07:56:19  Connected: Billboard Device on Port 4 of USB2.0 Hub
+2026-11-25 07:56:19  Connected: HID device on Port 5 of USB2.0 Hub
+2026-11-25 07:56:19  Device kind of Parade Tech USB2.0 HUB: neither camera nor audio
+2026-11-25 07:56:19  Device kind of Billboard Device: neither camera nor audio
+2026-11-25 07:56:19  Device kind of HID device: neither camera nor audio
+2026-11-25 07:56:19  Tree:
+HP HP EliteBook 840 G8 Notebook PC (Hubs: 4 (2+2), devices: 7, deepest tier: 4)
+|-- Port 3 on USB Root Hub (USB 3.0) (2)
+|   `-- USB3.2 Hub + USB2.0 Hub (1DA0:901A, USB 2 + USB 3) - unknown
+|       |-- Port 2
+|       |   `-- USB3.1 Hub + USB2.1 Hub (05E3:0626, USB 2 + USB 3) - unknown (USB-Helper: tiers recommended 5 tiers · 1 more fit behind) (USB-Helper: tiers max 7 tiers · 3 more fit behind)
+|       |       `-- Port 4
+|       |           `-- USB 10/100/1000 LAN (0BDA:8153, USB 3) - unknown
+|       |-- Port 3
+|       |   `-- Parade Tech USB2.0 HUB (1DA0:5513, USB 2) - unknown
+|       |-- Port 4
+|       |   `-- Billboard Device (1DA0:901C, USB 2) - unknown
+|       `-- Port 5
+|           `-- HID device (1DA0:901D, USB 2) - unknown
+|-- Built into the computer
+|   |-- Port 2
+|   |   `-- HP HD Camera (04F2:B6BF, USB 2) - unknown (USB-Helper: tiers recommended 3 tiers (camera) · 1 more hubs fit in front) (USB-Helper: tiers max 5 tiers (camera) · 3 more hubs fit in front)
+|   |-- Port 7
+|   |   `-- Synaptics FS7605 Touch Fingerprint Sensor with PurePrint(TM) (06CB:00F0, USB 2) - unknown
+|   `-- Port 10
+|       `-- Intel(R) Wireless Bluetooth(R) (8087:0026, USB 2) - unknown
+`-- Displays
+    `-- Monitor (built-in)
+
+Results by outcome
+Unknown on: HP HP EliteBook 840 G8 Notebook PC, measured, windows-intel
+
+Ports tested
+Tested on 4 of 20 ports: Port 2 on USB Root Hub (USB 3.0) (1) unknown, Port 3 on USB Root Hub (USB 3.0) (2) unknown, Port 7 unknown, Port 10 unknown. Port 1 on USB Root Hub (USB 3.0) (1) not tested. Port 3 on USB Root Hub (USB 3.0) (1) not tested. Port 4 on USB Root Hub (USB 3.0) (1) not tested. Port 5 on USB Root Hub (USB 3.0) (1) not tested. Port 8 not tested. Port 9 not tested. Port 11 not tested. Port 12 not tested. Port 13 not tested. Port 14 not tested. Port 15 not tested. Port 16 not tested. Port 1 on USB Root Hub (USB 3.0) (2) not tested. Port 2 on USB Root Hub (USB 3.0) (2) not tested. Port 4 on USB Root Hub (USB 3.0) (2) not tested. Port 5 on USB Root Hub (USB 3.0) (2) not tested. The ports are those seen this session: the system does not say which ports are built in.

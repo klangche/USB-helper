@@ -7,7 +7,7 @@ namespace UsbHelper.App.Tests.Update;
 /// <summary>The update check against a fake GitHub Releases feed (#111).</summary>
 public class UpdateCheckTests
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60); // Room for a busy CI runner; the timeout itself is tested with its own 0.2 s.
 
     // One release as the GitHub API lists it, with the zip (and the .msi, if asked) and their checksums unless left out.
     private static string Release(string tag, bool prerelease, bool checksum = true, bool draft = false, bool msi = false)

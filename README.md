@@ -1,104 +1,148 @@
+<div align="center">
+
+<img src="src/UsbHelper.App/Assets/usb-helper-macos.svg" alt="USB-helper" width="112" height="112">
+
 # USB-helper
 
 A portable diagnostic tool that shows a computer's USB topology as a live tree
-and checks a BYOD/BYOM setup (bring your own device / monitor) against that
-computer's hardware limits: how many hubs and how deep the tiers.
+and checks a BYOD/BYOM setup (bring your own device / monitor) against that computer's hardware limits.
 
-It recognises the computer model by itself (Windows: manufacturer and model;
-macOS: the model identifier such as `MacBookPro18,2`) and judges the setup by
-that model's profile from a reviewed, cited hardware database.
+[![Latest release](https://img.shields.io/github/v/release/klangche/USB-helper?sort=semver&display_name=tag&label=release&color=2ea44f)](https://github.com/klangche/USB-helper/releases/latest)
+[![Latest beta](https://img.shields.io/github/v/release/klangche/USB-helper?include_prereleases&sort=semver&display_name=tag&label=beta&color=8957e5)](https://github.com/klangche/USB-helper/releases)
+[![Release build](https://img.shields.io/github/actions/workflow/status/klangche/USB-helper/release.yml?label=release%20build&logo=githubactions&logoColor=white)](https://github.com/klangche/USB-helper/actions/workflows/release.yml)
+[![Downloads](https://img.shields.io/github/downloads/klangche/USB-helper/total?color=0969da)](https://github.com/klangche/USB-helper/releases)
+<br>
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey)](#platforms)
+[![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![Last commit](https://img.shields.io/github/last-commit/klangche/USB-helper/dev?label=last%20commit)](https://github.com/klangche/USB-helper/commits/dev)
+[![License: MIT](https://img.shields.io/github/license/klangche/USB-helper?color=blue)](LICENSE)
+
+[Download](https://github.com/klangche/USB-helper/releases/latest) ·
+[Documentation](docs/usage.md) ·
+[Hardware database](docs/database.md) ·
+[Report an issue](https://github.com/klangche/USB-helper/issues/new/choose)
+
+</div>
+
+---
+
+## Overview
+
+USB-helper recognises the computer model by itself (Windows: manufacturer and
+model; macOS: the model identifier such as `MacBookPro18,2`) and judges the
+setup by that model's profile from a reviewed, cited hardware database: how
+many hubs, how deep the tiers, and how many displays.
 
 ## Features
 
-- **Live USB tree** from the computer down: controllers, hubs, occupied ports
-  and devices, updated on every plug and unplug without rebuilding the tree.
-- **Follows what you plug in.** The busiest controller is opened and selected,
-  and a dock or hub plugged in later takes over until you pick something
-  yourself. Refresh starts following again.
-- **Counts per USB bus.** Each controller and the computer's row show hubs,
-  with the hubs per bus in brackets (USB 2, USB 3, USB 4), the connected
-  devices and the deepest tier, for example "Hubs: 4 (3+1+0), devices: 7,
-  deepest tier: 4". The two halves of a USB 3 hub are kept apart. Every hub
-  and device shows its own tier and the hubs in front of it.
-- **Checks against limits** of the computer model and its platform: hub count,
-  tier depth and recommended tiers, each line coloured green
-  (stable), orange (potentially unstable), purple (unstable), red (missing) or
-  grey (unknown). One unstable device colours its path up to the computer.
-- **Displays**: each active monitor and its output type, monitors inside USB-C
-  hubs placed under their hub, DisplayLink adapters, and display-count and MST
-  checks.
-- **Active cables** the operating system does not show can be marked
-  ("+2 hubs", "+1 tier") and count in every check.
-- **Honest results**: detected facts, verified database facts, predicted risks
-  and unknowns are kept apart. Unknown is never replaced by a guess. No
-  bandwidth or speed analysis.
-- **Log and exports**: a timed log of every event, the tree as text, and a
-  full setup export (zip with JSON, tree, screenshot and log, and
-  `report.pdf` when unlocked) without serial numbers.
-- **Unlock code**: a code from the project owner, for one email address,
-  unlocks company branding, the PDF report and beta updates. Without it the
-  app gets stable releases only.
-- **Company branding** (unlocked): a company name and logo (SVG, PNG or WebP,
-  cropped to 3:1, transparency kept) in the top bar and the PDF report; the
-  name also in the exports.
-- **PDF report** (unlocked): File > Export PDF saves a "USB setup report" for
-  a room: summary, USB tree, results per profile, displays and findings.
+| | |
+|---|---|
+| **Live USB tree** | Controllers, hubs, occupied ports and devices, updated on every plug and unplug without rebuilding the tree. |
+| **Follows what you plug in** | The busiest controller is opened and selected; a dock or hub plugged in later takes over until you pick something yourself. Refresh starts following again. |
+| **Counts per USB bus** | Hubs per bus (USB 2, USB 3, USB 4), devices and deepest tier, e.g. *Hubs: 4 (3+1+0), devices: 7, deepest tier: 4*. The two halves of a USB 3 hub are kept apart. Every hub and device shows its own tier and the hubs in front of it. |
+| **Checks against limits** | Hub count, tier depth and recommended tiers per model and platform, each line coloured by [status](#status-colours). One unstable device colours its path up to the computer. |
+| **Displays** | Each active monitor and its output type, monitors inside USB-C hubs, DisplayLink adapters, display-count and MST checks. |
+| **Active cables** | Cables the OS cannot see can be marked (*+2 hubs*, *+1 tier*) and count in every check. |
+| **Honest results** | Detected facts, verified database facts, predicted risks and unknowns are kept apart. Unknown is never replaced by a guess. No bandwidth or speed analysis. |
+| **Log and exports** | A timed event log, the tree as text, and a setup export without serial numbers: PDF report, log, setup JSON, tree, screenshot; one part alone or several as a zip. |
+
+### Status colours
+
+| Colour | Meaning |
+|---|---|
+| Green | Stable |
+| Orange | Potentially unstable |
+| Purple | Unstable |
+| Red | Missing |
+| Grey | Unknown |
+
+### Unlocked features
+
+A code from the project owner, for one email address, unlocks:
+
+- **Company branding**: a name and logo (SVG, PNG or WebP, cropped to 3:1,
+  transparency kept) in the top bar and the PDF report; the name also in the
+  exports.
+- **PDF report**: Export > PDF report saves a *USB setup report* for a room:
+  summary, USB tree, results per profile, displays and findings.
+- **Beta updates**. Without a code the app gets stable releases only.
 
 ## Platforms
 
-- **Windows x64** (also runs on Windows 11 on ARM through emulation): per-user
-  `.msi` installer or portable zip, no administrator rights.
-- **macOS** (Apple silicon and Intel): universal disk image with every release
-  and beta, unsigned.
-- Linux: planned.
+| Platform | Package | Notes |
+|---|---|---|
+| **Windows x64** | `.msi` (per user) or portable `.zip` | No administrator rights. Also runs on Windows 11 on ARM through emulation. |
+| **macOS** | Universal `.dmg` with every release and beta | Apple silicon and Intel. Signed ad hoc (no paid Apple developer account yet), so the first start needs [one Terminal command](#first-install-on-macos). |
+| Linux | | Planned. |
 
 ## Install
 
-Download from the [releases](https://github.com/klangche/USB-helper/releases):
+Download from the [releases page](https://github.com/klangche/USB-helper/releases):
 
-- Windows: `usb-helper-<version>-windows-x64.msi` (installs for the current
+- **Windows**: `usb-helper-<version>-windows-x64.msi` (installs for the current
   user) or `usb-helper-<version>-windows-x64.zip` (portable; follow
   `READ_ME_FIRST.txt` in it).
-- macOS: `usb-helper-<version>-macos-universal.dmg`; drag the app to
-  Applications. If Gatekeeper blocks it, see [Install](docs/install.md).
+- **macOS**: `usb-helper-<version>-macos-universal.dmg`; drag the app to
+  Applications. The first start needs one Terminal command (in
+  `READ_ME_FIRST.txt`), see [Install](docs/install.md).
+
+### First install on macOS
+
+<img src="docs/images/macos-dmg.png" alt="The opened macOS disk image: drag USB-helper to Applications, then run the Terminal command from READ_ME_FIRST.txt" width="560">
+
+This step is for macOS only. USB-helper is not yet in the paid Apple Developer
+Program, so the app is signed ad hoc and not notarized by Apple. macOS
+therefore quarantines the download and offers only *Move to Trash* on the
+first start. On a first install or a manual update (a downloaded dmg), after
+dragging the app to Applications, run:
+
+```
+xattr -dr com.apple.quarantine /Applications/USB-helper.app
+```
+
+It clears quarantine only from USB-helper.app and changes no Gatekeeper
+settings. In-app updates do not need it. Windows needs no such step.
 
 Releases marked pre-release are betas of the next version. The app checks for
-updates at start and can update an installed `.msi` by itself.
+updates at start and can update an installed `.msi` and the macOS app by itself.
 
 ## Usage
 
-Start USB-helper. The tree fills in as devices are read, and the platform
-profile for your operating system and processor is checked. Pick your computer
-model under "Computers" if it is not matched already, plug in the setup, and
-read the colours and the findings next to the tree. Click "Log" for every
-event, and use File > Export full setup to send a setup to someone.
+1. Start USB-helper. The tree fills in as devices are read, and the platform
+   profile for your operating system and processor is checked.
+2. Pick your computer model under **Computers** if it is not matched already.
+3. Plug in the setup and read the colours and the findings next to the tree.
+4. Use **File > Show log** for every event, and **Export** in the top bar to
+   send a setup to someone.
 
 ## Documentation
 
-- [Using USB-helper](docs/usage.md): the window, the tree, the log, the exports
-  and the settings.
-- [Install and update](docs/install.md): every download, what it contains, and
-  how updates work.
-- [Hardware database, counting and diagnostic rules](docs/database.md): the
-  YAML profiles, how to add a computer, how hubs and tiers are counted,
-  and how each status is decided.
-- [Development](docs/development.md): build, tests, releases and source layout.
+| Guide | Contents |
+|---|---|
+| [Using USB-helper](docs/usage.md) | The window, the tree, the log, the exports and the settings. |
+| [Install and update](docs/install.md) | Every download, what it contains, and how updates work. |
+| [Hardware database](docs/database.md) | The YAML profiles, adding a computer, how hubs and tiers are counted, how each status is decided. |
+| [Development](docs/development.md) | Build, tests, releases and source layout. |
 
 ## Development
 
-C# on .NET 10 with Avalonia, YamlDotNet and xUnit. Build and test with
-`dotnet test`; pull requests go to `dev`, and GitHub Actions builds every
-release. Details in [Development](docs/development.md).
+C# on .NET 10 with Avalonia, YamlDotNet and xUnit.
 
-Contributors and AI agents follow AGENTS.md.
+```bash
+dotnet test
+```
+
+Pull requests go to `dev`; GitHub Actions builds every release. Contributors
+and AI agents follow [AGENTS.md](AGENTS.md). Details in
+[Development](docs/development.md).
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+[MIT](LICENSE) © Linus Klang
 
-The app icon is the "usb" icon from [Font Awesome Free](https://fontawesome.com)
+<sub>The app icon is the "usb" icon from [Font Awesome Free](https://fontawesome.com)
 by Fonticons, Inc., licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 ([Font Awesome Free license](https://fontawesome.com/license/free)). Changed:
 square view box and drawn white. USB is a trademark of its owner; the icon
-stands for USB connections, and no endorsement is implied.
+stands for USB connections, and no endorsement is implied.</sub>

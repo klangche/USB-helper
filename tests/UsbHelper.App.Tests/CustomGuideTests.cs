@@ -32,6 +32,10 @@ public sealed class CustomGuideTests : IDisposable
 
         public void ShowCustomGuide(CustomGuideViewModel editor) => Editor = editor;
 
+        public PhilosophyWizardViewModel? Wizard { get; private set; }
+
+        public void ShowPhilosophyWizard(PhilosophyWizardViewModel wizard) => Wizard = wizard;
+
         public void ExportProfile() { }
 
         public void ExportLog() { }
@@ -45,8 +49,6 @@ public sealed class CustomGuideTests : IDisposable
         public void Exit() { }
 
         public void ExportSetup() { }
-
-        public void ExportPdf() { }
 
         public void ConfirmRefresh() { }
 
@@ -71,6 +73,39 @@ public sealed class CustomGuideTests : IDisposable
     }
 
     private static GuideOption Custom(MainViewModel window) => window.Guides.Single(option => option.IsCustom);
+
+    [Fact]
+    public void TheWizardsDraftIsKeptNextToTheSettingsAndOpensAgain()
+    {
+        var (window, view, _, _) = Start(unlock: true);
+        Custom(window).EditCommand!.Execute(null);
+        var wizard = view.Wizard!;
+        wizard.IsManufacturer = false;
+        wizard.Room = true;
+        window.PhilosophyWizardClosed(wizard, keepDraft: true);
+        var draft = Path.Combine(folder, "USB-helper", "philosophy-draft.json");
+        Assert.True(File.Exists(draft));
+
+        // A new start reads the draft from the file.
+        var (again, againView, _, _) = Start(unlock: true);
+        Custom(again).EditCommand!.Execute(null);
+        Assert.Equal(false, againView.Wizard!.IsManufacturer);
+        Assert.Equal(["room"], againView.Wizard.Counts);
+
+        // Discard removes it: the next wizard is empty.
+        again.PhilosophyWizardClosed(againView.Wizard, keepDraft: false);
+        Assert.False(File.Exists(draft));
+        Custom(again).EditCommand!.Execute(null);
+        Assert.Null(againView.Wizard.IsManufacturer);
+    }
+
+    [Fact]
+    public void TheWizardDoesNotOpenWhileLocked()
+    {
+        var (window, view, _, _) = Start(unlock: false);
+        window.OpenPhilosophyWizardCommand.Execute(null);
+        Assert.Null(view.Wizard);
+    }
 
     // Picks Custom with no custom.yaml yet: the editor opens on the blank; Save makes it the guide.
     private static CustomGuideViewModel SaveBlank(MainViewModel window, FakeWindow view)
@@ -195,7 +230,7 @@ public sealed class CustomGuideTests : IDisposable
         Assert.NotNull(Custom(window).Guide);
 
         // Edit... opens the editor on the saved file.
-        Custom(window).EditCommand!.Execute(null);
+        Custom(window).EditFileCommand!.Execute(null);
         Assert.Equal(File.ReadAllText(CustomPath), nextView.Editor!.Text);
     }
 

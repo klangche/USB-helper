@@ -25,6 +25,19 @@ internal static class UsbTreeBuilder
     public static IReadOnlyList<UsbNode> Build(IReadOnlyList<RegistryEntry> controllers) =>
         controllers.Select(Controller).ToList();
 
+    /// <summary>
+    /// The tree with the USB4 routers of each bus on the controller of that bus's port (#332). On Apple silicon each USB-C
+    /// port has its own controller, and a USB4 dock's USB stays on it (the owner's M1 Max probe on #267). The link is
+    /// by number: <c>thunderboltusb4_bus_N</c> belongs to the controller whose locationID is N in its top byte
+    /// (<c>@0N000000</c>). That mapping is seen on one port of one Mac so far; a controller with no bus of its number
+    /// gets no reading, so its routers stay "not measured".
+    /// </summary>
+    public static IReadOnlyList<UsbNode> Build(IReadOnlyList<RegistryEntry> controllers, IReadOnlyList<ThunderboltBus>? buses) =>
+        [.. controllers.Select((controller, index) => (Node: Controller(controller, index), Location: controller.GetNumber("locationID")))
+            .Select(each => each.Location is { } location && buses?.FirstOrDefault(bus => bus.Index == (int)((location >> 24) & 0xFF)) is { } bus
+                ? each.Node with { Usb4Routers = bus.RouterDepth, Usb4Link = bus.Devices.Count > 0 ? $"{bus.Name}: {string.Join(", ", bus.Devices)}" : bus.Name }
+                : each.Node)];
+
     /// <summary>Port numbers from the nibbles of a locationID, ending at the first zero nibble.</summary>
     internal static IReadOnlyList<int> PortPath(long locationId)
     {
@@ -100,15 +113,41 @@ internal static class UsbTreeBuilder
         }
 
         var rootHubId = id + "|roothub";
-        var ports = portNumbers.Select(number => Port(rootHubId, [], number, devices, hubPorts, buses)).ToList();
+        var usbC = UsbCPorts(controller.Children);
+        var ports = portNumbers.Select(number => Port(rootHubId, [], number, devices, hubPorts, buses))
+            .Select(port => usbC.Contains(port.PortNumber ?? 0) ? port with { UsbC = true } : port).ToList();
+        // #358: a dual-role controller's one USB 2 and one USB 3 root port are the two halves of one USB-C connector.
+        if (ports is [var first, var second] && first.UsbC == true && second.UsbC == true
+            && new[] { first.Bus, second.Bus }.Order().SequenceEqual(new UsbBus?[] { UsbBus.Usb2, UsbBus.Usb3 }))
+        {
+            ports = [first with { CompanionPortId = second.Id }, second with { CompanionPortId = first.Id }];
+        }
+        var tierLimit = controller.GetNumber("UsbHostControllerTierLimit") is { } limit and > 0 and < 128 ? (int)limit : (int?)null;
+        // #359: an Apple silicon controller (AppleT…USBXHCI, with its tier limit) drives the Mac's own receptacles, so its
+        // root ports are the computer's own ports. Other controllers (Intel Macs, unknown classes) stay unknown.
+        if (tierLimit != null && controller.ClassName.StartsWith("AppleT", StringComparison.Ordinal)
+            && controller.ClassName.EndsWith("USBXHCI", StringComparison.Ordinal))
+        {
+            ports = [.. ports.Select(port => port.UserConnectable == null ? port with { UserConnectable = true } : port)];
+        }
         var problem = controller.Error != null ? $"Could not read the controller: {controller.Error}"
             : unplaced > 0 ? $"{unplaced} USB device(s) could not be placed because they report no location."
             : null;
         return new UsbNode(id, UsbNodeKind.Controller, controller.Name, [new UsbNode(rootHubId, UsbNodeKind.Hub, "USB root hub", ports)])
         {
             Problem = problem,
+            TierLimit = tierLimit,
         };
     }
+
+    // #268: the root ports of a dual-role controller, named usb-drd<N>-port-hs/ss, are USB-C. On the owner's M1 Max the
+    // three usb-drd controllers are the three USB-C receptacles system_profiler lists (#267), and only a USB-C port can
+    // swap roles. Other port names (a Mac mini's USB-A ports) stay unknown, never a guess.
+    private static HashSet<int> UsbCPorts(IReadOnlyList<RegistryEntry> rootEntries) =>
+        [.. rootEntries.Where(entry => !entry.IsUsbDevice && entry.Name.StartsWith("usb-drd", StringComparison.Ordinal))
+            .Select(entry => PortNumberOf(entry) is { } number and > 0 ? (int)number
+                : entry.GetNumber("locationID") is { } location && PortPath(location) is [var fromLocation] ? fromLocation : 0)
+            .Where(number => number > 0)];
 
     private static void Collect(
         IReadOnlyList<RegistryEntry> entries, List<Placed> devices, List<IReadOnlyList<int>> hubPorts, SortedSet<int> portNumbers,

@@ -10,16 +10,228 @@ every limit and recommendation.
 
 The branch is the only source. Each format has its own folder, `v3/` today (`schema_version: 3` in `base.yaml`), so an
 app always gets files in the format it reads; a new format adds `v4/` next to it. Every build takes the head of the
-branch: `release/database.sh` copies `v<format>/` into `database/` (ignored by git) before the build, in CI and locally.
-Run it once after cloning, and again to get the newest files. It also writes `database/.source`, the commit's full sha
-and date, which the build puts into the app with the files.
+branch: `release/database.sh` copies every format this code reads that the branch has, `v<format>/`, into
+`database/v<format>/` (ignored by git) before the build, in CI and locally. An older format may be missing; the newest
+must be there, or the script fails. Run it once after cloning, and again to get the newest files. It also writes
+`database/.source`, the commit's full sha and date, which the build puts into the app with the files.
+
+### Formats (#334)
+
+- The formats the app reads are the readers in `src/UsbHelper.Core/Database/DatabaseFormats.cs`, one per format. Every
+  reader gives the same in-memory database, so the newest engine also judges older data.
+- At start the app uses the newest built-in format that loads. When it does not load, the next lower one is used. The
+  log says which format is in use, and why when it is not the newest ("Database format v3 in use, because v4 does not
+  load").
+- A folder of a format the app does not know, such as `v5/` seen by an app that reads up to `v4/`, is ignored, so
+  publishing a new format never breaks installed apps.
+- There is no setting for the format (#389; betas had one, #334). A saved `databaseFormat` in settings.json is ignored.
+- The window shows the database in use at its bottom right, for example "Database v4 · 2026-11-24 (abc1234)". Its hover,
+  and the About window's database line, give the format, whether it is built in or downloaded, the full commit and the
+  other formats built in ("Also built in, not used: v3"). The log ("Database in use: v4, built in, …"), the PDF report
+  and the exported setup (`database`) name it too.
+- Adding `v5`: add its reader to `DatabaseFormats`, and `v5/` to the `database` branch before the code that reads it is
+  built. Nothing else changes: the build script, the update check and the cache follow the list of readers.
+
+### Format v4 (#327)
+
+v4 judges every guide exactly as its source counts. Its folder is `v4/` on the `database` branch, with
+`schema_version: 4`.
+
+#### Signed-off, dated files (#389)
+
+- A v4 philosophy is `guides/<id>-<YYYY-MM-DD>.yaml`, for example `guides/ochno-2026-11-24.yaml`. The id is the part
+  before the date, so a remembered choice ("ochno") keeps working.
+- A dated file has `signed off:` with `by` (who approves this version), optionally `role` and `company`, and `date`,
+  which must equal the date in the file name:
+
+  ```yaml
+  signed off:  # who approves this version
+    by: Johan Niininen
+    role: Product manager
+    company: Ochno
+    date: 2026-11-24
+  ```
+
+- Several versions of one id may sit side by side. The newest is used. Older ones are read to check them, then kept as
+  history and never judged. The log says, for example, "Ochno: using guides/ochno-2026-11-24.yaml (signed off 2026-11-24
+  by Johan Niininen (Product manager, Ochno)); 1 older version kept: guides/ochno-2026-11-19.yaml".
+- Ids are written in lower case. One id spelled two ways (`Ochno-2026-11-24.yaml` next to `ochno-2026-11-24.yaml`) is
+  an error, so two versions never share an id and a date. A file without a sign-off, or one whose sign-off date is not
+  the file name's date, is an error with the file and line.
+- An undated file (`guides/ochno.yaml`) is an error with its file (#396): every v4 philosophy is dated and signed off.
+- A philosophy's ⓘ hover in the menu (#397) has its file and sign-off ("Ochno · ochno-2026-11-24.yaml · signed off …"); the
+  PDF report and the exported setup (`philosophy`) carry the same line.
+
+#### The readable layout (#386)
+
+A philosophy is written in the readable layout: block style only (no `{ }` or `[ ]`), long text in `>` blocks with no
+quotes or escapes, and a short comment on every key. It is a shorter way to write the full form below: the app expands
+it into `measures` and `rules` when it loads the file, so both judge the same. A file in the full form still loads.
+
+```yaml
+name: Ochno  # the name in the menu
+selectable: true  # true: it can be picked in the menu
+proav: 1  # 1: ProAV, marked in the menu · 0: general purpose
+
+counts: chain, room  # chain = hubs in front of a device · tiers = USB tiers · room = only the room's hubs
+
+computer_hubs:  # the hubs inside the computer
+  use: measured, computer, chip  # measured = this computer, computer = its file, chip = its chip's file
+  if unknown: at least  # at least = the count is a minimum · measured = what this computer measures · a number = assume that many
+
+limits:  # the numbers, for every device unless a scope below says otherwise
+  chain:  # what 'chain' may reach
+    max: 5  # a fault above this
+    source: ochno  # which source above
+    quote: having max 5 usb hubs daisy-chained  # its words, copied exactly
+  room:  # what 'room' may reach
+    max: 4  # a fault above this
+    source: ochno  # which source above
+    quote: >  # its words, copied exactly
+      to ensure that the video conference room works with 100% of all laptops, the max available
+      hubs are 4
+```
+
+- `counts`: the standard counts the philosophy uses, defined once in `base.yaml` under `counts`, each with `explain`
+  (in words) and `adds` (its path elements): `chain` (computer_hub, hub, marked_hub), `tiers` (root_hub, computer_hub,
+  hub, marked_hub, cable_length, device) and `room` (hub, marked_hub). A count named under `limits` is used too.
+- `computer_hubs`: `use` is the evidence for the computer's own hubs, in order (`measured` is what this computer
+  reports, the full form's `detected`); `if unknown` is `at least` (the count is a minimum), `measured` (the full
+  form's `unknown: detected`; it needs `measured` in `use`) or a number of hubs to assume. It applies to every count
+  that adds `computer_hub`. Where the philosophy does not say, USB-IF is the default (#468, owner decision
+  2026-12-01): this computer counts what it measures; a ticked system the evidence `use` accepts, else the
+  philosophy's own number in `if unknown`, else its computer file, then its chip value, as USB-IF counts them, even
+  when `use` leaves those out; never what this computer measures (`measured` in `if unknown` no longer borrows it,
+  replacing #399). A ticked system with no value at all, and a system whose operating system or chip is not in
+  `operating systems`, is grey with the note "OS and/or chip is not defined in the X philosophy. Stability is not
+  judged on this philosophy.", and the philosophy judges nothing on it. Within the philosophy's limits is green;
+  orange, purple and red are unchanged, from its limits and from reconnects, disconnects and reported problems.
+- `active cables`: `usb2` and `usb3`, the metres per extra tier of a marked active cable, for every count that adds
+  `cable_length`.
+- `limits`: per count, `recommended` and/or `max` (empty = not stated, a number = the limit, `none` = deliberately no
+  limit), `source` and `quote`. Inside a count, a scope gives the limits for part of the paths: `usb2:`, `usb3:`,
+  `cameras:`, `audio:`, `on <os>:` or `on <os>/<chip>:`, each with its own `recommended`, `max`, `source` and `quote`.
+  A scope narrows the one it sits in, so `cameras:` inside `on windows/arm:` is cameras on Windows on ARM; a scope
+  inside one of the same kind (a bus in a bus, a device in a device, a platform in a platform) is an error. A limit's
+  own numbers become its first rule, then each scope in the order written. A limit or scope with neither
+  `recommended` nor `max` and no scopes is an error, and so is a `quote` or `source` on a limit that has only
+  scopes: give it in each scope.
+- A philosophy that counts another way writes that count out under `measures` (with `weights`), in the full form,
+  and gives its limits under `limits` as above.
+- `basis`, `sources`, `cables`, `requires` and `notes` are as in the full form, written in block style.
+- `requires` is read before the layout is expanded: a newer file that needs a newer app is listed as such, not an
+  error.
+- A mistake names the readable key and its line, for example `guides/ochno.yaml:14: Limit 'chain': 'max' must be a
+  whole number or none.`
+
+#### The full form (advanced)
+
+- `base.yaml` lists the **path elements** once, each with `found_by` (how the app finds it): `root_hub`,
+  `computer_hub`, `hub`, `marked_hub`, `cable_length`, `usb4_router` (read on macOS, #332) and `device`. It also lists the
+  **device kinds** by USB class: `camera` (14, 0x0E), `audio` (1) and `hid` (3).
+- Platform chips and computer files have `computer_hubs` instead of `built_in_hub_levels`: the computer's own hubs
+  that the operating system does not show. It is a number, `null` (unknown) or one per bus, `{ usb2: 1, usb3: 1 }`.
+- A guide has:
+  - `basis`: the source id and the exact quote it works from;
+  - `sources`: id → `title`, `author`, `version`, `read` (how it was read), `files` and `quotes` (#333). `files` lists
+    any number of entries, each exactly one of `pdf` or `link`; a `pdf` may give `sha256` and `size`, and a PDF
+    without a public download gives only those. One entry may leave out `name` (its URL's decoded file name, or the
+    host, is shown); with several, every entry needs its own unique `name`. A quote gives `text`, the entry's name as
+    `file` (optional with a single PDF) and `page`. A plain `link` still works as one link entry;
+  - `measures`: each a sum of path elements (`counts`), with optional `weights`, and which evidence it accepts for
+    `computer_hub` (`from: [detected, computer, chip]`) and what to do when that is unknown (`unknown: open`, `detected` (#399) for what this computer measures, which needs `detected` in `from`, or a
+    number). `detected` hubs (#330) take the place of the computer or chip value on that path, so none is counted
+    twice: on Windows a hub behind a port that is not user-connectable, or one Windows puts in the computer's own
+    container (`InLocalMachineContainer`), with an external port behind it, and a detected 0 when the device is
+    outside the computer on the computer's own port, or built into it on an internal port (#399); on macOS the hubs a controller hides, 7 less its
+    `UsbHostControllerTierLimit` (6 on an M1 Max, so 1). `cable_length` may give `usb2_metres_per_tier` and
+    `usb3_metres_per_tier`: an active cable marked with its length (#331) then adds a tier per that many metres
+    after the first, so at 5 m per tier a 10 m cable adds 1;
+  - `rules`: each names a `measure`, optionally a `bus` (`usb2`, `usb3`), `devices` (device kinds) and `on`
+    (`windows` or `windows/amd`), then `recommended` and/or `max` (a number or `none`), `source` and `quote`;
+  - `cables` (#372): notes on cable lengths and the cable models the philosophy approves. They are only shown, on a
+    marked cable's hover and in the PDF report, and never change a status. `notes` entries have `type` (`passive`,
+    `active_copper`, `active_optical`, `usb4`), optionally `bus` (`usb2`, `usb3`), `text` (the note as shown after the
+    guide's name), `source` and `quote`. `models` entries have `name`, `type`, `length` (rated, in metres), optionally
+    `bus` (the mark's bus when the user marks a cable as that model), `speed`, `hubs` and `tiers` (what the model adds,
+    when its maker states it: the mark's hubs and tiers; a philosophy that converts an active cable's length into tiers,
+    such as Crestron, still does), `host: false` (it does not work as the host cable), `note` and `source`. An error in
+    this section, as anywhere in a v4 guide, stops the whole v4 database from loading. A
+    philosophy's approved models are listed in the cable menu when it is selected;
+  - `requires`: elements or device kinds the guide needs. A guide that needs one this app does not know is listed
+    as "needs a newer USB-Helper" and judges nothing; the rest of the database still loads;
+  - nothing about computers (#367). MST is a fact about the computer, in the OS files: `displays.mst` for the
+    operating system and `chips.<chip>.displays.mst` where a chip differs (true or false); a computer file's wins.
+    A philosophy in the full form that states `platforms`, `mst`, `computer_hubs`, `displays`, `ports`, `usb`, `usb4`
+    or `chips` does not load: the error names the file and line. (The readable layout's own `computer_hubs` key is the
+    evidence for the computer's hubs, not a value.)
+- There is **no fallback** between guides. A hub or device is judged by every rule that matches it, and the strictest
+  result wins. A count with an unknown part (an `open` computer_hub, `usb4_router`) is "at least": above a limit it is
+  exceeded, within it unknown.
+- In a manufacturer guide (`proav: 1`), `basis` and every rule need `source` and `quote`. `own: true` marks a guide
+  with the owner's own numbers (USB-Helper, Unisynk), which have no source to quote. Unknown measures, path elements and
+  device kinds, and two rules with the same measure, bus, devices and platforms, are errors with the file and line.
+- `operating systems:` (optional, #418) lists what the philosophy covers, as platforms or platform/chip, for example
+  `operating systems: windows, macos` or `windows, android/exynos` (a YAML list works too). Left out, it covers every operating system. The
+  menu greys out the others while the philosophy is selected; a tick on one of them is kept but not judged.
+  A name that is not in `platforms/` is an error with the file and line.
+- The line shown when hovering the ⓘ next to a guide in the menu (#397) is generated from its rules, with the words from the strings file, for example
+  "hub chain max 5; USB 2: hub chain max 2; cameras and audio: tiers recommended 3, max 4".
+
+```yaml
+name: Ochno
+selectable: true
+proav: 1
+basis: { source: ochno, quote: "having max 5 usb hubs daisy-chained" }
+sources:
+  ochno: { link: "https://…", title: "Guide: USB hub chains in video conference room", version: "Updated Oct 28" }
+measures:
+  chain:
+    counts: [computer_hub, hub, marked_hub]
+    computer_hub: { from: [computer, chip], unknown: open }
+rules:
+  - { measure: chain, max: 5, source: ochno, quote: "…" }
+```
+
+### USB4 routers (#332)
+
+`usb4_router` is a path element. No current guide counts it, so no result depends on it yet.
+
+- **macOS:** read from `system_profiler SPThunderboltDataType` with the USB tree. Each USB4 or Thunderbolt device on a
+  bus (`thunderboltusb4_bus_N`) is a router, one level deeper than the one it hangs on, and a path's count is the
+  deepest router on its bus. The owner's M1 Max with a Parade PS9010 dock shows one router at depth 1 on bus 0, and the
+  dock's USB hubs stay on the Mac's own controller (#267, 2026-11-23). Bus N is linked to the controller whose
+  locationID is `0xN000000`; that is seen on one port so far, and a controller without a bus of its number stays
+  unknown.
+- **Windows:** read with the USB tree from Microsoft's USB4 connection manager. Each host router has a root device
+  router, and a dock is a device router below it (depth 1). A host router is linked to the USB controller on the same
+  PCI device, which carries its USB 3 tunnel: on the owner's Asus with the PS9010 dock (#354), the host routers and the
+  Type-C controller are PCI device 13. A USB 2 controller with no host router on its PCI device (the dock's USB 2 half
+  runs on the PCH, not through a router) stays unknown, as does every controller without Microsoft's connection manager.
+  Two ports on one controller cannot be told apart, so the count is the deepest router of either: for a device in the
+  shallower port it can be too high, never too low. Seen on one PC so far.
+- Unknown is never guessed as 0: a measure that counts `usb4_router` without a reading gets an unknown part ("not
+  measured yet"), so its count is "at least": over a limit it is exceeded, within one it is unknown.
+
+- Routers are not hubs: PureLink V6 says to "distinguish USB hub tiers from USB4 routers and PCIe/DisplayPort tunnels".
+  Hubs behind a USB4 dock stay hubs on the USB 3 bus.
+- The depth limit, `usb4.max_router_depth 5` in `base.yaml`, comes from:
+  - the Linux Thunderbolt/USB4 driver, `drivers/thunderbolt/tb.h` lines 75–76 at commit 4843f6873f7c (read on
+    2026-11-22,
+    https://github.com/torvalds/linux/blob/4843f6873f7c4835e62f2c73ba0fd538e57a2f22/drivers/thunderbolt/tb.h#L75-L76):
+    `#define TB_SWITCH_MAX_DEPTH 6` (Thunderbolt) and `#define USB4_SWITCH_MAX_DEPTH 5` (USB4).
+  Still to be checked, so not cited as a source: the USB-IF USB4 System Overview (#267 saw it only in search snippets,
+  which say "up to 6 routers" and "up to 5 hops", and no primary text was read), the USB4 specification and Microsoft's
+  USB4 documentation, each with its exact section.
+- Detection (macOS through `MacThunderbolt.cs`, Windows through the USB4 host router) moves to #267's follow-up. It is
+  enabled only after a test with a real dock.
 
 A running app gets newer files without a new app version (#290, see [usage.md](usage.md#database-updates)): at
 start it asks the GitHub API for the newest commit that changed `v<format>/` on the branch
-(`commits?sha=database&path=v3&per_page=1`). When that commit's date is later than the database in use, it lists the
+(`commits?sha=database&path=v<format>&per_page=1`), for each format it reads. When that commit's date is later than the database in use, it lists the
 commit's files (`git/trees/<sha>?recursive=1`), downloads every `.yaml` file of the folder from
-`raw.githubusercontent.com/klangche/USB-helper/<sha>/v3/...`, and uses them only when they load without a problem.
-No manifest or extra workflow is needed: merging to the `database` branch is publishing. Two API requests per start
+`raw.githubusercontent.com/klangche/USB-helper/<sha>/v<format>/...`, and uses them only when they load without a problem.
+No manifest or extra workflow is needed: merging to the `database` branch is publishing. Two API requests per format per start
 (GitHub allows 60 an hour without a token), and the files only when they are newer.
 
 To change a file, open a pull request to the `database` branch. Its checks (`.github/workflows/database.yml`) load the
@@ -27,7 +239,7 @@ files with the code of `dev`, and of the last release when that reads the same f
 app cannot read never lands.
 
 ```
-v3/ on the database branch, database/ after release/database.sh
+v3/ on the database branch, database/v3/ after release/database.sh
 ├── base.yaml          facts from the USB specification
 ├── platforms/         one file per operating system, with its chips
 ├── guides/            one file per guide: usb-helper.yaml (the default), desktop.yaml, purelink.yaml, ochno.yaml,
@@ -36,7 +248,8 @@ v3/ on the database branch, database/ after release/database.sh
 ```
 
 The build puts these files into the app, so the download has no database folder. The database is only read by the
-application; a newer one it downloads is kept in `database-cache/<sha>/` next to `settings.json`.
+application; a newer one it downloads is kept in `database-cache/<sha>/v<format>/` next to `settings.json`, with a
+`current-v<format>` file per format, so each format is cached on its own.
 
 ### base.yaml
 
@@ -46,7 +259,7 @@ usb:
   max_tiers: 7                     # seven tiers on a path (USB 2.0 specification)
   max_devices_per_controller: 127  # a 7-bit device address; above it is unstable
 usb4:
-  max_router_depth: 5              # loaded, not judged yet: USB4 links are not detected yet (#267)
+  max_router_depth: 5              # a reference: a guide judges routers with its own rule (#332)
 ```
 
 ### Platform files
@@ -165,8 +378,8 @@ How to read a value:
 - Each limit is checked on its own; nothing is worked out between hubs, tiers and chain. Above any `max` is unstable
   (purple), above any `recommended` potentially unstable (orange). Only what the guide's `count` lists is judged.
 - Each bus's hubs apply to that bus's tree. A hub on a port whose bus the operating system does not report is judged by
-  the lower of the USB 2 and USB 3 values, and the log says so. `usb4` is loaded and checked but not judged yet: USB4
-  links are not detected yet (#267).
+  the lower of the USB 2 and USB 3 values, and the log says so. `usb4` is loaded and checked as a reference; routers are
+  judged only by a guide's own rule on a measure that counts `usb4_router` (#332).
 - A device's tier is the counted tier plus the chip's `built_in_hub_levels`: on an A-series chip (two levels) a device in
   the computer's own port is on tier 4.
 - Findings and the log name the guide, the key and the file, for example
@@ -197,13 +410,12 @@ USB-Helper's, since `count` is required and never falls back), an empty `link` a
 
 ```yaml
 platform: macos          # a platform file
-chip_family: a-series    # one of its chips; "chip" is the processor name the computer reports
+chip_family: apple-silicon  # one of its chips; "chip" is the processor name the computer reports
 manufacturer: Apple Inc.
-model: Mac17,5
-name: MacBook Neo
-built_in_hub_levels: 2   # optional, when this model differs from its chip
+model: MacBookPro18,2
+name: MacBook Pro (16-inch, 2021)
 displays:
-  max_external: 1
+  max_external: 4
   mst: false             # optional: a hardware fact that wins over the guide's mst
 ```
 
@@ -256,8 +468,9 @@ port a monitor uses cannot be detected, so the port capabilities and
 restrictions are listed, not matched to monitors.
 
 MST (DisplayPort Multi-Stream Transport, several independent displays on one
-DisplayPort output) comes from the selected guide's `mst` for the platform and
-chip (1 or 0), or from a computer file's `displays.mst`, which wins. When a
+DisplayPort output) comes from a computer file's `displays.mst`, else, in v4,
+the OS file's (`displays.mst`, or the chip's own, #367). A v3 guide's `mst` for
+the platform and chip (1 or 0) is still read for v3 files. When a
 checked profile has no MST and more than one external DisplayPort
 display is active (DisplayPort, DisplayPort Alt Mode, or DisplayPort over
 USB4/Thunderbolt; DisplayLink, HDMI and built-in displays never count), the
@@ -286,7 +499,7 @@ stays short.
    chips), `manufacturer`
    and `model` exactly as the computer reports them. Do not add an `id`: it is
    computed (see below). If the model is a technical string (for example
-   `Mac17,5`), add `name` (for example `MacBook Neo`): the app shows it, but
+   `MacBookPro18,2`), add `name` (for example `MacBook Pro (16-inch, 2021)`): the app shows it, but
    only `manufacturer` and `model` are matched.
 3. A computer file holds no limits: they are in the guides. Set
    `built_in_hub_levels` or `displays` only where this model differs from its

@@ -44,8 +44,8 @@ public class ReportPdfTests
     {
         var all = string.Join("\n", PageTexts(Pdf(ReportSamples.Full(null))));
 
-        Assert.Contains("(3+1+0): USB 2, USB 3, USB 4", all);
-        Assert.Contains("Hubs: 4 (3+1+0), devices: 7, deepest tier: 4", all);
+        Assert.Contains("(3+1): USB 2, USB 3", all);
+        Assert.Contains("Hubs: 4 (3+1), devices: 7, deepest tier: 4", all);
     }
 
     // #307: the figures name the connected USB devices next to the hubs.
@@ -194,15 +194,16 @@ public class ReportPdfTests
         Assert.DoesNotContain("Licensed to", string.Join("\n", PageTexts(Pdf(ReportSamples.Full(null)))));
     }
 
-    // #232: the company name only where no logo is shown; the metadata keeps it.
+    // #390: with a logo, the name is not in the header but is in the footer; the metadata keeps it.
     [Fact]
-    public void With_a_logo_the_company_name_is_neither_in_the_header_nor_in_the_footer()
+    public void With_a_logo_the_company_name_is_not_in_the_header_but_is_in_the_footer()
     {
         var pdf = Pdf(ReportSamples.Full(ReportSamples.WriteLogo()));
         var pages = PageTexts(pdf);
 
-        Assert.DoesNotContain(ReportSamples.Company, string.Join("\n", pages));
-        Assert.All(pages, page => Assert.Contains(ReportSamples.Room, page)); // The footer still names the room.
+        // Owner 2026-11-24: the logo in the header, the name as text at the end of each page.
+        Assert.False(pages[0].StartsWith($"{ReportSamples.Company}\n", StringComparison.Ordinal));
+        Assert.All(pages, page => Assert.Contains($"{ReportSamples.Company} - {ReportSamples.Room}", page));
         using var document = PdfDocument.Open(pdf);
         Assert.Equal(ReportSamples.Company, document.Information.Author);
     }
@@ -531,11 +532,11 @@ public class ReportPdfTests
         Assert.Equal("Latitude 7450", model.Computer.Model);
         Assert.Equal(1, model.Counts.Hubs);
         Assert.Equal(2, model.Counts.Devices); // The keyboard and the mouse; the dock is a hub (#307).
-        Assert.Equal(2, model.Profiles.Count); // The detected platform's profile is checked at start.
+        Assert.Equal(3, model.Profiles.Count); // The detected platform's profile is checked at start; then this computer, measured (#368).
         Assert.All(model.Profiles, profile => Assert.Equal(["External hubs", "Deepest tier", "External displays"],
             profile.Checks.Take(3).Select(check => check.Name)));
         Assert.Equal(new ReportDisplay("DELL U2723QE", "HDMI", null), Assert.Single(model.Displays!));
-        Assert.Contains(model.Tree, row => row.Text == "KEYBOARD" && row.Level == 6 && row.Status != null);
+        Assert.Contains(model.Tree, row => row.Text == "KEYBOARD" && row.Level == 4 && row.Status != null); // #370: host > port > hub > port > keyboard.
         Assert.Contains(model.Tree, row => row.Text == "Port 1" && row.PortType == "USB-C");
         Assert.Equal(TreeText.Render(viewModel.Roots[0]).Split(Environment.NewLine).Length, model.Tree.Count);
     }

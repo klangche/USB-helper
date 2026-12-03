@@ -1,0 +1,50 @@
+name: Philosophy
+description: Send a USB philosophy (a guide) made with the philosophy wizard
+title: "Philosophy: <name>"
+labels: [philosophy]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Thank you! In USB-helper, make the philosophy with the wizard (Custom > Wizard...). Its Send to the
+        project... button copies the file and opens this form: paste it below. Or paste a saved custom-<date>.yaml
+        file. A philosophy is reviewed against its sources before it is added.
+  - type: input
+    id: name
+    attributes:
+      label: Name
+      placeholder: Our meeting room standard
+    validations:
+      required: true
+  - type: input
+    id: from
+    attributes:
+      label: From
+      description: The company or person whose rules these are.
+    validations:
+      required: true
+  - type: textarea
+    id: yaml
+    attributes:
+      label: The philosophy file
+      description: Paste the whole .yaml file.
+      render: yaml
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources and quotes
+      description: Where each limit comes from (document, version, link), with the exact words where possible.
+  - type: input
+    id: version
+    attributes:
+      label: USB-helper version
+      placeholder: 0.11.0-beta.49
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: The text above holds no personal data I do not want to publish.
+          required: true

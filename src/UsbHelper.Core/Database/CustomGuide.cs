@@ -36,6 +36,16 @@ public static class CustomGuide
         });
 
     /// <summary>
+    /// The v4 Custom (#401): the user's <c>custom-&lt;YYYY-MM-DD&gt;.yaml</c> files, by file name, read as the database's
+    /// philosophies are, each dated and signed off; the newest is used and the older are kept (<see cref="Guide.OlderFiles"/>).
+    /// </summary>
+    /// <exception cref="DatabaseException">A file has one or more problems, or the database is not format 4.</exception>
+    public static Guide LoadV4(HardwareDatabase database, IReadOnlyDictionary<string, string> files) => database.ReadGuideVersionsV4(files, Id);
+
+    /// <summary>A v4 Custom file's name (#401): <c>custom-&lt;YYYY-MM-DD&gt;.yaml</c>.</summary>
+    public static bool IsVersionFile(string fileName) => System.Text.RegularExpressions.Regex.IsMatch(fileName, @"^custom-\d{4}-\d{2}-\d{2}\.yaml$");
+
+    /// <summary>
     /// A blank custom guide: every platform and chip of <paramref name="database"/>, every value empty, so everything falls
     /// back to USB-Helper's guide until it is filled in, and <c>count</c> as USB-Helper's (tiers and hubs; #310), as it is
     /// required. It loads without errors.

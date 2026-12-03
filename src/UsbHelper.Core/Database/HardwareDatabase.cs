@@ -18,16 +18,24 @@ public sealed class HardwareDatabase
     private readonly IReadOnlyDictionary<string, List<string>> chips;
     private readonly long? maxTiers;
 
+    // base.yaml's usb section, for a v4 guide read later (#401: the user's Custom); set once, when the database is made.
+    private readonly ProfileValue? usb;
+
     private HardwareDatabase(
         Dictionary<string, ResolvedProfile> platforms, Dictionary<string, ResolvedProfile> computers, Dictionary<string, Guide> guides,
-        IReadOnlyDictionary<string, List<string>> chips, long? maxTiers)
+        IReadOnlyDictionary<string, List<string>> chips, long? maxTiers, int format, ProfileValue? usb = null)
     {
+        this.usb = usb;
+        Format = format;
         Platforms = platforms;
         Computers = computers;
         Guides = guides;
         this.chips = chips;
         this.maxTiers = maxTiers;
     }
+
+    /// <summary>The format the files were read in: 3, or 4 (#327).</summary>
+    public int Format { get; }
 
     /// <summary>One profile per operating system and chip, by id (platform and chip, for example <c>windows-intel</c>).</summary>
     public IReadOnlyDictionary<string, ResolvedProfile> Platforms { get; }
@@ -36,6 +44,12 @@ public sealed class HardwareDatabase
 
     /// <summary>Every guide, selectable or not, by id (the file name).</summary>
     public IReadOnlyDictionary<string, Guide> Guides { get; }
+
+    /// <summary>
+    /// base.yaml's standard counts (#386), each with the path elements it adds: what a philosophy in the readable layout
+    /// may name under <c>counts</c>. Empty in format 3.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> StandardCounts { get; private init; } = new Dictionary<string, IReadOnlyList<string>>();
 
     /// <summary>USB-Helper's guide (<see cref="Guide.DefaultId"/>): ticked at start, and the fallback of every other guide.</summary>
     public Guide DefaultGuide => Guides[Guide.DefaultId];
@@ -53,14 +67,23 @@ public sealed class HardwareDatabase
     /// <summary>Loads and validates the database from its files' contents.</summary>
     /// <param name="files">Each YAML file's content, by its path relative to the database folder, with '/' between folders.</param>
     /// <exception cref="DatabaseException">The database has one or more problems; all are listed.</exception>
-    public static HardwareDatabase Load(IReadOnlyDictionary<string, string> files)
+    public static HardwareDatabase Load(IReadOnlyDictionary<string, string> files) => Load(files, SchemaVersion);
+
+    /// <summary>
+    /// Loads and validates a v4 database (#327): path elements and device kinds in base.yaml, <c>computer_hubs</c> in
+    /// platform and computer files, and guides with measures and quoted rules.
+    /// </summary>
+    /// <exception cref="DatabaseException">The database has one or more problems; all are listed.</exception>
+    public static HardwareDatabase LoadV4(IReadOnlyDictionary<string, string> files) => Load(files, 4);
+
+    private static HardwareDatabase Load(IReadOnlyDictionary<string, string> files, int format)
     {
         var errors = new List<DatabaseError>();
-        var usb = ReadBase(files, errors);
+        var usb = ReadBase(files, format, errors);
         var chips = new Dictionary<string, List<string>>();
-        var platforms = ReadPlatforms(files, usb, chips, errors);
-        var computers = ReadComputers(files, platforms, errors);
-        var guides = ReadGuides(files, usb, chips, errors);
+        var platforms = ReadPlatforms(files, usb, format, chips, errors);
+        var computers = ReadComputers(files, platforms, format, errors);
+        var guides = ReadGuides(files, usb, format, chips, errors);
         foreach (var file in files.Keys.Where(file => !IsRead(file)).Order(StringComparer.Ordinal))
         {
             errors.Add(new DatabaseError(file, 0,
@@ -71,7 +94,10 @@ public sealed class HardwareDatabase
         {
             throw new DatabaseException(errors);
         }
-        return new HardwareDatabase(platforms, computers, guides, chips, MaxTiers(usb));
+        return new HardwareDatabase(platforms, computers, guides, chips, MaxTiers(usb), format, usb)
+        {
+            StandardCounts = format == 4 ? GuideLayout.Standard(usb?.Find("counts")) : [],
+        };
     }
 
     /// <summary>
@@ -93,8 +119,9 @@ public sealed class HardwareDatabase
 
     // chips: every platform file's chip keys, also of a file with errors, for the guides' shape.
     private static Dictionary<string, ResolvedProfile> ReadPlatforms(
-        IReadOnlyDictionary<string, string> files, ProfileValue usb, Dictionary<string, List<string>> chips, List<DatabaseError> errors)
+        IReadOnlyDictionary<string, string> files, ProfileValue usb, int format, Dictionary<string, List<string>> chips, List<DatabaseError> errors)
     {
+        var hubsField = format >= 4 ? "computer_hubs" : "built_in_hub_levels";
         var platforms = new Dictionary<string, ResolvedProfile>();
         foreach (var file in FilesIn(files, "platforms", subfolders: false))
         {
@@ -103,12 +130,12 @@ public sealed class HardwareDatabase
             {
                 continue;
             }
-            ProfileSchema.Validate(root, ProfileSchema.PlatformFields, errors);
+            ProfileSchema.Validate(root, format >= 4 ? ProfileSchema.PlatformFieldsV4 : ProfileSchema.PlatformFields, errors);
             var name = RequiredText(root, "name", errors);
             var chipList = root.Fields.GetValueOrDefault("chips");
             if (chipList is not { Kind: ValueKind.Mapping, Fields.Count: > 0 })
             {
-                errors.Add(new DatabaseError(file, chipList?.Line ?? root.Line, "Field 'chips' is required: at least one chip, each with 'name' and 'built_in_hub_levels'."));
+                errors.Add(new DatabaseError(file, chipList?.Line ?? root.Line, $"Field 'chips' is required: at least one chip, each with 'name' and '{hubsField}'."));
                 continue;
             }
             var platform = FileId(file);
@@ -119,9 +146,9 @@ public sealed class HardwareDatabase
             foreach (var (key, chip) in chipList.Fields.Where(chip => chip.Value.Kind == ValueKind.Mapping))
             {
                 var chipName = RequiredText(chip, "name", errors, $"chips.{key}.");
-                if (chip.Find("built_in_hub_levels") == null)
+                if (chip.Find(hubsField) == null)
                 {
-                    errors.Add(new DatabaseError(file, chip.Line, $"Chip '{key}' must set 'built_in_hub_levels' (null when unknown)."));
+                    errors.Add(new DatabaseError(file, chip.Line, $"Chip '{key}' must set '{hubsField}' (null when unknown)."));
                 }
                 if (name == null || chipName == null)
                 {
@@ -145,7 +172,7 @@ public sealed class HardwareDatabase
     }
 
     private static Dictionary<string, ResolvedProfile> ReadComputers(
-        IReadOnlyDictionary<string, string> files, Dictionary<string, ResolvedProfile> platforms, List<DatabaseError> errors)
+        IReadOnlyDictionary<string, string> files, Dictionary<string, ResolvedProfile> platforms, int format, List<DatabaseError> errors)
     {
         var computers = new Dictionary<string, ResolvedProfile>();
         foreach (var file in FilesIn(files, "computers", subfolders: true))
@@ -156,7 +183,7 @@ public sealed class HardwareDatabase
                 continue;
             }
             var (id, idLine) = ComputedId(root, errors);
-            ProfileSchema.Validate(Without(root, "id"), ProfileSchema.ComputerFields, errors);
+            ProfileSchema.Validate(Without(root, "id"), format >= 4 ? ProfileSchema.ComputerFieldsV4 : ProfileSchema.ComputerFields, errors);
             foreach (var field in new[] { "manufacturer", "model" })
             {
                 if (root.Find(field) == null)
@@ -200,8 +227,12 @@ public sealed class HardwareDatabase
 
     // Each guide is one file (guides/<id>.yaml). USB-Helper's is read first: it is the fallback of every other.
     private static Dictionary<string, Guide> ReadGuides(
-        IReadOnlyDictionary<string, string> files, ProfileValue usb, IReadOnlyDictionary<string, List<string>> chips, List<DatabaseError> errors)
+        IReadOnlyDictionary<string, string> files, ProfileValue usb, int format, IReadOnlyDictionary<string, List<string>> chips, List<DatabaseError> errors)
     {
+        if (format >= 4)
+        {
+            return ReadGuidesV4(files, usb, chips, errors);
+        }
         var guides = new Dictionary<string, Guide>();
         var guideFiles = files.Keys.Where(IsGuideFile).ToDictionary(FileId);
         if (!guideFiles.ContainsKey(Guide.DefaultId))
@@ -222,6 +253,93 @@ public sealed class HardwareDatabase
         }
         return guides;
     }
+
+    /// <summary>
+    /// Reads the versions of a v4 guide kept outside the database (#401: the user's <c>custom-&lt;YYYY-MM-DD&gt;.yaml</c>
+    /// files), by file name: each dated and signed off, the newest used and the older kept, as in <c>guides/</c> (#389).
+    /// </summary>
+    /// <returns>The newest version of <paramref name="id"/>.</returns>
+    /// <exception cref="DatabaseException">A file has one or more problems, or none is a version of <paramref name="id"/>.</exception>
+    internal Guide ReadGuideVersionsV4(IReadOnlyDictionary<string, string> files, string id)
+    {
+        if (Format != 4 || usb == null)
+        {
+            throw new DatabaseException([new DatabaseError($"{id}-<YYYY-MM-DD>.yaml", 0,
+                $"The database in use is format {Format}; a dated {id} file needs format 4.")]);
+        }
+        var errors = new List<DatabaseError>();
+        var guides = ReadGuidesV4(files, usb, chips, errors, inDatabase: false);
+        if (errors.Count > 0 || !guides.TryGetValue(id, out var guide))
+        {
+            throw new DatabaseException(errors.Count > 0 ? errors : [new DatabaseError($"{id}-<YYYY-MM-DD>.yaml", 0, "File not found.")]);
+        }
+        return guide;
+    }
+
+    // v4 (#327): no fallback between guides; each states its own rules. A file is guides/<id>-<YYYY-MM-DD>.yaml, signed
+    // off on that date (#389); an undated file is an error (#396). Several versions of one id may sit side by side, and
+    // the newest is used. Older ones are read to check them, then kept as history. Ids are compared ignoring case, and
+    // one id spelled two ways is an error, so two versions never share an id and a date.
+    // inDatabase: the files of the database, of which only guides/ are guides and USB-Helper's is required; else every
+    // file is a guide, named <id>-<YYYY-MM-DD>.yaml.
+    private static Dictionary<string, Guide> ReadGuidesV4(
+        IReadOnlyDictionary<string, string> files, ProfileValue usb, IReadOnlyDictionary<string, List<string>> chips, List<DatabaseError> errors,
+        bool inDatabase = true)
+    {
+        var elements = usb.Find("path_elements")?.Fields.Keys.ToList() ?? [];
+        var kinds = usb.Find("device_kinds")?.Fields.Keys.ToList() ?? [];
+        var standardCounts = GuideLayout.Standard(usb.Find("counts"));
+        var all = files.Keys.Where(file => !inDatabase || IsGuideFile(file)).Select(file => (File: file, Version: GuideVersion(FileId(file)))).ToList();
+        foreach (var (file, _) in all.Where(each => each.Version.Date == null).OrderBy(each => each.File, StringComparer.Ordinal))
+        {
+            errors.Add(new DatabaseError(file, 0,
+                $"A philosophy file is named <id>-<YYYY-MM-DD>.yaml, the date it was signed off (#389): rename it {file[..^".yaml".Length]}-<YYYY-MM-DD>.yaml and add 'signed off:' with that date."));
+        }
+        var versions = all.Where(each => each.Version.Date != null)
+            .GroupBy(each => each.Version.Id, StringComparer.OrdinalIgnoreCase).OrderBy(group => group.Key, StringComparer.Ordinal);
+        // An undated default guide has its own error above, not also "file not found".
+        if (inDatabase && !all.Any(each => string.Equals(each.Version.Id, Guide.DefaultId, StringComparison.OrdinalIgnoreCase)))
+        {
+            errors.Add(new DatabaseError($"guides/{Guide.DefaultId}-<YYYY-MM-DD>.yaml", 0, "File not found: USB-Helper's guide is the default and the fallback of every other guide."));
+        }
+        var guides = new Dictionary<string, Guide>();
+        foreach (var group in versions)
+        {
+            var ordered = group.OrderBy(each => each.Version.Date).ThenBy(each => each.File, StringComparer.Ordinal).ToList();
+            // One id, one spelling: "Ochno-2026-11-24.yaml" next to "ochno-2026-11-24.yaml" would make the id depend on
+            // the order the files are read in.
+            if (ordered.Select(each => each.Version.Id).Distinct(StringComparer.Ordinal).Count() > 1)
+            {
+                errors.Add(new DatabaseError(ordered[^1].File, 0,
+                    $"The versions of '{group.Key.ToLowerInvariant()}' spell its id in different ways: {string.Join(", ", ordered.Select(each => each.File).Order(StringComparer.Ordinal))}. Use one spelling, in lower case."));
+                continue;
+            }
+            Guide? newest = null;
+            foreach (var (file, version) in ordered)
+            {
+                if (ProfileFileReader.Read(files[file], file, errors) is { } root
+                    && GuideReaderV4.Read(root, group.Key, elements, kinds, chips, errors, standardCounts, version.Date!.Value) is { } guide)
+                {
+                    newest = file == ordered[^1].File ? guide : newest;
+                }
+            }
+            if (newest != null)
+            {
+                newest.OlderFiles = [.. ordered.Take(ordered.Count - 1).Select(each => each.File)];
+                guides.Add(group.Key, newest);
+            }
+        }
+        return guides;
+    }
+
+    /// <summary>
+    /// A v4 guide file's id and date (#389): "ochno-2026-11-24" is Ochno's version of 2026-11-24; "ochno" has no date,
+    /// which is an error (#396).
+    /// </summary>
+    internal static (string Id, DateOnly? Date) GuideVersion(string name) =>
+        name.Length > 11 && name[^11] == '-'
+        && DateOnly.TryParseExact(name[^10..], "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var date)
+            ? (name[..^11], date) : (name, null);
 
     // One guide file; null when it cannot be used. A guide without fallback is USB-Helper's, whose values must all be filled in.
     private static Guide? ReadGuide(
@@ -284,7 +402,7 @@ public sealed class HardwareDatabase
     private static string? Status(ProfileValue profile) => profile.Find("verification.status")?.Scalar as string;
 
     // base.yaml without schema_version: the USB facts every profile starts from.
-    private static ProfileValue ReadBase(IReadOnlyDictionary<string, string> files, List<DatabaseError> errors)
+    private static ProfileValue ReadBase(IReadOnlyDictionary<string, string> files, int format, List<DatabaseError> errors)
     {
         var empty = ProfileValue.CreateMapping(new Dictionary<string, ProfileValue>(), BaseFile, 0);
         if (!files.TryGetValue(BaseFile, out var yaml))
@@ -299,10 +417,17 @@ public sealed class HardwareDatabase
         }
 
         var body = Without(root, "schema_version");
-        ProfileSchema.Validate(body, ProfileSchema.BaseFields, errors);
-        if (!root.Fields.TryGetValue("schema_version", out var version) || version.Scalar is not long number || number != SchemaVersion)
+        ProfileSchema.Validate(body, format >= 4 ? ProfileSchema.BaseFieldsV4 : ProfileSchema.BaseFields, errors);
+        if (!root.Fields.TryGetValue("schema_version", out var version) || version.Scalar is not long number || number != format)
         {
-            errors.Add(new DatabaseError(BaseFile, version?.Line ?? root.Line, $"'schema_version' must be {SchemaVersion}."));
+            errors.Add(new DatabaseError(BaseFile, version?.Line ?? root.Line, $"'schema_version' must be {format}."));
+        }
+        if (format >= 4)
+        {
+            foreach (var element in GuideReaderV4.KnownElements.Where(element => body.Find($"path_elements.{element}") == null))
+            {
+                errors.Add(new DatabaseError(BaseFile, root.Line, $"Path element '{element}' is missing from 'path_elements'."));
+            }
         }
         if (body.Find("usb.max_tiers") == null)
         {

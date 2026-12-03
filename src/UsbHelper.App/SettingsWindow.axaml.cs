@@ -22,6 +22,7 @@ public partial class SettingsWindow : Window
         };
         Closed += (_, _) =>
         {
+            (DataContext as SettingsViewModel)?.KeepPreviewedLogos(); // #360: an inverted copy shown is kept.
             Watch(null);
             ShowLogo(); // No view model watched: disposes the bitmap.
         };
@@ -45,6 +46,9 @@ public partial class SettingsWindow : Window
 
     /// <summary>The main window's unlock popup content (#238), for the locked branding's link.</summary>
     public UnlockViewModel? Unlock { get; init; }
+
+    /// <summary>Reads a philosophy file by name and text and says what it is or what is wrong (#376).</summary>
+    public Func<string, string, string>? TestPhilosophyFile { get; init; }
 
     private void LogoChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -74,6 +78,30 @@ public partial class SettingsWindow : Window
         }
     }
 
+    // Test a philosophy file... (#376): pick a .yaml file, read it as the database would, and show the result.
+    private async void TestPhilosophy(object? sender, RoutedEventArgs e)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = Strings.TestPhilosophyButton,
+            FileTypeFilter = [new FilePickerFileType("YAML") { Patterns = ["*.yaml"] }],
+        });
+        if (files.Count == 0 || TestPhilosophyFile == null)
+        {
+            return;
+        }
+        try
+        {
+            await using var stream = await files[0].OpenReadAsync();
+            using var reader = new StreamReader(stream);
+            TestPhilosophyResult.Text = TestPhilosophyFile(files[0].Name, await reader.ReadToEndAsync());
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            TestPhilosophyResult.Text = error.Message;
+        }
+    }
+
     private async void ChooseLogo(object? sender, RoutedEventArgs e)
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
@@ -100,6 +128,36 @@ public partial class SettingsWindow : Window
     private Task<bool> Crop(LogoCropViewModel crop) => new LogoCropWindow { DataContext = crop }.ShowDialog<bool>(this);
 
     private void RemoveLogo(object? sender, RoutedEventArgs e) => Settings.RemoveLogo();
+
+    // The theme logo offers (#340): each button's data context is its theme's offer.
+    private static ThemeLogoViewModel? Offer(object? sender) => (sender as Control)?.DataContext as ThemeLogoViewModel;
+
+    private void InvertThemeLogo(object? sender, RoutedEventArgs e) => Offer(sender)?.Invert();
+
+    private void KeepInvertedLogo(object? sender, RoutedEventArgs e) => Offer(sender)?.KeepInverted();
+
+    private void CancelInvertedLogo(object? sender, RoutedEventArgs e) => Offer(sender)?.CancelInvert();
+
+    private void RemoveThemeLogo(object? sender, RoutedEventArgs e) => Offer(sender)?.Remove();
+
+    // The same file picker and crop window as the logo (#241), saved as that theme's logo.
+    private async void UploadThemeLogo(object? sender, RoutedEventArgs e)
+    {
+        if (Offer(sender) is not { } offer)
+        {
+            return;
+        }
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = offer.UploadLabel,
+            FileTypeFilter = [new FilePickerFileType(Strings.LogoFileType) { Patterns = ["*.svg", "*.png", "*.webp", "*.SVG", "*.PNG", "*.WEBP"] }],
+        });
+        var path = files.Count == 0 ? null : files[0].TryGetLocalPath();
+        if (path != null && Settings.StartCrop(path) is { } crop && await Crop(crop))
+        {
+            offer.Upload(path, crop.Crop);
+        }
+    }
 
     private void OpenUnlock(object? sender, RoutedEventArgs e)
     {

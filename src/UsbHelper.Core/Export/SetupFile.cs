@@ -54,6 +54,17 @@ public sealed record SetupFile(
     [JsonPropertyOrder(-1)]
     public string? LicensedTo { get; init; }
 
+    /// <summary>The database in use (#389), for example "Database v4 · 2026-11-24 (abc1234)"; null in older files.</summary>
+    [JsonPropertyOrder(-1)]
+    public string? Database { get; init; }
+
+    /// <summary>
+    /// The philosophy that judged the setup, with its file and sign-off (#389), for example
+    /// "Ochno · ochno-2026-11-24.yaml · signed off 2026-11-24 by Johan Niininen (Ochno)"; null in older files.
+    /// </summary>
+    [JsonPropertyOrder(-1)]
+    public string? Philosophy { get; init; }
+
     private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,
@@ -64,7 +75,7 @@ public sealed record SetupFile(
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower), new HexIdConverter(), new CableMarkConverter() },
     };
 
-    // A mark as {"hubs": 2, "tiers": 2} (#307). Before #307 a mark was one number N; it is read as +N hubs (N hubs and
+    // A mark as {"hubs": 2, "tiers": 2} (#307), an active cable also with {"metres": 10, "bus": "usb2"} (#331). Before #307 a mark was one number N; it is read as +N hubs (N hubs and
     // N tiers). The format stays 1, as this app reads both forms.
     private sealed class CableMarkConverter : JsonConverter<Topology.CableMark>
     {
@@ -76,7 +87,21 @@ public sealed record SetupFile(
             }
             using var mark = JsonDocument.ParseValue(ref reader);
             int Field(string name) => mark.RootElement.TryGetProperty(name, out var value) ? value.GetInt32() : 0;
-            return new Topology.CableMark(Field("hubs"), Field("tiers"));
+            // An active cable's length and bus (#331); a mark without them is read as before.
+            var metres = mark.RootElement.TryGetProperty("metres", out var length) ? length.GetDouble() : (double?)null;
+            Detection.UsbBus? bus = metres != null && mark.RootElement.TryGetProperty("bus", out var busValue)
+                ? busValue.GetString() == "usb3" ? Detection.UsbBus.Usb3 : Detection.UsbBus.Usb2
+                : null;
+            string? Text(string name) => mark.RootElement.TryGetProperty(name, out var value) ? value.GetString() : null;
+            // The cable's type, model and whether it is the host cable (#372); a mark without them is read as before.
+            return new Topology.CableMark(Field("hubs"), Field("tiers"))
+            {
+                Metres = metres,
+                Bus = bus,
+                Kind = Text("kind"),
+                Model = Text("model"),
+                Host = mark.RootElement.TryGetProperty("host", out var host) && host.GetBoolean(),
+            };
         }
 
         public override void Write(Utf8JsonWriter writer, Topology.CableMark value, JsonSerializerOptions options)
@@ -84,6 +109,23 @@ public sealed record SetupFile(
             writer.WriteStartObject();
             writer.WriteNumber("hubs", value.Hubs);
             writer.WriteNumber("tiers", value.Tiers);
+            if (value.Metres is { } metres)
+            {
+                writer.WriteNumber("metres", metres);
+                writer.WriteString("bus", value.Bus == Detection.UsbBus.Usb3 ? "usb3" : "usb2");
+            }
+            if (value.Kind != null)
+            {
+                writer.WriteString("kind", value.Kind);
+            }
+            if (value.Model != null)
+            {
+                writer.WriteString("model", value.Model);
+            }
+            if (value.Host)
+            {
+                writer.WriteBoolean("host", true);
+            }
             writer.WriteEndObject();
         }
     }

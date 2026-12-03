@@ -36,11 +36,23 @@ public sealed record ReportModel(
     /// <summary>The email the report features are unlocked for (#232), in the header and footer; null when none.</summary>
     public string? LicensedTo { get; init; }
 
+    /// <summary>The database in use (#389), "Database v4 · 2026-11-24 (abc1234)", under the header; null when unknown.</summary>
+    public string? Database { get; init; }
+
+    /// <summary>The philosophy with its file and sign-off (#389), under the header; null when none is used.</summary>
+    public string? Philosophy { get; init; }
+
     /// <summary>
     /// The database files of the checked profiles, as the findings name them: the report writes "Hardware database" in
     /// their place (#247).
     /// </summary>
     public IReadOnlyList<string> DatabaseFiles { get; init; } = [];
+
+    /// <summary>The results grouped by outcome (#369), as lines: a group's title and systems, then its issues indented.</summary>
+    public IReadOnlyList<string> Outcomes { get; init; } = [];
+
+    /// <summary>"Ports tested" (#342): the summary of the ports the setup was tried on, or null when it was tried on none.</summary>
+    public string? PortsTested { get; init; }
 }
 
 /// <summary>The setup's counts over all controllers.</summary>
@@ -49,7 +61,7 @@ public sealed record ReportModel(
 /// <param name="Devices">The connected USB devices, hubs not counted (#307).</param>
 /// <param name="AtLeast">A hub could not be read, so the real counts may be higher.</param>
 /// <param name="ExternalDisplays">Null when unknown.</param>
-public sealed record ReportCounts(int Hubs, int? Usb2Hubs, int? Usb3Hubs, int? Usb4Hubs, int Devices, int DeepestTier, bool AtLeast, int? ExternalDisplays);
+public sealed record ReportCounts(int Hubs, int? Usb2Hubs, int? Usb3Hubs, int? Usb4Routers, int Devices, int DeepestTier, bool AtLeast, int? ExternalDisplays);
 
 /// <summary>One checked profile: its result and its hub, tier and display checks; no checks without a profile.</summary>
 public sealed record ReportProfile(string Label, ConnectionStatus Overall, IReadOnlyList<ReportCheck> Checks);
@@ -70,7 +82,8 @@ public sealed record ReportFinding(FactKind Kind, string? Profile, string Subjec
 /// <param name="Guides">One entry per ancestor column left of the elbow: true where that ancestor's trunk continues past this row.</param>
 /// <param name="IsLast">The last child of its parent: its elbow ends the parent's trunk.</param>
 /// <param name="Status">The line's status; null for controllers, root hubs, ports and groups.</param>
-/// <param name="Badges">The cable mark ("+2 hubs", "+1 tier") and "Display", in that order, when they apply.</param>
+/// <param name="Badges">The cable mark ("+2 hubs", "+1 tier"), "Display" and "MST" (a display duplicated for lack of MST, #460),
+/// in that order, when they apply.</param>
 /// <param name="Notes">The display note and the counts, when there are.</param>
 public sealed record ReportRow(
     int Level,
@@ -92,10 +105,10 @@ public sealed record ReportRow(
 
     private static void Add(NodeViewModel item, int level, IReadOnlyList<bool> guides, List<ReportRow> rows)
     {
-        foreach (var child in item.Children)
+        foreach (var (child, last) in item.WrittenChildren)
         {
-            rows.Add(Row(child, level, guides, child.IsLast));
-            Add(child, level + 1, [.. guides, !child.IsLast], rows);
+            rows.Add(Row(child, level, guides, last));
+            Add(child, level + 1, [.. guides, !last], rows);
         }
     }
 
@@ -105,7 +118,7 @@ public sealed record ReportRow(
         isLast,
         item.Text,
         item.Status,
-        [.. new[] { item.MarkBadge, item.IsDisplay ? Strings.DisplayBadge : null }.OfType<string>()],
+        [.. new[] { item.MarkBadge, item.IsDisplay ? Strings.DisplayBadge : null, item.WarningBadge != null ? Strings.NoMstShort : null }.OfType<string>()],
         item.PortType,
-        [.. new[] { item.DisplayNote, item.Counts }.OfType<string>()]);
+        [.. new[] { item.DisplayNote, item.Counts }.OfType<string>().Concat(item.LimitBadges.Select(badge => badge.Text)).Concat(item.CableNoteLines)]);
 }

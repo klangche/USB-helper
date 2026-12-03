@@ -22,22 +22,30 @@ public static class DiagnosticEvaluator
     /// </summary>
     /// <param name="wholeTree">See <see cref="Evaluate"/>.</param>
     /// <param name="guide">See <see cref="Evaluate"/>; the same guide for every profile.</param>
+    /// <param name="thisComputer">
+    /// The connected computer's profile (#368), judged with its measured values into <see cref="SystemsReport.ThisComputer"/>;
+    /// the ticked <paramref name="profiles"/> are judged with database values only.
+    /// </param>
     public static SystemsReport EvaluateAll(
         IReadOnlyList<UsbNode> tree, IReadOnlyList<ResolvedProfile> profiles, IReadOnlyList<MissingDevice> missing, int? externalDisplays = null,
         IReadOnlyCollection<string>? reconnected = null, IReadOnlyDictionary<string, CableMark>? marks = null, IReadOnlyList<UsbNode>? wholeTree = null,
-        IReadOnlyList<DisplayMonitor>? monitors = null, Guide? guide = null)
+        IReadOnlyList<DisplayMonitor>? monitors = null, Guide? guide = null, ResolvedProfile? thisComputer = null)
     {
+        // #368: the connected computer is judged with what it measures; each ticked profile with database values only.
+        var here = thisComputer == null ? null
+            : new ProfileResult(thisComputer, Evaluate(tree, thisComputer, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide, measured: true));
         if (profiles.Count == 0)
         {
             var unknown = Evaluate(tree, null, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide);
-            return new SystemsReport(unknown.Overall, unknown.Connections, [], unknown);
+            return new SystemsReport(unknown.Overall, unknown.Connections, [], unknown) { ThisComputer = here };
         }
-        var results = profiles.Select(profile => new ProfileResult(profile, Evaluate(tree, profile, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide))).ToList();
+        var results = profiles.Select(profile => new ProfileResult(profile,
+            Evaluate(tree, profile, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide, measured: false))).ToList();
         var connections = results
             .SelectMany(result => result.Report.Connections)
             .GroupBy(line => line.Key, line => line.Value)
             .ToDictionary(group => group.Key, group => group.Max());
-        return new SystemsReport(results.Max(result => result.Report.Overall), connections, results, results[0].Report);
+        return new SystemsReport(results.Max(result => result.Report.Overall), connections, results, results[0].Report) { ThisComputer = here };
     }
 
     /// <param name="profile">The resolved computer or platform profile, or null when none is selected.</param>
@@ -53,6 +61,10 @@ public static class DiagnosticEvaluator
     /// decision on #73). Everything else is judged on <paramref name="tree"/>. Null: <paramref name="tree"/> is all.
     /// </param>
     /// <param name="monitors">The active monitors, for the MST rule (#144); their statuses join the connections by monitor id.</param>
+    /// <param name="measured">
+    /// True for the connected computer (#368): the hubs it reports inside itself count where a measure accepts
+    /// <c>detected</c>. A caller judging a ticked profile must pass false; <see cref="EvaluateAll"/> does.
+    /// </param>
     /// <param name="guide">
     /// The guide whose limits and recommendations apply (#285); null for none: every limit is in the guides, so then
     /// nothing is judged by a limit.
@@ -60,13 +72,29 @@ public static class DiagnosticEvaluator
     public static DiagnosticReport Evaluate(
         IReadOnlyList<UsbNode> tree, ResolvedProfile? profile, IReadOnlyList<MissingDevice> missing, int? externalDisplays = null,
         IReadOnlyCollection<string>? reconnected = null, IReadOnlyDictionary<string, CableMark>? marks = null, IReadOnlyList<UsbNode>? wholeTree = null,
-        IReadOnlyList<DisplayMonitor>? monitors = null, Guide? guide = null)
+        IReadOnlyList<DisplayMonitor>? monitors = null, Guide? guide = null, bool measured = true)
     {
         var findings = new List<Finding>();
         var computer = profile?.Find("name")?.Scalar as string ?? profile?.Find("model")?.Scalar as string ?? "This computer";
         if (profile == null)
         {
             findings.Add(new Finding(FactKind.Unknown, ComputerId, computer, "No computer profile is selected, so no limits are known."));
+        }
+
+        // A v4 guide judges by its rules (#327); one that needs a newer app judges nothing.
+        var rulesGuide = guide is { Format: >= 4 } ? guide : null;
+        if (rulesGuide is { NeedsNewerApp: true })
+        {
+            findings.Add(new Finding(FactKind.Unknown, ComputerId, computer,
+                $"{rulesGuide.Name} needs a newer USB-Helper ({string.Join(", ", rulesGuide.Unsupported)}); nothing is judged by it."));
+            rulesGuide = null;
+        }
+        // #468: a system the guide does not define is grey with one note, not judged by the guide.
+        var notDefined = rulesGuide != null && profile != null && RuleJudge.NotDefined(rulesGuide, profile, measured);
+        if (notDefined)
+        {
+            findings.Add(new Finding(FactKind.Unknown, ComputerId, computer, RuleJudge.NotDefinedText(rulesGuide!)));
+            rulesGuide = null;
         }
 
         var unreadable = TopologyCounts.Unreadable(tree).ToList();
@@ -142,21 +170,28 @@ public static class DiagnosticEvaluator
             ?? checks.Where(check => check.Limit != null).MinBy(check => check.Limit) ?? checks.First();
         var hubs = Summary([.. hubsMax.Select(each => each.Check)]);
 
-        // A device's tier as the USB specification counts it (#285): the counted tier plus the chip's built-in hub
-        // levels. Its chain (#310): the hubs daisy-chained in front of it, the external hubs (marked ones included) plus
-        // the chip's built-in hub levels; root hubs do not count. Unknown levels count as none, so the tier and the
-        // chain are then at least what is counted.
+        // A device's tier as the USB specification counts it (#285) and its chain (#310), each a sum of path elements
+        // (#326). Tier: root_hub 1, computer_hub, the detected hubs, the marked hubs and cable lengths, and the device
+        // itself. Chain: the hubs daisy-chained in front of it, computer_hub included; root hubs do not count. An
+        // unknown computer_hub counts as none, so the tier and the chain are then at least what is counted.
+        var paths = TopologyCounts.Paths(tree, marks);
         var levelsValue = profile?.Find("built_in_hub_levels");
-        var levels = (int)(levelsValue?.Scalar as long? ?? 0);
+        var computerHub = ComputerHubPart(profile, levelsValue);
         var tiersOpen = incomplete || (profile != null && levelsValue?.Scalar is not long);
-        int TierOf(ConnectionDepth depth) => depth.Tier + levels;
-        int ChainOf(ConnectionDepth depth) => depth.HubsInFront + levels;
-        int Measured(string path, ConnectionDepth depth) => GuideLimits.Measure(path) == Guide.Chain ? ChainOf(depth) : TierOf(depth);
+        IReadOnlyList<CountPart> PartsOf(string measure, string id)
+        {
+            var path = paths.GetValueOrDefault(id) ?? new DevicePath([], []);
+            return measure == Guide.Chain
+                ? [computerHub, .. path.Parts(tiers: false)]
+                : [new CountPart(PathElements.RootHub, 1, "detected"), computerHub, .. path.Parts(tiers: true), new CountPart(PathElements.Device, 1, "detected")];
+        }
+        int Sum(IReadOnlyList<CountPart> parts) => parts.Sum(part => part.Count ?? 0);
+        int Measured(string path, string id) => Sum(PartsOf(GuideLimits.Measure(path) == Guide.Chain ? Guide.Chain : Guide.Tiers, id));
         var cameraAudioIds = AllNodes(tree).Where(IsCameraOrAudio).Select(node => node.Id).ToHashSet();
         // The deepest tier or longest chain on a bus (null: every bus), or of cameras and audio devices.
         int Deepest(string path, UsbBus? bus, bool cameraAudio) => depths
             .Where(depth => (!cameraAudio || cameraAudioIds.Contains(depth.Key)) && (bus == null || nodeBuses.GetValueOrDefault(depth.Key) == bus))
-            .Select(depth => Measured(path, depth.Value)).DefaultIfEmpty(0).Max();
+            .Select(depth => Measured(path, depth.Key)).DefaultIfEmpty(0).Max();
         LimitCheck Depth(string path)
         {
             if (!perBus.AnyBusKnown)
@@ -176,22 +211,41 @@ public static class DiagnosticEvaluator
             Camera("camera_audio.chain.max"), Camera("camera_audio.chain.recommended")];
         // What is counted (#310); without a guide nothing is known, and the log names hubs and tiers as unknown.
         var counted = guide?.Count ?? [Guide.Tiers, Guide.Hubs];
+        // A v4 guide has no limits of this kind: its rules are judged per device below.
+        var countedLimits = guide is { Format: >= 4 } ? [] : counted;
         // The maximums of what is counted are always named in the log; a recommendation or camera limit only when known.
         (LimitCheck Check, string Measure)[] maximums = [(hubs, Guide.Hubs), (tiers, Guide.Tiers), (chain, Guide.Chain)];
-        foreach (var limit in all.Where(limit => limit.Limit != null || maximums.Any(each => each.Check == limit && counted.Contains(each.Measure))))
+        foreach (var limit in all.Where(limit => limit.Limit != null || maximums.Any(each => each.Check == limit && countedLimits.Contains(each.Measure))))
         {
             findings.Add(LimitFinding(limit, computer));
         }
         string Note(LimitCheck limit) => notes.GetValueOrDefault(limit.Field) is { } note ? $" {note}" : "";
-        // #298: the hubs of all buses as the app shows them, "Hubs: 3 (2+1+0)", after a bus's own count.
-        var allHubs = $"Hubs: {(computerOpen ? "at least " : "")}{perBus.HubsText}: USB 2, USB 3, USB 4.";
+        // #298: the hubs of all buses as the app shows them, "Hubs: 3 (2+1)", after a bus's own count.
+        var allHubs = $"Hubs: {(computerOpen ? "at least " : "")}{perBus.HubsText}: USB 2, USB 3.{(perBus.RoutersText is { } routers ? $" {routers}." : "")}";
+        // The parts of a hub count (#326): the detected hubs and the hubs the user's marks add, on the bus (null: all buses).
+        var countedNodes = AllNodes(computerTree).Where(node => nodeBuses.ContainsKey(node.Id)).ToList();
+        IReadOnlyList<CountPart> HubParts(UsbBus? bus)
+        {
+            bool OnBus(UsbNode node) => bus == null || nodeBuses[node.Id] == bus;
+            var detected = countedNodes.Where(node => node.Kind == UsbNodeKind.Hub && OnBus(node)).Select(node => node.Name).ToList();
+            List<CountPart> parts = [new CountPart(PathElements.Hub, detected.Count, $"detected: {string.Join(", ", detected)}")];
+            foreach (var (hub, port) in Ports(computerTree))
+            {
+                if (marks?.GetValueOrDefault(port.Id) is { Hubs: > 0 } mark && port.Children.Any(node => nodeBuses.ContainsKey(node.Id) && OnBus(node)))
+                {
+                    parts.Add(new CountPart(PathElements.MarkedHub, mark.Hubs, $"your mark on {port.Name} of {hub.Name}"));
+                }
+            }
+            return parts;
+        }
         void HubFindings(List<(UsbBus? Bus, LimitCheck Check)> checks, string recommended)
         {
             foreach (var (bus, check) in checks.Where(each => each.Check.State == LimitState.Exceeded))
             {
                 findings.Add(Risk(ComputerId, computer, unverified => bus == null
                     ? $"{check.Actual} external hubs are connected; {recommended}{check.Field} is {check.Limit}{unverified(check)}.{Note(check)}"
-                    : $"{check.Actual} hubs are on the {(bus == UsbBus.Usb2 ? "USB 2" : "USB 3")} bus; {recommended}{check.Field} is {check.Limit}{unverified(check)}.{Note(check)} {allHubs}"));
+                    : $"{check.Actual} hubs are on the {(bus == UsbBus.Usb2 ? "USB 2" : "USB 3")} bus; {recommended}{check.Field} is {check.Limit}{unverified(check)}.{Note(check)} {allHubs}") with
+                { CountParts = HubParts(bus) });
             }
         }
         var hubsExceeded = hubsMax.Any(each => each.Check.State == LimitState.Exceeded);
@@ -223,7 +277,8 @@ public static class DiagnosticEvaluator
 
         // Owner decision in #39: stability is judged on the limits the profile knows; an unknown limit is a finding,
         // and only a profile without any limit leaves the lines unknown.
-        var anyLimitKnown = all.Any(limit => limit.Limit != null);
+        var anyLimitKnown = !notDefined
+            && (all.Any(limit => limit.Limit != null) || (rulesGuide != null && profile != null && RuleJudge.AnyLimit(rulesGuide, profile)));
         var connections = new Dictionary<string, ConnectionStatus>();
         foreach (var (_, port) in Ports(tree))
         {
@@ -239,7 +294,11 @@ public static class DiagnosticEvaluator
                 var bus = nodeBuses.GetValueOrDefault(node.Id);
                 if (depth != null)
                 {
-                    status = Max(status, JudgeDepth(node, BusKey(bus), depth, IsCameraOrAudio(node)));
+                    status = Max(status, JudgeDepth(node, BusKey(bus), IsCameraOrAudio(node)));
+                    if (rulesGuide != null && profile != null)
+                    {
+                        status = Max(status, RuleJudge.Judge(rulesGuide, profile, node, bus, paths[node.Id], findings, measured));
+                    }
                 }
                 // Only hubs on a bus over a hub limit; a hub whose bus is unknown may be on any of them.
                 bool OnBusOver(List<(UsbBus? Bus, LimitCheck Check)> checks) => checks.Any(each =>
@@ -268,38 +327,41 @@ public static class DiagnosticEvaluator
 
         // Above any maximum is unstable; else above any recommendation is potentially unstable. Each exceeded limit is a
         // finding with its guide's exceeded_note. Tiers and chain are each judged on the node's bus.
-        ConnectionStatus JudgeDepth(UsbNode node, string? bus, ConnectionDepth depth, bool cameraAudio)
+        ConnectionStatus JudgeDepth(UsbNode node, string? bus, bool cameraAudio)
         {
-            var checks = new List<(LimitCheck Max, LimitCheck Recommended, bool Camera, string Text)>();
+            var checks = new List<(LimitCheck Max, LimitCheck Recommended, bool Camera, string Text, IReadOnlyList<CountPart> Parts)>();
             foreach (var measure in new[] { Guide.Tiers, Guide.Chain })
             {
-                var actual = Measured($"{measure}.max", depth);
+                var parts = PartsOf(measure, node.Id);
+                var actual = Sum(parts);
                 var text = measure == Guide.Chain ? $"Hub chain {actual}" : $"Tier depth {actual}";
                 LimitCheck On(string path) => Judge(GuideLimits.OnBus(profile, guide, bus, path), path, actual, false);
                 LimitCheck OnCamera(string path) => Judge(GuideLimits.Of(profile, guide, path), path, actual, false);
-                checks.Add((On($"{measure}.max"), On($"{measure}.recommended"), false, text));
+                checks.Add((On($"{measure}.max"), On($"{measure}.recommended"), false, text, parts));
                 if (cameraAudio)
                 {
-                    checks.Add((OnCamera($"camera_audio.{measure}.max"), OnCamera($"camera_audio.{measure}.recommended"), true, text));
+                    checks.Add((OnCamera($"camera_audio.{measure}.max"), OnCamera($"camera_audio.{measure}.recommended"), true, text, parts));
                 }
             }
             static string For(bool camera) => camera ? " for cameras and audio devices" : "";
             var overMax = checks.Where(check => check.Max.State == LimitState.Exceeded).ToList();
-            foreach (var (max, _, camera, text) in overMax)
+            foreach (var (max, _, camera, text, parts) in overMax)
             {
                 findings.Add(Risk(node.Id, node.Name, unverified =>
-                    $"{text} exceeds {max.Field} {max.Limit}{unverified(max)}{For(camera)}.{Note(max)}"));
+                    $"{text} exceeds {max.Field} {max.Limit}{unverified(max)}{For(camera)}.{Note(max)}") with
+                { CountParts = parts });
             }
             if (overMax.Count > 0)
             {
                 return ConnectionStatus.Purple;
             }
             var overRecommended = checks.Where(check => check.Recommended.State == LimitState.Exceeded).ToList();
-            foreach (var (max, recommended, camera, text) in overRecommended)
+            foreach (var (max, recommended, camera, text, parts) in overRecommended)
             {
                 findings.Add(Risk(node.Id, node.Name, unverified =>
                     $"{text} exceeds the recommended {recommended.Field} {recommended.Limit}{unverified(recommended)}{For(camera)}; "
-                    + $"{max.Field} is {(max.Limit == null ? "unknown" : $"{max.Limit}{unverified(max)}")}.{Note(recommended)}"));
+                    + $"{max.Field} is {(max.Limit == null ? "unknown" : $"{max.Limit}{unverified(max)}")}.{Note(recommended)}") with
+                { CountParts = parts });
             }
             return overRecommended.Count > 0 ? ConnectionStatus.Orange : ConnectionStatus.Green;
         }
@@ -350,15 +412,19 @@ public static class DiagnosticEvaluator
             }
         }
 
-        var overall = connections.Values
-            .Concat(new[] { hubs, tiers, chain }.Select(Contribution))
+        // Everything but the connections: the limits, devices over, no limit known, reported problems and displays.
+        var limits = new[] { hubs, tiers, chain }.Select(Contribution)
             .Append(devicesOver ? ConnectionStatus.Purple : ConnectionStatus.Green)
             .Append(anyLimitKnown ? ConnectionStatus.Green : ConnectionStatus.Grey)
             .Append(AllNodes(tree).Any(node => node.Problem != null) ? ConnectionStatus.Purple : ConnectionStatus.Green)
             .Append(displayContribution)
-            .Max();
+            .ToList();
+        var overall = connections.Values.Concat(limits).Max();
         return new DiagnosticReport(overall, connections, hubs, tiers, displays, disconnected, findings)
         {
+            Judged = connections.Values.Where(status => status != ConnectionStatus.Red).Concat(limits).Max(),
+            HasLimit = anyLimitKnown,
+            NotDefined = notDefined,
             Depths = depths,
             NoMstMonitors = noMst,
             HubsBus = hubsMax.First(each => ReferenceEquals(each.Check, hubs)).Bus,
@@ -395,6 +461,15 @@ public static class DiagnosticEvaluator
         : limit.State == LimitState.Exceeded ? ConnectionStatus.Purple
         : limit.State == LimitState.Unknown ? ConnectionStatus.Grey
         : ConnectionStatus.Green;
+
+    // The computer's own hubs the operating system does not show (#326), from the profile; unknown when it has no number.
+    private static CountPart ComputerHubPart(ResolvedProfile? profile, ProfileValue? value)
+    {
+        var origin = value == null ? "not in the database"
+            : value.File.StartsWith("platforms/", StringComparison.Ordinal) && profile!.Chip.Length > 0 ? $"{value.File} {profile.Chip}"
+            : $"{value.File} built_in_hub_levels";
+        return new CountPart(PathElements.ComputerHub, value?.Scalar is long levels ? (int)levels : null, origin);
+    }
 
     private static ConnectionStatus Max(ConnectionStatus a, ConnectionStatus b) => a > b ? a : b;
 

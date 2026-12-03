@@ -10,6 +10,7 @@ using UsbHelper.App.Resources;
 using UsbHelper.App.Settings;
 using UsbHelper.App.Update;
 using UsbHelper.App.ViewModels;
+using UsbHelper.Core.Database;
 using UsbHelper.Core.Detection;
 using UsbHelper.Core.Diagnostics;
 
@@ -48,7 +49,7 @@ public partial class App : Application
     private static MainViewModel Start(IClassicDesktopStyleApplicationLifetime desktop)
     {
         var log = new EventLog();
-        log.Add("USB-helper started");
+        log.SessionStarted(AppVersion.Current);
         var settings = SettingsViewModel.Load(SettingsFile.Default, log);
         var cache = new DatabaseCache(DatabaseCache.NextTo(SettingsFile.Default.Path));
         var platform = PlatformServices.Current();
@@ -62,14 +63,31 @@ public partial class App : Application
         // Installed by the .msi (#124) or unzipped (#123): the update takes the matching release asset.
         // The app runs from the app folder below USB-helper.exe (#130).
         var kind = OperatingSystem.IsMacOS() ? UpdateKind.MacOs : UpdateKinds.For(UpdateKinds.TopFolder(AppContext.BaseDirectory), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
-        log.Add(kind == UpdateKind.Msi ? "Installed by the .msi; updates use the .msi" : "Portable or macOS; updates open the release page");
+        // macOS (#450): the app replaces itself from the next .dmg, unless its bundle's folder is not writable.
+        var bundle = kind == UpdateKind.MacOs ? MacOsInstall.Bundle(AppContext.BaseDirectory) : null;
+        var cannotInstall = kind == UpdateKind.MacOs ? MacOsInstall.CannotReplace(bundle) : null;
+        log.Add(kind switch
+        {
+            UpdateKind.Msi => "Installed by the .msi; updates use the .msi",
+            UpdateKind.MacOs when cannotInstall == null => "macOS app; updates use the .dmg",
+            UpdateKind.MacOs => $"macOS app; updates open the release page: {cannotInstall}",
+            _ => "Portable; updates open the release page",
+        });
+        // The script reports a failed install, after this app had quit, through a file the next start reads.
+        var lastFailure = kind == UpdateKind.MacOs ? MacOsInstall.TakeFailure(MacOsUpdateFolder) : null;
+        if (lastFailure != null)
+        {
+            log.Add($"The last update could not be installed: {lastFailure}");
+        }
         var http = new HttpClient();
         var viewModel = new MainViewModel(platform.ReadIdentity(), platform.ReadMonitors, log, settings)
         {
-            Update = new UpdateViewModel(http, AppVersion.Current, kind, UpdateFolder,
-                msi => InstallMsi(msi, desktop), page => OpenPage(page, desktop, log), log, UpdateCheckTimeout, settings),
+            Update = new UpdateViewModel(http, AppVersion.Current, kind, kind == UpdateKind.MacOs ? MacOsUpdateFolder : UpdateFolder,
+                file => Install(file, bundle, desktop), page => OpenPage(page, desktop, log), log, UpdateCheckTimeout, settings, cannotInstall, lastFailure),
         };
-        var databaseUpdate = new DatabaseUpdate(http, AppVersion.Current, cache, viewModel, log, DatabaseUpdateTimeout, settings);
+        // #341: "Restart" starts the installed version, then this one closes.
+        viewModel.RestartRequested = () => Restart(desktop, log);
+        var databaseUpdate = new DatabaseUpdate(http, AppVersion.Current, cache, viewModel, log, DatabaseUpdateTimeout, settings, EmbeddedDatabase.Version());
         _ = LoadInBackground(viewModel, log, desktop, platform, cache, databaseUpdate);
         return viewModel;
     }
@@ -78,6 +96,9 @@ public partial class App : Application
     // version's .msi to remove it at the next upgrade or an uninstall from Apps (#222).
     private static string UpdateFolder =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "USB-helper-installer");
+
+    // The macOS update's .dmg (#450), in the user's own temp folder; the install script deletes it when done.
+    private static string MacOsUpdateFolder => Path.Combine(Path.GetTempPath(), "USB-helper-update");
 
     // GitHub's answer within this time, or the check is skipped (#111).
     private static readonly TimeSpan UpdateCheckTimeout = TimeSpan.FromSeconds(2);
@@ -95,11 +116,33 @@ public partial class App : Application
     }
 
     // Runs the downloaded .msi, which upgrades this install in place and starts the new version when it is done (#124,
-    // #147), and closes this app so its files can be replaced.
-    private static void InstallMsi(string msi, IClassicDesktopStyleApplicationLifetime desktop)
+    // #147), or on macOS the script that swaps in the app from the .dmg once this one has quit (#450); then closes this
+    // app so its files can be replaced.
+    private static void Install(string file, string? bundle, IClassicDesktopStyleApplicationLifetime desktop)
     {
-        Process.Start(MsiInstall.StartInfo(msi))!.Dispose();
+        var start = bundle != null ? MacOsInstall.StartInfo(Environment.ProcessId, file, bundle) : MsiInstall.StartInfo(file);
+        Process.Start(start)!.Dispose();
         desktop.Shutdown();
+    }
+
+    // The app as installed now: its own executable, which a newer install has replaced. When it cannot start, this one
+    // stays open and the log says why.
+    private static void Restart(IClassicDesktopStyleApplicationLifetime desktop, EventLog log)
+    {
+        try
+        {
+            if (Environment.ProcessPath is not { } path)
+            {
+                log.Add("The installed version could not be started: the app's own path is unknown");
+                return;
+            }
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = false })!.Dispose();
+            desktop.Shutdown();
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            log.Add($"The installed version could not be started: {e.Message}");
+        }
     }
 
     private static async Task LoadUnavailable(MainViewModel viewModel, EventLog log, PlatformServices platform, DatabaseCache cache)
@@ -117,11 +160,15 @@ public partial class App : Application
         log.Add("Loading database");
         // The log is only written on the UI thread: why a downloaded database is not used is copied over after.
         var notes = new EventLog();
-        var (database, errors, version) = await Task.Run(() => DatabaseUpdate.LoadAtStart(cache, EmbeddedDatabase.Load, EmbeddedDatabase.Version(), notes));
+        // The newest format that loads (#334); there is no setting for it (#389).
+        var (database, errors, version, format) = await Task.Run(() =>
+            DatabaseUpdate.LoadAtStart(cache.Folder, EmbeddedDatabase.Files(), EmbeddedDatabase.Version(), notes));
         foreach (var note in notes.Entries)
         {
             log.Add(note.Text);
         }
+        viewModel.DatabaseFormat = format ?? DatabaseFormats.Newest;
+        viewModel.OtherFormats = [.. EmbeddedDatabase.Files().Keys.Where(each => each != viewModel.DatabaseFormat).Order()];
         viewModel.LoadDatabase(database, errors, version);
     }
 

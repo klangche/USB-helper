@@ -20,6 +20,21 @@ public sealed record DiagnosticReport(
     IReadOnlyList<MissingDevice> Missing,
     IReadOnlyList<Finding> Findings)
 {
+    /// <summary>
+    /// The overall result without the disconnected devices (#369): what the setup is judged to be on this system. A
+    /// disconnected device is the same on every system, so it does not decide the outcome group.
+    /// </summary>
+    public ConnectionStatus Judged { get; init; }
+
+    /// <summary>
+    /// A profile was judged and the philosophy has a number for it (#399): a grey result is then "not fully known", not
+    /// "no profile, or no limit to judge by".
+    /// </summary>
+    public bool HasLimit { get; init; }
+
+    /// <summary>True when the guide does not define this system (#468): grey, with a note, and not judged by the guide.</summary>
+    public bool NotDefined { get; init; }
+
     /// <summary>Tier of every counted hub and device, by id (see <see cref="Topology.TopologyCounts.Depths"/>).</summary>
     public IReadOnlyDictionary<string, Topology.ConnectionDepth> Depths { get; init; } = new Dictionary<string, Topology.ConnectionDepth>();
 
@@ -29,7 +44,7 @@ public sealed record DiagnosticReport(
     /// </summary>
     public bool NoMst => NoMstMonitors.Count > 0;
 
-    /// <summary>The displays that are duplicated for lack of MST, by monitor id: each gets a "⚠ no MST" warning.</summary>
+    /// <summary>The displays that are duplicated for lack of MST, by monitor id: each gets a "⚠ MST" warning.</summary>
     public IReadOnlySet<string> NoMstMonitors { get; init; } = new HashSet<string>();
 
     /// <summary>

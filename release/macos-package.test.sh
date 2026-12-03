@@ -61,11 +61,20 @@ cmp -s "$mountpoint/.VolumeIcon.icns" "$root/src/UsbHelper.App/Assets/usb-helper
 finder_info=$(xattr -px com.apple.FinderInfo "$mountpoint" | tr -d ' \n')
 [[ ${finder_info:16:4} == 0400 ]]
 [[ -L $mountpoint/Applications && $(readlink "$mountpoint/Applications") == /Applications ]]
+# The window (#492): a Retina background and the Finder layout.
+[[ -s $mountpoint/.DS_Store ]]
+# HFS+ (#494): on APFS, Finder cannot resolve the background's alias and shows none.
+[[ $(diskutil info -plist "$mountpoint" | plutil -extract FilesystemType raw -o - -) == hfs ]]
+[[ $(tiffutil -info "$mountpoint/.background.tiff" | grep -c 'Image Width') == 2 ]]
 read_first="$mountpoint/READ_ME_FIRST.txt"
 quarantine_command='xattr -dr com.apple.quarantine /Applications/USB-helper.app'
 grep -Fq "USB-helper 0.8.0-ci" "$read_first"
+# A first install needs the quarantine command (#494): ad hoc signing alone gets Move to Trash.
 [[ $(grep -Fxc "   $quarantine_command" "$read_first") == 1 ]]
 [[ $(grep -Fxc "$quarantine_command" "$root/docs/install.md") == 1 ]]
+codesign --verify --deep --strict "$mountpoint/USB-helper.app"
+signature=$(codesign --display --verbose=2 "$mountpoint/USB-helper.app" 2>&1)
+grep -Fxq 'Signature=adhoc' <<< "$signature"
 grep -Fq 'only from USB-helper.app' "$read_first"
 grep -Fq 'does not change Gatekeeper' "$read_first"
 grep -Fq 'only from USB-helper.app and does not change' "$root/docs/install.md"

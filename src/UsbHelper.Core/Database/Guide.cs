@@ -57,18 +57,18 @@ public sealed class Guide(string id, string name, bool selectable, ProfileValue 
     /// What the guide counts (#310): its <c>count</c>, any of <see cref="Chain"/>, <see cref="Tiers"/> and <see cref="Hubs"/>.
     /// Only these are judged; numbers for the others are ignored. Read from this guide only, never from USB-Helper's.
     /// </summary>
-    public IReadOnlyList<string> Count => [.. Root.Find("count")?.Items.Select(item => item.Scalar).OfType<string>() ?? []];
+    public IReadOnlyList<string> Count => Format >= 4
+        ? [.. Rules.Select(rule => rule.Measure).Distinct()]
+        : [.. Root.Find("count")?.Items.Select(item => item.Scalar).OfType<string>() ?? []];
 
     /// <summary>The guide counts <paramref name="measure"/> (<see cref="Measures"/>), so its limits for it are judged.</summary>
-    public bool Counts(string measure) => Count.Contains(measure);
+    public bool Counts(string measure) => Format < 4 && Count.Contains(measure);
 
     /// <summary>
-    /// The guide's page: its <c>link</c> (#310), else the first web link among its <c>sources</c>, such as PureLink's
-    /// whitepaper; null when there is none.
+    /// The guide's page: its own <c>link</c> (#310); null when it has none. A source's link is the source's page, not
+    /// the guide's, so it is never used in its place.
     /// </summary>
-    public Uri? Link => WebLink(Root.Find("link")?.Scalar as string) ?? Root.Find("sources")?.Items
-        .Select(item => WebLink((item.Scalar as string)?.Trim().Split(' ', 2)[0]))
-        .FirstOrDefault(uri => uri != null);
+    public Uri? Link => WebLink(Root.Find("link")?.Scalar as string);
 
     /// <summary>An absolute http or https address; null for anything else.</summary>
     internal static Uri? WebLink(string? text) =>
@@ -79,6 +79,72 @@ public sealed class Guide(string id, string name, bool selectable, ProfileValue 
 
     /// <summary>The file is verified or partially verified.</summary>
     public bool Verified => Status is "verified" or "partial";
+
+    /// <summary>The database format the guide was read from: 3 (limits) or 4 (measures and rules, #327).</summary>
+    public int Format { get; init; } = 3;
+
+    /// <summary>A v4 guide's measures by id (#327); empty for a v3 guide.</summary>
+    public IReadOnlyDictionary<string, GuideMeasure> MeasureDefinitions { get; init; } = new Dictionary<string, GuideMeasure>();
+
+    /// <summary>A v4 guide's rules, in file order (#327); empty for a v3 guide.</summary>
+    public IReadOnlyList<GuideRule> Rules { get; init; } = [];
+
+    /// <summary>Who approved this version (#389); null for a v3 guide, which has none; every v4 file is signed off (#396).</summary>
+    public GuideSignOff? SignedOff { get; init; }
+
+    /// <summary>
+    /// Older versions of this philosophy in the database (#389), oldest first: loaded to check them, kept as history, never
+    /// judged.
+    /// </summary>
+    public IReadOnlyList<string> OlderFiles { get; internal set; } = [];
+
+    /// <summary>
+    /// The version for a hover (#389): "Ochno · ochno-2026-11-24.yaml · signed off 2026-11-24 by Johan Niininen (Ochno)".
+    /// </summary>
+    public string VersionHover =>
+        $"{Name} · {File[(File.LastIndexOf('/') + 1)..]}" + (SignedOff is { } signOff ? $" · {signOff}" : "");
+
+    /// <summary>
+    /// The version in use, for the log (#389), for example
+    /// "Ochno: using guides/ochno-2026-11-24.yaml (signed off 2026-11-24 by Johan Niininen (Ochno)); 1 older version kept:
+    /// guides/ochno-2026-11-19.yaml".
+    /// </summary>
+    public string VersionLine =>
+        $"{Name}: using {File}" + (SignedOff is { } signOff ? $" ({signOff})" : "")
+        + OlderFiles.Count switch
+        {
+            0 => "",
+            1 => $"; 1 older version kept: {OlderFiles[0]}",
+            var n => $"; {n} older versions kept: {string.Join(", ", OlderFiles)}",
+        };
+
+    /// <summary>A v4 guide's sources by id (#327); empty for a v3 guide.</summary>
+    public IReadOnlyDictionary<string, GuideSource> SourceDefinitions { get; init; } = new Dictionary<string, GuideSource>();
+
+    /// <summary>A v4 guide's notes on cable lengths (#372), in file order; empty for none.</summary>
+    public IReadOnlyList<CableNote> CableNotes { get; init; } = [];
+
+    /// <summary>The cable models a v4 guide approves (#372), in file order; empty for none.</summary>
+    public IReadOnlyList<CableModel> CableModels { get; init; } = [];
+
+    /// <summary>
+    /// What the guide <c>requires</c> that this app does not know (#327). When not empty, the guide is listed as "needs a
+    /// newer USB-Helper" and nothing is judged by it.
+    /// </summary>
+    public IReadOnlyList<string> Unsupported { get; init; } = [];
+
+    /// <summary>
+    /// The operating systems the guide covers (#418), as platforms ("windows") or platform/chip ("android/exynos"); null
+    /// when it does not say, so it covers all of them.
+    /// </summary>
+    public IReadOnlyList<string>? OperatingSystems { get; init; }
+
+    /// <summary>The guide covers <paramref name="profile"/>'s operating system and chip (#418).</summary>
+    public bool Covers(ResolvedProfile profile) => OperatingSystems == null
+        || OperatingSystems.Any(each => each == profile.Platform || each == profile.Platform + "/" + profile.Chip);
+
+    /// <summary>The guide needs a newer USB-Helper (<see cref="Unsupported"/>).</summary>
+    public bool NeedsNewerApp => Unsupported.Count > 0;
 
     /// <summary>The value at a dotted path such as <c>limits.tiers.max</c>, or null when the file has no such key.</summary>
     public ProfileValue? Find(string path) => Root.Find(path);

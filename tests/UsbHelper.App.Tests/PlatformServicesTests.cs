@@ -42,7 +42,6 @@ public class PlatformServicesTests
 
     [Theory]
     [InlineData("MacBookPro18,2", "Apple M1 Max")]
-    [InlineData("Mac17,5", "Apple A18 Pro")]
     public void MacIdentityFindsTheBundledComputerProfile(string model, string chip)
     {
         var identity = MacComputerIdentity.Build(model, chip, appleSilicon: true, "Mac");

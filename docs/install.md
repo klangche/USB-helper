@@ -65,17 +65,27 @@ Every release and every beta (pre-release `vX.Y.Z-beta.N`, see Releases) also ca
 `usb-helper-<version>-macos-universal.dmg` and its `.sha256`, built from the
 same commit and version as the Windows files. Download the dmg from the release's
 page (not a zip), open it, and drag `USB-helper.app` to the Applications
-folder. These are unsigned builds, and the app's update check ignores them. The dmg is added
-a little after the Windows files; if the macOS build failed, the release has none. If Gatekeeper blocks the app and you trust this
-download, run this command in Terminal after installing; it clears quarantine
-only from USB-helper.app and does not change Gatekeeper settings or any other
-files:
+folder. These builds are signed ad hoc (#449), not by an Apple developer
+account. The dmg is added
+a little after the Windows files; if the macOS build failed, the release has none.
+
+Before the first start, run this command in Terminal after installing. Without
+it, macOS says Apple could not verify the app and offers Move to Trash. It
+clears quarantine only from USB-helper.app and does not change Gatekeeper
+settings or any other files:
 
 ```
 xattr -dr com.apple.quarantine /Applications/USB-helper.app
 ```
 
-The disk image also includes `READ_ME_FIRST.txt` and the license.
+If macOS instead offers Open Anyway (System Settings > Privacy & Security),
+that works too. This is needed once for each version you download. In-app
+updates (see Updates) are expected not to need it; this is not yet tested on a
+real Mac.
+
+The opened disk image shows the app, an arrow to Applications and a note
+pointing to this command (#492, #494), plus `READ_ME_FIRST.txt` and the
+license.
 
 ### From 0.5.0
 
@@ -95,8 +105,8 @@ After the window shows (unless "Check for updates at start" is off in the
 settings), the app asks GitHub Releases (no account or token) for the newest
 stable release and the newest beta, in the background: the window works as
 normal meanwhile. Only releases with a published SHA-256 file
-(`usb-helper-<version>-windows-x64.zip.sha256`, or `.msi.sha256` for an
-installed app) count, so that every download can be verified. If either is
+(`usb-helper-<version>-windows-x64.zip.sha256`, `.msi.sha256` for an
+installed app, or `usb-helper-<version>-macos-universal.dmg.sha256` on macOS) count, so that every download can be verified. If either is
 newer than the running version, a small window opens over the main window with
 the running version, "Update to stable X", "Update to beta Y" (whichever are
 newer; the beta only when betas are on in the settings) and "Skip"; the main
@@ -136,9 +146,25 @@ it stay registered. Running the current `.msi` again shows the same prompt for
 the old `.msi`; put that one back as above and click OK. Other ways out have not
 been tested.
 
-A `.msi` download that fails verification is never run; the window shows why
+macOS (#450): on a choice, the app downloads that release's `.dmg` and its
+SHA-256 file to `USB-helper-update` in your temp folder, verifies it and
+quits, like the `.msi`. A small script then waits for the app to close,
+copies the new USB-helper.app from the `.dmg` next to the installed one, swaps
+them, deletes the `.dmg` and opens the new version. If any step fails, the old
+app stays and opens again; the next start logs why and shows it when the update
+is offered again. If macOS asks to allow USB-helper to change apps (Privacy &
+Security > App Management), allow it and update again. The app downloads the
+`.dmg` itself, not through a browser, so the new version gets no quarantine flag
+and Gatekeeper is not expected to ask again; this is not yet tested on a real
+Mac. This needs write access to the folder that holds USB-helper.app (such as
+Applications, which an administrator account has); without it, a choice opens
+the release page instead, as for the portable app, and the log says why.
+
+A `.msi` or `.dmg` download that fails verification is never run; the window shows why
 and the current version keeps running. A download that stalls is given up
-after 10 minutes.
+after 10 minutes. While it downloads, **Cancel** (or closing the window) stops
+the download and deletes what was downloaded; this version keeps running and
+the window offers the update again (#489).
 
 Portable: on a choice, the app opens that release's page on GitHub in the
 browser and keeps running; it does not download, unzip or replace itself.

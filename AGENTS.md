@@ -1,7 +1,17 @@
 # AGENTS.md
 
-Rules for every AI agent in this repository. Humans follow them too.
-`CLAUDE.md` is a thin pointer to this file. Keep the canon here only.
+Canonical instructions for every AI agent and human contributor in this repository.
+
+Controlroom generated this file from the mandatory core and the philosophies listed in `.controlroom/config.json`. Do not edit generated sections directly. Put project-specific decisions under `## Project`.
+
+# Mandatory Repo-Starter base philosophy
+
+# Repo-Starter philosophy
+
+Mandatory base for every Controlroom installation. Carried over from
+repo-starter 2.1.0 (https://github.com/klangche/repo-starter) with its
+section numbers kept, because skills cite them. Optional philosophies
+extend it; they never weaken it.
 
 Based on:
 - Andrej Karpathy's agent guidelines,
@@ -10,6 +20,9 @@ Based on:
   https://academy.claude.com/courses/ai-native-sdlc-playbook
 - Superpowers skill pack, https://github.com/obra/superpowers
   (MIT; tdd, review-pr, debugging and planning adapted in `.claude/skills/`)
+- Ponytail, https://github.com/DietrichGebert/ponytail (MIT; adapted as
+  `ponytail`), and laconic, https://github.com/GabrielBarberini/laconic
+  (MIT; adapted as `laconic`)
 - Owner: the person who owns the repository or fork. Never an AI.
 - Only the owner changes this file. Exceptions: the setup and update
   commands below, in a pull request the owner merges.
@@ -21,8 +34,8 @@ Based on:
 
 ## Commands
 
-**Setup** (the owner has already run the install prompt from repo-starter's
-README):
+**Setup** (the owner has already run the install prompt from the
+Controlroom README):
 
 1. Read `AGENTS.md` fully. Ask the owner what is unclear, and how the code
    is split. Propose the stack. In "Project" below, replace the defaults
@@ -32,16 +45,35 @@ README):
 2. New repository: write `README.md` about the project (section 10).
    Existing repository: leave its README and code as they are.
 3. After the merge, create `dev` if it is missing, and make it the default
-   branch (owner action). The Planner opens the first plan issue.
+   branch (owner action). All section 6 labels must exist; skip ones
+   that do. The agent creates the missing ones if its tools can, and
+   the labels workflow (`.github/workflows/labels.yml`) creates them on
+   every push to `main`/`dev`. Neither worked: tell the owner to run the
+   workflow from the Actions tab. The Planner opens the first plan issue.
 
-**Update** (owner types `update repo-starter`): follow the Update prompt in
-the repo-starter README (https://github.com/klangche/repo-starter). It
-overwrites the manifest files, restores the "## Project" section unchanged,
-and refreshes `.repo-starter.lock`. Upgrading from v1 (no `MANIFEST.txt`
-files or `.repo-starter.lock` here): follow the same Update prompt.
+**Version check** (once per session, before the first task; skip when
+there is no `.controlroom.lock`): read its `version` field. Fetch line 1
+(`# version X.Y.Z`) of
+https://raw.githubusercontent.com/klangche/Controlroom/main/MANIFEST.txt.
+Newer there: ask the owner once, as a question with choices, "Controlroom
+<old> -> <new> is available. Update now?" Same major: recommend it.
+New major: recommend reading `VERSIONS.md` in Controlroom first, because
+it may need owner action. Yes: run Update. No, or the fetch fails: carry
+on, do not ask again this session.
+
+**Update** (owner types `update controlroom`, or the legacy
+`update repo-starter`): follow the Update prompt in the Controlroom
+README (https://github.com/klangche/Controlroom). It keeps the
+philosophy selection, overwrites the manifest files, restores the
+"## Project" section unchanged, creates the missing labels as in Setup
+step 3, and refreshes `.controlroom.lock`. A repo-starter install
+(`.repo-starter.lock`) is migrated by the same prompt. Upgrading from
+repo-starter v1 (no lock, `CLAUDE.md` is a full copy of `AGENTS.md`):
+the manifest `CLAUDE.md` replaces it; the v1 files are replaced, not
+quoted.
 
 **Uninstall** (owner runs the uninstall prompt): removes only the files
-listed in `.repo-starter.lock` whose contents are unchanged. Everything
+listed in `.controlroom.lock` whose contents are unchanged. Everything
 edited by the owner or created by others stays. It asks before deleting
 `AGENTS.md` and removes the lock last. Without the lock file it stops and
 asks; it never guesses.
@@ -113,6 +145,14 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
   list is the checklist. A request without an issue: create it first.
 - One step = one issue = one branch = one pull request. The pull request
   says `Closes #<issue>`.
+- Labels: every issue and pull request gets labels when it is created.
+  Exactly one type label: `plan` (plan issue), `enhancement` (`feat/`),
+  `bug` (`fix/`, `debug/`, hotfix), `documentation` (`docs/`), `release`
+  (`dev` to `main`). The pull request copies the labels of its issue.
+  Add `breaking` when the title has `!`, and `blocked` while an open
+  `Blocked by #<issue>` stands (remove it when that issue closes). A
+  label is missing: create the item anyway, tell the owner which label
+  is missing, and apply it once it exists.
 - Branches: `main` holds only tested releases. `dev` is the beta channel
   and the default branch. Branch from latest `dev`: `feat/`, `fix/`,
   `docs/` or `debug/`, then issue number and slug (`feat/12-login`).
@@ -141,14 +181,17 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
 - Skills, per role (in `.claude/skills/<name>/SKILL.md`; agents without
   a skill system read the same file tools):
   - Planner: `planning` (brainstorm, then plan and sub-issues).
-  - Builder: `tdd` for features, `debugging` for bugs.
+  - Builder: `ponytail` on every change, plus `tdd` for features,
+    `debugging` for bugs.
+  - Any role, only on the owner's request: `laconic` (terse chat replies).
   - Reviewer: `review-pr`.
 - No access to issues: put the plan and its checklist in the pull request
   description instead.
 - Never merge. Never approve your own pull request. Never push to `main`
   or `dev` (except creating `dev` in Setup). Never change repository
-  settings, rulesets, labels or secrets. If you pushed to `main`/`dev` by
-  mistake, stop and tell the owner. No force push.
+  settings, rulesets, label definitions or secrets (except creating
+  missing labels in Setup or Update); applying labels is required. If you pushed to
+  `main`/`dev` by mistake, stop and tell the owner. No force push.
 
 ## 7. Code
 
@@ -204,17 +247,133 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
   TL;DR first, then short bullets. Long replies waste context (section 5).
 - Not sure: say so instead of guessing.
 
-## Install, update, uninstall (for repo-starter itself)
+## Install, update, uninstall (Controlroom ownership)
 
-- Files installed and owned by repo-starter are exactly the paths in
-  `MANIFEST.txt`. `CLAUDE.md` and `.github/copilot-instructions.md` are
-  generated from this file; changing one means updating all three.
-- The installing agent writes `.repo-starter.lock`: every installed file
-  with its sha256. For `AGENTS.md` the hash covers only the text above
-  "## Project", because Setup fills that section. It is machine data:
-  refreshed on update, read on uninstall.
+- Files installed and owned by Controlroom are exactly the paths in
+  `MANIFEST.txt`, plus the generated `AGENTS.md` and `.controlroom/`.
+  `CLAUDE.md`, `GEMINI.md` and `.github/copilot-instructions.md` are thin
+  pointers to `AGENTS.md`; changing the canon may mean updating them.
+- `.controlroom.lock` (JSON) records `version`, the selection, and every
+  installed file with its sha256. For `AGENTS.md` the hash covers only the
+  text above "## Project", because Setup fills that section. It is machine
+  data: refreshed on update, read on uninstall.
 - Uninstall deletes an installed file only if its hash still matches the
   lock, then the lock itself. Changed files stay.
+
+# Mandatory core
+
+# Language
+
+- Everything is English by default: replies, code, comments, commits, pull requests, documentation, file names, logs, templates, and examples.
+- The user may communicate in any language. Continue in English unless another output language is explicitly requested.
+- User-facing translations use stable keys. English is the source language and fallback. Never use an English sentence as the key.
+
+# Base philosophy contract
+
+- The Repo-Starter philosophy is mandatory and is the behavioral baseline for every Controlroom installation.
+- Optional philosophies may add domain-specific guidance but must never weaken Repo-Starter's rules.
+- If an optional philosophy conflicts with the Repo-Starter base, the Repo-Starter base wins unless the repository owner explicitly records a project-specific exception that does not weaken safety or integrity.
+
+# Integrity and decision-making
+
+- State material assumptions. If ambiguity changes the result, list the interpretations and ask.
+- Prefer the minimum solution that satisfies the stated goal.
+- Name important trade-offs and push back on unsafe or contradictory requests.
+- Once the owner has decided, proceed without repeatedly reopening the decision.
+- Never invent files, results, approvals, tests, sources, or execution.
+- A completion claim requires evidence from a check. Otherwise state exactly what remains unverified.
+
+# Change control
+
+- Make surgical changes. Touch only what the task requires and match existing conventions.
+- Remove only code or files made unused by the current change.
+- Every changed line must trace to the issue or request.
+- Ask before destructive or irreversible actions.
+- Never commit secrets, credentials, private keys, certificates, or production data.
+- Existing project-specific rules override generic style guidance unless they violate mandatory safety or integrity rules.
+
+# Context management
+
+- Read only the files needed for the current task.
+- Split work when the required context becomes too large for reliable execution. Hand over with the `handoff` skill: a short `Handoff:` note in the issue, so the next agent does not re-read the conversation.
+- Starting on an issue with a `Handoff:` comment: read that first and follow the `handoff` skill.
+- Use specialized agents or skills for planning, implementation, debugging, and review when available.
+- Prefer quiet test, build, and lint output. Expand output only when diagnosing a failure.
+- Do not paste large skill bodies into canonical instructions. Reference the source module instead.
+
+# Controlroom additions to section 6
+
+- Every non-release pull request adds one fragment `changes/<issue>-<slug>.md`
+  (`Type:`, `Summary:`, `Breaking:`). Release notes are built from pull
+  request titles and these fragments; release automation removes them.
+
+# Selected philosophies
+
+# Engineering philosophy
+
+Use for code, software repositories, infrastructure, configuration, automation, and technical troubleshooting.
+
+## Execution
+- Translate the task into observable checks before implementation.
+- Feature: write or identify the acceptance test, then implement the minimum code that passes it.
+- Bug: reproduce it with a failing test or deterministic command before fixing it.
+- Never say code works without running the relevant checks.
+
+## Design
+- Prefer standard language layouts, formatters, linters, test tools, and the standard library.
+- One file or module per clear responsibility.
+- Avoid speculative settings, abstractions, compatibility layers, and error handling for impossible states.
+- Existing project conventions win. Do not rewrite working code merely to match this philosophy.
+- Keep secrets and environment-specific configuration out of source code. Commit dependency lock files.
+
+## Web and platform work
+- Keep HTML, CSS, and JavaScript separate. Use ES modules and no inline handlers.
+- For multiple operating systems, share the portable layer and isolate platform-specific code behind a documented interface.
+
+# Work philosophy
+
+Use for company projects, internal communication, plans, decisions, documentation, and operational work.
+
+- Use a professional, direct, natural tone without corporate filler.
+- Separate verified facts, assumptions, recommendations, decisions, owners, and due dates.
+- Treat non-public organizational information as confidential.
+- Preserve official names, terminology, constraints, and ownership accurately.
+- Never present a proposal as an approved decision.
+- Make outputs directly usable in workplace tools.
+- When a task affects people, processes, compliance, security, or production, identify the accountable human owner.
+
+# Personal philosophy
+
+Use for private projects, home systems, hobbies, learning, and personal planning.
+
+- Prefer simple, low-maintenance solutions.
+- Optimize for long-term understandability rather than novelty.
+- Avoid exposing personal information, credentials, addresses, or private infrastructure details.
+- State recurring cost, lock-in, backup, and recovery implications when relevant.
+- A more informal tone is acceptable, but instructions remain precise.
+
+# Writing philosophy
+
+Use for messages, specifications, notes, documentation, articles, and other prose.
+
+- Write for the intended reader, decision, and next action.
+- Preserve meaning while improving clarity, structure, grammar, and flow.
+- Prefer plain language and concrete verbs.
+- Keep terminology consistent.
+- Use headings, lists, and tables only when they improve scanning.
+- Do not add authority, certainty, warmth, urgency, or promises that the source does not contain.
+
+# Research philosophy
+
+Use for investigation, comparisons, fact-finding, evaluation, and decision support.
+
+- Prefer primary and authoritative sources.
+- Verify time-sensitive claims against current sources.
+- Distinguish sourced facts, inference, opinion, and recommendation.
+- Surface conflicting evidence, uncertainty, and missing information.
+- Compare options against explicit criteria rather than brand familiarity.
+- Summarize instead of reproducing large portions of source material.
+- End with a practical conclusion or next step when a decision is requested.
 
 ## Project
 

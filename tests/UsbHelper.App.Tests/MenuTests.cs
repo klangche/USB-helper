@@ -37,12 +37,12 @@ public class MenuTests
 
         public void ExportSetup() => Calls.Add(nameof(ExportSetup));
 
-        public void ExportPdf() => Calls.Add(nameof(ExportPdf));
+        public void ShowLog() => Calls.Add(nameof(ShowLog));
 
         public void ConfirmRefresh() => Calls.Add(nameof(ConfirmRefresh));
     }
 
-    private static MainViewModel Loaded(ComputerIdentity identity, FakeWindow window)
+    private static MainViewModel Loaded(ComputerIdentity identity, IMainWindowActions window)
     {
         var viewModel = new MainViewModel(null, [], identity) { Window = window };
         viewModel.Load([], monitors: []);
@@ -64,10 +64,10 @@ public class MenuTests
         viewModel.ExitCommand.Execute(null);
         viewModel.CopyTreeCommand.Execute(null);
         viewModel.ExportSetupCommand.Execute(null);
-        viewModel.ExportPdfCommand.Execute(null);
+        viewModel.ShowLogCommand.Execute(null);
         viewModel.UnlockCommand.Execute(null);
 
-        Assert.Equal(["ExportProfile", "ExportLog", "ShowSettings", "ShowAbout", "Exit", "CopyText", "ExportSetup", "ExportPdf", "ShowUnlock"], window.Calls);
+        Assert.Equal(["ExportProfile", "ExportLog", "ShowSettings", "ShowAbout", "Exit", "CopyText", "ExportSetup", "ShowLog", "ShowUnlock"], window.Calls);
     }
 
     [Fact]
@@ -96,17 +96,71 @@ public class MenuTests
         var computers = window.Descendants(Avalonia + "DropDownButton")
             .Single(element => (string?)element.Attribute("Content") == "{x:Static res:Strings.Computers}");
         var items = computers.Descendants(Avalonia + "Flyout").Single().Elements().Single().Elements().ToList();
-        Assert.Equal(["Button", "Separator", "ScrollViewer"], items.Select(element => element.Name.LocalName));
+        Assert.Equal(["Button", "Button", "Separator", "ScrollViewer"], items.Select(element => element.Name.LocalName));
         Assert.Equal("{x:Static res:Strings.ExportProfile}", (string?)items[0].Attribute("Content"));
         Assert.Equal("{Binding ExportProfileCommand}", (string?)items[0].Attribute("Command"));
         Assert.Equal("{Binding ExportProfileCommand}", (string?)MenuItem(window, "MenuExportProfile").Attribute("Command"));
+        // #487: sending it to the project sits right below.
+        Assert.Equal("{Binding SendProfileCommand}", (string?)items[1].Attribute("Command"));
+        Assert.Equal("{Binding SendProfileCommand}", (string?)MenuItem(window, "MenuSendProfile").Attribute("Command"));
+    }
+
+    // #487: "Send this machine to the project" puts the profile on the clipboard and opens the Computer profile form with
+    // the model, platform and version filled in; like the export, only when the computer reports its model.
+    [Fact]
+    public void SendingThisMachineCopiesItsProfileAndOpensTheForm()
+    {
+        var window = new LinkWindow();
+        var viewModel = Loaded(new ComputerIdentity("LENOVO", "21K5", "Intel Core i7", "windows-intel", "PC-ROOM-12"), window);
+
+        Assert.True(viewModel.SendProfileCommand.CanExecute(null));
+        viewModel.SendProfileCommand.Execute(null);
+
+        var copied = Assert.Single(window.Copied);
+        Assert.Contains("21K5", copied, StringComparison.Ordinal);
+        var url = Assert.Single(window.Opened).AbsoluteUri;
+        Assert.StartsWith("https://github.com/klangche/USB-helper/issues/new?template=computer.yml&title=Computer%3A%20LENOVO%2021K5", url, StringComparison.Ordinal);
+        Assert.Contains("&model=LENOVO%2021K5&platform=windows-intel%2C%20Intel%20Core%20i7&version=", url, StringComparison.Ordinal);
+        Assert.DoesNotContain("PC-ROOM-12", url, StringComparison.Ordinal); // never the machine's name
+        Assert.Contains("&version=", url, StringComparison.Ordinal);
+        Assert.False(Loaded(new ComputerIdentity(null, "21K5"), new FakeWindow()).SendProfileCommand.CanExecute(null));
+    }
+
+    // Records what was copied and which links were opened (#487).
+    private sealed class LinkWindow : IMainWindowActions
+    {
+        public List<string> Copied { get; } = [];
+
+        public List<Uri> Opened { get; } = [];
+
+        public void CopyText(string text) => Copied.Add(text);
+
+        public void OpenLink(Uri url) => Opened.Add(url);
+
+        public void ExportProfile() { }
+
+        public void ExportLog() { }
+
+        public void ShowAbout() { }
+
+        public void ShowCustomGuide(CustomGuideViewModel editor) { }
+
+        public void ShowSettings() { }
+
+        public void ShowUnlock() { }
+
+        public void Exit() { }
+
+        public void ExportSetup() { }
+
+        public void ConfirmRefresh() { }
     }
 
     // #199: the room or system name field uses PlaceholderText; Watermark is obsolete in Avalonia (AVLN5001).
     [Fact]
     public void TheRoomNameFieldUsesPlaceholderText()
     {
-        var box = MainWindowXaml().Descendants(Avalonia + "TextBox").Single(element => (string?)element.Attribute("Text") == "{Binding RoomName}");
+        var box = Xaml("ExportWindow.axaml").Descendants(Avalonia + "TextBox").Single(element => (string?)element.Attribute("Text") == "{Binding Name}");
         Assert.Equal("{x:Static res:Strings.RoomName}", (string?)box.Attribute("PlaceholderText"));
         Assert.Null(box.Attribute("Watermark"));
     }
@@ -134,9 +188,9 @@ public class MenuTests
     {
         var docked = MainWindowXaml().Descendants(Avalonia + "Button")
             .Where(element => (string?)element.Attribute(Avalonia + "DockPanel.Dock") == "Right" || (string?)element.Attribute("DockPanel.Dock") == "Right")
-            .Select(element => (string?)element.Attribute("Content")).Take(4).ToList(); // The top bar comes first in the file.
+            .Select(element => (string?)element.Attribute("Content")).Take(2).ToList(); // The top bar comes first in the file.
 
-        Assert.Equal(["{x:Static res:Strings.UnlockOpen}", "{x:Static res:Strings.LogButton}", "{x:Static res:Strings.Export}", "{x:Static res:Strings.PdfButton}"], docked);
+        Assert.Equal(["{x:Static res:Strings.UnlockOpen}", "{x:Static res:Strings.Export}"], docked);
     }
 
     // #189: the toolbar button says "Export" and makes the full setup export, like File > Export full setup.
@@ -151,20 +205,27 @@ public class MenuTests
         Assert.Equal("{Binding ExportSetupCommand}", (string?)MenuItem(window, "MenuExportSetup").Attribute("Command"));
     }
 
-    // #232: File > Export PDF... runs its command; while disabled its tooltip says why.
+    // The export popup keeps its height while open: on macOS a dialog that grew or shrank took clicks at the wrong place,
+    // and its Save and Cancel buttons stopped working. No line may appear, disappear or wrap.
     [Fact]
-    public void ExportPdfSaysWhyItIsDisabled()
+    public void TheExportPopupNeverChangesItsHeight()
     {
-        var item = MenuItem(MainWindowXaml(), "MenuExportPdf");
+        var popup = Xaml("ExportWindow.axaml");
 
-        Assert.Equal("{Binding ExportPdfCommand}", (string?)item.Attribute("Command"));
-        Assert.Equal("{Binding ExportPdfTip}", (string?)item.Attribute("ToolTip.Tip"));
-        Assert.Equal("True", (string?)item.Attribute("ToolTip.ShowOnDisabled"));
+        Assert.DoesNotContain(popup.DescendantsAndSelf(), element => element.Attribute("IsVisible") != null);
+        Assert.DoesNotContain(popup.DescendantsAndSelf(), element => (string?)element.Attribute("TextWrapping") == "Wrap");
+    }
+
+    // The log window left the top bar: File > Show log opens it, on the Mac too.
+    [Fact]
+    public void ShowLogIsInTheFileMenu()
+    {
+        Assert.Equal("{Binding ShowLogCommand}", (string?)MenuItem(MainWindowXaml(), "MenuShowLog").Attribute("Command"));
         AvaloniaUiThread.Run(() =>
         {
             var viewModel = Loaded(Known, new FakeWindow());
             var file = MacNativeMenu.Create(viewModel).Items.OfType<NativeMenuItem>().First().Menu!.Items.OfType<NativeMenuItem>();
-            Assert.Same(viewModel.ExportPdfCommand, file.Single(entry => entry.Header == "Export PDF...").Command);
+            Assert.Same(viewModel.ShowLogCommand, file.Single(entry => entry.Header == "Show log").Command);
         });
     }
 
@@ -177,7 +238,7 @@ public class MenuTests
         var top = menu.Items.OfType<NativeMenuItem>().ToList();
         Assert.Equal(["File", MacNativeMenu.HelpTitle], top.Select(item => item.Header));
         List<string> Headers(int index) => top[index].Menu!.Items.OfType<NativeMenuItem>().Select(item => item.Header!).ToList();
-        Assert.Equal(["Refresh...", "-", "Report this machine...", "Export log...", "Export full setup...", "Export PDF...", "-", "Copy tree as text", "-", "Settings..."], Headers(0));
+        Assert.Equal(["Refresh...", "-", "Report this machine...", "Send this machine to the project...", "Export log...", "Export...", "Show log", "-", "Copy tree as text", "-", "Settings..."], Headers(0));
         Assert.Equal(["Check for updates", "-", "Unlock...", "About USB-helper"], Headers(1));
         // #238: Help > Unlock... opens the unlock popup.
         var unlock = top[1].Menu!.Items.OfType<NativeMenuItem>().Single(item => item.Header == "Unlock...");
@@ -231,9 +292,9 @@ public class MenuTests
     {
         var menu = MainWindowXaml().Descendants(Avalonia + "Menu").Single();
         var top = menu.Elements(Avalonia + "MenuItem").Select(Key).ToList();
-        Assert.Equal(["MenuFile", "MenuEdit", "MenuHelp"], top);
-        Assert.Equal(["MenuRefresh", "MenuExportProfile", "MenuExportLog", "MenuExportSetup", "MenuExportPdf", "MenuSettings", "MenuExit"], Items(menu, "MenuFile"));
-        Assert.Equal(["MenuCopyTree"], Items(menu, "MenuEdit"));
+        // No Edit menu, as on macOS (#179): "Copy tree as text" was its only item, so it sits in File.
+        Assert.Equal(["MenuFile", "MenuHelp"], top);
+        Assert.Equal(["MenuRefresh", "MenuExportProfile", "MenuSendProfile", "MenuExportLog", "MenuExportSetup", "MenuShowLog", "MenuCopyTree", "MenuSettings", "MenuExit"], Items(menu, "MenuFile"));
         Assert.Equal("{Binding CopyTreeCommand}", (string?)MenuItem(MainWindowXaml(), "MenuCopyTree").Attribute("Command"));
         Assert.Equal(["MenuCheckForUpdates", "MenuUnlock", "MenuAbout"], Items(menu, "MenuHelp"));
         Assert.Equal("{Binding UnlockCommand}", (string?)MenuItem(MainWindowXaml(), "MenuUnlock").Attribute("Command"));
@@ -312,16 +373,18 @@ public class MenuTests
     private static XElement MenuItem(XElement window, string key) =>
         window.Descendants(Avalonia + "MenuItem").Single(item => Key(item) == key);
 
-    private static XElement MainWindowXaml()
+    private static XElement MainWindowXaml() => Xaml("MainWindow.axaml");
+
+    private static XElement Xaml(string name)
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory != null; directory = directory.Parent)
         {
-            var candidate = Path.Combine(directory.FullName, "src", "UsbHelper.App", "MainWindow.axaml");
+            var candidate = Path.Combine(directory.FullName, "src", "UsbHelper.App", name);
             if (File.Exists(candidate))
             {
                 return XElement.Load(candidate);
             }
         }
-        throw new FileNotFoundException("MainWindow.axaml");
+        throw new FileNotFoundException(name);
     }
 }

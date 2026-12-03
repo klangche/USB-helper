@@ -31,6 +31,13 @@ public sealed class EventLog(TimeProvider? clock = null)
     // The company name and licensed email set now (#230); they head the export and survive Clear.
     private string? companyName;
     private string? licensedTo;
+    // The line that names this session's instance (#341); it heads the export.
+    private string? sessionLine;
+    private string? portsTested;
+    private readonly HashSet<string> loggedDifferences = [];
+    private IReadOnlyList<string> portDifferences = [];
+
+    private IReadOnlyList<string> outcomes = [];
 
     public IReadOnlyList<LogEntry> Entries => entries;
 
@@ -51,7 +58,20 @@ public sealed class EventLog(TimeProvider? clock = null)
         displays = null;
         displaysLogged = false;
         links = [];
+        loggedDifferences.Clear();
+        outcomes = [];
         Cleared?.Invoke();
+    }
+
+    /// <summary>
+    /// The first line of a session (#341): "USB-helper 0.11.0 started 2026-11-22 09:30" at launch, or "New session
+    /// 2026-11-22 09:30 (USB-helper 0.11.0)" after "New session". The exported log's header has the same line.
+    /// </summary>
+    public void SessionStarted(string version, bool newSession = false)
+    {
+        var now = clock.GetLocalNow().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+        sessionLine = newSession ? $"New session {now} (USB-helper {version})" : $"USB-helper {version} started {now}";
+        Add(sessionLine);
     }
 
     public void Add(string text)
@@ -61,8 +81,15 @@ public sealed class EventLog(TimeProvider? clock = null)
         Added?.Invoke(entry);
     }
 
-    public void DatabaseLoaded(HardwareDatabase database) =>
+    public void DatabaseLoaded(HardwareDatabase database)
+    {
         Add($"Database loaded: {database.Platforms.Count} platform profiles, {database.Computers.Count} computer profiles, {database.Guides.Count} guides");
+        // Which version of each philosophy is used (#389).
+        foreach (var guide in database.Guides.Values.Where(guide => guide.Format >= 4).OrderBy(guide => guide.Id, StringComparer.Ordinal))
+        {
+            Add(guide.VersionLine);
+        }
+    }
 
     public void DatabaseFailed(IReadOnlyList<DatabaseError> errors)
     {
@@ -86,7 +113,12 @@ public sealed class EventLog(TimeProvider? clock = null)
             if (Topology.TopologyCounts.PerBus([controller]) is { Hubs: > 0 } perBus)
             {
                 var unknown = perBus.UnknownBusHubs > 0 ? $"; {perBus.UnknownBusHubs} on ports whose bus is not reported" : "";
-                Add($"Hubs of {controller.Name}: {perBus.HubsText}{(perBus.AnyBusKnown ? " (USB 2+USB 3+USB 4)" : "")}{unknown}");
+                Add($"Hubs of {controller.Name}: {perBus.HubsText}{(perBus.AnyBusKnown ? " (USB 2+USB 3)" : "")}{unknown}");
+            }
+            // #359: a USB4 dock is a router, not a hub; say so, with what reports it.
+            if (controller.Usb4Routers is > 0 and var routers)
+            {
+                Add($"USB4 routers of {controller.Name}: {routers}{(controller.Usb4Link is { } link ? $" ({link})" : "")}");
             }
             // So the owner can check that the firmware reports its USB-C ports (#114).
             foreach (var hub in Below(controller, location: null).Select(item => item.Node).Where(node => node.Kind == UsbNodeKind.Hub))
@@ -227,8 +259,14 @@ public sealed class EventLog(TimeProvider? clock = null)
     /// <summary>A guide was picked in the profile menu (#286); null for none.</summary>
     public void GuidePicked(string? name) => Add($"Guide picked: {name ?? "none"}");
 
+    /// <summary>A device kind selected by hand (#276), or removed (null): the device goes back to what the system reports.</summary>
+    public void DeviceKindSelected(string name, UsbDeviceKind? kind) =>
+        Add(kind is { } selected ? $"Device kind of {name} selected by hand: {DeviceKindText(selected)}"
+            : $"Device kind of {name} selected by hand removed");
+
     /// <param name="name">The hub or device the marked line leads to.</param>
     /// <param name="mark">The mark, as the menu offers it (#307); null when the mark was removed.</param>
+
     public void CableMark(string name, Topology.CableMark? mark) =>
         Add(mark == null ? $"Cable mark removed from the line to {name}"
             : $"Cable mark: {mark}{(mark.IsActiveExtension ? " (active extension)" : "")} on the line to {name}");
@@ -239,8 +277,12 @@ public sealed class EventLog(TimeProvider? clock = null)
     /// </summary>
     public void Findings(IEnumerable<(string? Profile, Finding Finding)> current)
     {
+        // What was counted (#326), part by part with its origin; at least that when a part is unknown.
+        static string Counted(Finding finding) =>
+            finding.CountParts.Count == 0 ? ""
+            : $" Counted{(finding.CountParts.Any(part => part.Count == null) ? " (at least)" : "")}: {string.Join(" + ", finding.CountParts)}.";
         var texts = current.Select(item =>
-            $"Finding ({item.Profile ?? "no profile"}, {KindText(item.Finding.Kind)}): {item.Finding.SubjectName}: {item.Finding.Message}").ToList();
+            $"Finding ({item.Profile ?? "no profile"}, {KindText(item.Finding.Kind)}): {item.Finding.SubjectName}: {item.Finding.Message}{Counted(item.Finding)}").ToList();
         foreach (var text in texts.Distinct().Where(text => !findings.Contains(text)))
         {
             Add(text);
@@ -267,11 +309,43 @@ public sealed class EventLog(TimeProvider? clock = null)
     }
 
     /// <summary>
-    /// The whole log as plain text, one line per entry, after the company and the licensed email when they are set.
+    /// The results grouped by outcome (#369), for the end of <see cref="Export"/>; logged when they change.
+    /// </summary>
+    public void Outcomes(IReadOnlyList<string> lines)
+    {
+        if (!lines.SequenceEqual(outcomes))
+        {
+            Add($"Results: {string.Join("; ", lines.Where(line => !line.StartsWith(' ')))}");
+        }
+        outcomes = lines;
+    }
+
+    /// <summary>
+    /// "Ports tested" (#342): the summary and how the ports differ, for the end of <see cref="Export"/>. Each new
+    /// difference is logged once when it appears.
+    /// </summary>
+    public void PortsTested(string summary, IReadOnlyList<string> differences)
+    {
+        // Each difference is logged once per session (#358), even if it goes and comes back.
+        foreach (var difference in differences.Where(loggedDifferences.Add))
+        {
+            Add(difference);
+        }
+        portsTested = summary;
+        portDifferences = differences;
+    }
+
+    /// <summary>
+    /// The whole log as plain text, one line per entry, after the session line (#341) and the company and the licensed
+    /// email when they are set.
     /// </summary>
     public string Export()
     {
         var text = new StringBuilder();
+        if (sessionLine != null)
+        {
+            text.AppendLine(sessionLine);
+        }
         if (companyName != null)
         {
             text.AppendLine($"Company: {companyName}");
@@ -287,6 +361,22 @@ public sealed class EventLog(TimeProvider? clock = null)
         foreach (var entry in entries)
         {
             text.AppendLine(entry.ToString());
+        }
+        if (outcomes.Count > 0)
+        {
+            text.AppendLine().AppendLine("Results by outcome");
+            foreach (var line in outcomes)
+            {
+                text.AppendLine(line);
+            }
+        }
+        if (portsTested != null)
+        {
+            text.AppendLine().AppendLine("Ports tested").AppendLine(portsTested);
+            foreach (var difference in portDifferences)
+            {
+                text.AppendLine(difference);
+            }
         }
         return text.ToString();
     }

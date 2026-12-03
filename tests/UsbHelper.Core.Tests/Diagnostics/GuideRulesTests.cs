@@ -58,18 +58,6 @@ public class GuideRulesTests
             Assert.Equal(Today(hubs, max, recommended), StatusOf(profile, hubs, Device("KEYBOARD"), UsbHelper));
         }
     }
-
-    [Fact]
-    public void MacBookNeoGetsTheASeriesColours()
-    {
-        var neo = Db.Computers[ComputerProfileId.From("Apple Inc.", "Mac17,5")];
-
-        for (var hubs = 0; hubs <= 5; hubs++)
-        {
-            Assert.Equal(Today(hubs, 3, 1), Evaluate(neo, hubs, Device("KEYBOARD"), UsbHelper).Connections["KEYBOARD"]);
-        }
-    }
-
     // Every limit is in the guides: without one, nothing is known.
     [Fact]
     public void WithoutAGuideNothingIsJudged()

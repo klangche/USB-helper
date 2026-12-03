@@ -22,13 +22,25 @@ public interface IMainWindowActions
     /// </summary>
     void ShowCustomGuide(CustomGuideViewModel editor);
 
+    /// <summary>
+    /// Opens the philosophy wizard (#402) on <paramref name="wizard"/>; calls <see cref="MainViewModel.PhilosophyWizardClosed"/>
+    /// with whether to keep a draft when it closes. Nothing by default, for views without it.
+    /// </summary>
+    void ShowPhilosophyWizard(PhilosophyWizardViewModel wizard)
+    {
+    }
+
     void Exit();
 
-    /// <summary>Takes a screenshot of the window, asks where to save the full setup export, then writes it.</summary>
+    /// <summary>
+    /// Takes a screenshot of the window, opens the export popup (name and parts), asks where to save, then writes it.
+    /// </summary>
     void ExportSetup();
 
-    /// <summary>Asks where to save the PDF report (#232), then writes it.</summary>
-    void ExportPdf();
+    /// <summary>Opens the log window. Nothing by default, for views without it.</summary>
+    void ShowLog()
+    {
+    }
 
     /// <summary>
     /// Asks whether to refresh only, or refresh and clear the log (#206), then calls
@@ -38,4 +50,9 @@ public interface IMainWindowActions
 
     /// <summary>Puts <paramref name="text"/> on the clipboard.</summary>
     void CopyText(string text);
+
+    /// <summary>Opens <paramref name="url"/> in the browser (#487). Nothing by default, for views without it.</summary>
+    void OpenLink(Uri url)
+    {
+    }
 }

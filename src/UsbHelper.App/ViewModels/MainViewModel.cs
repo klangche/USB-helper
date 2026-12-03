@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Text;
 using UsbHelper.App.Licensing;
 using UsbHelper.App.Report;
 using UsbHelper.App.Resources;
@@ -33,14 +34,28 @@ public sealed class ProfileOption(string label, ResolvedProfile profile) : Obser
 
     /// <summary>The chip's name in the profile menu, for example <c>M-series</c>; the computer's label for a computer.</summary>
     public string ChipLabel => Profile.ChipName is { Length: > 0 } chip ? chip : Label;
+    /// <summary>
+    /// False when the selected guide does not cover this operating system or chip (#418): grey in the results and not
+    /// judged by the guide (#468), and named in a note (#453); it stays clickable and its tick is kept.
+    /// </summary>
+    public bool IsCovered { get; set; } = true;
 }
 
 /// <summary>One operating system in the profile menu (#286), with a tick per chip.</summary>
-public sealed class PlatformGroup(string name, IReadOnlyList<ProfileOption> chips, Action<Action>? batch = null)
+public sealed class PlatformGroup : ObservableObject
 {
-    public string Name { get; } = name;
+    private readonly Action<Action>? batch;
 
-    public IReadOnlyList<ProfileOption> Chips { get; } = chips;
+    public PlatformGroup(string name, IReadOnlyList<ProfileOption> chips, Action<Action>? batch = null)
+    {
+        Name = name;
+        Chips = chips;
+        this.batch = batch;
+    }
+
+    public string Name { get; }
+
+    public IReadOnlyList<ProfileOption> Chips { get; }
 
     /// <summary>Clicking the name (#295): ticks every chip, or unticks them all when every one is ticked already.</summary>
     public RelayCommand ToggleAll => field ??= new RelayCommand(() =>
@@ -59,9 +74,9 @@ public sealed class PlatformGroup(string name, IReadOnlyList<ProfileOption> chip
 
 /// <summary>
 /// A guide in the profile menu (#286): one at a time. A guide with <c>selectable: false</c> is shown greyed out.
-/// Custom (#300) is the last one: its guide is null until a valid custom.yaml is saved, and it has an Edit... link.
+/// Custom (#300) is the last one: its guide is null until a valid custom.yaml is saved, and it has Wizard... and Edit raw file... links.
 /// </summary>
-public sealed class GuideOption(Guide? guide, RelayCommand? edit = null) : ObservableObject
+public sealed class GuideOption(Guide? guide, RelayCommand? edit = null, RelayCommand? editFile = null) : ObservableObject
 {
     private bool isSelected;
     private Guide? guide = guide;
@@ -74,7 +89,11 @@ public sealed class GuideOption(Guide? guide, RelayCommand? edit = null) : Obser
         {
             if (SetField(ref guide, value))
             {
+                info = null;
                 OnPropertyChanged(nameof(IsProAv));
+                OnPropertyChanged(nameof(Info));
+                OnPropertyChanged(nameof(HasInfo));
+                OnPropertyChanged(nameof(Detail));
             }
         }
     }
@@ -82,12 +101,31 @@ public sealed class GuideOption(Guide? guide, RelayCommand? edit = null) : Obser
     /// <summary>Custom (#300): the user's own guide, edited in its own window.</summary>
     public bool IsCustom => EditCommand != null;
 
-    /// <summary>Opens the Custom editor; null for every other guide.</summary>
+    /// <summary>"Wizard...": opens the philosophy wizard on Custom (#402, #432); null for every other guide.</summary>
     public RelayCommand? EditCommand { get; } = edit;
+
+    /// <summary>"Edit raw file...": opens Custom's text editor (#300); null for every guide but Custom.</summary>
+    public RelayCommand? EditFileCommand { get; } = editFile;
 
     public string Label => IsCustom ? Strings.CustomGuide : Guide!.Name;
 
-    public bool IsEnabled => IsCustom || Guide!.Selectable;
+    public bool IsEnabled => IsCustom || (Guide!.Selectable && !Guide.NeedsNewerApp);
+
+    /// <summary>The platform profiles, for the names in <see cref="Detail"/>.</summary>
+    public IReadOnlyDictionary<string, ResolvedProfile>? Platforms { get; init; }
+
+    /// <summary>
+    /// The hover of the philosophy's ⓘ button (#327, #390, #397): its menu line, sign-off and source; null for a v3 guide
+    /// and Custom, which have no ⓘ.
+    /// </summary>
+    public string? Detail => Info?.Summary;
+
+    /// <summary>The philosophy's details behind its ⓘ button (#397); null for a v3 guide and for Custom.</summary>
+    public GuideInfo? Info => info ??= IsCustom ? null : GuideInfo.Of(Guide, Platforms);
+
+    public bool HasInfo => Info != null;
+
+    private GuideInfo? info;
 
     /// <summary>A ProAV guide (<c>proav: 1</c>), marked in the menu (#299).</summary>
     public bool IsProAv => Guide?.ProAv == true;
@@ -116,6 +154,104 @@ public sealed record BusCountsRow(string Bus, string Hubs, string DeepestTier);
 /// </param>
 public sealed record FindingItem(string Header, string Message);
 
+/// <summary>
+/// One issue of an outcome group (#369), said once; clicking it selects <see cref="SubjectId"/> in the tree and opens
+/// what was counted (#397).
+/// </summary>
+/// <param name="Counted">What was counted, part by part with its origin (#326); null when the finding counts nothing.</param>
+public sealed class OutcomeIssue(string text, string subjectId, string? counted = null) : ObservableObject
+{
+    private bool isOpen;
+
+    public string Text { get; } = text;
+
+    public string SubjectId { get; } = subjectId;
+
+    public string? Counted { get; } = counted;
+
+    /// <summary>The count lines show only once the issue is opened (#397).</summary>
+    public bool IsOpen
+    {
+        get => isOpen;
+        set
+        {
+            if (SetField(ref isOpen, value))
+            {
+                OnPropertyChanged(nameof(ShowsCounted));
+            }
+        }
+    }
+
+    public bool ShowsCounted => IsOpen && Counted != null;
+
+    /// <summary>Which issue this is, to open it again when the results are built again (#406).</summary>
+    public string Key => $"{SubjectId}|{Text}";
+}
+
+/// <summary>
+/// One line of the results (#369, #397): a group's title and its systems, opened on click to show the issues they share,
+/// said once. The systems that are not fully known share one quiet line, with why in its hover.
+/// </summary>
+/// <param name="Hint">For the quiet line: why each system is not fully known, one line per system; null for the others.</param>
+public sealed class OutcomeRow(string title, string systems, string color, IReadOnlyList<OutcomeIssue> issues, string? hint = null) : ObservableObject
+{
+    private bool isExpanded;
+
+    public string Title { get; } = title;
+
+    public string Systems { get; } = systems;
+
+    public string Color { get; } = color;
+
+    public IReadOnlyList<OutcomeIssue> Issues { get; } = issues;
+
+    public string? Hint { get; } = hint;
+
+    /// <summary>The line of the systems that are not fully known (#397): quiet, never listing findings.</summary>
+    public bool IsQuiet => Hint != null;
+
+    public double TitleOpacity => IsQuiet ? 0.7 : 1;
+
+    /// <summary>A filled dot in the group's colour; a hollow one for the quiet line (#397).</summary>
+    public string Mark => IsQuiet ? "○" : "●";
+
+    /// <summary>Which line this is, to open it again when the results are built again (#406).</summary>
+    public string Key => IsQuiet ? "quiet" : $"{Title}|{Systems}";
+
+    /// <summary>The line has something to open: its issues, or for the quiet line its reasons.</summary>
+    public bool CanExpand => Issues.Count > 0 || IsQuiet;
+
+    public bool IsExpanded
+    {
+        get => isExpanded;
+        set
+        {
+            if (SetField(ref isExpanded, value))
+            {
+                OnPropertyChanged(nameof(Chevron));
+                OnPropertyChanged(nameof(ShowsIssues));
+                OnPropertyChanged(nameof(ShowsHint));
+            }
+        }
+    }
+
+    public bool ShowsIssues => IsExpanded && !IsQuiet;
+
+    public bool ShowsHint => IsExpanded && IsQuiet;
+
+    /// <summary>"›" closed, "⌄" open; nothing when there is nothing to open.</summary>
+    public string Chevron => !CanExpand ? "" : IsExpanded ? "⌄" : "›";
+
+    public RelayCommand Toggle => toggle ??= new RelayCommand(() => IsExpanded = !IsExpanded);
+
+    private RelayCommand? toggle;
+}
+
+/// <summary>The session popup (#341): a new session after a break, or a restart into a newer installed version.</summary>
+/// <param name="Text">What the popup asks.</param>
+/// <param name="Restart">True for the restart question ("Restart" or "Later"), false for "New session" or "Keep this session".</param>
+public sealed record SessionOffer(SessionBreak Break, string Text, bool Restart);
+
 public sealed record DisconnectedItem(string Text, RelayCommand Clear);
 
 /// <summary>
@@ -128,6 +264,10 @@ public sealed record DisconnectedItem(string Text, RelayCommand Clear);
 public sealed class MainViewModel : ObservableObject
 {
     private readonly SessionHistory history = new();
+
+    // The setup on each of the computer's ports this session (#342).
+    private readonly PortTesting ports = new();
+    private IReadOnlyList<Finding> portFindings = [];
     private readonly EventLog log;
     private readonly Func<IReadOnlyList<DisplayMonitor>?> readMonitors;
     private readonly ComputerIdentity identity;
@@ -143,10 +283,8 @@ public sealed class MainViewModel : ObservableObject
     private string? notice;
     private bool isLoading = true;
     private string loadingStage = Strings.LoadingDatabase;
-    // The result for the selected controller's tree, or for all controllers; shown in the status field and findings.
-    private SystemsReport report;
     private string? selectedControllerId;
-    // The host is selected: the status covers all controllers.
+    // The host is selected: no controller's ports are opened for it.
     private bool allControllers;
     // Owner decision in #208: until the user selects an item or opens or closes a controller, the selection and the open
     // controller follow what is plugged in. Refresh follows again.
@@ -180,6 +318,8 @@ public sealed class MainViewModel : ObservableObject
         ComputerIdentity identity, Func<IReadOnlyList<DisplayMonitor>?>? readMonitors = null, EventLog? log = null, SettingsViewModel? settings = null,
         CodeEntitlements? entitlements = null)
     {
+        Disconnected.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasDisconnected));
+        Findings.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasFindings));
         Settings = settings ?? new SettingsViewModel();
         Settings.PropertyChanged += (_, e) =>
         {
@@ -205,7 +345,7 @@ public sealed class MainViewModel : ObservableObject
         entitlements.Changed += (_, _) =>
         {
             LogCompanyAndLicence();
-            ExportPdfChanged();
+            OnPropertyChanged(nameof(PdfTip));
             CustomAccessChanged();
         };
         LogCompanyAndLicence();
@@ -216,8 +356,8 @@ public sealed class MainViewModel : ObservableObject
         HostName = HostNameFor(null, identity);
         DetectedComputer = string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer,
             identity.Manufacturer ?? Strings.UnknownValue, identity.Model ?? Strings.UnknownValue);
-        report = DiagnosticEvaluator.EvaluateAll(tree, [], []);
         ExportProfileCommand = new RelayCommand(() => Window?.ExportProfile(), () => CanExport);
+        SendProfileCommand = new RelayCommand(SendProfile, () => CanExport);
         ExportLogCommand = new RelayCommand(() => Window?.ExportLog());
         ExitCommand = new RelayCommand(() => Window?.Exit());
         AboutCommand = new RelayCommand(() => Window?.ShowAbout());
@@ -225,7 +365,7 @@ public sealed class MainViewModel : ObservableObject
         UnlockCommand = new RelayCommand(() => Window?.ShowUnlock());
         CopyTreeCommand = new RelayCommand(() => Window?.CopyText(TreeWithHeader()), () => Roots.Count > 0);
         ExportSetupCommand = new RelayCommand(() => Window?.ExportSetup(), () => Roots.Count > 0);
-        ExportPdfCommand = new RelayCommand(() => Window?.ExportPdf(), () => ExportPdfTip == null);
+        ShowLogCommand = new RelayCommand(() => Window?.ShowLog());
         RefreshCommand = new RelayCommand(() => Window?.ConfirmRefresh(), () => !IsLoading);
     }
 
@@ -244,7 +384,8 @@ public sealed class MainViewModel : ObservableObject
     /// Does nothing when nobody reads the tree (an operating system without detection), or while a read is running, so
     /// two reads never overlap.
     /// </summary>
-    public void RequestRefresh(bool clearLog)
+    /// <param name="logged">False to leave out the "Refresh" log line (a new session's line stands for it, #341).</param>
+    public void RequestRefresh(bool clearLog, bool logged = true)
     {
         if (RefreshRequested is null || IsLoading)
         {
@@ -252,11 +393,10 @@ public sealed class MainViewModel : ObservableObject
         }
         if (clearLog)
         {
-            log.Clear();
-            history.Reset();
+            ClearSession();
             log.Add("Refresh: log and disconnected devices cleared");
         }
-        else
+        else if (logged)
         {
             log.Add("Refresh");
         }
@@ -269,6 +409,103 @@ public sealed class MainViewModel : ObservableObject
         LoadingStage = Strings.ReadingDevices;
         IsLoading = true;
         RefreshRequested();
+    }
+
+    // What a fresh session forgets (#206, #341): the log, the disconnected and reconnected devices and the ports
+    // tested (#342).
+    private void ClearSession()
+    {
+        log.Clear();
+        history.Reset();
+        ports.Reset();
+        portFindings = [];
+        PortStatus = null;
+    }
+
+    /// <summary>Notices sleep and long sessions (#341); tests give it their own clock.</summary>
+    public SessionWatch Session { get; init; } = new();
+
+    /// <summary>The version installed on disk now (#341), or null when it cannot be read; tests replace it.</summary>
+    internal Func<string?> InstalledVersion { get; init; } = InstalledApp.Version;
+
+    /// <summary>The running version; tests replace it.</summary>
+    internal string RunningVersion { get; init; } = AppVersion.Current;
+
+    /// <summary>Starts the installed version and closes this one (#341); set by the app.</summary>
+    public Action? RestartRequested { get; set; }
+
+    /// <summary>The popup asking for a new session or a restart (#341), or null when none is open.</summary>
+    public SessionOffer? SessionOffer
+    {
+        get => sessionOffer;
+        private set => SetField(ref sessionOffer, value);
+    }
+
+    private SessionOffer? sessionOffer;
+
+    /// <summary>Call every <see cref="SessionWatch.Tick"/>.</summary>
+    public void SessionTick() => Offer(Session.Ticked());
+
+    /// <summary>Call when the main window is activated.</summary>
+    public void SessionActivated() => Offer(Session.Activated());
+
+    // A break: a newer installed version asks for a restart instead of a new session.
+    private void Offer(SessionBreak? found)
+    {
+        if (found == null)
+        {
+            return;
+        }
+        var installed = InstalledVersion();
+        var newer = installed != null && ReleaseVersion.Parse(installed) is { } onDisk && ReleaseVersion.Parse(RunningVersion) is { } running
+            && onDisk.CompareTo(running) > 0;
+        SessionOffer = newer
+            ? new SessionOffer(found, string.Format(CultureInfo.CurrentCulture, Strings.SessionNewerInstalled, installed, RunningVersion), Restart: true)
+            : new SessionOffer(found, found.Kind == SessionBreakKind.Sleep
+                ? Strings.SessionSlept
+                : string.Format(CultureInfo.CurrentCulture, Strings.SessionOpenSince, found.Started.ToString("dddd d MMMM", CultureInfo.CurrentCulture)), Restart: false);
+        log.Add(newer ? $"USB-helper {installed} is installed; this window is {RunningVersion}" : found.Kind == SessionBreakKind.Sleep
+            ? $"The computer slept ({found.Duration})"
+            : $"Open since {found.Started.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}");
+    }
+
+    /// <summary>
+    /// "New session" (#341): clears the log, the disconnected and reconnected devices and the findings, starts the log
+    /// with the session line and reads the tree again. Cable marks and settings stay.
+    /// </summary>
+    public void StartNewSession()
+    {
+        SessionOffer = null;
+        Session.NewSession();
+        ClearSession();
+        log.SessionStarted(RunningVersion, newSession: true);
+        Refresh(); // The findings and the disconnected list follow the cleared history at once.
+        // A read already running brings the fresh tree; otherwise read it again, as Refresh does, without its log line.
+        if (!IsLoading)
+        {
+            RequestRefresh(clearLog: false, logged: false);
+        }
+    }
+
+    /// <summary>"Keep this session" or "Later" (#341): nothing is cleared; the log says it was kept.</summary>
+    public void KeepSession()
+    {
+        if (SessionOffer is not { } offer)
+        {
+            return;
+        }
+        SessionOffer = null;
+        Session.Keep();
+        log.Add(offer.Restart ? "Restart later" : offer.Break.KeptText);
+    }
+
+    /// <summary>"Restart" (#341): starts the installed version and closes this one.</summary>
+    public void Restart()
+    {
+        SessionOffer = null;
+        Session.Keep(); // If the restart fails, this window goes on and is asked again at the next break.
+        log.Add("Restarting into the installed version");
+        RestartRequested?.Invoke();
     }
 
     /// <summary>The database load result: the profiles fill in and the window moves on to "Reading USB devices...".</summary>
@@ -302,7 +539,8 @@ public sealed class MainViewModel : ObservableObject
     /// </summary>
     public void ReplaceDatabase(HardwareDatabase loaded, DatabaseVersion version)
     {
-        var ticked = Checked.Select(option => option.Profile.Id).ToHashSet();
+        // Every tick, also on a system the guide does not cover (#453), so its note stays.
+        var ticked = OperatingSystems.Concat(Computers).Where(option => option.IsChecked).Select(option => option.Profile.Id).ToHashSet();
         OperatingSystems.Clear();
         Computers.Clear();
         PlatformGroups.Clear();
@@ -321,15 +559,31 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>The database format in use (#334), set at start: an update of this format replaces the database.</summary>
+    public int DatabaseFormat { get; set; } = DatabaseFormats.Newest;
+
+    /// <summary>The other formats built into the app, not used (#389), for the marker's hover.</summary>
+    public IReadOnlyList<int> OtherFormats { get; set; } = [];
+
+    /// <summary>The database marker (#389): "Database v4 · 2026-11-24 (abc1234)", or "Database v4" when the commit is unknown.</summary>
+    public string DatabaseMarker => DatabaseVersion?.Marker(DatabaseFormat)
+        ?? string.Format(CultureInfo.CurrentCulture, Strings.DatabaseMarkerUnknown, DatabaseFormat);
+
+    /// <summary>The marker's hover: format, where it came from, the commit and the other formats; null when unknown.</summary>
+    public string? DatabaseMarkerDetail => DatabaseVersion?.MarkerDetail(DatabaseFormat, OtherFormats);
+
     /// <summary>Which database is in use (#290); null when the build did not record it.</summary>
     public DatabaseVersion? DatabaseVersion { get; private set; }
 
     private void UseVersion(DatabaseVersion? version)
     {
         DatabaseVersion = version;
+        OnPropertyChanged(nameof(DatabaseVersion));
+        OnPropertyChanged(nameof(DatabaseMarker));
+        OnPropertyChanged(nameof(DatabaseMarkerDetail));
         if (version != null)
         {
-            log.Add($"Database in use: {version.LogText}");
+            log.Add($"Database in use: v{DatabaseFormat}, {version.LogText}");
         }
     }
 
@@ -361,11 +615,12 @@ public sealed class MainViewModel : ObservableObject
         foreach (var each in (loaded?.Guides.Values ?? []).OrderBy(each => each.ProAv ? 1 : 0)
             .ThenBy(each => each.Name, StringComparer.CurrentCultureIgnoreCase))
         {
-            AddGuideOption(new GuideOption(each) { IsSelected = each == picked });
+            AddGuideOption(new GuideOption(each) { IsSelected = each == picked, Platforms = loaded?.Platforms });
         }
         if (loaded != null && CustomUnlocked)
         {
             AddCustomOption(custom, custom != null && custom == picked);
+            ShowsConversionOffer = custom?.File == CustomGuide.FileName && !Settings.CustomConversionOffered;
         }
         HostName = HostNameFor(loaded, identity);
         guide = picked;
@@ -395,16 +650,34 @@ public sealed class MainViewModel : ObservableObject
 
     private void AddCustomOption(Guide? custom, bool selected)
     {
-        customOption = new GuideOption(custom, EditCustomGuideCommand) { IsSelected = selected };
+        customOption = new GuideOption(custom, OpenPhilosophyWizardCommand, EditCustomGuideCommand) { IsSelected = selected };
         AddGuideOption(customOption);
     }
 
     // Custom is for unlocked users only (#300).
     private bool CustomUnlocked => Entitlements.IsUnlocked(Feature.Pro);
 
-    // custom.yaml as a guide; null when there is none or it cannot be used, with the reason in the log.
+    // Custom as a guide: the newest custom-<YYYY-MM-DD>.yaml (#401), else custom.yaml as before, which is kept and judged
+    // as today until a v4 version is saved; null when there is none or it cannot be used, with the reason in the log.
     private Guide? ReadCustomGuide()
     {
+        try
+        {
+            if (Settings.CustomGuide.ReadVersions() is { Count: > 0 } versions)
+            {
+                var custom = CustomGuide.LoadV4(database!, versions);
+                log.Add(custom.VersionLine);
+                return custom;
+            }
+        }
+        catch (DatabaseException e)
+        {
+            log.Add($"Custom guide not used: {e.Errors[0].File} has {e.Errors.Count} problem(s), first: {e.Errors[0]}");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            log.Add($"Custom guide not used: its dated files could not be read ({e.Message})");
+        }
         try
         {
             return Settings.CustomGuide.Read() is { } yaml ? CustomGuide.Load(database!, yaml) : null;
@@ -430,12 +703,15 @@ public sealed class MainViewModel : ObservableObject
         }
         if (CustomUnlocked && customOption == null)
         {
-            AddCustomOption(ReadCustomGuide(), selected: false);
+            var custom = ReadCustomGuide();
+            AddCustomOption(custom, selected: false);
+            ShowsConversionOffer = custom?.File == CustomGuide.FileName && !Settings.CustomConversionOffered;
         }
         else if (!CustomUnlocked && customOption != null)
         {
             Guides.Remove(customOption);
             customOption = null;
+            ShowsConversionOffer = false;
             if (guide?.Id == CustomGuide.Id)
             {
                 Pick(database.DefaultGuide, keep: false);
@@ -443,7 +719,158 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>The Custom entry's Edit... link (#300); also picking Custom before a valid custom.yaml exists.</summary>
+    /// <summary>
+    /// Settings → Test a philosophy file... (#376): <paramref name="yaml"/>, named <paramref name="fileName"/>, read as the
+    /// database reads a philosophy. What it is when it loads; else every problem with its line.
+    /// </summary>
+    public string TestPhilosophyFile(string fileName, string yaml)
+    {
+        if (database == null)
+        {
+            return Strings.TestPhilosophyNoDatabase;
+        }
+        try
+        {
+            var guide = PhilosophyDraft.LoadFile(database, fileName, yaml);
+            log.Add($"Philosophy file tested: {fileName} loads");
+            return string.Format(CultureInfo.CurrentCulture, Strings.TestPhilosophyLoads, fileName, guide.Name,
+                guide.SignedOff is { } signOff ? signOff.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "-", guide.SignedOff?.By ?? "-");
+        }
+        catch (DatabaseException e)
+        {
+            log.Add($"Philosophy file tested: {fileName} has {e.Errors.Count} problem(s)");
+            return string.Format(CultureInfo.CurrentCulture, Strings.TestPhilosophyProblems, fileName, e.Errors.Count, string.Join('\n', e.Errors));
+        }
+    }
+
+    /// <summary>The Custom entry's Wizard... link (#402, #432): the philosophy wizard, on the draft kept from last time.</summary>
+    public RelayCommand OpenPhilosophyWizardCommand => field ??= new RelayCommand(OpenPhilosophyWizard);
+
+    // The wizard's draft (#387): next to settings.json; in memory only when the settings are.
+    private string? WizardDraftPath => Settings.CustomGuide.Path is { } path ? System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path)!, "philosophy-draft.json") : null;
+
+    private string? wizardDraft;
+
+    private void OpenPhilosophyWizard()
+    {
+        if (database == null || !CustomUnlocked)
+        {
+            return;
+        }
+        string? json = wizardDraft;
+        try
+        {
+            json = WizardDraftPath is { } path && File.Exists(path) ? File.ReadAllText(path) : wizardDraft;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            log.Add($"Philosophy wizard draft not read: {e.Message}");
+        }
+        // The draft is where the user left off; else the dated Custom in use (#432), as a new version dated today.
+        PhilosophyWizardViewModel wizard;
+        if (json == null && customOption?.Guide is { Format: >= 4 } custom && custom.File != CustomGuide.FileName)
+        {
+            wizard = PhilosophyWizardViewModel.From(PhilosophyDraft.From(custom), database);
+            wizard.SignDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+        else
+        {
+            wizard = PhilosophyWizardViewModel.FromDraft(json, database);
+        }
+        ShowWizard(wizard);
+    }
+
+    private void ShowWizard(PhilosophyWizardViewModel wizard)
+    {
+        wizard.Saver = SaveCustomVersion;
+        Window?.ShowPhilosophyWizard(wizard);
+    }
+
+    /// <summary>
+    /// The one-time offer (#432): an old custom.yaml is Custom, there is no dated version yet, and the offer was not shown
+    /// before. Shown at start; either answer keeps that it was shown.
+    /// </summary>
+    public bool ShowsConversionOffer
+    {
+        get;
+        private set => SetField(ref field, value);
+    }
+
+    /// <summary>Convert...: the wizard, filled in from the old custom.yaml; it is saved as a dated version.</summary>
+    public RelayCommand ConvertCustomCommand => field ??= new RelayCommand(() =>
+    {
+        if (database != null && CustomUnlocked && customOption?.Guide is { } old && old.File == CustomGuide.FileName)
+        {
+            ConversionAnswered();
+            ShowWizard(PhilosophyWizardViewModel.FromV3(old, database));
+        }
+    });
+
+    /// <summary>Not now: the offer is not shown again; "Edit raw file..." still edits the old file.</summary>
+    public RelayCommand NotNowCommand => field ??= new RelayCommand(ConversionAnswered);
+
+    private void ConversionAnswered()
+    {
+        ShowsConversionOffer = false;
+        Settings.ConversionOffered();
+    }
+
+    // The wizard's Save as Custom (#403): custom-<date>.yaml next to the settings, checked with the older versions as the
+    // app reads them at start, then used as Custom; null when saved, else why not. custom.yaml is never changed.
+    private string? SaveCustomVersion(string fileName, string yaml)
+    {
+        try
+        {
+            var versions = Settings.CustomGuide.ReadVersions().ToDictionary(each => each.Key, each => each.Value);
+            versions[fileName] = yaml;
+            var custom = CustomGuide.LoadV4(database!, versions);
+            Settings.CustomGuide.SaveVersion(fileName, yaml);
+            log.Add($"Custom guide saved to {fileName} by the philosophy wizard");
+            log.Add(custom.VersionLine);
+            if (customOption != null)
+            {
+                customOption.Guide = custom;
+            }
+            Guide = custom;
+            return null;
+        }
+        catch (DatabaseException e)
+        {
+            return string.Format(CultureInfo.CurrentCulture, Strings.WizardCustomNotSaved, e.Errors[0]);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return string.Format(CultureInfo.CurrentCulture, Strings.WizardCustomNotSaved, e.Message);
+        }
+    }
+
+    /// <summary>The wizard closed (#402): its answers are kept as the draft it opens on next time, or the draft is removed.</summary>
+    public void PhilosophyWizardClosed(PhilosophyWizardViewModel wizard, bool keepDraft)
+    {
+        wizardDraft = keepDraft ? wizard.DraftJson() : null;
+        try
+        {
+            if (WizardDraftPath is not { } path)
+            {
+                return;
+            }
+            if (keepDraft)
+            {
+                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, wizardDraft);
+            }
+            else if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            log.Add($"Philosophy wizard draft not saved: {e.Message}");
+        }
+    }
+
+    /// <summary>The Custom entry's Edit raw file... link (#300); also picking Custom before a valid custom.yaml exists.</summary>
     public RelayCommand EditCustomGuideCommand => field ??= new RelayCommand(EditCustomGuide);
 
     private void EditCustomGuide()
@@ -459,6 +886,12 @@ public sealed class MainViewModel : ObservableObject
     private void UseCustomGuide(Guide custom)
     {
         log.Add($"Custom guide saved to {Settings.CustomGuide.Path ?? CustomGuide.FileName}");
+        // A dated Custom file (#401) is used in place of custom.yaml, after a save of custom.yaml too, as at every start.
+        if (ReadCustomGuide() is { } inUse && inUse.File != CustomGuide.FileName)
+        {
+            log.Add($"Custom stays {inUse.File}: a dated Custom file is used in place of {CustomGuide.FileName} (#401)");
+            custom = inUse;
+        }
         if (customOption != null)
         {
             customOption.Guide = custom;
@@ -506,6 +939,16 @@ public sealed class MainViewModel : ObservableObject
         return profile.Find("name")?.Scalar is string name ? $"{name} ({reported})" : $"{reported} ({profile.Id})";
     }
 
+    /// <summary>
+    /// The connected computer's profile (#368): its own computer file when the database has one, else its operating
+    /// system and chip; null when neither is known. It is judged with what this computer measures.
+    /// </summary>
+    private ResolvedProfile? ThisComputerProfile =>
+        database == null ? null
+        : !string.IsNullOrWhiteSpace(identity.Manufacturer) && !string.IsNullOrWhiteSpace(identity.Model)
+            && database.Computers.TryGetValue(ComputerProfileId.From(identity.Manufacturer, identity.Model), out var computer) ? computer
+        : identity.Platform != null ? database.Platforms.GetValueOrDefault(identity.Platform) : null;
+
     // The matching computer profile's readable name, else manufacturer and model as reported, else the machine name.
     private static string HostNameFor(HardwareDatabase? database, ComputerIdentity identity)
     {
@@ -518,6 +961,159 @@ public sealed class MainViewModel : ObservableObject
         }
         return reported.Length > 0 ? reported : identity.MachineName ?? Strings.ThisComputer;
     }
+
+    /// <summary>
+    /// The connected computer's result (#368), judged with its measured values, shown above the ticked systems; null when
+    /// the database knows neither the computer nor its operating system.
+    /// </summary>
+    public StatusRow? ThisComputerRow { get; private set; }
+
+    /// <summary>The results grouped by outcome (#369), worst first, for the right panel.</summary>
+    public ObservableCollection<OutcomeRow> OutcomeRows { get; } = [];
+
+    // This computer, measured, then each ticked system: what #369 groups.
+    private List<SystemOutcome> Systems(SystemsReport result, IReadOnlyList<ProfileOption> options) =>
+        [.. (result.ThisComputer is { } here ? [SystemOutcome.From(ThisComputerLabel, here.Report)] : Array.Empty<SystemOutcome>())
+            .Concat(result.Profiles.Select((profile, i) => SystemOutcome.From(options[i].Label, profile.Report)))];
+
+    // The lines and issues opened by the user, kept when the results are built again (#406): a click on an issue selects
+    // its device, which builds them again.
+    private readonly HashSet<string> openRows = [];
+    private readonly HashSet<string> openIssues = [];
+
+    /// <summary>
+    /// The results, one line per group (#397, #399), worst first: "Not stable on:" (a maximum or a recommendation is
+    /// exceeded, each issue said once), "No MST on:" (a display would be duplicated; never mixed into the others), "Stable
+    /// on:", then one quiet line for the systems not fully known, whose hover says why. A system is on one line only, the
+    /// worst that applies. Findings that are only unknown go to the tree rows' hover and the log, never to a line.
+    /// </summary>
+    private void BuildOutcomeRows(IReadOnlyList<ProfileOption> options)
+    {
+        OutcomeRows.Clear();
+        // A duplicated display's warning (#296): a predicted risk on a display the report lists as duplicated.
+        static bool IsMst(DiagnosticReport report, Finding finding) =>
+            finding.Kind == FactKind.PredictedRisk && report.NoMstMonitors.Contains(finding.SubjectId);
+        List<(string Name, DiagnosticReport Report)> named =
+        [
+            .. lastReport.ThisComputer is { } here ? [(ThisComputerLabel, here.Report)] : Array.Empty<(string, DiagnosticReport)>(),
+            .. lastReport.Profiles.Select((profile, i) => (options[i].Label, profile.Report)),
+        ];
+        var grouped = OutcomeGroups.Group([.. named.Select(each => new SystemOutcome(each.Name, each.Report.Judged,
+            [.. each.Report.Findings.Where(finding => !IsMst(each.Report, finding))]))]);
+        var noMst = named.Where(each => each.Report.NoMst).Select(each => each.Name).ToHashSet();
+        var unknownReasons = new List<string>();
+        var noMstSystems = new List<string>();
+        var stable = new List<OutcomeRow>();
+        // Every system that is not stable on one line (#399), its issues each said once, in the worst one's colour.
+        var notStable = grouped.Where(group => group.Kind is OutcomeKind.Unstable or OutcomeKind.PotentiallyUnstable).ToList();
+        if (notStable.Count > 0)
+        {
+            OutcomeRows.Add(Row(Strings.OutcomeNotStable, [.. notStable.SelectMany(group => group.Systems)], OutcomeColor(notStable.Min(group => group.Kind)),
+                [.. notStable.SelectMany(group => group.Findings).Where(finding => finding.Kind != FactKind.Unknown).Select(Issue).DistinctBy(issue => issue.Key)]));
+        }
+        foreach (var group in grouped.Except(notStable))
+        {
+            // A system that is not unstable but would duplicate a display is on the "No MST" line only.
+            noMstSystems.AddRange(group.Systems.Where(noMst.Contains));
+            var rest = group.Systems.Where(system => !noMst.Contains(system)).ToList();
+            if (rest.Count == 0)
+            {
+                continue;
+            }
+            if (group.Kind == OutcomeKind.Unknown)
+            {
+                // The unknown that leaves a count open says most: "the computer's own hubs are unknown" before a hub's port.
+                var reason = (group.Findings.FirstOrDefault(finding => finding.Kind == FactKind.Unknown && finding.CountParts.Count > 0)
+                    ?? group.Findings.FirstOrDefault(finding => finding.Kind == FactKind.Unknown))?.Brief ?? Strings.OutcomeNotKnownReason;
+                var more = group.Findings.Count(finding => finding.Kind == FactKind.Unknown) - 1;
+                unknownReasons.AddRange(rest.Select(system => string.Format(CultureInfo.CurrentCulture,
+                    more > 0 ? Strings.OutcomeNotKnownSystemMore : Strings.OutcomeNotKnownSystem, system, reason, more)));
+                continue;
+            }
+            stable.Add(Row(Strings.OutcomeStable, rest, OutcomeColor(OutcomeKind.Good), []));
+        }
+        if (noMstSystems.Count > 0)
+        {
+            // Each duplicated display once, named by the display, not by a system (#399: never repeated per system); only
+            // from the systems on this line.
+            var mst = named.Where(each => noMstSystems.Contains(each.Name))
+                .SelectMany(each => each.Report.Findings.Where(finding => IsMst(each.Report, finding)))
+                .DistinctBy(finding => finding.SubjectId)
+                .Select(finding => new OutcomeIssue(string.Format(CultureInfo.CurrentCulture, Strings.OutcomeNoMstIssue, finding.SubjectName), finding.SubjectId));
+            OutcomeRows.Add(Row(Strings.OutcomeNoMst, noMstSystems, OutcomeColor(OutcomeKind.PotentiallyUnstable), [.. mst.Select(Opened)]));
+        }
+        foreach (var row in stable)
+        {
+            OutcomeRows.Add(row);
+        }
+        if (unknownReasons.Count > 0)
+        {
+            OutcomeRows.Add(Row(string.Format(CultureInfo.CurrentCulture, unknownReasons.Count == 1 ? Strings.OutcomeNotKnownOne : Strings.OutcomeNotKnownMany, unknownReasons.Count),
+                [], OutcomeColor(OutcomeKind.Unknown), [], string.Join("\n", unknownReasons)));
+        }
+    }
+
+    // A line, opened again when the user had it open (#406).
+    private OutcomeRow Row(string title, IReadOnlyList<string> systems, string color, IReadOnlyList<OutcomeIssue> issues, string? hint = null)
+    {
+        var row = new OutcomeRow(title, string.Join(", ", systems), color, issues, hint);
+        row.IsExpanded = openRows.Contains(row.Key);
+        row.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(OutcomeRow.IsExpanded))
+            {
+                _ = row.IsExpanded ? openRows.Add(row.Key) : openRows.Remove(row.Key);
+            }
+        };
+        return row;
+    }
+
+    private OutcomeIssue Issue(Finding finding) => Opened(new OutcomeIssue(finding.Brief, finding.SubjectId, finding.CountParts.Count == 0 ? null
+        : string.Format(CultureInfo.CurrentCulture, Strings.OutcomeCounted, string.Join(" + ", finding.CountParts))));
+
+    // An issue, opened again when the user had it open (#406).
+    private OutcomeIssue Opened(OutcomeIssue issue)
+    {
+        issue.IsOpen = openIssues.Contains(issue.Key);
+        issue.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(OutcomeIssue.IsOpen))
+            {
+                _ = issue.IsOpen ? openIssues.Add(issue.Key) : openIssues.Remove(issue.Key);
+            }
+        };
+        return issue;
+    }
+
+    private static string OutcomeTitle(OutcomeKind kind) => kind switch
+    {
+        OutcomeKind.Good => Strings.OutcomeGood,
+        OutcomeKind.Unknown => Strings.OutcomeUnknown,
+        _ => Strings.OutcomeSameIssue,
+    };
+
+    private static string OutcomeColor(OutcomeKind kind) => StatusColors.Hex(kind switch
+    {
+        OutcomeKind.Unstable => ConnectionStatus.Purple,
+        OutcomeKind.PotentiallyUnstable => ConnectionStatus.Orange,
+        OutcomeKind.Unknown => ConnectionStatus.Grey,
+        _ => ConnectionStatus.Green,
+    });
+
+    /// <summary>Selects the hub or device with <paramref name="id"/> in the tree, from an outcome issue (#369).</summary>
+    public void SelectDevice(string id)
+    {
+        if (Roots.Count > 0 && Flat(Roots[0]).FirstOrDefault(item => item.Id == id) is { } item)
+        {
+            SelectedNode = item;
+        }
+    }
+
+    /// <summary>"MacBook Pro (16-inch, 2021), measured" (#368): this computer's result, wherever it is listed.</summary>
+    private string ThisComputerLabel => string.Format(CultureInfo.CurrentCulture, Strings.ThisComputerMeasured, HostName);
+
+    /// <summary><see cref="ThisComputerRow"/> as a list of none or one, for the panel.</summary>
+    public IReadOnlyList<StatusRow> ThisComputerRows => ThisComputerRow is { } row ? [row] : [];
 
     /// <summary>The name of the tree's top item, this computer.</summary>
     public string HostName
@@ -562,7 +1158,7 @@ public sealed class MainViewModel : ObservableObject
             Settings.PickedGuide(value is { Id: not Guide.DefaultId } kept ? kept.Id : null);
         }
         KeepCheckedProfiles();
-        Refresh();
+        Refresh(monitors); // #453: the displays did not change, so a switch does not read them again.
     }
 
     /// <summary>Which guide the results are judged by, for the status field.</summary>
@@ -584,8 +1180,23 @@ public sealed class MainViewModel : ObservableObject
 
     public bool HasGuideNoLink => guide != null && GuideLink == null;
 
+    /// <summary>The selected philosophy's details behind its ⓘ button over the results (#397); null for a v3 guide.</summary>
+    public GuideInfo? GuideInfo => guideInfo ??= GuideInfo.Of(guide, database?.Platforms);
+
+    // Built once per guide (#406), not for every binding.
+    private GuideInfo? guideInfo;
+
+    public bool HasGuideInfo => GuideInfo != null;
+
     private void OnGuideChanged()
     {
+        foreach (var option in OperatingSystems)
+        {
+            option.IsCovered = guide?.Covers(option.Profile) ?? true; // #418: only the operating systems the guide covers.
+        }
+        guideInfo = null;
+        OnPropertyChanged(nameof(GuideInfo));
+        OnPropertyChanged(nameof(HasGuideInfo));
         OnPropertyChanged(nameof(GuideText));
         OnPropertyChanged(nameof(GuideTextBefore));
         OnPropertyChanged(nameof(GuideTextAfter));
@@ -621,8 +1232,12 @@ public sealed class MainViewModel : ObservableObject
     {
         foreach (var option in options.OrderBy(option => option.Label, StringComparer.CurrentCultureIgnoreCase))
         {
-            option.PropertyChanged += (_, _) =>
+            option.PropertyChanged += (_, e) =>
             {
+                if (e.PropertyName != nameof(ProfileOption.IsChecked))
+                {
+                    return; // #453: only a tick is judged again; one refresh per change, not one per property.
+                }
                 log.ProfileChecked(option.Label, option.IsChecked);
                 if (batching)
                 {
@@ -639,7 +1254,17 @@ public sealed class MainViewModel : ObservableObject
     private void KeepCheckedProfiles() => Settings.CheckedProfiles(
         [.. OperatingSystems.Where(option => option.IsChecked).Select(option => option.Profile.Id)]);
 
+    // An operating system the guide does not cover is still judged: grey, not judged by the guide (#468), and named in a
+    // note (#453).
     private IReadOnlyList<ProfileOption> Checked => [.. OperatingSystems.Where(option => option.IsChecked), .. Computers.Where(option => option.IsChecked)];
+
+    /// <summary>
+    /// The ticked operating systems the selected guide does not define (#453, #468), grey in the results: "OS and/or chip
+    /// is not defined in the X philosophy: ..."; empty when there are none.
+    /// </summary>
+    public string UncoveredText { get; private set; } = "";
+
+    public bool HasUncovered => UncoveredText.Length > 0;
 
     public bool NothingChecked => StatusRows.Count == 0;
 
@@ -660,6 +1285,22 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>File > Report this machine and the button in "Known issues"; enabled when <see cref="CanExport"/>.</summary>
     public RelayCommand ExportProfileCommand { get; }
 
+    /// <summary>
+    /// File > Send this machine to the project (#487): this computer's profile on the clipboard, and the project's
+    /// "Computer profile" form in the browser with the model, platform and version filled in.
+    /// </summary>
+    public RelayCommand SendProfileCommand { get; }
+
+    private void SendProfile()
+    {
+        Window?.CopyText(ExportProfile());
+        var model = $"{identity.Manufacturer} {identity.Model}".Trim();
+        // The operating system and chip as detected; never the machine's name.
+        var platform = string.Join(", ", new[] { identity.Platform, identity.Chip }.Where(each => !string.IsNullOrWhiteSpace(each)));
+        Window?.OpenLink(Submissions.Computer(model, platform.Length == 0 ? null : platform, RunningVersion));
+        log.Add("Copied this computer's profile and opened the project's Computer profile form");
+    }
+
     /// <summary>File > Export log: the same export as the log window's button.</summary>
     public RelayCommand ExportLogCommand { get; }
 
@@ -673,27 +1314,20 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Help > Unlock..., the top bar's Unlock... and the status line's "Unlocked to" (#238): opens the unlock popup.</summary>
     public RelayCommand UnlockCommand { get; }
 
-    /// <summary>Edit > Copy tree as text (#134): the same text the log gets.</summary>
+    /// <summary>File > Copy tree as text (#134): the same text the log gets.</summary>
     public RelayCommand CopyTreeCommand { get; }
 
     /// <summary>File > Export full setup (#135).</summary>
     public RelayCommand ExportSetupCommand { get; }
 
-    /// <summary>File > Export PDF (#232): enabled once the tree is read, when unlocked and a room name is entered.</summary>
-    public RelayCommand ExportPdfCommand { get; }
+    /// <summary>File > Show log: opens the log window, which left the top bar for the export popup.</summary>
+    public RelayCommand ShowLogCommand { get; }
 
-    /// <summary>Why File > Export PDF is disabled, for its tooltip; null when it is enabled.</summary>
-    public string? ExportPdfTip =>
+    /// <summary>Why the export popup cannot include the PDF report (#232), for its tooltip; null when it can.</summary>
+    public string? PdfTip =>
         !Entitlements.IsUnlocked(Feature.Pro) ? Strings.ExportPdfLocked
-        : Room == null ? Strings.ExportPdfNeedsRoom
         : Roots.Count == 0 ? Strings.ExportPdfNoTree
         : null;
-
-    private void ExportPdfChanged()
-    {
-        OnPropertyChanged(nameof(ExportPdfTip));
-        ExportPdfCommand.Refresh();
-    }
 
     /// <summary>The room or system name the user typed (#186), for the setup export's file name. Not saved between runs.</summary>
     public string RoomName
@@ -701,10 +1335,7 @@ public sealed class MainViewModel : ObservableObject
         get => roomName;
         set
         {
-            if (SetField(ref roomName, value ?? ""))
-            {
-                ExportPdfChanged();
-            }
+            SetField(ref roomName, value ?? "");
         }
     }
 
@@ -712,12 +1343,17 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>
     /// <c>usb-helper_&lt;room or system name&gt;_YYYY-MM-DD_HH-mm-ss.zip</c>, or without the name when none is entered (#186);
-    /// the save dialog lets the user change it. Characters a file name cannot hold become <c>-</c>.
+    /// one part alone keeps its own extension instead of a zip. The save dialog lets the user change it. Characters a file
+    /// name cannot hold become <c>-</c>.
     /// </summary>
-    public string SetupFileName(DateTime time) => FileName(time, "zip");
-
-    /// <summary>The PDF report's name (#232): as <see cref="SetupFileName"/>, ending in <c>.pdf</c>.</summary>
-    public string PdfFileName(DateTime time) => FileName(time, "pdf");
+    public string SaveFileName(ExportParts parts, DateTime time) => FileName(time, parts switch
+    {
+        ExportParts.Pdf => "pdf",
+        ExportParts.Setup => "json",
+        ExportParts.Screenshot => "png",
+        ExportParts.Tree or ExportParts.Log => "txt",
+        _ => "zip",
+    });
 
     private string FileName(DateTime time, string extension)
     {
@@ -728,36 +1364,67 @@ public sealed class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Writes the full setup export (#135) to <paramref name="output"/>: setup.json, the tree as text, the window's
-    /// <paramref name="screenshot"/> (PNG) and the log; when unlocked also the PDF report (#232), with or without a room.
+    /// Writes the ticked <paramref name="parts"/> to <paramref name="output"/>: one part as that file alone, several as a zip
+    /// of setup.json, tree.txt, screenshot.png, log.txt and report.pdf (#135, #232). The PDF only when <see cref="PdfTip"/>
+    /// allows it. A zip never fails because of the PDF: without it, the other files are still written.
     /// </summary>
-    public void ExportSetup(Stream output, byte[] screenshot, DateTime created, string? appVersion = null)
+    public void Export(Stream output, ExportParts parts, byte[] screenshot, DateTime created, string? appVersion = null)
     {
         var version = appVersion ?? AppVersion.Current;
-        byte[]? report = null;
-        if (Entitlements.IsUnlocked(Feature.Pro))
+        if (PdfTip != null)
         {
-            // The zip never fails because of the PDF: without it, the other files are still written.
+            parts &= ~ExportParts.Pdf;
+        }
+        var single = (parts & (parts - 1)) == 0;
+        byte[]? report = null;
+        if (parts.HasFlag(ExportParts.Pdf))
+        {
             try
             {
                 using var pdf = new MemoryStream();
                 WriteReport(pdf, BrandedReport(created, version));
                 report = pdf.ToArray();
             }
-            catch (Exception e)
+            catch (Exception e) when (!single)
             {
                 log.Add($"PDF report could not be made: {e.Message}");
             }
         }
-        SetupZip.Write(output, Setup(DateOnly.FromDateTime(created), version).ToJson(), TreeWithHeader(), screenshot, log.Export(), report);
-        log.Add("Setup exported");
-    }
-
-    /// <summary>File > Export PDF (#232): writes the PDF report to <paramref name="output"/>.</summary>
-    public void ExportPdf(Stream output, DateTime created, string? appVersion = null)
-    {
-        WriteReport(output, BrandedReport(created, appVersion ?? AppVersion.Current));
-        log.Add("PDF exported");
+        List<(string Name, byte[] Content)> files = [];
+        if (parts.HasFlag(ExportParts.Setup))
+        {
+            files.Add(("setup.json", Encoding.UTF8.GetBytes(Setup(DateOnly.FromDateTime(created), version).ToJson())));
+        }
+        if (parts.HasFlag(ExportParts.Tree))
+        {
+            files.Add(("tree.txt", Encoding.UTF8.GetBytes(TreeWithHeader())));
+        }
+        if (parts.HasFlag(ExportParts.Screenshot))
+        {
+            files.Add(("screenshot.png", screenshot));
+        }
+        if (parts.HasFlag(ExportParts.Log))
+        {
+            files.Add(("log.txt", Encoding.UTF8.GetBytes(log.Export())));
+        }
+        if (report != null)
+        {
+            files.Add(("report.pdf", report));
+        }
+        if (files.Count == 0)
+        {
+            // The PDF alone, and it became unavailable after the popup closed: no empty file is saved as a success.
+            throw new InvalidOperationException(PdfTip ?? Strings.ExportNothingTicked);
+        }
+        if (single)
+        {
+            output.Write(files[0].Content);
+        }
+        else
+        {
+            SetupZip.Write(output, files);
+        }
+        log.Add($"Exported {string.Join(", ", files.Select(file => file.Name))}");
     }
 
     /// <summary>Writes the PDF report; tests replace it to make it fail.</summary>
@@ -767,25 +1434,34 @@ public sealed class MainViewModel : ObservableObject
         Report(created, CompanyName, ReportLogo(Settings.Branding), appVersion);
 
     /// <summary>The logo for the PDF report (#232): the cropped vector logo when there is one, else the 512 pixel PNG.</summary>
-    public static string? ReportLogo(Branding? branding) => branding?.LogoSvg ?? branding?.LogoPngs.GetValueOrDefault(512);
+    /// <remarks>The report has a white page, so it takes the light theme's choice (#340); null (no logo) means the name is shown.</remarks>
+    public static string? ReportLogo(Branding? branding) =>
+        branding?.Logo(LogoTheme.Light) is { } logo ? logo.Svg ?? logo.Pngs.GetValueOrDefault(512) : null;
 
     // Everything detected and found, for all controllers: each checked profile's result with every finding, the unknown
     // ones included.
     private SetupFile Setup(DateOnly date, string appVersion)
     {
-        var (containerFree, displays) = SetupFile.AnonymizeContainers(tree, monitors);
+        var (containerFree, displays) = SetupFile.AnonymizeContainers(Judged, monitors);
         var (controllers, anonymousMarks) = SetupFile.Anonymize(containerFree, marks);
         var options = Checked;
         IReadOnlyList<SetupResult> results = options.Count == 0
             ? [new SetupResult(null, "No profile checked", lastReport.Overall, Exported(lastReport.Counts.Findings))]
             : [.. options.Select((option, i) => new SetupResult(option.Profile.Id, option.Label, lastReport.Profiles[i].Report.Overall,
                 Exported(lastReport.Profiles[i].Report.Findings)))];
+        // #368: this computer's measured result, after the ticked ones.
+        if (lastReport.ThisComputer is { } here)
+        {
+            results = [.. results, new SetupResult(here.Profile.Id, ThisComputerLabel, here.Report.Overall, Exported(here.Report.Findings))];
+        }
         // No computer name: it is often an asset or service tag, a serial number. Manufacturer and model find the profile.
         return new SetupFile(appVersion, date, identity with { MachineName = null }, [.. options.Select(option => option.Profile.Id)], controllers, anonymousMarks, displays, results)
         {
             CompanyName = CompanyName,
             RoomName = Room,
             LicensedTo = Entitlements.LicensedTo,
+            Database = DatabaseMarker,
+            Philosophy = guide is { Format: >= 4 } used ? used.VersionHover : guide?.Name,
         };
     }
 
@@ -813,6 +1489,7 @@ public sealed class MainViewModel : ObservableObject
         var findings = setup.Results
             .SelectMany(result => result.Findings.Select(finding => new ReportFinding(finding.Kind,
                 several && finding.Kind != FactKind.DetectedFact ? result.Label : null, finding.Subject, finding.Message)))
+            .Concat(portFindings.Select(finding => new ReportFinding(finding.Kind, null, finding.SubjectName, finding.Message)))
             .Distinct()
             .ToList();
         var counts = lastReport.Counts;
@@ -822,6 +1499,10 @@ public sealed class MainViewModel : ObservableObject
         var profiles = reports.Select((result, i) => setup.Results[i].Profile == null
             ? new ReportProfile(Strings.ReportNoProfile, result.Overall, [])
             : new ReportProfile(setup.Results[i].Label, result.Overall, ReportChecks(result))).ToList();
+        if (lastReport.ThisComputer is { } measuredHere)
+        {
+            profiles.Add(new ReportProfile(ThisComputerLabel, measuredHere.Report.Overall, ReportChecks(measuredHere.Report)));
+        }
         var placement = MonitorPlacement.Place(tree, monitors ?? []);
         var items = Flat(Roots[0]).ToDictionary(item => item.Id, item => item.Text);
         var displays = monitors?.Select(monitor => new ReportDisplay(monitor.Name ?? Strings.MonitorUnnamed, NodeViewModel.OutputText(monitor.Output),
@@ -829,12 +1510,19 @@ public sealed class MainViewModel : ObservableObject
         return new ReportModel(companyName, logoPath, string.IsNullOrWhiteSpace(RoomName) ? null : RoomName.Trim(), appVersion, created,
             setup.Computer, lastReport.Overall,
             new ReportCounts(perBus.Hubs, perBus.AnyBusKnown ? perBus.Usb2.Hubs : null, perBus.AnyBusKnown ? perBus.Usb3.Hubs : null,
-                perBus.AnyBusKnown ? perBus.Usb4.Hubs : null, TopologyCounts.DeviceCount(tree), counts.Tiers.Actual, atLeast,
+                perBus.Usb4Routers, TopologyCounts.DeviceCount(tree), counts.Tiers.Actual, atLeast,
                 counts.Displays.ExternalDisplays),
             profiles, displays, ReportRow.Of(Roots[0]), findings)
         {
             LicensedTo = Entitlements.LicensedTo,
+            // The issues read as the findings do in the report: check names and "Hardware database", no files (#247).
+            Outcomes = OutcomeGroups.Lines(OutcomeGroups.Group(Systems(lastReport, Checked)),
+                message => ReportFindings.Readable(message, [.. Checked.SelectMany(option => option.Profile.Files).Concat(GuideFiles()).Distinct()]),
+                OutcomeTitle),
+            PortsTested = ports.Tried.Count == 0 ? null : PortTesting.LogText(ports.Summary(PortsProfile(Checked.Select(option => option.Profile))), ports.Differences()),
             DatabaseFiles = [.. Checked.SelectMany(option => option.Profile.Files).Concat(GuideFiles()).Distinct()],
+            Database = setup.Database,
+            Philosophy = setup.Philosophy,
         };
     }
 
@@ -868,6 +1556,25 @@ public sealed class MainViewModel : ObservableObject
         return checks;
     }
 
+    /// <summary>
+    /// The pointer entered (<paramref name="item"/>) or left (null) a port box (#266): the item gets the port's hover, and
+    /// the rows from the computer to that port are highlighted; leaving clears the highlight.
+    /// </summary>
+    public void HoverPort(NodeViewModel? item)
+    {
+        var path = item?.HoverPortId is { } portId ? PortConnector.PathTo(tree, portId).Append(item.Id).ToHashSet() : [];
+        foreach (var row in Flat(Roots[0]))
+        {
+            // #370: a port row and its router row by their ports, a hub shown with its other half by either half.
+            row.IsOnHoveredPath = path.Contains(row.Id) || row.GroupPortIds.Any(path.Contains) || (row.OtherHalfId is { } half && path.Contains(half));
+        }
+        if (item?.HoverPortId is { } id)
+        {
+            // A port gone since the last refresh has no hover, never a stale one.
+            item.PortHover = PortConnector.Of(tree, id, ports.PartnerOf(id)) is { } connector ? PortHover.Of(connector) : null;
+        }
+    }
+
     private static IEnumerable<NodeViewModel> Flat(NodeViewModel item) => item.Children.SelectMany(Flat).Prepend(item);
 
     /// <summary>The settings window's content; also read by the update check.</summary>
@@ -880,10 +1587,29 @@ public sealed class MainViewModel : ObservableObject
     public bool ShowsBranding => Settings.Branding != null;
 
     /// <summary>The company name in the top bar, only when there is no logo: never both. Null when locked or none.</summary>
-    public string? BrandingName => Settings.Branding is { LogoOriginal: null } branding ? branding.CompanyName : null;
+    public string? BrandingName => Settings.Branding is { } branding && branding.Logo(Theme) == null ? branding.CompanyName : null;
 
-    /// <summary>The logo 64 pixels high for the top bar (32 high at 200% scale), or null when locked or there is no logo.</summary>
-    public string? BrandingLogo => Settings.Branding?.LogoPngs.GetValueOrDefault(64);
+    /// <summary>
+    /// The logo 64 pixels high for the top bar (32 high at 200% scale), chosen for <see cref="Theme"/> (#340); null when
+    /// locked or when there is no logo. A logo that is hard to see is shown too (#390).
+    /// </summary>
+    public string? BrandingLogo => Settings.Branding?.Logo(Theme)?.Pngs.GetValueOrDefault(64);
+
+    /// <summary>The app's theme now, set by the main window when the system theme changes (#340).</summary>
+    public LogoTheme Theme
+    {
+        get => theme;
+        set
+        {
+            if (SetField(ref theme, value))
+            {
+                OnPropertyChanged(nameof(BrandingName));
+                OnPropertyChanged(nameof(BrandingLogo));
+            }
+        }
+    }
+
+    private LogoTheme theme;
 
     /// <summary>The unlock popup's content and the unlock text of the top bar and the status line (#238).</summary>
     public UnlockViewModel Unlock { get; }
@@ -908,10 +1634,67 @@ public sealed class MainViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(CanExport)); // Not before the USB tree is known.
                 ExportProfileCommand.Refresh();
+                SendProfileCommand.Refresh();
                 RefreshCommand.Refresh();
             }
         }
     }
+
+    /// <summary>The last move of the setup to another of the computer's ports (#342), in the status field; null for none.</summary>
+    public string? PortStatus
+    {
+        get => portStatus;
+        private set
+        {
+            if (SetField(ref portStatus, value))
+            {
+                OnPropertyChanged(nameof(HasPortStatus));
+            }
+        }
+    }
+
+    private string? portStatus;
+
+    public bool HasPortStatus => PortStatus != null;
+
+    // The same setup on another of the computer's ports (#342): a move, not a disconnect and a reconnect.
+    private void NoteMove(IReadOnlyList<UsbNode> before)
+    {
+        if (ports.Note(before, tree) is { } move)
+        {
+            history.ApplyMove(move);
+            // Back into the same port (#358): a replug, not a disconnect and a reconnect.
+            if (move.From.Id == move.To.Id)
+            {
+                PortStatus = string.Format(CultureInfo.CurrentCulture, Strings.SetupReplugged, PortLabel(move.To));
+                log.Add($"The setup was plugged back into {move.To.Label}.");
+            }
+            else
+            {
+                PortStatus = string.Format(CultureInfo.CurrentCulture, Strings.SetupMoved, PortLabel(move.From), PortLabel(move.To));
+                log.Add($"The setup moved from {move.From.Label} to {move.To.Label}.");
+            }
+        }
+    }
+
+    // "Port 2 (USB-C, USB 2)" in the user's language.
+    private static string PortLabel(ComputerPort port) =>
+        ComputerPort.Details(port.UsbC == true ? Strings.PortUsbC : null, port.Bus switch
+        {
+            UsbBus.Usb2 => Strings.GuideLineUsb2,
+            UsbBus.Usb3 => Strings.GuideLineUsb3,
+            _ => null,
+        }) is { } details
+            ? string.Format(CultureInfo.CurrentCulture, Strings.PortOnBus, port.Name, details)
+            : port.Name;
+
+    // The checked computer whose file lists its ports, for the "Ports tested" total (#342).
+    private static ResolvedProfile? PortsProfile(IEnumerable<ResolvedProfile> profiles) => profiles.FirstOrDefault(profile => profile.Find("ports") != null);
+
+    // How the ports tried differ (#342), as detected facts: listed with the findings, in the log and in the report.
+    private IReadOnlyList<Finding> PortFindings() =>
+        [.. ports.Differences().Select(difference => new Finding(FactKind.DetectedFact, "ports-tested", Strings.ReportPortsTested,
+            PortTesting.DifferenceText(difference)) { IsProblem = true })];
 
     /// <summary>A message shown instead of the tree, for example when detection is not available.</summary>
     public string? Notice
@@ -938,8 +1721,10 @@ public sealed class MainViewModel : ObservableObject
             if (Roots.Count > 0 && !IsDisplay(value))
             {
                 // Owner decision in #68: clicking a controller, or anything under it, selects that controller's tree.
+                // #370: the rows are ports; a hub or device is on the controller of its tree, a port row on its first half's.
                 allControllers = value == Roots[0];
-                selectedControllerId = Roots[0].Children.FirstOrDefault(controller => Contains(controller, value))?.Id;
+                selectedControllerId = UsbTree.PathTo(tree, value.Id).FirstOrDefault()?.Id
+                    ?? Roots[0].Children.FirstOrDefault(group => Contains(group, value))?.GroupControllerIds.FirstOrDefault();
                 Refresh();
             }
         }
@@ -951,12 +1736,66 @@ public sealed class MainViewModel : ObservableObject
     private static bool Contains(NodeViewModel item, NodeViewModel wanted) =>
         item == wanted || item.Children.Any(child => Contains(child, wanted));
 
-    /// <summary>The controller whose tree the status field and findings cover; null when they cover all controllers.</summary>
+    /// <summary>
+    /// The selected controller (#68, #208): while the tree follows what is plugged in, the one whose ports are open; null
+    /// when the computer's row is selected. Since #399 nothing else depends on it: the status field, the results and the
+    /// findings always cover the whole computer.
+    /// </summary>
     public string? SelectedControllerId => allControllers ? null : selectedControllerId;
 
-    /// <summary>What the status field covers: the selected controller, or all controllers.</summary>
-    public string StatusScope => string.Format(CultureInfo.CurrentCulture, Strings.StatusFor,
-        tree.FirstOrDefault(controller => controller.Id == SelectedControllerId)?.Name ?? Strings.AllControllers);
+    /// <summary>
+    /// What the status field covers (#399): the whole computer, by its name, the same as the tree's header and its count;
+    /// never a controller's own name (Windows gives it in the system's language, such as "USB-styrenhet").
+    /// </summary>
+    public string StatusScope => string.Format(CultureInfo.CurrentCulture, Strings.StatusFor, HostName);
+
+    // The device kinds selected by hand, per device id (#276): camera, audio, both or neither. Like the cable marks they
+    // last until the app closes.
+    private readonly Dictionary<string, UsbDeviceKind> kinds = [];
+
+    // The guide's rules for a camera or audio device (#276), with their numbers and source, for the symbol's hover.
+    private string KindLimits(UsbDeviceKind? kind)
+    {
+        string[] names = kind switch { UsbDeviceKind.Camera => ["camera"], UsbDeviceKind.Audio => ["audio"], UsbDeviceKind.CameraAndAudio => ["camera", "audio"], _ => [] };
+        var rules = Guide?.Rules.Where(rule => rule.Devices.Intersect(names).Any()).ToList() ?? [];
+        if (rules.Count == 0)
+        {
+            return Strings.KindLimitsNone;
+        }
+        string Number(long? value, bool none) => none ? Strings.KindLimitNone : value?.ToString(CultureInfo.CurrentCulture) ?? Strings.WordUnknown;
+        return string.Join(Environment.NewLine, rules.Select(rule => string.Format(CultureInfo.CurrentCulture, Strings.KindLimitLine,
+            rule.Bus is { } bus ? $"{rule.Measure} ({bus})" : rule.Measure, Number(rule.Recommended, rule.RecommendedNone), Number(rule.Max, rule.MaxNone))
+            + (rule.Source is { } source ? string.Format(CultureInfo.CurrentCulture, Strings.KindLimitSource, source) : "")).Prepend(Strings.KindLimitsTitle));
+    }
+
+    /// <summary>The tree as judged: each device kind selected by hand replaces what the system reports (#276).</summary>
+    private IReadOnlyList<UsbNode> Judged => kinds.Count == 0 ? tree : WithKinds(tree);
+
+    private IReadOnlyList<UsbNode> WithKinds(IReadOnlyList<UsbNode> nodes) =>
+        [.. nodes.Select(node => (kinds.TryGetValue(node.Id, out var kind) && node.Kind == UsbNodeKind.Device
+            ? node with { DeviceKind = kind, KindByUser = true } : node) with { Children = WithKinds(node.Children) })];
+
+    /// <summary>
+    /// Selects the kind of device <paramref name="deviceId"/> by hand (#276), or removes the selection (null): the device
+    /// then has the kind the system reports. Logged, and judged at once.
+    /// </summary>
+    public void SelectKind(string deviceId, UsbDeviceKind? kind)
+    {
+        if (UsbTree.Find(tree, deviceId) is not { Kind: UsbNodeKind.Device } device)
+        {
+            return;
+        }
+        log.DeviceKindSelected(device.Name, kind);
+        if (kind is { } selected)
+        {
+            kinds[deviceId] = selected;
+        }
+        else
+        {
+            kinds.Remove(deviceId);
+        }
+        Refresh();
+    }
 
     // A mark for an active cable or extender the operating system does not show, on the line from a port: it adds its
     // tiers to everything behind the port and its hubs on the port's bus (#307). Null removes the mark.
@@ -974,23 +1813,29 @@ public sealed class MainViewModel : ObservableObject
         Refresh();
     }
 
-    public string OverallText => string.Format(CultureInfo.CurrentCulture, Strings.Overall, StatusColors.Text(report.Overall));
+    public string OverallText => string.Format(CultureInfo.CurrentCulture, Strings.Overall,
+        // #399: grey because a count is incomplete when any grey system has a limit to judge by.
+        lastReport.Overall == ConnectionStatus.Grey && lastReport.Profiles.Any(profile => profile.Report.Overall == ConnectionStatus.Grey && profile.Report.HasLimit)
+            ? Strings.StatusNotFullyKnown
+            // #468: grey because the philosophy does not define a ticked system.
+            : lastReport.Overall == ConnectionStatus.Grey && lastReport.Profiles.Any(profile => profile.Report.NotDefined) ? Strings.StatusNotDefined
+            : StatusColors.Text(lastReport.Overall));
 
-    public string OverallColor => StatusColors.Hex(report.Overall);
+    public string OverallColor => StatusColors.Hex(lastReport.Overall);
 
     /// <summary>One row per checked profile: operating systems first, then computers.</summary>
     public ObservableCollection<StatusRow> StatusRows { get; } = [];
 
     /// <summary>
-    /// The counts table (#265) for what <see cref="StatusScope"/> names: one line per bus, USB 2, USB 3, then USB 4
-    /// (#298), each with its own hubs and deepest tier; a bus with nothing on it shows zeros. One combined line when
+    /// The counts table (#265) for what <see cref="StatusScope"/> names: one line per bus, USB 2 and USB 3
+    /// (#298, #359), each with its own hubs and deepest tier; a bus with nothing on it shows zeros. One combined line when
     /// the operating system reports no bus at all. Empty when nothing is connected.
     /// </summary>
     public ObservableCollection<BusCountsRow> BusCountsRows { get; } = [];
 
     public bool HasBusCounts => BusCountsRows.Count > 0;
 
-    /// <summary>Above the table: "Hubs: 3 (2+1+0)", the same as the row counter (#298); null when nothing is connected.</summary>
+    /// <summary>Above the table: "Hubs: 3 (2+1)", the same as the row counter (#298), with any USB4 routers (#359); null when nothing is connected.</summary>
     public string? BusCountsHubs { get; private set; }
 
     /// <summary>Below <see cref="BusCountsHubs"/>: "Devices: 7" (#307), with "at least" as the row counter; null when nothing is connected.</summary>
@@ -1014,7 +1859,6 @@ public sealed class MainViewModel : ObservableObject
             {
                 BusCountsRows.Add(Row(Strings.CountsBusUsb2, counted.PerBus.Usb2));
                 BusCountsRows.Add(Row(Strings.CountsBusUsb3, counted.PerBus.Usb3));
-                BusCountsRows.Add(Row(Strings.CountsBusUsb4, counted.PerBus.Usb4));
             }
             else
             {
@@ -1029,6 +1873,12 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Devices that are gone, then devices that disconnected and came back; each can be cleared.</summary>
     public ObservableCollection<DisconnectedItem> Disconnected { get; } = [];
 
+    /// <summary>The heading shows only when a device is listed under it (#399).</summary>
+    public bool HasDisconnected => Disconnected.Count > 0;
+
+    /// <summary>The heading shows only when a finding is listed under it (#399).</summary>
+    public bool HasFindings => Findings.Count > 0;
+
     public ObservableCollection<FindingItem> Findings { get; } = [];
 
     public void Load(IReadOnlyList<UsbNode> detected) => Load(detected, readMonitors());
@@ -1038,20 +1888,24 @@ public sealed class MainViewModel : ObservableObject
     {
         IsLoading = false;
         log.TreeRead(detected);
+        var before = tree;
         tree = detected;
         history.Record(tree);
+        NoteMove(before);
         Refresh(monitors);
         LogTree();
         CopyTreeCommand.Refresh();
         ExportSetupCommand.Refresh();
-        ExportPdfChanged();
+        OnPropertyChanged(nameof(PdfTip));
     }
 
     public void Apply(IReadOnlyList<UsbChange> changes)
     {
         log.Changes(tree, changes);
+        var before = tree;
         tree = UsbTree.Apply(tree, changes);
         history.Record(tree);
+        NoteMove(before);
         foreach (var change in changes.Where(change => change.Kind == UsbChangeKind.Reconnected))
         {
             foreach (var node in change.Node.Children)
@@ -1085,82 +1939,102 @@ public sealed class MainViewModel : ObservableObject
 
     private void Refresh(IReadOnlyList<DisplayMonitor>? monitors)
     {
+        var judged = Judged; // The tree with the device kinds selected by hand (#276).
         this.monitors = monitors;
         log.Displays(monitors);
         var displays = DisplayMonitor.ExternalCount(monitors);
         var options = Checked;
         var profiles = options.Select(option => option.Profile).ToList();
-        var reconnected = history.Reconnected(tree);
+        var reconnected = history.Reconnected(judged);
         var reconnectedIds = reconnected.Select(device => device.Node.Id).ToList();
-        var missing = history.Missing(tree);
-        var all = DiagnosticEvaluator.EvaluateAll(tree, profiles, missing, displays, reconnectedIds, marks, monitors: monitors, guide: Guide);
+        var missing = history.Missing(judged);
+        var thisComputer = ThisComputerProfile;
+        var all = DiagnosticEvaluator.EvaluateAll(judged, profiles, missing, displays, reconnectedIds, marks, monitors: monitors, guide: Guide,
+            thisComputer: thisComputer);
         lastReport = all;
+        // Each port tried keeps its last result (#342); how the ports differ is a finding, and the summary goes to the
+        // exported log and the report.
+        ports.Update(judged, all.Connections);
+        portFindings = PortFindings();
+        log.PortsTested(PortTesting.LogText(ports.Summary(PortsProfile(profiles)), ports.Differences()), [.. portFindings.Select(finding => finding.Message)]);
         // The log gets every finding of every checked profile for all controllers, the unknown ones included.
-        log.Findings(options.Count == 0
+        // #368: this computer's measured result is logged too, under its own name.
+        var thisComputerFindings = all.ThisComputer is { } measured
+            ? measured.Report.Findings.Select(finding => ((string?)ThisComputerLabel, finding)) : [];
+        log.Findings((options.Count == 0
             ? all.Counts.Findings.Select(finding => ((string?)null, finding))
-            : all.Profiles.SelectMany((result, i) => result.Report.Findings.Select(finding => ((string?)options[i].Label, finding))));
+            : all.Profiles.SelectMany((result, i) => result.Report.Findings.Select(finding => ((string?)options[i].Label, finding))))
+            .Concat(thisComputerFindings));
         // The tree needs only each line's worst status and the missing devices, which are the same for every profile.
-        // A display duplicated for lack of MST on any checked system gets the "⚠ no MST" warning in the tree.
+        // A display duplicated for lack of MST on any checked system gets the "⚠ MST" warning in the tree.
         var lines = all.Counts with
         {
             Connections = all.Connections,
             NoMstMonitors = all.Profiles.SelectMany(each => each.Report.NoMstMonitors).ToHashSet(),
         };
 
-        // Owner decision in #68: the status and findings cover the selected controller's tree. At start, and when it is
-        // gone, the controller with the most connected hubs and devices (built-in hubs not counted) is selected; on a
+        // Owner decision in #68, since #399 only for which ports are open: at start, and when it is gone, the controller with the most connected hubs and devices (built-in hubs not counted) is selected; on a
         // tie the first.
         // Owner decision in #208: while following, a controller that grew and now has strictly more connected hubs and
         // devices than the selected one is selected; several: the biggest, on a tie the first. The selected controller
         // stays when it shrinks, so a brief drop does not jump away and its disconnected devices stay in view.
         // #212: for following, a controller's size counts its disconnected devices too, so a dropped dock keeps its place
         // against a small device plugged in elsewhere. The busiest pick above (#68) counts connected ones only.
-        var connected = tree.ToDictionary(controller => controller.Id, controller => TopologyCounts.Depths([controller]).Count);
-        var sizes = tree.ToDictionary(controller => controller.Id,
+        var connected = judged.ToDictionary(controller => controller.Id, controller => TopologyCounts.Depths([controller]).Count);
+        var sizes = judged.ToDictionary(controller => controller.Id,
             controller => connected[controller.Id] + missing.Count(device => device.AncestorIds.Contains(controller.Id)));
-        if (!allControllers && tree.All(controller => controller.Id != selectedControllerId))
+        if (!allControllers && judged.All(controller => controller.Id != selectedControllerId))
         {
-            selectedControllerId = tree.MaxBy(controller => connected[controller.Id])?.Id;
+            selectedControllerId = judged.MaxBy(controller => connected[controller.Id])?.Id;
         }
         else if (following && selectedControllerId != null)
         {
             var current = sizes[selectedControllerId];
-            selectedControllerId = tree
+            selectedControllerId = judged
                 .Where(controller => sizes[controller.Id] > controllerSizes.GetValueOrDefault(controller.Id) && sizes[controller.Id] > current)
                 .MaxBy(controller => sizes[controller.Id])?.Id ?? selectedControllerId;
         }
         controllerSizes = sizes;
-        var selected = tree.FirstOrDefault(controller => controller.Id == SelectedControllerId);
-        report = selected == null
-            ? all
-            : DiagnosticEvaluator.EvaluateAll([selected], profiles, [.. missing.Where(device => device.AncestorIds.Contains(selected.Id))], displays,
-                reconnectedIds, marks, tree, monitors, Guide);
+        var selected = judged.FirstOrDefault(controller => controller.Id == SelectedControllerId);
+        // #399: the status field covers the whole computer (lastReport), with one count, the same as the tree's header.
+        // The selected controller only decides which ports are open.
         OnPropertyChanged(nameof(SelectedControllerId));
         OnPropertyChanged(nameof(StatusScope));
-        UpdateBusCounts(selected == null ? tree : [selected]);
+        UpdateBusCounts(judged);
 
-        var placement = MonitorPlacement.Place(tree, monitors ?? []);
-        log.DisplayLinks(placement, tree);
+        var placement = MonitorPlacement.Place(judged, monitors ?? []);
+        log.DisplayLinks(placement, judged);
+        // #370: the tree is shown by the computer's ports, both halves of a connector together.
+        var layout = PortTree.Build(judged, ports.Pairs, missing);
+        // #371: where the selected philosophy's limits fall, with this computer's measured counts, else the first ticked system's.
+        var limits = LimitMarks.Of(judged, Guide, thisComputer ?? profiles.FirstOrDefault(), measured: thisComputer != null, marks);
         if (Roots.Count == 0)
         {
-            Roots.Add(NodeViewModel.Host(HostName, tree, lines, marks, Mark, placement));
+            Roots.Add(NodeViewModel.Host(HostName, judged, layout, lines, marks, Mark, placement, limits, Guide));
         }
         else
         {
-            Roots[0].UpdateHost(HostName, tree, lines, marks, placement);
+            Roots[0].UpdateHost(HostName, judged, layout, lines, marks, placement, limits, Guide);
+        }
+        foreach (var row in Flat(Roots[0]).Where(row => row.KindSymbol != null && row.DeviceKind != UsbDeviceKind.Neither))
+        {
+            row.KindLimits = KindLimits(row.DeviceKind);
         }
         // Owner decisions in #142 and #208: while following, only the selected controller is open, and only when it has
         // devices, connected or disconnected. Once the user opens or closes a controller, their choices are kept.
         if (following)
         {
+            // #370: the rows are ports now; the selected controller's ports are open.
             var open = selected != null && sizes[selected.Id] > 0 ? selected.Id : null;
             laying = true;
-            foreach (var controller in Roots[0].Children.Where(item => item.CanExpand))
+            foreach (var group in Roots[0].Children.Where(item => item.CanExpand))
             {
-                controller.IsExpanded = controller.Id == open;
+                // What cannot be placed stays open: it would be missed when closed.
+                group.IsExpanded = group.Id == PortTree.OtherId || (open != null && group.GroupControllerIds.Contains(open));
             }
             laying = false;
         }
+        watched.IntersectWith(Roots[0].Children); // Rows by port come and go with what is plugged in.
         foreach (var controller in Roots[0].Children.Where(item => item.Id != NodeViewModel.DisplaysId && watched.Add(item)))
         {
             controller.PropertyChanged += (sender, e) =>
@@ -1176,17 +2050,45 @@ public sealed class MainViewModel : ObservableObject
 
         StatusRows.Clear();
         // The profiles judge the hubs of the whole computer.
-        var hubs = NodeViewModel.Count(tree, marks) is { } counted
+        var hubs = NodeViewModel.Count(judged, marks) is { } counted
             ? counted.AtLeast
                 ? string.Format(CultureInfo.CurrentCulture, Strings.ReportAtLeast, NodeViewModel.HubsNumbers(counted))
                 : NodeViewModel.HubsNumbers(counted)
             : null;
+        // #368: this computer, always, judged with what it measures; the ticked systems below use database values.
+        ThisComputerRow = lastReport.ThisComputer is { } here
+            ? new StatusRow(ThisComputerLabel,
+                StatusColors.Word(here.Report.Overall), StatusColors.Hex(here.Report.Overall), ExceededLines(here.Report, hubs))
+            : null;
+        OnPropertyChanged(nameof(ThisComputerRow));
+        OnPropertyChanged(nameof(ThisComputerRows));
         for (var i = 0; i < options.Count; i++)
         {
-            var result = report.Profiles[i].Report;
+            var result = lastReport.Profiles[i].Report;
             StatusRows.Add(new StatusRow(options[i].Label, StatusColors.Word(result.Overall), StatusColors.Hex(result.Overall), ExceededLines(result, hubs)));
         }
         OnPropertyChanged(nameof(NothingChecked));
+
+        // #369: every system in exactly one group, by its whole set of findings; the log and the report get the whole
+        // computer's groups, and so does the panel (#399).
+        BuildOutcomeRows(options);
+        var uncovered = OperatingSystems.Where(option => option.IsChecked && !option.IsCovered).Select(option => option.Label).ToList();
+        UncoveredText = uncovered.Count == 0 || guide == null ? ""
+            : string.Format(CultureInfo.CurrentCulture, Strings.UncoveredSystems, guide.Name, string.Join(", ", uncovered));
+        OnPropertyChanged(nameof(UncoveredText));
+        OnPropertyChanged(nameof(HasUncovered));
+        // The tree's rows: what is not known about each hub or device, in its hover (#397); what is not known about the
+        // computer itself, in the computer's row (#406).
+        var unknownBySubject = (lastReport.ThisComputer is { } measuredHere ? measuredHere.Report.Findings : [])
+            .Concat(lastReport.Profiles.SelectMany(result => result.Report.Findings))
+            .Where(finding => finding.Kind == FactKind.Unknown)
+            .GroupBy(finding => finding.SubjectId == DiagnosticEvaluator.ComputerId ? NodeViewModel.HostId : finding.SubjectId)
+            .ToDictionary(group => group.Key, group => (IReadOnlyList<string>)[.. group.Select(finding => finding.Brief).Distinct()]);
+        foreach (var row in Flat(Roots[0]))
+        {
+            row.Unknowns = unknownBySubject.GetValueOrDefault(row.Id) ?? [];
+        }
+        log.Outcomes(OutcomeGroups.Lines(OutcomeGroups.Group(Systems(all, options))));
 
         Disconnected.Clear();
         foreach (var device in all.Counts.Missing)
@@ -1200,7 +2102,7 @@ public sealed class MainViewModel : ObservableObject
         Findings.Clear();
         if (options.Count == 0)
         {
-            foreach (var finding in report.Counts.Findings.Where(finding => finding.IsReal))
+            foreach (var finding in lastReport.Counts.Findings.Where(finding => finding.IsReal).Concat(portFindings))
             {
                 Findings.Add(new FindingItem(FindingHeader(finding), finding.Brief));
             }
@@ -1209,10 +2111,13 @@ public sealed class MainViewModel : ObservableObject
         // Owner decision in #68 (rule in #72): only the strictest checked profile's findings are listed, named after it
         // when several are checked. Detected facts (errors, disconnections) are listed once, unnamed, whichever profile reports them.
         // Owner decision in #85: only real findings are listed; unknowns and database facts are in the log only.
-        var strictest = StrictestProfile.Of(profiles, Guide);
-        var findings = report.Profiles[strictest].Report.Findings
-            .Concat(report.Profiles.SelectMany(result => result.Report.Findings).Where(finding => finding.Kind == FactKind.DetectedFact))
+        // #468: a system the guide does not define is never the strictest; its findings are only its note.
+        var defined = Enumerable.Range(0, profiles.Count).Where(i => !lastReport.Profiles[i].Report.NotDefined).ToList();
+        var strictest = defined.Count == 0 ? 0 : defined[StrictestProfile.Of([.. defined.Select(i => profiles[i])], Guide)];
+        var findings = lastReport.Profiles[strictest].Report.Findings
+            .Concat(lastReport.Profiles.SelectMany(result => result.Report.Findings).Where(finding => finding.Kind == FactKind.DetectedFact))
             .Where(finding => finding.IsReal)
+            .Concat(portFindings)
             .Distinct();
         foreach (var finding in findings)
         {
@@ -1239,7 +2144,7 @@ public sealed class MainViewModel : ObservableObject
         string.Format(CultureInfo.CurrentCulture, Strings.FindingHeader, KindText(finding.Kind), finding.SubjectName);
 
     // Owner decision in #263: the status field lists only what is exceeded; within and unknown are in the log only.
-    // #298: the hubs as everywhere, "External hubs: 3 (2+1+0), limit 1 on USB 2 (exceeded)": the limit is judged per bus.
+    // #298: the hubs as everywhere, "External hubs: 3 (2+1), limit 1 on USB 2 (exceeded)": the limit is judged per bus.
     private static IReadOnlyList<string> ExceededLines(DiagnosticReport result, string? hubs)
     {
         var checks = new (string Label, LimitState? State, long? Actual, long? Limit)[]

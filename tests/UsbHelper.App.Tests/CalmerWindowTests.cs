@@ -1,0 +1,152 @@
+using UsbHelper.App.ViewModels;
+using UsbHelper.Core.Database;
+using UsbHelper.Core.Detection;
+
+namespace UsbHelper.App.Tests;
+
+/// <summary>
+/// A calmer window (#397, #399, #406): the result in one line per group ("Not stable on:", "No MST on:", "Stable on:"
+/// and a quiet line for the systems not fully known), each system once; unknowns in the rows' hover.
+/// </summary>
+public class CalmerWindowTests
+{
+    private static UsbNode Port(string hub, int number, UsbNode child) =>
+        new($"{hub}|port{number}", UsbNodeKind.Port, $"Port {number}", [child]) { PortNumber = number };
+
+    private static UsbNode Hub(string id, UsbNode child, bool? local = false) =>
+        new(id, UsbNodeKind.Hub, id, [Port(id, 1, child)]) { InLocalMachine = local };
+
+    // Three hubs outside the computer on its own port, a keyboard behind them, and two DisplayPort monitors. This computer
+    // (Windows Intel) measures 0 hubs of its own: 5 tiers. Apple silicon has 1: 6 tiers, over USB-Helper's recommended 5.
+    // Ubuntu has no MST, so one monitor is duplicated; the others do not know their displays' maximum.
+    private static UsbNode Controller(string id, UsbNode root) => new(id, UsbNodeKind.Controller, id, [root]);
+
+    private static readonly IReadOnlyList<UsbNode> Desk =
+        [Controller("C1", Hub("ROOT", Hub("HUB1", Hub("HUB2", Hub("HUB3", new UsbNode("KEYBOARD", UsbNodeKind.Device, "KEYBOARD", []) { InLocalMachine = false }))), local: null))];
+
+    private static readonly IReadOnlyList<DisplayMonitor> Monitors =
+        [new("M1", "Monitor 1", MonitorOutput.DisplayPort), new("M2", "Monitor 2", MonitorOutput.DisplayPort)];
+
+    private static MainViewModel Window(IReadOnlyList<UsbNode>? tree = null)
+    {
+        var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: "windows-intel"), () => Monitors);
+        foreach (var option in window.OperatingSystems)
+        {
+            option.IsChecked = option.Profile.Id is "windows-intel" or "macos-apple-silicon" or "ubuntu-intel" or "windows-amd";
+        }
+        window.Load(tree ?? Desk);
+        return window;
+    }
+
+    private static string Label(MainViewModel window, string id) => window.OperatingSystems.Single(option => option.Profile.Id == id).Label;
+
+    private static IEnumerable<NodeViewModel> Flat(NodeViewModel item) => item.Children.SelectMany(Flat).Prepend(item);
+
+    [Fact]
+    public void EachSystemIsOnOneLineWorstFirstAndTheQuietLineLast()
+    {
+        var window = Window();
+
+        Assert.Equal(["Not stable on:", "No MST on:", "3 systems not fully known"], window.OutcomeRows.Select(row => row.Title));
+        Assert.Equal(Label(window, "macos-apple-silicon"), window.OutcomeRows[0].Systems); // Also no MST: the worse line only.
+        Assert.Equal(Label(window, "ubuntu-intel"), window.OutcomeRows[1].Systems);
+        var quiet = window.OutcomeRows[2];
+        Assert.True(quiet.IsQuiet);
+        Assert.Equal("○", quiet.Mark);
+        Assert.Equal("●", window.OutcomeRows[0].Mark);
+        Assert.Empty(quiet.Issues);
+        Assert.Equal(3, quiet.Hint!.Split('\n').Length);
+        Assert.DoesNotContain(Label(window, "ubuntu-intel"), quiet.Hint, StringComparison.Ordinal);
+        Assert.Contains($"{Label(window, "windows-intel")}: ", quiet.Hint, StringComparison.Ordinal);
+    }
+
+    // The duplicated display is said once, on its own line, never among the other issues.
+    [Fact]
+    public void NoMstIsItsOwnLineAndNotAnIssueOfTheOthers()
+    {
+        var window = Window();
+
+        var noMst = Assert.Single(window.OutcomeRows, row => row.Title == "No MST on:");
+        // Named by the display, never by a system: macOS lacks MST too, but it is on "Not stable on:" only.
+        Assert.Equal("⚠ Monitor 2 is duplicated: use a second USB-C port or DisplayLink to extend it.", Assert.Single(noMst.Issues).Text);
+        Assert.DoesNotContain(window.OutcomeRows.Where(row => row != noMst).SelectMany(row => row.Issues),
+            issue => issue.SubjectId == "M2" || issue.Text.Contains("MST", StringComparison.Ordinal));
+    }
+
+    // Five hubs: Apple silicon is on tier 8, over USB-Helper's max 7; this computer on tier 7, over its recommended 5.
+    // Two different issues, one "Not stable on:" line (#399), purple for the worst.
+    [Fact]
+    public void EverySystemThatIsNotStableIsOnOneLine()
+    {
+        var keyboard = new UsbNode("KEYBOARD", UsbNodeKind.Device, "KEYBOARD", []) { InLocalMachine = false };
+        var window = Window([Controller("C1", Hub("ROOT", Hub("HUB1", Hub("HUB2", Hub("HUB3", Hub("HUB4", Hub("HUB5", keyboard))))), local: null))]);
+
+        var line = Assert.Single(window.OutcomeRows, row => row.Title == "Not stable on:");
+        Assert.Contains(Label(window, "macos-apple-silicon"), line.Systems, StringComparison.Ordinal);
+        Assert.Contains("measured", line.Systems, StringComparison.Ordinal);
+        Assert.Equal(StatusColors.Hex(Core.Diagnostics.ConnectionStatus.Purple), line.Color);
+        Assert.Equal(line.Issues.Count, line.Issues.Select(issue => issue.Key).Distinct().Count());
+        Assert.Contains(line.Issues, issue => issue.Text.Contains("maximum", StringComparison.Ordinal));
+        Assert.Contains(line.Issues, issue => issue.Text.Contains("recommended", StringComparison.Ordinal));
+    }
+
+    // The philosophy's details are built once per guide, and again when another guide is picked (#406).
+    [Fact]
+    public void ThePhilosophysDetailsFollowThePickedGuide()
+    {
+        var window = Window();
+        var before = window.GuideInfo;
+        Assert.Same(before, window.GuideInfo);
+
+        window.Guides.Single(option => option.Guide?.Id == "ochno").IsSelected = true;
+
+        Assert.NotSame(before, window.GuideInfo);
+        Assert.StartsWith(GuideLine.For(window.Guide!), window.GuideInfo!.Summary, StringComparison.Ordinal);
+    }
+
+    // #406: clicking an issue selects its device, which builds the results again; the line stays open and the count shows.
+    [Fact]
+    public void ClickingAnIssueKeepsItsLineOpenAndShowsWhatWasCounted()
+    {
+        var window = Window();
+        window.OutcomeRows[0].Toggle.Execute(null);
+        var issue = Assert.Single(window.OutcomeRows[0].Issues);
+        Assert.False(issue.ShowsCounted);
+
+        issue.IsOpen = true;
+        window.SelectDevice(issue.SubjectId);
+
+        Assert.True(window.OutcomeRows[0].IsExpanded);
+        Assert.True(window.OutcomeRows[0].ShowsIssues);
+        Assert.True(Assert.Single(window.OutcomeRows[0].Issues).ShowsCounted);
+        Assert.Equal("⌄", window.OutcomeRows[0].Chevron);
+    }
+
+    [Fact]
+    public void ARefreshKeepsTheOpenLines()
+    {
+        var window = Window();
+        window.OutcomeRows[1].Toggle.Execute(null);
+
+        window.Load(Desk);
+
+        Assert.Equal([false, true, false], window.OutcomeRows.Select(row => row.IsExpanded));
+    }
+
+    // What is not known about one hub is in its row's hover; about the computer itself, in the computer's row (#406);
+    // on every controller, not only the selected one (#399).
+    [Fact]
+    public void UnknownsAreInTheRowsHoverOnEveryController()
+    {
+        // C2: a hub on a port the system says nothing about.
+        var other = Controller("C2", Hub("ROOT2", Hub("LOOSE", new UsbNode("MOUSE", UsbNodeKind.Device, "MOUSE", []), local: null), local: null));
+        var window = Window([.. Desk, other]);
+        window.SelectedNode = Flat(window.Roots[0]).First(row => row.Id == "KEYBOARD");
+
+        var loose = Flat(window.Roots[0]).First(row => row.Id == "LOOSE");
+        Assert.NotEmpty(loose.Unknowns);
+        Assert.Contains("Not known: ", loose.RowTip, StringComparison.Ordinal);
+        Assert.DoesNotContain(window.OutcomeRows.SelectMany(row => row.Issues), issue => loose.Unknowns.Contains(issue.Text));
+        Assert.Contains("displays.max_external is unknown.", Flat(window.Roots[0]).First(row => row.Id == NodeViewModel.HostId).Unknowns);
+    }
+}

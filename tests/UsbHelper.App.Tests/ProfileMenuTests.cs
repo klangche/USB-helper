@@ -76,7 +76,7 @@ public class ProfileMenuTests
     [Fact]
     public void TheRealDatabaseListsTheOperatingSystemsInMenuOrder()
     {
-        var window = new MainViewModel(EmbeddedDatabase.Load(), [], new ComputerIdentity("", "", Platform: "windows-intel"));
+        var window = new MainViewModel(EmbeddedDatabaseTests.V3(), [], new ComputerIdentity("", "", Platform: "windows-intel"));
 
         Assert.Equal(["Windows", "macOS", "Ubuntu", "Debian", "iPhone and iPad", "Android"], window.PlatformGroups.Select(group => group.Name));
         Assert.Equal(["Intel", "AMD", "ARM"], window.PlatformGroups[0].Chips.Select(chip => chip.ChipLabel));
@@ -87,6 +87,70 @@ public class ProfileMenuTests
         Assert.Equal("USB-Helper", window.Guide!.Name);
         Assert.Equal([general], window.Guides.Where(option => !option.IsProAv).Select(option => option.Label));
         Assert.All(window.Guides, option => Assert.True(option.IsEnabled));
+    }
+
+    // #390: the rules are the name's hover; a v3 guide has none, so no empty tooltip.
+    [Fact]
+    public void AV4GuideHasItsRulesAsTheHoverAndAV3GuideHasNone()
+    {
+        var v3 = new MainViewModel(EmbeddedDatabaseTests.V3(), [], new ComputerIdentity("", "", Platform: "windows-intel"));
+        var v4 = new MainViewModel(UsbHelper.Core.Database.DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: "windows-intel"));
+
+        Assert.All(v3.Guides, option => Assert.Null(option.Detail));
+        Assert.StartsWith("hub chain max 5", v4.Guides.Single(option => option.Guide?.Id == "ochno").Detail, StringComparison.Ordinal);
+    }
+
+    // #418, #453: an operating system the selected philosophy does not cover stays ticked and clickable, is left out of the
+    // results and named in a note; it counts again under a philosophy that covers it. A switch reads the displays at most once.
+    [Fact]
+    public void APhilosophyJudgesOnlyTheOperatingSystemsItCoversAndShowsTheOthersGrey()
+    {
+        var files = EmbeddedDatabase.Files()[4].ToDictionary();
+        // The newest version: older ones are kept beside it (#389).
+        var unisynk = files.Keys.Where(file => file.StartsWith("guides/unisynk", StringComparison.Ordinal)).Order(StringComparer.Ordinal).Last();
+        files[unisynk] = System.Text.RegularExpressions.Regex.Replace(files[unisynk], "^operating systems:.*\n", "",
+            System.Text.RegularExpressions.RegexOptions.Multiline).Replace("\nproav: 1", "\noperating systems: windows, macos\nproav: 1", StringComparison.Ordinal);
+        var reads = 0;
+        var window = new MainViewModel(UsbHelper.Core.Database.DatabaseFormats.Read(4, files), [], new ComputerIdentity("", "", Platform: "windows-intel"),
+            readMonitors: () => { reads++; return null; });
+        window.Load([]);
+        var debian = window.PlatformGroups.Single(group => group.Chips[0].Profile.Platform == "debian");
+        debian.ToggleAll.Execute(null);
+        reads = 0;
+
+        window.Guides.Single(option => option.Guide?.Id == "unisynk").IsSelected = true;
+
+        Assert.Equal(0, reads); // #453: a switch reuses the last display reading.
+        Assert.All(debian.Chips, chip => Assert.True(chip.IsChecked));
+        Assert.All(debian.Chips, chip => Assert.False(chip.IsCovered));
+        Assert.NotEmpty(window.StatusRows);
+        // #468: grey, with the note, never judged by the philosophy.
+        Assert.All(window.StatusRows.Where(row => row.Label.Contains("Debian", StringComparison.OrdinalIgnoreCase)),
+            row => Assert.Equal(StatusColors.Word(UsbHelper.Core.Diagnostics.ConnectionStatus.Grey), row.Word));
+        Assert.Contains(window.StatusRows, row => row.Label.Contains("Debian", StringComparison.OrdinalIgnoreCase));
+        Assert.True(window.HasUncovered);
+        Assert.Contains("Debian", window.UncoveredText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("is not defined in the Unisynk philosophy", window.UncoveredText, StringComparison.Ordinal);
+        // A newer database keeps the uncovered ticks and their note.
+        window.ReplaceDatabase(UsbHelper.Core.Database.DatabaseFormats.Read(4, files), new UsbHelper.App.Update.DatabaseVersion(new string('b', 40), DateTimeOffset.UnixEpoch, BuiltIn: false));
+        Assert.Contains("Debian", window.UncoveredText, StringComparison.OrdinalIgnoreCase);
+
+        window.Guides.Single(option => option.Guide?.Id == "usb-helper").IsSelected = true;
+
+        Assert.False(window.HasUncovered);
+        Assert.Contains(window.StatusRows, row => row.Label.Contains("Debian", StringComparison.OrdinalIgnoreCase));
+    }
+
+    // The hover's last line names the philosophy's file and sign-off (#389).
+    [Fact]
+    public void AV4GuidesHoverNamesItsFileAndSignOff()
+    {
+        var window = new MainViewModel(UsbHelper.Core.Database.DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: "windows-intel"));
+        var ochno = window.Guides.Single(option => option.Guide?.Id == "ochno");
+        var file = ochno.Guide!.File[(ochno.Guide.File.LastIndexOf('/') + 1)..];
+
+        // Every v4 file is signed off (#396).
+        Assert.Contains($"\nOchno · {file} · {ochno.Guide.SignedOff!}\n", ochno.Detail, StringComparison.Ordinal);
     }
 
     // #295: clicking an operating system's name ticks all of its chips, and again unticks them all.
@@ -109,7 +173,7 @@ public class ProfileMenuTests
     [Fact]
     public void TheStatusFieldLinksTheGuidesPage()
     {
-        var window = new MainViewModel(EmbeddedDatabase.Load(), [], new ComputerIdentity("", "", Platform: "windows-intel"));
+        var window = new MainViewModel(EmbeddedDatabaseTests.V3(), [], new ComputerIdentity("", "", Platform: "windows-intel"));
 
         Assert.False(window.HasGuideLink); // USB-Helper has no sources.
         Assert.Equal("Judged by the ", window.GuideTextBefore);

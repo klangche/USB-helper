@@ -64,6 +64,13 @@ public sealed record UsbNode(string Id, UsbNodeKind Kind, string Name, IReadOnly
     public UsbDeviceKind? DeviceKind { get; init; }
 
     /// <summary>
+    /// True when the user selected <see cref="DeviceKind"/> by hand (#276), so the operating system did not report it; it is
+    /// judged the same way and lasts until the app closes.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] // Written only when true.
+    public bool KindByUser { get; init; }
+
+    /// <summary>
     /// DisplayLink's USB vendor id, 0x17E9. Sources: the USB ID Repository's usb.ids ("17e9  DisplayLink",
     /// http://www.linux-usb.org/usb.ids, read from its mirror https://github.com/usbids/usbids, version 2026.06.26), and the
     /// Linux DisplayLink driver, which matches on ".idVendor = 0x17e9" (drivers/gpu/drm/udl/udl_drv.c).
@@ -85,4 +92,44 @@ public sealed record UsbNode(string Id, UsbNodeKind Kind, string Name, IReadOnly
 
     /// <summary>A problem the operating system reports for this element, or null when it reports none.</summary>
     public string? Problem { get; init; }
+
+    /// <summary>
+    /// For a hub or device: the physical location Windows gives its connector (DEVPKEY_Device_PhysicalDeviceLocation, the
+    /// ACPI <c>_PLD</c> buffer) as hex, or null. Both halves of one USB-C port have the same one (#342, the owner's Asus on #354).
+    /// </summary>
+    public string? PhysicalLocation { get; init; }
+
+    /// <summary>
+    /// For a hub or device: true when Windows puts it in the computer's own container (DEVPKEY_Device_InLocalMachineContainer),
+    /// false when in another, the device's own (#330, the owner's Asus on #267: true for everything in the PC, false for the
+    /// dock and what is behind it). Null when not read, as on a Mac.
+    /// </summary>
+    public bool? InLocalMachine { get; init; }
+
+    /// <summary>
+    /// For a controller: the USB4 device routers on the USB4 link of its port (#332), as their deepest depth from the
+    /// computer's host router (a dock is 1, a dock behind it 2); 0 when the link has none. Null when not read: Windows,
+    /// a Mac without the reading, or a controller no USB4 bus is linked to. Routers are not USB hubs and add no tier.
+    /// </summary>
+    public int? Usb4Routers { get; init; }
+
+    /// <summary>For a controller with <see cref="Usb4Routers"/>: the USB4 bus and its routers, for the log, e.g. "thunderboltusb4_bus_0: PS9010".</summary>
+    public string? Usb4Link { get; init; }
+
+    /// <summary>
+    /// For a controller: how many tiers it allows from its root hub, when the system reports it (#330). macOS gives
+    /// <c>UsbHostControllerTierLimit</c> on each controller, 6 on an M1 Max: the USB specification's 7 tiers less the
+    /// hubs inside the computer that the tree does not show. Null when not reported.
+    /// </summary>
+    public int? TierLimit { get; init; }
+
+    /// <summary>The tiers of the USB specification (USB 2.0 section 4.1.1, USB 3.2 the same): a controller with fewer has hidden hubs.</summary>
+    public const int SpecificationTiers = 7;
+
+    /// <summary>
+    /// For a controller: the hubs inside the computer it does not show, from <see cref="TierLimit"/> (#330):
+    /// <see cref="SpecificationTiers"/> less the limit, or 0 when the limit is unknown or not below 7.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore] // Follows from TierLimit, which is written.
+    public int HiddenHubs => TierLimit is { } limit and > 0 and < SpecificationTiers ? SpecificationTiers - limit : 0;
 }

@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:app="using:UsbHelper.App"
         xmlns:vm="using:UsbHelper.App.ViewModels"
+        xmlns:sources="using:UsbHelper.App.Sources"
         xmlns:res="using:UsbHelper.App.Resources"
         x:Class="UsbHelper.App.MainWindow"
         x:DataType="vm:MainViewModel"
@@ -12,6 +13,38 @@
   <Window.KeyBindings>
     <KeyBinding Gesture="F5" Command="{Binding RefreshCommand}" />
   </Window.KeyBindings>
+  <!-- A philosophy's details panel (#397), behind its ⓘ button in the menu and over the results. -->
+  <Window.DataTemplates>
+    <DataTemplate x:DataType="app:GuideInfo">
+      <ScrollViewer MaxHeight="440" MaxWidth="460">
+        <StackPanel Spacing="2">
+          <ItemsControl ItemsSource="{Binding Lines}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="app:GuideInfoLine">
+                <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" Margin="{Binding Indent, Converter={x:Static app:GuideInfoLineConverters.Instance}}"
+                                     FontWeight="{Binding IsHeading, Converter={x:Static app:GuideInfoLineConverters.Bold}}"
+                                     FontStyle="{Binding IsQuote, Converter={x:Static app:GuideInfoLineConverters.Italic}}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <!-- Every PDF and link of the sources (#333): a PDF opens in the built-in viewer, a link in the browser. -->
+          <TextBlock Text="{x:Static res:Strings.SourcesLabel}" FontWeight="SemiBold" IsVisible="{Binding HasSources}" Margin="0,4,0,0" />
+          <ItemsControl ItemsSource="{Binding Sources}" Margin="12,0,0,0">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="sources:SourceEntry">
+                <StackPanel Orientation="Horizontal" Spacing="3">
+                  <Border IsVisible="{Binding IsPdf}" Background="#B03A2E" CornerRadius="2" Padding="3,0" VerticalAlignment="Center">
+                    <TextBlock Text="{x:Static res:Strings.PdfMark}" Foreground="White" FontSize="8" FontWeight="SemiBold" />
+                  </Border>
+                  <HyperlinkButton Content="{Binding Name}" ToolTip.Tip="{Binding Tip}" Padding="0" VerticalAlignment="Center" Click="OpenSource" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+    </DataTemplate>
+  </Window.DataTemplates>
   <DockPanel>
 
     <!-- Menu bar (#125): Alt or an underlined access key opens it. Settings (#126) comes later. -->
@@ -20,17 +53,17 @@
         <MenuItem Header="{x:Static res:Strings.MenuRefresh}" Command="{Binding RefreshCommand}" InputGesture="F5" />
         <Separator />
         <MenuItem Header="{x:Static res:Strings.MenuExportProfile}" Command="{Binding ExportProfileCommand}" />
+        <MenuItem Header="{x:Static res:Strings.MenuSendProfile}" Command="{Binding SendProfileCommand}" />
         <MenuItem Header="{x:Static res:Strings.MenuExportLog}" Command="{Binding ExportLogCommand}" />
         <MenuItem Header="{x:Static res:Strings.MenuExportSetup}" Command="{Binding ExportSetupCommand}" />
-        <MenuItem Header="{x:Static res:Strings.MenuExportPdf}" Command="{Binding ExportPdfCommand}"
-                  ToolTip.Tip="{Binding ExportPdfTip}" ToolTip.ShowOnDisabled="True" />
+        <MenuItem Header="{x:Static res:Strings.MenuShowLog}" Command="{Binding ShowLogCommand}" />
+        <Separator />
+        <!-- No Edit menu, as on macOS (#179): its only item sits here. -->
+        <MenuItem Header="{x:Static res:Strings.MenuCopyTree}" Command="{Binding CopyTreeCommand}" />
         <Separator />
         <MenuItem Header="{x:Static res:Strings.MenuSettings}" Command="{Binding SettingsCommand}" />
         <Separator />
         <MenuItem Header="{x:Static res:Strings.MenuExit}" Command="{Binding ExitCommand}" />
-      </MenuItem>
-      <MenuItem Header="{x:Static res:Strings.MenuEdit}">
-        <MenuItem Header="{x:Static res:Strings.MenuCopyTree}" Command="{Binding CopyTreeCommand}" />
       </MenuItem>
       <MenuItem Header="{x:Static res:Strings.MenuHelp}">
         <MenuItem Header="{x:Static res:Strings.MenuCheckForUpdates}" Command="{Binding Update.CheckNow}"
@@ -42,6 +75,16 @@
     </Menu>
 
     <!-- The top bar: the buttons from the left, the company branding (#229) in what is left at the right end. -->
+    <!-- #432: the one-time offer to convert an old custom.yaml in the philosophy wizard. -->
+    <Border DockPanel.Dock="Top" IsVisible="{Binding ShowsConversionOffer}" Background="#FFF4CE" Padding="12,8">
+      <DockPanel HorizontalSpacing="8">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Content="{x:Static res:Strings.ConversionConvert}" Command="{Binding ConvertCustomCommand}" />
+          <Button Content="{x:Static res:Strings.ConversionNotNow}" Command="{Binding NotNowCommand}" />
+        </StackPanel>
+        <TextBlock Text="{x:Static res:Strings.ConversionOffer}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="#3D3D3D" />
+      </DockPanel>
+    </Border>
     <DockPanel DockPanel.Dock="Top" HorizontalSpacing="8" Margin="12">
       <!-- The profile menu (#286): the guides on top, one at a time; below the line a tick per chip, any mix. -->
       <DropDownButton Content="{x:Static res:Strings.ProfileMenu}">
@@ -54,13 +97,29 @@
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:GuideOption">
                       <StackPanel Orientation="Horizontal" Spacing="8">
-                        <RadioButton GroupName="Guides" Content="{Binding Label}" IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsEnabled}" />
-                        <!-- The ProAV mark (#299): guides for ProAV rooms; a general-purpose guide such as USB Standard has none. -->
-                        <Border IsVisible="{Binding IsProAv}" Background="#8A8A8A" CornerRadius="2" Padding="3,0" VerticalAlignment="Center">
+                        <RadioButton GroupName="Guides" IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsEnabled}" Content="{Binding Label}" />
+                        <!-- The ProAV mark (#299): guides for ProAV rooms; a general-purpose guide such as USB Standard has none.
+                             It sits next to the name; the ⓘ comes after it.
+                             #397: a one-line hover only; the details are behind the ⓘ. -->
+                        <Border IsVisible="{Binding IsProAv}" Background="#8A8A8A" CornerRadius="2" Padding="3,0" VerticalAlignment="Center"
+                                ToolTip.Tip="{x:Static res:Strings.ProAvTip}">
                           <TextBlock Text="{x:Static res:Strings.ProAvMark}" Foreground="White" FontSize="8" FontWeight="SemiBold" />
                         </Border>
-                        <!-- Custom (#300), last and only while unlocked: opens its editor. -->
+                        <!-- #397: the philosophy's details sit behind one ⓘ: its rules, sign-off and source on hover, everything on click. -->
+                        <Button Content="ⓘ" IsVisible="{Binding HasInfo}" Padding="2,0" Background="Transparent" BorderThickness="0"
+                                VerticalAlignment="Center" ToolTip.Tip="{Binding Detail}" AutomationProperties.Name="{x:Static res:Strings.GuideInfoButtonTip}"
+                                AutomationProperties.HelpText="{Binding Detail}">
+                          <Button.Flyout>
+                            <Flyout Placement="RightEdgeAlignedTop">
+                              <ContentControl Content="{Binding Info}" />
+                            </Flyout>
+                          </Button.Flyout>
+                        </Button>
+                        <!-- Custom (#300), last and only while unlocked. Wizard... opens the philosophy wizard (#402, #432);
+                             Edit raw file... the text editor. -->
                         <Button Content="{x:Static res:Strings.CustomGuideEdit}" Command="{Binding EditCommand}"
+                                IsVisible="{Binding IsCustom}" Padding="6,0" FontSize="12" VerticalAlignment="Center" />
+                        <Button Content="{x:Static res:Strings.CustomGuideEditFile}" Command="{Binding EditFileCommand}"
                                 IsVisible="{Binding IsCustom}" Padding="6,0" FontSize="12" VerticalAlignment="Center" />
                       </StackPanel>
                     </DataTemplate>
@@ -70,6 +129,7 @@
                 <ItemsControl ItemsSource="{Binding PlatformGroups}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:PlatformGroup">
+                      <!-- An operating system or chip the selected philosophy does not cover stays clickable; the results name it (#453). -->
                       <StackPanel Orientation="Horizontal" Spacing="12">
                         <!-- The name ticks or unticks all of its chips (#295); a plain word, not a button look. -->
                         <Button Classes="word" Content="{Binding Name}" Command="{Binding ToggleAll}" Width="120" FontWeight="SemiBold"
@@ -117,6 +177,8 @@
             <!-- The profile export of this computer sits on top of the list (#189). -->
             <StackPanel Spacing="4">
               <Button Content="{x:Static res:Strings.ExportProfile}" Command="{Binding ExportProfileCommand}" HorizontalAlignment="Stretch" />
+              <!-- #487: the profile on the clipboard and the project's form in the browser. -->
+              <Button Content="{x:Static res:Strings.SendProfile}" Command="{Binding SendProfileCommand}" HorizontalAlignment="Stretch" />
               <Separator />
               <ScrollViewer MaxHeight="480">
                 <ItemsControl ItemsSource="{Binding Computers}">
@@ -134,13 +196,10 @@
       <TextBlock Text="{Binding DetectedComputer}" VerticalAlignment="Center" Opacity="0.7" />
       <!-- Right-hand group, docked from the right edge inwards, so it follows the window's right side when it grows. -->
       <!-- The unlock popup (#238), only while locked; once unlocked the status line at the bottom says who it is unlocked to. -->
-      <!-- From the left: PDF, Export, Log, Unlock (owner order 2026-11-17); Refresh is in the File menu and on F5. -->
+      <!-- From the left: Export, Unlock. The room name, PDF and log are in the export popup; the log window is in the File
+           menu; Refresh is in the File menu and on F5. -->
       <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.UnlockOpen}" Command="{Binding UnlockCommand}" IsVisible="{Binding !Unlock.FeaturesUnlocked}" />
-      <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.LogButton}" Click="OpenLog" />
       <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.Export}" Command="{Binding ExportSetupCommand}" />
-      <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.PdfButton}" Command="{Binding ExportPdfCommand}"
-              ToolTip.Tip="{Binding ExportPdfTip}" ToolTip.ShowOnDisabled="True" />
-      <TextBox DockPanel.Dock="Right" Text="{Binding RoomName}" PlaceholderText="{x:Static res:Strings.RoomName}" Width="220" />
       <!-- Company branding (#229), only while unlocked: the logo if there is one, otherwise the name, never both. The logo
            box is fixed at 96x32 and never shrinks (too narrow a window cuts off its right edge, no overlap); the logo is drawn in
            it with its aspect ratio kept. The name is
@@ -164,6 +223,11 @@
             BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,1,0,0" Padding="12,2">
       <HyperlinkButton Content="{Binding Unlock.UnlockedText}" Command="{Binding UnlockCommand}" Padding="0" />
     </Border>
+
+    <!-- The database in use (#389): its format, date and commit; the hover says where it came from. -->
+    <TextBlock x:Name="DatabaseMarker" DockPanel.Dock="Bottom" Text="{Binding DatabaseMarker}" FontSize="11" Opacity="0.7"
+               HorizontalAlignment="Right" Margin="12,0,12,4" ToolTip.Tip="{Binding DatabaseMarkerDetail}"
+               AutomationProperties.HelpText="{Binding DatabaseMarkerDetail}" />
 
     <Grid ColumnDefinitions="3*,6,2*" Margin="12,0,12,12">
 
@@ -275,19 +339,74 @@
                         <MenuItem Header="{Binding Source={x:Static vm:NodeViewModel.MarkChoices}, Path=[3]}" Command="{Binding SetMark}" CommandParameter="3" />
                         <MenuItem Header="{Binding Source={x:Static vm:NodeViewModel.MarkChoices}, Path=[4]}" Command="{Binding SetMark}" CommandParameter="4" />
                         <MenuItem Header="{Binding Source={x:Static vm:NodeViewModel.MarkChoices}, Path=[5]}" Command="{Binding SetMark}" CommandParameter="5" />
+                        <!-- An active cable with its length and bus (#331): each guide works out its tiers. -->
+                        <Separator />
+                        <MenuItem StaysOpenOnClick="True">
+                          <MenuItem.Header>
+                            <StackPanel Spacing="4">
+                              <TextBlock Text="{x:Static res:Strings.MarkCableTitle}" />
+                              <StackPanel Orientation="Horizontal" Spacing="6">
+                                <!-- A typed length in metres: 3.5 and 3,5 are the same. -->
+                                <TextBox Text="{Binding CableMetresText}" Width="70" />
+                                <ComboBox ItemsSource="{x:Static vm:NodeViewModel.CableBuses}" SelectedIndex="{Binding CableBusIndex}" />
+                                <Button Content="{x:Static res:Strings.MarkCableSet}" Command="{Binding SetCable}" CommandParameter="0" />
+                              </StackPanel>
+                              <!-- #372: the cable's type, an approved model of the selected philosophy, and whether it is the host cable. -->
+                              <StackPanel Orientation="Horizontal" Spacing="6">
+                                <ComboBox ItemsSource="{x:Static vm:NodeViewModel.CableKinds}" SelectedIndex="{Binding CableKindIndex}" />
+                                <ComboBox ItemsSource="{Binding CableModels}" SelectedIndex="{Binding CableModelIndex}" />
+                                <!-- Only the first cable, from a computer port, can be the host cable. -->
+                                <CheckBox Content="{x:Static res:Strings.CableHost}" IsChecked="{Binding CableHost}" IsEnabled="{Binding CanBeHostCable}" />
+                              </StackPanel>
+                            </StackPanel>
+                          </MenuItem.Header>
+                        </MenuItem>
                       </MenuFlyout>
                     </Button.Flyout>
                   </Button>
                 </app:TreeLines>
-                <!-- A hub's or device's depth at the right (#264): "Tier 4, 2 hubs in front" (#307). -->
-                <TextBlock DockPanel.Dock="Right" Text="{Binding DepthText}" Opacity="0.7" Margin="8,0" VerticalAlignment="Center" />
+                <!-- A hub's or device's depth at the right (#264): "Tier 4, 2 hubs in front" (#307), after a small grey badge
+                     with a camera's or audio device's kind, as the ProAV mark; hovering the badge says why it is judged more strictly. -->
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" Margin="8,0" VerticalAlignment="Center">
+                  <Border IsVisible="{Binding KindBadge, Converter={x:Static ObjectConverters.IsNotNull}}" Background="#8A8A8A"
+                          CornerRadius="2" Padding="3,0" VerticalAlignment="Center" ToolTip.Tip="{Binding KindTip}">
+                    <TextBlock Text="{Binding KindBadge}" Foreground="White" FontSize="8" FontWeight="SemiBold" />
+                  </Border>
+                  <TextBlock Text="{Binding TierText}" Opacity="0.7" VerticalAlignment="Center" />
+                </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,0,8,0" VerticalAlignment="Center">
                   <ToggleButton Classes="expander" IsVisible="{Binding CanExpand}" IsChecked="{Binding IsExpanded, Mode=TwoWay}"
                                 ToolTip.Tip="{x:Static res:Strings.ExpandTip}" AutomationProperties.Name="{x:Static res:Strings.ExpandTip}" />
                   <!-- The number of the port this hub or device is on. -->
                   <Border Background="#339E9E9E" CornerRadius="3" Padding="4,0" MinWidth="16" VerticalAlignment="Center"
                           IsVisible="{Binding PortNumber, Converter={x:Static ObjectConverters.IsNotNull}}"
-                          ToolTip.Tip="{Binding PortName}">
+                          PointerEntered="PortBoxEntered" PointerExited="PortBoxExited">
+                    <!-- #266: hovering the port shows its connector and the lines in use, and highlights its path. -->
+                    <ToolTip.Tip>
+                      <StackPanel x:DataType="vm:PortHover" DataContext="{Binding PortHover}" Spacing="4" MaxWidth="360">
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                        <!-- The connector: rounded for USB-C; the USB 2 pair and the USB 3 lanes, green when in use, grey when
+                             not, an empty outline when not detected. -->
+                        <Border Width="64" Height="22" BorderThickness="1.5" HorizontalAlignment="Left"
+                                CornerRadius="{Binding CornerRadius}" BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}">
+                          <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Border Width="20" Height="8" CornerRadius="2" BorderThickness="1"
+                                    BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                    Background="{Binding Usb2Fill, Converter={x:Static app:HexBrushConverter.Instance}}" />
+                            <Border Width="20" Height="8" CornerRadius="2" BorderThickness="1"
+                                    BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                    Background="{Binding Usb3Fill, Converter={x:Static app:HexBrushConverter.Instance}}" />
+                          </StackPanel>
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding Lines}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                              <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </ToolTip.Tip>
                     <TextBlock Text="{Binding PortNumber}" FontWeight="SemiBold" HorizontalAlignment="Center" />
                   </Border>
                   <!-- A marked line's "+2 hubs" or "+1 tier" badge, in the line's colour, so it is clear the user added it. -->
@@ -314,8 +433,8 @@
                           BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}">
                     <TextBlock Text="{Binding PortBadge}" />
                   </Border>
-                  <!-- A warning that is not a status (#296): "⚠ no MST" on a display duplicated for lack of MST. -->
-                  <!-- The triangle at the text's size, "no MST" smaller, in the warning's orange; hovering the row explains it. -->
+                  <!-- A warning that is not a status (#296): "⚠ MST" on a display duplicated for lack of MST. -->
+                  <!-- The triangle at the text's size, "MST" smaller, in the warning's orange; hovering the row explains it. -->
                   <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center"
                               IsVisible="{Binding WarningBadge, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <TextBlock Text="⚠" Foreground="#EF6C00" VerticalAlignment="Center" />
@@ -327,7 +446,9 @@
                              IsVisible="{Binding RowStatusWord, Converter={x:Static ObjectConverters.IsNotNull}}"
                              Foreground="{Binding LineColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
                   <TextBlock Text="{Binding DisplayNote}" IsVisible="{Binding HasDisplayBelow}" />
-                  <!-- "Hubs: 4 (3+1+0), ...": the hubs per bus in brackets, USB 2, USB 3, USB 4 (#217, #298); hovering
+                  <!-- #399: a row shows its status only; the philosophy's limits are in the log, the tree text and the report.
+                       The tier and the hubs in front are on the row's hover. -->
+                  <!-- "Hubs: 4 (3+1), ...": the hubs per bus in brackets, USB 2, USB 3 (#217, #298), then any USB4 routers (#359); hovering
                        shows the text and which bus is which. -->
                   <StackPanel Orientation="Horizontal" Opacity="0.7" ToolTip.Tip="{Binding CountsTip}"
                               IsVisible="{Binding Counts, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -336,8 +457,6 @@
                       <TextBlock Text="{Binding CountsUsb2}" FontWeight="SemiBold" />
                       <TextBlock Text="+" />
                       <TextBlock Text="{Binding CountsUsb3}" FontWeight="SemiBold" />
-                      <TextBlock Text="+" />
-                      <TextBlock Text="{Binding CountsUsb4}" FontWeight="SemiBold" />
                     </StackPanel>
                     <TextBlock Text="{Binding CountsTail}" />
                   </StackPanel>
@@ -371,6 +490,8 @@
           <!-- Status field: every checked profile with its result word in its colour, for the selected controller. -->
           <TextBlock Text="{x:Static res:Strings.StatusField}" FontWeight="Bold" Margin="0,8,0,0" />
           <TextBlock Text="{Binding StatusScope}" TextWrapping="Wrap" />
+          <!-- The setup moved to another of the computer's ports (#342). -->
+          <TextBlock Text="{Binding PortStatus}" IsVisible="{Binding HasPortStatus}" TextWrapping="Wrap" FontStyle="Italic" />
           <!-- Which guide every result is judged by (#286). -->
           <!-- The guide's name links to its page when its file lists one. -->
           <WrapPanel Opacity="0.7" IsVisible="{Binding Guide, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -379,22 +500,53 @@
                              Padding="0" VerticalAlignment="Center" ToolTip.Tip="{Binding GuideLink}" />
             <TextBlock Text="{Binding GuideName}" IsVisible="{Binding HasGuideNoLink}" VerticalAlignment="Center" />
             <TextBlock Text="{Binding GuideTextAfter}" VerticalAlignment="Center" />
+            <!-- #397: the philosophy's details, its sources among them, behind its ⓘ. -->
+            <Button Content="ⓘ" IsVisible="{Binding HasGuideInfo}" Padding="4,0" Background="Transparent" BorderThickness="0"
+                    VerticalAlignment="Center" ToolTip.Tip="{Binding GuideInfo.Summary}"
+                    AutomationProperties.Name="{x:Static res:Strings.GuideInfoButtonTip}" AutomationProperties.HelpText="{Binding GuideInfo.Summary}">
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedLeft">
+                  <ContentControl Content="{Binding GuideInfo}" />
+                </Flyout>
+              </Button.Flyout>
+            </Button>
           </WrapPanel>
           <TextBlock Text="{x:Static res:Strings.NothingChecked}" IsVisible="{Binding NothingChecked}" TextWrapping="Wrap" />
-          <ItemsControl ItemsSource="{Binding StatusRows}">
+          <!-- #453: the ticked systems the philosophy has no data for, left out of the results below. -->
+          <TextBlock Text="{Binding UncoveredText}" IsVisible="{Binding HasUncovered}" TextWrapping="Wrap" Opacity="0.7" />
+          <!-- #369, #397, #399: the results, worst first, each system on one line only: "Not stable on:", "No MST on:",
+               "Stable on:", then one quiet line for the systems not fully known (why is in its hover). A line opens on
+               click to show its issues, each said once; clicking an issue selects its device in the tree and opens what
+               was counted. -->
+          <ItemsControl ItemsSource="{Binding OutcomeRows}">
             <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:StatusRow">
-                <StackPanel Margin="0,0,0,6">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Border Background="{Binding Color, Converter={x:Static app:HexBrushConverter.Instance}}" CornerRadius="4" Padding="6,2">
-                      <TextBlock Text="{Binding Word}" Foreground="White" FontWeight="Bold" />
-                    </Border>
-                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
-                  </StackPanel>
-                  <ItemsControl ItemsSource="{Binding Details}">
+              <DataTemplate x:DataType="vm:OutcomeRow">
+                <StackPanel Margin="0,0,0,6" Spacing="2">
+                  <Button Command="{Binding Toggle}" IsHitTestVisible="{Binding CanExpand}" Focusable="{Binding CanExpand}" Background="Transparent" BorderThickness="0"
+                          Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                          ToolTip.Tip="{Binding Hint}" AutomationProperties.HelpText="{Binding Hint}">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding Chevron}" FontWeight="Bold" Margin="8,0,0,0" VerticalAlignment="Center" />
+                      <TextBlock DockPanel.Dock="Right" Text="ⓘ" IsVisible="{Binding IsQuiet}" Opacity="0.7" Margin="8,0,0,0" VerticalAlignment="Center" />
+                      <TextBlock DockPanel.Dock="Left" Text="{Binding Mark}" Foreground="{Binding Color, Converter={x:Static app:HexBrushConverter.Instance}}"
+                                 Margin="0,0,6,0" VerticalAlignment="Center" />
+                      <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Opacity="{Binding TitleOpacity}">
+                        <Run Text="{Binding Title}" FontWeight="SemiBold" />
+                        <Run Text="{Binding Systems}" />
+                      </TextBlock>
+                    </DockPanel>
+                  </Button>
+                  <TextBlock Text="{Binding Hint}" IsVisible="{Binding ShowsHint}" TextWrapping="Wrap" Opacity="0.7" Margin="16,0,0,0" />
+                  <ItemsControl ItemsSource="{Binding Issues}" IsVisible="{Binding ShowsIssues}" Margin="16,0,0,0">
                     <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="x:String">
-                        <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                      <DataTemplate x:DataType="vm:OutcomeIssue">
+                        <StackPanel>
+                          <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Cursor="Hand" TextDecorations="Underline"
+                                     PointerPressed="SelectOutcomeIssue" />
+                          <!-- What was counted, part by part with its origin (#326): once the issue is opened. -->
+                          <TextBlock Text="{Binding Counted}" TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="12,0,0,0"
+                                     IsVisible="{Binding ShowsCounted}" />
+                        </StackPanel>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
@@ -403,7 +555,7 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
 
-          <!-- Counts table (#265), for what the status field covers: "Hubs: 3 (2+1+0)" (#298) and "Devices: 7" (#307), then one line per bus with
+          <!-- Counts table (#265), for what the status field covers: "Hubs: 3 (2+1)" (#298) and "Devices: 7" (#307), then one line per bus with
                its own hubs and deepest tier; one combined line when no bus is reported. Not shown when nothing is connected. -->
           <StackPanel IsVisible="{Binding HasBusCounts}" Spacing="2" Margin="0,8,0,0">
             <TextBlock Text="{x:Static res:Strings.CountsTable}" FontWeight="Bold" />
@@ -427,7 +579,8 @@
             </ItemsControl>
           </StackPanel>
 
-          <TextBlock Text="{x:Static res:Strings.Disconnected}" FontWeight="Bold" Margin="0,8,0,0" />
+          <!-- #399: a heading shows only when something is under it. -->
+          <TextBlock Text="{x:Static res:Strings.Disconnected}" FontWeight="Bold" Margin="0,8,0,0" IsVisible="{Binding HasDisconnected}" />
           <ItemsControl ItemsSource="{Binding Disconnected}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:DisconnectedItem">
@@ -439,7 +592,7 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
 
-          <TextBlock Text="{x:Static res:Strings.Findings}" FontWeight="Bold" Margin="0,8,0,0" />
+          <TextBlock Text="{x:Static res:Strings.Findings}" FontWeight="Bold" Margin="0,8,0,0" IsVisible="{Binding HasFindings}" />
           <ItemsControl ItemsSource="{Binding Findings}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:FindingItem">

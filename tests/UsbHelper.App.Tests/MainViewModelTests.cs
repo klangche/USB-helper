@@ -38,6 +38,10 @@ public class MainViewModelTests
     private static NodeViewModel? Find(IEnumerable<NodeViewModel> items, string id) =>
         items.Select(item => item.Id == id ? item : Find(item.Children, id)).FirstOrDefault(found => found != null);
 
+    // #370: the first row of the tree by port that is on the controller, or null when none is shown.
+    private static NodeViewModel? Group(MainViewModel viewModel, string controllerId) =>
+        viewModel.Roots[0].Children.FirstOrDefault(item => item.GroupControllerIds.Contains(controllerId));
+
     private static IEnumerable<NodeViewModel> All(IEnumerable<NodeViewModel> items) => items.SelectMany(item => All(item.Children).Prepend(item));
 
     [Theory]
@@ -141,9 +145,10 @@ public class MainViewModelTests
 
         viewModel.Load(Desk);
 
-        Assert.Equal(["host", "C1", "ROOT", "ROOT|port1", "HUB", "HUB|port1", "KEYBOARD", "ROOT|port2", "MOUSE"],
+        // #370: a row per port of the computer, with its half below; no controller or root hub rows.
+        Assert.Equal(["host", "port|ROOT|port1", "ROOT|port1", "HUB", "HUB|port1", "KEYBOARD", "port|ROOT|port2", "ROOT|port2", "MOUSE"],
             All(viewModel.Roots).Select(item => item.Id)); // HUB|port2 is empty.
-        Assert.Null(Item(viewModel, "ROOT").Status); // Root hubs and ports have no line of their own.
+        Assert.Null(Item(viewModel, "port|ROOT|port1").Status); // Port rows and ports have no line of their own.
         Assert.Equal(ConnectionStatus.Grey, Item(viewModel, "KEYBOARD").Status); // No profile: limits unknown.
         Assert.Equal(StatusColors.Hex(ConnectionStatus.Grey), Item(viewModel, "KEYBOARD").LineColor);
     }
@@ -158,11 +163,11 @@ public class MainViewModelTests
         Assert.Equal(
             [
                 "host",
-                "`-C1",
-                "  `-ROOT",
-                "    |-HUB",
-                "    | `-KEYBOARD",
-                "    `-MOUSE",
+                "|-port|ROOT|port1",
+                "| `-HUB",
+                "|   `-KEYBOARD",
+                "`-port|ROOT|port2",
+                "  `-MOUSE",
             ],
             Drawn(viewModel));
     }
@@ -194,11 +199,11 @@ public class MainViewModelTests
         Assert.Equal(
             [
                 "||G host",
-                "|G G|G C1",
-                " |G G|G ROOT",
-                "  |GGG|G HUB",
-                "  G|G G|  KEYBOARD",
-                "  |G G|  MOUSE",
+                "|GGG|G port|ROOT|port1",
+                "G|G G|G HUB",
+                "G |G G|  KEYBOARD",
+                "|G G|G port|ROOT|port2",
+                " |G G|  MOUSE",
             ],
             Shown(viewModel.Roots).Select(Painted));
     }
@@ -214,11 +219,11 @@ public class MainViewModelTests
         Assert.Equal(
             [
                 "||P host",
-                "|P P|P C1",
-                " |P P|P ROOT",
-                "  |PGG|P HUB", // The trunk below goes on to the green mouse; the elbow keeps the hub's own status.
-                "  G|P P|  KEYBOARD",
-                "  |G G|  MOUSE",
+                "|PGP|P port|ROOT|port1", // The trunk below goes on to the green mouse's port; the elbow keeps the port's status.
+                "G|P G|P HUB",
+                "G |P P|  KEYBOARD",
+                "|G G|G port|ROOT|port2",
+                " |G G|  MOUSE",
             ],
             Shown(viewModel.Roots).Select(Painted));
     }
@@ -234,11 +239,11 @@ public class MainViewModelTests
         Assert.Equal(
             [
                 "||R host",
-                "|R R|R C1",
-                " |R R|R ROOT",
-                "  |RGG|R HUB",
-                "  G|R R|  KEYBOARD",
-                "  |G G|  MOUSE",
+                "|RGR|R port|ROOT|port1",
+                "G|R G|R HUB",
+                "G |R R|  KEYBOARD",
+                "|G G|G port|ROOT|port2",
+                " |G G|  MOUSE",
             ],
             Shown(viewModel.Roots).Select(Painted));
     }
@@ -267,11 +272,12 @@ public class MainViewModelTests
         Assert.False(host.HasLine);
         Assert.Null(host.Status);
         Assert.Equal("Hubs: 1, devices: 3, deepest tier: 3", host.Counts); // #210.
-        Assert.Equal(["C1", "C2"], host.Children.Select(item => item.Id));
-        Assert.All(host.Children, controller => Assert.True(controller.HasLine));
-        // The lines start at the host: its trunk runs down to the last controller.
-        Assert.Equal(["host", "|-C1", "| `-ROOT", "|   |-HUB"], Drawn(viewModel).Take(4));
-        Assert.Equal(["`-C2", "  `-ROOT2", "    `-STICK"], Drawn(viewModel).Skip(6));
+        // #370: a row per port of the computer, of every controller.
+        Assert.Equal(["port|ROOT|port1", "port|ROOT|port2", "port|ROOT2|port1"], host.Children.Select(item => item.Id));
+        Assert.All(host.Children, port => Assert.True(port.HasLine));
+        // The lines start at the host: its trunk runs down to the last port.
+        Assert.Equal(["host", "|-port|ROOT|port1", "| `-HUB", "|   `-KEYBOARD"], Drawn(viewModel).Take(4));
+        Assert.Equal(["`-port|ROOT2|port1", "  `-STICK"], Drawn(viewModel).Skip(6));
     }
 
     [Fact]
@@ -326,12 +332,12 @@ public class MainViewModelTests
         var viewModel = NewViewModel();
         viewModel.Load(Desk);
         var host = viewModel.Roots.Single();
-        var controller = Item(viewModel, "C1");
+        var controller = Group(viewModel, "C1")!;
 
         viewModel.Apply([new UsbChange(UsbChangeKind.Added, "HUB", Port("HUB", 2, Device("STICK")))]);
 
         Assert.Same(host, viewModel.Roots.Single());
-        Assert.Same(controller, Item(viewModel, "C1"));
+        Assert.Same(controller, Group(viewModel, "C1")!);
     }
 
     [Fact]
@@ -345,12 +351,12 @@ public class MainViewModelTests
         Assert.Equal(
             [
                 "host",
-                "`-C1",
-                "  `-ROOT",
-                "    |-HUB",
-                "    | |-KEYBOARD",
-                "    | `-STICK",
-                "    `-MOUSE",
+                "|-port|ROOT|port1",
+                "| `-HUB",
+                "|   |-KEYBOARD",
+                "|   `-STICK",
+                "`-port|ROOT|port2",
+                "  `-MOUSE",
             ],
             Drawn(viewModel));
     }
@@ -369,17 +375,17 @@ public class MainViewModelTests
         Assert.Equal(
             [
                 "host",
-                "`-C1",
-                "  `-ROOT",
-                "    |-HUB",
-                "    `-MOUSE",
+                "|-port|ROOT|port1",
+                "| `-HUB",
+                "`-port|ROOT|port2",
+                "  `-MOUSE",
             ],
             Drawn(viewModel));
         Assert.True(Item(viewModel, "MOUSE").IsDisconnected);
 
         viewModel.Disconnected.Single().Clear.Execute(null);
 
-        Assert.Equal(["host", "`-C1", "  `-ROOT", "    `-HUB"], Drawn(viewModel));
+        Assert.Equal(["host", "`-port|ROOT|port1", "  `-HUB"], Drawn(viewModel)); // An empty port has no row.
     }
 
     [Fact]
@@ -405,13 +411,13 @@ public class MainViewModelTests
 
         viewModel.Load(Desk);
 
-        Assert.Equal(["host", "C1", "ROOT", "HUB", "KEYBOARD", "MOUSE"], Shown(viewModel.Roots).Select(item => item.Id));
-        Assert.Equal("1", Item(viewModel, "HUB").PortNumber);
+        Assert.Equal(["host", "port|ROOT|port1", "HUB", "KEYBOARD", "port|ROOT|port2", "MOUSE"], Shown(viewModel.Roots).Select(item => item.Id));
         Assert.Equal("1", Item(viewModel, "KEYBOARD").PortNumber);
-        Assert.Equal("2", Item(viewModel, "MOUSE").PortNumber);
-        Assert.Equal("Port 2", Item(viewModel, "MOUSE").PortName);
-        Assert.Null(Item(viewModel, "ROOT").PortNumber); // A root hub is on no port.
-        Assert.Null(Item(viewModel, "C1").PortNumber);
+        // #370: a computer port is its own row, with the port box; what is on it needs none.
+        Assert.Equal("1", Item(viewModel, "port|ROOT|port1").PortNumber);
+        Assert.Equal("Port 2", Item(viewModel, "port|ROOT|port2").PortName);
+        Assert.Null(Item(viewModel, "HUB").PortNumber);
+        Assert.Null(Item(viewModel, "MOUSE").PortNumber);
     }
 
     [Fact]
@@ -437,10 +443,11 @@ public class MainViewModelTests
 
         viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root])]);
 
-        Assert.Equal(Strings.UsbCPort, Item(viewModel, "PHONE").PortBadge);
-        Assert.Null(Item(viewModel, "MOUSE").PortBadge);
-        Assert.Null(Item(viewModel, "STICK").PortBadge); // Unknown shows nothing.
-        Assert.Null(Item(viewModel, "ROOT").PortBadge);
+        // #370: the computer's ports are rows; the badge is on the port's row.
+        Assert.Equal(Strings.UsbCPort, Item(viewModel, "port|ROOT|port1").PortBadge);
+        Assert.Null(Item(viewModel, "port|ROOT|port2").PortBadge);
+        Assert.Null(Item(viewModel, "port|ROOT|port3").PortBadge); // Unknown shows nothing.
+        Assert.Null(Item(viewModel, "PHONE").PortBadge);
     }
 
     [Fact]
@@ -455,7 +462,7 @@ public class MainViewModelTests
                 new UsbChange(UsbChangeKind.Changed, "ROOT", Port("ROOT", 2, Device("MOUSE")) with { Problem = "Over current.", UsbC = true }),
             ]);
 
-        Assert.Equal(["host", "C1", "ROOT", "HUB", "KEYBOARD", "HUB|port2", "ROOT|port2", "MOUSE"], Shown(viewModel.Roots).Select(item => item.Id));
+        Assert.Equal(["host", "port|ROOT|port1", "HUB", "KEYBOARD", "HUB|port2", "port|ROOT|port2", "ROOT|port2", "MOUSE"], Shown(viewModel.Roots).Select(item => item.Id));
         Assert.Equal("Port 2: Over current.", Item(viewModel, "ROOT|port2").Text);
         Assert.Equal(Strings.UsbCPort, Item(viewModel, "ROOT|port2").PortBadge);
         Assert.Null(Item(viewModel, "MOUSE").PortNumber); // The port's own row is right above it.
@@ -471,10 +478,10 @@ public class MainViewModelTests
 
         viewModel.Apply([new UsbChange(UsbChangeKind.Removed, "ROOT", Port("ROOT", 2, null))]);
 
-        Assert.Equal(["host", "C1", "ROOT", "HUB", "KEYBOARD", "MOUSE"], Shown(viewModel.Roots).Select(item => item.Id));
+        Assert.Equal(["host", "port|ROOT|port1", "HUB", "KEYBOARD", "port|ROOT|port2", "MOUSE"], Shown(viewModel.Roots).Select(item => item.Id));
         var mouse = Item(viewModel, "MOUSE");
         Assert.True(mouse.IsDisconnected);
-        Assert.Equal("2", mouse.PortNumber);
+        Assert.Equal("2", Item(viewModel, "port|ROOT|port2").PortNumber); // #370: the port keeps its row.
         Assert.Equal(Strings.WordDisconnected, mouse.RowStatusWord);
         Assert.False(mouse.CanMark);
     }
@@ -490,8 +497,8 @@ public class MainViewModelTests
         Assert.Null(keyboard.RowStatusWord);
         Assert.Equal(StatusColors.None, keyboard.RowTint);
         Assert.Equal(Strings.WordStable, keyboard.StatusWord); // The tree as text keeps the word.
-        Assert.Null(Item(viewModel, "C1").RowStatusWord);
-        Assert.Equal(StatusColors.None, Item(viewModel, "C1").RowTint);
+        Assert.Null(Group(viewModel, "C1")!.RowStatusWord);
+        Assert.Equal(StatusColors.None, Group(viewModel, "C1")!.RowTint);
 
         Item(viewModel, "HUB").Mark = CableMark.OfTiers(5); // KEYBOARD: tier 8.
 
@@ -545,9 +552,8 @@ public class MainViewModelTests
         Assert.True(Item(viewModel, "DL").IsDisplay);
         Assert.Equal(Strings.DisplayLinkDevice, Item(viewModel, "DL").DisplayNote);
         Assert.Equal(Strings.HubHasDisplay, Item(viewModel, "DOCK").DisplayNote);
-        Assert.Equal(Strings.HubHasDisplay, Item(viewModel, "ROOT").DisplayNote);
-        // Nothing else: not a hub without one, not the ports, not the other devices.
-        Assert.Equal(["ROOT", "DOCK", "DL"], All(viewModel.Roots).Where(item => item.DisplayNote != null).Select(item => item.Id));
+        // Nothing else: not a hub without one, not the ports (#370: no root hub row), not the other devices.
+        Assert.Equal(["DOCK", "DL"], All(viewModel.Roots).Where(item => item.DisplayNote != null).Select(item => item.Id));
         Assert.Equal(["DL"], All(viewModel.Roots).Where(item => item.IsDisplay).Select(item => item.Id));
     }
 
@@ -594,10 +600,12 @@ public class MainViewModelTests
 
         viewModel.Load(tree);
 
-        // C1: HUB is tier 2; KEYBOARD behind it is tier 3.
-        Assert.Equal("Hubs: 1, devices: 2, deepest tier: 3", Item(viewModel, "C1").Counts);
-        Assert.Equal("Hubs: 0, devices: 1, deepest tier: 2", Item(viewModel, "C2").Counts);
-        Assert.Null(Item(viewModel, "ROOT").Counts);
+        // #370: the controllers are no rows; the host counts both. HUB is tier 2; KEYBOARD behind it is tier 3.
+        Assert.Equal("Hubs: 1, devices: 3, deepest tier: 3", Item(viewModel, NodeViewModel.HostId).Counts);
+        // Each computer port has its own counts, so one port can be checked; hubs and devices have none.
+        Assert.Equal(["Hubs: 1, devices: 1, deepest tier: 3", "Hubs: 0, devices: 1, deepest tier: 2", "Hubs: 0, devices: 1, deepest tier: 2"],
+            viewModel.Roots[0].Children.Select(item => item.Counts).OfType<string>());
+        Assert.All(All(viewModel.Roots).Where(item => item.Id != NodeViewModel.HostId && item.PortName == null), item => Assert.Null(item.Counts));
     }
 
     // Owner decision in #208: the host shows the hubs of all controllers and the deepest tier of any of them.
@@ -641,7 +649,7 @@ public class MainViewModelTests
         Assert.Null(Item(viewModel, "ROOT|port2").PortType);
         Assert.Null(Item(viewModel, "ROOT|port3").PortType); // Unknown shows nothing.
         Assert.Null(Item(viewModel, "PHONE").PortType);
-        Assert.Null(Item(viewModel, "ROOT").PortType);
+        Assert.Equal(Strings.UsbCPort, Item(viewModel, "port|ROOT|port1").PortType); // #370: and on the port's row.
     }
 
     [Fact]
@@ -656,7 +664,7 @@ public class MainViewModelTests
 
         viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root])]);
 
-        Assert.Equal("Hubs: 0, devices: 1, deepest tier: 2", Item(viewModel, "C1").Counts);
+        Assert.Equal("Hubs: 0, devices: 1, deepest tier: 2", Item(viewModel, NodeViewModel.HostId).Counts);
     }
 
     // #195: a USB 3 hub is one hub on each bus; the line shows both buses instead of adding the halves up.
@@ -674,6 +682,142 @@ public class MainViewModelTests
         return root with { Children = [root.Children[0] with { Bus = UsbBus.Usb2 }, root.Children[1] with { Bus = UsbBus.Usb3 }] };
     }
 
+    // #359, #370: a USB4 dock is a router: its own row below the port, and the counts add "USB4 routers: 1", not a USB 4 hub.
+    [Fact]
+    public void AUsb4DockShowsAsARouterBelowItsPort()
+    {
+        var viewModel = NewViewModel();
+        var root = RootWithBuses("ROOT", Hub("HUB-USB2", Device("KEYBOARD")), Hub("HUB-USB3", (UsbNode?)null));
+        root = root with { Children = [root.Children[0], root.Children[1] with { Children = [] }] };
+
+        viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root])
+            { Usb4Routers = 1, Usb4Link = "thunderboltusb4_bus_0: PS9010" }]);
+
+        var router = Assert.Single(Item(viewModel, "port|ROOT|port1").Rows);
+        Assert.Equal("USB4 dock: PS9010 (router, depth 1)", router.Text);
+        Assert.Equal(["HUB-USB2"], router.Rows.Select(row => row.Id));
+        var host = Item(viewModel, NodeViewModel.HostId);
+        Assert.Equal("Hubs: 1 (1+0) · USB4 routers: 1, devices: 1, deepest tier: 3", host.Counts);
+        Assert.Equal(") · USB4 routers: 1, devices: 1, deepest tier: 3", host.CountsTail);
+        Assert.Equal("Hubs: 1 (1+0) · USB4 routers: 1", viewModel.BusCountsHubs);
+    }
+
+    // #370: with something on two ports of the router's controller, the system does not say which port has the router.
+    [Fact]
+    public void ARouterOnAControllerWithTwoPortsInUseIsNotPlaced()
+    {
+        var viewModel = NewViewModel();
+        var root = RootWithBuses("ROOT", Hub("HUB-USB2", Device("KEYBOARD")), Hub("HUB-USB3", Device("DISK")));
+
+        viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root])
+            { Usb4Routers = 1, Usb4Link = "thunderboltusb4_bus_0: PS9010" }]);
+
+        Assert.All(Item(viewModel, NodeViewModel.HostId).Rows.Take(2), port => Assert.DoesNotContain(port.Rows, row => row.Id.StartsWith("usb4|", StringComparison.Ordinal)));
+        var other = Item(viewModel, PortTree.OtherId);
+        Assert.Contains("PS9010: on Controller, which has 2 ports in use; the system does not say which one it is on.", other.RowTip);
+    }
+
+    // #359 review: without a known bus the row still shows the routers.
+    [Fact]
+    public void TheRoutersShowAlsoWithoutAKnownBus()
+    {
+        var viewModel = NewViewModel();
+
+        viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [Hub("ROOT", Hub("HUB", Device("KEYBOARD")))])
+            { Usb4Routers = 1 }]);
+
+        Assert.Equal("USB4 router (depth 1)", Assert.Single(Item(viewModel, "port|ROOT|port1").Rows).Text);
+        var host = Item(viewModel, NodeViewModel.HostId);
+        Assert.Equal(host.Counts, host.CountsHead + host.CountsTail);
+        Assert.Contains(" · USB4 routers: 1", host.CountsTail);
+    }
+
+    // #266: hovering a port box shows the port's connector and highlights the rows from the computer to it; leaving clears it.
+    [Fact]
+    public void HoveringAPortShowsItsConnectorAndHighlightsItsPath()
+    {
+        var viewModel = NewViewModel();
+        viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [RootWithBuses("ROOT", Hub("HUB-USB2", Device("KEYBOARD")), Hub("HUB-USB3", Device("DISK")))])]);
+        var keyboard = Item(viewModel, "KEYBOARD");
+
+        viewModel.HoverPort(keyboard);
+
+        Assert.Equal("HUB-USB2|port1", keyboard.HoverPortId);
+        Assert.Equal("Port 1 (USB 2)", keyboard.PortHover!.Title);
+        Assert.Contains(string.Format(CultureInfo.CurrentCulture, Strings.PortUsb2Pair, Strings.PortLinesInUse), keyboard.PortHover.Lines);
+        Assert.Contains(Strings.PortNeverDetected, keyboard.PortHover.Lines);
+        Assert.True(keyboard.IsOnHoveredPath);
+        Assert.True(Item(viewModel, "HUB-USB2").IsOnHoveredPath);
+        Assert.True(Group(viewModel, "C1")!.IsOnHoveredPath);
+        Assert.Equal(StatusColors.HoveredPath, keyboard.RowTint);
+
+        viewModel.HoverPort(null);
+        Assert.False(keyboard.IsOnHoveredPath);
+        Assert.False(Group(viewModel, "C1")!.IsOnHoveredPath);
+    }
+
+    // #276: a reported camera has its symbol and a hover that says why; a kind selected by hand is marked as such, logged,
+    // and can be removed.
+    [Fact]
+    public void ADeviceKindShowsItsSymbolAndCanBeSelectedByHand()
+    {
+        var log = new EventLog();
+        var viewModel = new MainViewModel(new ComputerIdentity(null, null), log: log);
+        viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "C1", [Hub("ROOT", Device("CAM") with { DeviceKind = UsbDeviceKind.Camera },
+            Device("MYSTERY") with { DeviceKind = UsbDeviceKind.Unknown })])]);
+        var camera = Item(viewModel, "CAM");
+
+        Assert.Equal("C", camera.KindSymbol);
+        Assert.StartsWith("Camera Tier ", camera.DepthText, StringComparison.Ordinal);
+        Assert.Equal("Camera", camera.KindBadge); // The small grey badge before the tier.
+        Assert.StartsWith("Tier ", camera.TierText, StringComparison.Ordinal);
+        Assert.StartsWith("Camera" + Environment.NewLine + Strings.KindCamera + Environment.NewLine + Strings.KindReported + Environment.NewLine + Strings.KindWhyStricter,
+            camera.KindTip, StringComparison.Ordinal);
+        Assert.Null(Item(viewModel, "MYSTERY").KindSymbol);
+
+        viewModel.SelectKind("MYSTERY", UsbDeviceKind.Audio);
+        var mystery = Item(viewModel, "MYSTERY");
+        Assert.Equal("A✎", mystery.KindSymbol);
+        Assert.Equal("Audio✎", mystery.KindBadge);
+        Assert.True(mystery.KindByUser);
+        Assert.Contains(Strings.KindSelectedByHand, mystery.KindTip);
+        Assert.Contains(log.Entries, entry => entry.Text == "Device kind of MYSTERY selected by hand: audio");
+
+        // "Neither" by hand has no kind symbol, but is still marked, so it can be seen and removed.
+        viewModel.SelectKind("MYSTERY", UsbDeviceKind.Neither);
+        Assert.Equal("✎", Item(viewModel, "MYSTERY").KindSymbol);
+        Assert.Equal(Strings.KindNeither + Environment.NewLine + Strings.KindSelectedByHand, Item(viewModel, "MYSTERY").KindTip);
+
+        viewModel.SelectKind("MYSTERY", null);
+        Assert.Null(Item(viewModel, "MYSTERY").KindSymbol);
+        Assert.False(Item(viewModel, "MYSTERY").KindByUser);
+        Assert.Contains(log.Entries, entry => entry.Text == "Device kind of MYSTERY selected by hand removed");
+    }
+
+    // #369: the panel, the exported log and the report show the same groups, each system in exactly one.
+    [Fact]
+    public void TheResultsAreGroupedByOutcomeInThePanelTheLogAndTheReport()
+    {
+        var log = new EventLog();
+        var database = DatabaseFolder.Load("Dell Inc.", "Latitude 7450", status: "verified", platformLimits: "max_tiers: 2");
+        var viewModel = new MainViewModel(database, [], new ComputerIdentity("Dell Inc.", "Latitude 7450"), log: log);
+        viewModel.Load(Desk);
+        viewModel.Computers.Single().IsChecked = true;
+
+        var systems = viewModel.OutcomeRows.Where(row => !row.IsQuiet).SelectMany(row => row.Systems.Split(", ")).ToList();
+        Assert.Equal(systems.Distinct().Count(), systems.Count);
+        Assert.Contains(viewModel.OutcomeRows, row => row.Title is "Good on:" or "Unstable on:" or "Potentially unstable on:" || row.IsQuiet);
+        Assert.Contains("Results by outcome", log.Export(), StringComparison.Ordinal);
+        // The report and the export keep every group in full (#397), the same in both, title and systems in order.
+        var report = viewModel.Report(new DateTime(2026, 11, 23, 18, 0, 0), null, null, "0.11.0");
+        var titles = report.Outcomes.Where(line => !line.StartsWith(' ')).ToList();
+        Assert.Equal(titles, log.Export().Split('\n').SkipWhile(line => line.Trim() != "Results by outcome").Skip(1)
+            .TakeWhile(line => line.Trim().Length > 0).Select(line => line.TrimEnd('\r')).Where(line => !line.StartsWith(' ')));
+        // The panel shows each group that is not "Unknown on:" with the same systems, and the unknown ones as one line.
+        Assert.Equal(titles.Where(line => !line.StartsWith("Unknown on:", StringComparison.Ordinal)).Select(line => line[(line.IndexOf(':') + 2)..]),
+            viewModel.OutcomeRows.Where(row => !row.IsQuiet).Select(row => row.Systems));
+    }
+
     [Fact]
     public void ControllerAndHostCountsArePerBusWhenTheBusIsKnown()
     {
@@ -682,17 +826,16 @@ public class MainViewModelTests
 
         viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root])]);
 
-        var expected = "Hubs: 3 (2+1+0), devices: 2, deepest tier: 4";
-        Assert.Equal(expected, Item(viewModel, "C1").Counts);
+        var expected = "Hubs: 3 (2+1), devices: 2, deepest tier: 4";
         Assert.Equal(expected, Item(viewModel, NodeViewModel.HostId).Counts);
-        // The window shows "Hubs: 3 (2+1+0), devices: 2, deepest tier: 4": USB 2, USB 3, USB 4 (#217, #298).
-        var controller = Item(viewModel, "C1");
-        Assert.Equal(("Hubs: 3 (", "2", "1", "0", "), devices: 2, deepest tier: 4"),
-            (controller.CountsHead, controller.CountsUsb2, controller.CountsUsb3, controller.CountsUsb4, controller.CountsTail));
+        // The window shows "Hubs: 3 (2+1), devices: 2, deepest tier: 4": USB 2, USB 3 (#217, #298, #359); #370: on the host.
+        var controller = Item(viewModel, NodeViewModel.HostId);
+        Assert.Equal(("Hubs: 3 (", "2", "1", "), devices: 2, deepest tier: 4"),
+            (controller.CountsHead, controller.CountsUsb2, controller.CountsUsb3, controller.CountsTail));
         Assert.Equal(expected + Environment.NewLine + Strings.CountsPerBusTip, controller.CountsTip);
-        Assert.Equal("Hubs: 3 (2+1+0)", viewModel.BusCountsHubs);
+        Assert.Equal("Hubs: 3 (2+1)", viewModel.BusCountsHubs);
         Assert.True(controller.HasCountsPerBus);
-        Assert.False(Item(viewModel, "ROOT").HasCountsPerBus);
+        Assert.True(Item(viewModel, "port|ROOT|port1").HasCountsPerBus); // A computer port has its own counts too.
     }
 
     [Fact]
@@ -704,7 +847,7 @@ public class MainViewModelTests
 
         viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root])]);
 
-        Assert.Equal("Hubs: at least 3 (1+1+0), devices: at least 3, deepest tier: at least 3", Item(viewModel, "C1").Counts);
+        Assert.Equal("Hubs: at least 3 (1+1), devices: at least 3, deepest tier: at least 3", Item(viewModel, NodeViewModel.HostId).Counts);
     }
 
     [Fact]
@@ -717,8 +860,8 @@ public class MainViewModelTests
 
         viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root]), new UsbNode("C2", UsbNodeKind.Controller, "Empty", [Hub("ROOT2", (UsbNode?)null)])]);
 
-        Assert.Equal("Hubs: 1 (1+0+0), devices: 1, deepest tier: 3", Item(viewModel, "C1").Counts);
-        Assert.Null(Item(viewModel, "C2").Counts);
+        Assert.Equal("Hubs: 1 (1+0), devices: 1, deepest tier: 3", Item(viewModel, NodeViewModel.HostId).Counts);
+        Assert.Null(Group(viewModel, "C2")); // #370: an empty controller has no row.
     }
 
     // #265: the side panel's table, one line per bus, for what the status field covers.
@@ -739,13 +882,13 @@ public class MainViewModelTests
         viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root])]);
 
         Assert.True(viewModel.HasBusCounts);
-        Assert.Equal([Line(Strings.CountsBusUsb2, "2", "4"), Line(Strings.CountsBusUsb3, "1", "3"), Line(Strings.CountsBusUsb4, "0", "0")], BusTable(viewModel));
+        Assert.Equal([Line(Strings.CountsBusUsb2, "2", "4"), Line(Strings.CountsBusUsb3, "1", "3")], BusTable(viewModel));
         // The row counter stays as it was.
-        Assert.Equal("Hubs: 3 (2+1+0), devices: 2, deepest tier: 4", Item(viewModel, "C1").Counts);
+        Assert.Equal("Hubs: 3 (2+1), devices: 2, deepest tier: 4", Item(viewModel, NodeViewModel.HostId).Counts);
     }
 
     [Fact]
-    public void TheCountsTableFollowsTheSelectedControllerAndTheHostCoversAll()
+    public void TheCountsTableCoversTheWholeComputerWhateverIsSelected()
     {
         var viewModel = NewViewModel();
         var first = RootWithBuses("ROOT", Hub("HUB-USB2", Hub("INNER", Device("KEYBOARD"))), Hub("HUB-USB3", Device("DISK")));
@@ -753,18 +896,17 @@ public class MainViewModelTests
         var second = RootWithBuses("ROOT2", Hub("A", Device("CAMERA")), Hub("B", Hub("B2", Hub("B3", Device("SSD")))));
         viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [first]), new UsbNode("C2", UsbNodeKind.Controller, "Controller 2", [second])]);
 
-        viewModel.SelectedNode = Item(viewModel, "C1");
+        // #399: one count for the whole computer, the same as the tree's header: the hubs of all controllers per bus,
+        // and each bus's deepest tier on any controller, whatever is selected.
+        string[] all = [Line(Strings.CountsBusUsb2, "3", "4"), Line(Strings.CountsBusUsb3, "4", "5")];
+        viewModel.SelectedNode = Group(viewModel, "C1")!;
+        Assert.Equal(all, BusTable(viewModel));
 
-        Assert.Equal([Line(Strings.CountsBusUsb2, "2", "4"), Line(Strings.CountsBusUsb3, "1", "3"), Line(Strings.CountsBusUsb4, "0", "0")], BusTable(viewModel));
-
-        viewModel.SelectedNode = Item(viewModel, "SSD"); // Anything under a controller selects that controller.
-
-        Assert.Equal([Line(Strings.CountsBusUsb2, "1", "3"), Line(Strings.CountsBusUsb3, "3", "5"), Line(Strings.CountsBusUsb4, "0", "0")], BusTable(viewModel));
+        viewModel.SelectedNode = Item(viewModel, "SSD");
+        Assert.Equal(all, BusTable(viewModel));
 
         viewModel.SelectedNode = Item(viewModel, NodeViewModel.HostId);
-
-        // The hubs of all controllers per bus, and each bus's deepest tier on any controller.
-        Assert.Equal([Line(Strings.CountsBusUsb2, "3", "4"), Line(Strings.CountsBusUsb3, "4", "5"), Line(Strings.CountsBusUsb4, "0", "0")], BusTable(viewModel));
+        Assert.Equal(all, BusTable(viewModel));
     }
 
     [Fact]
@@ -778,7 +920,7 @@ public class MainViewModelTests
 
         // UNKNOWN and MOUSE are on neither bus, so each bus's numbers are minimums.
         Assert.Equal(
-            [Line(Strings.CountsBusUsb2, AtLeast(1), AtLeast(3)), Line(Strings.CountsBusUsb3, AtLeast(1), AtLeast(3)), Line(Strings.CountsBusUsb4, AtLeast(0), AtLeast(0))],
+            [Line(Strings.CountsBusUsb2, AtLeast(1), AtLeast(3)), Line(Strings.CountsBusUsb3, AtLeast(1), AtLeast(3))],
             BusTable(viewModel));
     }
 
@@ -791,7 +933,7 @@ public class MainViewModelTests
         viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root])]);
 
         Assert.Equal(
-            [Line(Strings.CountsBusUsb2, AtLeast(1), AtLeast(3)), Line(Strings.CountsBusUsb3, AtLeast(1), AtLeast(2)), Line(Strings.CountsBusUsb4, AtLeast(0), AtLeast(0))],
+            [Line(Strings.CountsBusUsb2, AtLeast(1), AtLeast(3)), Line(Strings.CountsBusUsb3, AtLeast(1), AtLeast(2))],
             BusTable(viewModel));
     }
 
@@ -818,11 +960,11 @@ public class MainViewModelTests
 
         Item(viewModel, "DISK").Mark = CableMark.OfHubs(2); // DISK: tier 5, and 2 more hubs on USB 3 (#307).
 
-        Assert.Equal([Line(Strings.CountsBusUsb2, "2", "4"), Line(Strings.CountsBusUsb3, "3", "5"), Line(Strings.CountsBusUsb4, "0", "0")], BusTable(viewModel));
+        Assert.Equal([Line(Strings.CountsBusUsb2, "2", "4"), Line(Strings.CountsBusUsb3, "3", "5")], BusTable(viewModel));
 
         Item(viewModel, "DISK").Mark = null;
 
-        Assert.Equal([Line(Strings.CountsBusUsb2, "2", "4"), Line(Strings.CountsBusUsb3, "1", "3"), Line(Strings.CountsBusUsb4, "0", "0")], BusTable(viewModel));
+        Assert.Equal([Line(Strings.CountsBusUsb2, "2", "4"), Line(Strings.CountsBusUsb3, "1", "3")], BusTable(viewModel));
     }
 
     [Fact]
@@ -833,15 +975,9 @@ public class MainViewModelTests
         root = root with { Children = [root.Children[0], root.Children[1] with { Children = [] }] };
         viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root]), new UsbNode("C2", UsbNodeKind.Controller, "Empty", [Hub("ROOT2", (UsbNode?)null)])]);
 
-        Assert.Equal([Line(Strings.CountsBusUsb2, "1", "3"), Line(Strings.CountsBusUsb3, "0", "0"), Line(Strings.CountsBusUsb4, "0", "0")], BusTable(viewModel));
-
-        var notified = new List<string?>();
-        viewModel.PropertyChanged += (_, e) => notified.Add(e.PropertyName);
-        viewModel.SelectedNode = Item(viewModel, "C2");
-
-        Assert.Empty(viewModel.BusCountsRows);
-        Assert.False(viewModel.HasBusCounts);
-        Assert.Contains(nameof(MainViewModel.HasBusCounts), notified);
+        Assert.Equal([Line(Strings.CountsBusUsb2, "1", "3"), Line(Strings.CountsBusUsb3, "0", "0")], BusTable(viewModel));
+        // #370: the empty controller has no row, so it cannot be selected for a table of its own.
+        Assert.Null(Group(viewModel, "C2"));
     }
 
     [Fact]
@@ -856,7 +992,7 @@ public class MainViewModelTests
         Assert.Equal("Tier 4, 2 hubs in front", Item(viewModel, "KEYBOARD").DepthText);
         // The row's tooltip says the same (#264).
         Assert.Contains("Tier 4, 2 hubs in front", Item(viewModel, "KEYBOARD").RowTip);
-        Assert.Null(Item(viewModel, "C1").DepthText);
+        Assert.Null(Group(viewModel, "C1")!.DepthText);
         Assert.Null(Item(viewModel, "ROOT|port1").DepthText);
 
         // A marked hub is in front too; marked tiers are not hubs.
@@ -893,12 +1029,30 @@ public class MainViewModelTests
         Assert.Equal(new CableMark(hubs, tiers), hub.Mark);
         Assert.Equal(index, hub.MarkIndex);
         Assert.Equal(badge, hub.MarkBadge);
-        Assert.Equal($"Hubs: {1 + hubs}, devices: 2, deepest tier: {3 + tiers}", Item(viewModel, "C1").Counts);
+        Assert.Equal($"Hubs: {1 + hubs}, devices: 2, deepest tier: {3 + tiers}", Item(viewModel, NodeViewModel.HostId).Counts);
 
         hub.MarkIndex = 0;
 
         Assert.Null(hub.Mark);
         Assert.Null(hub.MarkBadge);
+    }
+
+    // #331: the mark menu's length and bus fields mark the line as an active cable.
+    [Fact]
+    public void TheCableFieldsMarkAnActiveCableWithItsLengthAndBus()
+    {
+        var viewModel = NewViewModel();
+        viewModel.Load(Desk);
+        var hub = Item(viewModel, "HUB");
+
+        hub.CableMetres = 10;
+        hub.CableBusIndex = 1;
+        hub.SetCable.Execute(null);
+
+        // #372: an active copper cable by default; on a computer port, the host cable.
+        Assert.Equal(CableMark.ActiveCable(10, UsbBus.Usb3) with { Kind = "active_copper", Host = true }, hub.Mark);
+        Assert.Equal(-1, hub.MarkIndex);
+        Assert.Equal("10 m USB 3 active copper cable", hub.MarkBadge);
     }
 
     // #307: a mark that is none of the choices, from a hand-edited setup.json, selects no entry and stays.
@@ -925,7 +1079,7 @@ public class MainViewModelTests
 
         viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root])]);
 
-        Assert.Equal("Hubs: 2 (1+1+0), devices: 3, deepest tier: 3", Item(viewModel, "C1").Counts);
+        Assert.Equal("Hubs: 2 (1+1), devices: 3, deepest tier: 3", Item(viewModel, NodeViewModel.HostId).Counts);
         Assert.Equal("Devices: 3", viewModel.BusCountsDevices);
     }
 
@@ -937,7 +1091,7 @@ public class MainViewModelTests
 
         viewModel.Apply([new UsbChange(UsbChangeKind.Changed, "ROOT", Port("ROOT", 1, new UsbNode("HUB", UsbNodeKind.Hub, "HUB", []) { Problem = "Could not read the hub." }))]);
 
-        Assert.Equal("Hubs: at least 1, devices: at least 1, deepest tier: at least 2", Item(viewModel, "C1").Counts);
+        Assert.Equal("Hubs: at least 1, devices: at least 1, deepest tier: at least 2", Item(viewModel, NodeViewModel.HostId).Counts);
     }
 
     [Fact]
@@ -956,12 +1110,27 @@ public class MainViewModelTests
 
         viewModel.Apply([new UsbChange(UsbChangeKind.Added, "HUB", Port("HUB", 2, Device("STICK")))]);
 
-        // The new port, the lines of the sibling branch it now continues past, and the device counts of the controller
-        // and the host (#307).
-        Assert.Equal(["C1", "host", "HUB", "HUB|port1", "KEYBOARD"], notified.Order());
+        // The new port, the lines of the sibling branch it now continues past, and the device counts of the host (#307) and
+        // of the computer port it is behind.
+        Assert.Equal(["host", "HUB", "HUB|port1", "KEYBOARD", "port|ROOT|port1"], notified.Order());
         Assert.All(before, entry => Assert.Same(entry.Value, Item(viewModel, entry.Key)));
         Assert.Same(before["MOUSE"], viewModel.SelectedNode);
         Assert.Equal("STICK", Item(viewModel, "STICK").Text);
+    }
+
+    // A hub that is unplugged shows every device that was behind it, each disconnected, not only the hub.
+    [Fact]
+    public void AnUnpluggedHubShowsItsDisconnectedDevices()
+    {
+        var viewModel = NewViewModel();
+        viewModel.Load(Desk);
+
+        viewModel.Apply([new UsbChange(UsbChangeKind.Removed, "ROOT", Port("ROOT", 1, null))]);
+
+        Assert.True(Item(viewModel, "HUB").IsDisconnected);
+        var keyboard = Item(viewModel, "KEYBOARD");
+        Assert.True(keyboard.IsDisconnected);
+        Assert.Equal("KEYBOARD (disconnected)", keyboard.Text);
     }
 
     [Fact]
@@ -1059,7 +1228,7 @@ public class MainViewModelTests
         Assert.Equal("+5 Tier", Item(viewModel, "HUB").MarkBadge);
         Assert.False(Item(viewModel, "MOUSE").IsUserMarked);
         Assert.Equal("Port 1", Item(viewModel, "ROOT|port1").Text); // The mark is on the line, not on the port.
-        Assert.Equal("Hubs: 1, devices: 2, deepest tier: 8", Item(viewModel, "C1").Counts);
+        Assert.Equal("Hubs: 1, devices: 2, deepest tier: 8", Item(viewModel, NodeViewModel.HostId).Counts);
 
         viewModel.Apply([]); // The mark lasts while the app runs.
         Assert.Equal(ConnectionStatus.Purple, Item(viewModel, "KEYBOARD").Status);
@@ -1069,7 +1238,7 @@ public class MainViewModelTests
         Assert.Equal(ConnectionStatus.Green, Item(viewModel, "KEYBOARD").Status);
         Assert.False(Item(viewModel, "HUB").IsUserMarked);
         Assert.Null(Item(viewModel, "HUB").MarkBadge);
-        Assert.Equal("Hubs: 1, devices: 2, deepest tier: 3", Item(viewModel, "C1").Counts);
+        Assert.Equal("Hubs: 1, devices: 2, deepest tier: 3", Item(viewModel, NodeViewModel.HostId).Counts);
     }
 
     [Fact]
@@ -1400,22 +1569,24 @@ public class MainViewModelTests
     }
 
     // Owner decision in #142: only the controller rows collapse; the host and everything below a controller, built-in
-    // hubs too, are always open.
+    // hubs too, are always open. #370: the rows by port collapse as the controller rows did.
     [Fact]
-    public void OnlyControllersCanCollapse()
+    public void OnlyTheRowsByPortCanCollapse()
     {
         var viewModel = NewViewModel();
 
         viewModel.Load(Laptop());
 
-        Assert.True(Item(viewModel, "C1").CanExpand);
-        Assert.All(All(viewModel.Roots).Where(item => item.Id != "C1"), item =>
+        var groups = Item(viewModel, NodeViewModel.HostId).Children;
+        Assert.Equal(["port|INTERNAL|port2", "port|ROOT|port2", PortTree.BuiltInId], groups.Select(item => item.Id));
+        Assert.All(groups, group => Assert.True(group.CanExpand));
+        Assert.All(All(viewModel.Roots).Where(item => !groups.Contains(item)), item =>
         {
             Assert.False(item.CanExpand);
             Assert.True(item.IsExpanded);
             Assert.False(item.IsCollapsed);
         });
-        Assert.True(Item(viewModel, "INTERNAL").ShowsChildren); // The built-in hub is open.
+        Assert.DoesNotContain(All(viewModel.Roots), item => item.Id == "INTERNAL"); // The built-in hub is inside the computer: no row.
     }
 
     [Fact]
@@ -1424,7 +1595,7 @@ public class MainViewModelTests
         var viewModel = NewViewModel();
         viewModel.Load(Laptop());
 
-        foreach (var id in new[] { NodeViewModel.HostId, "ROOT", "INTERNAL", "ROOT|port2", "UNSURE" })
+        foreach (var id in new[] { NodeViewModel.HostId, "ROOT|port2", "UNSURE", "DOCK" })
         {
             var item = Item(viewModel, id);
 
@@ -1442,7 +1613,7 @@ public class MainViewModelTests
     {
         var viewModel = NewViewModel();
         viewModel.Load(Laptop());
-        var controller = Item(viewModel, "C1");
+        var controller = Group(viewModel, "C1")!;
 
         controller.IsExpanded = false;
 
@@ -1473,12 +1644,12 @@ public class MainViewModelTests
         viewModel.Load(Desk);
 
         var host = Item(viewModel, NodeViewModel.HostId);
-        Assert.Equal(["C1", NodeViewModel.DisplaysId], host.Children.Select(item => item.Id));
+        Assert.Equal(["port|ROOT|port1", "port|ROOT|port2", NodeViewModel.DisplaysId], host.Children.Select(item => item.Id));
         var group = DisplaysGroup(viewModel)!;
         Assert.Equal(Strings.DisplaysGroup, group.Text);
         Assert.Equal(["Monitor (built-in)", "DELL U2723QE (HDMI)", "LG HDR 4K (DisplayPort)"], group.Children.Select(item => item.Text));
         Assert.True(group.IsLast);
-        Assert.False(Item(viewModel, "C1").IsLast);
+        Assert.False(Group(viewModel, "C1")!.IsLast);
         Assert.True(group.Children[^1].IsLast);
         Assert.All(group.Children.Prepend(group), item =>
         {
@@ -1543,7 +1714,7 @@ public class MainViewModelTests
         viewModel.DisplaysChanged();
 
         Assert.Null(DisplaysGroup(viewModel));
-        Assert.True(Item(viewModel, "C1").IsLast);
+        Assert.True(Item(viewModel, "port|ROOT|port2").IsLast);
     }
 
     [Fact]
@@ -1569,7 +1740,7 @@ public class MainViewModelTests
         var viewModel = new MainViewModel(null, [], new ComputerIdentity(null, null), () => [Panel, Dell]);
         viewModel.Load([.. Desk, other]);
 
-        viewModel.SelectedNode = Item(viewModel, "C2");
+        viewModel.SelectedNode = Group(viewModel, "C2")!;
         viewModel.SelectedNode = DisplaysGroup(viewModel)!.Children[1];
 
         Assert.Equal("C2", viewModel.SelectedControllerId);
@@ -1578,7 +1749,7 @@ public class MainViewModelTests
         viewModel.SelectedNode = DisplaysGroup(viewModel);
 
         Assert.Null(viewModel.SelectedControllerId);
-        Assert.Equal(string.Format(CultureInfo.CurrentCulture, Strings.StatusFor, Strings.AllControllers), viewModel.StatusScope);
+        Assert.Equal(string.Format(CultureInfo.CurrentCulture, Strings.StatusFor, viewModel.HostName), viewModel.StatusScope);
     }
 
     // #143: a monitor in the same Windows container as a USB node is shown under that node, not in the Displays group.
@@ -1638,13 +1809,20 @@ public class MainViewModelTests
 
         Assert.Equal(ConnectionStatus.Green, Item(viewModel, "display|A").Status);
         Assert.Equal(ConnectionStatus.Green, Item(viewModel, "display|B").Status);
-        Assert.Equal("⚠ no MST", Item(viewModel, "display|B").WarningBadge); // A warning on the duplicated display.
+        Assert.Equal("⚠ MST", Item(viewModel, "display|B").WarningBadge); // A warning on the duplicated display.
         // Its line is orange and its hover explains it, but its status stays stable (owner 2026-11-18).
         Assert.Equal(StatusColors.Hex(ConnectionStatus.Orange), Item(viewModel, "display|B").LineColor);
         Assert.Equal(StatusColors.Hex(ConnectionStatus.Orange), Item(viewModel, "display|B").ElbowColor);
         Assert.Contains("does not natively support MST", Item(viewModel, "display|B").StatusText, StringComparison.Ordinal);
         Assert.Null(Item(viewModel, "display|B").RowStatusWord);
         Assert.Null(Item(viewModel, "display|A").WarningBadge);
+        // The exported text tree says "⚠ MST" too, once (the duplicated display only).
+        var text = string.Join(Environment.NewLine, viewModel.Roots.Select(root => TreeText.Render(root)));
+        Assert.Single(text.Split(Environment.NewLine), line => line.EndsWith(" ⚠ MST", StringComparison.Ordinal));
+        Assert.DoesNotContain("no MST", text, StringComparison.Ordinal);
+        // The report's tree carries it as an "MST" badge on that display only (#460).
+        var badged = viewModel.Roots.SelectMany(UsbHelper.App.Report.ReportRow.Of).Where(each => each.Badges.Contains("MST"));
+        Assert.Equal(Item(viewModel, "display|B").Text, Assert.Single(badged).Text);
         var row = viewModel.StatusRows.Single();
         Assert.Equal("stable", row.Word);
         Assert.Contains(row.Details, line => line.Contains("no MST", StringComparison.Ordinal));
@@ -1720,12 +1898,13 @@ public class MainViewModelTests
     {
         var viewModel = TwoControllers();
 
-        viewModel.SelectedNode = Item(viewModel, "C2");
+        viewModel.SelectedNode = Group(viewModel, "C2")!;
 
+        // #399: the selection steers the tree; the status covers the whole computer, KEYBOARD on C1 included.
         Assert.Equal("C2", viewModel.SelectedControllerId);
-        Assert.Equal("stable", Word(viewModel));
-        Assert.Equal(StatusColors.Hex(ConnectionStatus.Green), viewModel.OverallColor); // The overall result follows it.
-        Assert.DoesNotContain(viewModel.Findings, finding => finding.Header.EndsWith("KEYBOARD", StringComparison.Ordinal));
+        Assert.Equal("unstable", Word(viewModel));
+        Assert.Equal(StatusColors.Hex(ConnectionStatus.Purple), viewModel.OverallColor);
+        Assert.Contains(viewModel.Findings, finding => finding.Header.EndsWith("KEYBOARD", StringComparison.Ordinal));
         Assert.Equal(StatusColors.Hex(ConnectionStatus.Purple), Item(viewModel, "KEYBOARD").LineColor); // The tree is unchanged.
 
         viewModel.SelectedNode = Item(viewModel, "KEYBOARD");
@@ -1742,7 +1921,7 @@ public class MainViewModelTests
     public void ClickingTheHostCoversAllControllers()
     {
         var viewModel = TwoControllers();
-        viewModel.SelectedNode = Item(viewModel, "C2");
+        viewModel.SelectedNode = Group(viewModel, "C2")!;
 
         viewModel.SelectedNode = Item(viewModel, NodeViewModel.HostId);
 
@@ -1756,12 +1935,12 @@ public class MainViewModelTests
     {
         var other = new UsbNode("C3", UsbNodeKind.Controller, "Third controller", [Hub("ROOT3", Device("A"), Device("B"))]);
         var viewModel = TwoControllers([.. Desk, Phone, other]);
-        viewModel.SelectedNode = Item(viewModel, "C1");
+        viewModel.SelectedNode = Group(viewModel, "C1")!;
 
         viewModel.Apply([new UsbChange(UsbChangeKind.Removed, null, Desk[0])]);
 
         Assert.Equal("C3", viewModel.SelectedControllerId);
-        Assert.Equal("stable", Word(viewModel));
+        Assert.Equal("disconnected", Word(viewModel)); // #399: the whole computer, so the keyboard that went with C1 shows.
     }
 
     [Fact]
@@ -1784,16 +1963,39 @@ public class MainViewModelTests
         Assert.Equal("C5", TwoControllers(builtIn, external).SelectedControllerId);
     }
 
+    // #399: "Disconnected and reconnected devices" and "Findings" show only when something is listed under them, and the
+    // window is told when that changes.
+    [Fact]
+    public void AHeadingWithNothingUnderItIsHidden()
+    {
+        var viewModel = NewViewModel();
+        viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [Hub("ROOT", Device("MOUSE"))])]);
+        var raised = new List<string?>();
+        viewModel.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        Assert.False(viewModel.HasDisconnected);
+        Assert.False(viewModel.HasFindings);
+
+        // A device with a problem is a finding; when it is gone, it is listed as disconnected.
+        viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [Hub("ROOT", Device("MOUSE") with { Problem = "Device descriptor request failed" })])]);
+        Assert.True(viewModel.HasFindings);
+        viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [Hub("ROOT", (UsbNode?)null)])]);
+
+        Assert.True(viewModel.HasDisconnected);
+        Assert.Contains(nameof(MainViewModel.HasFindings), raised);
+        Assert.Contains(nameof(MainViewModel.HasDisconnected), raised);
+    }
+
     [Fact]
     public void TheStatusFieldNamesWhatItCovers()
     {
         var viewModel = TwoControllers();
 
-        Assert.Equal("For: Controller", viewModel.StatusScope);
+        // #399: the computer by its name, never a controller's own name, whatever is selected.
+        Assert.Equal($"For: {viewModel.HostName}", viewModel.StatusScope);
 
         viewModel.SelectedNode = Item(viewModel, NodeViewModel.HostId);
 
-        Assert.Equal("For: all controllers", viewModel.StatusScope);
+        Assert.Equal($"For: {viewModel.HostName}", viewModel.StatusScope);
     }
 
     // #298: one USB 3 hub is a hub on USB 2 and a hub on USB 3.
@@ -1805,8 +2007,8 @@ public class MainViewModelTests
 
         viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root])]);
 
-        Assert.Equal("Hubs: 2 (1+1+0), devices: 2, deepest tier: 3", Item(viewModel, "C1").Counts);
-        Assert.Equal("Hubs: 2 (1+1+0)", viewModel.BusCountsHubs);
+        Assert.Equal("Hubs: 2 (1+1), devices: 2, deepest tier: 3", Item(viewModel, NodeViewModel.HostId).Counts);
+        Assert.Equal("Hubs: 2 (1+1)", viewModel.BusCountsHubs);
     }
 
     [Fact]
@@ -1818,7 +2020,7 @@ public class MainViewModelTests
 
         Item(viewModel, "HUB-USB3").Mark = CableMark.OfHubs(3);
 
-        Assert.Equal("Hubs: 5 (1+4+0), devices: 2, deepest tier: 6", Item(viewModel, "C1").Counts);
+        Assert.Equal("Hubs: 5 (1+4), devices: 2, deepest tier: 6", Item(viewModel, NodeViewModel.HostId).Counts);
     }
 
     [Fact]
@@ -1829,7 +2031,7 @@ public class MainViewModelTests
         viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [Hub("ROOT", Hub("DOCK", Device("KEYBOARD")))])]);
 
         Assert.Equal("Hubs: 1", viewModel.BusCountsHubs);
-        Assert.Equal("Hubs: 1, devices: 1, deepest tier: 3", Item(viewModel, "C1").CountsTip);
+        Assert.Equal("Hubs: 1, devices: 1, deepest tier: 3", Item(viewModel, NodeViewModel.HostId).CountsTip);
     }
 
     // #298: judged per bus; the status line shows the hubs as everywhere and names the bus over its limit.
@@ -1842,7 +2044,7 @@ public class MainViewModelTests
 
         viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root])]);
 
-        Assert.Contains("External hubs: 3 (2+1+0), limit 1 on USB 2 (exceeded)", viewModel.StatusRows[0].Details);
+        Assert.Contains("External hubs: 3 (2+1), limit 1 on USB 2 (exceeded)", viewModel.StatusRows[0].Details);
     }
 
     [Fact]
@@ -1869,11 +2071,11 @@ public class MainViewModelTests
         var viewModel = TwoControllers(Phone, Desk[0], other);
 
         Assert.Equal("C1", viewModel.SelectedControllerId);
-        Assert.True(Item(viewModel, "C1").IsExpanded);
-        Assert.True(Item(viewModel, "C2").IsCollapsed);
-        Assert.True(Item(viewModel, "C3").IsCollapsed);
+        Assert.True(Group(viewModel, "C1")!.IsExpanded);
+        Assert.True(Group(viewModel, "C2")!.IsCollapsed);
+        Assert.True(Group(viewModel, "C3")!.IsCollapsed);
         Assert.True(Item(viewModel, NodeViewModel.HostId).IsExpanded);
-        Assert.True(Item(viewModel, "ROOT2").IsExpanded); // Only the controller row is collapsed.
+        Assert.True(Item(viewModel, "ROOT2|port1").IsExpanded); // Only the port's row is collapsed.
     }
 
     [Fact]
@@ -1884,21 +2086,21 @@ public class MainViewModelTests
 
         viewModel.Load([empty]);
 
-        Assert.True(Item(viewModel, "C1").IsCollapsed);
+        Assert.Empty(Item(viewModel, NodeViewModel.HostId).Children); // #370: nothing on its ports, so no row at all.
     }
 
     [Fact]
     public void LiveUpdatesKeepTheUsersControllerChoice()
     {
         var viewModel = TwoControllers(Phone, Desk[0]);
-        Item(viewModel, "C1").IsExpanded = false;
-        Item(viewModel, "C2").IsExpanded = true;
+        Group(viewModel, "C1")!.IsExpanded = false;
+        Group(viewModel, "C2")!.IsExpanded = true;
 
         viewModel.Apply([new UsbChange(UsbChangeKind.Added, "ROOT2", Port("ROOT2", 2, Device("STICK")))]);
         viewModel.Apply([new UsbChange(UsbChangeKind.Removed, "ROOT", Port("ROOT", 2, null))]);
 
-        Assert.True(Item(viewModel, "C1").IsCollapsed);
-        Assert.True(Item(viewModel, "C2").IsExpanded);
+        Assert.True(Group(viewModel, "C1")!.IsCollapsed);
+        Assert.True(Group(viewModel, "C2")!.IsExpanded);
     }
 
     // Owner decision in #208: until the user acts, a controller that grows past the selected one is selected and opened.
@@ -1912,14 +2114,13 @@ public class MainViewModelTests
     public void ADockPluggedInAfterStartIsSelectedAndOpened()
     {
         var viewModel = TwoControllers(EmptyFirst, EmptySecond);
-        Assert.True(Item(viewModel, "C1").IsCollapsed);
-        Assert.True(Item(viewModel, "C2").IsCollapsed);
+        Assert.Empty(Item(viewModel, NodeViewModel.HostId).Children); // #370: empty ports have no rows.
 
         viewModel.Apply([Plug("ROOT2", 1, Hub("DOCK", Device("D1"), Device("D2")))]);
 
         Assert.Equal("C2", viewModel.SelectedControllerId);
-        Assert.True(Item(viewModel, "C2").IsExpanded);
-        Assert.True(Item(viewModel, "C1").IsCollapsed);
+        Assert.True(Group(viewModel, "C2")!.IsExpanded);
+        Assert.Null(Group(viewModel, "C1"));
     }
 
     [Fact]
@@ -1933,7 +2134,7 @@ public class MainViewModelTests
         viewModel.Apply([new UsbChange(UsbChangeKind.Removed, "ROOT", Port("ROOT", 2, null))]);
 
         Assert.Equal("C1", viewModel.SelectedControllerId);
-        Assert.True(Item(viewModel, "C1").IsExpanded); // It still shows the disconnected devices.
+        Assert.True(Group(viewModel, "C1")!.IsExpanded); // It still shows the disconnected devices.
     }
 
     // #212: disconnected devices count, so a dropped dock keeps its place against a small new device elsewhere.
@@ -1948,8 +2149,8 @@ public class MainViewModelTests
         viewModel.Apply([Plug("ROOT2", 1, Device("STICK"))]);
 
         Assert.Equal("C1", viewModel.SelectedControllerId);
-        Assert.True(Item(viewModel, "C1").IsExpanded);
-        Assert.True(Item(viewModel, "C2").IsCollapsed);
+        Assert.True(Group(viewModel, "C1")!.IsExpanded);
+        Assert.True(Group(viewModel, "C2")!.IsCollapsed);
 
         viewModel.Apply([Plug("ROOT2", 2, Hub("DOCK", Device("D1"), Device("D2"), Device("D3")))]);
 
@@ -1986,17 +2187,18 @@ public class MainViewModelTests
         viewModel.Apply([Plug("ROOT2", 4, Device("DISK"))]);
 
         Assert.Equal("C2", viewModel.SelectedControllerId);
-        Assert.True(Item(viewModel, "C2").IsExpanded);
-        Assert.True(Item(viewModel, "C1").IsCollapsed);
+        Assert.True(Group(viewModel, "C2")!.IsExpanded);
+        Assert.True(Group(viewModel, "C1")!.IsCollapsed);
     }
 
     [Fact]
     public void AfterTheUserSelectsAnItemTheControllerIsNotSwitched()
     {
-        var viewModel = TwoControllers(EmptyFirst, EmptySecond);
-        viewModel.SelectedNode = Item(viewModel, "C1");
+        // #370: an empty controller has no row; the user selects a device on the first controller.
+        var viewModel = TwoControllers(Desk[0], EmptySecond);
+        viewModel.SelectedNode = Item(viewModel, "MOUSE");
 
-        viewModel.Apply([Plug("ROOT2", 1, Hub("DOCK", Device("D1")))]);
+        viewModel.Apply([Plug("ROOT2", 1, Hub("DOCK", Device("D1"), Device("D2"), Device("D3"), Device("D4")))]);
 
         Assert.Equal("C1", viewModel.SelectedControllerId);
     }
@@ -2017,13 +2219,13 @@ public class MainViewModelTests
     public void AfterTheUserOpensOrClosesAControllerNothingIsSwitchedOrOpened()
     {
         var viewModel = TwoControllers(Phone, Desk[0]);
-        Item(viewModel, "C2").IsExpanded = true;
+        Group(viewModel, "C2")!.IsExpanded = true;
 
         viewModel.Apply([Plug("ROOT2", 1, Hub("DOCK", Device("D1"), Device("D2"), Device("D3")))]);
 
         Assert.Equal("C1", viewModel.SelectedControllerId);
-        Assert.True(Item(viewModel, "C1").IsExpanded);
-        Assert.True(Item(viewModel, "C2").IsExpanded);
+        Assert.True(Group(viewModel, "C1")!.IsExpanded);
+        Assert.True(Group(viewModel, "C2")!.IsExpanded);
     }
 
     [Fact]
@@ -2031,15 +2233,15 @@ public class MainViewModelTests
     {
         var viewModel = TwoControllers(Phone, Desk[0]);
         viewModel.RefreshRequested += () => { };
-        viewModel.SelectedNode = Item(viewModel, "C2");
+        viewModel.SelectedNode = Group(viewModel, "C2")!;
 
         viewModel.RequestRefresh(clearLog: false);
         viewModel.Load([Phone, Desk[0]], monitors: []);
 
         Assert.Equal("C1", viewModel.SelectedControllerId);
         Assert.Null(viewModel.SelectedNode);
-        Assert.True(Item(viewModel, "C1").IsExpanded);
-        Assert.True(Item(viewModel, "C2").IsCollapsed);
+        Assert.True(Group(viewModel, "C1")!.IsExpanded);
+        Assert.True(Group(viewModel, "C2")!.IsCollapsed);
 
         viewModel.Apply([Plug("ROOT2", 1, Hub("DOCK", Device("D1"), Device("D2"), Device("D3")))]);
 
@@ -2082,7 +2284,7 @@ public class MainViewModelTests
         Assert.Contains(log.Entries, entry => entry.Text.Contains("comes from an unverified profile", StringComparison.Ordinal));
     }
 
-    // #232: File > Export PDF needs the tree, the unlock and a room name; its tooltip says which is missing.
+    // #232: the PDF needs the tree and the unlock; the export popup asks for the room name.
     private static (MainViewModel ViewModel, CodeEntitlements Entitlements) PdfViewModel()
     {
         var log = new EventLog();
@@ -2092,58 +2294,63 @@ public class MainViewModelTests
     }
 
     [Fact]
-    public void ExportPdfIsDisabledWhileLocked()
+    public void ThePdfIsUnavailableWhileLocked()
     {
         var (viewModel, _) = PdfViewModel();
         viewModel.Load(Desk, monitors: []);
-        viewModel.RoomName = "Room 4.12";
 
-        Assert.False(viewModel.ExportPdfCommand.CanExecute(null));
-        Assert.Equal("Enter a code to unlock PDF reports", viewModel.ExportPdfTip);
+        Assert.Equal("Enter a code to unlock PDF reports", viewModel.PdfTip);
+        var options = new ExportOptions(viewModel);
+        Assert.False(options.PdfAvailable);
+        Assert.Equal(ExportParts.None, options.Parts); // Nothing ticked: Save waits for a tick.
+        options.IncludePdf = true;
+        Assert.False(options.IncludePdf);
+        Assert.False(options.CanSave);
+        Assert.Equal("Tick at least one part to export", options.Hint);
     }
 
+    [Fact]
+    public void ThePdfIsAvailableWhenUnlockedWithTheTree()
+    {
+        var (viewModel, entitlements) = PdfViewModel();
+        Assert.Equal(UnlockResult.Unlocked, entitlements.Unlock(TestEmail, TestCode));
+        Assert.Equal("Wait until the USB tree is read", viewModel.PdfTip);
+
+        viewModel.Load(Desk, monitors: []);
+
+        Assert.Null(viewModel.PdfTip);
+        entitlements.Remove();
+        Assert.NotNull(viewModel.PdfTip);
+    }
+
+    // The export popup: only the PDF is ticked at first; the PDF needs a room name (#232).
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public void ExportPdfIsDisabledWithoutARoomName(string room)
+    public void ThePopupTicksOnlyThePdfAndAsksForARoomName(string room)
     {
         var (viewModel, entitlements) = PdfViewModel();
         Assert.Equal(UnlockResult.Unlocked, entitlements.Unlock(TestEmail, TestCode));
         viewModel.Load(Desk, monitors: []);
         viewModel.RoomName = room;
+        var options = new ExportOptions(viewModel);
 
-        Assert.False(viewModel.ExportPdfCommand.CanExecute(null));
-        Assert.Equal("Enter a room name to export a PDF", viewModel.ExportPdfTip);
-    }
+        Assert.Equal(ExportParts.Pdf, options.Parts);
+        Assert.Equal("Enter a room name to export a PDF", options.Hint);
+        Assert.False(options.CanSave);
 
-    [Fact]
-    public void ExportPdfIsEnabledWhenUnlockedWithARoomNameAndTheTree()
-    {
-        var (viewModel, entitlements) = PdfViewModel();
-        var changed = 0;
-        viewModel.ExportPdfCommand.CanExecuteChanged += (_, _) => changed++;
-        Assert.Equal(UnlockResult.Unlocked, entitlements.Unlock(TestEmail, TestCode));
-        viewModel.RoomName = "Room 4.12";
-        var tips = new List<string?>();
-        viewModel.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(MainViewModel.ExportPdfTip))
-            {
-                tips.Add(viewModel.ExportPdfTip);
-            }
-        };
-        Assert.False(viewModel.ExportPdfCommand.CanExecute(null));
-        Assert.Equal("Wait until the USB tree is read", viewModel.ExportPdfTip);
+        options.Name = "Room 4.12";
+        Assert.True(options.CanSave);
+        Assert.Equal("Room 4.12", viewModel.RoomName);
+        Assert.EndsWith(".pdf", options.FileName);
 
-        viewModel.Load(Desk, monitors: []);
+        options.IncludeLog = true;
+        Assert.Equal(ExportParts.Pdf | ExportParts.Log, options.Parts);
+        Assert.EndsWith(".zip", options.FileName);
 
-        Assert.True(viewModel.ExportPdfCommand.CanExecute(null));
-        Assert.Null(viewModel.ExportPdfTip);
-        Assert.Equal([null], tips); // Raised when the tree arrives.
-        Assert.True(changed >= 3); // On unlock, on the room name and on the tree.
-
-        entitlements.Remove();
-        Assert.False(viewModel.ExportPdfCommand.CanExecute(null));
+        options.IncludePdf = false;
+        Assert.Equal(ExportParts.Log, options.Parts);
+        Assert.EndsWith(".txt", options.FileName);
     }
 
     [Fact]
@@ -2152,7 +2359,7 @@ public class MainViewModelTests
         var viewModel = NewViewModel();
         viewModel.RoomName = " Room 4/12 ";
 
-        Assert.Equal("usb-helper_Room 4-12_2026-11-13_09-05-07.pdf", viewModel.PdfFileName(new DateTime(2026, 11, 13, 9, 5, 7)));
+        Assert.Equal("usb-helper_Room 4-12_2026-11-13_09-05-07.pdf", viewModel.SaveFileName(ExportParts.Pdf, new DateTime(2026, 11, 13, 9, 5, 7)));
     }
 
     [Fact]
@@ -2160,10 +2367,36 @@ public class MainViewModelTests
     {
         var pngs = new Dictionary<int, string> { [256] = "logo-256.png", [512] = "logo-512.png" };
 
-        Assert.Equal("logo.svg", MainViewModel.ReportLogo(new Branding("Acme AB", "logo-original.svg", pngs, "logo.svg")));
-        Assert.Equal("logo-512.png", MainViewModel.ReportLogo(new Branding("Acme AB", "logo-original.png", pngs, null)));
+        Assert.Equal("logo.svg", MainViewModel.ReportLogo(new Branding("Acme AB", "logo-original.svg", pngs, "logo.svg", Luminance: 0)));
+        Assert.Equal("logo-512.png", MainViewModel.ReportLogo(new Branding("Acme AB", "logo-original.png", pngs, null, Luminance: 0)));
         Assert.Null(MainViewModel.ReportLogo(new Branding("Acme AB", null, new Dictionary<int, string>(), null)));
         Assert.Null(MainViewModel.ReportLogo(null));
+    }
+
+    // The report and the export name the database and the philosophy in use (#389).
+    [Fact]
+    public void TheReportAndTheExportNameTheDatabaseAndThePhilosophy()
+    {
+        var viewModel = new MainViewModel(DatabaseFolder.Load("Dell Inc.", "Latitude 7450", status: "verified"), [], new ComputerIdentity("Dell Inc.", "Latitude 7450"));
+        viewModel.Load(Desk);
+
+        var report = viewModel.Report(new DateTime(2026, 11, 24, 12, 0, 0), null, null, "0.11.0");
+
+        Assert.Equal("Database v4", report.Database);
+        Assert.Equal(viewModel.Guide?.Name, report.Philosophy);
+    }
+
+    // A v4 philosophy is named with its file and its sign-off (#389, #396); the report takes it from the setup export.
+    [Fact]
+    public void AV4PhilosophyIsNamedWithItsFileAndSignOff()
+    {
+        var viewModel = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: "windows-intel"));
+        viewModel.Load(Desk);
+
+        var report = viewModel.Report(new DateTime(2026, 11, 24, 12, 0, 0), null, null, "0.11.0");
+
+        Assert.Equal(viewModel.Guide!.VersionHover, report.Philosophy);
+        Assert.Equal($"{viewModel.Guide.Name} · {viewModel.Guide.File[(viewModel.Guide.File.LastIndexOf('/') + 1)..]} · {viewModel.Guide.SignedOff!}", report.Philosophy);
     }
 
     [Fact]
@@ -2178,18 +2411,59 @@ public class MainViewModelTests
         Assert.Equal(TestEmail, viewModel.Report(created, null, null, "0.9.0").LicensedTo);
     }
 
+    // One part alone is written as that file, not as a zip.
     [Fact]
-    public void ExportPdfWritesAPdfAndLogsIt()
+    public void ThePdfAloneIsWrittenAsAPdf()
     {
-        var log = new EventLog();
-        var viewModel = new MainViewModel(null, [], new ComputerIdentity(null, null), log: log);
+        var (viewModel, entitlements) = PdfViewModel();
+        Assert.Equal(UnlockResult.Unlocked, entitlements.Unlock(TestEmail, TestCode));
         viewModel.Load(Desk, monitors: []);
         using var output = new MemoryStream();
 
-        viewModel.ExportPdf(output, new DateTime(2026, 11, 13, 9, 30, 0), "0.9.0-test");
+        viewModel.Export(output, ExportParts.Pdf, [], new DateTime(2026, 11, 13, 9, 30, 0), "0.9.0-test");
 
         Assert.Equal("%PDF"u8.ToArray(), output.ToArray()[..4]);
-        Assert.Equal("PDF exported", log.Entries[^1].Text);
+    }
+
+    // The PDF alone while it cannot be made: an error, never an empty file saved as a success.
+    [Fact]
+    public void ThePdfAloneFailsWhenItIsUnavailable()
+    {
+        var (viewModel, _) = PdfViewModel();
+        viewModel.Load(Desk, monitors: []);
+        using var output = new MemoryStream();
+
+        Assert.Throws<InvalidOperationException>(() => viewModel.Export(output, ExportParts.Pdf, [], DateTime.Now, "0.9.0-test"));
+        Assert.Equal(0, output.Length);
+    }
+
+    // The PDF box follows the licence while the popup is open.
+    [Fact]
+    public void ThePopupUnticksThePdfWhenTheLicenceIsRemoved()
+    {
+        var (viewModel, entitlements) = PdfViewModel();
+        Assert.Equal(UnlockResult.Unlocked, entitlements.Unlock(TestEmail, TestCode));
+        viewModel.Load(Desk, monitors: []);
+        var options = new ExportOptions(viewModel);
+        Assert.True(options.IncludePdf);
+
+        entitlements.Remove();
+
+        Assert.False(options.PdfAvailable);
+        Assert.False(options.IncludePdf);
+        options.Close();
+    }
+
+    [Fact]
+    public void TheLogAloneIsWrittenAsText()
+    {
+        var viewModel = NewViewModel();
+        viewModel.Load(Desk, monitors: []);
+        using var output = new MemoryStream();
+
+        viewModel.Export(output, ExportParts.Log, [], new DateTime(2026, 11, 13, 9, 30, 0), "0.9.0-test");
+
+        Assert.Contains("Tree:", System.Text.Encoding.UTF8.GetString(output.ToArray()));
     }
 
     // #229: the company logo, or the name when there is no logo, at the right end of the top bar, only while unlocked.
@@ -2301,7 +2575,9 @@ public class LogViewModelTests
         Assert.Contains(log.Entries, entry => entry.Text == "USB devices read: 1 controllers");
         Assert.Contains(log.Entries, entry => entry.Text == "Disconnected: MOUSE from Port 2 of ROOT");
         Assert.Contains(log.Entries, entry => entry.Text == "Profile checked: os-p");
-        Assert.Equal("Profile checked: os-p", log.Entries.Last(entry => !entry.Text.StartsWith("Finding", StringComparison.Ordinal)).Text);
+        // Findings and the grouped results (#369) follow from the check.
+        Assert.Equal("Profile checked: os-p", log.Entries.Last(entry => !entry.Text.StartsWith("Finding", StringComparison.Ordinal)
+            && !entry.Text.StartsWith("Results: ", StringComparison.Ordinal)).Text);
     }
 
     [Fact]
@@ -2310,7 +2586,7 @@ public class LogViewModelTests
         var log = new EventLog();
         var viewModel = NewViewModel(log);
         viewModel.Load(Desk);
-        var hub = viewModel.Roots[0].Children[0].Children[0].Children[0].Children[0]; // host > C1 > ROOT > ROOT|port1 > HUB.
+        var hub = viewModel.Roots[0].Children[0].Children[0].Children[0]; // host > USB port 1 > ROOT|port1 > HUB (#370).
 
         hub.MarkIndex = 2; // The menu's "+2 hubs (active extension)".
 
