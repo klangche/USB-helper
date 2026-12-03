@@ -358,6 +358,11 @@
                                 <!-- Only the first cable, from a computer port, can be the host cable. -->
                                 <CheckBox Content="{x:Static res:Strings.CableHost}" IsChecked="{Binding CableHost}" IsEnabled="{Binding CanBeHostCable}" />
                               </StackPanel>
+                              <!-- Reset removes this line's mark; Reset all removes every manually added cable. -->
+                              <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Button Content="{x:Static res:Strings.MarkReset}" Command="{Binding ResetMark}" />
+                                <Button Content="{x:Static res:Strings.MarkResetAll}" Command="{Binding ResetAllMarks}" />
+                              </StackPanel>
                             </StackPanel>
                           </MenuItem.Header>
                         </MenuItem>

@@ -1813,6 +1813,17 @@ public sealed class MainViewModel : ObservableObject
         Refresh();
     }
 
+    // Reset all in a line's menu: removes every mark the user added.
+    private void ResetMarks()
+    {
+        foreach (var portId in marks.Keys)
+        {
+            log.CableMark(UsbTree.Find(tree, portId)?.Children.FirstOrDefault()?.Name ?? portId, null);
+        }
+        marks.Clear();
+        Refresh();
+    }
+
     public string OverallText => string.Format(CultureInfo.CurrentCulture, Strings.Overall,
         // #399: grey because a count is incomplete when any grey system has a limit to judge by.
         lastReport.Overall == ConnectionStatus.Grey && lastReport.Profiles.Any(profile => profile.Report.Overall == ConnectionStatus.Grey && profile.Report.HasLimit)
@@ -2010,7 +2021,7 @@ public sealed class MainViewModel : ObservableObject
         var limits = LimitMarks.Of(judged, Guide, thisComputer ?? profiles.FirstOrDefault(), measured: thisComputer != null, marks);
         if (Roots.Count == 0)
         {
-            Roots.Add(NodeViewModel.Host(HostName, judged, layout, lines, marks, Mark, placement, limits, Guide));
+            Roots.Add(NodeViewModel.Host(HostName, judged, layout, lines, marks, Mark, placement, limits, Guide, ResetMarks));
         }
         else
         {
