@@ -53,7 +53,7 @@ public sealed class BetaUpdatesTests
         await update.CheckAtStartAsync();
 
         Assert.Equal("Update to stable 0.6.0", update.StableText);
-        Assert.Null(update.BetaText);
+        Assert.Empty(update.BetaChoices);
         Assert.Contains(log.Entries, entry => entry.Text == "Beta updates need an unlock code: the beta is not offered");
     }
 
@@ -65,7 +65,7 @@ public sealed class BetaUpdatesTests
         await update.CheckAtStartAsync();
 
         Assert.Equal("Update to stable 0.6.0", update.StableText);
-        Assert.NotNull(update.BetaText);
+        Assert.NotEmpty(update.BetaChoices);
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public sealed class BetaUpdatesTests
         await update.CheckAtStartAsync();
 
         Assert.Equal("Update to stable 0.6.0", update.StableText);
-        Assert.Null(update.BetaText);
+        Assert.Empty(update.BetaChoices);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public sealed class BetaUpdatesTests
         await update.Checking;
 
         Assert.True(update.IsOffered);
-        Assert.Null(update.BetaText);
+        Assert.Empty(update.BetaChoices);
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class BetaUpdatesTests
         await update.CheckAsync(fromMenu: true);
 
         Assert.Null(update.StableText); // 0.6.0 is older than the beta it runs: no downgrade
-        Assert.Null(update.BetaText);
+        Assert.Empty(update.BetaChoices);
         Assert.Equal("USB-helper 0.7.0-beta.1 is up to date.", update.Message);
     }
 
@@ -111,15 +111,15 @@ public sealed class BetaUpdatesTests
         settings.Gate(entitlements);
         var update = Update(settings);
         await update.CheckAsync(fromMenu: true);
-        Assert.Null(update.BetaText);
+        Assert.Empty(update.BetaChoices);
 
         entitlements.SetPro(true);
         await update.CheckAsync(fromMenu: true);
-        Assert.NotNull(update.BetaText);
+        Assert.NotEmpty(update.BetaChoices);
 
         entitlements.SetPro(false);
         await update.CheckAsync(fromMenu: true);
-        Assert.Null(update.BetaText);
+        Assert.Empty(update.BetaChoices);
     }
 
     [Fact]
@@ -132,7 +132,7 @@ public sealed class BetaUpdatesTests
         await update.CheckAtStartAsync();
 
         Assert.True(settings.BetasUnlocked);
-        Assert.NotNull(update.BetaText);
+        Assert.NotEmpty(update.BetaChoices);
     }
 
     [Fact]

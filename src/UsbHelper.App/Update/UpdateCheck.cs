@@ -12,10 +12,11 @@ namespace UsbHelper.App.Update;
 public sealed record Release(string Version, Uri Download, Uri Checksum, Uri Page);
 
 /// <summary>
-/// The newest stable release and the newest beta, each only when newer than this version; the log line; and why the
-/// check was skipped, when it was.
+/// The newest stable release, only when newer than this version; the newest beta of each release line X.Y, newest line
+/// first, each only when newer than this version and than the newest stable release (#511), so never a downgrade; the log
+/// line; and why the check was skipped, when it was.
 /// </summary>
-public sealed record UpdateCheckResult(Release? Stable, Release? Beta, string Log, string? SkippedBecause = null);
+public sealed record UpdateCheckResult(Release? Stable, IReadOnlyList<Release> Betas, string Log, string? SkippedBecause = null);
 
 /// <summary>
 /// Asks GitHub Releases (no token) for the newest stable release and the newest beta after every start (#111, #123). It never
@@ -24,8 +25,11 @@ public sealed record UpdateCheckResult(Release? Stable, Release? Beta, string Lo
 /// </summary>
 public static class UpdateCheck
 {
-    /// <summary>The newest 30 releases, for the newest beta (and a stable one, if it is among them).</summary>
-    public const string ReleasesUrl = "https://api.github.com/repos/klangche/USB-helper/releases?per_page=30";
+    /// <summary>
+    /// The newest 100 releases (GitHub's most per page), for the newest beta of each line (and a stable one, if it is among
+    /// them): enough that a newer line's betas do not push an older line's out (#511).
+    /// </summary>
+    public const string ReleasesUrl = "https://api.github.com/repos/klangche/USB-helper/releases?per_page=100";
 
     /// <summary>The newest stable release, however many betas came after it; 404 while there is none.</summary>
     public const string LatestUrl = "https://api.github.com/repos/klangche/USB-helper/releases/latest";
@@ -46,7 +50,8 @@ public static class UpdateCheck
             using var stable = await latest;
             var all = releases.RootElement.EnumerateArray().ToList();
             var stables = stable == null ? all : [.. all, stable.RootElement];
-            return Compare(Newest(stables, prerelease: false, kind), Newest(all, prerelease: true, kind), current);
+            (ReleaseVersion, Release)? newestStable = Newest(stables, prerelease: false, kind) is [var first, ..] ? first : null;
+            return Compare(newestStable, Newest(all, prerelease: true, kind), current);
         }
         catch (GitHubException e)
         {
@@ -82,27 +87,30 @@ public static class UpdateCheck
 
     private sealed class GitHubException(string message) : Exception(message);
 
-    private static UpdateCheckResult Skipped(string reason) => new(null, null, $"Update check skipped: {reason}", reason);
+    private static UpdateCheckResult Skipped(string reason) => new(null, [], $"Update check skipped: {reason}", reason);
 
-    private static UpdateCheckResult Compare((ReleaseVersion, Release)? stable, (ReleaseVersion, Release)? beta, string current)
+    private static UpdateCheckResult Compare((ReleaseVersion Version, Release Release)? stable, List<(ReleaseVersion Version, Release Release)> betas, string current)
     {
         var mine = ReleaseVersion.Parse(current);
         var newerStable = stable is (var s, var sr) && s.CompareTo(mine) > 0 ? sr : null;
-        var newerBeta = beta is (var b, var br) && b.CompareTo(mine) > 0 ? br : null;
-        var log = (newerStable, newerBeta) switch
+        var newerBetas = betas.Where(beta => beta.Version.CompareTo(mine) > 0 && beta.Version.CompareTo(stable?.Version) > 0)
+            .Select(beta => beta.Release).ToList();
+        var betaVersions = string.Join(", ", newerBetas.Select(beta => beta.Version));
+        var log = (newerStable, newerBetas.Count) switch
         {
-            (null, null) => $"Update check: {current} is up to date (newest with a SHA-256: stable {stable?.Item2.Version ?? "none"}, beta {beta?.Item2.Version ?? "none"})",
-            (not null, null) => $"Update check: stable {newerStable.Version} is newer than {current}",
-            (null, not null) => $"Update check: beta {newerBeta.Version} is newer than {current}",
-            _ => $"Update check: stable {newerStable!.Version} and beta {newerBeta!.Version} are newer than {current}",
+            (null, 0) => $"Update check: {current} is up to date (newest with a SHA-256: stable {stable?.Release.Version ?? "none"}, beta {betas.FirstOrDefault().Release?.Version ?? "none"})",
+            (not null, 0) => $"Update check: stable {newerStable.Version} is newer than {current}",
+            (null, _) => $"Update check: beta {betaVersions} is newer than {current}",
+            _ => $"Update check: stable {newerStable!.Version} and beta {betaVersions} are newer than {current}",
         };
-        return new UpdateCheckResult(newerStable, newerBeta, log);
+        return new UpdateCheckResult(newerStable, newerBetas, log);
     }
 
-    // The highest stable or beta version that is published (not a draft) and has its zip, .msi or .dmg, and that file's checksum.
-    private static (ReleaseVersion, Release)? Newest(IEnumerable<JsonElement> releases, bool prerelease, UpdateKind kind)
+    // The highest stable or beta version of each release line X.Y, newest line first, that is published (not a draft) and has
+    // its zip, .msi or .dmg, and that file's checksum.
+    private static List<(ReleaseVersion Version, Release Release)> Newest(IEnumerable<JsonElement> releases, bool prerelease, UpdateKind kind)
     {
-        (ReleaseVersion, Release)? newest = null;
+        var newest = new Dictionary<(int, int), (ReleaseVersion Version, Release Release)>();
         foreach (var release in releases)
         {
             if (release.GetProperty("draft").GetBoolean() || release.GetProperty("prerelease").GetBoolean() != prerelease
@@ -114,12 +122,12 @@ public static class UpdateCheck
             var assets = release.GetProperty("assets").EnumerateArray()
                 .ToDictionary(asset => asset.GetProperty("name").GetString() ?? "", asset => asset.GetProperty("browser_download_url").GetString() ?? "");
             if (assets.TryGetValue(fileName, out var file) && assets.TryGetValue(fileName + ".sha256", out var checksum)
-                && (newest is null || version.CompareTo(newest.Value.Item1) > 0))
+                && (!newest.TryGetValue(version.Line, out var known) || version.CompareTo(known.Version) > 0))
             {
                 var page = new Uri($"{ReleasePages}{Uri.EscapeDataString(release.GetProperty("tag_name").GetString()!)}");
-                newest = (version, new Release(version.ToString(), new Uri(file), new Uri(checksum), page));
+                newest[version.Line] = (version, new Release(version.ToString(), new Uri(file), new Uri(checksum), page));
             }
         }
-        return newest;
+        return [.. newest.Values.OrderByDescending(line => line.Version)];
     }
 }
