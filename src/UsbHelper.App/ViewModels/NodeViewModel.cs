@@ -120,19 +120,29 @@ public sealed class NodeViewModel : ObservableObject
     /// <summary>Reset in the menu: removes this line's mark and what was typed for a cable.</summary>
     public System.Windows.Input.ICommand ResetMark => field ??= new IndexCommand(_ =>
     {
+        ClearTyped();
+        Mark = null;
+    });
+
+    /// <summary>Forgets what was typed for a cable on this line and, with <paramref name="below"/>, every line below it.</summary>
+    internal void ClearTyped(bool below = false)
+    {
+        foreach (var child in below ? Children : [])
+        {
+            child.ClearTyped(below);
+        }
         CableMetres = null;
         noLength = false;
         cableBusIndex = null;
         cableKindIndex = null;
         cableModelIndex = null;
         cableHost = null;
-        Mark = null;
         OnPropertyChanged(nameof(CableMetresText));
         OnPropertyChanged(nameof(CableBusIndex));
         OnPropertyChanged(nameof(CableKindIndex));
         OnPropertyChanged(nameof(CableModelIndex));
         OnPropertyChanged(nameof(CableHost));
-    });
+    }
 
     /// <summary>Reset all in the menu: removes every manually added cable and extender mark.</summary>
     public System.Windows.Input.ICommand ResetAllMarks => field ??= new IndexCommand(_ => resetAll());
@@ -802,10 +812,10 @@ public sealed class NodeViewModel : ObservableObject
     /// <param name="resetAll">Removes every mark; called from the menu's Reset all.</param>
     public static NodeViewModel Host(
         string name, IReadOnlyList<UsbNode> controllers, PortTree layout, DiagnosticReport report, IReadOnlyDictionary<string, CableMark> marks,
-        Action<string, CableMark?> mark, MonitorPlacement monitors, IReadOnlyDictionary<string, IReadOnlyList<LimitMark>>? limits = null,
-        Guide? guide = null, Action? resetAll = null)
+        Action<string, CableMark?> mark, Action resetAll, MonitorPlacement monitors, IReadOnlyDictionary<string, IReadOnlyList<LimitMark>>? limits = null,
+        Guide? guide = null)
     {
-        var host = new NodeViewModel(HostId, portId: null, isDisconnected: false, hasLine: false, mark, resetAll ?? (() => { }));
+        var host = new NodeViewModel(HostId, portId: null, isDisconnected: false, hasLine: false, mark, resetAll);
         host.UpdateHost(name, controllers, layout, report, marks, monitors, limits, guide);
         return host;
     }

@@ -558,10 +558,12 @@ public class MainViewModelTests
         Assert.True(Item(viewModel, "KEYBOARD").IsUserMarked);
 
         Item(viewModel, "HUB").Mark = CableMark.OfTiers(5);
+        Item(viewModel, "KEYBOARD").CableMetresText = "9";
         Item(viewModel, "MOUSE").ResetAllMarks.Execute(null);
 
         Assert.False(Item(viewModel, "HUB").IsUserMarked);
         Assert.False(Item(viewModel, "KEYBOARD").IsUserMarked);
+        Assert.Equal("5", Item(viewModel, "KEYBOARD").CableMetresText);
         Assert.Equal(ConnectionStatus.Green, Item(viewModel, "KEYBOARD").Status);
     }
 

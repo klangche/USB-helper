@@ -1821,6 +1821,10 @@ public sealed class MainViewModel : ObservableObject
             log.CableMark(UsbTree.Find(tree, portId)?.Children.FirstOrDefault()?.Name ?? portId, null);
         }
         marks.Clear();
+        foreach (var root in Roots)
+        {
+            root.ClearTyped(below: true);
+        }
         Refresh();
     }
 
@@ -2021,7 +2025,7 @@ public sealed class MainViewModel : ObservableObject
         var limits = LimitMarks.Of(judged, Guide, thisComputer ?? profiles.FirstOrDefault(), measured: thisComputer != null, marks);
         if (Roots.Count == 0)
         {
-            Roots.Add(NodeViewModel.Host(HostName, judged, layout, lines, marks, Mark, placement, limits, Guide, ResetMarks));
+            Roots.Add(NodeViewModel.Host(HostName, judged, layout, lines, marks, Mark, ResetMarks, placement, limits, Guide));
         }
         else
         {
