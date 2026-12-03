@@ -106,11 +106,13 @@ public sealed class UpdateViewModel(
     /// <summary>The stable choice's text, or null when no newer stable release exists.</summary>
     public string? StableText => found?.Stable is { } stable ? string.Format(CultureInfo.CurrentCulture, Strings.UpdateToStable, stable.Version) : null;
 
-    /// <summary>The beta choice's text, or null when no newer beta exists.</summary>
-    public string? BetaText => found?.Beta is { } beta ? string.Format(CultureInfo.CurrentCulture, Strings.UpdateToBeta, beta.Version) : null;
+    /// <summary>One choice per newer beta line, newest line first (#511); empty when no newer beta exists.</summary>
+    public IReadOnlyList<UpdateChoice> BetaChoices => found?.Betas
+        .Select(beta => new UpdateChoice(string.Format(CultureInfo.CurrentCulture, Strings.UpdateToBeta, beta.Version), new(() => _ = InstallAsync(beta))))
+        .ToList() ?? [];
 
     /// <summary>The hint that a choice opens the release page (portable, macOS that cannot replace itself); null when it installs or with nothing to choose.</summary>
-    public string? Note => !opensReleasePage || (found?.Stable == null && found?.Beta == null) ? null
+    public string? Note => !opensReleasePage || (found?.Stable == null && found?.Betas.Count is null or 0) ? null
         : kind == UpdateKind.MacOs ? Strings.UpdateMacOsNote : Strings.UpdatePortableNote;
 
     /// <summary>The download's progress, or why the update failed.</summary>
@@ -122,12 +124,10 @@ public sealed class UpdateViewModel(
 
     public RelayCommand UpdateToStable => new(() => _ = InstallAsync(stable: true));
 
-    public RelayCommand UpdateToBeta => new(() => _ = InstallAsync(stable: false));
-
     public RelayCommand Skip => new(() =>
     {
         IsOffered = false;
-        if (found?.Stable != null || found?.Beta != null)
+        if (found?.Stable != null || found?.Betas.Count > 0)
         {
             log.Add("Update skipped");
         }
@@ -162,22 +162,22 @@ public sealed class UpdateViewModel(
         catch (Exception e)
         {
             // The check handles every expected failure; anything else must not reach the window either.
-            result = new UpdateCheckResult(null, null, $"Update check skipped: {e.Message}", e.Message);
+            result = new UpdateCheckResult(null, [], $"Update check skipped: {e.Message}", e.Message);
         }
         log.Add(result.Log);
-        if (!settings.BetasOffered && result.Beta != null)
+        if (!settings.BetasOffered && result.Betas.Count > 0)
         {
-            result = result with { Beta = null };
+            result = result with { Betas = [] };
             log.Add(settings.BetasUnlocked ? "Betas are off in the settings: the beta is not offered" : "Beta updates need an unlock code: the beta is not offered");
         }
-        var newer = result.Stable != null || result.Beta != null;
+        var newer = result.Stable != null || result.Betas.Count > 0;
         if (!newer && !fromMenu)
         {
             return; // nothing to show; a popup the menu's check opened meanwhile stays
         }
         found = result;
         OnPropertyChanged(nameof(StableText));
-        OnPropertyChanged(nameof(BetaText));
+        OnPropertyChanged(nameof(BetaChoices));
         OnPropertyChanged(nameof(Note));
         Status = newer && lastFailure != null ? string.Format(CultureInfo.CurrentCulture, Strings.UpdateFailed, lastFailure) : null;
         CloseText = newer ? Strings.UpdateSkip : Strings.UpdateClose;
@@ -191,9 +191,12 @@ public sealed class UpdateViewModel(
     /// The picked release. Portable (or macOS that cannot replace itself): opens its page and closes the popup. Msi and macOS: downloads, verifies and installs it; a failure
     /// is shown in <see cref="Status"/> and this app keeps running.
     /// </summary>
-    public async Task InstallAsync(bool stable)
+    /// <param name="stable">The stable release, or else the newest beta.</param>
+    public Task InstallAsync(bool stable) => InstallAsync(stable ? found?.Stable : found?.Betas.FirstOrDefault());
+
+    private async Task InstallAsync(Release? release)
     {
-        if (IsBusy || (stable ? found?.Stable : found?.Beta) is not { } release)
+        if (IsBusy || release == null)
         {
             return;
         }
@@ -263,3 +266,6 @@ public sealed class UpdateViewModel(
     /// <summary>The .msi file name of a version, as the release assets name it.</summary>
     private static string MsiName(string version) => $"usb-helper-{version}-windows-x64.msi";
 }
+
+/// <summary>A button of the update popup: its text, and the command that takes that release (#511).</summary>
+public sealed record UpdateChoice(string Text, RelayCommand Choose);

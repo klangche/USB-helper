@@ -38,7 +38,7 @@ public class UpdatePopupTests
         var bindings = Bindings(popup).ToList();
         foreach (var expected in new[]
         {
-            "{Binding Message}", "{Binding StableText}", "{Binding UpdateToStable}", "{Binding BetaText}", "{Binding UpdateToBeta}",
+            "{Binding Message}", "{Binding StableText}", "{Binding UpdateToStable}", "{Binding BetaChoices}", "{Binding Text}", "{Binding Choose}",
             "{Binding CloseText}", "{Binding Skip}", "{Binding Status}", "{Binding Note}",
         })
         {

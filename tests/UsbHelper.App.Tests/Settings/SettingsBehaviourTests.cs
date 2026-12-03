@@ -84,7 +84,7 @@ public sealed class SettingsBehaviourTests
 
         Assert.True(update.IsOffered);
         Assert.Equal("Update to stable 0.6.0", update.StableText);
-        Assert.Null(update.BetaText);
+        Assert.Empty(update.BetaChoices);
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public sealed class SettingsBehaviourTests
 
         await update.CheckAsync(fromMenu: true);
         Assert.Equal("USB-helper 0.6.0 is up to date.", update.Message);
-        Assert.Null(update.BetaText);
+        Assert.Empty(update.BetaChoices);
     }
 
     [Fact]
@@ -109,12 +109,12 @@ public sealed class SettingsBehaviourTests
         settings.Gate(entitlements);
         var update = Update(GitHub([]), settings);
         await update.CheckAtStartAsync();
-        Assert.NotNull(update.BetaText);
+        Assert.NotEmpty(update.BetaChoices);
 
         settings.OfferBetas = false;
         await update.CheckAsync(fromMenu: true);
 
-        Assert.Null(update.BetaText);
+        Assert.Empty(update.BetaChoices);
     }
 
     private static readonly ComputerIdentity Identity = new("LENOVO", "21K5", Platform: "os-p");

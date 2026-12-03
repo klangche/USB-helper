@@ -18,8 +18,19 @@
     <WrapPanel HorizontalAlignment="Right">
       <Button Content="{Binding StableText}" Command="{Binding UpdateToStable}" IsEnabled="{Binding CanChoose}"
               IsVisible="{Binding StableText, Converter={x:Static ObjectConverters.IsNotNull}}" Margin="0,0,8,0" />
-      <Button Content="{Binding BetaText}" Command="{Binding UpdateToBeta}" IsEnabled="{Binding CanChoose}"
-              IsVisible="{Binding BetaText, Converter={x:Static ObjectConverters.IsNotNull}}" Margin="0,0,8,0" />
+      <!-- #511: one button per newer beta line (0.12.x, 0.11.x, ...), newest line first. -->
+      <ItemsControl ItemsSource="{Binding BetaChoices}" IsEnabled="{Binding CanChoose}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:UpdateChoice">
+            <Button Content="{Binding Text}" Command="{Binding Choose}" Margin="0,0,8,0" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
       <Button Content="{Binding CloseText}" Command="{Binding Skip}" IsEnabled="{Binding CanChoose}" IsVisible="{Binding CanChoose}"
               IsCancel="True" />
       <!-- #489: while an update downloads, Cancel stops it and this version keeps running. -->

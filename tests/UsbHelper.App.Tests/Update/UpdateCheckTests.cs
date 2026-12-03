@@ -64,7 +64,7 @@ public class UpdateCheckTests
         Assert.Equal("https://github.com/klangche/USB-helper/releases/download/v0.6.0/usb-helper-0.6.0-windows-x64.zip", result.Stable.Download.ToString());
         Assert.Equal(result.Stable.Download + ".sha256", result.Stable.Checksum.ToString());
         Assert.Equal("https://github.com/klangche/USB-helper/releases/tag/v0.6.0", result.Stable.Page.ToString());
-        Assert.Null(result.Beta);
+        Assert.Empty(result.Betas);
         Assert.Equal("Update check: stable 0.6.0 is newer than 0.6.0-beta.3", result.Log);
     }
 
@@ -74,7 +74,7 @@ public class UpdateCheckTests
         var result = await UpdateCheck.FindAsync(Feed(Releases).Client(), "0.6.0", Timeout);
 
         Assert.Null(result.Stable);
-        Assert.Equal("0.7.0-beta.2", result.Beta!.Version);
+        Assert.Equal("0.7.0-beta.2", result.Betas[0].Version);
         Assert.Equal("Update check: beta 0.7.0-beta.2 is newer than 0.6.0", result.Log);
     }
 
@@ -84,7 +84,7 @@ public class UpdateCheckTests
         var result = await UpdateCheck.FindAsync(Feed(Releases).Client(), "0.5.0", Timeout);
 
         Assert.Equal("0.6.0", result.Stable!.Version);
-        Assert.Equal("0.7.0-beta.2", result.Beta!.Version);
+        Assert.Equal("0.7.0-beta.2", result.Betas[0].Version);
         Assert.Equal("Update check: stable 0.6.0 and beta 0.7.0-beta.2 are newer than 0.5.0", result.Log);
     }
 
@@ -94,7 +94,7 @@ public class UpdateCheckTests
         var result = await UpdateCheck.FindAsync(Feed(Releases).Client(), "0.7.0-beta.2", Timeout);
 
         Assert.Null(result.Stable);
-        Assert.Null(result.Beta);
+        Assert.Empty(result.Betas);
         Assert.Equal("Update check: 0.7.0-beta.2 is up to date (newest with a SHA-256: stable 0.6.0, beta 0.7.0-beta.2)", result.Log);
     }
 
@@ -107,8 +107,55 @@ public class UpdateCheckTests
         var result = await UpdateCheck.FindAsync(Feed(betas, Release("v0.4.0", prerelease: false)).Client(), "0.3.0", Timeout);
 
         Assert.Equal("0.4.0", result.Stable!.Version);
-        Assert.Equal("0.5.0-beta.30", result.Beta!.Version);
+        Assert.Equal("0.5.0-beta.30", result.Betas[0].Version);
     }
+
+    // Two beta lines next to each other (#511): 0.12.x from dev, 0.11.x of the last release.
+    private static readonly string[] Lines =
+    [
+        Release("v0.12.0-beta.2", prerelease: true),
+        Release("v0.11.1-beta.3", prerelease: true),
+        Release("v0.12.0-beta.1", prerelease: true),
+        Release("v0.11.1-beta.2", prerelease: true),
+        Release("v0.11.0", prerelease: false),
+        Release("v0.11.0-beta.59", prerelease: true),
+    ];
+
+    [Fact]
+    public async Task TheNewestBetaOfEachLineIsOfferedNewestLineFirst()
+    {
+        var result = await UpdateCheck.FindAsync(Feed(Lines).Client(), "0.11.0", Timeout);
+
+        Assert.Null(result.Stable);
+        Assert.Equal(["0.12.0-beta.2", "0.11.1-beta.3"], result.Betas.Select(beta => beta.Version));
+        Assert.Equal("Update check: beta 0.12.0-beta.2, 0.11.1-beta.3 is newer than 0.11.0", result.Log);
+    }
+
+    [Theory]
+    [InlineData("0.11.1-beta.2", new[] { "0.12.0-beta.2", "0.11.1-beta.3" })]
+    [InlineData("0.12.0-beta.1", new[] { "0.12.0-beta.2" })] // never back to the 0.11.x line
+    [InlineData("0.12.0-beta.2", new string[0])]
+    public async Task ABetaLineIsNeverADowngrade(string current, string[] offered)
+    {
+        var result = await UpdateCheck.FindAsync(Feed(Lines).Client(), current, Timeout);
+
+        Assert.Equal(offered, result.Betas.Select(beta => beta.Version));
+    }
+
+    [Fact]
+    public async Task ABetaLineAStableReleaseReplacedIsNotOffered()
+    {
+        var feed = Feed(Release("v0.12.0", prerelease: false), Release("v0.11.1-beta.3", prerelease: true));
+
+        var result = await UpdateCheck.FindAsync(feed.Client(), "0.10.0", Timeout);
+
+        Assert.Equal("0.12.0", result.Stable!.Version);
+        Assert.Empty(result.Betas);
+    }
+
+    [Fact]
+    public void TheListIsLongEnoughForAnOlderLine() =>
+        Assert.EndsWith("?per_page=100", UpdateCheck.ReleasesUrl);
 
     [Fact]
     public async Task NoStableReleaseYet()
@@ -116,7 +163,7 @@ public class UpdateCheckTests
         var result = await UpdateCheck.FindAsync(Feed([Release("v0.5.0-beta.1", prerelease: true)], latest: null).Client(), "0.4.0", Timeout);
 
         Assert.Null(result.Stable);
-        Assert.Equal("0.5.0-beta.1", result.Beta!.Version);
+        Assert.Equal("0.5.0-beta.1", result.Betas[0].Version);
     }
 
     [Fact]
@@ -146,8 +193,8 @@ public class UpdateCheckTests
 
         Assert.Equal("https://github.com/klangche/USB-helper/releases/download/v0.6.0/usb-helper-0.6.0-windows-x64.msi", result.Stable!.Download.ToString());
         Assert.Equal(result.Stable.Download + ".sha256", result.Stable.Checksum.ToString());
-        Assert.Equal("0.7.0-beta.1", result.Beta!.Version);
-        Assert.EndsWith(".msi", result.Beta.Download.ToString());
+        Assert.Equal("0.7.0-beta.1", result.Betas[0].Version);
+        Assert.EndsWith(".msi", result.Betas[0].Download.ToString());
     }
 
     [Fact]
@@ -194,7 +241,7 @@ public class UpdateCheckTests
         var result = await UpdateCheck.FindAsync(offline.Client(), "0.6.0", Timeout);
 
         Assert.Null(result.Stable);
-        Assert.Null(result.Beta);
+        Assert.Empty(result.Betas);
         Assert.Equal("Update check skipped: No such host is known.", result.Log);
     }
 
@@ -225,7 +272,7 @@ public class UpdateCheckTests
         var result = await UpdateCheck.FindAsync(error.Client(), "0.6.0", Timeout);
 
         Assert.Null(result.Stable);
-        Assert.Null(result.Beta);
+        Assert.Empty(result.Betas);
         Assert.Equal(log, result.Log);
     }
 
@@ -266,7 +313,7 @@ public class UpdateCheckTests
         Assert.Equal("https://github.com/klangche/USB-helper/releases/download/v0.6.0/usb-helper-0.6.0-macos-universal.dmg", result.Stable!.Download.ToString());
         Assert.Equal(result.Stable.Download + ".sha256", result.Stable.Checksum.ToString());
         Assert.Equal("https://github.com/klangche/USB-helper/releases/tag/v0.6.0", result.Stable.Page.ToString());
-        Assert.Equal("0.7.0-beta.2", result.Beta!.Version);
+        Assert.Equal("0.7.0-beta.2", result.Betas[0].Version);
     }
 
     [Fact]
@@ -282,7 +329,7 @@ public class UpdateCheckTests
         var result = await UpdateCheck.FindAsync(feed.Client(), "0.5.0", Timeout, UpdateKind.MacOs);
 
         Assert.Null(result.Stable);
-        Assert.Null(result.Beta);
+        Assert.Empty(result.Betas);
     }
 
     [Fact]
@@ -292,7 +339,7 @@ public class UpdateCheckTests
 
         var result = await UpdateCheck.FindAsync(feed.Client(), "0.6.0", Timeout, UpdateKind.MacOs);
 
-        Assert.Equal("0.7.0-beta.8", result.Beta!.Version);
+        Assert.Equal("0.7.0-beta.8", result.Betas[0].Version);
     }
 
     [Theory]
@@ -305,7 +352,7 @@ public class UpdateCheckTests
         var result = await UpdateCheck.FindAsync(feed.Client(), "0.5.0", Timeout, kind);
 
         Assert.Null(result.Stable);
-        Assert.Null(result.Beta);
+        Assert.Empty(result.Betas);
     }
 
     [Fact]
