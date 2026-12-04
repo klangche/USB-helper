@@ -181,12 +181,13 @@ internal static class RuleJudge
                 status = Max(status, ConnectionStatus.Grey);
             }
         }
+        // Two rules with the same limit (a camera with audio: cameras and audio) give one warning, not two (#528).
         if (overMax.Count > 0)
         {
-            findings.AddRange(overMax);
+            findings.AddRange(overMax.DistinctBy(finding => finding.Message));
             return ConnectionStatus.Purple;
         }
-        findings.AddRange(overRecommended);
+        findings.AddRange(overRecommended.DistinctBy(finding => finding.Message));
         return overRecommended.Count > 0 ? Max(status, ConnectionStatus.Orange) : status;
     }
 
