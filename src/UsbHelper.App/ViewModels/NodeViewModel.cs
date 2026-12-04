@@ -486,8 +486,17 @@ public sealed class NodeViewModel : ObservableObject
     public string Text
     {
         get => text;
-        private set => SetField(ref text, value);
+        private set
+        {
+            if (SetField(ref text, value))
+            {
+                OnPropertyChanged(nameof(RowText));
+            }
+        }
     }
+
+    /// <summary>The name on the window's row: "HOST" for the computer at the top, so a long model name takes no room; <see cref="Text"/> otherwise.</summary>
+    public string RowText => Id == HostId ? Strings.HostRow : Text;
 
     /// <summary>Status of the line to this hub or device; null for controllers, root hubs and ports.</summary>
     public ConnectionStatus? Status
@@ -501,7 +510,6 @@ public sealed class NodeViewModel : ObservableObject
                 OnPropertyChanged(nameof(StatusText));
                 OnPropertyChanged(nameof(RowTip));
                 OnPropertyChanged(nameof(StatusWord));
-                OnPropertyChanged(nameof(RowStatusWord));
                 OnPropertyChanged(nameof(RowTint));
                 OnPropertyChanged(nameof(HasStatus));
                 OnPropertyChanged(nameof(ElbowColor));
@@ -542,9 +550,6 @@ public sealed class NodeViewModel : ObservableObject
 
     /// <summary>The result word on the right, in <see cref="LineColor"/>; null for controllers, root hubs and ports.</summary>
     public string? StatusWord => Status is { } value ? StatusColors.Word(value) : null;
-
-    /// <summary>The result word on the window's row, shown only when the item is not stable (#264); null otherwise.</summary>
-    public string? RowStatusWord => Status is { } value && value != ConnectionStatus.Green ? StatusColors.Word(value) : null;
 
     /// <summary>The light background of the window's row of an item that is not stable, in its status colour; none otherwise.</summary>
     public string RowTint => IsOnHoveredPath ? StatusColors.HoveredPath : Status is { } value && value != ConnectionStatus.Green ? StatusColors.Tint(value) : StatusColors.None;

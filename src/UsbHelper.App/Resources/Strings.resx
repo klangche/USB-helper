@@ -158,6 +158,9 @@
   <data name="ExpandTip" xml:space="preserve">
     <value>Show or hide the items below</value>
   </data>
+  <data name="HostRow" xml:space="preserve">
+    <value>HOST</value>
+  </data>
   <data name="ThisComputer" xml:space="preserve">
     <value>This computer</value>
   </data>

@@ -51,6 +51,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         var sessionTimer = new DispatcherTimer { Interval = SessionWatch.Tick };
         sessionTimer.Tick += (_, _) => (DataContext as MainViewModel)?.SessionTick();
         Opened += (_, _) => sessionTimer.Start();
+        Opened += (_, _) => FitToScreen();
         Closed += (_, _) => sessionTimer.Stop();
         Activated += (_, _) => (DataContext as MainViewModel)?.SessionActivated();
         // The menu and the top bar buttons run the view model's commands, which call back here.
@@ -317,6 +318,25 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     }
 
     // The window's content as drawn, at the screen's scale, as PNG.
+    // Smaller screens: the window starts at its 1100x700 design size, or at the screen's working area when that is smaller.
+    private void FitToScreen()
+    {
+        if (Screens.ScreenFromWindow(this) is not { } screen)
+        {
+            return;
+        }
+        var area = screen.WorkingArea;
+        var width = area.Width / screen.Scaling;
+        var height = area.Height / screen.Scaling;
+        if (Width <= width && Height <= height)
+        {
+            return;
+        }
+        Width = Math.Min(Width, width);
+        Height = Math.Min(Height, height);
+        Position = area.Position;
+    }
+
     private byte[] Screenshot()
     {
         var scale = RenderScaling;
