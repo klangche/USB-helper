@@ -51,6 +51,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         var sessionTimer = new DispatcherTimer { Interval = SessionWatch.Tick };
         sessionTimer.Tick += (_, _) => (DataContext as MainViewModel)?.SessionTick();
         Opened += (_, _) => sessionTimer.Start();
+        Opened += (_, _) => FitToScreen();
         Closed += (_, _) => sessionTimer.Stop();
         Activated += (_, _) => (DataContext as MainViewModel)?.SessionActivated();
         // The menu and the top bar buttons run the view model's commands, which call back here.
@@ -313,6 +314,20 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         catch (Exception ex)
         {
             ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ExportSetupFailed, ex.Message);
+        }
+    }
+
+    // Smaller screens: a window that does not fit the screen's working area, title bar included, opens maximized.
+    private void FitToScreen()
+    {
+        if (Screens.ScreenFromWindow(this) is not { } screen)
+        {
+            return;
+        }
+        var frame = FrameSize ?? ClientSize;
+        if (frame.Width * screen.Scaling > screen.WorkingArea.Width || frame.Height * screen.Scaling > screen.WorkingArea.Height)
+        {
+            WindowState = WindowState.Maximized;
         }
     }
 

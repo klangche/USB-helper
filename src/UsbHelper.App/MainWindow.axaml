@@ -6,7 +6,7 @@
         xmlns:res="using:UsbHelper.App.Resources"
         x:Class="UsbHelper.App.MainWindow"
         x:DataType="vm:MainViewModel"
-        Width="1100" Height="700"
+        Width="1100" Height="700" MinWidth="640" MinHeight="400" WindowStartupLocation="CenterScreen"
         Title="{x:Static res:Strings.WindowTitle}">
 
   <!-- F5 refreshes from anywhere in the window; the Refresh button left the top bar (owner order 2026-11-17). -->
@@ -239,8 +239,10 @@
              or device, or press Enter or the context menu key on the selected item, to mark it: "+N hubs" adds N hubs and N
              tiers, "+N tiers" only N tiers (#307). -->
         <!-- A port with something on it is no row of its own (#264): its hub or device shows the port number in a small
-             box and the USB-C badge. A row shows its result word and a light background only when it is not stable. -->
-        <TreeView ItemsSource="{Binding Roots}" SelectedItem="{Binding SelectedNode}" x:Name="Tree" ContextRequested="OpenCableMark">
+             box and the USB-C badge. A row shows a light background only when it is not stable; its status is the coloured dot. -->
+        <!-- Smaller screens: no sideways scrolling; a long row is cut at the tier text on the right. -->
+        <TreeView ItemsSource="{Binding Roots}" SelectedItem="{Binding SelectedNode}" x:Name="Tree" ContextRequested="OpenCableMark"
+                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <TreeView.Styles>
             <!-- The "+" on a connection line: a small ring and cross in the line's own colour, so the colour stays visible. -->
             <Style Selector="Button.cable">
@@ -377,7 +379,7 @@
                   </Border>
                   <TextBlock Text="{Binding TierText}" Opacity="0.7" VerticalAlignment="Center" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,0,8,0" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,0,8,0" VerticalAlignment="Center" ClipToBounds="True">
                   <ToggleButton Classes="expander" IsVisible="{Binding CanExpand}" IsChecked="{Binding IsExpanded, Mode=TwoWay}"
                                 ToolTip.Tip="{x:Static res:Strings.ExpandTip}" AutomationProperties.Name="{x:Static res:Strings.ExpandTip}" />
                   <!-- The number of the port this hub or device is on. -->
@@ -427,9 +429,10 @@
                   <TextBlock Text="{Binding DisplayNote}" IsVisible="{Binding IsDisplay}" />
                   <!-- The status dot, in the same colour as the elbow. -->
                   <Ellipse Width="8" Height="8" VerticalAlignment="Center" IsVisible="{Binding HasStatus}"
+                           AutomationProperties.Name="{Binding StatusWord}"
                            Fill="{Binding LineColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
                   <!-- A collapsed item's name is bold (#100). -->
-                  <TextBlock Text="{Binding Text}" Classes.collapsed="{Binding IsCollapsed}" />
+                  <TextBlock Text="{Binding RowText}" Classes.collapsed="{Binding IsCollapsed}" />
                   <!-- A port Windows reports as USB-C (#114). -->
                   <Border BorderThickness="1" CornerRadius="3" Padding="4,0" VerticalAlignment="Center"
                           IsVisible="{Binding PortBadge, Converter={x:Static ObjectConverters.IsNotNull}}"
@@ -444,10 +447,7 @@
                     <TextBlock Text="{x:Static res:Strings.NoMstShort}" FontSize="10" FontWeight="SemiBold" Foreground="#EF6C00"
                                VerticalAlignment="Center" />
                   </StackPanel>
-                  <!-- The result word, in the same colour as the elbow, only when the row is not stable. -->
-                  <TextBlock Text="{Binding RowStatusWord}" FontWeight="SemiBold"
-                             IsVisible="{Binding RowStatusWord, Converter={x:Static ObjectConverters.IsNotNull}}"
-                             Foreground="{Binding LineColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
+                  <!-- No result word on the row: the status dot before the name shows it, and the row's hover says it. -->
                   <TextBlock Text="{Binding DisplayNote}" IsVisible="{Binding HasDisplayBelow}" />
                   <!-- #399: a row shows its status only; the philosophy's limits are in the log, the tree text and the report.
                        The tier and the hubs in front are on the row's hover. -->

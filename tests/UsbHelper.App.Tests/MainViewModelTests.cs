@@ -482,39 +482,49 @@ public class MainViewModelTests
         var mouse = Item(viewModel, "MOUSE");
         Assert.True(mouse.IsDisconnected);
         Assert.Equal("2", Item(viewModel, "port|ROOT|port2").PortNumber); // #370: the port keeps its row.
-        Assert.Equal(Strings.WordDisconnected, mouse.RowStatusWord);
+        Assert.Equal(Strings.WordDisconnected, mouse.StatusWord);
         Assert.False(mouse.CanMark);
     }
 
     [Fact]
-    public void RowShowsItsResultWordAndTintOnlyWhenNotStable()
+    public void RowShowsItsTintOnlyWhenNotStable()
     {
         var viewModel = TwoProfiles();
         viewModel.Computers.Single().IsChecked = true; // max_tiers 7: everything is stable.
 
         var keyboard = Item(viewModel, "KEYBOARD");
         Assert.Equal(ConnectionStatus.Green, keyboard.Status);
-        Assert.Null(keyboard.RowStatusWord);
         Assert.Equal(StatusColors.None, keyboard.RowTint);
         Assert.Equal(Strings.WordStable, keyboard.StatusWord); // The tree as text keeps the word.
-        Assert.Null(Group(viewModel, "C1")!.RowStatusWord);
         Assert.Equal(StatusColors.None, Group(viewModel, "C1")!.RowTint);
 
         Item(viewModel, "HUB").Mark = CableMark.OfTiers(5); // KEYBOARD: tier 8.
 
-        Assert.Equal(Strings.WordUnstable, keyboard.RowStatusWord);
+        Assert.Equal(Strings.WordUnstable, keyboard.StatusWord);
         Assert.Equal(StatusColors.Tint(ConnectionStatus.Purple), keyboard.RowTint);
-        Assert.Null(Item(viewModel, "HUB").RowStatusWord); // Tier 7, 1 hub: still stable.
+        Assert.Equal(StatusColors.None, Item(viewModel, "HUB").RowTint); // Tier 7, 1 hub: still stable.
     }
 
     [Fact]
-    public void UnknownRowShowsItsResultWord()
+    public void HostRowSaysHostAndTextKeepsTheName()
+    {
+        var viewModel = NewViewModel();
+
+        viewModel.Load(Desk);
+
+        Assert.Equal(Strings.HostRow, viewModel.Roots[0].RowText);
+        Assert.Equal(viewModel.HostName, viewModel.Roots[0].Text); // Copied tree and report keep the name.
+        Assert.Equal("KEYBOARD", Item(viewModel, "KEYBOARD").RowText);
+    }
+
+    [Fact]
+    public void UnknownRowShowsItsTint()
     {
         var viewModel = NewViewModel();
 
         viewModel.Load(Desk); // No profile: limits unknown.
 
-        Assert.Equal(Strings.WordUnknown, Item(viewModel, "KEYBOARD").RowStatusWord);
+        Assert.Equal(Strings.WordUnknown, Item(viewModel, "KEYBOARD").StatusWord);
         Assert.Equal("#1A9E9E9E", Item(viewModel, "KEYBOARD").RowTint);
     }
 
@@ -1843,7 +1853,7 @@ public class MainViewModelTests
         Assert.Equal(StatusColors.Hex(ConnectionStatus.Orange), Item(viewModel, "display|B").LineColor);
         Assert.Equal(StatusColors.Hex(ConnectionStatus.Orange), Item(viewModel, "display|B").ElbowColor);
         Assert.Contains("does not natively support MST", Item(viewModel, "display|B").StatusText, StringComparison.Ordinal);
-        Assert.Null(Item(viewModel, "display|B").RowStatusWord);
+        Assert.Equal(StatusColors.None, Item(viewModel, "display|B").RowTint);
         Assert.Null(Item(viewModel, "display|A").WarningBadge);
         // The exported text tree says "⚠ MST" too, once (the duplicated display only).
         var text = string.Join(Environment.NewLine, viewModel.Roots.Select(root => TreeText.Render(root)));
