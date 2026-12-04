@@ -317,26 +317,21 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
     }
 
-    // The window's content as drawn, at the screen's scale, as PNG.
-    // Smaller screens: the window starts at its 1100x700 design size, or at the screen's working area when that is smaller.
+    // Smaller screens: a window that does not fit the screen's working area, title bar included, opens maximized.
     private void FitToScreen()
     {
         if (Screens.ScreenFromWindow(this) is not { } screen)
         {
             return;
         }
-        var area = screen.WorkingArea;
-        var width = area.Width / screen.Scaling;
-        var height = area.Height / screen.Scaling;
-        if (Width <= width && Height <= height)
+        var frame = FrameSize ?? ClientSize;
+        if (frame.Width * screen.Scaling > screen.WorkingArea.Width || frame.Height * screen.Scaling > screen.WorkingArea.Height)
         {
-            return;
+            WindowState = WindowState.Maximized;
         }
-        Width = Math.Min(Width, width);
-        Height = Math.Min(Height, height);
-        Position = area.Position;
     }
 
+    // The window's content as drawn, at the screen's scale, as PNG.
     private byte[] Screenshot()
     {
         var scale = RenderScaling;

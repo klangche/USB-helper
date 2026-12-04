@@ -239,7 +239,7 @@
              or device, or press Enter or the context menu key on the selected item, to mark it: "+N hubs" adds N hubs and N
              tiers, "+N tiers" only N tiers (#307). -->
         <!-- A port with something on it is no row of its own (#264): its hub or device shows the port number in a small
-             box and the USB-C badge. A row shows its result word and a light background only when it is not stable. -->
+             box and the USB-C badge. A row shows a light background only when it is not stable; its status is the coloured dot. -->
         <!-- Smaller screens: no sideways scrolling; a long row is cut at the tier text on the right. -->
         <TreeView ItemsSource="{Binding Roots}" SelectedItem="{Binding SelectedNode}" x:Name="Tree" ContextRequested="OpenCableMark"
                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -429,6 +429,7 @@
                   <TextBlock Text="{Binding DisplayNote}" IsVisible="{Binding IsDisplay}" />
                   <!-- The status dot, in the same colour as the elbow. -->
                   <Ellipse Width="8" Height="8" VerticalAlignment="Center" IsVisible="{Binding HasStatus}"
+                           AutomationProperties.Name="{Binding StatusWord}"
                            Fill="{Binding LineColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
                   <!-- A collapsed item's name is bold (#100). -->
                   <TextBlock Text="{Binding RowText}" Classes.collapsed="{Binding IsCollapsed}" />
