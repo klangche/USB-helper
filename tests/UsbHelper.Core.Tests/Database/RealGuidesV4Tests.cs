@@ -70,6 +70,16 @@ public class RealGuidesV4Tests
                 && part.Origin.EndsWith("as USB-IF counts it: PureLink does not say", StringComparison.Ordinal)));
     }
 
+    // A camera with audio matches both the cameras and the audio limit; the same warning is shown once (#528).
+    [Fact]
+    public void ACameraWithAudioGetsTheSameWarningOnce()
+    {
+        var webcam = Device("WEBCAM") with { DeviceKind = UsbDeviceKind.CameraAndAudio };
+        var result = Evaluate(Db.Platforms["macos-apple-silicon"], "usb-helper", 1, webcam);
+        Assert.Single(result.Findings, finding => finding.SubjectId == "WEBCAM"
+            && finding.Message.StartsWith("USB-Helper: tiers 4 exceeds the recommended 3.", StringComparison.Ordinal));
+    }
+
     // An active cable with a length (#331): Crestron's first 5 m (USB 2) or 3 m (USB 3) are free, then a tier per 5 m or 3 m.
     [Theory]
     [InlineData(10, false, 1)] // Crestron's Example 2
