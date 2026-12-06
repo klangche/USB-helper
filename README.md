@@ -40,7 +40,7 @@ many hubs, how deep the tiers, and how many displays.
 | **Live USB tree** | Controllers, hubs, occupied ports and devices, updated on every plug and unplug without rebuilding the tree. |
 | **Follows what you plug in** | The busiest controller is opened and selected; a dock or hub plugged in later takes over until you pick something yourself. Refresh starts following again. |
 | **Counts per USB bus** | Hubs per bus (USB 2, USB 3, USB 4), devices and deepest tier, e.g. *Hubs: 4 (3+1+0), devices: 7, deepest tier: 4*. The two halves of a USB 3 hub are kept apart. Every hub and device shows its own tier and the hubs in front of it. |
-| **Checks against limits** | Hub count, tier depth and recommended tiers per model and platform, each line coloured by [status](#status-colours). One unstable device colours its path up to the computer. |
+| **Checks against limits** | Hub count, tier depth and recommended tiers per model and platform, each line coloured by [status](#status-colours). A device that is not within limits colours its path up to the computer. |
 | **Displays** | Each active monitor and its output type, monitors inside USB-C hubs, DisplayLink adapters, display-count and MST checks. |
 | **Active cables** | Cables the OS cannot see can be marked (*+2 hubs*, *+1 tier*) and count in every check. |
 | **Honest results** | Detected facts, verified database facts, predicted risks and unknowns are kept apart. Unknown is never replaced by a guess. No bandwidth or speed analysis. |
@@ -48,13 +48,15 @@ many hubs, how deep the tiers, and how many displays.
 
 ### Status colours
 
-| Colour | Meaning |
-|---|---|
-| Green | Stable |
-| Orange | Potentially unstable |
-| Purple | Unstable |
-| Red | Missing |
-| Grey | Unknown |
+| Colour | Label | When |
+|---|---|---|
+| Green | Within limits | Within every limit of the philosophy, no observed fault |
+| Orange | Above recommendation | Above a `recommended` value |
+| Orange | Reconnected | Unplugged and back in this session, with its time |
+| Purple | Exceeds limit | Above a `max` value (predicted) |
+| Purple | Fault observed | The operating system reports an error on the port or device |
+| Red | Missing | Seen earlier in this session, no longer present |
+| Grey | Not enough evidence | No profile, a limit not defined, or a count that is incomplete |
 
 ### Unlocked features
 

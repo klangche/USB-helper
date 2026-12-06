@@ -280,6 +280,8 @@ public static class DiagnosticEvaluator
         var anyLimitKnown = !notDefined
             && (all.Any(limit => limit.Limit != null) || (rulesGuide != null && profile != null && RuleJudge.AnyLimit(rulesGuide, profile)));
         var connections = new Dictionary<string, ConnectionStatus>();
+        var faults = new HashSet<string>();
+        var reconnects = new HashSet<string>();
         foreach (var (_, port) in Ports(tree))
         {
             foreach (var node in port.Children)
@@ -314,11 +316,14 @@ public static class DiagnosticEvaluator
                 if (node.Problem != null || port.Problem != null)
                 {
                     status = ConnectionStatus.Purple;
+                    faults.Add(node.Id);
                 }
-                // Owner decision in #54: a connection that dropped and came back is unstable, however short the drop.
+                // Owner decision in #543 (was purple, #54): a connection that dropped and came back is orange "Reconnected",
+                // however short the drop.
                 if (reconnected?.Contains(node.Id) == true)
                 {
-                    status = ConnectionStatus.Purple;
+                    status = Max(status, ConnectionStatus.Orange);
+                    reconnects.Add(node.Id);
                     findings.Add(new Finding(FactKind.DetectedFact, node.Id, node.Name, "Disconnected and reconnected during this session.") { IsProblem = true });
                 }
                 connections[node.Id] = status;
@@ -430,6 +435,8 @@ public static class DiagnosticEvaluator
             HubsBus = hubsMax.First(each => ReferenceEquals(each.Check, hubs)).Bus,
             Chain = chain,
             Counted = counted,
+            Faults = faults.Concat(AllNodes(tree).Where(node => node.Problem != null).Select(node => node.Id)).ToHashSet(),
+            Reconnects = reconnects,
         };
     }
 

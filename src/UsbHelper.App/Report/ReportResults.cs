@@ -45,8 +45,8 @@ public static class ReportResults
     {
         var limited = Limitations(profiles).SelectMany(row => row.Profiles).ToHashSet();
         var unknown = Unknowns(profiles).SelectMany(item => item.Profiles).ToHashSet();
-        return profiles.Any(profile => profile.Overall != ConnectionStatus.Green && !limited.Contains(profile.Label)
-            && !(profile.Overall == ConnectionStatus.Grey && unknown.Contains(profile.Label)));
+        return profiles.Any(profile => profile.Overall != StatusLabel.WithinLimits && !limited.Contains(profile.Label)
+            && !(profile.Overall == StatusLabel.NotEnoughEvidence && unknown.Contains(profile.Label)));
     }
 
     private static IEnumerable<(string Profile, ReportCheck Check)> Checks(IEnumerable<ReportProfile> profiles) =>

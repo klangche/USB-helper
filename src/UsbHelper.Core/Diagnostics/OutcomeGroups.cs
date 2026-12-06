@@ -45,7 +45,7 @@ public static class OutcomeGroups
 
     /// <summary>
     /// The groups as English lines, for the exported log and the report (#369): "Same issue on: A, B", then each shared
-    /// finding indented once; "Unknown on: C", the same; "Good on: D, E".
+    /// finding indented once; "Not enough evidence on: C", the same; "Within limits on: D, E" (#543).
     /// </summary>
     /// <param name="message">How a finding's message is written; as it is when not given.</param>
     /// <param name="title">A group's title; the English <see cref="Title"/> when not given (the app passes its own text).</param>
@@ -54,11 +54,11 @@ public static class OutcomeGroups
         [.. groups.SelectMany(group => group.Findings.Select(finding => $"  {(message ?? (text => text))(finding.Message)}")
             .Prepend($"{(title ?? Title)(group.Kind)} {string.Join(", ", group.Systems)}"))];
 
-    /// <summary>"Same issue on:", "Unknown on:" or "Good on:", in English for the log.</summary>
+    /// <summary>"Same issue on:", "Not enough evidence on:" or "Within limits on:" (#543), in English for the log.</summary>
     public static string Title(OutcomeKind kind) => kind switch
     {
-        OutcomeKind.Good => "Good on:",
-        OutcomeKind.Unknown => "Unknown on:",
+        OutcomeKind.Good => "Within limits on:",
+        OutcomeKind.Unknown => "Not enough evidence on:",
         _ => "Same issue on:",
     };
 

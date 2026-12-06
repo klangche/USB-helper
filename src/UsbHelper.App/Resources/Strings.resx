@@ -55,20 +55,29 @@
   <data name="FindingHeaderForProfile" xml:space="preserve">
     <value>{0} · {1} · {2}</value>
   </data>
-  <data name="WordStable" xml:space="preserve">
-    <value>stable</value>
+  <data name="WordWithinLimits" xml:space="preserve">
+    <value>within limits</value>
   </data>
-  <data name="WordPotentiallyUnstable" xml:space="preserve">
-    <value>potentially unstable</value>
+  <data name="WordAboveRecommendation" xml:space="preserve">
+    <value>above recommendation</value>
   </data>
-  <data name="WordUnstable" xml:space="preserve">
-    <value>unstable</value>
+  <data name="WordReconnected" xml:space="preserve">
+    <value>reconnected</value>
+  </data>
+  <data name="WordExceedsLimit" xml:space="preserve">
+    <value>exceeds limit</value>
+  </data>
+  <data name="WordFaultObserved" xml:space="preserve">
+    <value>fault observed</value>
+  </data>
+  <data name="WordMissing" xml:space="preserve">
+    <value>missing</value>
+  </data>
+  <data name="WordNotEnoughEvidence" xml:space="preserve">
+    <value>not enough evidence</value>
   </data>
   <data name="WordUnknown" xml:space="preserve">
     <value>unknown</value>
-  </data>
-  <data name="WordDisconnected" xml:space="preserve">
-    <value>disconnected</value>
   </data>
   <data name="Refresh" xml:space="preserve">
     <value>Refresh</value>
@@ -238,7 +247,7 @@
     <value>{0}, last on {1}</value>
   </data>
   <data name="ReconnectedOn" xml:space="preserve">
-    <value>{0}, reconnected on {1}</value>
+    <value>{0}, reconnected on {1} at {2}</value>
   </data>
   <data name="Clear" xml:space="preserve">
     <value>Clear</value>
@@ -309,27 +318,33 @@
   <data name="NodeDepthTipHubs" xml:space="preserve">
     <value>Tier {0}, {1} hubs in front</value>
   </data>
-  <data name="StatusGreen" xml:space="preserve">
-    <value>Stable: within every known limit</value>
+  <data name="StatusWithinLimits" xml:space="preserve">
+    <value>Within limits: within every limit of the philosophy, no observed fault</value>
   </data>
-  <data name="StatusGrey" xml:space="preserve">
-    <value>Unknown: no profile, or no limit to judge by</value>
+  <data name="StatusNotEnoughEvidence" xml:space="preserve">
+    <value>Not enough evidence: no profile, or no limit to judge by</value>
   </data>
   <data name="StatusNotDefined" xml:space="preserve">
-    <value>Unknown: OS and/or chip not defined in the philosophy</value>
+    <value>Not enough evidence: OS and/or chip not defined in the philosophy</value>
   </data>
   <data name="StatusNotFullyKnown" xml:space="preserve">
-    <value>Not fully known: a count is incomplete</value>
+    <value>Not enough evidence: a count is incomplete</value>
     <comment>The overall line when a ticked system is grey although the philosophy has a limit for it (#399).</comment>
   </data>
-  <data name="StatusOrange" xml:space="preserve">
-    <value>Potentially unstable: above a recommendation</value>
+  <data name="StatusAboveRecommendation" xml:space="preserve">
+    <value>Above recommendation: above a recommended value, within the maximum</value>
   </data>
-  <data name="StatusPurple" xml:space="preserve">
-    <value>Unstable: a limit is exceeded, or the operating system reports an error</value>
+  <data name="StatusReconnected" xml:space="preserve">
+    <value>Reconnected: unplugged and back in this session</value>
   </data>
-  <data name="StatusRed" xml:space="preserve">
-    <value>Disconnected</value>
+  <data name="StatusExceedsLimit" xml:space="preserve">
+    <value>Exceeds limit: above a maximum, so it may not work reliably (predicted)</value>
+  </data>
+  <data name="StatusFaultObserved" xml:space="preserve">
+    <value>Fault observed: the operating system reports an error on the port or device</value>
+  </data>
+  <data name="StatusMissing" xml:space="preserve">
+    <value>Missing: seen earlier in this session, no longer present</value>
   </data>
   <data name="KindDetectedFact" xml:space="preserve">
     <value>Detected</value>
@@ -338,7 +353,7 @@
     <value>Database (verified)</value>
   </data>
   <data name="KindPredictedRisk" xml:space="preserve">
-    <value>Risk</value>
+    <value>Predicted</value>
   </data>
   <data name="KindUnknown" xml:space="preserve">
     <value>Unknown</value>
@@ -835,7 +850,7 @@ This version keeps running.</value>
     <value>Profile</value>
   </data>
   <data name="ReportAllStable" xml:space="preserve">
-    <value>Stable for all checked profiles</value>
+    <value>Within limits for all checked profiles</value>
   </data>
   <data name="ReportLimitations" xml:space="preserve">
     <value>Limitations</value>
@@ -1144,10 +1159,10 @@ This version keeps running.</value>
     <value>Results by outcome</value>
   </data>
   <data name="OutcomeGood" xml:space="preserve">
-    <value>Good on:</value>
+    <value>Within limits on:</value>
   </data>
   <data name="OutcomeUnknown" xml:space="preserve">
-    <value>Unknown on:</value>
+    <value>Not enough evidence on:</value>
   </data>
   <data name="OutcomeSameIssue" xml:space="preserve">
     <value>Same issue on:</value>
@@ -1272,7 +1287,7 @@ This version keeps running.</value>
     <value>Also built in, not used: {0}</value>
   </data>
   <data name="OutcomeNotKnown" xml:space="preserve">
-    <value>Not fully known on:</value>
+    <value>Not enough evidence on:</value>
   </data>
   <data name="OutcomeNotKnownSystem" xml:space="preserve">
     <value>{0}: {1}</value>
@@ -1350,12 +1365,12 @@ This version keeps running.</value>
     <value>Invert for light mode</value>
   </data>
   <data name="OutcomeNotStable" xml:space="preserve">
-    <value>Not stable on:</value>
-    <comment>A results line (#399): a maximum or a recommendation is exceeded on these systems.</comment>
+    <value>Not within limits on:</value>
+    <comment>A results line (#399, #543): a maximum or a recommendation is exceeded on these systems.</comment>
   </data>
   <data name="OutcomeStable" xml:space="preserve">
-    <value>Stable on:</value>
-    <comment>A results line (#399): within every known limit on these systems.</comment>
+    <value>Within limits on:</value>
+    <comment>A results line (#399, #543): within every limit of the philosophy on these systems.</comment>
   </data>
   <data name="OutcomeNoMst" xml:space="preserve">
     <value>No MST on:</value>
