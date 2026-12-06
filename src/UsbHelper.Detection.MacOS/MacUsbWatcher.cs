@@ -11,6 +11,7 @@ internal sealed class MacUsbWatcher : IDisposable
     private readonly Func<IReadOnlyList<UsbNode>> _read;
     private readonly Action<IReadOnlyList<UsbChange>> _onChanges;
     private readonly TimeSpan _debounce;
+    private readonly TimeSpan _retry;
     private readonly object _gate = new();
     private readonly object _readGate = new();
     private readonly Timer _timer;
@@ -25,8 +26,12 @@ internal sealed class MacUsbWatcher : IDisposable
         IReadOnlyList<UsbNode> tree,
         Action<IReadOnlyList<UsbChange>> onChanges,
         TimeSpan debounce,
-        Action<bool>? onAnswering = null)
+        Action<bool>? onAnswering = null,
+        TimeSpan? retry = null)
     {
+        // After a failed read the tree is read again after this delay, as on Windows (#472): without it the watcher
+        // would stay "not answering" until the next USB signal.
+        _retry = retry ?? TimeSpan.FromSeconds(2);
         _answering = new WatcherAnswering(onAnswering);
         _read = read;
         _tree = tree;
@@ -74,6 +79,7 @@ internal sealed class MacUsbWatcher : IDisposable
                     if (!_disposed)
                     {
                         _answering.Report(false);
+                        _timer.Change(_retry, Timeout.InfiniteTimeSpan);
                     }
                 }
                 return;
