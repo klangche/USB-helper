@@ -15,6 +15,7 @@ internal sealed class MacUsbWatcher : IDisposable
     private readonly object _readGate = new();
     private readonly Timer _timer;
     private readonly IDisposable _subscription;
+    private readonly WatcherAnswering _answering;
     private IReadOnlyList<UsbNode> _tree;
     private bool _disposed;
 
@@ -23,8 +24,10 @@ internal sealed class MacUsbWatcher : IDisposable
         Func<IReadOnlyList<UsbNode>> read,
         IReadOnlyList<UsbNode> tree,
         Action<IReadOnlyList<UsbChange>> onChanges,
-        TimeSpan debounce)
+        TimeSpan debounce,
+        Action<bool>? onAnswering = null)
     {
+        _answering = new WatcherAnswering(onAnswering);
         _read = read;
         _tree = tree;
         _onChanges = onChanges;
@@ -66,6 +69,13 @@ internal sealed class MacUsbWatcher : IDisposable
             catch (Exception)
             {
                 // The registry can be mid-change; the next signal reads again against the unchanged last tree.
+                lock (_gate)
+                {
+                    if (!_disposed)
+                    {
+                        _answering.Report(false);
+                    }
+                }
                 return;
             }
 
@@ -76,6 +86,7 @@ internal sealed class MacUsbWatcher : IDisposable
                     return;
                 }
 
+                _answering.Report(true);
                 var changes = UsbTreeDiff.Compare(_tree, current);
                 _tree = current;
                 if (changes.Count > 0)

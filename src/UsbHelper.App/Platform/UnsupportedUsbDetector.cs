@@ -7,6 +7,6 @@ public sealed class UnsupportedUsbDetector : IUsbDetector
 {
     public IReadOnlyList<UsbNode> Enumerate() => throw new PlatformNotSupportedException("USB detection is not available on this operating system yet.");
 
-    public IDisposable Watch(IReadOnlyList<UsbNode> tree, Action<IReadOnlyList<UsbChange>> onChanges) =>
+    public IDisposable Watch(IReadOnlyList<UsbNode> tree, Action<IReadOnlyList<UsbChange>> onChanges, Action<bool>? onAnswering = null) =>
         throw new PlatformNotSupportedException("USB detection is not available on this operating system yet.");
 }
