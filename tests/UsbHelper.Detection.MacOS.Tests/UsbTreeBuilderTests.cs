@@ -491,7 +491,7 @@ public class UsbTreeBuilderTests
             .Single(finding => finding.SubjectId == wpp20 && finding.Message.StartsWith($"Routers test: {measure}", StringComparison.Ordinal)).CountParts;
 
         // Ubuntu on ARM has no hub value in the database.
-        var all = DiagnosticEvaluator.EvaluateAll(tree, [db.Platforms["ubuntu-arm"]], [], externalDisplays: 0, guide: db.Guides["routers-test"],
+        var all = DiagnosticEvaluator.EvaluateAll(tree, [LinuxArm(db)], [], externalDisplays: 0, guide: db.Guides["routers-test"],
             thisComputer: db.Platforms["macos-apple-silicon"]);
         var mac = all.ThisComputer!.Report;
         var ubuntu = all.Profiles.Single().Report;
@@ -620,8 +620,8 @@ public class UsbTreeBuilderTests
 
         // This computer, as Ubuntu on ARM, which has no hub value anywhere, and the guide does not take what it measures: its
         // hub is unknown. (A ticked system with no value is not judged at all and gets no marks, #468.)
-        var marks = LimitMarks.Of(tree, db.Guides["routers-test"], db.Platforms["ubuntu-arm"], measured: true);
-        Assert.Empty(LimitMarks.Of(tree, db.Guides["routers-test"], db.Platforms["ubuntu-arm"], measured: false));
+        var marks = LimitMarks.Of(tree, db.Guides["routers-test"], LinuxArm(db), measured: true);
+        Assert.Empty(LimitMarks.Of(tree, db.Guides["routers-test"], LinuxArm(db), measured: false));
 
         // At least 4 (the hidden hub unknown): the recommended 4 is reached at WPP20 at the earliest.
         var mark = Assert.Single(marks[Find(tree, "WPP20").Id], each => each.Level == LimitLevel.Recommended);
@@ -748,4 +748,8 @@ public class UsbTreeBuilderTests
         Assert.Empty(receiver.Hubs); // 0 hops: nothing between the Mac's port and the device.
         Assert.Equal(UsbBus.Usb2, tree[0].Children[0].Children[0].Bus);
     }
+
+    // Linux once the database has it (#516); Ubuntu before. Drop the fallback when #554 is on the database branch.
+    private static UsbHelper.Core.Database.ResolvedProfile LinuxArm(UsbHelper.Core.Database.HardwareDatabase db) =>
+        db.Platforms.GetValueOrDefault("linux-arm") ?? db.Platforms["ubuntu-arm"];
 }
