@@ -1108,17 +1108,19 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>"MacBook Pro (16-inch, 2021), measured" (#368): this computer's result, wherever it is listed.</summary>
     /// <summary>
     /// The computer's line in the tree (#522): its name, and the hubs inside it that the system does not show but
     /// measures, from a controller's tier limit (macOS), as the count uses them. Chip and computer files are for ticked
-    /// systems only, and a hub the system shows (Windows) is in the tree already.
+    /// systems only, and a hub the system shows (Windows) is in the tree already. Named only when every controller
+    /// gives the same number, so "counted in every tier" holds.
     /// </summary>
     private string HostLine(IReadOnlyList<UsbNode> tree) =>
-        tree.Where(controller => controller.HiddenHubs > 0).MaxBy(controller => controller.HiddenHubs) is { } measured
+        tree.Where(controller => controller.HiddenHubs > 0).DistinctBy(controller => controller.TierLimit).ToList() is [var measured]
+            && tree.All(controller => controller.HiddenHubs == measured.HiddenHubs)
             ? string.Format(CultureInfo.CurrentCulture, Strings.HostBuiltInHubs, HostName, measured.HiddenHubs, measured.TierLimit)
             : HostName;
 
+    /// <summary>"MacBook Pro (16-inch, 2021), measured" (#368): this computer's result, wherever it is listed.</summary>
     private string ThisComputerLabel => string.Format(CultureInfo.CurrentCulture, Strings.ThisComputerMeasured, HostName);
 
     /// <summary><see cref="ThisComputerRow"/> as a list of none or one, for the panel.</summary>
