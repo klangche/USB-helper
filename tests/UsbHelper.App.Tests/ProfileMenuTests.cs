@@ -114,31 +114,31 @@ public class ProfileMenuTests
         var window = new MainViewModel(UsbHelper.Core.Database.DatabaseFormats.Read(4, files), [], new ComputerIdentity("", "", Platform: "windows-intel"),
             readMonitors: () => { reads++; return null; });
         window.Load([]);
-        var debian = window.PlatformGroups.Single(group => group.Chips[0].Profile.Platform == "debian");
-        debian.ToggleAll.Execute(null);
+        var linux = window.PlatformGroups.Single(group => group.Chips[0].Profile.Platform is "linux" or "debian"); // Debian until #554 is on the database branch.
+        linux.ToggleAll.Execute(null);
         reads = 0;
 
         window.Guides.Single(option => option.Guide?.Id == "unisynk").IsSelected = true;
 
         Assert.Equal(0, reads); // #453: a switch reuses the last display reading.
-        Assert.All(debian.Chips, chip => Assert.True(chip.IsChecked));
-        Assert.All(debian.Chips, chip => Assert.False(chip.IsCovered));
+        Assert.All(linux.Chips, chip => Assert.True(chip.IsChecked));
+        Assert.All(linux.Chips, chip => Assert.False(chip.IsCovered));
         Assert.NotEmpty(window.StatusRows);
         // #468: grey, with the note, never judged by the philosophy.
-        Assert.All(window.StatusRows.Where(row => row.Label.Contains("Debian", StringComparison.OrdinalIgnoreCase)),
+        Assert.All(window.StatusRows.Where(row => row.Label.Contains(linux.Name, StringComparison.OrdinalIgnoreCase)),
             row => Assert.Equal(StatusColors.Word(UsbHelper.Core.Diagnostics.StatusLabel.NotEnoughEvidence), row.Word));
-        Assert.Contains(window.StatusRows, row => row.Label.Contains("Debian", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(window.StatusRows, row => row.Label.Contains(linux.Name, StringComparison.OrdinalIgnoreCase));
         Assert.True(window.HasUncovered);
-        Assert.Contains("Debian", window.UncoveredText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(linux.Name, window.UncoveredText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("is not defined in the Unisynk philosophy", window.UncoveredText, StringComparison.Ordinal);
         // A newer database keeps the uncovered ticks and their note.
         window.ReplaceDatabase(UsbHelper.Core.Database.DatabaseFormats.Read(4, files), new UsbHelper.App.Update.DatabaseVersion(new string('b', 40), DateTimeOffset.UnixEpoch, BuiltIn: false));
-        Assert.Contains("Debian", window.UncoveredText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(linux.Name, window.UncoveredText, StringComparison.OrdinalIgnoreCase);
 
         window.Guides.Single(option => option.Guide?.Id == "usb-helper").IsSelected = true;
 
         Assert.False(window.HasUncovered);
-        Assert.Contains(window.StatusRows, row => row.Label.Contains("Debian", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(window.StatusRows, row => row.Label.Contains(linux.Name, StringComparison.OrdinalIgnoreCase));
     }
 
     // The hover's last line names the philosophy's file and sign-off (#389).
