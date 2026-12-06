@@ -18,7 +18,7 @@ chips:
     computer_hubs: null
 
 notes:
-  - "intel, computer_hubs 0 (owner decision 2026-12-06, #542): Owner assumption, not sourced: Ochno names 'a few Intel-based laptops' with a non-root internal hub. A computer file overrides it."
+  - "intel, computer_hubs 0: Owner assumption, not sourced: Ochno names 'a few Intel-based laptops' with a non-root internal hub. A computer file overrides it (owner decision 2026-12-06, #542)."
   - "displays.mst moved here from the philosophy files on 2026-11-23 (#367): MST is a fact about the computer. The values are unchanged; every philosophy had the same ones."
   - "Generic macOS platform profile, one entry per chip family."
   - "intel, built_in_hub_levels 0: five hubs fit in a row (PureLink). Until 2026-11-16 this profile had max_hops 7 from the usb-script config, which is above the USB maximum."
