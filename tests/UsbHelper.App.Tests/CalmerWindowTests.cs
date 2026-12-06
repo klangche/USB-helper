@@ -32,11 +32,14 @@ public class CalmerWindowTests
         var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: "windows-intel"), () => Monitors);
         foreach (var option in window.OperatingSystems)
         {
-            option.IsChecked = option.Profile.Id is "windows-intel" or "macos-apple-silicon" or "linux-intel" or "windows-amd";
+            option.IsChecked = option.Profile.Id is "windows-intel" or "macos-apple-silicon" or "windows-amd" || option.Profile.Id == LinuxIntel;
         }
         window.Load(tree ?? Desk);
         return window;
     }
+
+    // Linux once the database has it (#516); Ubuntu before. Drop the fallback when #554 is on the database branch.
+    private static readonly string LinuxIntel = EmbeddedDatabase.Files()[4].ContainsKey("platforms/linux.yaml") ? "linux-intel" : "ubuntu-intel";
 
     private static string Label(MainViewModel window, string id) => window.OperatingSystems.Single(option => option.Profile.Id == id).ShortLabel;
 
@@ -81,7 +84,7 @@ public class CalmerWindowTests
 
         Assert.Equal(["Not within limits on:", "No MST on:", "Not enough evidence on:"], window.OutcomeRows.Select(row => row.Title));
         Assert.Equal(Label(window, "macos-apple-silicon"), window.OutcomeRows[0].Systems); // Also no MST: the worse line only.
-        Assert.Equal(Label(window, "linux-intel"), window.OutcomeRows[1].Systems);
+        Assert.Equal(Label(window, LinuxIntel), window.OutcomeRows[1].Systems);
         var quiet = window.OutcomeRows[2];
         Assert.True(quiet.IsQuiet);
         Assert.Equal("○", quiet.Mark);
@@ -89,7 +92,7 @@ public class CalmerWindowTests
         Assert.Empty(quiet.Issues);
         Assert.Equal(3, quiet.Hint!.Split('\n').Length);
         Assert.Contains(Label(window, "windows-intel"), quiet.Systems, StringComparison.Ordinal); // #538: named, not counted.
-        Assert.DoesNotContain(Label(window, "linux-intel"), quiet.Hint, StringComparison.Ordinal);
+        Assert.DoesNotContain(Label(window, LinuxIntel), quiet.Hint, StringComparison.Ordinal);
         Assert.Contains($"{Label(window, "windows-intel")}: ", quiet.Hint, StringComparison.Ordinal);
     }
 
