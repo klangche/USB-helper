@@ -22,6 +22,7 @@ internal sealed class WindowsUsbWatcher : IDisposable
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(2);
 
     private readonly Action<IReadOnlyList<UsbChange>> onChanges;
+    private readonly WatcherAnswering answering;
     private readonly CmNotifyCallback callback;
     private readonly GCHandle callbackHandle; // Keeps the delegate alive while Windows may call it.
     private readonly Timer timer;
@@ -35,10 +36,11 @@ internal sealed class WindowsUsbWatcher : IDisposable
     private bool fullReadDue; // A read failed earlier, so changes may have been missed.
     private DateTime firstPendingAt;
 
-    public WindowsUsbWatcher(IReadOnlyList<UsbNode> tree, Action<IReadOnlyList<UsbChange>> onChanges)
+    public WindowsUsbWatcher(IReadOnlyList<UsbNode> tree, Action<IReadOnlyList<UsbChange>> onChanges, Action<bool>? onAnswering = null)
     {
         this.tree = tree;
         this.onChanges = onChanges;
+        answering = new WatcherAnswering(onAnswering);
         callback = OnNotification;
         callbackHandle = GCHandle.Alloc(callback);
         timer = new Timer(_ => Process());
@@ -132,6 +134,7 @@ internal sealed class WindowsUsbWatcher : IDisposable
             {
                 // Windows could not list the devices right now. Read everything again shortly, so nothing is lost.
                 // The events are kept: a short drop shows only in them.
+                answering.Report(false);
                 lock (pendingLock)
                 {
                     pending.InsertRange(0, events);
@@ -141,6 +144,7 @@ internal sealed class WindowsUsbWatcher : IDisposable
                 }
                 return;
             }
+            answering.Report(true);
             var newTree = UsbTree.Apply(tree, changes);
             changes.AddRange(ReconnectFinder.Find(tree, newTree, events));
             if (changes.Count > 0)

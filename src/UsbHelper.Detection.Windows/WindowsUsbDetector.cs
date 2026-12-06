@@ -9,6 +9,6 @@ public sealed class WindowsUsbDetector : IUsbDetector
 {
     public IReadOnlyList<UsbNode> Enumerate() => UsbTreeBuilder.Build(WindowsUsbReader.Read());
 
-    public IDisposable Watch(IReadOnlyList<UsbNode> tree, Action<IReadOnlyList<UsbChange>> onChanges) =>
-        new WindowsUsbWatcher(tree, onChanges);
+    public IDisposable Watch(IReadOnlyList<UsbNode> tree, Action<IReadOnlyList<UsbChange>> onChanges, Action<bool>? onAnswering = null) =>
+        new WindowsUsbWatcher(tree, onChanges, onAnswering);
 }

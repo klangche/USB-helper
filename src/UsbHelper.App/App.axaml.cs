@@ -197,6 +197,12 @@ public partial class App : Application
                 {
                     viewModel.Apply(changes);
                 }
+            }), answers => Dispatcher.UIThread.Post(() =>
+            {
+                if (current == generation)
+                {
+                    log.Add(answers ? "USB changes can be read again" : "USB changes cannot be read");
+                }
             }));
         }
         viewModel.RefreshRequested += () => _ = Read();
@@ -205,7 +211,8 @@ public partial class App : Application
 
     // Reads the USB tree and the displays, shows them, and starts following changes. The watcher, or null when the
     // tree could not be read or changes cannot be followed.
-    private static async Task<IDisposable?> ReadTree(MainViewModel viewModel, EventLog log, PlatformServices platform, Action<IReadOnlyList<UsbChange>> onChanges)
+    private static async Task<IDisposable?> ReadTree(
+        MainViewModel viewModel, EventLog log, PlatformServices platform, Action<IReadOnlyList<UsbChange>> onChanges, Action<bool> onAnswering)
     {
         var detector = platform.Detector;
         IReadOnlyList<UsbNode> tree;
@@ -228,7 +235,7 @@ public partial class App : Application
         }
         try
         {
-            var watch = detector.Watch(tree, onChanges);
+            var watch = detector.Watch(tree, onChanges, onAnswering);
             log.Add("Following USB changes");
             return watch;
         }

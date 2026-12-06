@@ -99,6 +99,49 @@ public class MacUsbWatcherTests
     }
 
     [Fact]
+    public void A_failed_read_reports_not_answering_and_the_next_good_read_answering()
+    {
+        var source = new FakeSource();
+        var fail = true;
+        var reported = new List<bool>();
+        var changed = new ManualResetEventSlim();
+        using var watcher = new MacUsbWatcher(source, () => fail ? throw new InvalidOperationException() : [Occupied], [Empty],
+            _ => { }, Short, answering => { lock (reported) { reported.Add(answering); } changed.Set(); });
+
+        source.Signal!();
+        Assert.True(changed.Wait(5000));
+        changed.Reset();
+        fail = false;
+        source.Signal!();
+        Assert.True(changed.Wait(5000));
+
+        lock (reported)
+        {
+            Assert.Equal([false, true], reported);
+        }
+    }
+
+    [Fact]
+    public void A_failed_read_is_retried_without_a_new_signal_and_reported_once()
+    {
+        var source = new FakeSource();
+        var reads = 0;
+        var reported = new List<bool>();
+        var back = new ManualResetEventSlim();
+        using var watcher = new MacUsbWatcher(source, () => ++reads < 3 ? throw new InvalidOperationException() : [Occupied], [Empty],
+            _ => { }, Short, answering => { lock (reported) { reported.Add(answering); } if (answering) { back.Set(); } },
+            retry: Short);
+
+        source.Signal!();
+
+        Assert.True(back.Wait(5000));
+        lock (reported)
+        {
+            Assert.Equal([false, true], reported);
+        }
+    }
+
+    [Fact]
     public void Dispose_stops_the_source_and_drops_pending_changes()
     {
         var source = new FakeSource();

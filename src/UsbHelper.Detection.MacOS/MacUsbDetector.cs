@@ -40,9 +40,9 @@ public sealed class MacUsbDetector : IUsbDetector
 
     public IReadOnlyList<UsbNode> Enumerate() => UsbTreeBuilder.Build(_reader.ReadControllers(), _readBuses?.Invoke());
 
-    public IDisposable Watch(IReadOnlyList<UsbNode> tree, Action<IReadOnlyList<UsbChange>> onChanges)
+    public IDisposable Watch(IReadOnlyList<UsbNode> tree, Action<IReadOnlyList<UsbChange>> onChanges, Action<bool>? onAnswering = null)
     {
         var notifications = _notifications ?? (OperatingSystem.IsMacOS() ? new IoKitNotificationSource() : throw new PlatformNotSupportedException("macOS only."));
-        return new MacUsbWatcher(notifications, Enumerate, tree, onChanges, DebounceInterval);
+        return new MacUsbWatcher(notifications, Enumerate, tree, onChanges, DebounceInterval, onAnswering);
     }
 }
