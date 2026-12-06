@@ -49,8 +49,8 @@ public class RealGuidesV4Tests
     [Fact]
     public void CrestronAssumesOneHubWhenTheComputerIsUnknown()
     {
-        Assert.Equal(ConnectionStatus.Green, Status(Db.Platforms["windows-arm"], "crestron", 4));
-        var over = Evaluate(Db.Platforms["windows-arm"], "crestron", 5);
+        Assert.Equal(ConnectionStatus.Green, Status(Db.Platforms["macos-a-series"], "crestron", 4));
+        var over = Evaluate(Db.Platforms["macos-a-series"], "crestron", 5);
         Assert.Contains(over.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.StartsWith("Crestron: tiers 8 exceeds the maximum 7.", StringComparison.Ordinal));
     }
 
@@ -88,8 +88,8 @@ public class RealGuidesV4Tests
     public void CrestronGivesTiersForAnActiveCablesLength(double metres, bool usb3, int tiers)
     {
         var mark = CableMark.ActiveCable(metres, usb3 ? UsbBus.Usb3 : UsbBus.Usb2);
-        // Windows ARM's hubs are unknown, so Crestron assumes one: a device behind 4 hubs is on tier 7, the limit.
-        var report = DiagnosticEvaluator.Evaluate([Controller("C1", Hub("ROOT", Behind(4, Device("KEYBOARD"))))], Db.Platforms["windows-arm"], [],
+        // A-series Macs' hubs are unknown, so Crestron assumes one: a device behind 4 hubs is on tier 7, the limit.
+        var report = DiagnosticEvaluator.Evaluate([Controller("C1", Hub("ROOT", Behind(4, Device("KEYBOARD"))))], Db.Platforms["macos-a-series"], [],
             externalDisplays: 0, marks: new Dictionary<string, CableMark> { ["HUB4|port1"] = mark }, guide: Db.Guides["crestron"]);
 
         var over = report.Findings.SingleOrDefault(finding => finding.SubjectId == "KEYBOARD" && finding.Kind == FactKind.PredictedRisk);
@@ -132,7 +132,7 @@ public class RealGuidesV4Tests
     }
 
     // #368: the connected computer is judged with what it measures (an M1 Max's tier limit 6: one hidden hub); a ticked
-    // system only with database values. Ochno has no value for Ubuntu on ARM's own hubs, so that system is grey with
+    // system only with database values. Ochno has no value for A-series Macs' own hubs, so that system is grey with
     // one note and not judged (#468); it never borrows the Mac's measurement.
     [Fact]
     public void ThisComputerUsesItsMeasuredHubsAndATickedSystemOnlyTheDatabase()
@@ -142,7 +142,7 @@ public class RealGuidesV4Tests
                 .ToDictionary(path => Path.GetRelativePath(RealDatabaseV4Tests.Folder(), path).Replace('\\', '/'),
                     path => File.ReadAllText(path).Replace("if unknown: measured", "if unknown: at least", StringComparison.Ordinal)));
         UsbNode[] tree = [Controller("C1", Hub("ROOT", Behind(6, Device("KEYBOARD"))).Connectable(true)) with { TierLimit = 6 }];
-        var all = DiagnosticEvaluator.EvaluateAll(tree, [open.Platforms["ubuntu-arm"]], [], externalDisplays: 0, guide: open.Guides["ochno"],
+        var all = DiagnosticEvaluator.EvaluateAll(tree, [open.Platforms["macos-a-series"]], [], externalDisplays: 0, guide: open.Guides["ochno"],
             thisComputer: open.Platforms["macos-apple-silicon"]);
         CountPart ComputerHubOf(DiagnosticReport report) => report.Findings
             .First(finding => finding.SubjectId == "KEYBOARD" && finding.CountParts.Count > 0).CountParts
