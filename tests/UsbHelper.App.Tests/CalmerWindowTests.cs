@@ -42,6 +42,19 @@ public class CalmerWindowTests
 
     private static IEnumerable<NodeViewModel> Flat(NodeViewModel item) => item.Children.SelectMany(Flat).Prepend(item);
 
+    // The Mac's own hub, hidden by macOS, is named on the computer's line; an Intel PC has none (#522).
+    [Theory]
+    [InlineData("macos-apple-silicon", true)]
+    [InlineData("windows-intel", false)]
+    public void TheComputersLineNamesTheHubsTheSystemHides(string platform, bool named)
+    {
+        var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: platform), () => Monitors);
+        window.Load(Desk);
+
+        Assert.Equal(named, window.Roots[0].Text.Contains("built-in hubs: 1", StringComparison.Ordinal));
+        Assert.StartsWith(window.HostName, window.Roots[0].Text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void EachSystemIsOnOneLineWorstFirstAndTheQuietLineLast()
     {

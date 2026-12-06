@@ -1109,6 +1109,19 @@ public sealed class MainViewModel : ObservableObject
     }
 
     /// <summary>"MacBook Pro (16-inch, 2021), measured" (#368): this computer's result, wherever it is listed.</summary>
+    /// <summary>
+    /// The computer's line in the tree (#522): its name, and the hubs inside it that its computer or chip file gives
+    /// when the system shows none of them (a Mac hides its own hub). They are counted in every tier the philosophy judges.
+    /// </summary>
+    private string HostLine(IReadOnlyList<UsbNode> tree) =>
+        ThisComputerProfile is { } profile && profile.FileComputerHubs() is { Count: > 0 } hubs && !tree.Any(ShowsOwnHub)
+            ? string.Format(CultureInfo.CurrentCulture, Strings.HostBuiltInHubs, HostName, hubs.Count)
+            : HostName;
+
+    // A hub the system reports inside the computer (#330): then the count is measured, not taken from a file.
+    private static bool ShowsOwnHub(UsbNode node) =>
+        (node.Kind == UsbNodeKind.Hub && node.InLocalMachine == true) || node.Children.Any(ShowsOwnHub);
+
     private string ThisComputerLabel => string.Format(CultureInfo.CurrentCulture, Strings.ThisComputerMeasured, HostName);
 
     /// <summary><see cref="ThisComputerRow"/> as a list of none or one, for the panel.</summary>
@@ -2021,11 +2034,11 @@ public sealed class MainViewModel : ObservableObject
         var limits = LimitMarks.Of(judged, Guide, thisComputer ?? profiles.FirstOrDefault(), measured: thisComputer != null, marks);
         if (Roots.Count == 0)
         {
-            Roots.Add(NodeViewModel.Host(HostName, judged, layout, lines, marks, Mark, ResetMarks, placement, limits, Guide));
+            Roots.Add(NodeViewModel.Host(HostLine(judged), judged, layout, lines, marks, Mark, ResetMarks, placement, limits, Guide));
         }
         else
         {
-            Roots[0].UpdateHost(HostName, judged, layout, lines, marks, placement, limits, Guide);
+            Roots[0].UpdateHost(HostLine(judged), judged, layout, lines, marks, placement, limits, Guide);
         }
         foreach (var row in Flat(Roots[0]).Where(row => row.KindSymbol != null && row.DeviceKind != UsbDeviceKind.Neither))
         {

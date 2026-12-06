@@ -80,6 +80,15 @@ public class RealGuidesV4Tests
             && finding.Message.StartsWith("USB-Helper: tiers 4 exceeds the recommended 3.", StringComparison.Ordinal));
     }
 
+    // The computer's own hubs from its files, for the tree (#522): an M-series Mac has 1, an Intel PC 0, unknown is null.
+    [Fact]
+    public void TheComputerHubsComeFromTheChipOrComputerFile()
+    {
+        Assert.Equal(1, Db.Platforms["macos-apple-silicon"].FileComputerHubs()?.Count);
+        Assert.Equal(0, Db.Platforms["windows-intel"].FileComputerHubs()?.Count);
+        Assert.Null(Db.Platforms["windows-arm"].FileComputerHubs());
+    }
+
     // An active cable with a length (#331): Crestron's first 5 m (USB 2) or 3 m (USB 3) are free, then a tier per 5 m or 3 m.
     [Theory]
     [InlineData(10, false, 1)] // Crestron's Example 2
