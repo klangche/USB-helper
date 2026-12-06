@@ -14,7 +14,7 @@ public class SetupFileTests
 
     private static IReadOnlyList<UsbNode> Desk()
     {
-        var stick = Device($@"USB\VID_0781&PID_5567\{Serial}") with { Name = "Cruzer", VendorId = 0x0781, ProductId = 0x5567 };
+        var stick = Device($@"USB\VID_0781&PID_5567\{Serial}") with { Name = "Cruzer", VendorId = 0x0781, ProductId = 0x5567, LinkSpeed = UsbLinkSpeed.SuperPlus };
         var root = Hub("ROOT", Hub("HUB", stick, null), null) with { Name = "Root hub" };
         root = root with { Children = [root.Children[0] with { UsbC = true, UserConnectable = true }, root.Children[1]] };
         return [Controller("PCI\\VEN_8086", root) with { Name = "Intel USB 3.2" }];
@@ -114,6 +114,7 @@ public class SetupFileTests
         Assert.Contains("\"output\": \"hdmi\"", json); // Readable words, not numbers.
         Assert.Contains("\"kind\": \"device\"", json);
         Assert.Contains("\"vendor_id\": \"0781\"", json);
+        Assert.Contains("\"link_speed\": \"super_plus\"", json); // #524
         Assert.DoesNotContain("is_display_link", json); // Worked out from the vendor id, not stored.
         Assert.Equal(json, read.ToJson());
         Assert.Equal(setup.Computer, read.Computer);

@@ -12,6 +12,16 @@ public class UsbTreeBuilderTests
 
     private static RawPort DevicePort(int number, RawDevNode device) => new(number, 1, false, 0x046D, 0xC52B, device, null);
 
+    // #524: the device and a hub carry the port's link speed.
+    [Fact]
+    public void TheDeviceCarriesItsLinkSpeed()
+    {
+        var device = BuildSingle(DevicePort(1, new RawDevNode("USB\\VID_046D", "Mouse", null)) with { LinkSpeed = UsbLinkSpeed.Full })
+            .Children[0].Children[0].Children[0];
+
+        Assert.Equal(UsbLinkSpeed.Full, device.LinkSpeed);
+    }
+
     private static UsbNode BuildSingle(params RawPort[] rootPorts) =>
         Assert.Single(UsbTreeBuilder.Build([new RawController(ControllerNode, new RawHub(RootHubNode, rootPorts, null), null)]));
 
@@ -263,12 +273,14 @@ public class UsbTreeBuilderTests
         Assert.Equal("Could not read the root hub: Access is denied.", controller.Problem);
     }
 
+    // The measured link speed is the one speed a node holds (#524), a fact that changes no count; nothing about bandwidth.
     [Fact]
-    public void TreeHasNoSpeedOrBandwidthFields()
+    public void TreeHasOnlyTheLinkSpeedAndNoBandwidthFields()
     {
         var properties = typeof(UsbNode).GetProperties().Select(property => property.Name);
 
-        Assert.DoesNotContain(properties, name => name.Contains("Speed") || name.Contains("Bandwidth"));
+        Assert.Equal(["LinkSpeed"], properties.Where(name => name.Contains("Speed")));
+        Assert.DoesNotContain(properties, name => name.Contains("Bandwidth"));
     }
 
     // #298: Windows reports a USB 3 hub as two hubs, the USB 2 half on a USB 2 port and the SuperSpeed half on a USB 3

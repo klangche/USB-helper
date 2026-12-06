@@ -58,6 +58,9 @@ internal sealed record RawPort(
     /// <summary>The bus, from IOCTL_USB_GET_NODE_CONNECTION_INFORMATION_EX_V2, or null when Windows does not say (#193).</summary>
     public UsbBus? Bus { get; init; }
 
+    /// <summary>The connected device's link speed (#524), or null when none is connected or Windows does not say.</summary>
+    public UsbLinkSpeed? LinkSpeed { get; init; }
+
     /// <summary>The companion port's number, from IOCTL_USB_GET_PORT_CONNECTOR_PROPERTIES, or null when there is none.</summary>
     public int? CompanionPortNumber { get; init; }
 

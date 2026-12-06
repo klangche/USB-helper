@@ -230,10 +230,23 @@ internal static class UsbTreeBuilder
         {
             VendorId = vendor is >= 0 and <= ushort.MaxValue ? (ushort)vendor : null,
             ProductId = product is >= 0 and <= ushort.MaxValue ? (ushort)product : null,
+            LinkSpeed = LinkSpeed(entry.GetNumber("Device Speed")),
             Problem = entry.Error == null ? null : $"Could not read the device: {entry.Error}",
             DeviceKind = isHub ? null : UsbDeviceKinds.FromInterfaceClasses(InterfaceClasses(entry)),
         };
     }
+
+    // #524: kUSBDevicePropertySpeed ("Device Speed"): 0 low, 1 full, 2 high, 3 SuperSpeed, 4 SuperSpeed+ 10 Gbps,
+    // 5 SuperSpeed+ 20 Gbps. 10 and 20 Gbps are one value, as Windows reports them (see UsbLinkSpeed).
+    internal static UsbLinkSpeed? LinkSpeed(long? speed) => speed switch
+    {
+        0 => UsbLinkSpeed.Low,
+        1 => UsbLinkSpeed.Full,
+        2 => UsbLinkSpeed.High,
+        3 => UsbLinkSpeed.Super,
+        4 or 5 => UsbLinkSpeed.SuperPlus,
+        _ => null,
+    };
 
     // #274: the bInterfaceClass of the device's own IOUSBHostInterface entries, its direct children.
     private static List<int> InterfaceClasses(RegistryEntry device) =>
