@@ -20,5 +20,8 @@ public enum UsbLinkSpeed
     Super,
 
     /// <summary>USB 3 SuperSpeed+, 10 Gbps or more.</summary>
+    // Owner rule (2026-12-06): a faster value (20 Gbps, USB4 lanes) is added here once Windows and macOS can both report
+    // it. A computer whose system or hardware cannot tell it then keeps showing "10 Gbps or more": that is still true. The
+    // reading must stay identical on Mac and PC for the same device wherever both can report it.
     SuperPlus,
 }
