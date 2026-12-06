@@ -1,4 +1,5 @@
 using UsbHelper.Core.Diagnostics;
+using static UsbHelper.Core.Tests.Detection.TestTree;
 
 namespace UsbHelper.Core.Tests.Diagnostics;
 
@@ -103,5 +104,75 @@ public class AlivenessTraceTests
         trace.SetLevel(0.75);
 
         Assert.Single(trace.Levels);
+    }
+
+    [Fact]
+    public void OnlyWhatIsOnTheComputersOwnUserPortsCountsAsConnected()
+    {
+        // Port 1 is built in (a webcam), port 2 holds a hub with a device, port 3 is empty, port 4 is not known.
+        var root = Hub("root", Device("cam"), Hub("dock", Device("kbd")), null, Device("stick")).Connectable(false, true, true, null);
+
+        Assert.Equal(2, AlivenessTrace.ExternalCount([Controller("c", root)]));
+        Assert.Equal(0, AlivenessTrace.ExternalCount([Controller("c", Hub("root", Device("cam"), null).Connectable(false, true))]));
+    }
+
+    [Fact]
+    public void ATickNextToAConnectOrDisconnectIsDropped()
+    {
+        var clock = new Clock();
+        var trace = new AlivenessTrace(clock);
+
+        trace.Mark(TraceMark.Tick);
+        trace.Mark(TraceMark.Connect); // the log line written for the same plug
+        clock.Now += TimeSpan.FromMilliseconds(100);
+        trace.Mark(TraceMark.Tick);
+        clock.Now += TimeSpan.FromSeconds(1);
+        trace.Mark(TraceMark.Tick);
+
+        Assert.Equal([TraceMark.Connect, TraceMark.Tick], trace.Marks.Select(mark => mark.Mark));
+    }
+
+    [Fact]
+    public void TheValueIsTheLevelWithTheMarksOnIt()
+    {
+        var clock = new Clock();
+        var trace = new AlivenessTrace(clock);
+        Assert.Null(trace.ValueAt(clock.Now));
+
+        trace.SetLevel(0.75);
+        clock.Now += TimeSpan.FromSeconds(2);
+        Assert.Equal(0.75, trace.ValueAt(clock.Now));
+        Assert.Equal(0.75, trace.TargetAt(clock.Now));
+
+        trace.Mark(TraceMark.Connect);
+        Assert.True(trace.ValueAt(clock.Now) > 1.2);
+        clock.Now += TimeSpan.FromSeconds(3);
+        trace.Mark(TraceMark.Disconnect);
+        Assert.True(trace.ValueAt(clock.Now) < 0.3);
+    }
+
+    [Fact]
+    public void ALevelChangeGlidesAndTheDeadWatcherDrawsNothing()
+    {
+        var clock = new Clock();
+        var trace = new AlivenessTrace(clock);
+        trace.SetLevel(0.75);
+        clock.Now += TimeSpan.FromSeconds(2);
+        var change = clock.Now;
+        trace.SetLevel(-0.5);
+        clock.Now += TimeSpan.FromSeconds(2);
+
+        Assert.InRange(trace.ValueAt(change.AddMilliseconds(300))!.Value, -0.49, 0.74);
+        Assert.Equal(-0.5, trace.ValueAt(change.AddSeconds(1)));
+        Assert.Equal(-0.5, trace.TargetAt(change.AddMilliseconds(1)));
+
+        trace.SetLevel(null);
+        clock.Now += TimeSpan.FromSeconds(1);
+        Assert.Null(trace.ValueAt(clock.Now));
+        Assert.Null(trace.TargetAt(clock.Now));
+
+        // Back again: the line starts at its level, not gliding up from the bottom.
+        trace.SetLevel(0.75);
+        Assert.Equal(0.75, trace.ValueAt(clock.Now));
     }
 }

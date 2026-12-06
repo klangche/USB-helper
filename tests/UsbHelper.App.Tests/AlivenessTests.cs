@@ -1,0 +1,92 @@
+using UsbHelper.App.ViewModels;
+using UsbHelper.Core.Detection;
+using UsbHelper.Core.Diagnostics;
+
+namespace UsbHelper.App.Tests;
+
+/// <summary>The aliveness strip's state (#473): status text, last event, level and marks.</summary>
+public class AlivenessTests
+{
+    private sealed class Clock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = new(2026, 12, 6, 9, 30, 0, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => Now;
+
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    }
+
+    private static UsbChange Change(UsbChangeKind kind) =>
+        new(kind, "hub", new UsbNode("p", UsbNodeKind.Port, "port", [new UsbNode("d", UsbNodeKind.Device, "dev", [])]));
+
+    [Fact]
+    public void TheStatusFollowsTheWatcherAndTheLineGoesWithIt()
+    {
+        var strip = new AlivenessViewModel(new Clock());
+        strip.Rated(OutcomeKind.Good, measuredProblem: false, external: 2);
+        Assert.Equal("Watching", strip.StatusText);
+        Assert.Equal(0.75, strip.Trace.Levels[^1].Level);
+
+        strip.Answering = false;
+        Assert.Equal("Not answering", strip.StatusText);
+        Assert.Null(strip.Trace.Levels[^1].Level);
+
+        strip.Answering = true;
+        Assert.Equal(0.75, strip.Trace.Levels[^1].Level);
+    }
+
+    [Fact]
+    public void TheRatingSetsTheLevel()
+    {
+        var strip = new AlivenessViewModel(new Clock());
+
+        strip.Rated(OutcomeKind.PotentiallyUnstable, measuredProblem: false, external: 0);
+        Assert.Equal(0.25, strip.Trace.Levels[^1].Level);
+        strip.Rated(OutcomeKind.Good, measuredProblem: true, external: 1);
+        Assert.Equal(-0.5, strip.Trace.Levels[^1].Level);
+    }
+
+    [Fact]
+    public void EveryLogLineIsTheLastEventAndATick()
+    {
+        var clock = new Clock();
+        var strip = new AlivenessViewModel(clock);
+        Assert.Equal("", strip.LastEventText);
+
+        strip.Logged(new LogEntry(clock.Now.AddSeconds(5), "Tree refreshed"));
+
+        Assert.Equal("last event 09:30:05", strip.LastEventText);
+        Assert.Equal([TraceMark.Tick], strip.Trace.Marks.Select(mark => mark.Mark));
+    }
+
+    [Fact]
+    public void ChangesMarkTheLineOncePerKind()
+    {
+        var clock = new Clock();
+        var strip = new AlivenessViewModel(clock);
+
+        strip.Changed([Change(UsbChangeKind.Added), Change(UsbChangeKind.Added), Change(UsbChangeKind.Changed)]);
+        clock.Now += TimeSpan.FromSeconds(1);
+        strip.Changed([Change(UsbChangeKind.Removed)]);
+        clock.Now += TimeSpan.FromSeconds(1);
+        strip.Changed([Change(UsbChangeKind.Reconnected)]);
+
+        Assert.Equal([TraceMark.Connect, TraceMark.Disconnect, TraceMark.Ripple], strip.Trace.Marks.Select(mark => mark.Mark));
+    }
+
+    [Fact]
+    public void TheMainWindowFeedsTheStripFromTheTreeAndTheLog()
+    {
+        var hub = new UsbNode("root", UsbNodeKind.Hub, "root", [new UsbNode("root|port1", UsbNodeKind.Port, "Port 1", []) { PortNumber = 1 }]);
+        var viewModel = new MainViewModel(null, [], new ComputerIdentity(null, null));
+        viewModel.Load([new UsbNode("c", UsbNodeKind.Controller, "c", [hub])]);
+        Assert.Equal(0.0, viewModel.Aliveness.Trace.Levels[^1].Level); // nothing connected
+
+        viewModel.Apply([new UsbChange(UsbChangeKind.Added, "root",
+            new UsbNode("root|port1", UsbNodeKind.Port, "Port 1", [new UsbNode("stick", UsbNodeKind.Device, "Stick", [])]) { PortNumber = 1 })]);
+
+        Assert.Contains(TraceMark.Connect, viewModel.Aliveness.Trace.Marks.Select(mark => mark.Mark));
+        Assert.NotEqual(0.0, viewModel.Aliveness.Trace.Levels[^1].Level);
+        Assert.StartsWith("last event ", viewModel.Aliveness.LastEventText);
+    }
+}

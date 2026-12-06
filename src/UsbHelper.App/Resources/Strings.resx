@@ -55,6 +55,15 @@
   <data name="FindingHeaderForProfile" xml:space="preserve">
     <value>{0} · {1} · {2}</value>
   </data>
+  <data name="AlivenessWatching" xml:space="preserve">
+    <value>Watching</value>
+  </data>
+  <data name="AlivenessNotAnswering" xml:space="preserve">
+    <value>Not answering</value>
+  </data>
+  <data name="AlivenessLastEvent" xml:space="preserve">
+    <value>last event {0}</value>
+  </data>
   <data name="WordWithinLimits" xml:space="preserve">
     <value>within limits</value>
   </data>
