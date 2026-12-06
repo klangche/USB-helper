@@ -88,12 +88,8 @@ public class CalmerWindowTests
         Assert.Equal("●", window.OutcomeRows[0].Mark);
         Assert.Empty(quiet.Issues);
         Assert.Equal(3, quiet.Hint!.Split('\n').Length);
-<<<<<<< Updated upstream
         Assert.Contains(Label(window, "windows-intel"), quiet.Systems, StringComparison.Ordinal); // #538: named, not counted.
-        Assert.DoesNotContain(Label(window, "ubuntu-intel"), quiet.Hint, StringComparison.Ordinal);
-=======
         Assert.DoesNotContain(Label(window, "linux-intel"), quiet.Hint, StringComparison.Ordinal);
->>>>>>> Stashed changes
         Assert.Contains($"{Label(window, "windows-intel")}: ", quiet.Hint, StringComparison.Ordinal);
     }
 

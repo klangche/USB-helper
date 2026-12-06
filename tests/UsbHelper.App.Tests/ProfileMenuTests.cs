@@ -125,15 +125,9 @@ public class ProfileMenuTests
         Assert.All(linux.Chips, chip => Assert.False(chip.IsCovered));
         Assert.NotEmpty(window.StatusRows);
         // #468: grey, with the note, never judged by the philosophy.
-<<<<<<< Updated upstream
-        Assert.All(window.StatusRows.Where(row => row.Label.Contains("Debian", StringComparison.OrdinalIgnoreCase)),
-            row => Assert.Equal(StatusColors.Word(UsbHelper.Core.Diagnostics.StatusLabel.NotEnoughEvidence), row.Word));
-        Assert.Contains(window.StatusRows, row => row.Label.Contains("Debian", StringComparison.OrdinalIgnoreCase));
-=======
         Assert.All(window.StatusRows.Where(row => row.Label.Contains("Linux", StringComparison.OrdinalIgnoreCase)),
-            row => Assert.Equal(StatusColors.Word(UsbHelper.Core.Diagnostics.ConnectionStatus.Grey), row.Word));
+            row => Assert.Equal(StatusColors.Word(UsbHelper.Core.Diagnostics.StatusLabel.NotEnoughEvidence), row.Word));
         Assert.Contains(window.StatusRows, row => row.Label.Contains("Linux", StringComparison.OrdinalIgnoreCase));
->>>>>>> Stashed changes
         Assert.True(window.HasUncovered);
         Assert.Contains("Linux", window.UncoveredText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("is not defined in the Unisynk philosophy", window.UncoveredText, StringComparison.Ordinal);
