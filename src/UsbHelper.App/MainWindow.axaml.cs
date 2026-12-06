@@ -387,6 +387,16 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
     }
 
+    // A click on a line's mark badge opens the same menu as its "+".
+    // Left button only: a right-click opens it through ContextRequested, once.
+    private void OpenCableMarkByBadge(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(null).Properties.IsLeftButtonPressed)
+        {
+            e.Handled = ShowCableMark(e.Source);
+        }
+    }
+
     private static bool ShowCableMark(object? source)
     {
         var item = (source as Visual)?.FindAncestorOfType<TreeViewItem>(includeSelf: true);

@@ -302,7 +302,8 @@ public class ReportPdfTests
         {
             Assert.DoesNotContain(".yaml", all, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain(".yml", all, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("(1)", all);
+            // #538: the fixture's platform is named after its file, "win (1)"; the OS line shows that name, not a file.
+            Assert.DoesNotContain("(1)", all.Replace("OS and chip: win (1) Computer", "", StringComparison.Ordinal));
             Assert.DoesNotContain("database/", all);
             Assert.DoesNotContain("computers/", all);
             Assert.DoesNotContain("limits.", all);
@@ -541,7 +542,10 @@ public class ReportPdfTests
         var model = viewModel.Report(new DateTime(2026, 11, 13, 9, 30, 0), ReportSamples.Company, null, "0.9.0");
 
         Assert.Equal("Room 1", model.RoomName);
-        Assert.Null(model.Computer.MachineName);
+        Assert.Equal("ASSET-0042", model.Computer.MachineName); // #538: exported at the owner's request.
+        Assert.Equal("Machine name: ASSET-0042", model.ComputerDetails[0]);
+        Assert.Contains(model.ComputerDetails, line => line.StartsWith("OS and chip: ", StringComparison.Ordinal));
+        Assert.Contains($"Profile: {viewModel.Computers.Single().Profile.Id}", model.ComputerDetails);
         Assert.Equal("Latitude 7450", model.Computer.Model);
         Assert.Equal(1, model.Counts.Hubs);
         Assert.Equal(2, model.Counts.Devices); // The keyboard and the mouse; the dock is a hub (#307).

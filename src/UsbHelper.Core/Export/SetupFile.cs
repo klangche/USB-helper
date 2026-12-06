@@ -65,6 +65,13 @@ public sealed record SetupFile(
     [JsonPropertyOrder(-1)]
     public string? Philosophy { get; init; }
 
+    /// <summary>
+    /// The database profile this computer was judged with (#538): its id and its last file, for example
+    /// "asus-rog-strix-g713rw (computers/asus/rog-strix-g713rw.yaml)"; null when the database knows neither the computer nor its system.
+    /// </summary>
+    [JsonPropertyOrder(-1)]
+    public string? ComputerProfile { get; init; }
+
     private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,

@@ -168,13 +168,21 @@ public static class ReportPdf
         var profiles = model.Profiles.Select(profile => profile.Label).ToList();
         var left = ReportLayout.X(1);
         var right = ReportLayout.X(8);
-        var height = Math.Max(30 + 34 + profiles.Count * BodyLine, 76);
+        var details = model.ComputerDetails.Count * BodyLine;
+        var height = Math.Max(30 + 34 + details + profiles.Count * BodyLine, 76);
         layout.Place(height, (canvas, top) =>
         {
             Caption.Draw(canvas, Strings.ReportComputer, left, top + 8);
             new TextStyle(ReportFace.Medium, 11, Ink).Draw(canvas, computer.Length > 0 ? computer : Strings.UnknownValue, left, top + 24);
-            Caption.Draw(canvas, Strings.ReportCheckedProfiles, left, top + 46);
-            var y = top + 60;
+            // #538: machine name, operating system and chip, and the profile used, under the computer.
+            var detailY = top + 38;
+            foreach (var detail in model.ComputerDetails)
+            {
+                Body.Draw(canvas, detail, left, detailY);
+                detailY += BodyLine;
+            }
+            Caption.Draw(canvas, Strings.ReportCheckedProfiles, left, top + 46 + details);
+            var y = top + 60 + details;
             foreach (var profile in model.Profiles)
             {
                 Body.Draw(canvas, profile.Label, left, y);

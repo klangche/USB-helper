@@ -98,7 +98,7 @@
     <value>Report this machine</value>
   </data>
   <data name="DetectedComputer" xml:space="preserve">
-    <value>Detected: {0} {1}</value>
+    <value>Detected: {0}</value>
   </data>
   <data name="DisplayLinkDevice" xml:space="preserve">
     <value>Extended display: DisplayLink driver required</value>
@@ -535,6 +535,9 @@ This version keeps running.</value>
   <data name="SettingsOfferBetas" xml:space="preserve">
     <value>Offer beta versions</value>
   </data>
+  <data name="MarkCableShort" xml:space="preserve">
+    <value>{0:0.#} m</value>
+  </data>
   <data name="MarkCable" xml:space="preserve">
     <value>{0:0.#} m {1} {2} cable</value>
   </data>
@@ -793,6 +796,15 @@ This version keeps running.</value>
   </data>
   <data name="ReportSummary" xml:space="preserve">
     <value>Summary</value>
+  </data>
+  <data name="ReportMachineName" xml:space="preserve">
+    <value>Machine name: {0}</value>
+  </data>
+  <data name="ReportOsAndChip" xml:space="preserve">
+    <value>OS and chip: {0}</value>
+  </data>
+  <data name="ReportProfileUsed" xml:space="preserve">
+    <value>Profile: {0}</value>
   </data>
   <data name="ReportComputer" xml:space="preserve">
     <value>Computer</value>
@@ -1255,11 +1267,8 @@ This version keeps running.</value>
   <data name="DatabaseMarkerOthers" xml:space="preserve">
     <value>Also built in, not used: {0}</value>
   </data>
-  <data name="OutcomeNotKnownOne" xml:space="preserve">
-    <value>1 system not fully known</value>
-  </data>
-  <data name="OutcomeNotKnownMany" xml:space="preserve">
-    <value>{0} systems not fully known</value>
+  <data name="OutcomeNotKnown" xml:space="preserve">
+    <value>Not fully known on:</value>
   </data>
   <data name="OutcomeNotKnownSystem" xml:space="preserve">
     <value>{0}: {1}</value>
