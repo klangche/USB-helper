@@ -23,3 +23,6 @@ that reads the same format) and run the tests, so a file the app cannot read nev
 
 When the app's database format changes, a new folder (`v4/`) is added here first, next to `v3/`. `v3/` stays and keeps
 serving the apps that read format 3.
+
+`v5/` (#516) has Linux in place of Ubuntu and Debian, and no Android or iPhone/iPad. `v4/` stays as it was, so apps that
+read only format 4 (0.11 and older) keep getting updates. A change that holds for both formats goes into both folders.
