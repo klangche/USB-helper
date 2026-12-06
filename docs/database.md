@@ -102,8 +102,8 @@ limits:  # the numbers, for every device unless a scope below says otherwise
   replacing the USB-IF default of #468): this computer counts what it measures; a ticked system the evidence `use`
   accepts, else the philosophy's own number in `if unknown`, else the part is unknown. A computer file or chip value
   that `use` leaves out is never counted. A ticked system never takes what this computer measures (`measured` in
-  `if unknown` does not borrow it, replacing #399). A ticked system with no accepted value, and a system whose operating system or chip is not in
-  `operating systems`, is grey with the note "OS and/or chip is not defined in the X philosophy. Stability is not
+  `if unknown` does not borrow it, replacing #399). A ticked system with no accepted value, and a system whose
+  operating system or chip is not in `operating systems`, is grey with the note "OS and/or chip is not defined in the X philosophy. Stability is not
   judged on this philosophy.", and the philosophy judges nothing on it. Within the philosophy's limits is green;
   orange, purple and red are unchanged, from its limits and from reconnects, disconnects and reported problems.
 - `active cables`: `usb2` and `usb3`, the metres per extra tier of a marked active cable, for every count that adds

@@ -1886,7 +1886,7 @@ This version keeps running.</value>
     <value>Keyboards and mice (HID)</value>
   </data>
   <data name="WizardIfUnknownMeasured" xml:space="preserve">
-    <value>Use what this computer measures; other systems follow USB-IF (model or chip value)</value>
+    <value>Use what this computer measures; other systems use only the model or chip value accepted above, else they are not judged</value>
   </data>
   <data name="WizardIfUnknownAtLeast" xml:space="preserve">
     <value>Count it as a minimum ("at least")</value>
