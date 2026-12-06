@@ -19,6 +19,7 @@ public class AlivenessTraceTests
     [InlineData(OutcomeKind.Unstable, false, 3, -0.5)]
     [InlineData(OutcomeKind.Good, true, 3, -0.5)]
     [InlineData(OutcomeKind.Good, false, 0, 0.0)]
+    [InlineData(OutcomeKind.Unknown, false, 0, 0.0)]
     public void TheLevelFollowsTheRatingMeasuredProblemsAndConnectedDevices(
         OutcomeKind rating, bool measured, int connected, double expected) =>
         Assert.Equal(expected, AlivenessTrace.Level(rating, measured, connected, answering: true));
@@ -62,6 +63,35 @@ public class AlivenessTraceTests
         trace.SetLevel(null);
 
         Assert.Equal([-0.5, null], trace.Levels.Select(level => level.Level));
+    }
+
+    [Fact]
+    public void WhatScrolledOutIsGoneWithoutANewEvent()
+    {
+        var clock = new Clock();
+        var trace = new AlivenessTrace(clock);
+
+        trace.SetLevel(0.75);
+        trace.Mark(TraceMark.Connect);
+        clock.Now += TimeSpan.FromSeconds(31);
+
+        Assert.Empty(trace.Marks);
+        Assert.Equal([0.75], trace.Levels.Select(level => level.Level));
+    }
+
+    [Fact]
+    public void AnUnstableRatingIsUnstableAgainWhenTheWatcherRecovers()
+    {
+        var clock = new Clock();
+        var trace = new AlivenessTrace(clock);
+
+        foreach (var answering in new[] { true, false, true })
+        {
+            trace.SetLevel(AlivenessTrace.Level(OutcomeKind.Unstable, false, 0, answering));
+            clock.Now += TimeSpan.FromSeconds(1);
+        }
+
+        Assert.Equal([-0.5, null, -0.5], trace.Levels.Select(level => level.Level));
     }
 
     [Fact]

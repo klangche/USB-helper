@@ -37,10 +37,24 @@ public sealed class AlivenessTrace(TimeProvider? clock = null)
     private readonly List<TraceMarkAt> marks = [];
 
     /// <summary>The level changes, oldest first; the first one may be older than the window: the level at its left edge.</summary>
-    public IReadOnlyList<TraceLevel> Levels => levels;
+    public IReadOnlyList<TraceLevel> Levels
+    {
+        get
+        {
+            Prune();
+            return levels;
+        }
+    }
 
     /// <summary>The marks of the last <see cref="Window"/>, oldest first.</summary>
-    public IReadOnlyList<TraceMarkAt> Marks => marks;
+    public IReadOnlyList<TraceMarkAt> Marks
+    {
+        get
+        {
+            Prune();
+            return marks;
+        }
+    }
 
     /// <summary>
     /// The line's level: none while the watcher does not answer; −0.5 when the app rates the setup unstable or a problem
