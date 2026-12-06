@@ -103,6 +103,10 @@
   <data name="DisplayLinkDevice" xml:space="preserve">
     <value>Extended display: DisplayLink driver required</value>
   </data>
+  <data name="HostBuiltInHubs" xml:space="preserve">
+    <value>{0} · built-in hubs: {1} (measured: tier limit {2}), not shown by the system, counted in every tier</value>
+    <comment>The computer's line in the tree (#522): {0} its name, {1} the hubs inside it the system does not show, {2} the controller's tier limit (6 on an M1 Max).</comment>
+  </data>
   <data name="DisplaysGroup" xml:space="preserve">
     <value>Displays</value>
     <comment>The group under the computer that lists the active monitors (#133).</comment>

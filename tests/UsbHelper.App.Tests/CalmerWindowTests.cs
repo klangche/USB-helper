@@ -42,6 +42,38 @@ public class CalmerWindowTests
 
     private static IEnumerable<NodeViewModel> Flat(NodeViewModel item) => item.Children.SelectMany(Flat).Prepend(item);
 
+    // On the connected Mac the line uses the measured tier limit, as the count does, not the chip file (#522).
+    [Fact]
+    public void TheComputersLineUsesTheMeasuredTierLimit()
+    {
+        var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: "macos-apple-silicon"), () => Monitors);
+        window.Load([Desk[0] with { TierLimit = 6 }]);
+
+        Assert.Contains("built-in hubs: 1 (measured: tier limit 6)", window.Roots[0].Text, StringComparison.Ordinal);
+    }
+
+    // Controllers that measure different hidden hubs: no single number holds for every tier, so none is named.
+    [Fact]
+    public void ControllersThatDisagreeNameNoHiddenHubs()
+    {
+        var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: "macos-apple-silicon"), () => Monitors);
+        window.Load([Desk[0] with { TierLimit = 6 }, Controller("C2", Hub("ROOT2", new UsbNode("D2", UsbNodeKind.Device, "D2", []), local: null)) with { TierLimit = 7 }]);
+
+        Assert.Equal(window.HostName, window.Roots[0].Text);
+    }
+
+    // Without a measured tier limit nothing is named, also where the chip file has a value: files are for ticked systems.
+    [Theory]
+    [InlineData("macos-apple-silicon")]
+    [InlineData("windows-intel")]
+    public void WithoutAMeasurementTheComputersLineIsItsName(string platform)
+    {
+        var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: platform), () => Monitors);
+        window.Load(Desk);
+
+        Assert.Equal(window.HostName, window.Roots[0].Text);
+    }
+
     [Fact]
     public void EachSystemIsOnOneLineWorstFirstAndTheQuietLineLast()
     {
