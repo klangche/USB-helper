@@ -127,4 +127,56 @@ public class ComputerProfileExportTests
     {
         Assert.Equal(fileName, ComputerProfileExport.FileName(new ComputerIdentity(manufacturer, model)));
     }
+
+    // #525: what the computer measures about itself goes into its file, and the file loads in the real v4 database.
+    [Fact]
+    public void AMacsFileHasItsMeasuredHubTierLimitAndSystem()
+    {
+        IReadOnlyList<UsbNode> mac = [.. Tree.Select(controller => controller with { TierLimit = 6 })];
+        var yaml = ComputerProfileExport.ToYaml(new ComputerIdentity("Apple Inc.", "Mac14,6", "Apple M2 Max", "macos-apple-silicon"), mac, 1, "1.2.3",
+            new DateOnly(2026, 12, 6), "macOS 26.2");
+
+        var computer = LoadInRealV4(yaml);
+
+        Assert.Equal(1L, computer.Find("computer_hubs")!.Scalar);
+        var notes = computer.Find("notes")!.Items.Select(item => (string)item.Scalar!).ToList();
+        Assert.Contains("USB controller 1: root hub ports: 3, tier limit 6 (measured).", notes);
+        Assert.Contains("Operating system: macOS 26.2.", notes);
+    }
+
+    [Fact]
+    public void AWindowsFileHasTheHubsItSawInsideTheComputer()
+    {
+        // A mouse on a port Windows puts outside the computer, behind no hub of the computer's own: 0 measured.
+        IReadOnlyList<UsbNode> windows = [Controller("C1", Hub("ROOT1", Device("MOUSE") with { InLocalMachine = false }))];
+        var yaml = ComputerProfileExport.ToYaml(new ComputerIdentity("ASUSTeK COMPUTER INC.", "ExpertBook B5402", "Intel Core i7", "windows-intel"), windows, 0,
+            "1.2.3", new DateOnly(2026, 12, 6), "Windows 10.0.26100");
+
+        var computer = LoadInRealV4(yaml);
+
+        Assert.Equal(0L, computer.Find("computer_hubs")!.Scalar);
+        Assert.Contains("Operating system: Windows 10.0.26100.", computer.Find("notes")!.Items.Select(item => (string)item.Scalar!));
+    }
+
+    [Fact]
+    public void NothingMeasuredKeepsTheChipsValue()
+    {
+        Assert.DoesNotContain("computer_hubs", Export(Computer));
+    }
+
+    // Owner, 2026-12-03: a computer file carries facts about the computer only, never the machine's name.
+    [Fact]
+    public void TheMachinesNameIsNotInTheFile()
+    {
+        Assert.DoesNotContain("DESK-LINUS-1", Export(Computer with { MachineName = "DESK-LINUS-1" }), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static ResolvedProfile LoadInRealV4(string yaml)
+    {
+        var files = Directory.EnumerateFiles(RealDatabaseV4Tests.Folder(), "*.yaml", SearchOption.AllDirectories)
+            .ToDictionary(path => Path.GetRelativePath(RealDatabaseV4Tests.Folder(), path).Replace('\\', '/'), File.ReadAllText);
+        files["computers/export/export.yaml"] = yaml;
+        var before = HardwareDatabase.LoadV4(files.Where(file => file.Key != "computers/export/export.yaml").ToDictionary()).Computers.Keys.ToHashSet();
+        return HardwareDatabase.LoadV4(files).Computers.Single(computer => !before.Contains(computer.Key)).Value;
+    }
 }

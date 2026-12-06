@@ -8,12 +8,17 @@ namespace UsbHelper.Core.Database;
 /// <summary>
 /// Writes this computer as a computer profile for the developers: what was detected, its platform and chip family
 /// (it inherits their facts; limits are in the guide files) and the status unverified. It loads as a valid profile; its id is computed from manufacturer and model.
+/// The facts the computer measures about itself are in it (#525), so its file rates a room the same from any host: the
+/// hubs inside the computer, each controller's tier limit and the operating system version. Never company or personal
+/// data (owner, 2026-12-03): no company name, licence email, logo, machine name or room name.
 /// </summary>
 public static class ComputerProfileExport
 {
     /// <param name="computer">Manufacturer and model must be known.</param>
     /// <param name="externalDisplays">Active external displays; null when unknown.</param>
-    public static string ToYaml(ComputerIdentity computer, IReadOnlyList<UsbNode> tree, int? externalDisplays, string appVersion, DateOnly date)
+    /// <param name="operatingSystem">The operating system and its version, for example "macOS 26.2"; null when unknown.</param>
+    public static string ToYaml(ComputerIdentity computer, IReadOnlyList<UsbNode> tree, int? externalDisplays, string appVersion, DateOnly date,
+        string? operatingSystem = null)
     {
         var day = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var displays = externalDisplays?.ToString(CultureInfo.InvariantCulture) ?? "unknown";
@@ -24,7 +29,13 @@ public static class ComputerProfileExport
         };
         // Numbered, not named: Windows names controllers in the user's language, the notes are in English.
         notes.AddRange(tree.Select((controller, index) =>
-            $"USB controller {index + 1}: root hub ports: {controller.Children.Sum(rootHub => rootHub.Children.Count)}."));
+            $"USB controller {index + 1}: root hub ports: {controller.Children.Sum(rootHub => rootHub.Children.Count)}"
+            + (controller.TierLimit is { } limit ? string.Create(CultureInfo.InvariantCulture, $", tier limit {limit} (measured).") : ".")));
+        if (operatingSystem != null)
+        {
+            notes.Add($"Operating system: {operatingSystem}.");
+        }
+        var computerHubs = MeasuredComputerHubs(tree);
 
         var yaml = new StringBuilder();
         yaml.AppendLine("# Computer profile exported by USB-helper. Send this file to the USB-helper developers.");
@@ -40,6 +51,11 @@ public static class ComputerProfileExport
         yaml.AppendLine($"manufacturer: {Text(computer.Manufacturer)}");
         yaml.AppendLine($"model: {Text(computer.Model)}");
         yaml.AppendLine($"chip: {Text(computer.Chip)}");
+        if (computerHubs is { } hubs)
+        {
+            yaml.AppendLine("# Measured on this computer: the hubs inside it, in front of its own ports (see the notes).");
+            yaml.AppendLine(string.Create(CultureInfo.InvariantCulture, $"computer_hubs: {hubs}"));
+        }
         yaml.AppendLine("displays:");
         yaml.AppendLine("  max_external: null");
         yaml.AppendLine("notes:");
@@ -52,6 +68,21 @@ public static class ComputerProfileExport
         yaml.AppendLine("  status: unverified");
         yaml.AppendLine("  last_checked: null");
         return yaml.ToString();
+    }
+
+    /// <summary>
+    /// The hubs inside the computer as it measures them (#525): the most in front of any external port where the system
+    /// says it saw them all (Windows), else the hidden hubs from the tier limit when every controller that reports one
+    /// agrees (macOS). Null when nothing was measured: the chip's value then stays.
+    /// </summary>
+    internal static int? MeasuredComputerHubs(IReadOnlyList<UsbNode> tree)
+    {
+        var measured = TopologyCounts.Paths(tree).Values.Where(path => path.ComputerHubsMeasured && !path.BuiltIn).Select(path => path.ComputerHubs.Count).ToList();
+        if (measured.Count > 0)
+        {
+            return measured.Max();
+        }
+        return tree.Where(controller => controller.TierLimit != null).Select(controller => controller.HiddenHubs).Distinct().ToList() is [var hidden] ? hidden : null;
     }
 
     /// <summary>
