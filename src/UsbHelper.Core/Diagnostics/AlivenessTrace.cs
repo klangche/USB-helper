@@ -1,3 +1,5 @@
+using UsbHelper.Core.Detection;
+
 namespace UsbHelper.Core.Diagnostics;
 
 /// <summary>A mark on the aliveness strip (#470): what happened, drawn as a short shape on the line.</summary>
@@ -77,12 +79,98 @@ public sealed class AlivenessTrace(TimeProvider? clock = null)
         }
     }
 
-    /// <summary>Records a mark now.</summary>
+    /// <summary>
+    /// What is plugged into the computer's own ports that are not built in: a hub with its devices counts once. 0 is the
+    /// strip's "nothing connected".
+    /// </summary>
+    public static int ExternalCount(IReadOnlyList<UsbNode> tree) =>
+        tree.SelectMany(controller => controller.Children).SelectMany(rootHub => rootHub.Children)
+            .Count(port => port.Kind == UsbNodeKind.Port && port.Children.Count > 0 && PortTesting.Connectable(port) != false);
+
+    /// <summary>
+    /// Records a mark now. A tick within <see cref="Together"/> of another mark is the log line of that same event, so it
+    /// is not kept: it would bend the other mark's shape.
+    /// </summary>
     public void Mark(TraceMark mark)
     {
         Prune();
-        marks.Add(new(clock.GetUtcNow(), mark));
+        var now = clock.GetUtcNow();
+        if (mark == TraceMark.Tick)
+        {
+            if (marks.Any(other => other.Mark != TraceMark.Tick && now - other.At < Together))
+            {
+                return;
+            }
+        }
+        else
+        {
+            marks.RemoveAll(other => other.Mark == TraceMark.Tick && now - other.At < Together);
+        }
+        marks.Add(new(now, mark));
     }
+
+    /// <summary>Marks this close in time belong to one event.</summary>
+    public static readonly TimeSpan Together = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>The level in force at <paramref name="at"/>: null before the first level and while the watcher does not answer.</summary>
+    public double? TargetAt(DateTimeOffset at)
+    {
+        double? level = null;
+        foreach (var change in levels)
+        {
+            if (change.At > at)
+            {
+                break;
+            }
+            level = change.Level;
+        }
+        return level;
+    }
+
+    /// <summary>
+    /// Where the line is at <paramref name="at"/>, in shares of the strip's half-height: the level, gliding over
+    /// <see cref="Glide"/> after a change, with the marks on it. Null where nothing is drawn.
+    /// </summary>
+    public double? ValueAt(DateTimeOffset at)
+    {
+        if (TargetAt(at) is not { } target)
+        {
+            return null;
+        }
+        // The average of the level over the glide time; while the watcher was dead the line takes its new level at once.
+        var sum = 0.0;
+        for (var i = 0; i < GlideSamples; i++)
+        {
+            sum += TargetAt(at - Glide * i / GlideSamples) ?? target;
+        }
+        var value = sum / GlideSamples;
+        foreach (var mark in marks)
+        {
+            value += MarkSize * Shape(mark.Mark, (at - mark.At).TotalMilliseconds);
+        }
+        return value;
+    }
+
+    /// <summary>How long a level change takes.</summary>
+    public static readonly TimeSpan Glide = TimeSpan.FromMilliseconds(600);
+
+    private const int GlideSamples = 24;
+
+    // The owner's choice in the mockup (#470): marks at three times their base size.
+    private const double MarkSize = 3;
+
+    // A mark's height ms milliseconds after it (negative: before), in shares of the half-height at size 1. Each rises
+    // smoothly to its peak and decays after it; a ripple is six small alternating blips.
+    private static double Shape(TraceMark mark, double ms) => mark switch
+    {
+        TraceMark.Connect => 0.2 * Pulse(ms, 90, 320),
+        TraceMark.Disconnect => -0.2 * Pulse(ms, 90, 320),
+        TraceMark.Tick => 0.1 * Pulse(ms, 70, 220),
+        _ => Enumerable.Range(0, 6).Sum(k => 0.18 * (k % 2 == 1 ? 1 : -1) * Pulse(ms - (k * 230), 70, 200)),
+    };
+
+    private static double Pulse(double ms, double rise, double decay) =>
+        ms < -4 * rise || ms > 12 * decay ? 0 : ms < 0 ? Math.Exp(-(ms * ms) / (2 * rise * rise)) : Math.Exp(-ms / decay);
 
     // Forgets what has scrolled out of the window, but keeps the level in force at its left edge.
     private void Prune()

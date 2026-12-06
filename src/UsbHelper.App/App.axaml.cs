@@ -202,8 +202,11 @@ public partial class App : Application
                 if (current == generation)
                 {
                     log.Add(answers ? "USB changes can be read again" : "USB changes cannot be read");
+                    viewModel.Aliveness.Answering = answers;
                 }
             }));
+            // A new watch starts answering (#472); without one, live updates are off and the strip says so (#473).
+            viewModel.Aliveness.Answering = watch != null;
         }
         viewModel.RefreshRequested += () => _ = Read();
         await Read();

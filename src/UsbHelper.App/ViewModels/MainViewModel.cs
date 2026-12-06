@@ -293,6 +293,9 @@ public sealed class MainViewModel : ObservableObject
     private readonly PortTesting ports = new();
     private IReadOnlyList<Finding> portFindings = [];
     private readonly EventLog log;
+
+    /// <summary>The strip at the bottom of the window (#473).</summary>
+    public AlivenessViewModel Aliveness { get; } = new();
     private readonly Func<IReadOnlyList<DisplayMonitor>?> readMonitors;
     private readonly ComputerIdentity identity;
     // The user's marks for active cables and extenders per port id: each adds its hubs and tiers (#307). They last
@@ -363,6 +366,7 @@ public sealed class MainViewModel : ObservableObject
             }
         };
         this.log = log ?? new EventLog();
+        this.log.Added += Aliveness.Logged;
         entitlements ??= new CodeEntitlements(LicenceKeys.All, Settings, this.log, BuildInfo.FreeUnlock);
         Entitlements = entitlements;
         Settings.Gate(entitlements);
@@ -2004,6 +2008,7 @@ public sealed class MainViewModel : ObservableObject
 
     public void Apply(IReadOnlyList<UsbChange> changes)
     {
+        Aliveness.Changed(changes);
         log.Changes(tree, changes);
         var before = tree;
         tree = UsbTree.Apply(tree, changes);
@@ -2175,6 +2180,13 @@ public sealed class MainViewModel : ObservableObject
         // #369: every system in exactly one group, by its whole set of findings; the log and the report get the whole
         // computer's groups, and so does the panel (#399).
         BuildOutcomeRows(options);
+        // The strip (#473): the worst rating of the systems in the results, a reconnect as a measured problem, and what is
+        // plugged into the computer's own ports.
+        var rating = (lastReport.ThisComputer is { } rated ? [rated.Report] : Array.Empty<DiagnosticReport>())
+            .Concat(lastReport.Profiles.Select(profile => profile.Report))
+            .Select(report => OutcomeGroups.KindOf(SystemOutcome.From("", report)))
+            .DefaultIfEmpty(OutcomeKind.Unknown).Min();
+        Aliveness.Rated(rating, reconnected.Count > 0, AlivenessTrace.ExternalCount(judged));
         var uncovered = OperatingSystems.Where(option => option.IsChecked && !option.IsCovered).Select(option => option.ShortLabel).ToList();
         UncoveredText = uncovered.Count == 0 || guide == null ? ""
             : string.Format(CultureInfo.CurrentCulture, Strings.UncoveredSystems, guide.Name, string.Join(", ", uncovered));
