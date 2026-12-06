@@ -337,9 +337,9 @@ public sealed class PortTesting
             ? string.Create(CultureInfo.InvariantCulture, $"{tested.Tried.Count} {(tested.Tried.Count == 1 ? "port" : "ports")}")
             : string.Create(CultureInfo.InvariantCulture, $"{tested.Tried.Count} of {tested.Total} ports");
         var text = stable
-            ? $"Tested on {count}, all stable."
+            ? $"Tested on {count}, all within limits."
             : $"Tested on {count}: "
-              + string.Join(", ", tested.Tried.Select(result => $"{result.Port.Name} {Word(result.Status)}{Reason(result, differences)}")) + ".";
+              + string.Join(", ", tested.Tried.Select(result => $"{result.Port.Name} {Word(result.Status, result.Devices.Values.Any(device => device.Error))}{Reason(result, differences)}")) + ".";
         foreach (var port in tested.NotTried)
         {
             text += $" {port.Name} not tested.";
@@ -359,13 +359,15 @@ public sealed class PortTesting
         _ => $"On {difference.Worse.Name} the setup is over a limit ({Word(difference.Status)}); on {difference.Better.Name} it is within.",
     };
 
-    private static string Word(ConnectionStatus status) => status switch
+    // The owner's words (#543), in English for the log.
+    private static string Word(ConnectionStatus status, bool fault = false) => StatusLabels.Of(status, fault) switch
     {
-        ConnectionStatus.Green => "stable",
-        ConnectionStatus.Orange => "potentially unstable",
-        ConnectionStatus.Purple => "unstable",
-        ConnectionStatus.Red => "disconnected",
-        _ => "unknown",
+        StatusLabel.WithinLimits => "within limits",
+        StatusLabel.AboveRecommendation => "above recommendation",
+        StatusLabel.ExceedsLimit => "exceeds limit",
+        StatusLabel.FaultObserved => "fault observed",
+        StatusLabel.Missing => "missing",
+        _ => "not enough evidence",
     };
 
     // "(camera on USB 2)", "(camera did not connect)" or "(camera has an error)": the first device difference that makes

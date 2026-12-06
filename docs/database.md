@@ -105,7 +105,8 @@ limits:  # the numbers, for every device unless a scope below says otherwise
   replacing #399). A ticked system with no value at all, and a system whose operating system or chip is not in
   `operating systems`, is grey with the note "OS and/or chip is not defined in the X philosophy. Stability is not
   judged on this philosophy.", and the philosophy judges nothing on it. Within the philosophy's limits is green;
-  orange, purple and red are unchanged, from its limits and from reconnects, disconnects and reported problems.
+  orange, purple and red still come from its limits and from reconnects (orange since #543), disconnects and reported
+  problems.
 - `active cables`: `usb2` and `usb3`, the metres per extra tier of a marked active cable, for every count that adds
   `cable_length`.
 - `limits`: per count, `recommended` and/or `max` (empty = not stated, a number = the limit, `none` = deliberately no
@@ -257,7 +258,7 @@ application; a newer one it downloads is kept in `database-cache/<sha>/v<format>
 schema_version: 2
 usb:
   max_tiers: 7                     # seven tiers on a path (USB 2.0 specification)
-  max_devices_per_controller: 127  # a 7-bit device address; above it is unstable
+  max_devices_per_controller: 127  # a 7-bit device address; above it exceeds the limit
 usb4:
   max_router_depth: 5              # a reference: a guide judges routers with its own rule (#332)
 ```
@@ -365,8 +366,8 @@ limits:
     max: 5
 ```
 
-A device behind 5 external hubs is within on Windows on Intel (no built-in level) and unstable behind 6; on an
-M-series Mac (one built-in level) 4 are within and 5 unstable, which is Ochno's "4 for all laptops".
+A device behind 5 external hubs is within on Windows on Intel (no built-in level) and exceeds the limit behind 6; on
+an M-series Mac (one built-in level) 4 are within and 5 exceed it, which is Ochno's "4 for all laptops".
 
 How to read a value:
 
@@ -378,8 +379,8 @@ How to read a value:
 - USB-Helper's guide is the default (ticked at start) and the fallback, so its global limits (`buses` included) and
   every `mst` are filled in. The per-bus hubs are filled in only there, until a manufacturer gives numbers.
 - `selectable: false` lists a guide that is not offered yet.
-- Each limit is checked on its own; nothing is worked out between hubs, tiers and chain. Above any `max` is unstable
-  (purple), above any `recommended` potentially unstable (orange). Only what the guide's `count` lists is judged.
+- Each limit is checked on its own; nothing is worked out between hubs, tiers and chain. Above any `max` is "Exceeds
+  limit" (purple), above any `recommended` "Above recommendation" (orange). Only what the guide's `count` lists is judged.
 - Each bus's hubs apply to that bus's tree. A hub on a port whose bus the operating system does not report is judged by
   the lower of the USB 2 and USB 3 values, and the log says so. `usb4` is loaded and checked as a reference; routers are
   judged only by a guide's own rule on a measure that counts `usb4_router` (#332).
@@ -391,7 +392,7 @@ How to read a value:
 
 | Guide | Values |
 |---|---|
-| `usb-helper` | The owner's file of 2026-11-17 (the former usb-script platform values): counts tiers and hubs; hubs 4 / 6, tiers 5 / 7, hubs per bus 4 / 6 (to be revised by the owner), cameras and audio tiers 3 / 5; chain 3 / 5 and cameras and audio 1 / 3 (its tiers minus 2), filled in as the fallback, not judged; iPhone and iPad stricter; Android direct products only (any hub is potentially unstable); `mst` 1 on Windows except ARM, 0 elsewhere (macOS has no MST). No sources or link: the owner keeps them in a separate document. |
+| `usb-helper` | The owner's file of 2026-11-17 (the former usb-script platform values): counts tiers and hubs; hubs 4 / 6, tiers 5 / 7, hubs per bus 4 / 6 (to be revised by the owner), cameras and audio tiers 3 / 5; chain 3 / 5 and cameras and audio 1 / 3 (its tiers minus 2), filled in as the fallback, not judged; iPhone and iPad stricter; Android direct products only (any hub is above recommendation); `mst` 1 on Windows except ARM, 0 elsewhere (macOS has no MST). No sources or link: the owner keeps them in a separate document. |
 | `desktop` | General purpose and the freest: exactly the USB specification, tiers at most 7, no recommendation, no hub count, no camera rule. |
 | `purelink` | PureLink's USB-C whitepaper v3 (Robin Cullen, 8 Oct 2025, not published yet, so no link): `count: [tiers]`, tiers 4 recommended / 7 max, cameras and audio 3 / 4. No per-platform numbers. |
 | `extron` | Extron's "USB-C for Pro AV" design guide, linked to its article page: `count: [chain]`, at most five cascading hubs, no recommendation, no camera rule. |
@@ -477,11 +478,11 @@ the platform and chip (1 or 0) is still read for v3 files. When a
 checked profile has no MST and more than one external DisplayPort
 display is active (DisplayPort, DisplayPort Alt Mode, or DisplayPort over
 USB4/Thunderbolt; DisplayLink, HDMI and built-in displays never count), the
-first one is judged as usual and every further one is potentially unstable
+first one is judged as usual and every further one is above recommendation
 (orange) with "No MST on <computer>: this display is duplicated; use a second
 USB-C port or DisplayLink." The computer named is the profile's, which need not
 be the one running the app, so a Mac can be planned for on Windows. Above
-`displays.max_external` the result stays unstable (purple). When `mst` is
+`displays.max_external` the result stays "Exceeds limit" (purple). When `mst` is
 unknown, the log says so and nothing is judged. The GUI reads the monitors
 again when Windows reports a display change, and at every USB change and
 profile change. A
@@ -556,7 +557,7 @@ before.
 Each kind has a `recommended` and a `max` value: above the recommendation still
 works up to the maximum, but less reliably. Cameras and audio devices are also
 judged by the guide's `camera_audio` limits. More devices on one controller
-than `usb.max_devices_per_controller` (127) is unstable.
+than `usb.max_devices_per_controller` (127) exceeds the limit (purple).
 
 Counting starts at the computer's own port, the one the user plugs into. Many
 laptops have a hub built in between the root hub and that port (for the webcam,
@@ -588,22 +589,25 @@ any other hub on that port. A mark on a port with nothing on it adds nothing.
 Each connection line (from a hub port to the hub or device on it) gets one
 status per checked profile; when several apply, the first in this list wins:
 
-1. Red: a hub or device seen since the app started is no longer connected. It
-   stays red until it returns or is cleared.
-2. Purple (unstable): the operating system reports an error on the port or the
-   device; or the hub or device disconnected and came back since the app
-   started, however long or short the drop, until it leaves again or is
-   cleared; or its tier depth or hub chain is above a `max` of the selected
-   guide (`camera_audio` too for a camera or audio device); or it is a hub on a bus
-   whose hub count is above `hubs.max` (a hub whose bus is not reported counts
-   as on every bus over the limit).
-3. Orange (potentially unstable): above a `recommended` value, within every
-   maximum. The finding adds the guide's `exceeded_note`, if any.
-4. Grey (unknown): no profile or no guide is selected, or the guide states none
-   of these limits.
-5. Green (stable): none of the above.
+1. Red, "Missing": a hub or device seen since the app started is no longer
+   connected. It stays red until it returns or is cleared.
+2. Purple, "Fault observed": the operating system reports an error on the port
+   or the device. Purple, "Exceeds limit" (predicted): its tier depth or hub
+   chain is above a `max` of the selected guide (`camera_audio` too for a camera
+   or audio device); or it is a hub on a bus whose hub count is above `hubs.max`
+   (a hub whose bus is not reported counts as on every bus over the limit). An
+   observed fault is named before a predicted limit.
+3. Orange, "Reconnected": the hub or device disconnected and came back since
+   the app started, however long or short the drop, until it leaves again or is
+   cleared; the window lists it with its time. Orange, "Above recommendation":
+   above a `recommended` value, within every maximum. The finding adds the
+   guide's `exceeded_note`, if any. A reconnect is named before a
+   recommendation.
+4. Grey, "Not enough evidence": no profile or no guide is selected, or the
+   guide states none of these limits.
+5. Green, "Within limits": none of the above.
 
-Stability is judged on the limits the guide states: a limit it does not state (`none`)
+The setup is judged on the limits the guide states: a limit it does not state (`none`)
 does not turn anything grey and is reported in the log, not in the findings
 list. A limit from an `unverified` file counts too; the log says it is
 unverified, the window does not. With several
@@ -637,6 +641,6 @@ is itself `verified` or `partial`: for a limit, the guide file it comes from.
 If a hub, port or controller cannot be read (a hub without ports, a port with an
 error and nothing on it, a controller without a root hub), what is behind it
 cannot be counted: limits that are not already exceeded are reported as unknown,
-and devices seen behind it earlier are grey (unknown), not red. Errors on a
-controller or root hub make the overall result purple and are listed as
+and devices seen behind it earlier are grey (not enough evidence), not red. Errors on a
+controller or root hub make the overall result purple "Fault observed" and are listed as
 findings; they have no connection line of their own.

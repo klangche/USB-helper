@@ -102,6 +102,8 @@ public static class ReportPdf
 
     internal static SKColor Color(ConnectionStatus status) => SKColor.Parse(StatusColors.Hex(status));
 
+    internal static SKColor Color(StatusLabel label) => Color(StatusLabels.Colour(label));
+
     internal static string Capitalized(string word) => word.Length == 0 ? word : char.ToUpperInvariant(word[0]) + word[1..];
 
     internal const float HeadingHeight = 22;
@@ -193,7 +195,7 @@ public static class ReportPdf
             var color = Color(model.Overall);
             Dot(canvas, right + 5, top + 26 - Result.CapHalf, 5, color);
             Result.Draw(canvas, Capitalized(StatusColors.Word(model.Overall)), right + 16, top + 26 + 2);
-            // The explanation without the word repeated: "Potentially unstable: above a recommendation" gives "Above a recommendation".
+            // The explanation without the word repeated: "Reconnected: unplugged and back in this session" gives "Unplugged and back in this session".
             var explanation = StatusColors.Text(model.Overall);
             if (explanation.IndexOf(": ", StringComparison.Ordinal) is var colon and > 0)
             {
@@ -248,10 +250,10 @@ public static class ReportPdf
     }
 
     // A result word with its colour mark in front, as in the app.
-    private static void StatusWord(SKCanvas canvas, ConnectionStatus status, float x, float top)
+    private static void StatusWord(SKCanvas canvas, StatusLabel label, float x, float top)
     {
-        Dot(canvas, x + 2.5f, top + TableRow / 2, 2.5f, Color(status));
-        Table.Draw(canvas, Capitalized(StatusColors.Word(status)), x + 10, top + TableRow / 2 + Table.CapHalf);
+        Dot(canvas, x + 2.5f, top + TableRow / 2, 2.5f, Color(label));
+        Table.Draw(canvas, Capitalized(StatusColors.Word(label)), x + 10, top + TableRow / 2 + Table.CapHalf);
     }
 
     // Each checked profile with its result, then only what is not stable: the problems grouped over the profiles, and
@@ -264,7 +266,7 @@ public static class ReportPdf
         var limit = ReportLayout.X(5) + ReportLayout.Span(1);
         var result = ReportLayout.X(7);
         var appliesTo = ReportLayout.X(10);
-        var allStable = model.Profiles.All(profile => profile.Overall == ConnectionStatus.Green);
+        var allStable = model.Profiles.All(profile => profile.Overall == StatusLabel.WithinLimits);
         // The profiles' table is kept whole where it fits a page, with the "Stable for all" line under it.
         Heading(layout, Strings.ReportResults, (model.Profiles.Count + 1) * TableRow + (allStable ? 10 + TableRow : 0));
         layout.Place(TableRow, (canvas, top) => TableHeader(canvas, top,
@@ -321,7 +323,7 @@ public static class ReportPdf
                         row.Measured?.ToString(CultureInfo.InvariantCulture) ?? Strings.WordUnknown, measured, baseline, Align.Right);
                     Table.With(row.Limit == null ? Muted : Ink).Draw(canvas,
                         row.Limit?.ToString(CultureInfo.InvariantCulture) ?? "\u2013", limit, baseline, Align.Right);
-                    StatusWord(canvas, row.Status, result, top);
+                    StatusWord(canvas, StatusLabels.Of(row.Status), result, top); // A limit check: no fault or reconnect.
                     foreach (var profile in row.Profiles)
                     {
                         Table.Draw(canvas, Table.Fit(profile, ReportLayout.Span(3)), appliesTo, baseline);

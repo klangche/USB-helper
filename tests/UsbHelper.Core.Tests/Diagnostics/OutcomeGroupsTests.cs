@@ -49,7 +49,7 @@ public class OutcomeGroupsTests
     {
         var groups = OutcomeGroups.Group([System("A", ConnectionStatus.Orange, CamLink), System("B", ConnectionStatus.Orange, CamLink), System("C", ConnectionStatus.Green)]);
 
-        Assert.Equal(["Same issue on: A, B", "  " + CamLink.Message, "Good on: C"], OutcomeGroups.Lines(groups));
+        Assert.Equal(["Same issue on: A, B", "  " + CamLink.Message, "Within limits on: C"], OutcomeGroups.Lines(groups));
     }
 
     // A disconnected device is the same on every system, so it does not decide the group; a hub count over its maximum

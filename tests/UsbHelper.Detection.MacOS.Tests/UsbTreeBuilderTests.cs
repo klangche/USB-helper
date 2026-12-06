@@ -716,7 +716,7 @@ public class UsbTreeBuilderTests
         Assert.Empty(move.NotBack);
         Assert.Empty(history.Missing(on3)); // No USB 3 hub left behind as "disconnected".
         Assert.Empty(history.Reconnected(on3));
-        Assert.StartsWith("Tested on 2 of 3 ports, all stable. USB-C port 2 not tested.", PortTesting.LogText(testing.Summary(), testing.Differences()),
+        Assert.StartsWith("Tested on 2 of 3 ports, all within limits. USB-C port 2 not tested.", PortTesting.LogText(testing.Summary(), testing.Differences()),
             StringComparison.Ordinal); // The note that macOS does not say which ports are built in goes with #359.
     }
 

@@ -317,10 +317,18 @@ public sealed class HardwareDatabase
             Guide? newest = null;
             foreach (var (file, version) in ordered)
             {
-                if (ProfileFileReader.Read(files[file], file, errors) is { } root
-                    && GuideReaderV4.Read(root, group.Key, elements, kinds, chips, errors, standardCounts, version.Date!.Value) is { } guide)
+                // An older version is history: it may name an operating system or chip that was removed from the menu
+                // since (#518); the newest version may not.
+                var isNewest = file == ordered[^1].File;
+                var fileErrors = isNewest ? errors : [];
+                if (ProfileFileReader.Read(files[file], file, fileErrors) is { } root
+                    && GuideReaderV4.Read(root, group.Key, elements, kinds, chips, fileErrors, standardCounts, version.Date!.Value) is { } guide)
                 {
-                    newest = file == ordered[^1].File ? guide : newest;
+                    newest = isNewest ? guide : newest;
+                }
+                if (!isNewest)
+                {
+                    errors.AddRange(fileErrors.Where(error => !error.Message.Contains(RetiredSystem, StringComparison.Ordinal)));
                 }
             }
             if (newest != null)
@@ -331,6 +339,9 @@ public sealed class HardwareDatabase
         }
         return guides;
     }
+
+    // The end of the error for a platform or chip a guide names that the database does not have (GuideReaderV4).
+    private const string RetiredSystem = "which is not a platform or platform/chip.";
 
     /// <summary>
     /// A v4 guide file's id and date (#389): "ochno-2026-11-24" is Ochno's version of 2026-11-24; "ochno" has no date,
