@@ -105,7 +105,8 @@ limits:  # the numbers, for every device unless a scope below says otherwise
   replacing #399). A ticked system with no value at all, and a system whose operating system or chip is not in
   `operating systems`, is grey with the note "OS and/or chip is not defined in the X philosophy. Stability is not
   judged on this philosophy.", and the philosophy judges nothing on it. Within the philosophy's limits is green;
-  orange, purple and red are unchanged, from its limits and from reconnects, disconnects and reported problems (#543).
+  orange, purple and red still come from its limits and from reconnects (orange since #543), disconnects and reported
+  problems.
 - `active cables`: `usb2` and `usb3`, the metres per extra tier of a marked active cable, for every count that adds
   `cable_length`.
 - `limits`: per count, `recommended` and/or `max` (empty = not stated, a number = the limit, `none` = deliberately no

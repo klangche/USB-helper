@@ -305,6 +305,19 @@ public class PortTestingTests
         Assert.Empty(testing.Differences());
     }
 
+    // #543: an OS error is "fault observed" also when no other port was tried to compare with.
+    [Fact]
+    public void AnErrorOnTheOnlyPortTriedIsAFaultObserved()
+    {
+        var testing = new PortTesting();
+        var broken = Computer(3, Ids(Hub("DOCKP3", Ids(Device("CAMERAP3") with { Name = "Camera", Problem = "Code 43" }, 0x046D, 0x0893)), 0x2109, 0x2817));
+        var statuses = Green(broken);
+        statuses["CAMERAP3"] = ConnectionStatus.Purple;
+        testing.Update(broken, statuses);
+
+        Assert.StartsWith("Tested on 1 of 3 ports: Port 3 fault observed.", PortTesting.LogText(testing.Summary(), testing.Differences()), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void ADeviceWithAnErrorOnOnePortIsADifference()
     {

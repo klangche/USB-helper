@@ -61,7 +61,8 @@ The words say what the app knows (#543):
 | Purple | fault observed | the operating system reports an error on the port or device |
 | Red | missing | seen earlier in this session, no longer present |
 | Grey | not enough evidence | no profile, a limit not defined, or a count that is incomplete |
- Hubs and devices show
+
+Hubs and devices show
 the product name they report, falling back to the Windows name. A port on a hub is not
 a row of its own: the hub or device on it shows the port number in a small box
 in front of its name (the computer's port rows have the box themselves), and a disconnected

@@ -339,7 +339,7 @@ public sealed class PortTesting
         var text = stable
             ? $"Tested on {count}, all within limits."
             : $"Tested on {count}: "
-              + string.Join(", ", tested.Tried.Select(result => $"{result.Port.Name} {Word(result.Status, Fault(result, differences))}{Reason(result, differences)}")) + ".";
+              + string.Join(", ", tested.Tried.Select(result => $"{result.Port.Name} {Word(result.Status, result.Devices.Values.Any(device => device.Error))}{Reason(result, differences)}")) + ".";
         foreach (var port in tested.NotTried)
         {
             text += $" {port.Name} not tested.";
@@ -369,10 +369,6 @@ public sealed class PortTesting
         StatusLabel.Missing => "missing",
         _ => "not enough evidence",
     };
-
-    // A device on this port has an error that it has not on another: its purple is an observed fault, not a limit.
-    private static bool Fault(PortResult result, IReadOnlyList<PortDifference> differences) =>
-        differences.Any(difference => difference.Worse.Id == result.Port.Id && difference.Kind == PortDifferenceKind.Error);
 
     // "(camera on USB 2)", "(camera did not connect)" or "(camera has an error)": the first device difference that makes
     // this port the worse one; a limit difference adds nothing, the status word already says it.

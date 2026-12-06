@@ -55,6 +55,10 @@ public class DiagnosticEvaluatorTests
     }
 
     // No external displays: these tests are about topology. Display rules are in DisplayEvaluatorTests.
+    // #543: a line's label as the window works it out.
+    private static StatusLabel Label(DiagnosticReport report, string id) =>
+        StatusLabels.Of(report.Connections[id], report.Faults.Contains(id), report.Reconnects.Contains(id));
+
     private static DiagnosticReport Evaluate(IReadOnlyList<UsbNode> tree, Judge? judge, params MissingDevice[] missing) =>
         DiagnosticEvaluator.Evaluate(tree, judge?.Profile, missing, externalDisplays: 0, guide: judge?.Guide);
 
@@ -169,7 +173,7 @@ public class DiagnosticEvaluatorTests
         Assert.Equal(ConnectionStatus.Green, report.Connections["HUB"]); // Tier 2: within the limit.
         Assert.Equal(LimitState.Exceeded, report.Tiers.State);
         Assert.Equal(ConnectionStatus.Purple, report.Overall);
-        Assert.Equal(StatusLabel.ExceedsLimit, StatusLabels.Of(report, "KEYBOARD")); // #543
+        Assert.Equal(StatusLabel.ExceedsLimit, Label(report, "KEYBOARD")); // #543
         Assert.Equal(StatusLabel.ExceedsLimit, StatusLabels.Of(report));
     }
 
@@ -191,8 +195,8 @@ public class DiagnosticEvaluatorTests
         Assert.Equal(ConnectionStatus.Orange, report.Overall);
         Assert.Equal(ConnectionStatus.Orange, report.Connections["KEYBOARD"]);
         Assert.Equal(ConnectionStatus.Green, report.Connections["MOUSE"]);
-        Assert.Equal(StatusLabel.AboveRecommendation, StatusLabels.Of(report, "KEYBOARD")); // #543
-        Assert.Equal(StatusLabel.WithinLimits, StatusLabels.Of(report, "MOUSE"));
+        Assert.Equal(StatusLabel.AboveRecommendation, Label(report, "KEYBOARD")); // #543
+        Assert.Equal(StatusLabel.WithinLimits, Label(report, "MOUSE"));
         const string Source = "USB-Helper: limits.tiers.recommended 2 in guides/usb-helper.yaml";
         Assert.Contains(new Finding(FactKind.PredictedRisk, "KEYBOARD", "KEYBOARD",
             "Tier depth 3 exceeds the recommended limits.recommended_tiers 2; limits.max_tiers is 7."), report.Findings);
@@ -331,7 +335,7 @@ public class DiagnosticEvaluatorTests
 
         Assert.Equal(ConnectionStatus.Purple, report.Connections["MOUSE"]);
         Assert.Equal(ConnectionStatus.Purple, report.Overall);
-        Assert.Equal(StatusLabel.FaultObserved, StatusLabels.Of(report, "MOUSE")); // #543
+        Assert.Equal(StatusLabel.FaultObserved, Label(report, "MOUSE")); // #543
         Assert.Equal(StatusLabel.FaultObserved, StatusLabels.Of(report));
         Assert.Contains(new Finding(FactKind.DetectedFact, "MOUSE", "MOUSE", "Windows stopped this device (code 43).") { IsProblem = true }, report.Findings);
     }
@@ -345,7 +349,7 @@ public class DiagnosticEvaluatorTests
         var report = Evaluate(tree, Profile());
 
         Assert.Equal(ConnectionStatus.Purple, report.Connections["UNKNOWN"]);
-        Assert.Equal(StatusLabel.FaultObserved, StatusLabels.Of(report, "UNKNOWN")); // #543
+        Assert.Equal(StatusLabel.FaultObserved, Label(report, "UNKNOWN")); // #543
         Assert.Contains(new Finding(FactKind.DetectedFact, "ROOT|port1", "Port 1 of USB Root Hub", "The device failed enumeration.") { IsProblem = true }, report.Findings);
     }
 
@@ -505,8 +509,8 @@ public class DiagnosticEvaluatorTests
             var report = DiagnosticEvaluator.Evaluate(tree, profile?.Profile, [], externalDisplays: 0, reconnected: ["MOUSE"], guide: profile?.Guide);
 
             Assert.Equal(ConnectionStatus.Orange, report.Connections["MOUSE"]);
-            Assert.Equal(StatusLabel.Reconnected, StatusLabels.Of(report, "MOUSE"));
-            Assert.NotEqual(StatusLabel.Reconnected, StatusLabels.Of(report, "KEYBOARD"));
+            Assert.Equal(StatusLabel.Reconnected, Label(report, "MOUSE"));
+            Assert.NotEqual(StatusLabel.Reconnected, Label(report, "KEYBOARD"));
             Assert.Equal(StatusLabel.Reconnected, StatusLabels.Of(report));
             Assert.Contains(new Finding(FactKind.DetectedFact, "MOUSE", "MOUSE", "Disconnected and reconnected during this session.") { IsProblem = true }, report.Findings);
         }
@@ -531,7 +535,7 @@ public class DiagnosticEvaluatorTests
         var report = DiagnosticEvaluator.Evaluate(Desk, judge.Profile, [], externalDisplays: 0, reconnected: ["KEYBOARD"], guide: judge.Guide);
 
         Assert.Equal(ConnectionStatus.Purple, report.Connections["KEYBOARD"]);
-        Assert.Equal(StatusLabel.ExceedsLimit, StatusLabels.Of(report, "KEYBOARD"));
+        Assert.Equal(StatusLabel.ExceedsLimit, Label(report, "KEYBOARD"));
         Assert.Equal(StatusLabel.ExceedsLimit, StatusLabels.Of(report));
     }
 

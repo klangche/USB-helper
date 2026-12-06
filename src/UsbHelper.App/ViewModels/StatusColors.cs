@@ -28,8 +28,6 @@ public static class StatusColors
     /// <summary>The status colour at a tenth of its strength: the background of a tree row that is not stable (#264).</summary>
     public static string Tint(ConnectionStatus status) => "#1A" + Hex(status)[1..];
 
-    public static string Hex(StatusLabel label) => Hex(StatusLabels.Colour(label));
-
     /// <summary>The result word in the status field (#543).</summary>
     public static string Word(StatusLabel label) => label switch
     {

@@ -45,11 +45,6 @@ public static class StatusLabels
     /// <summary>The label of the report's overall result: an observed fault or reconnect anywhere says so.</summary>
     public static StatusLabel Of(DiagnosticReport report) => Of(report.Overall, report.Faults.Count > 0, report.Reconnects.Count > 0);
 
-    /// <summary>The label of one connection line; null when the report has no status for it.</summary>
-    public static StatusLabel? Of(DiagnosticReport report, string id) => report.Connections.TryGetValue(id, out var status)
-        ? Of(status, report.Faults.Contains(id), report.Reconnects.Contains(id))
-        : null;
-
     public static ConnectionStatus Colour(StatusLabel label) => label switch
     {
         StatusLabel.WithinLimits => ConnectionStatus.Green,
