@@ -112,7 +112,7 @@ public class GuideLineTests
     [InlineData("crestron", "tiers max 7")]
     [InlineData("purelink", "tiers recommended 4, max 7")]
     [InlineData("desktop", "tiers max 7")]
-    [InlineData("usb-helper", "tiers recommended 5, max 7; cameras and audio: tiers recommended 3, max 5; ")]
+    [InlineData("usb-helper", "tiers recommended 5, max 7; cameras and audio: tiers recommended 3, max 5")]
     public void EachRealGuideHasItsLine(string guide, string line)
     {
         var db = DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]);

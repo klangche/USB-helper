@@ -18,7 +18,7 @@ public class CalmerWindowTests
 
     // Three hubs outside the computer on its own port, a keyboard behind them, and two DisplayPort monitors. This computer
     // (Windows Intel) measures 0 hubs of its own: 5 tiers. Apple silicon has 1: 6 tiers, over USB-Helper's recommended 5.
-    // Ubuntu has no MST, so one monitor is duplicated; the others do not know their displays' maximum.
+    // Linux has no MST, so one monitor is duplicated; the others do not know their displays' maximum.
     private static UsbNode Controller(string id, UsbNode root) => new(id, UsbNodeKind.Controller, id, [root]);
 
     private static readonly IReadOnlyList<UsbNode> Desk =
@@ -32,7 +32,7 @@ public class CalmerWindowTests
         var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: "windows-intel"), () => Monitors);
         foreach (var option in window.OperatingSystems)
         {
-            option.IsChecked = option.Profile.Id is "windows-intel" or "macos-apple-silicon" or "ubuntu-intel" or "windows-amd";
+            option.IsChecked = option.Profile.Id is "windows-intel" or "macos-apple-silicon" or "linux-intel" or "windows-amd";
         }
         window.Load(tree ?? Desk);
         return window;
@@ -81,15 +81,19 @@ public class CalmerWindowTests
 
         Assert.Equal(["Not within limits on:", "No MST on:", "Not enough evidence on:"], window.OutcomeRows.Select(row => row.Title));
         Assert.Equal(Label(window, "macos-apple-silicon"), window.OutcomeRows[0].Systems); // Also no MST: the worse line only.
-        Assert.Equal(Label(window, "ubuntu-intel"), window.OutcomeRows[1].Systems);
+        Assert.Equal(Label(window, "linux-intel"), window.OutcomeRows[1].Systems);
         var quiet = window.OutcomeRows[2];
         Assert.True(quiet.IsQuiet);
         Assert.Equal("○", quiet.Mark);
         Assert.Equal("●", window.OutcomeRows[0].Mark);
         Assert.Empty(quiet.Issues);
         Assert.Equal(3, quiet.Hint!.Split('\n').Length);
+<<<<<<< Updated upstream
         Assert.Contains(Label(window, "windows-intel"), quiet.Systems, StringComparison.Ordinal); // #538: named, not counted.
         Assert.DoesNotContain(Label(window, "ubuntu-intel"), quiet.Hint, StringComparison.Ordinal);
+=======
+        Assert.DoesNotContain(Label(window, "linux-intel"), quiet.Hint, StringComparison.Ordinal);
+>>>>>>> Stashed changes
         Assert.Contains($"{Label(window, "windows-intel")}: ", quiet.Hint, StringComparison.Ordinal);
     }
 

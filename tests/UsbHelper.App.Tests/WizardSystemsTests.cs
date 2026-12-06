@@ -34,11 +34,11 @@ public class WizardSystemsTests
 
         Assert.Equal("windows, macos", wizard.OperatingSystems);
 
-        var android = wizard.Systems.Single(system => system.Platform == "android");
-        var chip = android.Chips[0];
+        var linux = wizard.Systems.Single(system => system.Platform == "linux");
+        var chip = linux.Chips[0];
         chip.IsChecked = true;
 
-        Assert.Equal($"windows, macos, android/{chip.Chip}", wizard.OperatingSystems);
+        Assert.Equal($"windows, macos, linux/{chip.Chip}", wizard.OperatingSystems);
     }
 
     [Fact]
@@ -49,6 +49,6 @@ public class WizardSystemsTests
         Assert.True(wizard.Systems.Single(system => system.Platform == "macos").Chips.All(chip => chip.IsChecked));
         Assert.True(Chip(wizard, "windows", "intel").IsChecked);
         Assert.False(Chip(wizard, "windows", "amd").IsChecked);
-        Assert.DoesNotContain(wizard.Systems.Single(system => system.Platform == "debian").Chips, chip => chip.IsChecked);
+        Assert.DoesNotContain(wizard.Systems.Single(system => system.Platform == "linux").Chips, chip => chip.IsChecked);
     }
 }
