@@ -42,17 +42,26 @@ public class CalmerWindowTests
 
     private static IEnumerable<NodeViewModel> Flat(NodeViewModel item) => item.Children.SelectMany(Flat).Prepend(item);
 
-    // The Mac's own hub, hidden by macOS, is named on the computer's line; an Intel PC has none (#522).
+    // On the connected Mac the line uses the measured tier limit, as the count does, not the chip file (#522).
+    [Fact]
+    public void TheComputersLineUsesTheMeasuredTierLimit()
+    {
+        var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: "macos-apple-silicon"), () => Monitors);
+        window.Load([Desk[0] with { TierLimit = 6 }]);
+
+        Assert.Contains("built-in hubs: 1 (measured: tier limit 6)", window.Roots[0].Text, StringComparison.Ordinal);
+    }
+
+    // Without a measured tier limit nothing is named, also where the chip file has a value: files are for ticked systems.
     [Theory]
-    [InlineData("macos-apple-silicon", true)]
-    [InlineData("windows-intel", false)]
-    public void TheComputersLineNamesTheHubsTheSystemHides(string platform, bool named)
+    [InlineData("macos-apple-silicon")]
+    [InlineData("windows-intel")]
+    public void WithoutAMeasurementTheComputersLineIsItsName(string platform)
     {
         var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: platform), () => Monitors);
         window.Load(Desk);
 
-        Assert.Equal(named, window.Roots[0].Text.Contains("built-in hubs: 1", StringComparison.Ordinal));
-        Assert.StartsWith(window.HostName, window.Roots[0].Text, StringComparison.Ordinal);
+        Assert.Equal(window.HostName, window.Roots[0].Text);
     }
 
     [Fact]

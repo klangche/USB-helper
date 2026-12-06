@@ -1110,17 +1110,14 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>"MacBook Pro (16-inch, 2021), measured" (#368): this computer's result, wherever it is listed.</summary>
     /// <summary>
-    /// The computer's line in the tree (#522): its name, and the hubs inside it that its computer or chip file gives
-    /// when the system shows none of them (a Mac hides its own hub). They are counted in every tier the philosophy judges.
+    /// The computer's line in the tree (#522): its name, and the hubs inside it that the system does not show but
+    /// measures, from a controller's tier limit (macOS), as the count uses them. Chip and computer files are for ticked
+    /// systems only, and a hub the system shows (Windows) is in the tree already.
     /// </summary>
     private string HostLine(IReadOnlyList<UsbNode> tree) =>
-        ThisComputerProfile is { } profile && profile.FileComputerHubs() is { Count: > 0 } hubs && !tree.Any(ShowsOwnHub)
-            ? string.Format(CultureInfo.CurrentCulture, Strings.HostBuiltInHubs, HostName, hubs.Count)
+        tree.Where(controller => controller.HiddenHubs > 0).MaxBy(controller => controller.HiddenHubs) is { } measured
+            ? string.Format(CultureInfo.CurrentCulture, Strings.HostBuiltInHubs, HostName, measured.HiddenHubs, measured.TierLimit)
             : HostName;
-
-    // A hub the system reports inside the computer (#330): then the count is measured, not taken from a file.
-    private static bool ShowsOwnHub(UsbNode node) =>
-        (node.Kind == UsbNodeKind.Hub && node.InLocalMachine == true) || node.Children.Any(ShowsOwnHub);
 
     private string ThisComputerLabel => string.Format(CultureInfo.CurrentCulture, Strings.ThisComputerMeasured, HostName);
 

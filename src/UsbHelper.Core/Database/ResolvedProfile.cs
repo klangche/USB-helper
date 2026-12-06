@@ -38,19 +38,6 @@ public sealed class ResolvedProfile(string id, IReadOnlyList<string> files, Prof
     public ProfileValue? Find(string path) => Root.Find(path);
 
     /// <summary>
-    /// The computer's own hubs as its computer file or chip value gives them, the most of either bus, and that file
-    /// (#522: shown in the tree, where the operating system hides them); null when no file gives a number.
-    /// </summary>
-    public (int Count, string File)? FileComputerHubs()
-    {
-        var value = Find("computer_hubs");
-        var count = value == null ? null
-            : value.Kind == ValueKind.Mapping ? value.Fields.Values.Select(each => each.Scalar as long?).Max()
-            : value.Scalar as long?;
-        return count is { } found ? ((int)found, value!.File) : null;
-    }
-
-    /// <summary>
     /// The verification status that <paramref name="file"/> itself writes, not this profile's: a value inherited
     /// from a platform keeps the platform's status. Null when the file is not in the chain or writes none.
     /// </summary>
