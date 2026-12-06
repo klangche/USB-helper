@@ -520,6 +520,21 @@ public sealed class NodeViewModel : ObservableObject
         }
     }
 
+    /// <summary>The word for <see cref="Status"/> (#543): an observed fault or reconnect told apart from a predicted limit.</summary>
+    public StatusLabel? Label
+    {
+        get;
+        private set
+        {
+            if (SetField(ref field, value))
+            {
+                OnPropertyChanged(nameof(StatusText));
+                OnPropertyChanged(nameof(RowTip));
+                OnPropertyChanged(nameof(StatusWord));
+            }
+        }
+    }
+
     /// <summary>The worst status of this item and everything below it; null when none of them has a status.</summary>
     public ConnectionStatus? PathStatus
     {
@@ -552,7 +567,7 @@ public sealed class NodeViewModel : ObservableObject
     }
 
     /// <summary>The result word on the right, in <see cref="LineColor"/>; null for controllers, root hubs and ports.</summary>
-    public string? StatusWord => Status is { } value ? StatusColors.Word(value) : null;
+    public string? StatusWord => Label is { } value ? StatusColors.Word(value) : null;
 
     /// <summary>The light background of the window's row of an item that is not stable, in its status colour; none otherwise.</summary>
     public string RowTint => IsOnHoveredPath ? StatusColors.HoveredPath : Status is { } value && value != ConnectionStatus.Green ? StatusColors.Tint(value) : StatusColors.None;
@@ -730,7 +745,7 @@ public sealed class NodeViewModel : ObservableObject
     public string LineColor => WarningBadge != null ? StatusColors.Hex(ConnectionStatus.Orange)
         : Status is { } value ? StatusColors.Hex(value) : StatusColors.None;
 
-    public string? StatusText => WarningBadge != null ? Strings.NoMstTip : Status is { } value ? StatusColors.Text(value) : null;
+    public string? StatusText => WarningBadge != null ? Strings.NoMstTip : Label is { } value ? StatusColors.Text(value) : null;
 
     /// <summary>
     /// For a counted hub or device: "Tier N" (#195), the user's marks counted. Null for everything else.
@@ -1093,6 +1108,7 @@ public sealed class NodeViewModel : ObservableObject
             item.Text = string.Format(CultureInfo.CurrentCulture, Strings.MonitorItem, monitor.Name ?? Strings.MonitorUnnamed, OutputText(monitor.Output));
             item.IsLast = i == monitors.Count - 1;
             item.Status = report.Connections.TryGetValue(monitor.Id, out var status) ? status : null;
+            item.Label = item.Status is { } known ? StatusLabels.Of(known) : null;
             item.WarningBadge = report.NoMstMonitors.Contains(monitor.Id) ? Strings.NoMstBadge : null;
             item.PathStatus = item.WarningBadge != null ? ConnectionStatus.Orange : item.Status; // The line to it is orange too.
         }
@@ -1179,6 +1195,9 @@ public sealed class NodeViewModel : ObservableObject
             ? Worst([report.Connections.TryGetValue(node.Id, out var value) ? value : null,
                 half != null && report.Connections.TryGetValue(half.Hub.Id, out var other) ? other : null])
             : null;
+        // A USB 3 hub's two halves are one row: a fault or reconnect on either says so.
+        bool On(IReadOnlySet<string> ids) => ids.Contains(node.Id) || (half != null && ids.Contains(half.Hub.Id));
+        Label = Status is { } judged ? StatusLabels.Of(judged, On(report.Faults), On(report.Reconnects)) : null;
         SetCounts(node.Kind == UsbNodeKind.Controller ? TreeCounts([node], marks) : null);
         var depth = report.Depths.GetValueOrDefault(node.Id);
         if (half != null && report.Depths.GetValueOrDefault(half.Hub.Id) is { } halfDepth && (depth == null || halfDepth.Tier > depth.Tier))

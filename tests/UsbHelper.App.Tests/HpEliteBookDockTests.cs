@@ -57,8 +57,8 @@ public class HpEliteBookDockTests
             option.IsChecked = option.Profile.Id == "windows-arm";
         }
 
-        Assert.Equal(StatusColors.Word(Core.Diagnostics.ConnectionStatus.Green), window.ThisComputerRow!.Word);
-        Assert.Equal(StatusColors.Word(Core.Diagnostics.ConnectionStatus.Grey), window.StatusRows.Single().Word);
+        Assert.Equal(StatusColors.Word(Core.Diagnostics.StatusLabel.WithinLimits), window.ThisComputerRow!.Word);
+        Assert.Equal(StatusColors.Word(Core.Diagnostics.StatusLabel.NotEnoughEvidence), window.StatusRows.Single().Word);
         Assert.Contains(Strings.StatusNotDefined, window.OverallText, StringComparison.Ordinal);
     }
 
@@ -79,8 +79,8 @@ public class HpEliteBookDockTests
             option.IsChecked = ticked.Contains(option.Profile.Id);
         }
 
-        Assert.All(window.StatusRows, row => Assert.Equal(StatusColors.Word(Core.Diagnostics.ConnectionStatus.Grey), row.Word));
-        Assert.Contains(expected switch { "notDefined" => Strings.StatusNotDefined, "notFullyKnown" => Strings.StatusNotFullyKnown, _ => Strings.StatusGrey },
+        Assert.All(window.StatusRows, row => Assert.Equal(StatusColors.Word(Core.Diagnostics.StatusLabel.NotEnoughEvidence), row.Word));
+        Assert.Contains(expected switch { "notDefined" => Strings.StatusNotDefined, "notFullyKnown" => Strings.StatusNotFullyKnown, _ => Strings.StatusNotEnoughEvidence },
             window.OverallText, StringComparison.Ordinal);
     }
 
@@ -108,6 +108,6 @@ public class HpEliteBookDockTests
             option.IsChecked = false;
         }
 
-        Assert.Contains(Strings.StatusGrey, window.OverallText, StringComparison.Ordinal);
+        Assert.Contains(Strings.StatusNotEnoughEvidence, window.OverallText, StringComparison.Ordinal);
     }
 }

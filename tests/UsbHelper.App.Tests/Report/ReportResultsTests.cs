@@ -6,7 +6,7 @@ namespace UsbHelper.App.Tests.Report;
 // #231: the report's Results section says stable for everything except the problems, grouped over the checked profiles.
 public class ReportResultsTests
 {
-    private static ReportProfile Profile(string label, ConnectionStatus overall, params ReportCheck[] checks) => new(label, overall, checks);
+    private static ReportProfile Profile(string label, ConnectionStatus overall, params ReportCheck[] checks) => new(label, StatusLabels.Of(overall), checks);
 
     [Fact]
     public void Profiles_failing_the_same_check_with_the_same_limit_share_one_row()
@@ -94,6 +94,6 @@ public class ReportResultsTests
         Assert.False(ReportResults.SeeFindings([limited, unknown, stable]));
         Assert.True(ReportResults.SeeFindings([limited, stable, reconnected]));
         // An unknown check does not explain an unstable result.
-        Assert.True(ReportResults.SeeFindings([unknown with { Overall = ConnectionStatus.Purple }]));
+        Assert.True(ReportResults.SeeFindings([unknown with { Overall = StatusLabel.ExceedsLimit }]));
     }
 }

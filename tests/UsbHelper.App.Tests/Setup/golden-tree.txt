@@ -2,13 +2,13 @@ Room: Room 4.12
 
 Dell Inc. Latitude 7450 (Hubs: 2, devices: 3, deepest tier: 4)
 |-- Port 1 [USB-C] (Hubs: 2, devices: 2, deepest tier: 4)
-|   `-- [+1 Hub] DOCK - unknown (has a display)
+|   `-- [+1 Hub] DOCK - not enough evidence (has a display)
 |       |-- Port 1
-|       |   `-- KEYBOARD (046D:C31C) - unknown
+|       |   `-- KEYBOARD (046D:C31C) - not enough evidence
 |       `-- Port 2
-|           `-- [Display] DL (17E9:6006) - unknown (Extended display: DisplayLink driver required)
+|           `-- [Display] DL (17E9:6006) - not enough evidence (Extended display: DisplayLink driver required)
 |-- Port 2 (Hubs: 0, devices: 1, deepest tier: 2)
-|   `-- USB Mouse - unknown
+|   `-- USB Mouse - not enough evidence
 `-- Displays
     |-- Monitor (built-in)
     `-- DELL U2723QE (HDMI)

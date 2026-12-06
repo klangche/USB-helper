@@ -33,8 +33,8 @@ on the row where its recommended or max is reached ("Ochno: chain max 5 hubs ·
 reached here") or passed ("PureLink: tiers recommended 4 tiers · passed here (5)"), and on the
 deepest hub of each path still within it, with how many more hubs fit behind it
 ("Ochno: chain max 5 hubs · 2 more fit behind"); each label names the
-philosophy's measure, here Ochno's chain. A recommendation is orange, a maximum
-purple. A device rule, such as a camera rule, is marked on the rows of that kind only, with
+philosophy's measure, here Ochno's chain. A recommendation is orange ("Above
+recommendation"), a maximum purple ("Exceeds limit"). A device rule, such as a camera rule, is marked on the rows of that kind only, with
 how many more hubs fit in front of the device. When the two halves of a hub shown as
 one have different markings, each names its bus.
 Only what the philosophy states is marked: without a limit there is no marking.
@@ -44,13 +44,25 @@ markings after the row.
 
 Thin lines join the items, starting at the
 computer. Each line is drawn in the worst status of everything it leads to: a
-stable tree is green all the way, and one unstable (purple) or disconnected
-(red) device colours its path up to the computer while its stable neighbours
+tree within limits is green all the way, and one purple or missing (red)
+device colours its path up to the computer while its neighbours within limits
 stay green. The short line into each hub and device keeps that item's own
 status colour, and a dot in that colour is in front of its name. The result
-word ("unknown", "potentially unstable", "unstable", "disconnected") follows
-the name only when the item is not stable, and such a row has a light
-background in its status colour; a stable row shows no word. Hubs and devices show
+word follows the name only when the item is not within limits, and such a row
+has a light background in its status colour; a row within limits shows no word.
+The words say what the app knows (#543):
+
+| Colour | Word | When |
+|---|---|---|
+| Green | within limits | within every limit of the philosophy, no observed fault |
+| Orange | above recommendation | above a `recommended` value |
+| Orange | reconnected | unplugged and back in this session |
+| Purple | exceeds limit | above a `max` value (predicted) |
+| Purple | fault observed | the operating system reports an error on the port or device |
+| Red | missing | seen earlier in this session, no longer present |
+| Grey | not enough evidence | no profile, a limit not defined, or a count that is incomplete |
+
+Hubs and devices show
 the product name they report, falling back to the Windows name. A port on a hub is not
 a row of its own: the hub or device on it shows the port number in a small box
 in front of its name (the computer's port rows have the box themselves), and a disconnected
@@ -170,7 +182,7 @@ and the disconnected list always show everything. At start, the platform
 profile for the detected operating system and processor (for example
 `windows-amd` on Windows with an AMD processor) is checked; uncheck it to
 judge by others. When no platform profile matches, nothing is checked and
-every line is grey (unknown). Computer profiles are never checked
+every line is grey (not enough evidence). Computer profiles are never checked
 automatically. In the top bar, "USB philosophy" holds the philosophies (guides) on top (USB-Helper,
 then PureLink, Ochno, Unisynk and any other guide file, one at a time;
 USB-Helper is picked at start and the picked one is kept through restarts and updates, and a guide that is not offered yet is greyed
@@ -183,10 +195,10 @@ checked profiles, judged by the picked philosophy; the status field says
 status field groups the results by outcome (#369): every system, this
 computer and each checked profile, is in exactly one group, by its whole set of
 findings. Each group is one line, worst first, and each system is on one line
-only, the worst that applies (#397, #399): "Not stable on:" (a maximum or a
+only, the worst that applies (#397, #399): "Not within limits on:" (a maximum or a
 recommendation is exceeded), "No MST on:" (a display would be duplicated for
 lack of MST; the display has a ⚠ in the tree, and the warning is never one of
-the other lines' issues), "Stable on:", and last one quiet line with a hollow
+the other lines' issues), "Within limits on:", and last one quiet line with a hollow
 mark, such as "○ 2 systems not fully known". Click a line (›) to open it: the
 issues its systems share, each once ("Cam Link 4K: tiers 5 exceeds the
 recommended 3"). Clicking an issue selects its device in the tree, as a click
@@ -199,7 +211,7 @@ computer's own hubs are unknown. What is not known about one hub or device
 ("Not known: …"), what is not known about the computer itself in the
 computer's row, and both in the log, never a line of their own. The exported log ends
 with every group in full under "Results by outcome" ("Same issue on:",
-"Unknown on:", "Good on:"), and the PDF report lists them too. This
+"Not enough evidence on:", "Within limits on:"), and the PDF report lists them too. This
 computer is always one of the systems, for example "MacBook Pro (16-inch, 2021), measured" (#368):
 its own computer file if there is one, else its operating system and chip,
 judged with what it measures, such as the hub an M1 Max hides inside itself
@@ -213,21 +225,22 @@ computer file or chip value, only where the philosophy accepts that evidence
 system or chip the philosophy does not cover, is grey with the note "OS and/or
 chip is not defined in the X philosophy. Stability is not judged on this
 philosophy.", it gets no limit marks in the tree, its findings are not listed
-under "Findings", and the "Overall" line says "Unknown: OS and/or chip not
+under "Findings", and the "Overall" line says "Not enough evidence: OS and/or chip not
 defined in the philosophy". When a checked system is grey although the
-philosophy has a limit for it, the "Overall" line says "Not fully known: a
+philosophy has a limit for it, the "Overall" line says "Not enough evidence: a
 count is incomplete" (also when another grey system has no limit);
-"Unknown: no profile, or no limit to judge by" is only for when nothing is
+"Not enough evidence: no profile, or no limit to judge by" is only for when nothing is
 checked or no grey system has a number in the philosophy. Below it are only
 the checks that are exceeded: hubs, tiers and external displays, each with its count and
 limit. The hubs line shows the hubs as in the row counts and the bus that is over
 its limit, for example "External hubs: 3 (2+1), limit 1 on USB 2 (exceeded)". A check that is within its limit, or whose limit or count is unknown,
-is not shown there; it is in the log. A stable profile shows only "stable".
+is not shown there; it is in the log. A profile within limits shows only "within limits".
 With several profiles checked, the findings come from
 the strictest one only and name it (see the [diagnostic rules](database.md#diagnostic-rules)). Plug and unplug
 devices: only the affected part of the tree changes. A device that is
-unplugged stays red at its last port; one that comes back is purple
-(unstable). Click "Clear" next to it to reset it.
+unplugged stays red at its last port ("missing"); one that comes back is
+orange ("reconnected", was purple before #543) and is listed with the time it
+came back. Click "Clear" next to it to reset it.
 
 Is an active cable or extender plugged in that the tree does not show? Click
 the small "+" in the middle of the line into the hub or device
@@ -327,7 +340,7 @@ read"). The report covers all controllers, in this order:
   example "(2+1): USB 2, USB 3", then "· USB4 routers: 1" when there are any.
 - **USB tree**: the tree as in the window, with its status colours.
 - **Results**: each checked profile with its result, then each check that is
-  not stable with its measured value, limit, result and the profiles it
+  not within limits with its measured value, limit, result and the profiles it
   applies to. Limits that are not in the database are listed in grey.
 - **Displays**: each monitor, its output type and the USB device it is
   connected to.
@@ -363,9 +376,9 @@ pasting into an email:
 ```
 Dell Inc. Latitude 7450 (Hubs: 3, devices: 1, deepest tier: 5)
 |-- USB-C port 1 [USB-C]
-|   `-- [+2 hubs] Dock (USB 2) - stable
+|   `-- [+2 hubs] Dock (USB 2) - within limits
 |       `-- Port 1
-|           `-- Keyboard (046D:C31C, USB 2) - stable
+|           `-- Keyboard (046D:C31C, USB 2) - within limits
 `-- Displays
     `-- DELL U2723QE (HDMI)
 ```
@@ -521,7 +534,7 @@ To test a setup on more than one of the computer's ports, unplug it and plug it
 into another port (#342). When the same hubs and devices, by vendor and product
 id, come back behind another of the computer's own ports, the app sees a move,
 not a disconnect, also when the unplug and the plug-in arrive as two changes:
-the tree follows the setup, nothing turns purple for "reconnected", and the
+the tree follows the setup, nothing turns orange for "reconnected", and the
 status field says, for example, "The setup moved from Port 1 (USB-C, USB 3) to
 Port 2 (USB 2)." What did not come back is listed as missing, as usual. Two of
 the computer's ports with the same name are told apart by their hub, for
@@ -547,7 +560,7 @@ findings, in the log and in the PDF report: a device that has an error on one
 port only, that runs on USB 2 on one ("On Port 2 the Camera runs on
 USB 2 (USB 3 on Port 1).") or a setup within the limits on one port and over
 one on another. The exported log ends with, and the PDF report has, "Ports
-tested": "Tested on 2 of 3 ports: Port 1 stable, Port 2 potentially unstable
+tested": "Tested on 2 of 3 ports: Port 1 within limits, Port 2 above recommendation
 (Camera on USB 2). Port 3 not tested." The number of ports comes from the checked
 computer's file, one per USB entry under `ports` (the ASUS ROG Strix G713RW: 3). When the
 system shows more ports than the file has entries, one entry stands for several

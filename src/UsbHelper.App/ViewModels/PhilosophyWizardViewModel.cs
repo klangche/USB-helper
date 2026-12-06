@@ -395,7 +395,7 @@ public sealed partial class PhilosophyWizardViewModel : ObservableObject
     /// </summary>
     public IReadOnlyList<WizardSystem> Systems => systems ??= [.. (database?.Platforms.Values ?? [])
         .GroupBy(profile => profile.Platform)
-        .OrderBy(group => Array.IndexOf<string>(["windows", "macos", "ubuntu", "debian", "apple-mobile", "android"], group.Key) is var at and >= 0 ? at : int.MaxValue)
+        .OrderBy(group => Array.IndexOf<string>(["windows", "macos", "linux", "ubuntu", "debian", "apple-mobile", "android"], group.Key) is var at and >= 0 ? at : int.MaxValue)
         .ThenBy(group => group.Key, StringComparer.Ordinal)
         .Select(group => new WizardSystem(group.Key, group.First().PlatformName is { Length: > 0 } platformName ? platformName : group.Key,
             [.. group.Select(profile => new WizardChip(profile.Chip, profile.ChipName is { Length: > 0 } chipName ? chipName : profile.Chip, WriteSystems))]))];

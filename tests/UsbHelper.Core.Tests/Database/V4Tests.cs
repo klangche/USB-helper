@@ -577,8 +577,8 @@ public class V4Tests
         Assert.True(report.NotDefined);
     }
 
-    // #468: a system the philosophy does not define is still coloured by what happens: a reconnect or a reported problem
-    // is purple, a disconnected device red.
+    // #468: a system the philosophy does not define is still coloured by what happens: a reconnect is orange (#543), a
+    // reported problem purple, a disconnected device red.
     [Fact]
     public void ASystemThePhilosophyDoesNotDefineIsStillColouredByWhatHappens()
     {
@@ -591,7 +591,7 @@ public class V4Tests
         var report = DiagnosticEvaluator.Evaluate(tree, windows, [gone], externalDisplays: 0, reconnected: ["KEYBOARD"], guide: db.Guides["detected"]);
 
         Assert.True(report.NotDefined);
-        Assert.Equal(ConnectionStatus.Purple, report.Connections["KEYBOARD"]);
+        Assert.Equal(ConnectionStatus.Orange, report.Connections["KEYBOARD"]);
         Assert.Equal(ConnectionStatus.Purple, report.Connections["MOUSE"]);
         Assert.Equal(ConnectionStatus.Red, report.Connections["CAMERA"]);
     }

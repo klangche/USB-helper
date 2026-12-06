@@ -554,7 +554,7 @@ public sealed class MainViewModel : ObservableObject
         // "remember" on (#126), the operating systems and the guide picked last time instead. Computer profiles, even an
         // exact match, are never checked at start (#286).
         var remembered = Settings.RememberCheckedProfiles && Settings.CheckedOperatingSystems.Count > 0;
-        Fill(loaded, id => remembered ? Settings.CheckedOperatingSystems.Contains(id) : id == identity.Platform, _ => false);
+        Fill(loaded, id => remembered ? WasChecked(Settings.CheckedOperatingSystems, id) : id == identity.Platform, _ => false);
         LoadingStage = Strings.ReadingDevices;
     }
 
@@ -1272,7 +1272,16 @@ public sealed class MainViewModel : ObservableObject
 
     // The profile menu's order of operating systems (#286); others after them by name.
     private static int PlatformOrder(string platform) =>
-        Array.IndexOf<string>(["windows", "macos", "ubuntu", "debian", "apple-mobile", "android"], platform) is var index and >= 0 ? index : int.MaxValue;
+        Array.IndexOf<string>(["windows", "macos", "linux", "ubuntu", "debian", "apple-mobile", "android"], platform) is var index and >= 0 ? index : int.MaxValue;
+
+    /// <summary>
+    /// Whether a remembered tick holds for the system <paramref name="id"/> (#518): Ubuntu and Debian became Linux
+    /// (#516), so a saved "ubuntu-intel" or "debian-intel" ticks "linux-intel". A removed system (Android, iPhone and
+    /// iPad) has no profile to tick, so its saved tick is dropped.
+    /// </summary>
+    internal static bool WasChecked(IReadOnlyList<string> saved, string id) =>
+        saved.Contains(id) || (id.StartsWith("linux-", StringComparison.Ordinal)
+            && (saved.Contains("ubuntu-" + id["linux-".Length..]) || saved.Contains("debian-" + id["linux-".Length..])));
 
     private bool batching;
 
@@ -1564,18 +1573,18 @@ public sealed class MainViewModel : ObservableObject
         var atLeast = TopologyCounts.Unreadable(tree).Any() || (perBus.AnyBusKnown && perBus.BusUnknown);
         IReadOnlyList<DiagnosticReport> reports = lastReport.Profiles.Count == 0 ? [counts] : [.. lastReport.Profiles.Select(result => result.Report)];
         var profiles = reports.Select((result, i) => setup.Results[i].Profile == null
-            ? new ReportProfile(Strings.ReportNoProfile, result.Overall, [])
-            : new ReportProfile(setup.Results[i].Label, result.Overall, ReportChecks(result))).ToList();
+            ? new ReportProfile(Strings.ReportNoProfile, StatusLabels.Of(result), [])
+            : new ReportProfile(setup.Results[i].Label, StatusLabels.Of(result), ReportChecks(result))).ToList();
         if (lastReport.ThisComputer is { } measuredHere)
         {
-            profiles.Add(new ReportProfile(ThisComputerLabel, measuredHere.Report.Overall, ReportChecks(measuredHere.Report)));
+            profiles.Add(new ReportProfile(ThisComputerLabel, StatusLabels.Of(measuredHere.Report), ReportChecks(measuredHere.Report)));
         }
         var placement = MonitorPlacement.Place(tree, monitors ?? []);
         var items = Flat(Roots[0]).ToDictionary(item => item.Id, item => item.Text);
         var displays = monitors?.Select(monitor => new ReportDisplay(monitor.Name ?? Strings.MonitorUnnamed, NodeViewModel.OutputText(monitor.Output),
             placement.Linked.FirstOrDefault(link => link.Value.Contains(monitor)).Key is { } node ? items.GetValueOrDefault(node) : null)).ToList();
         return new ReportModel(companyName, logoPath, string.IsNullOrWhiteSpace(RoomName) ? null : RoomName.Trim(), appVersion, created,
-            setup.Computer, lastReport.Overall,
+            setup.Computer, OverallLabel,
             new ReportCounts(perBus.Hubs, perBus.AnyBusKnown ? perBus.Usb2.Hubs : null, perBus.AnyBusKnown ? perBus.Usb3.Hubs : null,
                 perBus.Usb4Routers, TopologyCounts.DeviceCount(tree), counts.Tiers.Actual, atLeast,
                 counts.Displays.ExternalDisplays),
@@ -1909,9 +1918,13 @@ public sealed class MainViewModel : ObservableObject
             ? Strings.StatusNotFullyKnown
             // #468: grey because the philosophy does not define a ticked system.
             : lastReport.Overall == ConnectionStatus.Grey && lastReport.Profiles.Any(profile => profile.Report.NotDefined) ? Strings.StatusNotDefined
-            : StatusColors.Text(lastReport.Overall));
+            : StatusColors.Text(OverallLabel));
 
     public string OverallColor => StatusColors.Hex(lastReport.Overall);
+
+    // The faults and reconnects are the same on every profile (#543).
+    private StatusLabel OverallLabel =>
+        StatusLabels.Of(lastReport.Overall, lastReport.Counts.Faults.Count > 0, lastReport.Counts.Reconnects.Count > 0);
 
     /// <summary>One row per checked profile: operating systems first, then computers.</summary>
     public ObservableCollection<StatusRow> StatusRows { get; } = [];
@@ -2148,14 +2161,14 @@ public sealed class MainViewModel : ObservableObject
         // #368: this computer, always, judged with what it measures; the ticked systems below use database values.
         ThisComputerRow = lastReport.ThisComputer is { } here
             ? new StatusRow(ShortThisComputerLabel,
-                StatusColors.Word(here.Report.Overall), StatusColors.Hex(here.Report.Overall), ExceededLines(here.Report, hubs))
+                StatusColors.Word(StatusLabels.Of(here.Report)), StatusColors.Hex(here.Report.Overall), ExceededLines(here.Report, hubs))
             : null;
         OnPropertyChanged(nameof(ThisComputerRow));
         OnPropertyChanged(nameof(ThisComputerRows));
         for (var i = 0; i < options.Count; i++)
         {
             var result = lastReport.Profiles[i].Report;
-            StatusRows.Add(new StatusRow(options[i].ShortLabel, StatusColors.Word(result.Overall), StatusColors.Hex(result.Overall), ExceededLines(result, hubs)));
+            StatusRows.Add(new StatusRow(options[i].ShortLabel, StatusColors.Word(StatusLabels.Of(result)), StatusColors.Hex(result.Overall), ExceededLines(result, hubs)));
         }
         OnPropertyChanged(nameof(NothingChecked));
 
@@ -2222,7 +2235,8 @@ public sealed class MainViewModel : ObservableObject
     {
         var id = device.Node.Id;
         return new DisconnectedItem(
-            string.Format(CultureInfo.CurrentCulture, format, device.Node.Name, device.PortName),
+            // A reconnect with its time (#543).
+            string.Format(CultureInfo.CurrentCulture, format, device.Node.Name, device.PortName, device.At?.ToString("t", CultureInfo.CurrentCulture)),
             new RelayCommand(() =>
             {
                 history.Clear(id);

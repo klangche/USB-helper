@@ -8,7 +8,11 @@ namespace UsbHelper.Core.Diagnostics;
 /// <param name="PortId">The port it was connected to.</param>
 /// <param name="PortName">A readable name for that port, such as "Port 2 of Generic USB Hub".</param>
 /// <param name="AncestorIds">The controller, hubs and ports it was behind, its own port included.</param>
-public sealed record MissingDevice(UsbNode Node, string PortId, string PortName, IReadOnlyList<string> AncestorIds);
+public sealed record MissingDevice(UsbNode Node, string PortId, string PortName, IReadOnlyList<string> AncestorIds)
+{
+    /// <summary>When it came back (#543), for <see cref="SessionHistory.Reconnected"/>; null otherwise.</summary>
+    public DateTimeOffset? At { get; init; }
+}
 
 /// <summary>
 /// Every hub and device seen since the application started (owner decision in #2). A device that is gone
@@ -17,11 +21,12 @@ public sealed record MissingDevice(UsbNode Node, string PortId, string PortName,
 /// Placeholders for devices the operating system could not identify are not remembered: once identified, the
 /// same device gets its real id.
 /// </summary>
-public sealed class SessionHistory
+public sealed class SessionHistory(TimeProvider? clock = null)
 {
+    private readonly TimeProvider clock = clock ?? TimeProvider.System;
     private readonly Dictionary<string, MissingDevice> seen = [];
     private readonly HashSet<string> gone = [];
-    private readonly HashSet<string> reconnected = [];
+    private readonly Dictionary<string, DateTimeOffset> reconnected = []; // When each came back (#543).
 
     /// <summary>Remembers everything in <paramref name="tree"/>. Call after enumerating and after each change.</summary>
     public void Record(IReadOnlyList<UsbNode> tree)
@@ -40,7 +45,7 @@ public sealed class SessionHistory
             {
                 if (gone.Remove(id))
                 {
-                    reconnected.Add(id);
+                    reconnected[id] = clock.GetLocalNow();
                 }
             }
             // Out of sight behind something that cannot be read is not a drop: it may still be connected.
@@ -60,7 +65,7 @@ public sealed class SessionHistory
     {
         if (seen.ContainsKey(id) && !gone.Contains(id))
         {
-            reconnected.Add(id);
+            reconnected[id] = clock.GetLocalNow();
         }
     }
 
@@ -70,10 +75,11 @@ public sealed class SessionHistory
 
     /// <summary>
     /// Everything in <paramref name="tree"/> that disconnected and came back this session, at the port where it is
-    /// now, however long it was gone.
+    /// now, however long it was gone, with when it came back last.
     /// </summary>
     public IReadOnlyList<MissingDevice> Reconnected(IReadOnlyList<UsbNode> tree) =>
-        seen.Values.Where(device => reconnected.Contains(device.Node.Id) && UsbTree.Find(tree, device.Node.Id) != null).ToList();
+        [.. seen.Values.Where(device => reconnected.ContainsKey(device.Node.Id) && UsbTree.Find(tree, device.Node.Id) != null)
+            .Select(device => device with { At = reconnected[device.Node.Id] })];
 
     /// <summary>
     /// The setup moved to another of the computer's ports (#342): what came back is neither missing nor reconnected; what

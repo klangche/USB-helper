@@ -52,6 +52,30 @@ public class SessionHistoryTests
         Assert.Equal("Port 1 of HUB", history.Reconnected(WithHub).Single(device => device.Node.Id == "KEYBOARD").PortName);
     }
 
+    // #543: a reconnect is shown with its time.
+    [Fact]
+    public void AReconnectKeepsWhenItCameBack()
+    {
+        var clock = new Clock();
+        var history = new SessionHistory(clock);
+        history.Record(WithHub);
+        history.Record(HubUnplugged);
+        clock.Now = clock.Now.AddMinutes(3);
+        history.Record(WithHub);
+
+        Assert.All(history.Reconnected(WithHub), device => Assert.Equal(clock.Now, device.At));
+        Assert.All(history.Missing(HubUnplugged), device => Assert.Null(device.At));
+    }
+
+    private sealed class Clock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = new(2026, 12, 6, 9, 30, 0, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => Now;
+
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    }
+
     [Fact]
     public void DropTheDetectionReportsAsReconnectIsReconnected()
     {

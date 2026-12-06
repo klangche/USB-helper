@@ -53,7 +53,7 @@ public class MainViewModelTests
     public void EachStatusHasItsOwnColour(ConnectionStatus status, string colour)
     {
         Assert.Equal(colour, StatusColors.Hex(status));
-        Assert.False(string.IsNullOrWhiteSpace(StatusColors.Text(status)));
+        Assert.False(string.IsNullOrWhiteSpace(StatusColors.Text(StatusLabels.Of(status))));
     }
 
     [Fact]
@@ -482,7 +482,7 @@ public class MainViewModelTests
         var mouse = Item(viewModel, "MOUSE");
         Assert.True(mouse.IsDisconnected);
         Assert.Equal("2", Item(viewModel, "port|ROOT|port2").PortNumber); // #370: the port keeps its row.
-        Assert.Equal(Strings.WordDisconnected, mouse.StatusWord);
+        Assert.Equal(Strings.WordMissing, mouse.StatusWord);
         Assert.False(mouse.CanMark);
     }
 
@@ -495,12 +495,12 @@ public class MainViewModelTests
         var keyboard = Item(viewModel, "KEYBOARD");
         Assert.Equal(ConnectionStatus.Green, keyboard.Status);
         Assert.Equal(StatusColors.None, keyboard.RowTint);
-        Assert.Equal(Strings.WordStable, keyboard.StatusWord); // The tree as text keeps the word.
+        Assert.Equal(Strings.WordWithinLimits, keyboard.StatusWord); // The tree as text keeps the word.
         Assert.Equal(StatusColors.None, Group(viewModel, "C1")!.RowTint);
 
         Item(viewModel, "HUB").Mark = CableMark.OfTiers(5); // KEYBOARD: tier 8.
 
-        Assert.Equal(Strings.WordUnstable, keyboard.StatusWord);
+        Assert.Equal(Strings.WordExceedsLimit, keyboard.StatusWord);
         Assert.Equal(StatusColors.Tint(ConnectionStatus.Purple), keyboard.RowTint);
         Assert.Equal(StatusColors.None, Item(viewModel, "HUB").RowTint); // Tier 7, 1 hub: still stable.
     }
@@ -557,7 +557,7 @@ public class MainViewModelTests
 
         viewModel.Load(Desk); // No profile: limits unknown.
 
-        Assert.Equal(Strings.WordUnknown, Item(viewModel, "KEYBOARD").StatusWord);
+        Assert.Equal(Strings.WordNotEnoughEvidence, Item(viewModel, "KEYBOARD").StatusWord);
         Assert.Equal("#1A9E9E9E", Item(viewModel, "KEYBOARD").RowTint);
     }
 
@@ -648,7 +648,7 @@ public class MainViewModelTests
         viewModel.Load(Desk);
 
         var keyboard = Item(viewModel, "KEYBOARD");
-        Assert.Equal(Strings.WordUnknown, keyboard.StatusWord);
+        Assert.Equal(Strings.WordNotEnoughEvidence, keyboard.StatusWord);
         Assert.Equal(keyboard.LineColor, keyboard.ElbowColor);
         Assert.True(keyboard.HasStatus);
         var port = Item(viewModel, "ROOT|port1");
@@ -878,15 +878,15 @@ public class MainViewModelTests
 
         var systems = viewModel.OutcomeRows.Where(row => !row.IsQuiet).SelectMany(row => row.Systems.Split(", ")).ToList();
         Assert.Equal(systems.Distinct().Count(), systems.Count);
-        Assert.Contains(viewModel.OutcomeRows, row => row.Title is "Good on:" or "Unstable on:" or "Potentially unstable on:" || row.IsQuiet);
+        Assert.Contains(viewModel.OutcomeRows, row => row.Title is "Within limits on:" or "Not within limits on:" || row.IsQuiet);
         Assert.Contains("Results by outcome", log.Export(), StringComparison.Ordinal);
         // The report and the export keep every group in full (#397), the same in both, title and systems in order.
         var report = viewModel.Report(new DateTime(2026, 11, 23, 18, 0, 0), null, null, "0.11.0");
         var titles = report.Outcomes.Where(line => !line.StartsWith(' ')).ToList();
         Assert.Equal(titles, log.Export().Split('\n').SkipWhile(line => line.Trim() != "Results by outcome").Skip(1)
             .TakeWhile(line => line.Trim().Length > 0).Select(line => line.TrimEnd('\r')).Where(line => !line.StartsWith(' ')));
-        // The panel shows each group that is not "Unknown on:" with the same systems, and the unknown ones as one line.
-        Assert.Equal(titles.Where(line => !line.StartsWith("Unknown on:", StringComparison.Ordinal)).Select(line => line[(line.IndexOf(':') + 2)..]),
+        // The panel shows each group that is not "Not enough evidence on:" with the same systems, and the unknown ones as one line.
+        Assert.Equal(titles.Where(line => !line.StartsWith("Not enough evidence on:", StringComparison.Ordinal)).Select(line => line[(line.IndexOf(':') + 2)..]),
             viewModel.OutcomeRows.Where(row => !row.IsQuiet).Select(row => row.Systems));
     }
 
@@ -1227,7 +1227,7 @@ public class MainViewModelTests
     }
 
     [Fact]
-    public void DeviceThatReturnsIsPurpleAndListedUntilCleared()
+    public void DeviceThatReturnsIsOrangeReconnectedWithItsTimeAndListedUntilCleared()
     {
         var viewModel = NewViewModel();
         viewModel.Load(Desk);
@@ -1237,9 +1237,10 @@ public class MainViewModelTests
 
         var mouse = Item(viewModel, "MOUSE");
         Assert.False(mouse.IsDisconnected);
-        Assert.Equal(ConnectionStatus.Purple, mouse.Status);
+        Assert.Equal(ConnectionStatus.Orange, mouse.Status); // #543: was purple.
+        Assert.Equal(Strings.WordReconnected, mouse.StatusWord);
         var reconnected = Assert.Single(viewModel.Disconnected);
-        Assert.Equal("MOUSE, reconnected on Port 2 of ROOT", reconnected.Text);
+        Assert.Matches(@"^MOUSE, reconnected on Port 2 of ROOT at \S+", reconnected.Text);
         Assert.Contains(viewModel.Findings, finding => finding.Message == "Disconnected and reconnected during this session.");
 
         reconnected.Clear.Execute(null);
@@ -1249,7 +1250,7 @@ public class MainViewModelTests
     }
 
     [Fact]
-    public void ShortDropReportedAsReconnectIsPurpleAndListedUntilCleared()
+    public void ShortDropReportedAsReconnectIsOrangeAndListedUntilCleared()
     {
         var viewModel = NewViewModel();
         viewModel.Load(Desk);
@@ -1257,9 +1258,9 @@ public class MainViewModelTests
         // Removed and added again within one batch: the tree is unchanged.
         viewModel.Apply([new UsbChange(UsbChangeKind.Reconnected, "ROOT", Port("ROOT", 2, Device("MOUSE")))]);
 
-        Assert.Equal(ConnectionStatus.Purple, Item(viewModel, "MOUSE").Status);
+        Assert.Equal(ConnectionStatus.Orange, Item(viewModel, "MOUSE").Status);
         var reconnected = Assert.Single(viewModel.Disconnected);
-        Assert.Equal("MOUSE, reconnected on Port 2 of ROOT", reconnected.Text);
+        Assert.StartsWith("MOUSE, reconnected on Port 2 of ROOT at ", reconnected.Text, StringComparison.Ordinal);
 
         reconnected.Clear.Execute(null);
 
@@ -1424,7 +1425,7 @@ public class MainViewModelTests
 
         Assert.Equal(ConnectionStatus.Green, Item(viewModel, "KEYBOARD").Status);
         var computer = Assert.Single(viewModel.StatusRows);
-        Assert.Equal((LatitudeShort, "stable", StatusColors.Hex(ConnectionStatus.Green)), (computer.Label, computer.Word, computer.Color));
+        Assert.Equal((LatitudeShort, "within limits", StatusColors.Hex(ConnectionStatus.Green)), (computer.Label, computer.Word, computer.Color));
         Assert.Empty(computer.Details); // Owner decision in #263: a stable profile says only "stable".
         Assert.False(viewModel.NothingChecked);
 
@@ -1434,7 +1435,7 @@ public class MainViewModelTests
         Assert.Equal(ConnectionStatus.Green, Item(viewModel, "MOUSE").Status); // In the root hub: tier 2.
         Assert.Equal(StatusColors.Hex(ConnectionStatus.Purple), viewModel.OverallColor);
         Assert.Equal(
-            [("os p", "unstable", StatusColors.Hex(ConnectionStatus.Purple)), (LatitudeShort, "stable", StatusColors.Hex(ConnectionStatus.Green))],
+            [("os p", "exceeds limit", StatusColors.Hex(ConnectionStatus.Purple)), (LatitudeShort, "within limits", StatusColors.Hex(ConnectionStatus.Green))],
             viewModel.StatusRows.Select(row => (row.Label, row.Word, row.Color)));
         Assert.Equal(["Deepest tier: 3, limit 2 (exceeded)"], viewModel.StatusRows[0].Details);
         Assert.Empty(viewModel.StatusRows[1].Details);
@@ -1450,7 +1451,7 @@ public class MainViewModelTests
         viewModel.OperatingSystems.Platform().IsChecked = true;
 
         var row = Assert.Single(viewModel.StatusRows);
-        Assert.Equal("unstable", row.Word);
+        Assert.Equal("exceeds limit", row.Word);
         Assert.Equal(["Deepest tier: 3, limit 2 (exceeded)"], row.Details);
     }
 
@@ -1464,7 +1465,7 @@ public class MainViewModelTests
         viewModel.OperatingSystems.Platform().IsChecked = true; // USB-Helper: tiers.recommended 2 for its chip.
 
         var row = Assert.Single(viewModel.StatusRows);
-        Assert.Equal("potentially unstable", row.Word);
+        Assert.Equal("above recommendation", row.Word);
         Assert.Equal(ConnectionStatus.Orange, Item(viewModel, "KEYBOARD").Status);
     }
 
@@ -1479,7 +1480,7 @@ public class MainViewModelTests
         viewModel.OperatingSystems.Platform().IsChecked = true;
 
         var row = Assert.Single(viewModel.StatusRows);
-        Assert.Equal("unstable", row.Word);
+        Assert.Equal("exceeds limit", row.Word);
         Assert.Equal(["Hubs in a chain: 1, limit 0 (exceeded)"], row.Details);
         Assert.Equal(ConnectionStatus.Purple, Item(viewModel, "KEYBOARD").Status);
     }
@@ -1494,7 +1495,7 @@ public class MainViewModelTests
         viewModel.OperatingSystems.Platform().IsChecked = true;
 
         var row = Assert.Single(viewModel.StatusRows);
-        Assert.Equal("unstable", row.Word);
+        Assert.Equal("exceeds limit", row.Word);
         Assert.Equal(["Deepest tier: 3, limit 2 (exceeded)"], row.Details);
     }
 
@@ -1526,7 +1527,7 @@ public class MainViewModelTests
         viewModel.Computers.Single().IsChecked = true;
 
         Assert.Single(viewModel.Findings, finding => finding.Message == "code 43" && finding.Header == "Detected · MOUSE");
-        Assert.Contains(viewModel.Findings, finding => finding.Header == "os p · Risk · KEYBOARD");
+        Assert.Contains(viewModel.Findings, finding => finding.Header == "os p · Predicted · KEYBOARD");
         Assert.DoesNotContain(viewModel.Findings, finding => finding.Header.StartsWith(LatitudeShort, StringComparison.Ordinal));
         Assert.Equal(["os p", LatitudeShort], viewModel.StatusRows.Select(row => row.Label)); // The status field still lists both.
         Assert.Equal(ConnectionStatus.Purple, Item(viewModel, "KEYBOARD").Status);
@@ -1539,7 +1540,7 @@ public class MainViewModelTests
 
         viewModel.OperatingSystems.Platform().IsChecked = true;
 
-        Assert.Contains(viewModel.Findings, finding => finding.Header == "Risk · KEYBOARD");
+        Assert.Contains(viewModel.Findings, finding => finding.Header == "Predicted · KEYBOARD");
         Assert.DoesNotContain(viewModel.Findings, finding => finding.Header.StartsWith("os p ·", StringComparison.Ordinal));
     }
 
@@ -1590,9 +1591,14 @@ public class MainViewModelTests
             new UsbChange(UsbChangeKind.Removed, "ROOT", Port("ROOT", 2, null)),
         ]);
 
-        Assert.Contains(viewModel.Findings, finding => finding.Header == "Risk · KEYBOARD");
+        Assert.Contains(viewModel.Findings, finding => finding.Header == "Predicted · KEYBOARD");
         Assert.Contains(viewModel.Findings, finding => finding.Header == "Detected · KEYBOARD" && finding.Message == "code 43");
         Assert.Contains(viewModel.Findings, finding => finding.Header == "Detected · MOUSE" && finding.Message.StartsWith("Disconnected", StringComparison.Ordinal));
+        // #543: the OS error is purple "fault observed", over the exceeded tier; the predicted limit and the observed fault
+        // have different words in the findings.
+        Assert.Equal(Strings.WordFaultObserved, Item(viewModel, "KEYBOARD").StatusWord);
+        Assert.Equal(Strings.WordMissing, Item(viewModel, "MOUSE").StatusWord);
+        Assert.NotEqual(Strings.KindDetectedFact, Strings.KindPredictedRisk);
         Assert.All(viewModel.Findings, finding => Assert.True(IsReal(finding), finding.Header));
         // An active display count is a detected fact but not a problem.
         Assert.DoesNotContain(viewModel.Findings, finding => finding.Message.Contains("external displays are active", StringComparison.Ordinal));
@@ -1600,12 +1606,15 @@ public class MainViewModelTests
     }
 
     [Theory]
-    [InlineData(ConnectionStatus.Green, "stable")]
-    [InlineData(ConnectionStatus.Orange, "potentially unstable")]
-    [InlineData(ConnectionStatus.Purple, "unstable")]
-    [InlineData(ConnectionStatus.Grey, "unknown")]
-    [InlineData(ConnectionStatus.Red, "disconnected")]
-    public void EachResultHasItsWord(ConnectionStatus status, string word) => Assert.Equal(word, StatusColors.Word(status));
+    // #543: the owner's words.
+    [InlineData(StatusLabel.WithinLimits, "within limits")]
+    [InlineData(StatusLabel.AboveRecommendation, "above recommendation")]
+    [InlineData(StatusLabel.Reconnected, "reconnected")]
+    [InlineData(StatusLabel.ExceedsLimit, "exceeds limit")]
+    [InlineData(StatusLabel.FaultObserved, "fault observed")]
+    [InlineData(StatusLabel.Missing, "missing")]
+    [InlineData(StatusLabel.NotEnoughEvidence, "not enough evidence")]
+    public void EachResultHasItsWord(StatusLabel label, string word) => Assert.Equal(word, StatusColors.Word(label));
 
     [Fact]
     public void DisplayCountIsReadOnEveryRefreshAndShownWhenExceeded()
@@ -1900,7 +1909,7 @@ public class MainViewModelTests
         var badged = viewModel.Roots.SelectMany(UsbHelper.App.Report.ReportRow.Of).Where(each => each.Badges.Contains("MST"));
         Assert.Equal(Item(viewModel, "display|B").Text, Assert.Single(badged).Text);
         var row = viewModel.StatusRows.Single();
-        Assert.Equal("stable", row.Word);
+        Assert.Equal("within limits", row.Word);
         Assert.Contains(row.Details, line => line.Contains("no MST", StringComparison.Ordinal));
         Assert.Null(Item(viewModel, "display|PANEL").Status);
         Assert.Contains(viewModel.Findings, finding =>
@@ -1963,8 +1972,8 @@ public class MainViewModelTests
         var viewModel = TwoControllers(Phone, Desk[0]);
 
         Assert.Equal("C1", viewModel.SelectedControllerId);
-        Assert.Equal("unstable", Word(viewModel));
-        Assert.Contains(viewModel.Findings, finding => finding.Header == "Risk · KEYBOARD");
+        Assert.Equal("exceeds limit", Word(viewModel));
+        Assert.Contains(viewModel.Findings, finding => finding.Header == "Predicted · KEYBOARD");
         Assert.Equal(StatusColors.Hex(ConnectionStatus.Purple), viewModel.OverallColor);
     }
 
@@ -1977,7 +1986,7 @@ public class MainViewModelTests
 
         // #399: the selection steers the tree; the status covers the whole computer, KEYBOARD on C1 included.
         Assert.Equal("C2", viewModel.SelectedControllerId);
-        Assert.Equal("unstable", Word(viewModel));
+        Assert.Equal("exceeds limit", Word(viewModel));
         Assert.Equal(StatusColors.Hex(ConnectionStatus.Purple), viewModel.OverallColor);
         Assert.Contains(viewModel.Findings, finding => finding.Header.EndsWith("KEYBOARD", StringComparison.Ordinal));
         Assert.Equal(StatusColors.Hex(ConnectionStatus.Purple), Item(viewModel, "KEYBOARD").LineColor); // The tree is unchanged.
@@ -1985,7 +1994,7 @@ public class MainViewModelTests
         viewModel.SelectedNode = Item(viewModel, "KEYBOARD");
 
         Assert.Equal("C1", viewModel.SelectedControllerId);
-        Assert.Equal("unstable", Word(viewModel));
+        Assert.Equal("exceeds limit", Word(viewModel));
 
         viewModel.SelectedNode = Item(viewModel, "PHONE");
 
@@ -2001,8 +2010,8 @@ public class MainViewModelTests
         viewModel.SelectedNode = Item(viewModel, NodeViewModel.HostId);
 
         Assert.Null(viewModel.SelectedControllerId);
-        Assert.Equal("unstable", Word(viewModel));
-        Assert.Contains(viewModel.Findings, finding => finding.Header == "Risk · KEYBOARD");
+        Assert.Equal("exceeds limit", Word(viewModel));
+        Assert.Contains(viewModel.Findings, finding => finding.Header == "Predicted · KEYBOARD");
     }
 
     [Fact]
@@ -2015,7 +2024,7 @@ public class MainViewModelTests
         viewModel.Apply([new UsbChange(UsbChangeKind.Removed, null, Desk[0])]);
 
         Assert.Equal("C3", viewModel.SelectedControllerId);
-        Assert.Equal("disconnected", Word(viewModel)); // #399: the whole computer, so the keyboard that went with C1 shows.
+        Assert.Equal("missing", Word(viewModel)); // #399: the whole computer, so the keyboard that went with C1 shows.
     }
 
     [Fact]
@@ -2132,7 +2141,7 @@ public class MainViewModelTests
         viewModel.Load([.. Desk, dock]);
 
         Assert.Equal("C1", viewModel.SelectedControllerId);
-        Assert.Equal("unstable", Word(viewModel));
+        Assert.Equal("exceeds limit", Word(viewModel));
         Assert.Contains("External hubs: 2, limit 1 (exceeded)", viewModel.StatusRows[0].Details);
         Assert.Equal(StatusColors.Hex(ConnectionStatus.Purple), Item(viewModel, "HUB").LineColor);
     }
