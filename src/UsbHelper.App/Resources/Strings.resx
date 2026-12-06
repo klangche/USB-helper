@@ -1176,6 +1176,21 @@ This version keeps running.</value>
   <data name="NodeWithBus" xml:space="preserve">
     <value>{0} ({1})</value>
   </data>
+  <data name="LinkSpeedLow" xml:space="preserve">
+    <value>1.5 Mbps</value>
+  </data>
+  <data name="LinkSpeedFull" xml:space="preserve">
+    <value>12 Mbps</value>
+  </data>
+  <data name="LinkSpeedHigh" xml:space="preserve">
+    <value>480 Mbps</value>
+  </data>
+  <data name="LinkSpeedSuper" xml:space="preserve">
+    <value>5 Gbps</value>
+  </data>
+  <data name="LinkSpeedSuperPlus" xml:space="preserve">
+    <value>10 Gbps or more</value>
+  </data>
   <data name="BusBoth" xml:space="preserve">
     <value>USB 2 + USB 3</value>
   </data>

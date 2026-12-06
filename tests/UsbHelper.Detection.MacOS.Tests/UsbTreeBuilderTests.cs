@@ -70,6 +70,31 @@ public class UsbTreeBuilderTests
         Assert.Equal("usb-controller-01000000|roothub|port1", port.Id);
     }
 
+    // #524: "Device Speed", with 10 and 20 Gbps as one value as on Windows.
+    [Theory]
+    [InlineData(0L, UsbLinkSpeed.Low)]
+    [InlineData(1L, UsbLinkSpeed.Full)]
+    [InlineData(2L, UsbLinkSpeed.High)]
+    [InlineData(3L, UsbLinkSpeed.Super)]
+    [InlineData(4L, UsbLinkSpeed.SuperPlus)]
+    [InlineData(5L, UsbLinkSpeed.SuperPlus)]
+    public void Device_carries_its_link_speed(long speed, UsbLinkSpeed expected)
+    {
+        var device = Device(0x01100000, 0x05AC, 0x1234, "Keyboard");
+        var properties = new Dictionary<string, object>(device.Properties) { ["Device Speed"] = speed };
+        var tree = UsbTreeBuilder.Build([Controller(0x01000000, Port("hs", 1, device with { Properties = properties }))]);
+
+        Assert.Equal(expected, tree[0].Children[0].Children[0].Children[0].LinkSpeed);
+    }
+
+    [Fact]
+    public void Device_without_a_speed_has_none()
+    {
+        var tree = UsbTreeBuilder.Build([Controller(0x01000000, Port("hs", 1, Device(0x01100000, 0x05AC, 0x1234, "Keyboard")))]);
+
+        Assert.Null(tree[0].Children[0].Children[0].Children[0].LinkSpeed);
+    }
+
     [Fact]
     public void Hub_with_nothing_connected_keeps_its_ports_and_is_readable()
     {

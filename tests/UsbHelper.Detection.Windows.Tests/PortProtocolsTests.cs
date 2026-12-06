@@ -43,6 +43,28 @@ public class PortProtocolsTests
         Assert.Null(PortProtocols.Bus(Answer(protocols), bytesReturned: 16));
     }
 
+    // #524: USB_DEVICE_SPEED, and the SuperSpeed+ flag (bit 2 of Flags) for 10 Gbps or more.
+    [Theory]
+    [InlineData(0, 0u, UsbLinkSpeed.Low)]
+    [InlineData(1, 0u, UsbLinkSpeed.Full)]
+    [InlineData(2, 0u, UsbLinkSpeed.High)]
+    [InlineData(3, 0x1u, UsbLinkSpeed.Super)]
+    [InlineData(3, 0x5u, UsbLinkSpeed.SuperPlus)]
+    public void TheLinkSpeedComesFromTheSpeedAndTheSuperSpeedPlusFlag(byte speed, uint flags, UsbLinkSpeed expected)
+    {
+        var answer = Answer(0x4);
+        BitConverter.TryWriteBytes(answer.AsSpan(12), flags);
+
+        Assert.Equal(expected, PortProtocols.LinkSpeed(speed, answer, bytesReturned: 16));
+    }
+
+    [Fact]
+    public void WithoutTheSecondAnswerSuperSpeedIsFiveGbpsAndAnUnknownSpeedIsNull()
+    {
+        Assert.Equal(UsbLinkSpeed.Super, PortProtocols.LinkSpeed(3, null, 0));
+        Assert.Null(PortProtocols.LinkSpeed(4, null, 0));
+    }
+
     [Fact]
     public void ATooShortAnswerIsUnknown()
     {

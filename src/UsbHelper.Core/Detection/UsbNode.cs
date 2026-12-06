@@ -57,6 +57,9 @@ public sealed record UsbNode(string Id, UsbNodeKind Kind, string Name, IReadOnly
 
     public ushort? ProductId { get; init; }
 
+    /// <summary>Set for hubs and devices: the speed the link runs at now, or null when the system does not say (#524).</summary>
+    public UsbLinkSpeed? LinkSpeed { get; init; }
+
     /// <summary>
     /// Set for devices only: camera, audio, both or neither, from the classes of the device's interfaces, or
     /// <see cref="UsbDeviceKind.Unknown"/> when the operating system does not say (#274). Null for hubs, ports and controllers.

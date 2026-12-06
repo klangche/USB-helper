@@ -13,6 +13,8 @@ internal static class PortProtocols
     private const uint Usb110 = 0x1;
     private const uint Usb200 = 0x2;
     private const uint Usb300 = 0x4;
+    private const int FlagsOffset = 12;
+    private const uint OperatingAtSuperSpeedPlusOrHigher = 0x4;
 
     /// <summary>The request for <paramref name="port"/>: the caller says it understands USB 1.1, 2.0 and 3.</summary>
     public static byte[] Request(int port)
@@ -39,4 +41,20 @@ internal static class PortProtocols
         var usb2 = (protocols & (Usb110 | Usb200)) != 0;
         return usb3 == usb2 ? null : usb3 ? UsbBus.Usb3 : UsbBus.Usb2;
     }
+
+    /// <summary>
+    /// The connected device's link speed (#524) from USB_NODE_CONNECTION_INFORMATION_EX.Speed (USB_DEVICE_SPEED) and,
+    /// for SuperSpeed, this answer's DeviceIsOperatingAtSuperSpeedPlusOrHigher flag. Null for a speed Windows does not
+    /// name.
+    /// </summary>
+    public static UsbLinkSpeed? LinkSpeed(byte speed, byte[]? buffer, int bytesReturned) => speed switch
+    {
+        0 => UsbLinkSpeed.Low,
+        1 => UsbLinkSpeed.Full,
+        2 => UsbLinkSpeed.High,
+        3 => buffer != null && bytesReturned >= FlagsOffset + sizeof(uint)
+            && (BitConverter.ToUInt32(buffer, FlagsOffset) & OperatingAtSuperSpeedPlusOrHigher) != 0
+            ? UsbLinkSpeed.SuperPlus : UsbLinkSpeed.Super,
+        _ => null,
+    };
 }

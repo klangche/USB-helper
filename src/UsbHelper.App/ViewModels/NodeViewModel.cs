@@ -1155,7 +1155,17 @@ public sealed class NodeViewModel : ObservableObject
         var bus = half != null ? Strings.BusBoth
             : context.Layout.Buses.TryGetValue(node.Id, out var known) ? (known == UsbBus.Usb3 ? "USB 3" : "USB 2")
             : null;
-        Text = Describe(node, IsDisconnected, bus);
+        // #524: the speed the link runs at, a fact beside the bus; it changes no count. A hub shown as one has two links.
+        var speed = half != null ? null : node.LinkSpeed switch
+        {
+            UsbLinkSpeed.Low => Strings.LinkSpeedLow,
+            UsbLinkSpeed.Full => Strings.LinkSpeedFull,
+            UsbLinkSpeed.High => Strings.LinkSpeedHigh,
+            UsbLinkSpeed.Super => Strings.LinkSpeedSuper,
+            UsbLinkSpeed.SuperPlus => Strings.LinkSpeedSuperPlus,
+            _ => null,
+        };
+        Text = Describe(node, IsDisconnected, bus is null || speed is null ? bus ?? speed : $"{bus}, {speed}");
         IsDevice = node.Kind == UsbNodeKind.Device && !IsDisconnected;
         DeviceKind = node.DeviceKind;
         KindByUser = node.KindByUser;

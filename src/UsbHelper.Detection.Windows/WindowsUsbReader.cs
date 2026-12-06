@@ -22,6 +22,7 @@ internal static class WindowsUsbReader
     private const int DeviceClassOffset = 8; // ConnectionIndex (4) + USB_DEVICE_DESCRIPTOR.bDeviceClass (4)
     private const int VendorIdOffset = 12; // ConnectionIndex (4) + USB_DEVICE_DESCRIPTOR.idVendor (8)
     private const int ProductIdOffset = 14;
+    private const int SpeedOffset = 23; // USB_NODE_CONNECTION_INFORMATION_EX.Speed
     private const int DeviceIsHubOffset = 24;
     private const int ConnectionStatusOffset = 31;
     private const int RootHubNameOffset = 4; // USB_ROOT_HUB_NAME.ActualLength
@@ -260,6 +261,9 @@ internal static class WindowsUsbReader
             }
         }
         var (userConnectable, usbC, companion) = ReadConnector(hub, port);
+        var protocols = PortProtocols.Request(port);
+        var protocolsRead = DeviceIoControl(hub, IOCTL_USB_GET_NODE_CONNECTION_INFORMATION_EX_V2, protocols, protocols.Length, protocols, protocols.Length,
+            out var protocolsLength, IntPtr.Zero);
         return new RawPort(
             port,
             status,
@@ -271,7 +275,11 @@ internal static class WindowsUsbReader
         {
             UserConnectable = userConnectable,
             UsbC = usbC,
-            Bus = ReadBus(hub, port),
+            // Null when Windows does not say, for example before Windows 8 or when the hub driver does not answer (#193).
+            Bus = protocolsRead ? PortProtocols.Bus(protocols, protocolsLength) : null,
+            LinkSpeed = status == DeviceConnected
+                ? PortProtocols.LinkSpeed(information[SpeedOffset], protocolsRead ? protocols : null, protocolsRead ? protocolsLength : 0)
+                : null,
             CompanionPortNumber = companion?.Port,
             CompanionHubName = companion?.HubName,
             InterfaceClasses = interfaceClasses,
@@ -292,15 +300,6 @@ internal static class WindowsUsbReader
         var all = ConfigurationDescriptor.Request(port, total);
         return DeviceIoControl(hub, IOCTL_USB_GET_DESCRIPTOR_FROM_NODE_CONNECTION, all, all.Length, all, all.Length, out returned, IntPtr.Zero)
             ? ConfigurationDescriptor.InterfaceClasses(all, returned)
-            : null;
-    }
-
-    // Null when Windows does not say, for example before Windows 8 or when the hub driver does not answer (#193).
-    private static UsbBus? ReadBus(SafeFileHandle hub, int port)
-    {
-        var buffer = PortProtocols.Request(port);
-        return DeviceIoControl(hub, IOCTL_USB_GET_NODE_CONNECTION_INFORMATION_EX_V2, buffer, buffer.Length, buffer, buffer.Length, out var returned, IntPtr.Zero)
-            ? PortProtocols.Bus(buffer, returned)
             : null;
     }
 

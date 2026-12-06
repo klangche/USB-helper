@@ -45,6 +45,19 @@ public class CalmerWindowTests
 
     private static IEnumerable<NodeViewModel> Flat(NodeViewModel item) => item.Children.SelectMany(Flat).Prepend(item);
 
+    // #524: a device's link speed stands beside its name; it changes no count.
+    [Fact]
+    public void ADeviceShowsItsLinkSpeed()
+    {
+        var keyboard = new UsbNode("KEYBOARD", UsbNodeKind.Device, "KEYBOARD", []) { InLocalMachine = false, LinkSpeed = UsbLinkSpeed.Low };
+        IReadOnlyList<UsbNode> tree = [Controller("C1", Hub("ROOT", Hub("HUB1", Hub("HUB2", Hub("HUB3", keyboard))), local: null))];
+
+        var text = TreeText.Render(Window(tree).Roots[0]);
+
+        Assert.Contains("KEYBOARD (1.5 Mbps)", text, StringComparison.Ordinal);
+        Assert.Equal(Window().StatusRows.Select(row => row.Word), Window(tree).StatusRows.Select(row => row.Word));
+    }
+
     // On the connected Mac the line uses the measured tier limit, as the count does, not the chip file (#522).
     [Fact]
     public void TheComputersLineUsesTheMeasuredTierLimit()

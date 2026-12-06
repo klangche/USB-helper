@@ -80,7 +80,7 @@ internal static class UsbTreeBuilder
 
     // A failed enumeration leaves the descriptor empty; 0000:0000 is not a real vendor and product.
     private static UsbNode WithIds(UsbNode node, RawPort port) =>
-        port.VendorId == 0 && port.ProductId == 0 ? node : node with { VendorId = port.VendorId, ProductId = port.ProductId };
+        (port.VendorId == 0 && port.ProductId == 0 ? node : node with { VendorId = port.VendorId, ProductId = port.ProductId }) with { LinkSpeed = port.LinkSpeed };
 
     private static string? ConnectionProblem(int status) => status switch
     {
