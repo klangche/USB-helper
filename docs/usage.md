@@ -220,8 +220,8 @@ philosophy accepts `detected`, and a device built into it, such as the
 webcam, as having no computer hub in front (#399). Each checked profile is judged with the
 database's values only, never with what this computer measures, so a Mac
 with "Windows Intel" checked judges Windows as Windows is in the database: its
-computer file, else its chip value, as USB-IF counts them where the philosophy
-does not say (#468). A checked system with no value, or one whose operating
+computer file or chip value, only where the philosophy accepts that evidence
+(#541). A checked system with no accepted value, or one whose operating
 system or chip the philosophy does not cover, is grey with the note "OS and/or
 chip is not defined in the X philosophy. Stability is not judged on this
 philosophy.", it gets no limit marks in the tree, its findings are not listed
