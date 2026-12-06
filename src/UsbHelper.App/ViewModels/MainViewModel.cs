@@ -527,7 +527,7 @@ public sealed class MainViewModel : ObservableObject
         // "remember" on (#126), the operating systems and the guide picked last time instead. Computer profiles, even an
         // exact match, are never checked at start (#286).
         var remembered = Settings.RememberCheckedProfiles && Settings.CheckedOperatingSystems.Count > 0;
-        Fill(loaded, id => remembered ? Settings.CheckedOperatingSystems.Contains(id) : id == identity.Platform, _ => false);
+        Fill(loaded, id => remembered ? WasChecked(Settings.CheckedOperatingSystems, id) : id == identity.Platform, _ => false);
         LoadingStage = Strings.ReadingDevices;
     }
 
@@ -1207,7 +1207,16 @@ public sealed class MainViewModel : ObservableObject
 
     // The profile menu's order of operating systems (#286); others after them by name.
     private static int PlatformOrder(string platform) =>
-        Array.IndexOf<string>(["windows", "macos", "ubuntu", "debian", "apple-mobile", "android"], platform) is var index and >= 0 ? index : int.MaxValue;
+        Array.IndexOf<string>(["windows", "macos", "linux", "ubuntu", "debian", "apple-mobile", "android"], platform) is var index and >= 0 ? index : int.MaxValue;
+
+    /// <summary>
+    /// Whether a remembered tick holds for the system <paramref name="id"/> (#518): Ubuntu and Debian became Linux
+    /// (#516), so a saved "ubuntu-intel" or "debian-intel" ticks "linux-intel". A removed system (Android, iPhone and
+    /// iPad) has no profile to tick, so its saved tick is dropped.
+    /// </summary>
+    internal static bool WasChecked(IReadOnlyList<string> saved, string id) =>
+        saved.Contains(id) || (id.StartsWith("linux-", StringComparison.Ordinal)
+            && (saved.Contains("ubuntu-" + id["linux-".Length..]) || saved.Contains("debian-" + id["linux-".Length..])));
 
     private bool batching;
 

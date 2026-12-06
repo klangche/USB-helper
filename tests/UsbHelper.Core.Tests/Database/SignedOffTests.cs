@@ -45,6 +45,26 @@ public class SignedOffTests
     private static DatabaseError Error(params (string File, string Yaml)[] guides) =>
         Assert.Single(Assert.Throws<DatabaseException>(() => HardwareDatabase.LoadV4(Files(guides))).Errors);
 
+    // A system removed from the menu (#516, #518): an older version may still name it, the newest may not.
+    private static string OchnoOn(string date, string system) => Ochno(date).Replace(
+        "  - { measure: chain, max: 5 }", $"  - {{ measure: chain, max: 5 }}\n  - {{ measure: chain, max: 3, on: {system} }}", StringComparison.Ordinal);
+
+    [Fact]
+    public void AnOlderVersionMayNameARetiredSystem()
+    {
+        var db = HardwareDatabase.LoadV4(Files(("guides/ochno-2026-11-19.yaml", OchnoOn("2026-11-19", "android")), ("guides/ochno-2026-11-24.yaml", Ochno("2026-11-24"))));
+
+        Assert.Equal(["guides/ochno-2026-11-19.yaml"], db.Guides["ochno"].OlderFiles);
+    }
+
+    [Fact]
+    public void TheNewestVersionMayNotNameARetiredSystem()
+    {
+        var error = Error(("guides/ochno-2026-11-19.yaml", Ochno("2026-11-19")), ("guides/ochno-2026-11-24.yaml", OchnoOn("2026-11-24", "android")));
+
+        Assert.Contains("which is not a platform or platform/chip", error.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void TheNewestVersionIsUsedAndTheOlderIsKept()
     {

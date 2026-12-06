@@ -201,4 +201,14 @@ public class ProfileMenuTests
         Assert.All(group.Chips, chip => Assert.True(chip.IsChecked));
         Assert.Equal(1, updates);
     }
+
+    // Ubuntu and Debian became Linux (#516, #518): a remembered tick moves over; a removed system's tick is dropped.
+    [Theory]
+    [InlineData("ubuntu-intel", "linux-intel", true)]
+    [InlineData("debian-arm", "linux-arm", true)]
+    [InlineData("windows-intel", "windows-intel", true)]
+    [InlineData("android-phone-qualcomm", "linux-arm", false)]
+    [InlineData("ubuntu-intel", "linux-amd", false)]
+    public void ARememberedTickMovesToLinux(string saved, string id, bool ticked) =>
+        Assert.Equal(ticked, MainViewModel.WasChecked([saved], id));
 }
