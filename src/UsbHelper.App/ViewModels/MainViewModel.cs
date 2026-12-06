@@ -1508,11 +1508,12 @@ public sealed class MainViewModel : ObservableObject
         {
             results = [.. results, new SetupResult(here.Profile.Id, ThisComputerLabel, here.Report.Overall, Exported(here.Report.Findings))];
         }
-        // No computer name: it is often an asset or service tag, a serial number. Manufacturer and model find the profile.
-        return new SetupFile(appVersion, date, identity with { MachineName = null }, [.. options.Select(option => option.Profile.Id)], controllers, anonymousMarks, displays, results)
+        // #538: the machine name is exported at the owner's request, though it can be an asset or service tag.
+        return new SetupFile(appVersion, date, identity, [.. options.Select(option => option.Profile.Id)], controllers, anonymousMarks, displays, results)
         {
             CompanyName = CompanyName,
             RoomName = Room,
+            ComputerProfile = ThisComputerProfile is { } judgedWith ? $"{judgedWith.Id} ({judgedWith.Files[^1]})" : null,
             LicensedTo = Entitlements.LicensedTo,
             Database = DatabaseMarker,
             Philosophy = guide is { Format: >= 4 } used ? used.VersionHover : guide?.Name,
@@ -1577,6 +1578,15 @@ public sealed class MainViewModel : ObservableObject
             DatabaseFiles = [.. Checked.SelectMany(option => option.Profile.Files).Concat(GuideFiles()).Distinct()],
             Database = setup.Database,
             Philosophy = setup.Philosophy,
+            // #538: more about the computer than the window shows.
+            ComputerDetails = [.. new[]
+            {
+                setup.Computer.MachineName is { Length: > 0 } machine ? string.Format(CultureInfo.CurrentCulture, Strings.ReportMachineName, machine) : null,
+                ThisComputerProfile is { PlatformName.Length: > 0 } system
+                    ? string.Format(CultureInfo.CurrentCulture, Strings.ReportOsAndChip, $"{system.PlatformName} {system.ChipName}".Trim()) : null,
+                // The id only: the report names no database file (#247); setup.json has the file.
+                ThisComputerProfile is { } used ? string.Format(CultureInfo.CurrentCulture, Strings.ReportProfileUsed, used.Id) : null,
+            }.OfType<string>()],
         };
     }
 

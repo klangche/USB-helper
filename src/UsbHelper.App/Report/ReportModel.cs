@@ -36,6 +36,9 @@ public sealed record ReportModel(
     /// <summary>The email the report features are unlocked for (#232), in the header and footer; null when none.</summary>
     public string? LicensedTo { get; init; }
 
+    /// <summary>Lines under the computer in the summary (#538): its machine name, operating system and chip, and the profile used.</summary>
+    public IReadOnlyList<string> ComputerDetails { get; init; } = [];
+
     /// <summary>The database in use (#389), "Database v4 · 2026-11-24 (abc1234)", under the header; null when unknown.</summary>
     public string? Database { get; init; }
 

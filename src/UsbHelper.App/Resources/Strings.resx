@@ -797,6 +797,15 @@ This version keeps running.</value>
   <data name="ReportSummary" xml:space="preserve">
     <value>Summary</value>
   </data>
+  <data name="ReportMachineName" xml:space="preserve">
+    <value>Machine name: {0}</value>
+  </data>
+  <data name="ReportOsAndChip" xml:space="preserve">
+    <value>OS and chip: {0}</value>
+  </data>
+  <data name="ReportProfileUsed" xml:space="preserve">
+    <value>Profile: {0}</value>
+  </data>
   <data name="ReportComputer" xml:space="preserve">
     <value>Computer</value>
   </data>
