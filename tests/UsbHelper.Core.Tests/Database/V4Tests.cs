@@ -299,17 +299,18 @@ public class V4Tests
         Assert.Equal(new CountPart(PathElements.ComputerHub, null, "platforms/windows.yaml amd: unknown"), finding.CountParts[0]);
     }
 
-    // A value from evidence the measure does not accept is used as USB-IF counts it (#468: USB-IF is the default where a
-    // philosophy does not say), and the part says so.
+    // A value from evidence the measure does not accept is not used (#541): the part is unknown, so the count is "at least",
+    // and the part says why.
     [Fact]
-    public void EvidenceTheMeasureDoesNotAcceptIsCountedAsUsbIfDoes()
+    public void EvidenceTheMeasureDoesNotAcceptIsNotUsed()
     {
         var db = LoadV4(Files(("guides/room-2026-01-01.yaml", Room.Replace("from: [computer, chip]", "from: [computer]", StringComparison.Ordinal))));
 
         var report = DiagnosticEvaluator.Evaluate(Chain(6, Device("KEYBOARD")), db.Platforms["macos-apple-silicon"], [], externalDisplays: 0, guide: db.Guides["room"]);
 
         var finding = Assert.Single(report.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.Contains("the maximum 5.", StringComparison.Ordinal));
-        Assert.Equal(new CountPart(PathElements.ComputerHub, 1, "platforms/macos.yaml apple-silicon, as USB-IF counts it: Room does not say"), finding.CountParts[0]);
+        Assert.StartsWith("Room: chain at least 6 exceeds the maximum 5.", finding.Message, StringComparison.Ordinal);
+        Assert.Equal(new CountPart(PathElements.ComputerHub, null, "platforms/macos.yaml apple-silicon: not evidence Room uses"), finding.CountParts[0]);
     }
 
     // own: true marks the owner's own numbers: a ProAV guide without quotes.

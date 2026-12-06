@@ -158,25 +158,25 @@ public class PhilosophyGoldenTests
     [Theory]
     [InlineData("windows-intel", 2,
         "Green: tiers 4 = root_hub 1 detected + computer_hub 0 detected: none, the device is outside the computer + hub 2 detected: HUB1, HUB2 + device 1 detected",
-        "Green: tiers 4 = root_hub 1 detected + computer_hub 0 platforms/windows.yaml intel, as USB-IF counts it: PureLink does not say + hub 2 detected: HUB1, HUB2 + device 1 detected")]
+        "Grey: not judged")]
     [InlineData("windows-intel", 3,
         "Orange: tiers 5 = root_hub 1 detected + computer_hub 0 detected: none, the device is outside the computer + hub 3 detected: HUB1, HUB2, HUB3 + device 1 detected",
-        "Orange: tiers 5 = root_hub 1 detected + computer_hub 0 platforms/windows.yaml intel, as USB-IF counts it: PureLink does not say + hub 3 detected: HUB1, HUB2, HUB3 + device 1 detected")]
+        "Grey: not judged")]
     [InlineData("windows-intel", 5,
         "Orange: tiers 7 = root_hub 1 detected + computer_hub 0 detected: none, the device is outside the computer + hub 5 detected: HUB1, HUB2, HUB3, HUB4, HUB5 + device 1 detected",
-        "Orange: tiers 7 = root_hub 1 detected + computer_hub 0 platforms/windows.yaml intel, as USB-IF counts it: PureLink does not say + hub 5 detected: HUB1, HUB2, HUB3, HUB4, HUB5 + device 1 detected")]
+        "Grey: not judged")]
     [InlineData("windows-intel", 6,
         "Purple: tiers 8 = root_hub 1 detected + computer_hub 0 detected: none, the device is outside the computer + hub 6 detected: HUB1, HUB2, HUB3, HUB4, HUB5, HUB6 + device 1 detected",
-        "Purple: tiers 8 = root_hub 1 detected + computer_hub 0 platforms/windows.yaml intel, as USB-IF counts it: PureLink does not say + hub 6 detected: HUB1, HUB2, HUB3, HUB4, HUB5, HUB6 + device 1 detected")]
+        "Grey: not judged")]
     [InlineData("macos-apple-silicon", 2,
         "Orange: tiers 5 = root_hub 1 detected + computer_hub 1 detected: C1 tier limit 6 + hub 2 detected: HUB1, HUB2 + device 1 detected",
-        "Orange: tiers 5 = root_hub 1 detected + computer_hub 1 platforms/macos.yaml apple-silicon, as USB-IF counts it: PureLink does not say + hub 2 detected: HUB1, HUB2 + device 1 detected")]
+        "Grey: not judged")]
     [InlineData("macos-apple-silicon", 4,
         "Orange: tiers 7 = root_hub 1 detected + computer_hub 1 detected: C1 tier limit 6 + hub 4 detected: HUB1, HUB2, HUB3, HUB4 + device 1 detected",
-        "Orange: tiers 7 = root_hub 1 detected + computer_hub 1 platforms/macos.yaml apple-silicon, as USB-IF counts it: PureLink does not say + hub 4 detected: HUB1, HUB2, HUB3, HUB4 + device 1 detected")]
+        "Grey: not judged")]
     [InlineData("macos-apple-silicon", 5,
         "Purple: tiers 8 = root_hub 1 detected + computer_hub 1 detected: C1 tier limit 6 + hub 5 detected: HUB1, HUB2, HUB3, HUB4, HUB5 + device 1 detected",
-        "Purple: tiers 8 = root_hub 1 detected + computer_hub 1 platforms/macos.yaml apple-silicon, as USB-IF counts it: PureLink does not say + hub 5 detected: HUB1, HUB2, HUB3, HUB4, HUB5 + device 1 detected")]
+        "Grey: not judged")]
     public void PureLinkTiers(string platform, int hubs, string measured, string ticked) =>
         AssertRows("purelink", Db.Platforms[platform], platform.StartsWith("macos", StringComparison.Ordinal) ? Mac(Chain(hubs, Device(Target))) : Pc(Chain(hubs, Device(Target))),
             measured, ticked);
@@ -217,10 +217,9 @@ public class PhilosophyGoldenTests
         AssertRows("desktop", Db.Platforms[platform], platform.StartsWith("macos", StringComparison.Ordinal) ? Mac(Chain(6, Device(Target))) : Pc(Chain(6, Device(Target))),
             measured, ticked);
 
-    // Fidelity (#540): a philosophy's count never takes the computer's own hubs from evidence its computer_hubs 'use' does
-    // not list. Today a ticked system whose value the philosophy does not accept is counted as USB-IF does (#468); #541
-    // removes that.
-    [Fact(Skip = "fails until #541")]
+    // Fidelity (#540, #541): a philosophy's count never takes the computer's own hubs from evidence its computer_hubs 'use'
+    // does not list.
+    [Fact]
     public void APhilosophyUsesOnlyTheEvidenceItAccepts()
     {
         var profiles = Db.Platforms.Values.Concat(Db.Computers.Values).ToList();

@@ -10,12 +10,11 @@ namespace UsbHelper.Core.Database;
 /// <param name="Weights">How much each element counts; 1 when not given.</param>
 /// <param name="ComputerHubFrom">
 /// Which evidence for <c>computer_hub</c> the guide accepts: <c>detected</c>, <c>computer</c> (a computer file), <c>chip</c>
-/// (a platform file). A value from anywhere else is used only where the guide gives no number for unknown, as USB-IF
-/// counts it (#468).
+/// (a platform file). A value from anywhere else is never used (#541).
 /// </param>
 /// <param name="ComputerHubUnknown">
-/// The number to use when <c>computer_hub</c> is unknown; null for <c>open</c> and <c>detected</c>: then USB-IF's value
-/// (computer file, then chip), else a ticked system is not judged (#468).
+/// The number to use when <c>computer_hub</c> is unknown; null for <c>open</c> and <c>detected</c>: then the part is
+/// unknown, and a ticked system is not judged (#468, #541).
 /// </param>
 /// <param name="ComputerHubUnknownLine">The line of that number, for the count's origin.</param>
 public sealed record GuideMeasure(

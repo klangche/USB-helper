@@ -55,19 +55,17 @@ public class RealGuidesV4Tests
     }
 
     // A camera on tier 5 is over PureLink's recommendation, not its maximum; there is no camera rule. A chip value is
-    // not evidence PureLink accepts, so an M1 Max MacBook Pro without a model value is counted as USB-IF does (#468):
-    // with the M-series chip's one hub, the keyboard behind three hubs is on tier 6.
+    // not evidence PureLink accepts, so an M1 Max MacBook Pro without a model value is grey and not judged (#541).
     [Fact]
-    public void PureLinkRecommendsFourTiersAndCountsAsUsbIfWhereItDoesNotSay()
+    public void PureLinkRecommendsFourTiersAndUsesOnlyTheEvidenceItAccepts()
     {
         var camera = Device("CAMERA") with { DeviceKind = UsbDeviceKind.Camera };
         Assert.Equal(ConnectionStatus.Orange, Status(Db.Platforms["windows-intel"], "purelink", 3, camera));
 
-        var m1Max = Evaluate(M1Max, "purelink", 3);
-        Assert.Contains(m1Max.Findings, finding => finding.SubjectId == "KEYBOARD"
-            && finding.Message.StartsWith("PureLink: tiers 6 exceeds the recommended 4.", StringComparison.Ordinal)
-            && finding.CountParts.Any(part => part.Element == PathElements.ComputerHub && part.Count == 1
-                && part.Origin.EndsWith("as USB-IF counts it: PureLink does not say", StringComparison.Ordinal)));
+        var m1Max = DiagnosticEvaluator.Evaluate([Controller("C1", Hub("ROOT", Behind(3, Device("KEYBOARD"))))], M1Max, [], externalDisplays: 0,
+            guide: Db.Guides["purelink"], measured: false);
+        Assert.Equal(ConnectionStatus.Grey, m1Max.Connections["KEYBOARD"]);
+        Assert.Contains(m1Max.Findings, finding => finding.Message == RuleJudge.NotDefinedText(Db.Guides["purelink"]));
     }
 
     // A camera with audio matches both the cameras and the audio limit; the same warning is shown once (#528).

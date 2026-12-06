@@ -97,8 +97,8 @@ internal static class RuleJudge
 
     /// <summary>
     /// The computer's own hubs on a bus: the profile's <c>computer_hubs</c> when it comes from evidence the measure
-    /// accepts (a computer file or a chip's platform file); else the guide's own number for unknown; else, as USB-IF does,
-    /// from any computer file or chip value (#468: USB-IF is the default where a philosophy does not say); else unknown.
+    /// accepts (a computer file or a chip's platform file); else the guide's own number for unknown; else unknown. A
+    /// philosophy uses only the evidence it accepts (#541).
     /// </summary>
     public static CountPart ComputerHub(GuideMeasure measure, Guide guide, ResolvedProfile profile, UsbBus? bus)
     {
@@ -118,17 +118,13 @@ internal static class RuleJudge
         {
             return new CountPart(PathElements.ComputerHub, (int)count, origin);
         }
-        // The philosophy's own number for unknown says how many (owner decision on #468); only where it says nothing is
-        // USB-IF the default: the computer file or chip value, also evidence the measure leaves out.
+        // The philosophy's own number for unknown says how many (owner decision on #468).
         if (measure.ComputerHubUnknown is { } assumed)
         {
             return new CountPart(PathElements.ComputerHub, assumed, $"{guide.File}:{measure.ComputerHubUnknownLine} when unknown");
         }
-        if (count != null)
-        {
-            return new CountPart(PathElements.ComputerHub, (int)count, $"{origin}, as USB-IF counts it: {guide.Name} does not say");
-        }
-        return new CountPart(PathElements.ComputerHub, null, value == null ? "not in the database" : $"{origin}: unknown");
+        return new CountPart(PathElements.ComputerHub, null, value == null ? "not in the database"
+            : count != null ? $"{origin}: not evidence {guide.Name} uses" : $"{origin}: unknown");
     }
 
     /// <summary>
