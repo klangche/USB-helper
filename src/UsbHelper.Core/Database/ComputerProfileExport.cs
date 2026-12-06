@@ -35,7 +35,13 @@ public static class ComputerProfileExport
         {
             notes.Add($"Operating system: {operatingSystem}.");
         }
-        var computerHubs = MeasuredComputerHubs(tree);
+        if (SeenComputerHubs(tree) is { } seen)
+        {
+            notes.Add(seen.Min == seen.Max
+                ? string.Create(CultureInfo.InvariantCulture, $"Hubs inside the computer in front of the ports with a device: {seen.Max} (measured; ports without a device were not seen).")
+                : string.Create(CultureInfo.InvariantCulture, $"Hubs inside the computer in front of the ports with a device: {seen.Min} to {seen.Max} (measured; ports without a device were not seen)."));
+        }
+        var computerHubs = TierLimitHubs(tree);
 
         var yaml = new StringBuilder();
         yaml.AppendLine("# Computer profile exported by USB-helper. Send this file to the USB-helper developers.");
@@ -44,7 +50,7 @@ public static class ComputerProfileExport
         var dash = computer.Platform?.IndexOf('-') ?? -1;
         if (dash <= 0)
         {
-            yaml.AppendLine("# Choose 'platform' (a file in v3/platforms/ on the database branch) and 'chip_family' (one of its chips).");
+            yaml.AppendLine("# Choose 'platform' (a file in v4/platforms/ on the database branch) and 'chip_family' (one of its chips).");
         }
         yaml.AppendLine($"platform: {Text(dash > 0 ? computer.Platform![..dash] : null)}");
         yaml.AppendLine($"chip_family: {Text(dash > 0 ? computer.Platform![(dash + 1)..] : null)}");
@@ -53,7 +59,7 @@ public static class ComputerProfileExport
         yaml.AppendLine($"chip: {Text(computer.Chip)}");
         if (computerHubs is { } hubs)
         {
-            yaml.AppendLine("# Measured on this computer: the hubs inside it, in front of its own ports (see the notes).");
+            yaml.AppendLine("# Measured on this computer from every controller's tier limit: the hubs inside it, in front of every port.");
             yaml.AppendLine(string.Create(CultureInfo.InvariantCulture, $"computer_hubs: {hubs}"));
         }
         yaml.AppendLine("displays:");
@@ -71,18 +77,22 @@ public static class ComputerProfileExport
     }
 
     /// <summary>
-    /// The hubs inside the computer as it measures them (#525): the most in front of any external port where the system
-    /// says it saw them all (Windows), else the hidden hubs from the tier limit when every controller that reports one
-    /// agrees (macOS). Null when nothing was measured: the chip's value then stays.
+    /// The hubs inside the computer from the tier limit (#525, macOS): a fact for every port, so it is written as
+    /// <c>computer_hubs</c>. Only when every controller reports a limit and all agree, as the window's computer line (#522).
     /// </summary>
-    internal static int? MeasuredComputerHubs(IReadOnlyList<UsbNode> tree)
+    internal static int? TierLimitHubs(IReadOnlyList<UsbNode> tree) =>
+        tree.Count > 0 && tree.All(controller => controller.TierLimit != null)
+        && tree.Select(controller => controller.HiddenHubs).Distinct().ToList() is [var hidden] ? hidden : null;
+
+    /// <summary>
+    /// The fewest and most hubs inside the computer in front of the ports where the system says it saw them all (#525,
+    /// Windows). Only the ports with a device are seen, so it is a note, never <c>computer_hubs</c>: an empty port behind
+    /// an internal hub would make a written value too low. Null when no port was measured.
+    /// </summary>
+    internal static (int Min, int Max)? SeenComputerHubs(IReadOnlyList<UsbNode> tree)
     {
-        var measured = TopologyCounts.Paths(tree).Values.Where(path => path.ComputerHubsMeasured && !path.BuiltIn).Select(path => path.ComputerHubs.Count).ToList();
-        if (measured.Count > 0)
-        {
-            return measured.Max();
-        }
-        return tree.Where(controller => controller.TierLimit != null).Select(controller => controller.HiddenHubs).Distinct().ToList() is [var hidden] ? hidden : null;
+        var seen = TopologyCounts.Paths(tree).Values.Where(path => path.ComputerHubsMeasured && !path.BuiltIn).Select(path => path.ComputerHubs.Count).ToList();
+        return seen.Count > 0 ? (seen.Min(), seen.Max()) : null;
     }
 
     /// <summary>

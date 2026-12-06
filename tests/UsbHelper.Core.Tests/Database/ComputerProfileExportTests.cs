@@ -92,7 +92,7 @@ public class ComputerProfileExportTests
 
         Assert.Contains("platform: null", yaml);
         Assert.Contains("chip_family: null", yaml);
-        Assert.Contains("# Choose 'platform' (a file in v3/platforms/ on the database branch) and 'chip_family' (one of its chips).", yaml);
+        Assert.Contains("# Choose 'platform' (a file in v4/platforms/ on the database branch) and 'chip_family' (one of its chips).", yaml);
         using var db = new TestDatabase().Write("computers/export.yaml", yaml);
         Assert.Equal(["Field 'platform' is required and must be text.", "Field 'chip_family' is required and must be text."],
             db.LoadErrors().Select(error => error.Message));
@@ -144,18 +144,32 @@ public class ComputerProfileExportTests
         Assert.Contains("Operating system: macOS 26.2.", notes);
     }
 
+    // On Windows only the ports with a device are seen: an empty port behind an internal hub is not, so the count is a
+    // note, never computer_hubs (#565 review).
     [Fact]
-    public void AWindowsFileHasTheHubsItSawInsideTheComputer()
+    public void AWindowsFileNotesTheHubsItSawButDoesNotClaimThem()
     {
-        // A mouse on a port Windows puts outside the computer, behind no hub of the computer's own: 0 measured.
-        IReadOnlyList<UsbNode> windows = [Controller("C1", Hub("ROOT1", Device("MOUSE") with { InLocalMachine = false }))];
-        var yaml = ComputerProfileExport.ToYaml(new ComputerIdentity("ASUSTeK COMPUTER INC.", "ExpertBook B5402", "Intel Core i7", "windows-intel"), windows, 0,
-            "1.2.3", new DateOnly(2026, 12, 6), "Windows 10.0.26100");
+        var inside = Hub("INTERNAL", (UsbNode?)null);
+        var rootHub = Hub("ROOT1", Device("MOUSE") with { InLocalMachine = false }, inside);
+        rootHub = rootHub with { Children = [rootHub.Children[0], rootHub.Children[1] with { UserConnectable = false }] };
+        var yaml = ComputerProfileExport.ToYaml(new ComputerIdentity("ASUSTeK COMPUTER INC.", "ExpertBook B5402", "Intel Core i7", "windows-intel"),
+            [Controller("C1", rootHub)], 0, "1.2.3", new DateOnly(2026, 12, 6), "Windows 10.0.26100");
 
         var computer = LoadInRealV4(yaml);
 
-        Assert.Equal(0L, computer.Find("computer_hubs")!.Scalar);
-        Assert.Contains("Operating system: Windows 10.0.26100.", computer.Find("notes")!.Items.Select(item => (string)item.Scalar!));
+        Assert.DoesNotContain("computer_hubs", yaml, StringComparison.Ordinal);
+        var notes = computer.Find("notes")!.Items.Select(item => (string)item.Scalar!).ToList();
+        Assert.Contains("Hubs inside the computer in front of the ports with a device: 0 (measured; ports without a device were not seen).", notes);
+        Assert.Contains("Operating system: Windows 10.0.26100.", notes);
+    }
+
+    // A controller without a tier limit: the controllers do not agree, so no value, as the window's computer line.
+    [Fact]
+    public void AMacWithAControllerWithoutATierLimitClaimsNoHubs()
+    {
+        IReadOnlyList<UsbNode> mixed = [Tree[0] with { TierLimit = 6 }, Tree[1]];
+
+        Assert.Null(ComputerProfileExport.TierLimitHubs(mixed));
     }
 
     [Fact]

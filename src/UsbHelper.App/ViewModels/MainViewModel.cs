@@ -1355,10 +1355,10 @@ public sealed class MainViewModel : ObservableObject
         ComputerProfileExport.ToYaml(identity, tree, DisplayMonitor.ExternalCount(readMonitors()), AppVersion.Current, DateOnly.FromDateTime(DateTime.Now),
             OperatingSystemName());
 
-    // #525: the operating system and version for the computer file, "macOS 26.2" or "Windows 10.0.26100".
+    // #525: the operating system and version for the computer file, "macOS 26.2.0" or "Windows 10.0.26100".
     private static string OperatingSystemName() =>
-        OperatingSystem.IsMacOS() ? $"macOS {Environment.OSVersion.Version}"
-        : OperatingSystem.IsWindows() ? $"Windows {Environment.OSVersion.Version}"
+        OperatingSystem.IsMacOS() ? $"macOS {Environment.OSVersion.Version.ToString(3)}"
+        : OperatingSystem.IsWindows() ? $"Windows {Environment.OSVersion.Version.ToString(3)}"
         : System.Runtime.InteropServices.RuntimeInformation.OSDescription;
 
     /// <summary>The view that carries out the commands below; set by the main window.</summary>
