@@ -215,17 +215,19 @@
     <TextBlock x:Name="ExportResult" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="12,0,12,8"
                IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-    <!-- Status line (#238), always shown while unlocked: who it is unlocked to, or the free beta. It opens the unlock popup
-         to view or remove the code. -->
-    <Border x:Name="UnlockStatus" DockPanel.Dock="Bottom" IsVisible="{Binding Unlock.FeaturesUnlocked}"
+    <!-- Footer below the line: the status line (#238), shown while unlocked, says who it is unlocked to, or the free beta,
+         and opens the unlock popup to view or remove the code. The database in use (#389) sits on the right: its format,
+         date and commit; the hover says where it came from. -->
+    <Border x:Name="UnlockStatus" DockPanel.Dock="Bottom"
             BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,1,0,0" Padding="12,2">
-      <HyperlinkButton Content="{Binding Unlock.UnlockedText}" Command="{Binding UnlockCommand}" Padding="0" />
+      <DockPanel>
+        <TextBlock x:Name="DatabaseMarker" DockPanel.Dock="Right" Text="{Binding DatabaseMarker}" FontSize="11" Opacity="0.7"
+                   VerticalAlignment="Center" Margin="12,0,0,0" ToolTip.Tip="{Binding DatabaseMarkerDetail}"
+                   AutomationProperties.HelpText="{Binding DatabaseMarkerDetail}" />
+        <HyperlinkButton Content="{Binding Unlock.UnlockedText}" Command="{Binding UnlockCommand}" Padding="0"
+                         HorizontalAlignment="Left" IsVisible="{Binding Unlock.FeaturesUnlocked}" />
+      </DockPanel>
     </Border>
-
-    <!-- The database in use (#389): its format, date and commit; the hover says where it came from. -->
-    <TextBlock x:Name="DatabaseMarker" DockPanel.Dock="Bottom" Text="{Binding DatabaseMarker}" FontSize="11" Opacity="0.7"
-               HorizontalAlignment="Right" Margin="12,0,12,4" ToolTip.Tip="{Binding DatabaseMarkerDetail}"
-               AutomationProperties.HelpText="{Binding DatabaseMarkerDetail}" />
 
     <Grid ColumnDefinitions="3*,6,2*" Margin="12,0,12,12">
 

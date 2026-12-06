@@ -44,12 +44,18 @@ public sealed class UnlockPlacementTests
         Assert.Same(window.Element(Avalonia + "DockPanel"), status.Parent);
         Assert.Equal("Bottom", (string?)status.Attribute("DockPanel.Dock"));
         Assert.Equal("Grid", status.Parent.Elements().Last().Name.LocalName);
-        Assert.Equal("{Binding Unlock.FeaturesUnlocked}", (string?)status.Attribute("IsVisible"));
+        Assert.Null(status.Attribute("IsVisible")); // the footer line always shows, for the database marker
 
         var link = status.Descendants(Avalonia + "HyperlinkButton").Single();
+        Assert.Equal("{Binding Unlock.FeaturesUnlocked}", (string?)link.Attribute("IsVisible"));
         Assert.Equal("{Binding Unlock.UnlockedText}", (string?)link.Attribute("Content"));
         Assert.Equal("{Binding UnlockCommand}", (string?)link.Attribute("Command"));
         Assert.DoesNotContain("TextTrimming", status.ToString(), StringComparison.Ordinal);
+
+        // The database marker shares the footer, on the right, below the line.
+        var marker = Named(window, "DatabaseMarker");
+        Assert.Contains(marker, status.Descendants());
+        Assert.Equal("Right", (string?)marker.Attribute("DockPanel.Dock"));
     }
 
     [Fact]
