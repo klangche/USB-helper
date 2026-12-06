@@ -126,7 +126,7 @@ public class ProfileMenuTests
         Assert.NotEmpty(window.StatusRows);
         // #468: grey, with the note, never judged by the philosophy.
         Assert.All(window.StatusRows.Where(row => row.Label.Contains("Debian", StringComparison.OrdinalIgnoreCase)),
-            row => Assert.Equal(StatusColors.Word(UsbHelper.Core.Diagnostics.ConnectionStatus.Grey), row.Word));
+            row => Assert.Equal(StatusColors.Word(UsbHelper.Core.Diagnostics.StatusLabel.NotEnoughEvidence), row.Word));
         Assert.Contains(window.StatusRows, row => row.Label.Contains("Debian", StringComparison.OrdinalIgnoreCase));
         Assert.True(window.HasUncovered);
         Assert.Contains("Debian", window.UncoveredText, StringComparison.OrdinalIgnoreCase);

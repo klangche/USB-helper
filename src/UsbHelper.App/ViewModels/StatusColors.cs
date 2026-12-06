@@ -28,25 +28,31 @@ public static class StatusColors
     /// <summary>The status colour at a tenth of its strength: the background of a tree row that is not stable (#264).</summary>
     public static string Tint(ConnectionStatus status) => "#1A" + Hex(status)[1..];
 
-    /// <summary>The result word in the status field.</summary>
-    public static string Word(ConnectionStatus status) => status switch
+    public static string Hex(StatusLabel label) => Hex(StatusLabels.Colour(label));
+
+    /// <summary>The result word in the status field (#543).</summary>
+    public static string Word(StatusLabel label) => label switch
     {
-        ConnectionStatus.Green => Strings.WordStable,
-        ConnectionStatus.Grey => Strings.WordUnknown,
-        ConnectionStatus.Orange => Strings.WordPotentiallyUnstable,
-        ConnectionStatus.Purple => Strings.WordUnstable,
-        ConnectionStatus.Red => Strings.WordDisconnected,
-        _ => throw new ArgumentOutOfRangeException(nameof(status)),
+        StatusLabel.WithinLimits => Strings.WordWithinLimits,
+        StatusLabel.NotEnoughEvidence => Strings.WordNotEnoughEvidence,
+        StatusLabel.AboveRecommendation => Strings.WordAboveRecommendation,
+        StatusLabel.Reconnected => Strings.WordReconnected,
+        StatusLabel.ExceedsLimit => Strings.WordExceedsLimit,
+        StatusLabel.FaultObserved => Strings.WordFaultObserved,
+        StatusLabel.Missing => Strings.WordMissing,
+        _ => throw new ArgumentOutOfRangeException(nameof(label)),
     };
 
     /// <summary>The explanation shown as a tool tip.</summary>
-    public static string Text(ConnectionStatus status) => status switch
+    public static string Text(StatusLabel label) => label switch
     {
-        ConnectionStatus.Green => Strings.StatusGreen,
-        ConnectionStatus.Grey => Strings.StatusGrey,
-        ConnectionStatus.Orange => Strings.StatusOrange,
-        ConnectionStatus.Purple => Strings.StatusPurple,
-        ConnectionStatus.Red => Strings.StatusRed,
-        _ => throw new ArgumentOutOfRangeException(nameof(status)),
+        StatusLabel.WithinLimits => Strings.StatusWithinLimits,
+        StatusLabel.NotEnoughEvidence => Strings.StatusNotEnoughEvidence,
+        StatusLabel.AboveRecommendation => Strings.StatusAboveRecommendation,
+        StatusLabel.Reconnected => Strings.StatusReconnected,
+        StatusLabel.ExceedsLimit => Strings.StatusExceedsLimit,
+        StatusLabel.FaultObserved => Strings.StatusFaultObserved,
+        StatusLabel.Missing => Strings.StatusMissing,
+        _ => throw new ArgumentOutOfRangeException(nameof(label)),
     };
 }

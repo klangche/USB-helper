@@ -26,7 +26,7 @@ public sealed record ReportModel(
     string AppVersion,
     DateTime Created,
     ComputerIdentity Computer,
-    ConnectionStatus Overall,
+    StatusLabel Overall,
     ReportCounts Counts,
     IReadOnlyList<ReportProfile> Profiles,
     IReadOnlyList<ReportDisplay>? Displays,
@@ -67,7 +67,7 @@ public sealed record ReportModel(
 public sealed record ReportCounts(int Hubs, int? Usb2Hubs, int? Usb3Hubs, int? Usb4Routers, int Devices, int DeepestTier, bool AtLeast, int? ExternalDisplays);
 
 /// <summary>One checked profile: its result and its hub, tier and display checks; no checks without a profile.</summary>
-public sealed record ReportProfile(string Label, ConnectionStatus Overall, IReadOnlyList<ReportCheck> Checks);
+public sealed record ReportProfile(string Label, StatusLabel Overall, IReadOnlyList<ReportCheck> Checks);
 
 /// <param name="Limit">Null when the profile does not know it, or when the check has none (disconnected devices).</param>
 /// <param name="Measured">Null when unknown.</param>
@@ -97,7 +97,7 @@ public sealed record ReportRow(
     IReadOnlyList<bool> Guides,
     bool IsLast,
     string Text,
-    ConnectionStatus? Status,
+    StatusLabel? Status,
     IReadOnlyList<string> Badges,
     string? PortType,
     IReadOnlyList<string> Notes)
@@ -133,7 +133,7 @@ public sealed record ReportRow(
         guides,
         isLast,
         item.Text,
-        item.Status,
+        item.Label,
         [.. new[] { item.MarkBadge, item.IsDisplay ? Strings.DisplayBadge : null, item.WarningBadge != null ? Strings.NoMstShort : null }.OfType<string>()],
         item.PortType,
         [.. new[] { item.DisplayNote, item.Counts }.OfType<string>()])

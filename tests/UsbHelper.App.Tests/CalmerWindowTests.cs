@@ -5,7 +5,7 @@ using UsbHelper.Core.Detection;
 namespace UsbHelper.App.Tests;
 
 /// <summary>
-/// A calmer window (#397, #399, #406): the result in one line per group ("Not stable on:", "No MST on:", "Stable on:"
+/// A calmer window (#397, #399, #406): the result in one line per group ("Not within limits on:", "No MST on:", "Within limits on:"
 /// and a quiet line for the systems not fully known), each system once; unknowns in the rows' hover.
 /// </summary>
 public class CalmerWindowTests
@@ -47,7 +47,7 @@ public class CalmerWindowTests
     {
         var window = Window();
 
-        Assert.Equal(["Not stable on:", "No MST on:", "Not fully known on:"], window.OutcomeRows.Select(row => row.Title));
+        Assert.Equal(["Not within limits on:", "No MST on:", "Not enough evidence on:"], window.OutcomeRows.Select(row => row.Title));
         Assert.Equal(Label(window, "macos-apple-silicon"), window.OutcomeRows[0].Systems); // Also no MST: the worse line only.
         Assert.Equal(Label(window, "ubuntu-intel"), window.OutcomeRows[1].Systems);
         var quiet = window.OutcomeRows[2];
@@ -68,21 +68,21 @@ public class CalmerWindowTests
         var window = Window();
 
         var noMst = Assert.Single(window.OutcomeRows, row => row.Title == "No MST on:");
-        // Named by the display, never by a system: macOS lacks MST too, but it is on "Not stable on:" only.
+        // Named by the display, never by a system: macOS lacks MST too, but it is on "Not within limits on:" only.
         Assert.Equal("⚠ Monitor 2 is duplicated: use a second USB-C port or DisplayLink to extend it.", Assert.Single(noMst.Issues).Text);
         Assert.DoesNotContain(window.OutcomeRows.Where(row => row != noMst).SelectMany(row => row.Issues),
             issue => issue.SubjectId == "M2" || issue.Text.Contains("MST", StringComparison.Ordinal));
     }
 
     // Five hubs: Apple silicon is on tier 8, over USB-Helper's max 7; this computer on tier 7, over its recommended 5.
-    // Two different issues, one "Not stable on:" line (#399), purple for the worst.
+    // Two different issues, one "Not within limits on:" line (#399), purple for the worst.
     [Fact]
     public void EverySystemThatIsNotStableIsOnOneLine()
     {
         var keyboard = new UsbNode("KEYBOARD", UsbNodeKind.Device, "KEYBOARD", []) { InLocalMachine = false };
         var window = Window([Controller("C1", Hub("ROOT", Hub("HUB1", Hub("HUB2", Hub("HUB3", Hub("HUB4", Hub("HUB5", keyboard))))), local: null))]);
 
-        var line = Assert.Single(window.OutcomeRows, row => row.Title == "Not stable on:");
+        var line = Assert.Single(window.OutcomeRows, row => row.Title == "Not within limits on:");
         Assert.Contains(Label(window, "macos-apple-silicon"), line.Systems, StringComparison.Ordinal);
         Assert.Contains("measured", line.Systems, StringComparison.Ordinal);
         Assert.Equal(StatusColors.Hex(Core.Diagnostics.ConnectionStatus.Purple), line.Color);

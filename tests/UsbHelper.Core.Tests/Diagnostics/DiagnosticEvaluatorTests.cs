@@ -169,6 +169,8 @@ public class DiagnosticEvaluatorTests
         Assert.Equal(ConnectionStatus.Green, report.Connections["HUB"]); // Tier 2: within the limit.
         Assert.Equal(LimitState.Exceeded, report.Tiers.State);
         Assert.Equal(ConnectionStatus.Purple, report.Overall);
+        Assert.Equal(StatusLabel.ExceedsLimit, StatusLabels.Of(report, "KEYBOARD")); // #543
+        Assert.Equal(StatusLabel.ExceedsLimit, StatusLabels.Of(report));
     }
 
     [Fact]
@@ -189,6 +191,8 @@ public class DiagnosticEvaluatorTests
         Assert.Equal(ConnectionStatus.Orange, report.Overall);
         Assert.Equal(ConnectionStatus.Orange, report.Connections["KEYBOARD"]);
         Assert.Equal(ConnectionStatus.Green, report.Connections["MOUSE"]);
+        Assert.Equal(StatusLabel.AboveRecommendation, StatusLabels.Of(report, "KEYBOARD")); // #543
+        Assert.Equal(StatusLabel.WithinLimits, StatusLabels.Of(report, "MOUSE"));
         const string Source = "USB-Helper: limits.tiers.recommended 2 in guides/usb-helper.yaml";
         Assert.Contains(new Finding(FactKind.PredictedRisk, "KEYBOARD", "KEYBOARD",
             "Tier depth 3 exceeds the recommended limits.recommended_tiers 2; limits.max_tiers is 7."), report.Findings);
@@ -327,6 +331,8 @@ public class DiagnosticEvaluatorTests
 
         Assert.Equal(ConnectionStatus.Purple, report.Connections["MOUSE"]);
         Assert.Equal(ConnectionStatus.Purple, report.Overall);
+        Assert.Equal(StatusLabel.FaultObserved, StatusLabels.Of(report, "MOUSE")); // #543
+        Assert.Equal(StatusLabel.FaultObserved, StatusLabels.Of(report));
         Assert.Contains(new Finding(FactKind.DetectedFact, "MOUSE", "MOUSE", "Windows stopped this device (code 43).") { IsProblem = true }, report.Findings);
     }
 
@@ -339,6 +345,7 @@ public class DiagnosticEvaluatorTests
         var report = Evaluate(tree, Profile());
 
         Assert.Equal(ConnectionStatus.Purple, report.Connections["UNKNOWN"]);
+        Assert.Equal(StatusLabel.FaultObserved, StatusLabels.Of(report, "UNKNOWN")); // #543
         Assert.Contains(new Finding(FactKind.DetectedFact, "ROOT|port1", "Port 1 of USB Root Hub", "The device failed enumeration.") { IsProblem = true }, report.Findings);
     }
 
@@ -487,8 +494,9 @@ public class DiagnosticEvaluatorTests
         Assert.False(report.Tiers.Verified);
     }
 
+    // #543: a reconnect is orange "Reconnected", not purple.
     [Fact]
-    public void ReconnectedDeviceIsPurpleWithAFindingEvenWithoutAProfile()
+    public void ReconnectedDeviceIsOrangeReconnectedWithAFindingEvenWithoutAProfile()
     {
         IReadOnlyList<UsbNode> tree = [Controller("C1", Hub("ROOT", Device("MOUSE"), Device("KEYBOARD")))];
 
@@ -496,22 +504,35 @@ public class DiagnosticEvaluatorTests
         {
             var report = DiagnosticEvaluator.Evaluate(tree, profile?.Profile, [], externalDisplays: 0, reconnected: ["MOUSE"], guide: profile?.Guide);
 
-            Assert.Equal(ConnectionStatus.Purple, report.Connections["MOUSE"]);
-            Assert.NotEqual(ConnectionStatus.Purple, report.Connections["KEYBOARD"]);
-            Assert.Equal(ConnectionStatus.Purple, report.Overall);
+            Assert.Equal(ConnectionStatus.Orange, report.Connections["MOUSE"]);
+            Assert.Equal(StatusLabel.Reconnected, StatusLabels.Of(report, "MOUSE"));
+            Assert.NotEqual(StatusLabel.Reconnected, StatusLabels.Of(report, "KEYBOARD"));
+            Assert.Equal(StatusLabel.Reconnected, StatusLabels.Of(report));
             Assert.Contains(new Finding(FactKind.DetectedFact, "MOUSE", "MOUSE", "Disconnected and reconnected during this session.") { IsProblem = true }, report.Findings);
         }
     }
 
     [Fact]
-    public void ReconnectedDeviceIsPurpleInEveryCheckedProfile()
+    public void ReconnectedDeviceIsOrangeInEveryCheckedProfile()
     {
         IReadOnlyList<UsbNode> tree = [Controller("C1", Hub("ROOT", Device("MOUSE")))];
 
         var report = DiagnosticEvaluator.EvaluateAll(tree, Chips(("7", "4"), ("6", "4")).Profiles, [], 0, ["MOUSE"]);
 
-        Assert.All(report.Profiles, result => Assert.Equal(ConnectionStatus.Purple, result.Report.Connections["MOUSE"]));
-        Assert.Equal(ConnectionStatus.Purple, report.Connections["MOUSE"]);
+        Assert.All(report.Profiles, result => Assert.Equal(ConnectionStatus.Orange, result.Report.Connections["MOUSE"]));
+        Assert.Equal(ConnectionStatus.Orange, report.Connections["MOUSE"]);
+    }
+
+    // #543: an exceeded maximum stays "Exceeds limit" when the device also reconnected; only an OS error is "Fault observed".
+    [Fact]
+    public void AReconnectOverAMaximumStaysExceedsLimit()
+    {
+        var judge = Profile(tiers: "2");
+        var report = DiagnosticEvaluator.Evaluate(Desk, judge.Profile, [], externalDisplays: 0, reconnected: ["KEYBOARD"], guide: judge.Guide);
+
+        Assert.Equal(ConnectionStatus.Purple, report.Connections["KEYBOARD"]);
+        Assert.Equal(StatusLabel.ExceedsLimit, StatusLabels.Of(report, "KEYBOARD"));
+        Assert.Equal(StatusLabel.ExceedsLimit, StatusLabels.Of(report));
     }
 
     [Fact]

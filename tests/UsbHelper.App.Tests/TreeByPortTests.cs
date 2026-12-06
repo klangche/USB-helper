@@ -141,19 +141,19 @@ public class TreeByPortTests
     [
         "USB-C port 1 [USB-C]",
         "`-- USB4 dock: PS9010 (router, depth 1)",
-        "    `-- USB3.2 Hub + USB2.0 Hub (1DA0:901A, USB 2 + USB 3) - unknown",
+        "    `-- USB3.2 Hub + USB2.0 Hub (1DA0:901A, USB 2 + USB 3) - not enough evidence",
         "        |-- Port 2",
-        "        |   `-- USB3.1 Hub + USB2.1 Hub (05E3:0626, USB 2 + USB 3) - unknown",
+        "        |   `-- USB3.1 Hub + USB2.1 Hub (05E3:0626, USB 2 + USB 3) - not enough evidence",
         "        |       |-- Port 2",
-        "        |       |   `-- WPP20 (6993:B022, USB 2) - unknown",
+        "        |       |   `-- WPP20 (6993:B022, USB 2) - not enough evidence",
         "        |       `-- Port 4",
-        "        |           `-- USB 10/100/1000 LAN (0BDA:8153, USB 3) - unknown",
+        "        |           `-- USB 10/100/1000 LAN (0BDA:8153, USB 3) - not enough evidence",
         "        |-- Port 3",
-        "        |   `-- Parade Tech USB2.0 HUB (1DA0:5513, USB 2) - unknown",
+        "        |   `-- Parade Tech USB2.0 HUB (1DA0:5513, USB 2) - not enough evidence",
         "        |-- Port 4",
-        "        |   `-- Billboard Device (1DA0:901C, USB 2) - unknown",
+        "        |   `-- Billboard Device (1DA0:901C, USB 2) - not enough evidence",
         "        `-- Port 5",
-        "            `-- HID device (1DA0:901D, USB 2) - unknown",
+        "            `-- HID device (1DA0:901D, USB 2) - not enough evidence",
     ];
 
     // The check of #370: the same dock gives the same tree on the Mac and on the PC, apart from the computer's line and
@@ -201,11 +201,11 @@ public class TreeByPortTests
         [
             "`-- Built into the computer",
             "    |-- Port 7",
-            "    |   `-- USB2.0 HD UVC WebCam (13D3:56EB, USB 2) - unknown",
+            "    |   `-- USB2.0 HD UVC WebCam (13D3:56EB, USB 2) - not enough evidence",
             "    |-- Port 9",
-            "    |   `-- ELAN:ARM-M4 (04F3:0C77, USB 2) - unknown",
+            "    |   `-- ELAN:ARM-M4 (04F3:0C77, USB 2) - not enough evidence",
             "    `-- Port 10",
-            "        `-- Intel(R) Wireless Bluetooth(R) (8087:0033, USB 2) - unknown",
+            "        `-- Intel(R) Wireless Bluetooth(R) (8087:0033, USB 2) - not enough evidence",
         ], lines[at..]);
         // The Mac has no USB device inside it.
         Assert.DoesNotContain(TreeText.Render(Loaded(MacDock()).Roots[0]).Split(Environment.NewLine), line => line.Contains("Built into", StringComparison.Ordinal));
@@ -230,7 +230,7 @@ public class TreeByPortTests
 
         Assert.Equal(["Port 2", "Other USB ports (not identified)"], host.Rows.Select(row => row.Text));
         var other = host.Rows[1];
-        Assert.Equal(["Keyboard - unknown", "Broken controller: Could not read the root hub: access denied"],
+        Assert.Equal(["Keyboard - not enough evidence", "Broken controller: Could not read the root hub: access denied"],
             other.Rows.Select(row => row.Text + (row.StatusWord is { } word ? " - " + word : "")));
         Assert.Contains("Keyboard: the system calls Port 1 internal, but says the device is not part of the computer.", other.RowTip);
         Assert.Contains("Broken controller: Could not read the root hub: access denied", other.RowTip);
@@ -333,7 +333,7 @@ public class TreeByPortTests
         Assert.Empty(dock.LimitBadges);
         Assert.Equal(["Ochno: chain max 5 hubs · 2 more fit behind", "Ochno: room max 4 hubs · 2 more fit behind"], genesys.LimitBadges.Select(badge => badge.Text));
         Assert.Contains(TreeText.Render(viewModel.Roots[0]).Split(Environment.NewLine),
-            line => line.EndsWith("USB3.1 Hub + USB2.1 Hub (05E3:0626, USB 2 + USB 3) - stable (Ochno: chain max 5 hubs · 2 more fit behind) (Ochno: room max 4 hubs · 2 more fit behind)", StringComparison.Ordinal));
+            line => line.EndsWith("USB3.1 Hub + USB2.1 Hub (05E3:0626, USB 2 + USB 3) - within limits (Ochno: chain max 5 hubs · 2 more fit behind) (Ochno: room max 4 hubs · 2 more fit behind)", StringComparison.Ordinal));
     }
 
     // The two halves of a hub shown as one with different markings of one rule (Ochno's example E, a cable marked on USB 2
