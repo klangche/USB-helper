@@ -26,12 +26,27 @@ public sealed class ProfileOption(string label, ResolvedProfile profile) : Obser
 
     /// <summary>
     /// The name in the window: "macOS M-series" for an operating system, brand and model, "ASUSTeK ROG Strix G713RW", for
-    /// a computer. Exports and the log keep <see cref="Label"/>.
+    /// a computer; <see cref="Label"/> when another option has the same short name, as two Macs can. Exports and the log
+    /// keep <see cref="Label"/>.
     /// </summary>
-    public string ShortLabel => Profile.Find("manufacturer")?.Scalar is string manufacturer
-            ? MainViewModel.BrandAndModel(manufacturer, Profile.Find("name")?.Scalar as string ?? Profile.Find("model")?.Scalar as string)
-        : Profile.PlatformName is { Length: > 0 } platform && Profile.ChipName is { Length: > 0 } chip ? $"{platform} {chip}"
-        : Label;
+    public string ShortLabel { get; private set; } = ShortName(profile) ?? label;
+
+    private static string? ShortName(ResolvedProfile profile) => profile.Find("manufacturer")?.Scalar is string manufacturer
+            ? MainViewModel.BrandAndModel(manufacturer, profile.Find("name")?.Scalar as string ?? profile.Find("model")?.Scalar as string)
+        : profile.PlatformName is { Length: > 0 } platform && profile.ChipName is { Length: > 0 } chip ? $"{platform} {chip}"
+        : null;
+
+    /// <summary>Gives every option whose short name is not unique its full <see cref="Label"/>: the result lines tell systems apart by name.</summary>
+    public static void KeepShortLabelsUnique(IEnumerable<ProfileOption> options)
+    {
+        foreach (var same in options.GroupBy(option => option.ShortLabel, StringComparer.CurrentCultureIgnoreCase).Where(group => group.Count() > 1))
+        {
+            foreach (var option in same)
+            {
+                option.ShortLabel = option.Label;
+            }
+        }
+    }
 
     public ResolvedProfile Profile { get; } = profile;
 
@@ -362,6 +377,7 @@ public sealed class MainViewModel : ObservableObject
         Log = new LogViewModel(this.log);
         this.readMonitors = readMonitors ?? (() => null);
         this.identity = identity;
+        ShortHostName = ShortHostNameFor(null, identity);
         HostName = HostNameFor(null, identity);
         DetectedComputerDetail = string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer,
             $"{identity.Manufacturer ?? Strings.UnknownValue} {identity.Model ?? Strings.UnknownValue}");
@@ -608,6 +624,7 @@ public sealed class MainViewModel : ObservableObject
         {
             IsChecked = computerTicked(profile.Id),
         }));
+        ProfileOption.KeepShortLabelsUnique([.. OperatingSystems, .. Computers]);
         foreach (var group in OperatingSystems.GroupBy(option => option.Profile.Platform)
             .OrderBy(group => PlatformOrder(group.Key)).ThenBy(group => group.First().Profile.PlatformName, StringComparer.CurrentCultureIgnoreCase))
         {
@@ -632,6 +649,7 @@ public sealed class MainViewModel : ObservableObject
             AddCustomOption(custom, custom != null && custom == picked);
             ShowsConversionOffer = custom?.File == CustomGuide.FileName && !Settings.CustomConversionOffered;
         }
+        ShortHostName = ShortHostNameFor(loaded, identity);
         HostName = HostNameFor(loaded, identity);
         guide = picked;
         OnPropertyChanged(nameof(Guide));
@@ -963,14 +981,19 @@ public sealed class MainViewModel : ObservableObject
     private static string HostNameFor(HardwareDatabase? database, ComputerIdentity identity)
     {
         var reported = string.Join(' ', new[] { identity.Manufacturer, identity.Model }.Where(part => !string.IsNullOrWhiteSpace(part)));
-        if (database != null && !string.IsNullOrWhiteSpace(identity.Manufacturer) && !string.IsNullOrWhiteSpace(identity.Model)
-            && database.Computers.TryGetValue(ComputerProfileId.From(identity.Manufacturer, identity.Model), out var profile)
-            && profile.Find("name")?.Scalar is string name)
-        {
-            return name;
-        }
-        return reported.Length > 0 ? reported : identity.MachineName ?? Strings.ThisComputer;
+        return ProfileNameFor(database, identity) ?? (reported.Length > 0 ? reported : identity.MachineName ?? Strings.ThisComputer);
     }
+
+    // The same in the window (#538): brand and model, short; the name above when the brand or model is not reported.
+    private static string ShortHostNameFor(HardwareDatabase? database, ComputerIdentity identity) =>
+        string.IsNullOrWhiteSpace(identity.Manufacturer) || string.IsNullOrWhiteSpace(identity.Model) ? HostNameFor(database, identity)
+        : BrandAndModel(identity.Manufacturer, ProfileNameFor(database, identity) ?? identity.Model);
+
+    // The matching computer profile's readable name; null when the database has no file for this computer.
+    private static string? ProfileNameFor(HardwareDatabase? database, ComputerIdentity identity) =>
+        database != null && !string.IsNullOrWhiteSpace(identity.Manufacturer) && !string.IsNullOrWhiteSpace(identity.Model)
+            && database.Computers.TryGetValue(ComputerProfileId.From(identity.Manufacturer, identity.Model), out var profile)
+            && profile.Find("name")?.Scalar is string name ? name : null;
 
     /// <summary>
     /// The connected computer's result (#368), judged with its measured values, shown above the ticked systems; null when
@@ -1127,9 +1150,7 @@ public sealed class MainViewModel : ObservableObject
     private string ShortThisComputerLabel => string.Format(CultureInfo.CurrentCulture, Strings.ThisComputerMeasured, ShortHostName);
 
     /// <summary>This computer in the window: brand and model, "ASUSTeK ROG Strix G713RW"; <see cref="HostName"/> when the brand is not known.</summary>
-    public string ShortHostName => string.IsNullOrWhiteSpace(identity.Manufacturer) || string.IsNullOrWhiteSpace(identity.Model) ? HostName
-        : BrandAndModel(identity.Manufacturer, database != null && database.Computers.TryGetValue(ComputerProfileId.From(identity.Manufacturer, identity.Model), out var profile)
-            && profile.Find("name")?.Scalar is string name ? name : identity.Model);
+    public string ShortHostName { get; private set; } = "";
 
     /// <summary>
     /// Brand and model, short: the manufacturer's first word and the model, "ASUSTeK ROG Strix G713RW" for "ASUSTeK COMPUTER
@@ -1150,14 +1171,7 @@ public sealed class MainViewModel : ObservableObject
     public string HostName
     {
         get;
-        private set
-        {
-            if (SetField(ref field, value))
-            {
-                OnPropertyChanged(nameof(ShortHostName));
-                OnPropertyChanged(nameof(StatusScope));
-            }
-        }
+        private set => SetField(ref field, value);
     }
 
     /// <summary>Platform profiles: generic limits, for computers without a profile of their own. Empty until the database is loaded.</summary>

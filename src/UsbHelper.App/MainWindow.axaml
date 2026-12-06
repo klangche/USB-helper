@@ -418,9 +418,8 @@
                        cable says only its length, "3 m"; the hover says what it is. A click opens the "+" menu. -->
                   <Border BorderThickness="1" CornerRadius="3" Padding="4,0" VerticalAlignment="Center" IsVisible="{Binding IsUserMarked}"
                           BorderBrush="{Binding ElbowColor, Converter={x:Static app:HexBrushConverter.Instance}}"
-                          ToolTip.Tip="{Binding MarkBadge}" Cursor="Hand" PointerPressed="OpenCableMarkByBadge"
-                          AutomationProperties.Name="{Binding MarkBadge}">
-                    <TextBlock Text="{Binding MarkShort}" FontWeight="SemiBold"
+                          ToolTip.Tip="{Binding MarkBadge}" Cursor="Hand" PointerPressed="OpenCableMarkByBadge">
+                    <TextBlock Text="{Binding MarkShort}" FontWeight="SemiBold" AutomationProperties.Name="{Binding MarkBadge}"
                                Foreground="{Binding ElbowColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
                   </Border>
                   <!-- A DisplayLink device is a display (#92): a badge and its message before its name, so a long row never

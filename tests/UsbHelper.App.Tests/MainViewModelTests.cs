@@ -526,6 +526,19 @@ public class MainViewModelTests
     public void BrandAndModelIsShort(string manufacturer, string model, string expected) =>
         Assert.Equal(expected, MainViewModel.BrandAndModel(manufacturer, model));
 
+    // #538: two Macs share a name; the result lines tell systems apart by name, so both keep their full label.
+    [Fact]
+    public void ComputersWithTheSameShortNameKeepTheirFullLabels()
+    {
+        var profile = DatabaseFolder.Load("Apple Inc.", "MacBookPro18,1", "verified", name: "MacBook Pro").Computers.Values.Single();
+        var twins = new[] { new ProfileOption("MacBook Pro (MacBookPro18,1)", profile), new ProfileOption("MacBook Pro (MacBookPro18,2)", profile) };
+        Assert.All(twins, twin => Assert.Equal("Apple MacBook Pro", twin.ShortLabel));
+
+        ProfileOption.KeepShortLabelsUnique(twins);
+
+        Assert.Equal(["MacBook Pro (MacBookPro18,1)", "MacBook Pro (MacBookPro18,2)"], twins.Select(twin => twin.ShortLabel));
+    }
+
     [Fact]
     public void TheWindowSaysBrandAndModel()
     {
