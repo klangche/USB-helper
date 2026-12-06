@@ -311,6 +311,9 @@ public sealed class NodeViewModel : ObservableObject
     /// <summary>What the mark adds, "+2 hubs" or "+1 tier", on a marked line; null otherwise.</summary>
     public string? MarkBadge => cableMark is { } value ? MarkText(value) : null;
 
+    /// <summary>The badge in the window: a cable's length only, "3 m"; <see cref="MarkBadge"/> otherwise, which is its hover.</summary>
+    public string? MarkShort => cableMark is { Metres: { } metres } ? string.Format(CultureInfo.CurrentCulture, Strings.MarkCableShort, metres) : MarkBadge;
+
     /// <summary>A device seen earlier, shown at its last port.</summary>
     public bool IsDisconnected { get; }
 
@@ -1164,6 +1167,7 @@ public sealed class NodeViewModel : ObservableObject
             OnPropertyChanged(nameof(MarkIndex));
             OnPropertyChanged(nameof(IsUserMarked));
             OnPropertyChanged(nameof(MarkBadge));
+            OnPropertyChanged(nameof(MarkShort));
         }
         var notes = CableNotes.For(context.Guide, cableMark);
         if (!notes.SequenceEqual(CableNoteLines))

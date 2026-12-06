@@ -387,6 +387,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
     }
 
+    // A click on a line's mark badge opens the same menu as its "+".
+    private void OpenCableMarkByBadge(object? sender, PointerPressedEventArgs e) => e.Handled = ShowCableMark(e.Source);
+
     private static bool ShowCableMark(object? source)
     {
         var item = (source as Visual)?.FindAncestorOfType<TreeViewItem>(includeSelf: true);

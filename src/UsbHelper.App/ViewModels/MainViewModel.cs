@@ -24,6 +24,15 @@ public sealed class ProfileOption(string label, ResolvedProfile profile) : Obser
 
     public string Label { get; } = label;
 
+    /// <summary>
+    /// The name in the window: "macOS M-series" for an operating system, brand and model, "ASUSTeK ROG Strix G713RW", for
+    /// a computer. Exports and the log keep <see cref="Label"/>.
+    /// </summary>
+    public string ShortLabel => Profile.Find("manufacturer")?.Scalar is string manufacturer
+            ? MainViewModel.BrandAndModel(manufacturer, Profile.Find("name")?.Scalar as string ?? Profile.Find("model")?.Scalar as string)
+        : Profile.PlatformName is { Length: > 0 } platform && Profile.ChipName is { Length: > 0 } chip ? $"{platform} {chip}"
+        : Label;
+
     public ResolvedProfile Profile { get; } = profile;
 
     public bool IsChecked
@@ -354,8 +363,10 @@ public sealed class MainViewModel : ObservableObject
         this.readMonitors = readMonitors ?? (() => null);
         this.identity = identity;
         HostName = HostNameFor(null, identity);
-        DetectedComputer = string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer,
-            identity.Manufacturer ?? Strings.UnknownValue, identity.Model ?? Strings.UnknownValue);
+        DetectedComputerDetail = string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer,
+            $"{identity.Manufacturer ?? Strings.UnknownValue} {identity.Model ?? Strings.UnknownValue}");
+        DetectedComputer = string.IsNullOrWhiteSpace(identity.Manufacturer) || string.IsNullOrWhiteSpace(identity.Model) ? DetectedComputerDetail
+            : string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer, BrandAndModel(identity.Manufacturer, identity.Model));
         ExportProfileCommand = new RelayCommand(ReportMachine, () => CanExport);
         ExportLogCommand = new RelayCommand(() => Window?.ExportLog());
         ExitCommand = new RelayCommand(() => Window?.Exit());
@@ -994,13 +1005,14 @@ public sealed class MainViewModel : ObservableObject
             finding.Kind == FactKind.PredictedRisk && report.NoMstMonitors.Contains(finding.SubjectId);
         List<(string Name, DiagnosticReport Report)> named =
         [
-            .. lastReport.ThisComputer is { } here ? [(ThisComputerLabel, here.Report)] : Array.Empty<(string, DiagnosticReport)>(),
-            .. lastReport.Profiles.Select((profile, i) => (options[i].Label, profile.Report)),
+            .. lastReport.ThisComputer is { } here ? [(ShortThisComputerLabel, here.Report)] : Array.Empty<(string, DiagnosticReport)>(),
+            .. lastReport.Profiles.Select((profile, i) => (options[i].ShortLabel, profile.Report)),
         ];
         var grouped = OutcomeGroups.Group([.. named.Select(each => new SystemOutcome(each.Name, each.Report.Judged,
             [.. each.Report.Findings.Where(finding => !IsMst(each.Report, finding))]))]);
         var noMst = named.Where(each => each.Report.NoMst).Select(each => each.Name).ToHashSet();
         var unknownReasons = new List<string>();
+        var unknownSystems = new List<string>();
         var noMstSystems = new List<string>();
         var stable = new List<OutcomeRow>();
         // Every system that is not stable on one line (#399), its issues each said once, in the worst one's colour.
@@ -1025,6 +1037,7 @@ public sealed class MainViewModel : ObservableObject
                 var reason = (group.Findings.FirstOrDefault(finding => finding.Kind == FactKind.Unknown && finding.CountParts.Count > 0)
                     ?? group.Findings.FirstOrDefault(finding => finding.Kind == FactKind.Unknown))?.Brief ?? Strings.OutcomeNotKnownReason;
                 var more = group.Findings.Count(finding => finding.Kind == FactKind.Unknown) - 1;
+                unknownSystems.AddRange(rest);
                 unknownReasons.AddRange(rest.Select(system => string.Format(CultureInfo.CurrentCulture,
                     more > 0 ? Strings.OutcomeNotKnownSystemMore : Strings.OutcomeNotKnownSystem, system, reason, more)));
                 continue;
@@ -1047,8 +1060,7 @@ public sealed class MainViewModel : ObservableObject
         }
         if (unknownReasons.Count > 0)
         {
-            OutcomeRows.Add(Row(string.Format(CultureInfo.CurrentCulture, unknownReasons.Count == 1 ? Strings.OutcomeNotKnownOne : Strings.OutcomeNotKnownMany, unknownReasons.Count),
-                [], OutcomeColor(OutcomeKind.Unknown), [], string.Join("\n", unknownReasons)));
+            OutcomeRows.Add(Row(Strings.OutcomeNotKnown, unknownSystems, OutcomeColor(OutcomeKind.Unknown), [], string.Join("\n", unknownReasons)));
         }
     }
 
@@ -1111,6 +1123,26 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>"MacBook Pro (16-inch, 2021), measured" (#368): this computer's result, wherever it is listed.</summary>
     private string ThisComputerLabel => string.Format(CultureInfo.CurrentCulture, Strings.ThisComputerMeasured, HostName);
 
+    // The same in the window: brand and model, "ASUSTeK ROG Strix G713RW, measured".
+    private string ShortThisComputerLabel => string.Format(CultureInfo.CurrentCulture, Strings.ThisComputerMeasured, ShortHostName);
+
+    /// <summary>This computer in the window: brand and model, "ASUSTeK ROG Strix G713RW"; <see cref="HostName"/> when the brand is not known.</summary>
+    public string ShortHostName => string.IsNullOrWhiteSpace(identity.Manufacturer) || string.IsNullOrWhiteSpace(identity.Model) ? HostName
+        : BrandAndModel(identity.Manufacturer, database != null && database.Computers.TryGetValue(ComputerProfileId.From(identity.Manufacturer, identity.Model), out var profile)
+            && profile.Find("name")?.Scalar is string name ? name : identity.Model);
+
+    /// <summary>
+    /// Brand and model, short: the manufacturer's first word and the model, "ASUSTeK ROG Strix G713RW" for "ASUSTeK COMPUTER
+    /// INC." and "ROG Strix G713RW"; the model alone when it starts with the brand already.
+    /// </summary>
+    public static string BrandAndModel(string manufacturer, string? model)
+    {
+        var brand = manufacturer.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.TrimEnd(',', '.') ?? "";
+        return string.IsNullOrWhiteSpace(model) ? manufacturer.Trim()
+            : brand.Length == 0 || model.StartsWith(brand, StringComparison.OrdinalIgnoreCase) ? model.Trim()
+            : $"{brand} {model.Trim()}";
+    }
+
     /// <summary><see cref="ThisComputerRow"/> as a list of none or one, for the panel.</summary>
     public IReadOnlyList<StatusRow> ThisComputerRows => ThisComputerRow is { } row ? [row] : [];
 
@@ -1118,7 +1150,14 @@ public sealed class MainViewModel : ObservableObject
     public string HostName
     {
         get;
-        private set => SetField(ref field, value);
+        private set
+        {
+            if (SetField(ref field, value))
+            {
+                OnPropertyChanged(nameof(ShortHostName));
+                OnPropertyChanged(nameof(StatusScope));
+            }
+        }
     }
 
     /// <summary>Platform profiles: generic limits, for computers without a profile of their own. Empty until the database is loaded.</summary>
@@ -1267,7 +1306,11 @@ public sealed class MainViewModel : ObservableObject
 
     public bool NothingChecked => StatusRows.Count == 0;
 
+    /// <summary>"Detected: ASUSTeK ROG Strix G713RW_G713RW": brand and model, short; the hover has <see cref="DetectedComputerDetail"/>.</summary>
     public string DetectedComputer { get; }
+
+    /// <summary>"Detected: ASUSTeK COMPUTER INC. ROG Strix G713RW_G713RW": manufacturer and model as the computer reports them.</summary>
+    public string DetectedComputerDetail { get; }
 
     /// <summary>A profile can only be exported when the computer reports manufacturer and model: its id comes from them.</summary>
     public bool CanExport => !IsLoading && !string.IsNullOrWhiteSpace(identity.Manufacturer) && !string.IsNullOrWhiteSpace(identity.Model);
@@ -1743,7 +1786,7 @@ public sealed class MainViewModel : ObservableObject
     /// What the status field covers (#399): the whole computer, by its name, the same as the tree's header and its count;
     /// never a controller's own name (Windows gives it in the system's language, such as "USB-styrenhet").
     /// </summary>
-    public string StatusScope => string.Format(CultureInfo.CurrentCulture, Strings.StatusFor, HostName);
+    public string StatusScope => string.Format(CultureInfo.CurrentCulture, Strings.StatusFor, ShortHostName);
 
     // The device kinds selected by hand, per device id (#276): camera, audio, both or neither. Like the cable marks they
     // last until the app closes.
@@ -2068,7 +2111,7 @@ public sealed class MainViewModel : ObservableObject
             : null;
         // #368: this computer, always, judged with what it measures; the ticked systems below use database values.
         ThisComputerRow = lastReport.ThisComputer is { } here
-            ? new StatusRow(ThisComputerLabel,
+            ? new StatusRow(ShortThisComputerLabel,
                 StatusColors.Word(here.Report.Overall), StatusColors.Hex(here.Report.Overall), ExceededLines(here.Report, hubs))
             : null;
         OnPropertyChanged(nameof(ThisComputerRow));
@@ -2076,14 +2119,14 @@ public sealed class MainViewModel : ObservableObject
         for (var i = 0; i < options.Count; i++)
         {
             var result = lastReport.Profiles[i].Report;
-            StatusRows.Add(new StatusRow(options[i].Label, StatusColors.Word(result.Overall), StatusColors.Hex(result.Overall), ExceededLines(result, hubs)));
+            StatusRows.Add(new StatusRow(options[i].ShortLabel, StatusColors.Word(result.Overall), StatusColors.Hex(result.Overall), ExceededLines(result, hubs)));
         }
         OnPropertyChanged(nameof(NothingChecked));
 
         // #369: every system in exactly one group, by its whole set of findings; the log and the report get the whole
         // computer's groups, and so does the panel (#399).
         BuildOutcomeRows(options);
-        var uncovered = OperatingSystems.Where(option => option.IsChecked && !option.IsCovered).Select(option => option.Label).ToList();
+        var uncovered = OperatingSystems.Where(option => option.IsChecked && !option.IsCovered).Select(option => option.ShortLabel).ToList();
         UncoveredText = uncovered.Count == 0 || guide == null ? ""
             : string.Format(CultureInfo.CurrentCulture, Strings.UncoveredSystems, guide.Name, string.Join(", ", uncovered));
         OnPropertyChanged(nameof(UncoveredText));
@@ -2134,7 +2177,7 @@ public sealed class MainViewModel : ObservableObject
         {
             Findings.Add(new FindingItem(options.Count == 1 || finding.Kind == FactKind.DetectedFact
                 ? FindingHeader(finding)
-                : string.Format(CultureInfo.CurrentCulture, Strings.FindingHeaderForProfile, options[strictest].Label, KindText(finding.Kind), finding.SubjectName),
+                : string.Format(CultureInfo.CurrentCulture, Strings.FindingHeaderForProfile, options[strictest].ShortLabel, KindText(finding.Kind), finding.SubjectName),
                 finding.Brief));
         }
     }

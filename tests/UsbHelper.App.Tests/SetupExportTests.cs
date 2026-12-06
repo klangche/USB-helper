@@ -198,6 +198,7 @@ public class SetupExportTests
         Assert.Single(setup.Marks);
         Assert.Equal(3, setup.Results.Count); // The two checked profiles, then this computer, measured (#368).
         Assert.EndsWith(", measured", setup.Results[^1].Label, StringComparison.Ordinal);
+        Assert.Equal(known.Computers.Single().Label, setup.Results[1].Label); // #538: the export keeps the full name.
         Assert.Contains(setup.Results.SelectMany(result => result.Findings), finding => finding.Kind == FactKind.Unknown);
         Assert.DoesNotContain("SERIAL123", Text(Export(KnownSetup())["setup.json"]));
     }

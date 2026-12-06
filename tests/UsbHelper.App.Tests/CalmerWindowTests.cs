@@ -38,7 +38,7 @@ public class CalmerWindowTests
         return window;
     }
 
-    private static string Label(MainViewModel window, string id) => window.OperatingSystems.Single(option => option.Profile.Id == id).Label;
+    private static string Label(MainViewModel window, string id) => window.OperatingSystems.Single(option => option.Profile.Id == id).ShortLabel;
 
     private static IEnumerable<NodeViewModel> Flat(NodeViewModel item) => item.Children.SelectMany(Flat).Prepend(item);
 
@@ -47,7 +47,7 @@ public class CalmerWindowTests
     {
         var window = Window();
 
-        Assert.Equal(["Not stable on:", "No MST on:", "3 systems not fully known"], window.OutcomeRows.Select(row => row.Title));
+        Assert.Equal(["Not stable on:", "No MST on:", "Not fully known on:"], window.OutcomeRows.Select(row => row.Title));
         Assert.Equal(Label(window, "macos-apple-silicon"), window.OutcomeRows[0].Systems); // Also no MST: the worse line only.
         Assert.Equal(Label(window, "ubuntu-intel"), window.OutcomeRows[1].Systems);
         var quiet = window.OutcomeRows[2];
@@ -56,6 +56,7 @@ public class CalmerWindowTests
         Assert.Equal("●", window.OutcomeRows[0].Mark);
         Assert.Empty(quiet.Issues);
         Assert.Equal(3, quiet.Hint!.Split('\n').Length);
+        Assert.Contains(Label(window, "windows-intel"), quiet.Systems, StringComparison.Ordinal); // #538: named, not counted.
         Assert.DoesNotContain(Label(window, "ubuntu-intel"), quiet.Hint, StringComparison.Ordinal);
         Assert.Contains($"{Label(window, "windows-intel")}: ", quiet.Hint, StringComparison.Ordinal);
     }

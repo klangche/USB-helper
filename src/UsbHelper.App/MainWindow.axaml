@@ -191,7 +191,7 @@
           </Flyout>
         </DropDownButton.Flyout>
       </DropDownButton>
-      <TextBlock Text="{Binding DetectedComputer}" VerticalAlignment="Center" Opacity="0.7" />
+      <TextBlock Text="{Binding DetectedComputer}" VerticalAlignment="Center" Opacity="0.7" ToolTip.Tip="{Binding DetectedComputerDetail}" />
       <!-- Right-hand group, docked from the right edge inwards, so it follows the window's right side when it grows. -->
       <!-- The unlock popup (#238), only while locked; once unlocked the status line at the bottom says who it is unlocked to. -->
       <!-- From the left: Export, Unlock. The room name, PDF and log are in the export popup; the log window is in the File
@@ -414,10 +414,13 @@
                     </ToolTip.Tip>
                     <TextBlock Text="{Binding PortNumber}" FontWeight="SemiBold" HorizontalAlignment="Center" />
                   </Border>
-                  <!-- A marked line's "+2 hubs" or "+1 tier" badge, in the line's colour, so it is clear the user added it. -->
+                  <!-- A marked line's "+2 hubs" or "+1 tier" badge, in the line's colour, so it is clear the user added it. A
+                       cable says only its length, "3 m"; the hover says what it is. A click opens the "+" menu. -->
                   <Border BorderThickness="1" CornerRadius="3" Padding="4,0" VerticalAlignment="Center" IsVisible="{Binding IsUserMarked}"
-                          BorderBrush="{Binding ElbowColor, Converter={x:Static app:HexBrushConverter.Instance}}">
-                    <TextBlock Text="{Binding MarkBadge}" FontWeight="SemiBold"
+                          BorderBrush="{Binding ElbowColor, Converter={x:Static app:HexBrushConverter.Instance}}"
+                          ToolTip.Tip="{Binding MarkBadge}" Cursor="Hand" PointerPressed="OpenCableMarkByBadge"
+                          AutomationProperties.Name="{Binding MarkBadge}">
+                    <TextBlock Text="{Binding MarkShort}" FontWeight="SemiBold"
                                Foreground="{Binding ElbowColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
                   </Border>
                   <!-- A DisplayLink device is a display (#92): a badge and its message before its name, so a long row never
