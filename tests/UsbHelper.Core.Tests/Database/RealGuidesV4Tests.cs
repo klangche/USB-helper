@@ -132,7 +132,7 @@ public class RealGuidesV4Tests
     }
 
     // #368: the connected computer is judged with what it measures (an M1 Max's tier limit 6: one hidden hub); a ticked
-    // system only with database values. Ochno has no value for Windows ARM's own hubs, so that system is grey with
+    // system only with database values. Ochno has no value for Ubuntu on ARM's own hubs, so that system is grey with
     // one note and not judged (#468); it never borrows the Mac's measurement.
     [Fact]
     public void ThisComputerUsesItsMeasuredHubsAndATickedSystemOnlyTheDatabase()
@@ -142,7 +142,7 @@ public class RealGuidesV4Tests
                 .ToDictionary(path => Path.GetRelativePath(RealDatabaseV4Tests.Folder(), path).Replace('\\', '/'),
                     path => File.ReadAllText(path).Replace("if unknown: measured", "if unknown: at least", StringComparison.Ordinal)));
         UsbNode[] tree = [Controller("C1", Hub("ROOT", Behind(6, Device("KEYBOARD"))).Connectable(true)) with { TierLimit = 6 }];
-        var all = DiagnosticEvaluator.EvaluateAll(tree, [open.Platforms["windows-arm"]], [], externalDisplays: 0, guide: open.Guides["ochno"],
+        var all = DiagnosticEvaluator.EvaluateAll(tree, [open.Platforms["ubuntu-arm"]], [], externalDisplays: 0, guide: open.Guides["ochno"],
             thisComputer: open.Platforms["macos-apple-silicon"]);
         CountPart ComputerHubOf(DiagnosticReport report) => report.Findings
             .First(finding => finding.SubjectId == "KEYBOARD" && finding.CountParts.Count > 0).CountParts

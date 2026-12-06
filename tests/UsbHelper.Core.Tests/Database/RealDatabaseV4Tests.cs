@@ -32,10 +32,12 @@ public class RealDatabaseV4Tests
         var db = HardwareDatabase.LoadV4(Files());
 
         var set = db.Platforms.Values.Where(profile => profile.Find("computer_hubs")?.Scalar != null).Select(profile => profile.Id);
-        // M-series has one hub of its own; Intel and AMD none (owner, 2026-12-01); every other chip is unknown.
+        // M-series has one hub of its own; Windows on ARM is counted as the worst case, one, as M-series (owner,
+        // 2026-12-06); Intel and AMD none (owner, 2026-12-01); every other chip is unknown.
+        string[] one = ["macos-apple-silicon", "windows-arm"];
         Assert.Contains("macos-apple-silicon", set);
-        Assert.Equal(1L, db.Platforms["macos-apple-silicon"].Find("computer_hubs")!.Scalar);
-        Assert.All(set.Where(id => id != "macos-apple-silicon"), id =>
+        Assert.All(set.Intersect(one), id => Assert.Equal(1L, db.Platforms[id].Find("computer_hubs")!.Scalar));
+        Assert.All(set.Except(one), id =>
         {
             Assert.Matches("-(intel|amd)$", id);
             Assert.Equal(0L, db.Platforms[id].Find("computer_hubs")!.Scalar);
