@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "product": "Controlroom",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "config": {
     "schema_version": 1,
     "profile": "all",
@@ -22,7 +22,7 @@
   "files": {
     ".claude/agents/code-reviewer.md": "d13841d7d24987d5c1ea09350f5875cf158e65f121eebf47e6480c5a3708bf5e",
     ".claude/skills/debugging/SKILL.md": "1147b8c5c4bec6182602528f3bad8e808daae7529cbb174a77010500e37393cf",
-    ".claude/skills/handoff/SKILL.md": "b7fed1b7f5591c108bf47a9603352c65e8b6bdb17fb5962459bf2d3da63e46b4",
+    ".claude/skills/handoff/SKILL.md": "32f7e0217d5144101211ff3b89f08f19562d16e7996c27afa57748ac30841eea",
     ".claude/skills/laconic/SKILL.md": "03aa71da1323cc9ff296b913af980dac7b644f1d9e1bbef4099669e2a846f0f0",
     ".claude/skills/planning/SKILL.md": "5c901331a2b27cf5b3be6ec79c0d8d1611bf014193230f2f823e7257e8334ead",
     ".claude/skills/ponytail/SKILL.md": "c25d8f66b05d3d5ec0797049cbb0c91f7e77f42365dbc5fe3e5570fb1db5baea",

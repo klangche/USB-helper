@@ -2,7 +2,7 @@
 name: handoff
 description: Write or read a handoff so the next agent starts small. Use
   when stopping with work unfinished, near 60% of the context budget,
-  when passing Builder to Reviewer or diagnosis to fix, and when starting
+  when passing a diagnosis to the fixing Builder, and when starting
   on an issue or pull request that already has a Handoff comment.
 ---
 # Handoff
@@ -12,8 +12,10 @@ conversation or re-exploring the repository (AGENTS.md section 5).
 
 ## Write
 
-Post one comment on the issue (no issue access: the pull request
-description; neither: `status/<issue>-<slug>.md`). Start it with
+Builder to Reviewer needs no note: the pull request description is the
+handoff (AGENTS.md section 6). Otherwise post one comment on the issue
+(no issue access: the pull request description; neither: your final
+reply to the owner, never an extra file). Start it with
 `Handoff:` and keep it under 150 words. Fill every line; write `none`
 rather than dropping one.
 
