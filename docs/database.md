@@ -286,6 +286,9 @@ chips:
 | `apple-mobile` (iPhone and iPad) | `a-series` 2, `m-series` null (not measured yet) |
 | `android` | `phone-qualcomm` 0, `tablet-exynos` 1 (from the usb-script config) |
 
+In v4 (`computer_hubs`), Windows on ARM is 1, the worst case, as M-series: some ARM laptops have a hub of their own and
+some not, and Windows does not say (owner decision 2026-12-06, #557). A computer file overrides it.
+
 ### Guide files
 
 Each guide is one file, `guides/<guide>.yaml`, with the same platforms and chips in every guide, so a guide can be sent

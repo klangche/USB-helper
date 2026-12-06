@@ -490,19 +490,19 @@ public class UsbTreeBuilderTests
         IReadOnlyList<UsbHelper.Core.Topology.CountPart> PartsOf(DiagnosticReport report, string measure) => report.Findings
             .Single(finding => finding.SubjectId == wpp20 && finding.Message.StartsWith($"Routers test: {measure}", StringComparison.Ordinal)).CountParts;
 
-        // Windows on ARM has no hub value in the database (Intel and AMD have 0 since #477).
-        var all = DiagnosticEvaluator.EvaluateAll(tree, [db.Platforms["windows-arm"]], [], externalDisplays: 0, guide: db.Guides["routers-test"],
+        // Ubuntu on ARM has no hub value in the database.
+        var all = DiagnosticEvaluator.EvaluateAll(tree, [db.Platforms["ubuntu-arm"]], [], externalDisplays: 0, guide: db.Guides["routers-test"],
             thisComputer: db.Platforms["macos-apple-silicon"]);
         var mac = all.ThisComputer!.Report;
-        var windows = all.Profiles.Single().Report;
+        var ubuntu = all.Profiles.Single().Report;
 
         Assert.Equal(3, PartsOf(mac, "chain").Sum(part => part.Count ?? 0)); // Measured hidden hub 1 + dock hubs 2.
         Assert.Equal(5, PartsOf(mac, "tiers").Sum(part => part.Count ?? 0)); // Root 1 + hidden hub 1 + hubs 2 + device 1.
         Assert.Contains(PartsOf(mac, "chain"), part => part.Element == "computer_hub" && part.Count == 1 && part.Origin.StartsWith("detected", StringComparison.Ordinal));
-        // Windows on ARM's own hubs are unknown: grey and not judged (#468), never with the Mac's measured 1.
-        Assert.Equal(ConnectionStatus.Grey, windows.Connections[wpp20]);
-        Assert.Contains(windows.Findings, finding => finding.Message == "OS and/or chip is not defined in the Routers test philosophy. Stability is not judged on this philosophy.");
-        Assert.DoesNotContain(windows.Findings, finding => finding.Kind == FactKind.PredictedRisk);
+        // Ubuntu on ARM's own hubs are unknown: grey and not judged (#468), never with the Mac's measured 1.
+        Assert.Equal(ConnectionStatus.Grey, ubuntu.Connections[wpp20]);
+        Assert.Contains(ubuntu.Findings, finding => finding.Message == "OS and/or chip is not defined in the Routers test philosophy. Stability is not judged on this philosophy.");
+        Assert.DoesNotContain(ubuntu.Findings, finding => finding.Kind == FactKind.PredictedRisk);
 
         // PureLink does not accept a chip's value and gives no number for unknown, so the ticked macOS M-series is grey and
         // not judged (#541); this Mac counts the hidden hub it measures.
@@ -618,10 +618,10 @@ public class UsbTreeBuilderTests
             + "    computer_hub: { from: [computer], unknown: open }\nrules:\n  - { measure: tiers, recommended: 4, max: 7 }\n");
         var tree = UsbTreeBuilder.Build(DockControllers, MacThunderbolt.Parse(DockThunderbolt));
 
-        // This computer, as Windows on ARM, which has no hub value anywhere, and the guide does not take what it measures: its
+        // This computer, as Ubuntu on ARM, which has no hub value anywhere, and the guide does not take what it measures: its
         // hub is unknown. (A ticked system with no value is not judged at all and gets no marks, #468.)
-        var marks = LimitMarks.Of(tree, db.Guides["routers-test"], db.Platforms["windows-arm"], measured: true);
-        Assert.Empty(LimitMarks.Of(tree, db.Guides["routers-test"], db.Platforms["windows-arm"], measured: false));
+        var marks = LimitMarks.Of(tree, db.Guides["routers-test"], db.Platforms["ubuntu-arm"], measured: true);
+        Assert.Empty(LimitMarks.Of(tree, db.Guides["routers-test"], db.Platforms["ubuntu-arm"], measured: false));
 
         // At least 4 (the hidden hub unknown): the recommended 4 is reached at WPP20 at the earliest.
         var mark = Assert.Single(marks[Find(tree, "WPP20").Id], each => each.Level == LimitLevel.Recommended);
