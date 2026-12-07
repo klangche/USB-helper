@@ -34,7 +34,8 @@ must be there, or the script fails. Run it once after cloning, and again to get 
 - A new format for a breaking change (owner, 2026-12-07): when a change to the files, such as a philosophy or a
   platform, would make an app that is already released refuse them, it goes into a new folder (`v5/`, `v6/`, ...) and
   the old folder stays as it was. Released apps then keep getting updates in their format. The database pull request's
-  `last-release` check shows such a change: it fails when the last release cannot read the files.
+  `last-release` check shows such a change as a load error with the last release's code; a failing test that only
+  expects other data is not one.
 
 ### Format v5 (#516)
 
