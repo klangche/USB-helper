@@ -1245,6 +1245,11 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>The guide's name in the status field; a link when <see cref="GuideLink"/> is set.</summary>
     public string GuideName => guide?.Name ?? "";
 
+    /// <summary>The profile menu's button (#625): "USB philosophy" for USB-Helper's guide, else "&lt;name&gt; philosophy".</summary>
+    public string ProfileMenuText => guide is null or { Id: Guide.DefaultId }
+        ? Strings.ProfileMenu
+        : string.Format(CultureInfo.CurrentCulture, Strings.ProfileMenuFor, guide.Name);
+
     /// <summary>The guide's own page, the first web link among its sources; null when it has none.</summary>
     public Uri? GuideLink => guide?.Link;
 
@@ -1273,6 +1278,8 @@ public sealed class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(GuideTextBefore));
         OnPropertyChanged(nameof(GuideTextAfter));
         OnPropertyChanged(nameof(GuideName));
+        OnPropertyChanged(nameof(ProfileMenuText));
+        OnPropertyChanged(nameof(NothingCheckedText));
         OnPropertyChanged(nameof(GuideLink));
         OnPropertyChanged(nameof(HasGuideLink));
         OnPropertyChanged(nameof(HasGuideNoLink));
@@ -1348,6 +1355,9 @@ public sealed class MainViewModel : ObservableObject
     public bool HasUncovered => UncoveredText.Length > 0;
 
     public bool NothingChecked => StatusRows.Count == 0;
+
+    /// <summary>The hint shown when nothing is checked, naming the menu as <see cref="ProfileMenuText"/> does.</summary>
+    public string NothingCheckedText => string.Format(CultureInfo.CurrentCulture, Strings.NothingChecked, ProfileMenuText);
 
     /// <summary>"Detected: ASUSTeK ROG Strix G713RW_G713RW": brand and model, short; the hover has <see cref="DetectedComputerDetail"/>.</summary>
     public string DetectedComputer { get; }

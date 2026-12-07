@@ -86,7 +86,7 @@
     </Border>
     <DockPanel DockPanel.Dock="Top" HorizontalSpacing="8" Margin="12">
       <!-- The profile menu (#286): the guides on top, one at a time; below the line a tick per chip, any mix. -->
-      <DropDownButton Content="{x:Static res:Strings.ProfileMenu}">
+      <DropDownButton Content="{Binding ProfileMenuText}">
         <DropDownButton.Flyout>
           <!-- A click outside also reaches what is under it, so the other menu opens in one click (#295). -->
           <Flyout Placement="BottomEdgeAlignedLeft" OverlayDismissEventPassThrough="True">
@@ -531,7 +531,7 @@
               </Button.Flyout>
             </Button>
           </WrapPanel>
-          <TextBlock Text="{x:Static res:Strings.NothingChecked}" IsVisible="{Binding NothingChecked}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding NothingCheckedText}" IsVisible="{Binding NothingChecked}" TextWrapping="Wrap" />
           <!-- #453: the ticked systems the philosophy has no data for, left out of the results below. -->
           <TextBlock Text="{Binding UncoveredText}" IsVisible="{Binding HasUncovered}" TextWrapping="Wrap" Opacity="0.7" />
           <!-- #369, #397, #399: the results, worst first, each system on one line only: "Not within limits on:", "No MST on:",

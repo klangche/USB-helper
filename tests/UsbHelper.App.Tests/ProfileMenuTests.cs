@@ -41,6 +41,21 @@ public class ProfileMenuTests
     }
 
     [Fact]
+    public void TheMenuIsNamedAfterThePickedPhilosophy()
+    {
+        var window = Window();
+        Assert.Equal("USB philosophy", window.ProfileMenuText);
+        Assert.Contains("\"USB philosophy\"", window.NothingCheckedText, StringComparison.Ordinal);
+
+        window.Guides.Single(option => option.Label == "Pure").IsSelected = true;
+        Assert.Equal("Pure philosophy", window.ProfileMenuText);
+        Assert.Contains("\"Pure philosophy\"", window.NothingCheckedText, StringComparison.Ordinal);
+
+        window.Guides.Single(option => option.Label == "USB-Helper").IsSelected = true;
+        Assert.Equal("USB philosophy", window.ProfileMenuText);
+    }
+
+    [Fact]
     public void AGuideThatIsNotSelectableIsGreyedAndCannotBePicked()
     {
         var window = Window();
