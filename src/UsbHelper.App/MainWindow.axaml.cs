@@ -41,6 +41,17 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         // A monitor connected or removed (#133): Windows sends WM_DISPLAYCHANGE, which Avalonia passes on as this event.
         Screens.Changed += (_, _) => (DataContext as MainViewModel)?.DisplaysChanged();
         Closed += (_, _) => (BrandingLogo.Source as Bitmap)?.Dispose();
+        // Open in-app dialogs close with the window, as owned windows did: the wizard keeps its draft (#637).
+        Closing += (_, e) =>
+        {
+            if (!e.Cancel)
+            {
+                foreach (var dialog in DialogLayer.GetVisualDescendants().OfType<InAppDialog>().ToList())
+                {
+                    dialog.Close();
+                }
+            }
+        };
         // The system theme changed while the app runs (#340): the top bar takes that theme's logo, or the name, at once.
         ActualThemeVariantChanged += (_, _) =>
         {

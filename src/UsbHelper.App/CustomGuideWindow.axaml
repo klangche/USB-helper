@@ -1,11 +1,11 @@
-<Window xmlns="https://github.com/avaloniaui"
+<app:InAppDialog xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:UsbHelper.App"
         xmlns:vm="using:UsbHelper.App.ViewModels"
         xmlns:res="using:UsbHelper.App.Resources"
         x:Class="UsbHelper.App.CustomGuideWindow"
         x:DataType="vm:CustomGuideViewModel"
-        Width="820" Height="680" ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner"
+        Width="820" Height="680"
         Title="{x:Static res:Strings.CustomGuideTitle}">
 
   <!-- #300: custom.yaml as text. Save writes it only when it is a valid guide; else the problems are listed by line. -->
@@ -32,4 +32,4 @@
     <TextBox Text="{Binding Text}" FontFamily="monospace" AcceptsReturn="True" AcceptsTab="False" TextWrapping="NoWrap"
              ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto" />
   </DockPanel>
-</Window>
+</app:InAppDialog>

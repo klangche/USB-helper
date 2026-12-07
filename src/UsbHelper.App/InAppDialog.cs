@@ -25,12 +25,17 @@ public sealed class DialogClosingEventArgs(bool isProgrammatic) : EventArgs
 /// </summary>
 public class InAppDialog : UserControl
 {
+    // Room the frame takes around the dialog: the margin and border, and the title bar.
+    private const double FrameWidth = 50;
+    private const double FrameHeight = 90;
+
     public static readonly StyledProperty<string?> TitleProperty = AvaloniaProperty.Register<InAppDialog, string?>(nameof(Title));
 
     private Panel? layer;
     private Control? frame;
     private DockPanel? body;
     private TaskCompletionSource<object?>? done;
+    private Size preferred = new(double.NaN, double.NaN);
 
     /// <summary>Whether the dialog scrolls when the main window is too low for it (#636); off for dialogs that scroll inside.</summary>
     public bool Scrolls { get; set; }
@@ -45,8 +50,37 @@ public class InAppDialog : UserControl
 
     public event EventHandler? Closed;
 
-    /// <summary>Shows the dialog over the main window that holds <paramref name="owner"/>; returns at once.</summary>
-    public void Show(Visual owner)
+    /// <summary>Raised once the dialog is shown and laid out.</summary>
+    public event EventHandler? Opened;
+
+    /// <summary>
+    /// Shows the dialog over the main window that holds <paramref name="owner"/> and returns at once. Not modal (#637): no
+    /// dimmed layer, so the main window stays usable beside it (the log, a PDF).
+    /// </summary>
+    public void Show(Visual owner) => Open(owner, modal: false);
+
+    /// <summary>Shows the dialog over a dimmed main window and completes when it closes.</summary>
+    public Task ShowDialog(Visual owner) => ShowDialog<object?>(owner);
+
+    /// <summary>Shows the dialog over a dimmed main window and completes with the result given to <see cref="Close"/>.</summary>
+    public async Task<T?> ShowDialog<T>(Visual owner)
+    {
+        Open(owner, modal: true);
+        return await done!.Task is T result ? result : default;
+    }
+
+    /// <summary>Brings the dialog to the front and focuses it, like a window's Activate.</summary>
+    public void Activate()
+    {
+        if (frame != null && layer != null)
+        {
+            layer.Children.Remove(frame);
+            layer.Children.Add(frame);
+            FocusFirst();
+        }
+    }
+
+    private void Open(Visual owner, bool modal)
     {
         if (frame != null)
         {
@@ -55,21 +89,34 @@ public class InAppDialog : UserControl
         layer = (TopLevel.GetTopLevel(owner) as MainWindow)?.Dialogs
             ?? throw new InvalidOperationException("An in-app dialog needs the main window");
         done = new TaskCompletionSource<object?>();
-        frame = Frame();
+        preferred = new Size(Width, Height);
+        frame = Frame(modal);
         layer.Children.Add(frame);
-        // Like a window: the first control that takes focus has it.
-        Dispatcher.UIThread.Post(() => this.GetVisualDescendants().OfType<InputElement>()
-            .FirstOrDefault(element => element.Focusable && element.IsEffectivelyEnabled && element.IsEffectivelyVisible)?.Focus());
+        layer.SizeChanged += Fit;
+        Fit(null, null);
+        FocusFirst();
+        Dispatcher.UIThread.Post(() => Opened?.Invoke(this, EventArgs.Empty), DispatcherPriority.Loaded);
     }
 
-    /// <summary>Shows the dialog and completes when it closes.</summary>
-    public Task ShowDialog(Visual owner) => ShowDialog<object?>(owner);
+    // Like a window: the first control that takes focus has it.
+    private void FocusFirst() => Dispatcher.UIThread.Post(() => this.GetVisualDescendants().OfType<InputElement>()
+        .FirstOrDefault(element => element.Focusable && element.IsEffectivelyEnabled && element.IsEffectivelyVisible)?.Focus());
 
-    /// <summary>Shows the dialog and completes with the result given to <see cref="Close"/> when it closes.</summary>
-    public async Task<T?> ShowDialog<T>(Visual owner)
+    // A dialog with a set width or height (the log, a PDF, the wizard) shrinks to fit inside the main window (#637).
+    private void Fit(object? sender, SizeChangedEventArgs? e)
     {
-        Show(owner);
-        return await done!.Task is T result ? result : default;
+        if (layer == null)
+        {
+            return;
+        }
+        if (!double.IsNaN(preferred.Width))
+        {
+            Width = Math.Max(0, Math.Min(preferred.Width, layer.Bounds.Width - FrameWidth));
+        }
+        if (!double.IsNaN(preferred.Height))
+        {
+            Height = Math.Max(0, Math.Min(preferred.Height, layer.Bounds.Height - FrameHeight));
+        }
     }
 
     /// <summary>Closes the dialog with <paramref name="result"/>, unless a <see cref="Closing"/> handler cancels.</summary>
@@ -87,7 +134,11 @@ public class InAppDialog : UserControl
         {
             return;
         }
-        layer?.Children.Remove(frame);
+        if (layer != null)
+        {
+            layer.SizeChanged -= Fit;
+            layer.Children.Remove(frame);
+        }
         if (Parent is ScrollViewer scroller)
         {
             scroller.Content = null;
@@ -100,8 +151,9 @@ public class InAppDialog : UserControl
         done?.TrySetResult(result);
     }
 
-    // A dimmed layer that takes every click, and the dialog centred on it: its title, a close button, and this control.
-    private Panel Frame()
+    // The dialog centred on the main window, with its title, a close button and this control; modal, on a dimmed layer
+    // that takes every click.
+    private Panel Frame(bool modal)
     {
         var title = new TextBlock { FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
         title.Bind(TextBlock.TextProperty, this.GetObservable(TitleProperty));
@@ -133,7 +185,7 @@ public class InAppDialog : UserControl
         {
             Children =
             {
-                new Border { Background = new SolidColorBrush(Color.FromArgb(0x60, 0, 0, 0)) },
+                new Border { Background = modal ? new SolidColorBrush(Color.FromArgb(0x60, 0, 0, 0)) : null },
                 card,
             },
         };
