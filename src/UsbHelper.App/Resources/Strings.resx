@@ -282,6 +282,9 @@
   <data name="NodeDisconnected" xml:space="preserve">
     <value>{0} (disconnected)</value>
   </data>
+  <data name="NodeSystemNameTip" xml:space="preserve">
+    <value>Named from the public USB ID list: the device reports no name of its own (otherwise shown as "{0}").</value>
+  </data>
   <data name="NodeWithIds" xml:space="preserve">
     <value>{0} ({1:X4}:{2:X4})</value>
   </data>

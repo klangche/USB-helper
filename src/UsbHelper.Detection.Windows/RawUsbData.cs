@@ -15,6 +15,9 @@ internal sealed record RawDevNode(string InstanceId, string Name, int? ProblemCo
     /// <summary>DEVPKEY_Device_InLocalMachineContainer, or null when Windows gives none (#330).</summary>
     public bool? InLocalMachine { get; init; }
 
+    /// <summary>True when the device reports no product name, so <see cref="Name"/> is Windows' own ("Generic USB Hub", #591).</summary>
+    public bool NoBusReportedName { get; init; }
+
     /// <summary>SPDRP_COMPATIBLEIDS, empty when Windows gives none (#274).</summary>
     public IReadOnlyList<string> CompatibleIds { get; init; } = [];
 }

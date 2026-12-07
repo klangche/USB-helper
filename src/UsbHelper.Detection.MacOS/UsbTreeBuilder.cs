@@ -214,8 +214,8 @@ internal static class UsbTreeBuilder
         var isHub = entry.GetNumber("bDeviceClass") == HubClass;
         var vendor = entry.GetNumber("idVendor");
         var product = entry.GetNumber("idProduct");
-        var name = entry.GetString("USB Product Name") ?? entry.GetString("kUSBProductString")
-            ?? (isHub ? "USB hub" : "Unknown USB device");
+        var reported = entry.GetString("USB Product Name") ?? entry.GetString("kUSBProductString");
+        var name = reported ?? (isHub ? "USB hub" : "Unknown USB device");
 
         IReadOnlyList<UsbNode> children = [];
         if (isHub)
@@ -226,7 +226,7 @@ internal static class UsbTreeBuilder
                 .Select(number => Port(id, placed.Path, number, devices, hubPorts, buses)).ToList();
         }
 
-        return new UsbNode(id, isHub ? UsbNodeKind.Hub : UsbNodeKind.Device, name, children)
+        var node = new UsbNode(id, isHub ? UsbNodeKind.Hub : UsbNodeKind.Device, name, children)
         {
             VendorId = vendor is >= 0 and <= ushort.MaxValue ? (ushort)vendor : null,
             ProductId = product is >= 0 and <= ushort.MaxValue ? (ushort)product : null,
@@ -234,6 +234,8 @@ internal static class UsbTreeBuilder
             Problem = entry.Error == null ? null : $"Could not read the device: {entry.Error}",
             DeviceKind = isHub ? null : UsbDeviceKinds.FromInterfaceClasses(InterfaceClasses(entry)),
         };
+        // #591: no product name of its own: named from the public USB ID list, as on Windows.
+        return reported == null ? DeviceNames.FromList(node) : node;
     }
 
     // #524: kUSBDevicePropertySpeed ("Device Speed"): 0 low, 1 full, 2 high, 3 SuperSpeed, 4 SuperSpeed+ 10 Gbps,

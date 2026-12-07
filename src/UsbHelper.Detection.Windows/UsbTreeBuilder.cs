@@ -16,7 +16,9 @@ internal static class UsbTreeBuilder
     /// came from the port above it, so they are kept from <paramref name="old"/>.
     /// </summary>
     public static UsbNode BuildHub(RawHub hub, UsbNode old) =>
-        Hub(hub, null, old.Id) with { Name = hub.Node?.Name ?? old.Name, VendorId = old.VendorId, ProductId = old.ProductId };
+        hub.Node is { NoBusReportedName: false } named
+            ? Hub(hub, null, old.Id) with { Name = named.Name, VendorId = old.VendorId, ProductId = old.ProductId }
+            : Hub(hub, null, old.Id) with { Name = old.Name, SystemName = old.SystemName, VendorId = old.VendorId, ProductId = old.ProductId };
 
     private static UsbNode Controller(RawController controller)
     {
@@ -48,7 +50,7 @@ internal static class UsbTreeBuilder
     {
         var id = $"{hubId}|port{port.Number}";
         UsbNode[] children = port.ConnectionStatus == NoDeviceConnected ? []
-            : port.IsHub && port.Hub != null ? [WithIds(Hub(port.Hub, port.Device, id + "|device"), port)]
+            : port.IsHub && port.Hub != null ? [WithIds(Hub(port.Hub, port.Device, id + "|device"), port, port.Hub.Node ?? port.Device)]
             : [Device(port, id + "|device")];
         return new UsbNode(id, UsbNodeKind.Port, $"Port {port.Number}", children)
         {
@@ -76,11 +78,15 @@ internal static class UsbTreeBuilder
             PhysicalLocation = port.Device?.PhysicalLocation,
             InLocalMachine = port.Device?.InLocalMachine,
             DeviceKind = port.IsHub ? null : UsbDeviceKinds.FromInterfaceClasses(port.InterfaceClasses),
-        }, port);
+        }, port, port.Device);
 
-    // A failed enumeration leaves the descriptor empty; 0000:0000 is not a real vendor and product.
-    private static UsbNode WithIds(UsbNode node, RawPort port) =>
-        (port.VendorId == 0 && port.ProductId == 0 ? node : node with { VendorId = port.VendorId, ProductId = port.ProductId }) with { LinkSpeed = port.LinkSpeed };
+    // A failed enumeration leaves the descriptor empty; 0000:0000 is not a real vendor and product. A hub or device that
+    // reports no product name of its own is named from the public USB ID list (#591), as on macOS.
+    private static UsbNode WithIds(UsbNode node, RawPort port, RawDevNode? named)
+    {
+        var withIds = (port.VendorId == 0 && port.ProductId == 0 ? node : node with { VendorId = port.VendorId, ProductId = port.ProductId }) with { LinkSpeed = port.LinkSpeed };
+        return named is { NoBusReportedName: false } ? withIds : DeviceNames.FromList(withIds);
+    }
 
     private static string? ConnectionProblem(int status) => status switch
     {
