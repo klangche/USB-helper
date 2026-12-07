@@ -183,7 +183,7 @@ limits:  # the numbers, for every device unless a scope below says otherwise
   with the owner's own numbers (USB-Helper, Unisynk), which have no source to quote. Unknown measures, path elements and
   device kinds, and two rules with the same measure, bus, devices and platforms, are errors with the file and line.
 - `operating systems:` (optional, #418) lists what the philosophy covers, as platforms or platform/chip, for example
-  `operating systems: windows, macos` or `windows, android/exynos` (a YAML list works too). Left out, it covers every operating system. The
+  `operating systems: windows, macos` or `windows, linux/arm` (a YAML list works too). Left out, it covers every operating system. The
   menu greys out the others while the philosophy is selected; a tick on one of them is kept but not judged.
   A name that is not in `platforms/` is an error with the file and line.
 - The line shown when hovering the ⓘ next to a guide in the menu (#397) is generated from its rules, with the words from the strings file, for example
@@ -275,8 +275,8 @@ usb4:
 
 ### Platform files
 
-One file per operating system family. The file name is the platform (`windows`, `macos`, `ubuntu`, `debian`,
-`apple-mobile`, `android`), the same keys as under `platforms:` in the guide files. Each chip is one platform profile, named after the file and the chip: `windows-intel`, `macos-a-series`.
+One file per operating system family. The file name is the platform (`windows`, `macos`, `linux` in v5; v3 and v4
+have `ubuntu`, `debian`, `apple-mobile` and `android` in place of `linux`), the same keys as under `platforms:` in the guide files. Each chip is one platform profile, named after the file and the chip: `windows-intel`, `macos-a-series`.
 Adding or renaming a chip is only a change to the file.
 
 ```yaml
@@ -292,9 +292,10 @@ chips:
 |---|---|
 | `windows` | `intel` 0, `amd` 0, `arm` 0 |
 | `macos` | `intel` 0, `apple-silicon` (M-series) 1, `a-series` 2 |
-| `ubuntu`, `debian` | `intel` 0, `amd` 0, `arm` 0 (Ubuntu and Debian are separate systems, owner decision 2026-11-17) |
-| `apple-mobile` (iPhone and iPad) | `a-series` 2, `m-series` null (not measured yet) |
-| `android` | `phone-qualcomm` 0, `tablet-exynos` 1 (from the usb-script config) |
+| `linux` (v5) | `intel` 0, `amd` 0, `arm` null (`computer_hubs`; replaces `ubuntu` and `debian`, owner decision 2026-12-03, #516) |
+| `ubuntu`, `debian` (v3, v4) | `intel` 0, `amd` 0, `arm` 0 (Ubuntu and Debian are separate systems, owner decision 2026-11-17) |
+| `apple-mobile` (iPhone and iPad; v3, v4) | `a-series` 2, `m-series` null (not measured yet) |
+| `android` (v3, v4) | `phone-qualcomm` 0, `tablet-exynos` 1 (from the usb-script config) |
 
 In v4 (`computer_hubs`), Windows on ARM is 1, the worst case, as M-series: some ARM laptops have a hub of their own and
 some not, and Windows does not say (owner decision 2026-12-06, #557). A computer file overrides it.
@@ -342,7 +343,7 @@ platforms:
         mst: 1
         limits:
           tiers: { recommended: 3, max: 6 }
-  # macos, ubuntu, debian, apple-mobile, android: the same, with every chip of platforms/<platform>.yaml
+  # macos, linux (v3 and v4: ubuntu, debian, apple-mobile, android): the same, with every chip of platforms/<platform>.yaml
 
 sources:
   - "..."
@@ -402,7 +403,7 @@ How to read a value:
 
 | Guide | Values |
 |---|---|
-| `usb-helper` | The owner's file of 2026-11-17 (the former usb-script platform values): counts tiers and hubs; hubs 4 / 6, tiers 5 / 7, hubs per bus 4 / 6 (to be revised by the owner), cameras and audio tiers 3 / 5; chain 3 / 5 and cameras and audio 1 / 3 (its tiers minus 2), filled in as the fallback, not judged; iPhone and iPad stricter; Android direct products only (any hub is above recommendation); `mst` 1 on Windows except ARM, 0 elsewhere (macOS has no MST). No sources or link: the owner keeps them in a separate document. |
+| `usb-helper` | The owner's file of 2026-11-17 (the former usb-script platform values): counts tiers and hubs; hubs 4 / 6, tiers 5 / 7, hubs per bus 4 / 6 (to be revised by the owner), cameras and audio tiers 3 / 5; chain 3 / 5 and cameras and audio 1 / 3 (its tiers minus 2), filled in as the fallback, not judged; iPhone and iPad stricter; Android direct products only (any hub is above recommendation); `mst` 1 on Windows except ARM, 0 elsewhere (macOS has no MST). No sources or link: the owner keeps them in a separate document. Since v5 (2026-12-07, #516) it has no iPhone/iPad or Android limits. |
 | `desktop` | General purpose and the freest: exactly the USB specification, tiers at most 7, no recommendation, no hub count, no camera rule. |
 | `purelink` | PureLink's USB-C whitepaper v3 (Robin Cullen, 8 Oct 2025, not published yet, so no link): `count: [tiers]`, tiers 4 recommended / 7 max, cameras and audio 3 / 4. No per-platform numbers. |
 | `extron` | Extron's "USB-C for Pro AV" design guide, linked to its article page: `count: [chain]`, at most five cascading hubs, no recommendation, no camera rule. |
