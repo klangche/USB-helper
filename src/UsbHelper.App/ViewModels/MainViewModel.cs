@@ -354,6 +354,11 @@ public sealed class MainViewModel : ObservableObject
             {
                 KeepCheckedProfiles(); // Turned on: keep what is checked now.
             }
+            if (e.PropertyName == nameof(SettingsViewModel.IgnoreThisComputer))
+            {
+                OnPropertyChanged(nameof(IncludeThisComputer));
+                Refresh();
+            }
             if (e.PropertyName is nameof(SettingsViewModel.Branding) or nameof(SettingsViewModel.CompanyName) or nameof(SettingsViewModel.LogoPreview))
             {
                 OnPropertyChanged(nameof(ShowsBranding));
@@ -554,11 +559,12 @@ public sealed class MainViewModel : ObservableObject
         DatabaseErrors = errors.Select(error => error.ToString()).ToList();
         OnPropertyChanged(nameof(DatabaseErrors));
         OnPropertyChanged(nameof(HasDatabaseErrors));
-        // Only the detected operating system's platform profile is checked at start, with USB-Helper's guide. With
-        // "remember" on (#126), the operating systems and the guide picked last time instead. Computer profiles, even an
-        // exact match, are never checked at start (#286).
+        // At start the detected operating system's platform profile and always Windows Intel and AMD are checked, with
+        // USB-Helper's guide. With "remember" on (#126), the operating systems and the guide picked last time instead.
+        // Computer profiles, even an exact match, are never checked at start (#286).
         var remembered = Settings.RememberCheckedProfiles && Settings.CheckedOperatingSystems.Count > 0;
-        Fill(loaded, id => remembered ? WasChecked(Settings.CheckedOperatingSystems, id) : id == identity.Platform, _ => false);
+        Fill(loaded, id => remembered ? WasChecked(Settings.CheckedOperatingSystems, id) : id == identity.Platform || AlwaysChecked.Contains(id),
+            _ => false);
         LoadingStage = Strings.ReadingDevices;
     }
 
@@ -587,6 +593,20 @@ public sealed class MainViewModel : ObservableObject
         {
             Refresh(); // While loading, the tree's load judges it.
         }
+    }
+
+    // Checked at start on every computer, besides the detected platform.
+    private static readonly string[] AlwaysChecked = ["windows-intel", "windows-amd"];
+
+    /// <summary>
+    /// This computer, judged with what it measures, is one of the systems; off leaves it out so only the ticked systems
+    /// are judged, as database values: general troubleshooting, not this computer's. Kept as the "Ignore this computer"
+    /// setting (#621), so the settings window and the menu show the same.
+    /// </summary>
+    public bool IncludeThisComputer
+    {
+        get => !Settings.IgnoreThisComputer;
+        set => Settings.IgnoreThisComputer = !value;
     }
 
     /// <summary>The database format in use (#334), set at start: an update of this format replaces the database.</summary>
@@ -976,7 +996,7 @@ public sealed class MainViewModel : ObservableObject
     /// system and chip; null when neither is known. It is judged with what this computer measures.
     /// </summary>
     private ResolvedProfile? ThisComputerProfile =>
-        database == null ? null
+        database == null || !IncludeThisComputer ? null
         : !string.IsNullOrWhiteSpace(identity.Manufacturer) && !string.IsNullOrWhiteSpace(identity.Model)
             && database.Computers.TryGetValue(ComputerProfileId.From(identity.Manufacturer, identity.Model), out var computer) ? computer
         : identity.Platform != null ? database.Platforms.GetValueOrDefault(identity.Platform) : null;
@@ -2184,7 +2204,7 @@ public sealed class MainViewModel : ObservableObject
                 ? string.Format(CultureInfo.CurrentCulture, Strings.ReportAtLeast, NodeViewModel.HubsNumbers(counted))
                 : NodeViewModel.HubsNumbers(counted)
             : null;
-        // #368: this computer, always, judged with what it measures; the ticked systems below use database values.
+        // #368: this computer, unless left out (#621), judged with what it measures; the ticked systems below use database values.
         ThisComputerRow = lastReport.ThisComputer is { } here
             ? new StatusRow(ShortThisComputerLabel,
                 StatusColors.Word(StatusLabels.Of(here.Report)), StatusColors.Hex(here.Report.Overall), ExceededLines(here.Report, hubs))

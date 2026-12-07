@@ -49,7 +49,7 @@ see where a number comes from.
   philosophy", click **Wizard...**, and choose **A manufacturer's philosophy**.
   It asks one question at a time, lists what is still missing, checks the file
   as the database will, and **Export...** saves it.
-- **The template.** [`v4/guides/.template.yaml`](https://github.com/klangche/USB-helper/blob/database/v4/guides/.template.yaml)
+- **The template.** [`v5/guides/.template.yaml`](https://github.com/klangche/USB-helper/blob/database/v5/guides/.template.yaml)
   on the database branch is a complete philosophy with placeholder words. Each
   key has a comment saying what it means, and ten examples show the usual
   setups (stricter on USB 2, cameras stricter, a room rule for all laptops,

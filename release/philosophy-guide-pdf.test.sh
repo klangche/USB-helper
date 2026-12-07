@@ -18,7 +18,7 @@ if (( $(stat -c %s "$out/$name") < 10000 )); then
 fi
 if command -v pdftotext >/dev/null; then
   text=$(pdftotext "$out/$name" -)
-  for words in "Your USB philosophy in USB-Helper" "v4/guides/.template.yaml"; do
+  for words in "Your USB philosophy in USB-Helper" "v5/guides/.template.yaml"; do
     if [[ $text != *"$words"* ]]; then
       echo "FAIL: $name lacks '$words'"
       exit 1
