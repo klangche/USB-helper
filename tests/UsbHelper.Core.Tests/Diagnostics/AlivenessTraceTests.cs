@@ -53,7 +53,7 @@ public class AlivenessTraceTests
         Assert.Equal([new(start, 0.75), new(start.AddSeconds(10), -0.5)], trace.Levels);
         Assert.Equal([new(start, TraceMark.Connect), new(start.AddSeconds(10), TraceMark.Ripple)], trace.Marks);
 
-        clock.Now += TimeSpan.FromSeconds(25); // the first mark is 35 s old
+        clock.Now += TimeSpan.FromSeconds(26); // the first mark is 36 s old: past the window and its reach
         trace.Mark(TraceMark.Tick);
 
         Assert.Equal([TraceMark.Ripple, TraceMark.Tick], trace.Marks.Select(mark => mark.Mark));
@@ -74,7 +74,7 @@ public class AlivenessTraceTests
 
         trace.SetLevel(0.75);
         trace.Mark(TraceMark.Connect);
-        clock.Now += TimeSpan.FromSeconds(31);
+        clock.Now += TimeSpan.FromSeconds(36);
 
         Assert.Empty(trace.Marks);
         Assert.Equal([0.75], trace.Levels.Select(level => level.Level));
@@ -174,5 +174,35 @@ public class AlivenessTraceTests
         // Back again: the line starts at its level, not gliding up from the bottom.
         trace.SetLevel(0.75);
         Assert.Equal(0.75, trace.ValueAt(clock.Now));
+    }
+
+    [Fact]
+    public void AMarkAndAGlideAtTheLeftEdgeDoNotSnapAway()
+    {
+        var clock = new Clock();
+        var trace = new AlivenessTrace(clock);
+        trace.SetLevel(0.75);
+        clock.Now += TimeSpan.FromSeconds(2);
+        var at = clock.Now;
+        trace.Mark(TraceMark.Connect);
+        trace.SetLevel(-0.5);
+
+        // Just past the window: the mark's tail and the glide are still at the strip's left edge.
+        clock.Now = at + AlivenessTrace.Window + TimeSpan.FromMilliseconds(100);
+        _ = trace.Marks;
+
+        Assert.True(trace.ValueAt(at.AddMilliseconds(200)) > -0.5 + 0.3);
+        Assert.InRange(trace.ValueAt(at.AddMilliseconds(300))!.Value, -0.49, 1.5);
+    }
+
+    [Fact]
+    public void AfterTheGlideTheValueIsTheLevelExactly()
+    {
+        var clock = new Clock();
+        var trace = new AlivenessTrace(clock);
+        trace.SetLevel(0.25);
+        clock.Now += AlivenessTrace.Glide;
+
+        Assert.Equal(0.25, trace.ValueAt(clock.Now));
     }
 }

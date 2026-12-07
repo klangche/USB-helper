@@ -89,4 +89,22 @@ public class AlivenessTests
         Assert.NotEqual(0.0, viewModel.Aliveness.Trace.Levels[^1].Level);
         Assert.StartsWith("last event ", viewModel.Aliveness.LastEventText);
     }
+
+    [Fact]
+    public void APlugAndAnUnplugInOneBatchShowAsAConnect()
+    {
+        var strip = new AlivenessViewModel(new Clock());
+
+        strip.Changed([Change(UsbChangeKind.Removed), Change(UsbChangeKind.Added)]);
+
+        Assert.Equal([TraceMark.Connect], strip.Trace.Marks.Select(mark => mark.Mark));
+    }
+
+    [Theory]
+    [InlineData(0.75, ConnectionStatus.Green)]
+    [InlineData(0.25, ConnectionStatus.Orange)]
+    [InlineData(0.0, ConnectionStatus.Green)]
+    [InlineData(-0.5, ConnectionStatus.Red)]
+    public void EachLevelHasItsColour(double level, ConnectionStatus colour) =>
+        Assert.Equal(colour, AlivenessStrip.ColourOf(level));
 }
