@@ -131,13 +131,15 @@ internal static class RuleJudge
     /// True when <paramref name="guide"/> cannot judge <paramref name="profile"/> (#468): it does not cover its operating
     /// system or chip, or, for a ticked system (not <paramref name="measured"/>), a rule counts the computer's own hubs and
     /// neither the profile nor the guide gives a number for them. Such a system is grey, never judged. A value for only one
-    /// bus counts as defined; the other bus is then "at least".
+    /// bus counts as defined; the other bus is then "at least". A measure whose unknown is <c>at least</c> (<c>open</c>) is
+    /// judged as a minimum instead (#574): above a limit it is exceeded, within it unknown.
     /// </summary>
     public static bool NotDefined(Guide guide, ResolvedProfile profile, bool measured) =>
         !guide.Covers(profile)
         || (!measured && guide.Rules.Where(rule => rule.AppliesOn(profile.Platform, profile.Chip))
             .Select(rule => guide.MeasureDefinitions[rule.Measure])
-            .Any(measure => measure.Weight(PathElements.ComputerHub) > 0 && ComputerHub(measure, guide, profile, null).Count == null));
+            .Any(measure => measure.Weight(PathElements.ComputerHub) > 0 && measure.ComputerHubUnknownDetected
+                && ComputerHub(measure, guide, profile, null).Count == null));
 
     /// <summary>The finding for a system <see cref="NotDefined"/> (#468).</summary>
     public static string NotDefinedText(Guide guide) =>

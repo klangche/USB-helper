@@ -524,10 +524,10 @@ public class UsbTreeBuilderTests
         Assert.Equal(3, PartsOf(mac, "chain").Sum(part => part.Count ?? 0)); // Measured hidden hub 1 + dock hubs 2.
         Assert.Equal(5, PartsOf(mac, "tiers").Sum(part => part.Count ?? 0)); // Root 1 + hidden hub 1 + hubs 2 + device 1.
         Assert.Contains(PartsOf(mac, "chain"), part => part.Element == "computer_hub" && part.Count == 1 && part.Origin.StartsWith("detected", StringComparison.Ordinal));
-        // Ubuntu on ARM's own hubs are unknown: grey and not judged (#468), never with the Mac's measured 1.
-        Assert.Equal(ConnectionStatus.Grey, ubuntu.Connections[wpp20]);
-        Assert.Contains(ubuntu.Findings, finding => finding.Message == "OS and/or chip is not defined in the Routers test philosophy. Stability is not judged on this philosophy.");
-        Assert.DoesNotContain(ubuntu.Findings, finding => finding.Kind == FactKind.PredictedRisk);
+        // Ubuntu on ARM's own hubs are unknown: with "at least" it is judged as a minimum (#574, was grey since #468),
+        // never with the Mac's measured 1.
+        Assert.False(ubuntu.NotDefined);
+        Assert.Contains(PartsOf(ubuntu, "chain"), part => part.Element == "computer_hub" && part.Count == null);
 
         // PureLink does not accept a chip's value and gives no number for unknown, so the ticked macOS M-series is grey and
         // not judged (#541); this Mac counts the hidden hub it measures.
@@ -644,9 +644,9 @@ public class UsbTreeBuilderTests
         var tree = UsbTreeBuilder.Build(DockControllers, MacThunderbolt.Parse(DockThunderbolt));
 
         // This computer, as Ubuntu on ARM, which has no hub value anywhere, and the guide does not take what it measures: its
-        // hub is unknown. (A ticked system with no value is not judged at all and gets no marks, #468.)
+        // hub is unknown. A ticked system with no value is marked the same way (#574; it got no marks since #468).
         var marks = LimitMarks.Of(tree, db.Guides["routers-test"], LinuxArm(db), measured: true);
-        Assert.Empty(LimitMarks.Of(tree, db.Guides["routers-test"], LinuxArm(db), measured: false));
+        Assert.Equal(marks.Keys.Order(), LimitMarks.Of(tree, db.Guides["routers-test"], LinuxArm(db), measured: false).Keys.Order());
 
         // At least 4 (the hidden hub unknown): the recommended 4 is reached at WPP20 at the earliest.
         var mark = Assert.Single(marks[Find(tree, "WPP20").Id], each => each.Level == LimitLevel.Recommended);

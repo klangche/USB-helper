@@ -112,7 +112,9 @@ limits:  # the numbers, for every device unless a scope below says otherwise
   replacing the USB-IF default of #468): this computer counts what it measures; a ticked system the evidence `use`
   accepts, else the philosophy's own number in `if unknown`, else the part is unknown. A computer file or chip value
   that `use` leaves out is never counted. A ticked system never takes what this computer measures (`measured` in
-  `if unknown` does not borrow it, replacing #399). A ticked system with no accepted value, and a system whose
+  `if unknown` does not borrow it, replacing #399). With `if unknown: at least`, a ticked system with no accepted value
+  is judged as a minimum (#574): above a limit it is exceeded, within it unknown. A ticked system with no accepted value
+  and any other `if unknown`, and a system whose
   operating system or chip is not in `operating systems`, is grey with the note "OS and/or chip is not defined in the X philosophy. Stability is not
   judged on this philosophy.", and the philosophy judges nothing on it. Within the philosophy's limits is green;
   orange, purple and red still come from its limits and from reconnects (orange since #543), disconnects and reported
