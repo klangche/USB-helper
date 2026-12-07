@@ -8,7 +8,7 @@ using UsbHelper.App.ViewModels;
 namespace UsbHelper.App;
 
 /// <summary>The Custom editor (#300): opened by picking Custom without a valid custom.yaml, or by its Edit raw file... link.</summary>
-public partial class CustomGuideWindow : Window
+public partial class CustomGuideWindow : InAppDialog
 {
     private static readonly FilePickerFileType Yaml = new("YAML") { Patterns = ["*.yaml", "*.yml"] };
 
@@ -26,7 +26,7 @@ public partial class CustomGuideWindow : Window
         }
         try
         {
-            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            var file = await TopLevel.GetTopLevel(this)!.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = Strings.CustomGuideDownloadTitle,
                 SuggestedFileName = Core.Database.CustomGuide.FileName,
@@ -56,7 +56,7 @@ public partial class CustomGuideWindow : Window
         }
         try
         {
-            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            var files = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
                 Title = Strings.CustomGuideOpenTitle,
                 AllowMultiple = false,

@@ -12,7 +12,7 @@ namespace UsbHelper.App;
 /// The philosophy wizard (#402, #403): the window over <see cref="PhilosophyWizardViewModel"/>. Closing, by Close or the
 /// window's X, asks first whether to keep the answers as a draft; only the answer closes it. A save closes it too.
 /// </summary>
-public partial class PhilosophyWizardWindow : Window
+public partial class PhilosophyWizardWindow : InAppDialog
 {
     private bool answered;
 
@@ -22,7 +22,7 @@ public partial class PhilosophyWizardWindow : Window
         // Only the user's own close asks; the app shutting down (Cmd+Q, logoff) closes it and keeps the draft.
         Closing += (_, e) =>
         {
-            if (!answered && !e.IsProgrammatic && e.CloseReason == WindowCloseReason.WindowClosing)
+            if (!answered && !e.IsProgrammatic)
             {
                 e.Cancel = true;
                 Ask.IsVisible = true;
@@ -57,8 +57,8 @@ public partial class PhilosophyWizardWindow : Window
     {
         if (DataContext is PhilosophyWizardViewModel { SendUrl: { } url } wizard)
         {
-            _ = Clipboard?.SetTextAsync(wizard.Yaml);
-            _ = Launcher.LaunchUriAsync(url);
+            _ = TopLevel.GetTopLevel(this)?.Clipboard?.SetTextAsync(wizard.Yaml);
+            _ = TopLevel.GetTopLevel(this)?.Launcher.LaunchUriAsync(url);
         }
     }
 
@@ -66,7 +66,7 @@ public partial class PhilosophyWizardWindow : Window
     {
         if (DataContext is PhilosophyWizardViewModel wizard)
         {
-            _ = Clipboard?.SetTextAsync(wizard.Yaml);
+            _ = TopLevel.GetTopLevel(this)?.Clipboard?.SetTextAsync(wizard.Yaml);
         }
     }
 
@@ -93,7 +93,7 @@ public partial class PhilosophyWizardWindow : Window
     {
         try
         {
-            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            var file = await TopLevel.GetTopLevel(this)!.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = Strings.WizardExportTitle,
                 SuggestedFileName = export.FileName,

@@ -9,7 +9,7 @@ using UsbHelper.App.ViewModels;
 
 namespace UsbHelper.App;
 
-public partial class LogWindow : Window
+public partial class LogWindow : InAppDialog
 {
     public LogWindow()
     {
@@ -30,7 +30,7 @@ public partial class LogWindow : Window
 
     private async void ExportLog(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is LogViewModel viewModel && await SaveLog(this, viewModel) is { } result)
+        if (DataContext is LogViewModel viewModel && await SaveLog(TopLevel.GetTopLevel(this)!, viewModel) is { } result)
         {
             ExportResult.Text = result;
         }
