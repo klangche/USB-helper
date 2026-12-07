@@ -59,7 +59,7 @@ internal static class RuleJudge
                     : path.BuiltIn ? "detected: none, built into the computer" : "detected: none, the device is outside the computer")
                 : ComputerHub(measure, guide, profile, bus);
             // A ticked system never borrows this computer's measurement (#468, replacing #399): with no value of its own it
-            // is not judged (NotDefined).
+            // is not judged (NotDefined) with `detected`, and is "at least" with `open` (#574).
             parts.Add(computerHub with { Count = computerHub.Count * measure.Weight(PathElements.ComputerHub) });
         }
         foreach (var part in path.Parts(tiers: true))

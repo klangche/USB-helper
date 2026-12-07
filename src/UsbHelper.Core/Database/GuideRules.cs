@@ -29,7 +29,8 @@ public sealed record GuideMeasure(
 
     /// <summary>
     /// <c>unknown: detected</c> (#399): this computer is judged on what it measures. Since #468 a ticked system no longer
-    /// borrows that measurement, so for judging this is the same as <c>open</c>; it is kept so guides read and write back.
+    /// borrows that measurement: with no value of its own it is not judged (#468), where with <c>open</c> it is judged as a
+    /// minimum (#574).
     /// </summary>
     public bool ComputerHubUnknownDetected { get; init; }
 

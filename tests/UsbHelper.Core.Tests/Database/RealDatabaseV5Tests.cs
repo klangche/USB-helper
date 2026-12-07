@@ -55,11 +55,12 @@ public class RealDatabaseV5Tests
             guide: db.Guides[guide], measured: measured);
     }
 
-    // #574: a headset behind a dock's two hubs (tier 4) is within USB-Helper's audio recommendation; a third hub is above it.
+    // #574: a headset behind a dock's two hubs (tier 4) is within USB-Helper's audio recommendation; a third hub is above it, and tier 7 is above the max 6.
     [Theory]
     [InlineData(0, ConnectionStatus.Green)]
     [InlineData(2, ConnectionStatus.Green)]
     [InlineData(3, ConnectionStatus.Orange)]
+    [InlineData(5, ConnectionStatus.Purple)]
     public void UsbHelperAllowsAHeadsetBehindADock(int hubs, ConnectionStatus status)
     {
         var headset = Device("HEADSET") with { DeviceKind = UsbDeviceKind.Audio };

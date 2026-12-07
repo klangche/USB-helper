@@ -221,7 +221,10 @@ webcam, as having no computer hub in front (#399). Each checked profile is judge
 database's values only, never with what this computer measures, so a Mac
 with "Windows Intel" checked judges Windows as Windows is in the database: its
 computer file or chip value, only where the philosophy accepts that evidence
-(#541). A checked system with no accepted value, or one whose operating
+(#541). When the philosophy counts "at least" for unknown hubs, a checked
+system with no accepted value is judged as a minimum (#574): above a limit it
+is marked, within it the count is incomplete. Otherwise a checked system with
+no accepted value, or one whose operating
 system or chip the philosophy does not cover, is grey with the note "OS and/or
 chip is not defined in the X philosophy. Stability is not judged on this
 philosophy.", it gets no limit marks in the tree, its findings are not listed

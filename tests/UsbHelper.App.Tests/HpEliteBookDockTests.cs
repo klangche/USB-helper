@@ -53,7 +53,7 @@ public class HpEliteBookDockTests
     [Theory]
     [InlineData("open", "notFullyKnown")]
     [InlineData("detected", "notDefined")]
-    public void TheMeasuredComputerIsGreenAndATickedSystemWithoutAValueIsNotJudged(string unknown, string expected)
+    public void TheMeasuredComputerIsGreenAndATickedSystemWithoutAValueNeverBorrowsTheMeasurement(string unknown, string expected)
     {
         var window = Load("desktop", UsbStandard(unknown));
         foreach (var option in window.OperatingSystems.Concat(window.Computers))
