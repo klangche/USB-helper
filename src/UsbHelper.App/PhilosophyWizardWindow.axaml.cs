@@ -58,7 +58,7 @@ public partial class PhilosophyWizardWindow : InAppDialog
         if (DataContext is PhilosophyWizardViewModel { SendUrl: { } url } wizard)
         {
             _ = TopLevel.GetTopLevel(this)?.Clipboard?.SetTextAsync(wizard.Yaml);
-            _ = Launcher.LaunchUriAsync(url);
+            _ = TopLevel.GetTopLevel(this)?.Launcher.LaunchUriAsync(url);
         }
     }
 
