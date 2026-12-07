@@ -45,7 +45,7 @@ public sealed class AlivenessStrip : Control
     // The height of a label at its 10 px font, for placing one low on the strip.
     private const double LabelHeight = 14;
 
-    // The names of philosophy switches as immutable glyph runs with their widths, shaped on the UI thread for the render thread.
+    // The labels (philosophy switches, update steps) as immutable glyph runs with their widths, shaped on the UI thread for the render thread.
     private readonly Dictionary<string, Label> labels = [];
 
     private CompositionCustomVisual? visual;
@@ -66,7 +66,7 @@ public sealed class AlivenessStrip : Control
     /// The strip at <paramref name="now"/> as straight lines: first the centre line, then its ticks, then the line in its
     /// colours (grey is null). The line starts at or before the left edge and ends at the right edge, at now.
     /// <paramref name="switched"/> gets the x of each labelled line (a philosophy switch, an update step) with its text,
-    /// and whether its text goes low: every other one, so two at the same moment do not overlap (#633).
+    /// and whether its text goes low (<see cref="TraceSwitch.Low"/>).
     /// </summary>
     public static void Draw(AlivenessTrace? trace, DateTimeOffset now, double width, double height,
         Action<Point, Point, ConnectionStatus?> line, Action<double, string, bool>? switched = null)
@@ -93,7 +93,7 @@ public sealed class AlivenessStrip : Control
         {
             for (var i = 0; i < switches.Count; i++)
             {
-                switched(width - ((double)(nowTicks - switches[i].At.UtcTicks) / span * width), switches[i].Name, i % 2 == 1);
+                switched(width - ((double)(nowTicks - switches[i].At.UtcTicks) / span * width), switches[i].Name, switches[i].Low);
             }
         }
         // Room for a mark on the highest level: 0.75 plus three times a bump stays inside.
