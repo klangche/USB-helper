@@ -34,13 +34,18 @@ limits:  # the numbers, for every device unless a scope below says otherwise
     recommended: 5  # a warning above this
     max: 7  # a fault above this
     cameras:  # for cameras
-      recommended: 3  # a warning above this
-      max: 5  # a fault above this
+      recommended: 4  # a warning above this
+      max: 6  # a fault above this
     audio:  # for audio
-      recommended: 3  # a warning above this
-      max: 5  # a fault above this
+      recommended: 4  # a warning above this
+      max: 6  # a fault above this
 
 notes:  # background, kept word for word
+  - >
+    Changed on 2026-12-07 by the owner (#574): cameras and audio from 3 / 5 to 4 / 6 tiers. At 3 a
+    headset went orange behind a single dock or hub; at 4 one hub between the computer and the device
+    is within the recommendation. Owner's own numbers, no source. The other limits are unchanged;
+    max 7 for every device is the USB 2.0 specification (section 4.1.1).
   - >
     Changed on 2026-12-07 by the owner (#516): Android and iPhone/iPad are no longer in the menu, so
     their limits (apple-mobile 2 / 3, android phone 2 / 3, android tablet 3 / 4) are removed. They
