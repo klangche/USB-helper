@@ -1,11 +1,11 @@
-<Window xmlns="https://github.com/avaloniaui"
+<app:InAppDialog xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:UsbHelper.App"
         xmlns:res="using:UsbHelper.App.Resources"
         xmlns:vm="using:UsbHelper.App.ViewModels"
         x:Class="UsbHelper.App.ExportWindow"
         x:DataType="vm:ExportOptions"
-        Width="420" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner"
+        Width="420"
         Title="{x:Static res:Strings.ExportSetupTitle}">
 
   <!-- The export popup: the room or system name and what to include. One part is saved alone, several as a zip. -->
@@ -28,4 +28,4 @@
       <Button Content="{x:Static res:Strings.RefreshCancel}" IsCancel="True" Click="CancelClick" />
     </StackPanel>
   </StackPanel>
-</Window>
+</app:InAppDialog>

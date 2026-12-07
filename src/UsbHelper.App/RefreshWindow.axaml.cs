@@ -1,10 +1,9 @@
-using Avalonia.Controls;
 using Avalonia.Interactivity;
 
 namespace UsbHelper.App;
 
 /// <summary>Asks how to refresh (#206). The dialog result is false for refresh only, true to clear the log too, null to cancel.</summary>
-public partial class RefreshWindow : Window
+public partial class RefreshWindow : InAppDialog
 {
     public RefreshWindow()
     {

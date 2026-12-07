@@ -1,10 +1,9 @@
-using Avalonia.Controls;
 using Avalonia.Interactivity;
 
 namespace UsbHelper.App;
 
 /// <summary>The export popup. The dialog result is true to save the ticked parts, null to cancel.</summary>
-public partial class ExportWindow : Window
+public partial class ExportWindow : InAppDialog
 {
     public ExportWindow()
     {

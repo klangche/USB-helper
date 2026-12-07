@@ -1,4 +1,3 @@
-using Avalonia.Controls;
 using Avalonia.Interactivity;
 using UsbHelper.App.Resources;
 using UsbHelper.App.ViewModels;
@@ -22,7 +21,7 @@ public enum SessionChoice
 }
 
 /// <summary>The session popup (#341), modal over the main window. The dialog result is a <see cref="SessionChoice"/>.</summary>
-public partial class SessionWindow : Window
+public partial class SessionWindow : InAppDialog
 {
     private readonly bool restart;
 

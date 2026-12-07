@@ -1,9 +1,9 @@
-<Window xmlns="https://github.com/avaloniaui"
+<app:InAppDialog xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:UsbHelper.App"
         xmlns:res="using:UsbHelper.App.Resources"
         x:Class="UsbHelper.App.ProfileWindow"
-        Width="640" Height="520" ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner"
+        Width="640" Height="520"
         Title="{x:Static res:Strings.ProfileTitle}">
 
   <!-- Report this machine: the profile is already on the clipboard and the form is open in the browser (#487). -->
@@ -15,4 +15,4 @@
     </StackPanel>
     <TextBox x:Name="YamlBox" IsReadOnly="True" FontFamily="monospace" FontSize="12" TextWrapping="NoWrap" AcceptsReturn="True" />
   </DockPanel>
-</Window>
+</app:InAppDialog>
