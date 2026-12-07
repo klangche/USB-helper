@@ -12,7 +12,8 @@ public class DeviceNamesTests
 
         var named = DeviceNames.FromList(hub);
 
-        Assert.Equal("Genesys Logic Hub", named.Name);
+        Assert.Equal("Genesys Hub", named.Name);
+        Assert.Equal("Genesys Logic Hub", named.ListName);
         Assert.Equal("Generic USB Hub", named.SystemName);
     }
 
@@ -24,6 +25,18 @@ public class DeviceNamesTests
 
         Assert.Same(noIds, DeviceNames.FromList(noIds));
         Assert.Same(unlisted, DeviceNames.FromList(unlisted));
+    }
+
+    // #648: the tree shows the vendor's first word; the full name is kept for the hover.
+    [Fact]
+    public void TheTreeNameIsShortAndTheFullNameIsKept()
+    {
+        var hub = new UsbNode("hub", UsbNodeKind.Hub, "Generic USB Hub", []) { VendorId = 0x0424, ProductId = 0x2514 };
+
+        var named = DeviceNames.FromList(hub);
+
+        Assert.Equal("Microchip USB 2.0 Hub", named.Name);
+        Assert.Equal("Microchip Technology USB 2.0 Hub", named.ListName);
     }
 
     [Fact]

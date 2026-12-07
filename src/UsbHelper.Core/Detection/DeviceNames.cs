@@ -4,8 +4,10 @@ namespace UsbHelper.Core.Detection;
 
 /// <summary>
 /// Names a hub or device that reports no product name of its own (#591), the same way on every system: from the public
-/// USB ID list by its vendor and product id, as "&lt;vendor&gt; &lt;product&gt;" ("Genesys Logic Hub"). The system's own
-/// name ("Generic USB Hub", "USB hub") is kept in <see cref="UsbNode.SystemName"/>. Nothing listed: the node is unchanged.
+/// USB ID list by its vendor and product id. The tree shows the vendor's first word and the product ("Microchip USB 2.0
+/// Hub", #648); the full name ("Microchip Technology USB 2.0 Hub") is kept in <see cref="UsbNode.ListName"/> and the
+/// system's own name ("Generic USB Hub", "USB hub") in <see cref="UsbNode.SystemName"/>, both for the hover. Nothing
+/// listed: the node is unchanged.
 /// </summary>
 public static class DeviceNames
 {
@@ -17,8 +19,16 @@ public static class DeviceNames
     public static UsbNode FromList(UsbNode node) =>
         node is { VendorId: { } vendor, ProductId: { } product }
         && HardwareIds.Usb.Find(vendor, product) is ({ } vendorName, { } productName)
-            ? node with { Name = Join(ShortVendor(vendorName), productName), SystemName = node.SystemName ?? node.Name }
+            ? node with
+            {
+                Name = Join(FirstWord(ShortVendor(vendorName)), productName),
+                ListName = Join(ShortVendor(vendorName), productName),
+                SystemName = node.SystemName ?? node.Name,
+            }
             : node;
+
+    // "Microchip Technology" → "Microchip"; "Carry Computer Eng." → "Carry".
+    private static string FirstWord(string vendor) => vendor.Split(' ')[0].TrimEnd(',', '.', '&') is { Length: > 0 } word ? word : vendor;
 
     // "HP" + "HP4470C" is "HP4470C": a product that already starts with the vendor's first word is named alone.
     private static string Join(string vendor, string product) =>

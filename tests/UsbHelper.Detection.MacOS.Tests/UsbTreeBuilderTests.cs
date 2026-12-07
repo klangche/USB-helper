@@ -253,7 +253,8 @@ public class UsbTreeBuilderTests
 
         var node = UsbTreeBuilder.Build([Controller(0x01000000, hub)])[0].Children[0].Children[0].Children[0];
 
-        Assert.Equal("Genesys Logic Hub", node.Name);
+        Assert.Equal("Genesys Hub", node.Name);
+        Assert.Equal("Genesys Logic Hub", node.ListName);
         Assert.Equal("USB hub", node.SystemName);
     }
 

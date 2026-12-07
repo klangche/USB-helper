@@ -18,7 +18,7 @@ internal static class UsbTreeBuilder
     public static UsbNode BuildHub(RawHub hub, UsbNode old) =>
         hub.Node is { NoBusReportedName: false } named
             ? Hub(hub, null, old.Id) with { Name = named.Name, VendorId = old.VendorId, ProductId = old.ProductId }
-            : Hub(hub, null, old.Id) with { Name = old.Name, SystemName = old.SystemName, VendorId = old.VendorId, ProductId = old.ProductId };
+            : Hub(hub, null, old.Id) with { Name = old.Name, SystemName = old.SystemName, ListName = old.ListName, VendorId = old.VendorId, ProductId = old.ProductId };
 
     private static UsbNode Controller(RawController controller)
     {

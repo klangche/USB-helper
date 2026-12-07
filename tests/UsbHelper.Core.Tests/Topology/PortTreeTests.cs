@@ -21,7 +21,7 @@ public class PortTreeTests
     private static IReadOnlyList<UsbNode> Dock(Guid? usb3Box, Guid? usb2Box, UsbNode? usb2Child = null, string? usb2SystemName = null)
     {
         var usb3 = Hub("HUB3", Port("HUB3|p1", 1, UsbBus.Usb3, Device("DISK")) with { CompanionPortId = "HUB2|p3" }) with { ContainerId = usb3Box };
-        var usb2 = Hub("HUB2", Port("HUB2|p3", 3, UsbBus.Usb2, usb2Child ?? Device("MOUSE"))) with { ContainerId = usb2Box, SystemName = usb2SystemName };
+        var usb2 = Hub("HUB2", Port("HUB2|p3", 3, UsbBus.Usb2, usb2Child ?? Device("MOUSE"))) with { ContainerId = usb2Box, SystemName = usb2SystemName, ListName = usb2SystemName == null ? null : "Genesys Logic Hub" };
         return Tree(
             Port("ROOT|ss1", 1, UsbBus.Usb3, usb3) with { CompanionPortId = "ROOT|hs2" },
             Port("ROOT|hs2", 2, UsbBus.Usb2, usb2) with { CompanionPortId = "ROOT|ss1" });
@@ -34,7 +34,9 @@ public class PortTreeTests
         var box = Guid.NewGuid();
         var layout = PortTree.Build(Dock(box, box, usb2SystemName: "Generic USB Hub"));
 
-        Assert.Equal("Generic USB Hub", Assert.Single(Assert.Single(layout.Groups).Nodes[0].Children).SystemName);
+        var hub = Assert.Single(Assert.Single(layout.Groups).Nodes[0].Children);
+        Assert.Equal("Generic USB Hub", hub.SystemName);
+        Assert.Equal("Genesys Logic Hub", hub.ListName);
     }
 
     [Fact]
