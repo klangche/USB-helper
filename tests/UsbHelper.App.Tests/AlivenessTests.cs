@@ -107,4 +107,51 @@ public class AlivenessTests
     [InlineData(-0.5, ConnectionStatus.Red)]
     public void EachLevelHasItsColour(double level, ConnectionStatus colour) =>
         Assert.Equal(colour, AlivenessStrip.ColourOf(level));
+
+    private static List<(Avalonia.Point From, Avalonia.Point To, ConnectionStatus? Colour)> Drawn(AlivenessTrace? trace, DateTimeOffset now)
+    {
+        var lines = new List<(Avalonia.Point, Avalonia.Point, ConnectionStatus?)>();
+        AlivenessStrip.Draw(trace, now, 600, 48, (from, to, colour) => lines.Add((from, to, colour)));
+        return lines;
+    }
+
+    [Fact]
+    public void TheLineAndTheCentreLineSpanTheSameWidth()
+    {
+        var clock = new Clock();
+        var trace = new AlivenessTrace(clock);
+        trace.SetLevel(0.75);
+        clock.Now += TimeSpan.FromSeconds(40);
+        clock.Now += TimeSpan.FromMilliseconds(17); // off the sample grid
+
+        var lines = Drawn(trace, clock.Now);
+        var centre = lines[0];
+        var line = lines.Where(drawn => drawn.Colour == ConnectionStatus.Green).ToList();
+
+        Assert.Equal((0.0, 600.0), (centre.From.X, centre.To.X));
+        Assert.True(line.Min(drawn => drawn.From.X) <= 0);
+        Assert.Equal(600, line.Max(drawn => drawn.To.X));
+    }
+
+    [Fact]
+    public void TheCentreLineHasATickEveryFiveSecondsThatScrolls()
+    {
+        var now = new DateTimeOffset(2026, 12, 6, 9, 30, 1, TimeSpan.Zero); // a tick 1 s ago, 6 s ago, ...
+
+        var ticks = Drawn(null, now).Skip(1).Where(drawn => drawn.From.X == drawn.To.X).Select(drawn => drawn.From.X).ToList();
+
+        Assert.Equal(6, ticks.Count);
+        Assert.Equal(600 - (600 / 30.0), ticks.Max(), 6);
+        Assert.All(ticks, x => Assert.InRange(x, 0, 600));
+    }
+
+    [Fact]
+    public void NothingButTheCentreLineWhileTheWatcherDoesNotAnswer()
+    {
+        var clock = new Clock();
+        var trace = new AlivenessTrace(clock);
+        trace.SetLevel(null);
+
+        Assert.All(Drawn(trace, clock.Now), drawn => Assert.Null(drawn.Colour));
+    }
 }

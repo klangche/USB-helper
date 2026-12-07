@@ -582,11 +582,12 @@ saved; "Refresh and clear log" starts over.
 
 ## Aliveness strip
 
-The strip at the very bottom of the main window shows that USB-helper is
-watching (#470). On the left it says "Watching", or "Not answering" when USB
+The strip at the bottom of the main window, just above the footer, shows that
+USB-helper is watching (#470). On the left it says "Watching", or "Not answering" when USB
 changes cannot be followed. In the middle a live line scrolls from right to
 left over the last 30 seconds, newest on the right, over a thin grey centre
-line. On the right is the time of the last log line, for example "last event
+line with a small tick every 5 seconds that scrolls with it. The line keeps
+moving while the app is busy or not in front. On the right is the time of the last log line, for example "last event
 09:30:05". The strip only shows; it is not clickable.
 
 The line's height and colour follow the app's result. Above the centre line is

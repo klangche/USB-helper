@@ -218,19 +218,6 @@
     <!-- Footer below the line: the status line (#238), shown while unlocked, says who it is unlocked to, or the free beta,
          and opens the unlock popup to view or remove the code. The database in use (#389) sits on the right: its format,
          date and commit; the hover says where it came from. -->
-    <!-- The aliveness strip (#470, #473), the very bottom: "Watching" or "Not answering", the live line, and the time of
-         the last log line. Not clickable. -->
-    <Border x:Name="AlivenessBar" DockPanel.Dock="Bottom"
-            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,1,0,0" Padding="12,2">
-      <DockPanel>
-        <TextBlock DockPanel.Dock="Left" Text="{Binding Aliveness.StatusText}" FontSize="11" Opacity="0.7"
-                   VerticalAlignment="Center" Margin="0,0,12,0" />
-        <TextBlock DockPanel.Dock="Right" Text="{Binding Aliveness.LastEventText}" FontSize="11" Opacity="0.7"
-                   VerticalAlignment="Center" Margin="12,0,0,0" />
-        <app:AlivenessStrip Height="24" Trace="{Binding Aliveness.Trace}" />
-      </DockPanel>
-    </Border>
-
     <Border x:Name="UnlockStatus" DockPanel.Dock="Bottom"
             BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,1,0,0" Padding="12,2">
       <DockPanel>
@@ -239,6 +226,19 @@
                    AutomationProperties.HelpText="{Binding DatabaseMarkerDetail}" />
         <HyperlinkButton Content="{Binding Unlock.UnlockedText}" Command="{Binding UnlockCommand}" Padding="0"
                          HorizontalAlignment="Left" IsVisible="{Binding Unlock.FeaturesUnlocked}" />
+      </DockPanel>
+    </Border>
+
+    <!-- The aliveness strip (#470, #473), above the footer (#572): "Watching" or "Not answering", the live line, and the
+         time of the last log line. Not clickable. -->
+    <Border x:Name="AlivenessBar" DockPanel.Dock="Bottom"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,1,0,0" Padding="12,2">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Left" Text="{Binding Aliveness.StatusText}" FontSize="11" Opacity="0.7"
+                   VerticalAlignment="Center" Margin="0,0,12,0" />
+        <TextBlock DockPanel.Dock="Right" Text="{Binding Aliveness.LastEventText}" FontSize="11" Opacity="0.7"
+                   VerticalAlignment="Center" Margin="12,0,0,0" />
+        <app:AlivenessStrip Height="48" Trace="{Binding Aliveness.Trace}" />
       </DockPanel>
     </Border>
 

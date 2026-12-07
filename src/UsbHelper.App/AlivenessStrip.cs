@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
+using Avalonia.Rendering.Composition;
 using UsbHelper.App.ViewModels;
 using UsbHelper.Core.Diagnostics;
 
@@ -8,27 +10,32 @@ namespace UsbHelper.App;
 
 /// <summary>
 /// Draws the aliveness line (#470, #473): the last <see cref="AlivenessTrace.Window"/>, newest on the right, over a thin
-/// grey centre line. It redraws in step with the screen and scrolls by the clock, sampling on a fixed time grid so peaks
-/// do not flicker. Nothing is drawn while the watcher does not answer. It stops redrawing while the window is minimized.
+/// grey centre line with a tick every <see cref="TickEvery"/> that scrolls with it. It draws on the render thread at
+/// every frame (#572), so a busy UI thread cannot stall it; the UI thread only sends it a copy of the trace when that
+/// changes. It samples on a fixed time grid so peaks do not flicker. Nothing is drawn while the watcher does not answer.
 /// </summary>
 public sealed class AlivenessStrip : Control
 {
     public static readonly StyledProperty<AlivenessTrace?> TraceProperty =
         AvaloniaProperty.Register<AlivenessStrip, AlivenessTrace?>(nameof(Trace));
 
+    /// <summary>How often the centre line has a tick, so the flow shows while the line is flat.</summary>
+    public static readonly TimeSpan TickEvery = TimeSpan.FromSeconds(5);
+
     // One sample every this many pixels.
     private const double Step = 1.5;
 
-    private static readonly IPen CentrePen = new Pen(new SolidColorBrush(Color.Parse(StatusColors.Trunk), 0.8), 1);
+    // Half the height of a tick on the centre line.
+    private const double TickHalf = 3;
 
-    private static readonly Dictionary<ConnectionStatus, IPen> LinePens = Enum.GetValues<ConnectionStatus>()
-        .ToDictionary(status => status, status => (IPen)new Pen(new SolidColorBrush(Color.Parse(StatusColors.Hex(status))), 1.5,
-            lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round));
+    private static readonly ImmutablePen CentrePen = new(new ImmutableSolidColorBrush(Color.Parse(StatusColors.Trunk), 0.8), 1);
 
-    private readonly TimeProvider clock = TimeProvider.System;
-    private Window? window;
-    private bool attached;
-    private bool frameRequested;
+    private static readonly Dictionary<ConnectionStatus, ImmutablePen> LinePens = Enum.GetValues<ConnectionStatus>()
+        .ToDictionary(status => status, status => new ImmutablePen(
+            new ImmutableSolidColorBrush(Color.Parse(StatusColors.Hex(status))), 1.5, lineCap: PenLineCap.Round));
+
+    private CompositionCustomVisual? visual;
+    private AlivenessTrace? watched;
 
     public AlivenessTrace? Trace
     {
@@ -40,111 +47,151 @@ public sealed class AlivenessStrip : Control
     public static ConnectionStatus ColourOf(double level) =>
         level < 0 ? ConnectionStatus.Red : level > 0 && level < 0.5 ? ConnectionStatus.Orange : ConnectionStatus.Green;
 
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    /// <summary>
+    /// The strip at <paramref name="now"/> as straight lines: first the centre line, then its ticks, then the line in its
+    /// colours (grey is null). The line starts at or before the left edge and ends at the right edge, at now.
+    /// </summary>
+    public static void Draw(AlivenessTrace? trace, DateTimeOffset now, double width, double height,
+        Action<Point, Point, ConnectionStatus?> line)
     {
-        base.OnAttachedToVisualTree(e);
-        attached = true;
-        window = TopLevel.GetTopLevel(this) as Window;
-        if (window != null)
-        {
-            window.PropertyChanged += WindowChanged;
-        }
-        RequestFrame();
-    }
-
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        attached = false;
-        if (window != null)
-        {
-            window.PropertyChanged -= WindowChanged;
-            window = null;
-        }
-        base.OnDetachedFromVisualTree(e);
-    }
-
-    private void WindowChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
-    {
-        if (e.Property == Window.WindowStateProperty)
-        {
-            RequestFrame();
-        }
-    }
-
-    private void RequestFrame()
-    {
-        if (!frameRequested && attached && window?.WindowState != WindowState.Minimized)
-        {
-            frameRequested = true;
-            TopLevel.GetTopLevel(this)?.RequestAnimationFrame(_ =>
-            {
-                frameRequested = false;
-                InvalidateVisual();
-                RequestFrame();
-            });
-        }
-    }
-
-    public override void Render(DrawingContext context)
-    {
-        var width = Bounds.Width;
-        var height = Bounds.Height;
         if (width <= 0 || height <= 0)
         {
             return;
         }
         var mid = Math.Round(height / 2) + 0.5;
-        context.DrawLine(CentrePen, new Point(0, mid), new Point(width, mid));
-        if (Trace is not { } trace)
+        line(new Point(0, mid), new Point(width, mid), null);
+        var span = AlivenessTrace.Window.Ticks;
+        var nowTicks = now.UtcTicks;
+        for (var at = nowTicks - (nowTicks % TickEvery.Ticks); at >= nowTicks - span; at -= TickEvery.Ticks)
+        {
+            var x = width - ((double)(nowTicks - at) / span * width);
+            line(new Point(x, mid - TickHalf), new Point(x, mid + TickHalf), null);
+        }
+        if (trace is null)
         {
             return;
         }
         _ = trace.Marks; // forgets what scrolled out, once per frame
         // Room for a mark on the highest level: 0.75 plus three times a bump stays inside.
         var amplitude = height * 0.36;
-        var now = clock.GetUtcNow().UtcTicks;
-        var span = AlivenessTrace.Window.Ticks;
         var tick = span * Step / width;
-        ConnectionStatus? colour = null;
-        StreamGeometry? run = null;
-        StreamGeometryContext? path = null;
-        Point last = default;
-
-        void Flush()
+        Point? last = null;
+        // Each sample sits on a fixed point in time, so between frames the points only slide left; the last one is now.
+        for (var k = (long)Math.Floor((nowTicks - span) / tick) - 1; ; k++)
         {
-            if (path != null)
+            var atTicks = Math.Min((long)(k * tick), nowTicks);
+            var at = new DateTimeOffset(atTicks, TimeSpan.Zero);
+            if (trace.ValueAt(at) is { } value && trace.TargetAt(at) is { } target)
             {
-                path.Dispose();
-                context.DrawGeometry(null, LinePens[colour!.Value], run!);
+                var x = width - ((double)(nowTicks - atTicks) / span * width);
+                var point = new Point(x, Math.Clamp(mid - (value * amplitude), 1, height - 1));
+                if (last is { } from)
+                {
+                    line(from, point, ColourOf(target));
+                }
+                last = point;
             }
-            path = null;
-            run = null;
+            else
+            {
+                last = null;
+            }
+            if (atTicks == nowTicks)
+            {
+                break;
+            }
+        }
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (ElementComposition.GetElementVisual(this)?.Compositor is { } compositor)
+        {
+            visual = compositor.CreateCustomVisual(new Painter());
+            visual.Size = new Vector(Bounds.Width, Bounds.Height);
+            ElementComposition.SetElementChildVisual(this, visual);
+        }
+        Watch(Trace);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        Watch(null);
+        ElementComposition.SetElementChildVisual(this, null);
+        visual = null;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        if (visual != null)
+        {
+            visual.Size = new Vector(e.NewSize.Width, e.NewSize.Height);
+        }
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == TraceProperty && visual != null)
+        {
+            Watch(Trace);
+        }
+    }
+
+    // Follows one trace's changes, and sends the render thread a copy now and at each change.
+    private void Watch(AlivenessTrace? trace)
+    {
+        if (watched != null)
+        {
+            watched.Changed -= Send;
+        }
+        watched = trace;
+        if (watched != null)
+        {
+            watched.Changed += Send;
+        }
+        Send();
+    }
+
+    private void Send() => visual?.SendHandlerMessage(new Show(watched?.Copy()));
+
+    private sealed record Show(AlivenessTrace? Trace);
+
+    // Runs on the render thread: redraws at every frame from its own copy of the trace.
+    private sealed class Painter : CompositionCustomVisualHandler
+    {
+        private readonly Action<Point, Point, ConnectionStatus?> line;
+        private AlivenessTrace? trace;
+        private ImmediateDrawingContext? context;
+
+        public Painter() => line = (from, to, colour) => context!.DrawLine(colour is { } c ? LinePens[c] : CentrePen, from, to);
+
+        public override void OnMessage(object message)
+        {
+            if (message is Show show)
+            {
+                trace = show.Trace;
+            }
+            RegisterForNextAnimationFrameUpdate();
         }
 
-        // Each sample sits on a fixed point in time, so between frames the points only slide left.
-        for (var k = (long)Math.Floor((now - span) / tick) - 1; k * tick <= now; k++)
+        public override void OnAnimationFrameUpdate()
         {
-            var at = new DateTimeOffset((long)(k * tick), TimeSpan.Zero);
-            var x = width - ((now - (k * tick)) / span * width);
-            if (trace.ValueAt(at) is not { } value || trace.TargetAt(at) is not { } target)
-            {
-                Flush();
-                continue;
-            }
-            var point = new Point(x, Math.Clamp(mid - (value * amplitude), 1, height - 1));
-            var status = ColourOf(target);
-            if (path == null || status != colour)
-            {
-                var from = path == null ? point : last;
-                Flush();
-                colour = status;
-                run = new StreamGeometry();
-                path = run.Open();
-                path.BeginFigure(from, false);
-            }
-            path.LineTo(point);
-            last = point;
+            Invalidate();
+            RegisterForNextAnimationFrameUpdate();
         }
-        Flush();
+
+        public override void OnRender(ImmediateDrawingContext drawing)
+        {
+            var size = EffectiveSize;
+            using (drawing.PushClip(new Rect(0, 0, size.X, size.Y)))
+            {
+                context = drawing;
+                Draw(trace, DateTimeOffset.UtcNow, size.X, size.Y, line);
+                context = null;
+            }
+        }
     }
 }

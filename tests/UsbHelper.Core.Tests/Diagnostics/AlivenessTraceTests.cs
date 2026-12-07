@@ -205,4 +205,39 @@ public class AlivenessTraceTests
 
         Assert.Equal(0.25, trace.ValueAt(clock.Now));
     }
+
+    [Fact]
+    public void ACopyHasTheSameLineAndDoesNotChangeWithTheTrace()
+    {
+        var clock = new Clock();
+        var trace = new AlivenessTrace(clock);
+        var changes = 0;
+        trace.Changed += () => changes++;
+        trace.SetLevel(0.75);
+        trace.Mark(TraceMark.Connect);
+        Assert.Equal(2, changes);
+
+        var copy = trace.Copy();
+        trace.SetLevel(-0.5);
+        trace.Mark(TraceMark.Ripple);
+
+        Assert.Equal([0.75], copy.Levels.Select(level => level.Level));
+        Assert.Equal([TraceMark.Connect], copy.Marks.Select(mark => mark.Mark));
+        Assert.Equal(4, changes);
+    }
+
+    [Fact]
+    public void TheSameLevelAgainOrADroppedTickIsNoChange()
+    {
+        var trace = new AlivenessTrace(new Clock());
+        trace.SetLevel(0.75);
+        trace.Mark(TraceMark.Connect);
+        var changes = 0;
+        trace.Changed += () => changes++;
+
+        trace.SetLevel(0.75);
+        trace.Mark(TraceMark.Tick);
+
+        Assert.Equal(0, changes);
+    }
 }
