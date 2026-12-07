@@ -44,6 +44,7 @@ many hubs, how deep the tiers, and how many displays.
 | **Displays** | Each active monitor and its output type, monitors inside USB-C hubs, DisplayLink adapters, display-count and MST checks. |
 | **Active cables** | Cables the OS cannot see can be marked (*+2 hubs*, *+1 tier*) and count in every check. |
 | **Honest results** | Detected facts, verified database facts, predicted risks and unknowns are kept apart. Unknown is never replaced by a guess. No bandwidth or speed analysis. |
+| **Aliveness strip** | A thin live line at the bottom of the window shows that the app is watching: its height and colour follow the result, plugs and log lines mark it, and it stops when USB changes cannot be followed. See [usage](docs/usage.md#aliveness-strip). |
 | **Log and exports** | A timed event log, the tree as text, and a setup export without serial numbers: PDF report, log, setup JSON, tree, screenshot; one part alone or several as a zip. |
 
 ### Status colours
