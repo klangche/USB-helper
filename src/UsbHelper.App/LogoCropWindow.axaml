@@ -5,7 +5,8 @@
         xmlns:res="using:UsbHelper.App.Resources"
         x:Class="UsbHelper.App.LogoCropWindow"
         x:DataType="vm:LogoCropViewModel"
-        Title="{x:Static res:Strings.LogoCropTitle}">
+        Title="{x:Static res:Strings.LogoCropTitle}"
+        Scrolls="True">
 
   <!-- #241: the fixed 3:1 frame (480 x 160) in the middle of the stage. The image is drawn over the whole stage; outside
        the frame it is dimmed, because that part is cut off. The dialog result is true for Save. -->
