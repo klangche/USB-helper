@@ -554,11 +554,12 @@ public sealed class MainViewModel : ObservableObject
         DatabaseErrors = errors.Select(error => error.ToString()).ToList();
         OnPropertyChanged(nameof(DatabaseErrors));
         OnPropertyChanged(nameof(HasDatabaseErrors));
-        // Only the detected operating system's platform profile is checked at start, with USB-Helper's guide. With
-        // "remember" on (#126), the operating systems and the guide picked last time instead. Computer profiles, even an
-        // exact match, are never checked at start (#286).
+        // At start the detected operating system's platform profile and always Windows Intel and AMD are checked, with
+        // USB-Helper's guide. With "remember" on (#126), the operating systems and the guide picked last time instead.
+        // Computer profiles, even an exact match, are never checked at start (#286).
         var remembered = Settings.RememberCheckedProfiles && Settings.CheckedOperatingSystems.Count > 0;
-        Fill(loaded, id => remembered ? WasChecked(Settings.CheckedOperatingSystems, id) : id == identity.Platform, _ => false);
+        Fill(loaded, id => remembered ? WasChecked(Settings.CheckedOperatingSystems, id) : id == identity.Platform || AlwaysChecked.Contains(id),
+            _ => false);
         LoadingStage = Strings.ReadingDevices;
     }
 
@@ -588,6 +589,27 @@ public sealed class MainViewModel : ObservableObject
             Refresh(); // While loading, the tree's load judges it.
         }
     }
+
+    // Checked at start on every computer, besides the detected platform.
+    private static readonly string[] AlwaysChecked = ["windows-intel", "windows-amd"];
+
+    /// <summary>
+    /// This computer, judged with what it measures, is one of the systems; off leaves it out so only the ticked systems
+    /// are judged, as database values: general troubleshooting, not this computer's.
+    /// </summary>
+    public bool IncludeThisComputer
+    {
+        get => includeThisComputer;
+        set
+        {
+            if (SetField(ref includeThisComputer, value))
+            {
+                Refresh();
+            }
+        }
+    }
+
+    private bool includeThisComputer = true;
 
     /// <summary>The database format in use (#334), set at start: an update of this format replaces the database.</summary>
     public int DatabaseFormat { get; set; } = DatabaseFormats.Newest;
@@ -976,7 +998,7 @@ public sealed class MainViewModel : ObservableObject
     /// system and chip; null when neither is known. It is judged with what this computer measures.
     /// </summary>
     private ResolvedProfile? ThisComputerProfile =>
-        database == null ? null
+        database == null || !IncludeThisComputer ? null
         : !string.IsNullOrWhiteSpace(identity.Manufacturer) && !string.IsNullOrWhiteSpace(identity.Model)
             && database.Computers.TryGetValue(ComputerProfileId.From(identity.Manufacturer, identity.Model), out var computer) ? computer
         : identity.Platform != null ? database.Platforms.GetValueOrDefault(identity.Platform) : null;

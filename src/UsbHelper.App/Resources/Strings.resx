@@ -1161,6 +1161,12 @@ This version keeps running.</value>
   <data name="KindLimitSource" xml:space="preserve">
     <value> — {0}</value>
   </data>
+  <data name="IncludeThisComputer" xml:space="preserve">
+    <value>This computer, measured</value>
+  </data>
+  <data name="IncludeThisComputerTip" xml:space="preserve">
+    <value>Untick to leave this computer out: only the ticked systems are judged, by the database, for troubleshooting in general.</value>
+  </data>
   <data name="ThisComputerMeasured" xml:space="preserve">
     <value>{0}, measured</value>
   </data>

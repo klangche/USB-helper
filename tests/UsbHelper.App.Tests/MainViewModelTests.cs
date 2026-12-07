@@ -1388,14 +1388,42 @@ public class MainViewModelTests
 
     [Theory]
     [InlineData("windows-intel")]
+    [InlineData("macos-apple-silicon")]
+    [InlineData(null)]
+    public void WindowsAmdIsAlwaysCheckedAtStart(string? detectedPlatform)
+    {
+        var viewModel = OnWindowsAmd(detectedPlatform);
+
+        Assert.True(viewModel.OperatingSystems.Platform().IsChecked);
+        Assert.Equal(ConnectionStatus.Purple, Item(viewModel, "KEYBOARD").Status);
+    }
+
+    [Theory]
+    [InlineData("windows-amd")]
     [InlineData(null)]
     public void NothingIsCheckedAtStartWhenNoPlatformProfileMatches(string? detectedPlatform)
     {
-        var viewModel = OnWindowsAmd(detectedPlatform);
+        var database = DatabaseFolder.Load("Dell Inc.", "Latitude 7450", status: "verified", platformLimits: "max_tiers: 2");
+        var viewModel = new MainViewModel(database, [], new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: detectedPlatform));
+        viewModel.Load(Desk);
 
         Assert.All(viewModel.OperatingSystems.Concat(viewModel.Computers), option => Assert.False(option.IsChecked));
         Assert.True(viewModel.NothingChecked);
         Assert.Equal(ConnectionStatus.Grey, Item(viewModel, "KEYBOARD").Status);
+    }
+
+    [Fact]
+    public void ThisComputerCanBeLeftOutSoTheResultsAreGeneral()
+    {
+        var viewModel = OnWindowsAmd("windows-amd");
+        Assert.True(viewModel.IncludeThisComputer);
+        Assert.NotNull(viewModel.ThisComputerRow);
+
+        viewModel.IncludeThisComputer = false;
+
+        Assert.Null(viewModel.ThisComputerRow);
+        Assert.Equal(["windows amd"], viewModel.StatusRows.Select(row => row.Label));
+        Assert.Equal(ConnectionStatus.Purple, Item(viewModel, "KEYBOARD").Status);
     }
 
     [Fact]
