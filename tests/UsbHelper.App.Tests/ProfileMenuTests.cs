@@ -41,6 +41,35 @@ public class ProfileMenuTests
     }
 
     [Fact]
+    public void TheMenuIsNamedAfterThePickedPhilosophy()
+    {
+        var window = Window();
+        Assert.Equal("USB philosophy", window.ProfileMenuText);
+        Assert.Contains("\"USB philosophy\"", window.NothingCheckedText, StringComparison.Ordinal);
+
+        window.Guides.Single(option => option.Label == "Pure").IsSelected = true;
+        Assert.Equal("Pure philosophy", window.ProfileMenuText);
+        Assert.Contains("\"Pure philosophy\"", window.NothingCheckedText, StringComparison.Ordinal);
+
+        window.Guides.Single(option => option.Label == "USB-Helper").IsSelected = true;
+        Assert.Equal("USB philosophy", window.ProfileMenuText);
+    }
+
+    [Fact]
+    public void ANameEndingInPhilosophyIsNotSaidTwice()
+    {
+        var window = new MainViewModel(
+            DatabaseFolder.Load("LENOVO", "21K5", "verified", guides: new Dictionary<string, (string, bool)> { ["mine"] = ("My Philosophy", true) }),
+            [], Identity);
+
+        window.Guides.Single(option => option.Label == "My Philosophy").IsSelected = true;
+
+        Assert.Equal("My philosophy", window.ProfileMenuText);
+        Assert.Equal("Judged by the My philosophy", window.GuideText);
+        Assert.Equal("My", window.GuideName);
+    }
+
+    [Fact]
     public void AGuideThatIsNotSelectableIsGreyedAndCannotBePicked()
     {
         var window = Window();
