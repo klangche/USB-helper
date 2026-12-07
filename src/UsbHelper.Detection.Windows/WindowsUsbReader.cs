@@ -366,7 +366,8 @@ internal static class WindowsUsbReader
             throw new Win32Exception();
         }
         var instanceId = Decode(buffer, 0).ToUpperInvariant(); // Instance ids are case-insensitive; keep one form.
-        var name = DeviceName.Choose(BusReportedName(set, ref info),
+        var busReported = BusReportedName(set, ref info);
+        var name = DeviceName.Choose(busReported,
             StringProperty(set, ref info, SPDRP_FRIENDLYNAME), StringProperty(set, ref info, SPDRP_DEVICEDESC), instanceId);
         int? problem = CM_Get_DevNode_Status(out var status, out var problemNumber, info.DevInst, 0) == CR_SUCCESS
             && (status & DN_HAS_PROBLEM) != 0 ? (int)problemNumber : null;
@@ -391,6 +392,7 @@ internal static class WindowsUsbReader
                 : null;
         return new RawDevNode(instanceId, name, problem)
         {
+            NameIsGeneric = string.IsNullOrWhiteSpace(busReported),
             ContainerId = containerId,
             CompatibleIds = compatibleIds,
             PhysicalLocation = physicalLocation,

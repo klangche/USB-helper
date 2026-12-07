@@ -1,0 +1,46 @@
+using UsbHelper.Core.Detection;
+
+namespace UsbHelper.Core.Tests.Detection;
+
+/// <summary>A hub or device without a product name of its own is named from the public USB ID list (#591).</summary>
+public class DeviceNamesTests
+{
+    [Fact]
+    public void AListedDeviceIsNamedByVendorAndProductAndKeepsTheSystemName()
+    {
+        var hub = new UsbNode("hub", UsbNodeKind.Hub, "Generic USB Hub", []) { VendorId = 0x05E3, ProductId = 0x0610 };
+
+        var named = DeviceNames.FromList(hub);
+
+        Assert.Equal("Genesys Logic Hub", named.Name);
+        Assert.Equal("Generic USB Hub", named.SystemName);
+    }
+
+    [Fact]
+    public void UnknownOrUnlistedIdsLeaveTheNodeAsItIs()
+    {
+        var noIds = new UsbNode("a", UsbNodeKind.Device, "Unknown USB device", []);
+        var unlisted = noIds with { VendorId = 0x05E3, ProductId = 0xFFFE };
+
+        Assert.Same(noIds, DeviceNames.FromList(noIds));
+        Assert.Same(unlisted, DeviceNames.FromList(unlisted));
+    }
+
+    [Fact]
+    public void NamingTwiceKeepsTheFirstSystemName()
+    {
+        var hub = new UsbNode("hub", UsbNodeKind.Hub, "USB hub", []) { VendorId = 0x05E3, ProductId = 0x0610 };
+
+        Assert.Equal("USB hub", DeviceNames.FromList(DeviceNames.FromList(hub)).SystemName);
+    }
+
+    [Theory]
+    [InlineData("Genesys Logic, Inc.", "Genesys Logic")]
+    [InlineData("Realtek Semiconductor Corp.", "Realtek Semiconductor")]
+    [InlineData("Logitech, Inc.", "Logitech")]
+    [InlineData("Terminus Technology Inc.", "Terminus Technology")]
+    [InlineData("Intel Corp.", "Intel")]
+    [InlineData("Inc.", "Inc.")]
+    public void CompanyEndingsAreDropped(string vendor, string expected) =>
+        Assert.Equal(expected, DeviceNames.ShortVendor(vendor));
+}

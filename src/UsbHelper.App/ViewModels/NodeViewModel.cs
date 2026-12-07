@@ -57,6 +57,7 @@ public sealed class NodeViewModel : ObservableObject
     private bool isHalf;
     private bool hasContent;
     private string? note;
+    private string? systemName;
     private IReadOnlyList<string> groupPortIds = [];
     private IReadOnlyList<string> groupControllerIds = [];
     private readonly Action<string, CableMark?> mark;
@@ -785,8 +786,11 @@ public sealed class NodeViewModel : ObservableObject
         : (KindWord(DeviceKind) ?? "") + (KindByUser ? "✎" : "") is { Length: > 0 } badge ? badge.Trim() : null;
 
     /// <summary>The row's tooltip: the status and, below it, the depth.</summary>
-    public string? RowTip => string.Join("\n", new[] { StatusText, DepthText, note }.OfType<string>()
+    public string? RowTip => string.Join("\n", new[] { StatusText, DepthText, note, SystemNameTip }.OfType<string>()
         .Concat(unknowns.Select(unknown => string.Format(CultureInfo.CurrentCulture, Strings.NodeUnknownTip, unknown)))) is { Length: > 0 } tip ? tip : null;
+
+    // #591: a name from the public USB ID list says so, with the system's own name.
+    private string? SystemNameTip => systemName == null ? null : string.Format(CultureInfo.CurrentCulture, Strings.NodeSystemNameTip, systemName);
 
     /// <summary>
     /// What is not known about this hub or device (#397), for example "the system does not say whether this hub's port is
@@ -1166,6 +1170,7 @@ public sealed class NodeViewModel : ObservableObject
             _ => null,
         };
         Text = Describe(node, IsDisconnected, bus is null || speed is null ? bus ?? speed : $"{bus}, {speed}");
+        SetField(ref systemName, node.SystemName, nameof(RowTip));
         IsDevice = node.Kind == UsbNodeKind.Device && !IsDisconnected;
         DeviceKind = node.DeviceKind;
         KindByUser = node.KindByUser;

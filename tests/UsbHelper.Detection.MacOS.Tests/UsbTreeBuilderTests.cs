@@ -239,6 +239,21 @@ public class UsbTreeBuilderTests
         Assert.Equal(UsbDeviceKind.Unknown, device.DeviceKind);
     }
 
+    // #591: a hub without a product name of its own is named from the public USB ID list, as on Windows.
+    [Fact]
+    public void A_hub_without_its_own_name_is_named_from_the_id_list()
+    {
+        var hub = new RegistryEntry("IOUSBHostDevice", "hub", true, new Dictionary<string, object>
+        {
+            ["locationID"] = 0x01100000L, ["idVendor"] = 0x05E3L, ["idProduct"] = 0x0610L, ["bDeviceClass"] = 9L,
+        }, []);
+
+        var node = UsbTreeBuilder.Build([Controller(0x01000000, hub)])[0].Children[0].Children[0].Children[0];
+
+        Assert.Equal("Genesys Logic Hub", node.Name);
+        Assert.Equal("USB hub", node.SystemName);
+    }
+
     [Fact]
     public void Incomplete_reads_are_reported_as_problems()
     {

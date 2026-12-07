@@ -55,6 +55,12 @@ public sealed record UsbNode(string Id, UsbNodeKind Kind, string Name, IReadOnly
 
     public ushort? VendorId { get; init; }
 
+    /// <summary>
+    /// The system's own name ("Generic USB Hub") when the device reports no product name and <see cref="Name"/> comes from
+    /// the public USB ID list (#591); null when <see cref="Name"/> is the system's or the device's own.
+    /// </summary>
+    public string? SystemName { get; init; }
+
     public ushort? ProductId { get; init; }
 
     /// <summary>Set for hubs and devices: the speed the link runs at now, or null when the system does not say (#524).</summary>
