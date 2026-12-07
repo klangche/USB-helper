@@ -156,6 +156,22 @@ public class RealGuidesV4Tests
         Assert.Null(ComputerHubOf(ticked).Count);
     }
 
+    // Owner decision 2026-12-07: a ticked system with this computer's operating system and chip is this computer, so it is
+    // judged with what this computer measures; another system stays a simulation with database values only.
+    [Fact]
+    public void ATickedSystemLikeThisComputerUsesItsMeasurement()
+    {
+        UsbNode[] tree = [Controller("C1", Hub("ROOT", Behind(6, Device("KEYBOARD"))).Connectable(true)) with { TierLimit = 6 }];
+        var all = DiagnosticEvaluator.EvaluateAll(tree, [Db.Platforms["macos-apple-silicon"], Db.Platforms["windows-intel"]], [], externalDisplays: 0,
+            guide: Db.Guides["ochno"], thisComputer: Db.Platforms["macos-apple-silicon"]);
+        string OriginOf(DiagnosticReport report) => report.Findings
+            .First(finding => finding.SubjectId == "KEYBOARD" && finding.CountParts.Count > 0).CountParts
+            .Single(part => part.Element == PathElements.ComputerHub).Origin;
+
+        Assert.StartsWith("detected", OriginOf(all.Profiles[0].Report), StringComparison.Ordinal);
+        Assert.DoesNotContain("detected", OriginOf(all.Profiles[1].Report), StringComparison.Ordinal);
+    }
+
     // #369 review: a disconnected device makes the overall red, but the outcome group follows what is judged: a chain over
     // Ochno's maximum is still unstable.
     [Fact]

@@ -564,14 +564,13 @@ public class UsbTreeBuilderTests
         Assert.False(ubuntu.NotDefined);
         Assert.Contains(PartsOf(ubuntu, "chain"), part => part.Element == "computer_hub" && part.Count == null);
 
-        // PureLink does not accept a chip's value and gives no number for unknown, so the ticked macOS M-series is grey and
-        // not judged (#541); this Mac counts the hidden hub it measures.
+        // A ticked macOS M-series on this M-series Mac is this Mac (owner decision 2026-12-07): it counts the hidden hub
+        // it measures, the same as this computer.
         var purelink = DiagnosticEvaluator.EvaluateAll(tree, [db.Platforms["macos-apple-silicon"]], [], externalDisplays: 0, guide: db.Guides["purelink"],
             thisComputer: db.Platforms["macos-apple-silicon"]);
         Assert.Contains(purelink.ThisComputer!.Report.Findings, finding => finding.SubjectId == wpp20
             && finding.Message.StartsWith("PureLink: tiers 5 exceeds the recommended 4.", StringComparison.Ordinal));
-        Assert.Equal(ConnectionStatus.Grey, purelink.Profiles.Single().Report.Connections[wpp20]);
-        Assert.Contains(purelink.Profiles.Single().Report.Findings, finding => finding.Message == "OS and/or chip is not defined in the PureLink philosophy. Stability is not judged on this philosophy.");
+        Assert.Equal(purelink.ThisComputer.Report.Connections[wpp20], purelink.Profiles.Single().Report.Connections[wpp20]);
     }
 
     // #371: where the selected philosophy's limits fall on the recorded M1 Max dock, with this Mac's measured counts.

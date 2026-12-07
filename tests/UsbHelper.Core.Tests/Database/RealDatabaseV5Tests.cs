@@ -69,18 +69,17 @@ public class RealDatabaseV5Tests
         Assert.Equal(status, Evaluate("windows-intel", "usb-helper", hubs, headset).Connections["HEADSET"]);
     }
 
-    // #574: PureLink takes no chip value, so a ticked Apple silicon Mac counts "at least": above 4 tiers it is judged,
-    // within them it is unknown; it is no longer "not defined".
+    // Owner decision 2026-12-07: PureLink states nothing about the computer's own hubs, so it uses USB-Helper's default,
+    // chip values included: a ticked Apple silicon Mac counts its one hub (was "at least" in #574), so it is judged exactly.
     [Fact]
-    public void PureLinkJudgesATickedSystemWithoutAComputerFileAsAtLeast()
+    public void PureLinkJudgesATickedSystemWithItsChipValue()
     {
         var over = Evaluate("macos-apple-silicon", "purelink", 3, Device("KEYBOARD"), measured: false);
         var within = Evaluate("macos-apple-silicon", "purelink", 1, Device("KEYBOARD"), measured: false);
 
         Assert.Equal(ConnectionStatus.Orange, over.Connections["KEYBOARD"]);
-        Assert.Contains(over.Findings, finding => finding.Message.StartsWith("PureLink: tiers at least 5 exceeds the recommended 4.", StringComparison.Ordinal));
-        Assert.Equal(ConnectionStatus.Grey, within.Connections["KEYBOARD"]);
-        Assert.False(within.NotDefined);
+        Assert.Contains(over.Findings, finding => finding.Message.StartsWith("PureLink: tiers 6 exceeds the recommended 4.", StringComparison.Ordinal));
+        Assert.Equal(ConnectionStatus.Green, within.Connections["KEYBOARD"]);
     }
 
     // #574: a Mac controller that reports its tier limit has measured its own hubs, also when none is hidden (limit 7), so
