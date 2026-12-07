@@ -6,6 +6,7 @@ using Avalonia.Media.TextFormatting;
 using Avalonia.Rendering.Composition;
 using UsbHelper.App.ViewModels;
 using UsbHelper.Core.Diagnostics;
+using Label = System.Collections.Generic.IReadOnlyList<(Avalonia.Media.IImmutableGlyphRunReference Run, double Width)>;
 
 namespace UsbHelper.App;
 
@@ -41,8 +42,8 @@ public sealed class AlivenessStrip : Control
 
     private static readonly ImmutablePen SwitchPen = new(LabelBrush, 1);
 
-    // The names of philosophy switches as glyph runs, shaped on the UI thread for the render thread.
-    private readonly Dictionary<string, IReadOnlyList<GlyphRun>> labels = [];
+    // The names of philosophy switches as immutable glyph runs with their widths, shaped on the UI thread for the render thread.
+    private readonly Dictionary<string, Label> labels = [];
 
     private CompositionCustomVisual? visual;
     private AlivenessTrace? watched;
@@ -196,10 +197,12 @@ public sealed class AlivenessStrip : Control
             if (!labels.ContainsKey(change.Name))
             {
                 var layout = new TextLayout(change.Name, Typeface.Default, 10, LabelBrush);
-                labels[change.Name] = [.. layout.TextLines.SelectMany(text => text.TextRuns).OfType<ShapedTextRun>().Select(run => run.GlyphRun)];
+                labels[change.Name] = [.. layout.TextLines.SelectMany(text => text.TextRuns).OfType<ShapedTextRun>()
+                    .Select(run => (Reference: run.GlyphRun.TryCreateImmutableGlyphRunReference(), run.GlyphRun.Bounds.Width))
+                    .Where(run => run.Reference != null).Select(run => (run.Reference!, run.Width))];
             }
         }
-        visual.SendHandlerMessage(new Show(watched?.Copy(), new Dictionary<string, IReadOnlyList<GlyphRun>>(labels)));
+        visual.SendHandlerMessage(new Show(watched?.Copy(), new Dictionary<string, Label>(labels)));
     }
 
     private void WindowChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
@@ -212,7 +215,7 @@ public sealed class AlivenessStrip : Control
 
     private void Pause() => visual?.SendHandlerMessage(new Paused(window?.WindowState == WindowState.Minimized));
 
-    private sealed record Show(AlivenessTrace? Trace, IReadOnlyDictionary<string, IReadOnlyList<GlyphRun>> Labels);
+    private sealed record Show(AlivenessTrace? Trace, IReadOnlyDictionary<string, Label> Labels);
 
     private sealed record Paused(bool Minimized);
 
@@ -222,7 +225,7 @@ public sealed class AlivenessStrip : Control
         private readonly Action<Point, Point, ConnectionStatus?> line;
         private readonly Action<double, string> switched;
         private AlivenessTrace? trace;
-        private IReadOnlyDictionary<string, IReadOnlyList<GlyphRun>> labels = new Dictionary<string, IReadOnlyList<GlyphRun>>();
+        private IReadOnlyDictionary<string, Label> labels = new Dictionary<string, Label>();
         private ImmediateDrawingContext? context;
         private bool paused;
 
@@ -238,9 +241,9 @@ public sealed class AlivenessStrip : Control
                 {
                     using (drawing.PushPreTransform(Matrix.CreateTranslation(left, 1)))
                     {
-                        drawing.DrawGlyphRun(LabelBrush, run);
+                        drawing.DrawGlyphRun(LabelBrush, run.Run);
                     }
-                    left += run.Bounds.Width;
+                    left += run.Width;
                 }
             };
         }
