@@ -41,7 +41,8 @@ public sealed class UnlockPlacementTests
         var status = Named(window, "UnlockStatus");
         // A direct part of the window's layout, docked at the bottom before the main area, so it never gives way.
         Assert.Equal("DockPanel", status.Parent!.Name.LocalName);
-        Assert.Same(window.Element(Avalonia + "DockPanel"), status.Parent);
+        // The layout sits under the in-app dialog layer's panel (#634).
+        Assert.Same(window.Element(Avalonia + "Panel")!.Element(Avalonia + "DockPanel"), status.Parent);
         Assert.Equal("Bottom", (string?)status.Attribute("DockPanel.Dock"));
         Assert.Equal("Grid", status.Parent.Elements().Last().Name.LocalName);
         Assert.Null(status.Attribute("IsVisible")); // the footer line always shows, for the database marker
