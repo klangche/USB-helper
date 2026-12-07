@@ -61,6 +61,12 @@ public sealed record UsbNode(string Id, UsbNodeKind Kind, string Name, IReadOnly
     /// </summary>
     public string? SystemName { get; init; }
 
+    /// <summary>
+    /// The full name from the public USB ID list ("Microchip Technology USB 2.0 Hub") when <see cref="Name"/> is its short
+    /// form ("Microchip USB 2.0 Hub", #648); null when <see cref="Name"/> is not from the list.
+    /// </summary>
+    public string? ListName { get; init; }
+
     public ushort? ProductId { get; init; }
 
     /// <summary>Set for hubs and devices: the speed the link runs at now, or null when the system does not say (#524).</summary>

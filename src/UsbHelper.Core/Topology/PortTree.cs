@@ -292,7 +292,7 @@ public sealed record PortTree(IReadOnlyList<PortGroup> Groups, IReadOnlyDictiona
                 .ThenBy(each => each.Usb3 ? 0 : 1)
                 .Select(each => each.Port)
                 .ToList();
-            return usb3 with { Name = Both(usb3, usb2), SystemName = BothSystemNames(usb3, usb2), Children = ports, Problem = usb3.Problem ?? usb2.Problem };
+            return usb3 with { Name = Both(usb3, usb2), SystemName = BothOrEither(usb3.SystemName, usb2.SystemName), ListName = BothOrEither(usb3.ListName, usb2.ListName), Children = ports, Problem = usb3.Problem ?? usb2.Problem };
         }
 
         // A dropped USB 3 hub (#212): its two disconnected halves, kept at the two halves of one port, are one hub too.
@@ -308,11 +308,9 @@ public sealed record PortTree(IReadOnlyList<PortGroup> Groups, IReadOnlyDictiona
 
         private static string Both(UsbNode usb3, UsbNode usb2) => usb3.Name == usb2.Name ? usb3.Name : $"{usb3.Name} + {usb2.Name}";
 
-        // #591: a half named from the ID list keeps its other name; with only one half so named, that half's alone.
-        private static string? BothSystemNames(UsbNode usb3, UsbNode usb2) =>
-            usb3.SystemName is null || usb2.SystemName is null || usb3.SystemName == usb2.SystemName
-                ? usb3.SystemName ?? usb2.SystemName
-                : $"{usb3.SystemName} + {usb2.SystemName}";
+        // #591, #648: a half named from the ID list keeps its full and its other name; with only one half so named, that half's.
+        private static string? BothOrEither(string? usb3, string? usb2) =>
+            usb3 is null || usb2 is null || usb3 == usb2 ? usb3 ?? usb2 : $"{usb3} + {usb2}";
     }
 
     // Every port of a hub and of the hubs below it.

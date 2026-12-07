@@ -218,7 +218,7 @@ public class UsbTreeBuilderTests
 
         var ports = BuildSingle(genericPort, reportedPort).Children[0].Children;
 
-        Assert.Equal("Genesys Logic Hub", ports[0].Children[0].Name);
+        Assert.Equal("Genesys Hub", ports[0].Children[0].Name);
         Assert.Equal("Generic USB Hub", ports[0].Children[0].SystemName);
         Assert.Equal("USB2.1 Hub", ports[1].Children[0].Name);
         Assert.Null(ports[1].Children[0].SystemName);
@@ -243,24 +243,26 @@ public class UsbTreeBuilderTests
 
         var hub = BuildSingle(port).Children[0].Children[0].Children[0];
 
-        Assert.Equal("Genesys Logic Hub", hub.Name);
+        Assert.Equal("Genesys Hub", hub.Name);
         Assert.Equal("Generic USB Hub", hub.SystemName);
     }
 
     [Fact]
     public void AHubNamedFromTheIdListKeepsThatNameWhenReadAgain()
     {
-        var inTree = new UsbNode(@"USB\VID_05E3&PID_0610\6&1&0&2", UsbNodeKind.Hub, "Genesys Logic Hub", [])
+        var inTree = new UsbNode(@"USB\VID_05E3&PID_0610\6&1&0&2", UsbNodeKind.Hub, "Genesys Hub", [])
         {
             VendorId = 0x05E3,
             ProductId = 0x0610,
             SystemName = "Generic USB Hub",
+            ListName = "Genesys Logic Hub",
         };
         var generic = new RawDevNode(inTree.Id, "Generic USB Hub", null) { NoBusReportedName = true };
 
         var again = UsbTreeBuilder.BuildHub(new RawHub(generic, [], null), inTree);
 
-        Assert.Equal("Genesys Logic Hub", again.Name);
+        Assert.Equal("Genesys Hub", again.Name);
+        Assert.Equal("Genesys Logic Hub", again.ListName);
         Assert.Equal("Generic USB Hub", again.SystemName);
     }
 
