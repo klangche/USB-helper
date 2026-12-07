@@ -100,7 +100,10 @@ public class InAppDialog : UserControl
         title.Bind(TextBlock.TextProperty, this.GetObservable(TitleProperty));
         var close = new Button
         {
-            Content = "✕", Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(10, 4),
+            Content = "✕",
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Padding = new Thickness(10, 4),
             HorizontalAlignment = HorizontalAlignment.Right,
         };
         close.Click += (_, _) => TryClose(null, isProgrammatic: false);
