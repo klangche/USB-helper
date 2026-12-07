@@ -76,6 +76,13 @@ public sealed class HardwareDatabase
     /// <exception cref="DatabaseException">The database has one or more problems; all are listed.</exception>
     public static HardwareDatabase LoadV4(IReadOnlyDictionary<string, string> files) => Load(files, 4);
 
+    /// <summary>
+    /// Loads and validates a v5 database (#516): read as v4, with Linux in place of Ubuntu and Debian and no Android or
+    /// iPhone/iPad. A new folder, so apps that read only v4 keep getting v4 updates.
+    /// </summary>
+    /// <exception cref="DatabaseException">The database has one or more problems; all are listed.</exception>
+    public static HardwareDatabase LoadV5(IReadOnlyDictionary<string, string> files) => Load(files, 5);
+
     private static HardwareDatabase Load(IReadOnlyDictionary<string, string> files, int format)
     {
         var errors = new List<DatabaseError>();
@@ -96,7 +103,7 @@ public sealed class HardwareDatabase
         }
         return new HardwareDatabase(platforms, computers, guides, chips, MaxTiers(usb), format, usb)
         {
-            StandardCounts = format == 4 ? GuideLayout.Standard(usb?.Find("counts")) : [],
+            StandardCounts = format >= 4 ? GuideLayout.Standard(usb?.Find("counts")) : [],
         };
     }
 
@@ -262,10 +269,10 @@ public sealed class HardwareDatabase
     /// <exception cref="DatabaseException">A file has one or more problems, or none is a version of <paramref name="id"/>.</exception>
     internal Guide ReadGuideVersionsV4(IReadOnlyDictionary<string, string> files, string id)
     {
-        if (Format != 4 || usb == null)
+        if (Format < 4 || usb == null)
         {
             throw new DatabaseException([new DatabaseError($"{id}-<YYYY-MM-DD>.yaml", 0,
-                $"The database in use is format {Format}; a dated {id} file needs format 4.")]);
+                $"The database in use is format {Format}; a dated {id} file needs format 4 or newer.")]);
         }
         var errors = new List<DatabaseError>();
         var guides = ReadGuidesV4(files, usb, chips, errors, inDatabase: false);

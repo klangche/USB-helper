@@ -64,7 +64,7 @@ public class CustomV4Tests
         var error = Assert.Single(Assert.Throws<DatabaseException>(() => CustomGuide.LoadV4(HardwareDatabase.Load(RealDatabaseTests.DatabaseFolder()),
             new Dictionary<string, string> { ["custom-2026-12-01.yaml"] = Custom("2026-12-01", 6) })).Errors);
 
-        Assert.Equal("The database in use is format 3; a dated custom file needs format 4.", error.Message);
+        Assert.Equal("The database in use is format 3; a dated custom file needs format 4 or newer.", error.Message);
     }
 
     // As in the database (#389): every version is checked, so a broken older file stops a valid newer one too, and the

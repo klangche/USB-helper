@@ -31,6 +31,16 @@ must be there, or the script fails. Run it once after cloning, and again to get 
   and the exported setup (`database`) name it too.
 - Adding `v5`: add its reader to `DatabaseFormats`, and `v5/` to the `database` branch before the code that reads it is
   built. Nothing else changes: the build script, the update check and the cache follow the list of readers.
+- A new format for a breaking change (owner, 2026-12-07): when a change to the files, such as a philosophy or a
+  platform, would make an app that is already released refuse them, it goes into a new folder (`v5/`, `v6/`, ...) and
+  the old folder stays as it was. Released apps then keep getting updates in their format. The database pull request's
+  `last-release` check shows such a change as a load error with the last release's code; a failing test that only
+  expects other data is not one.
+
+### Format v5 (#516)
+
+v4 with Linux in place of Ubuntu and Debian, and no Android or iPhone/iPad. Read as v4 (`HardwareDatabase.LoadV5`);
+`v4/` stays for 0.11 and older.
 
 ### Format v4 (#327)
 
