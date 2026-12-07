@@ -52,9 +52,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 }
             }
         };
-        // A modal in-app dialog blocks the window under it, as an owned window did: its mouse, keys, F5 and menus.
+        // A modal in-app dialog blocks the window under it, as an owned window did: its mouse, keys and menus; F5 is
+        // refused in ConfirmRefresh, because key bindings run before any key handler.
         DialogLayer.Children.CollectionChanged += (_, _) => BlockUnderModal();
-        AddHandler(KeyDownEvent, (_, e) => e.Handled |= IsBlocked && e.Key == Key.F5, RoutingStrategies.Tunnel);
         // The system theme changed while the app runs (#340): the top bar takes that theme's logo, or the name, at once.
         ActualThemeVariantChanged += (_, _) =>
         {
@@ -286,6 +286,10 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
     async void IMainWindowActions.ConfirmRefresh()
     {
+        if (IsBlocked)
+        {
+            return;
+        }
         if (DataContext is MainViewModel viewModel && await new RefreshWindow().ShowDialog<bool?>(this) is { } clearLog)
         {
             viewModel.RequestRefresh(clearLog);
@@ -373,6 +377,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         var scale = RenderScaling;
         var size = new PixelSize((int)Math.Ceiling(Bounds.Width * scale), (int)Math.Ceiling(Bounds.Height * scale));
         using var bitmap = new RenderTargetBitmap(size, new Vector(96 * scale, 96 * scale));
+        // Hiding the layer takes the focus from a dialog in it; it gets it back after.
+        var focused = FocusManager?.GetFocusedElement();
         DialogLayer.IsVisible = false;
         try
         {
@@ -381,6 +387,10 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         finally
         {
             DialogLayer.IsVisible = true;
+            if (focused is Visual visual && DialogLayer.IsVisualAncestorOf(visual))
+            {
+                focused.Focus();
+            }
         }
         using var png = new MemoryStream();
         bitmap.Save(png, new PngBitmapEncoderOptions());

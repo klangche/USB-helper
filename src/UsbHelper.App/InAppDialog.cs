@@ -145,6 +145,8 @@ public class InAppDialog : UserControl
         {
             return;
         }
+        // Only a dialog that has the focus gives it back; one closed while the focus is elsewhere leaves it there.
+        var hadFocus = frame.IsKeyboardFocusWithin;
         if (layer != null)
         {
             layer.SizeChanged -= Fit;
@@ -159,7 +161,7 @@ public class InAppDialog : UserControl
         frame = null;
         layer = null;
         // Focus goes back where it was, like an owned window giving it back to its owner.
-        if (focusBefore is Visual before && TopLevel.GetTopLevel(before) != null)
+        if (hadFocus && focusBefore is Visual before && TopLevel.GetTopLevel(before) != null)
         {
             focusBefore.Focus();
         }
@@ -191,7 +193,6 @@ public class InAppDialog : UserControl
             TryClose(null, isProgrammatic: false);
         }
     }
-
 
     // The dialog centred on the main window, with its title, a close button and this control; modal, on a dimmed layer
     // that takes every click.
@@ -235,8 +236,9 @@ public class InAppDialog : UserControl
         if (modal)
         {
             panel.Classes.Add(ModalClass);
-            panel.ZIndex = ModalZIndex;
         }
+        // A new dialog opens above those already open; a modal one above every one that is not.
+        panel.ZIndex = modal ? ModalZIndex : ++raised;
         KeyboardNavigation.SetTabNavigation(panel, KeyboardNavigationMode.Cycle);
         panel.KeyDown += OnKey;
         return panel;
