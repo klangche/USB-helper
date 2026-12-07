@@ -148,4 +148,8 @@ by Fonticons, Inc., licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 ([Font Awesome Free license](https://fontawesome.com/license/free)). Changed:
 square view box and drawn white. USB is a trademark of its owner; the icon
-stands for USB connections, and no endorsement is implied.</sub>
+stands for USB connections, and no endorsement is implied.
+Device names come from the public ID lists [`usb.ids`](http://www.linux-usb.org/usb-ids.html)
+(the Linux USB ID repository, maintained by Stephen J. Gowdy) and
+[`pci.ids`](https://pci-ids.ucw.cz/) (the PCI ID Project), used under the
+3-clause BSD license.</sub>
