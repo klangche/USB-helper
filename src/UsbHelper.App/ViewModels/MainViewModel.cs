@@ -430,10 +430,12 @@ public sealed class MainViewModel : ObservableObject
         {
             ClearSession();
             log.Add("Refresh: log and disconnected devices cleared");
+            Aliveness.Switched(Strings.AlivenessRefreshCleared);
         }
         else if (logged)
         {
             log.Add("Refresh");
+            Aliveness.Switched(Strings.AlivenessRefresh); // drawn on the strip like the other marks (#653)
         }
         // #208: the fresh read picks the busiest controller again, as at start, and follows from there.
         following = true;

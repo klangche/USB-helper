@@ -2792,6 +2792,22 @@ public class LogViewModelTests
         Assert.Empty(viewModel.Disconnected);
     }
 
+    // #653: a refresh is a labelled line on the aliveness strip; one the app starts itself is not.
+    [Theory]
+    [InlineData(false, true, "Refresh")]
+    [InlineData(true, true, "Refresh and clear")]
+    [InlineData(false, false, null)]
+    public void ARefreshIsShownOnTheStrip(bool clearLog, bool logged, string? label)
+    {
+        var viewModel = new MainViewModel(null, [], new ComputerIdentity(null, null), log: new EventLog());
+        viewModel.RefreshRequested += () => { };
+        viewModel.Load(Desk, monitors: []);
+
+        viewModel.RequestRefresh(clearLog, logged);
+
+        Assert.Equal(label == null ? Array.Empty<string>() : new[] { label }, viewModel.Aliveness.Trace.Switches.Select(mark => mark.Name));
+    }
+
     // #206: the log window follows a cleared log.
     [Fact]
     public void TheLogWindowEmptiesWhenTheLogIsCleared()
