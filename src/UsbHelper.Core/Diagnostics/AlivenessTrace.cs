@@ -76,7 +76,22 @@ public sealed class AlivenessTrace(TimeProvider? clock = null)
         if (levels.Count == 0 || levels[^1].Level != level)
         {
             levels.Add(new(clock.GetUtcNow(), level));
+            Changed?.Invoke();
         }
+    }
+
+    /// <summary>A level or a mark was added.</summary>
+    public event Action? Changed;
+
+    /// <summary>
+    /// A copy of the levels and marks as they are now, for the strip's render thread: it does not change with this trace.
+    /// </summary>
+    public AlivenessTrace Copy()
+    {
+        var copy = new AlivenessTrace(clock);
+        copy.levels.AddRange(Levels);
+        copy.marks.AddRange(marks);
+        return copy;
     }
 
     /// <summary>
@@ -107,6 +122,7 @@ public sealed class AlivenessTrace(TimeProvider? clock = null)
             marks.RemoveAll(other => other.Mark == TraceMark.Tick && now - other.At < Together);
         }
         marks.Add(new(now, mark));
+        Changed?.Invoke();
     }
 
     /// <summary>Marks this close in time belong to one event.</summary>
