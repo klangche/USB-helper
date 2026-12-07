@@ -85,6 +85,7 @@ public partial class App : Application
             Update = new UpdateViewModel(http, AppVersion.Current, kind, kind == UpdateKind.MacOs ? MacOsUpdateFolder : UpdateFolder,
                 file => Install(file, bundle, desktop), page => OpenPage(page, desktop, log), log, UpdateCheckTimeout, settings, cannotInstall, lastFailure),
         };
+        viewModel.Update!.Step = viewModel.Aliveness.Switched; // #633: update steps on the strip
         // #341: "Restart" starts the installed version, then this one closes.
         viewModel.RestartRequested = () => Restart(desktop, log);
         var databaseUpdate = new DatabaseUpdate(http, AppVersion.Current, cache, viewModel, log, DatabaseUpdateTimeout, settings, EmbeddedDatabase.Version());

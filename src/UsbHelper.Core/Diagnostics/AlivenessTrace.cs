@@ -24,8 +24,12 @@ public sealed record TraceLevel(DateTimeOffset At, double? Level);
 /// <summary>A <see cref="TraceMark"/> at the time it happened.</summary>
 public sealed record TraceMarkAt(DateTimeOffset At, TraceMark Mark);
 
-/// <summary>The user picked the philosophy <see cref="Name"/> at <see cref="At"/> (#618).</summary>
-public sealed record TraceSwitch(DateTimeOffset At, string Name);
+/// <summary>
+/// A labelled moment at <see cref="At"/>: the user picked the philosophy <see cref="Name"/> (#618), or an update step
+/// (#633). <see cref="Low"/>: its label sits low on the strip, every other one, so two at once do not overlap; fixed when
+/// recorded, so a label does not jump when an older one scrolls out.
+/// </summary>
+public sealed record TraceSwitch(DateTimeOffset At, string Name, bool Low = false);
 
 /// <summary>
 /// What the aliveness strip (#470) draws: the line's level over the last <see cref="Window"/>, and the marks in it.
@@ -62,7 +66,7 @@ public sealed class AlivenessTrace(TimeProvider? clock = null)
         }
     }
 
-    /// <summary>The philosophy switches of the last <see cref="Window"/> and <see cref="Reach"/>, oldest first (#618).</summary>
+    /// <summary>The labelled moments (philosophy switches, update steps) of the last <see cref="Window"/> and <see cref="Reach"/>, oldest first (#618).</summary>
     public IReadOnlyList<TraceSwitch> Switches
     {
         get
@@ -72,11 +76,14 @@ public sealed class AlivenessTrace(TimeProvider? clock = null)
         }
     }
 
-    /// <summary>The user picked another philosophy: the line restarts from the centre line and glides to its level (#618).</summary>
+    /// <summary>
+    /// A labelled moment: the user picked another philosophy (#618), or an update step (#633). The line restarts from the
+    /// centre line and glides to its level.
+    /// </summary>
     public void Switched(string name)
     {
         Prune();
-        switches.Add(new(clock.GetUtcNow(), name));
+        switches.Add(new(clock.GetUtcNow(), name, switches.Count > 0 && !switches[^1].Low));
         Changed?.Invoke();
     }
 

@@ -165,7 +165,7 @@ public class AlivenessTests
         clock.Now += TimeSpan.FromSeconds(15); // half the window ago
 
         var switches = new List<(double X, string Name)>();
-        AlivenessStrip.Draw(trace, clock.Now, 600, 48, (_, _, _) => { }, (x, name) => switches.Add((x, name)));
+        AlivenessStrip.Draw(trace, clock.Now, 600, 48, (_, _, _) => { }, (x, name, _) => switches.Add((x, name)));
 
         Assert.Equal((300.0, "ProAV"), Assert.Single(switches));
     }
@@ -176,5 +176,34 @@ public class AlivenessTests
         var strip = new AlivenessViewModel(new Clock());
         strip.Switched("ProAV");
         Assert.Equal("ProAV", Assert.Single(strip.Trace.Switches).Name);
+    }
+
+    [Fact]
+    public void ALabelKeepsItsHeightWhenAnOlderOneScrollsOut()
+    {
+        // #638 review: high or low is fixed when recorded, not by the label's place among those still shown.
+        var clock = new Clock();
+        var trace = new AlivenessTrace(clock);
+        trace.SetLevel(0.75);
+        trace.Switched("ProAV");
+        clock.Now += TimeSpan.FromSeconds(20);
+        trace.Switched("Searching for updates");
+        clock.Now += TimeSpan.FromSeconds(1);
+        trace.Switched("Update found");
+
+        Dictionary<string, bool> Heights()
+        {
+            var drawn = new Dictionary<string, bool>();
+            AlivenessStrip.Draw(trace, clock.Now, 600, 48, (_, _, _) => { }, (_, name, low) => drawn[name] = low);
+            return drawn;
+        }
+
+        var before = Heights();
+        clock.Now += TimeSpan.FromSeconds(15); // the first one is past the window and its reach
+        var after = Heights();
+
+        Assert.Equal([false, true, false], [before["ProAV"], before["Searching for updates"], before["Update found"]]);
+        Assert.False(after.ContainsKey("ProAV"));
+        Assert.Equal([true, false], [after["Searching for updates"], after["Update found"]]);
     }
 }

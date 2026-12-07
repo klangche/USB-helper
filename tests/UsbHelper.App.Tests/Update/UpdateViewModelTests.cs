@@ -109,6 +109,41 @@ public sealed class UpdateViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task EachUpdateStepIsShownOnTheStrip()
+    {
+        // #633: searching, found, downloaded and installing each mark the aliveness strip.
+        var steps = new List<string>();
+        var model = MsiModel(GitHub());
+        model.Step = steps.Add;
+        await model.CheckAsync();
+        await model.InstallAsync(stable: true);
+
+        Assert.Equal(["Searching for updates", "Update found", "Update downloaded", "Installing update"], steps);
+    }
+
+    [Fact]
+    public async Task ALockedBetaIsOnlyASearchOnTheStrip()
+    {
+        // Only a beta is newer, and betas are locked: nothing is offered, so nothing is found.
+        var steps = new List<string>();
+        var model = new UpdateViewModel(GitHub().Client(), "0.6.0", UpdateKind.Portable, app, restarted.Add, opened.Add, log, TimeSpan.FromSeconds(60)) { Step = steps.Add };
+        await model.CheckAsync();
+
+        Assert.Equal(["Searching for updates"], steps);
+    }
+
+    [Fact]
+    public async Task NoUpdateIsOnlyASearchOnTheStrip()
+    {
+        var steps = new List<string>();
+        var model = Model(GitHub(), current: "0.7.0");
+        model.Step = steps.Add;
+        await model.CheckAsync();
+
+        Assert.Equal(["Searching for updates"], steps);
+    }
+
+    [Fact]
     public async Task AnMsiInstallKeepsTheInstalledVersionsMsiAndRemovesOlderOnes()
     {
         // #222: Windows Installer needs the installed version's .msi (0.5.0, running) to remove it during the upgrade and
