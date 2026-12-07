@@ -8,8 +8,8 @@ Human-readable YAML on the [`database` branch](https://github.com/klangche/USB-h
 version-controlled and reviewed. Facts and advice are kept apart: platform and computer files hold facts, guide files hold
 every limit and recommendation.
 
-The branch is the only source. Each format has its own folder, `v3/` today (`schema_version: 3` in `base.yaml`), so an
-app always gets files in the format it reads; a new format adds `v4/` next to it. Every build takes the head of the
+The branch is the only source. Each format has its own folder, `v3/`, `v4/` and `v5/` today (`schema_version` in `base.yaml`), so an
+app always gets files in the format it reads; a new format adds the next folder next to them. Every build takes the head of the
 branch: `release/database.sh` copies every format this code reads that the branch has, `v<format>/`, into
 `database/v<format>/` (ignored by git) before the build, in CI and locally. An older format may be missing; the newest
 must be there, or the script fails. Run it once after cloning, and again to get the newest files. It also writes
@@ -343,7 +343,7 @@ platforms:
         mst: 1
         limits:
           tiers: { recommended: 3, max: 6 }
-  # macos, linux (v3 and v4: ubuntu, debian, apple-mobile, android): the same, with every chip of platforms/<platform>.yaml
+  # macos, ubuntu, debian, apple-mobile, android (v3; v5 has macos, linux): the same, with every chip of platforms/<platform>.yaml
 
 sources:
   - "..."
@@ -403,7 +403,7 @@ How to read a value:
 
 | Guide | Values |
 |---|---|
-| `usb-helper` | The owner's file of 2026-11-17 (the former usb-script platform values): counts tiers and hubs; hubs 4 / 6, tiers 5 / 7, hubs per bus 4 / 6 (to be revised by the owner), cameras and audio tiers 3 / 5; chain 3 / 5 and cameras and audio 1 / 3 (its tiers minus 2), filled in as the fallback, not judged; iPhone and iPad stricter; Android direct products only (any hub is above recommendation); `mst` 1 on Windows except ARM, 0 elsewhere (macOS has no MST). No sources or link: the owner keeps them in a separate document. Since v5 (2026-12-07, #516) it has no iPhone/iPad or Android limits. |
+| `usb-helper` | v5 (`usb-helper-2026-12-07.yaml`, #516): counts tiers only, tiers 5 / 7, cameras and audio 3 / 5; the computer's own hubs as measured when unknown; no iPhone/iPad or Android limits. v3: the owner's file of 2026-11-17 (the former usb-script platform values): counts tiers and hubs; hubs 4 / 6, tiers 5 / 7, hubs per bus 4 / 6 (to be revised by the owner), cameras and audio tiers 3 / 5; chain 3 / 5 and cameras and audio 1 / 3 (its tiers minus 2), filled in as the fallback, not judged; iPhone and iPad stricter; Android direct products only (any hub is above recommendation); `mst` 1 on Windows except ARM, 0 elsewhere (macOS has no MST). No sources or link: the owner keeps them in a separate document. |
 | `desktop` | General purpose and the freest: exactly the USB specification, tiers at most 7, no recommendation, no hub count, no camera rule. |
 | `purelink` | PureLink's USB-C whitepaper v3 (Robin Cullen, 8 Oct 2025, not published yet, so no link): `count: [tiers]`, tiers 4 recommended / 7 max, cameras and audio 3 / 4. No per-platform numbers. |
 | `extron` | Extron's "USB-C for Pro AV" design guide, linked to its article page: `count: [chain]`, at most five cascading hubs, no recommendation, no camera rule. |
@@ -508,22 +508,22 @@ or other quirks. Every other computer uses its platform profile, so the list
 stays short.
 
 1. Start from the profile the app copies ("Report this machine"), or copy
-   `v3/computers/.template.yaml` on the `database` branch. Save it there as
-   `v3/computers/<manufacturer>/<model>.yaml`.
-2. Set `platform` (a file in `v3/platforms/`), `chip_family` (one of its
+   `v5/computers/.template.yaml` on the `database` branch. Save it there as
+   `v5/computers/<manufacturer>/<model>.yaml`.
+2. Set `platform` (a file in `v5/platforms/`), `chip_family` (one of its
    chips), `manufacturer`
    and `model` exactly as the computer reports them. Do not add an `id`: it is
    computed (see below). If the model is a technical string (for example
    `MacBookPro18,2`), add `name` (for example `MacBook Pro (16-inch, 2021)`): the app shows it, but
    only `manufacturer` and `model` are matched.
 3. A computer file holds no limits: they are in the guides. Set
-   `built_in_hub_levels` or `displays` only where this model differs from its
+   `computer_hubs` or `displays` only where this model differs from its
    chip, or `null` when the chip's value does not apply and the right one is
    unknown.
 4. Fill in only values you can cite. List every source in `sources`, set
    `verification.status` and `verification.last_checked` (`YYYY-MM-DD`).
    Remove template fields you do not need; they then inherit.
-5. To check it locally, copy it into `database/computers/` of a `dev` checkout and run `dotnet test`: it loads the
+5. To check it locally, copy it into `database/v5/computers/` of a `dev` checkout and run `dotnet test`: it loads the
    whole database and reports any problem. The pull request runs the same check.
 6. Open a pull request to the `database` branch. Changes to verified values need review; the git history
    keeps every correction.
