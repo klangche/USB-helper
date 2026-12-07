@@ -52,6 +52,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 }
             }
         };
+        // A modal in-app dialog blocks the window under it, as an owned window did: its mouse, keys, F5 and menus.
+        DialogLayer.Children.CollectionChanged += (_, _) => BlockUnderModal();
+        AddHandler(KeyDownEvent, (_, e) => e.Handled |= IsBlocked && e.Key == Key.F5, RoutingStrategies.Tunnel);
         // The system theme changed while the app runs (#340): the top bar takes that theme's logo, or the name, at once.
         ActualThemeVariantChanged += (_, _) =>
         {
@@ -182,6 +185,20 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
     }
 
+    private bool IsBlocked => DialogLayer.Children.Any(frame => frame.Classes.Contains(InAppDialog.ModalClass));
+
+    // The dimmed layer takes the mouse, and Tab cycles inside the dialog; the menu (Alt, access keys) is the way out left.
+    private void BlockUnderModal()
+    {
+        var blocked = IsBlocked;
+        MenuBar.IsEnabled = !blocked;
+        // macOS shows the menu in the system menu bar, outside the window (#178).
+        foreach (var item in NativeMenu.GetMenu(this)?.Items.OfType<NativeMenuItem>() ?? Enumerable.Empty<NativeMenuItem>())
+        {
+            item.IsEnabled = !blocked;
+        }
+    }
+
     // The update popup (#131) is open exactly while the update model offers something.
     private void ShowUpdate(UpdateViewModel update)
     {
@@ -191,9 +208,13 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             updateWindow.Closed += (_, _) =>
             {
                 updateWindow = null;
-                if (update.IsOffered)
+                if (update.IsBusy)
                 {
-                    update.Skip.Execute(null); // closed with the title bar's close button or Alt+F4
+                    update.Cancel.Execute(null); // the app closes while it downloads
+                }
+                else if (update.IsOffered)
+                {
+                    update.Skip.Execute(null); // closed with the close button or Esc
                 }
             };
             _ = updateWindow.ShowDialog(this);
@@ -345,13 +366,22 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
     }
 
-    // The window's content as drawn, at the screen's scale, as PNG.
+    // The window's content as drawn, at the screen's scale, as PNG; an open log or PDF is not part of it, as it was not when
+    // those were windows of their own (#637).
     private byte[] Screenshot()
     {
         var scale = RenderScaling;
         var size = new PixelSize((int)Math.Ceiling(Bounds.Width * scale), (int)Math.Ceiling(Bounds.Height * scale));
         using var bitmap = new RenderTargetBitmap(size, new Vector(96 * scale, 96 * scale));
-        bitmap.Render(this);
+        DialogLayer.IsVisible = false;
+        try
+        {
+            bitmap.Render(this);
+        }
+        finally
+        {
+            DialogLayer.IsVisible = true;
+        }
         using var png = new MemoryStream();
         bitmap.Save(png, new PngBitmapEncoderOptions());
         return png.ToArray();

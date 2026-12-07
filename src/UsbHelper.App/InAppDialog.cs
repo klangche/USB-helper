@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -35,7 +36,15 @@ public class InAppDialog : UserControl
     private Control? frame;
     private DockPanel? body;
     private TaskCompletionSource<object?>? done;
-    private Size preferred = new(double.NaN, double.NaN);
+    private Size? preferred;
+    private IInputElement? focusBefore;
+
+    /// <summary>The class of a modal dialog's frame on the dialog layer.</summary>
+    internal const string ModalClass = "modal";
+
+    // Modal dialogs are drawn above every dialog that is not; Activate raises those under them.
+    private const int ModalZIndex = 1_000_000;
+    private static int raised;
 
     /// <summary>Whether the dialog scrolls when the main window is too low for it (#636); off for dialogs that scroll inside.</summary>
     public bool Scrolls { get; set; }
@@ -72,10 +81,10 @@ public class InAppDialog : UserControl
     /// <summary>Brings the dialog to the front and focuses it, like a window's Activate.</summary>
     public void Activate()
     {
-        if (frame != null && layer != null)
+        // Raised by its ZIndex, not moved in the layer: its content stays attached, and modal dialogs stay above it.
+        if (frame != null && frame.ZIndex < ModalZIndex)
         {
-            layer.Children.Remove(frame);
-            layer.Children.Add(frame);
+            frame.ZIndex = ++raised;
             FocusFirst();
         }
     }
@@ -89,7 +98,9 @@ public class InAppDialog : UserControl
         layer = (TopLevel.GetTopLevel(owner) as MainWindow)?.Dialogs
             ?? throw new InvalidOperationException("An in-app dialog needs the main window");
         done = new TaskCompletionSource<object?>();
-        preferred = new Size(Width, Height);
+        // The size it asks for, once: later Fits change Width and Height.
+        preferred ??= new Size(Width, Height);
+        focusBefore = TopLevel.GetTopLevel(owner)?.FocusManager?.GetFocusedElement();
         frame = Frame(modal);
         layer.Children.Add(frame);
         layer.SizeChanged += Fit;
@@ -105,17 +116,17 @@ public class InAppDialog : UserControl
     // A dialog with a set width or height (the log, a PDF, the wizard) shrinks to fit inside the main window (#637).
     private void Fit(object? sender, SizeChangedEventArgs? e)
     {
-        if (layer == null)
+        if (layer == null || preferred is not { } size)
         {
             return;
         }
-        if (!double.IsNaN(preferred.Width))
+        if (!double.IsNaN(size.Width))
         {
-            Width = Math.Max(0, Math.Min(preferred.Width, layer.Bounds.Width - FrameWidth));
+            Width = Math.Max(0, Math.Min(size.Width, layer.Bounds.Width - FrameWidth));
         }
-        if (!double.IsNaN(preferred.Height))
+        if (!double.IsNaN(size.Height))
         {
-            Height = Math.Max(0, Math.Min(preferred.Height, layer.Bounds.Height - FrameHeight));
+            Height = Math.Max(0, Math.Min(size.Height, layer.Bounds.Height - FrameHeight));
         }
     }
 
@@ -147,9 +158,40 @@ public class InAppDialog : UserControl
         body = null;
         frame = null;
         layer = null;
+        // Focus goes back where it was, like an owned window giving it back to its owner.
+        if (focusBefore is Visual before && TopLevel.GetTopLevel(before) != null)
+        {
+            focusBefore.Focus();
+        }
+        focusBefore = null;
         Closed?.Invoke(this, EventArgs.Empty);
         done?.TrySetResult(result);
     }
+
+    // Enter and Esc click this dialog's own IsDefault and IsCancel buttons. Those buttons listen on the main window, where
+    // the dialog opened first would win (#640 review); handled here, the key never gets there.
+    private void OnKey(object? sender, KeyEventArgs e)
+    {
+        if (e.Handled || (e.Key != Key.Enter && e.Key != Key.Escape))
+        {
+            return;
+        }
+        e.Handled = true;
+        var button = this.GetVisualDescendants().OfType<Button>()
+            .FirstOrDefault(b => b.IsEffectivelyVisible && (e.Key == Key.Enter ? b.IsDefault : b.IsCancel));
+        if (button != null)
+        {
+            if (button.IsEffectivelyEnabled)
+            {
+                new ButtonAutomationPeer(button).Invoke();
+            }
+        }
+        else if (e.Key == Key.Escape)
+        {
+            TryClose(null, isProgrammatic: false);
+        }
+    }
+
 
     // The dialog centred on the main window, with its title, a close button and this control; modal, on a dimmed layer
     // that takes every click.
@@ -189,15 +231,14 @@ public class InAppDialog : UserControl
                 card,
             },
         };
-        KeyboardNavigation.SetTabNavigation(panel, KeyboardNavigationMode.Cycle);
-        panel.KeyDown += (_, e) =>
+        // The main window is blocked while a dialog with this class is open (MainWindow.BlockUnderModal).
+        if (modal)
         {
-            if (e.Key == Key.Escape && !e.Handled)
-            {
-                e.Handled = true;
-                TryClose(null, isProgrammatic: false);
-            }
-        };
+            panel.Classes.Add(ModalClass);
+            panel.ZIndex = ModalZIndex;
+        }
+        KeyboardNavigation.SetTabNavigation(panel, KeyboardNavigationMode.Cycle);
+        panel.KeyDown += OnKey;
         return panel;
     }
 }
