@@ -84,12 +84,12 @@ public sealed class AlivenessStrip : Control
         {
             return;
         }
-        _ = trace.Marks; // forgets what scrolled out, once per frame
+        var switches = trace.Switches; // forgets what scrolled out, once per frame
         if (switched != null)
         {
-            foreach (var change in trace.Switches)
+            for (var i = 0; i < switches.Count; i++)
             {
-                switched(width - ((double)(nowTicks - change.At.UtcTicks) / span * width), change.Name);
+                switched(width - ((double)(nowTicks - switches[i].At.UtcTicks) / span * width), switches[i].Name);
             }
         }
         // Room for a mark on the highest level: 0.75 plus three times a bump stays inside.
@@ -236,14 +236,24 @@ public sealed class AlivenessStrip : Control
             {
                 var drawing = context!;
                 drawing.DrawLine(SwitchPen, new Point(x, 0), new Point(x, EffectiveSize.Y));
-                var left = x + 3;
-                foreach (var run in labels.GetValueOrDefault(name) ?? [])
+                if (labels.GetValueOrDefault(name) is not { } runs)
+                {
+                    return;
+                }
+                var total = 0.0;
+                for (var i = 0; i < runs.Count; i++)
+                {
+                    total += runs[i].Width;
+                }
+                // Right of the line once it fits, so the name shows at once at the right edge.
+                var left = x + 3 + total <= EffectiveSize.X ? x + 3 : x - 3 - total;
+                for (var i = 0; i < runs.Count; i++)
                 {
                     using (drawing.PushPreTransform(Matrix.CreateTranslation(left, 1)))
                     {
-                        drawing.DrawGlyphRun(LabelBrush, run.Run);
+                        drawing.DrawGlyphRun(LabelBrush, runs[i].Run);
                     }
-                    left += run.Width;
+                    left += runs[i].Width;
                 }
             };
         }
