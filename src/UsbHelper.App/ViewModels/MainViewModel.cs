@@ -1269,8 +1269,8 @@ public sealed class MainViewModel : ObservableObject
     private static string ShortName(string name) =>
         name.EndsWith(" philosophy", StringComparison.OrdinalIgnoreCase) ? name[..^" philosophy".Length] : name;
 
-    /// <summary>The profile menu's button (#625): "USB philosophy" for USB-Helper's guide, else "&lt;name&gt; philosophy".</summary>
-    public string ProfileMenuText => guide is null or { Id: Guide.DefaultId }
+    /// <summary>The profile menu's button (#625, #628): always "&lt;name&gt; philosophy" for the picked guide; "Philosophy" before one is picked.</summary>
+    public string ProfileMenuText => guide is null
         ? Strings.ProfileMenu
         : string.Format(CultureInfo.CurrentCulture, Strings.ProfileMenuFor, GuideName);
 

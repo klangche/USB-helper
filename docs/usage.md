@@ -188,7 +188,7 @@ is on at start; untick it to leave this computer out, so only the ticked
 systems are judged by the database: troubleshooting in general, not this
 computer. It is the same as "Ignore this computer" in Settings, which is
 kept between starts. Computer profiles are never checked
-automatically. In the top bar, the philosophy menu ("USB philosophy", or "<name> philosophy" once another philosophy is picked) holds the philosophies (guides) on top (USB-Helper,
+automatically. In the top bar, the philosophy menu (its button names the picked philosophy, for example "USB-Helper philosophy" or "PureLink philosophy") holds the philosophies (guides) on top (USB-Helper,
 then PureLink, Ochno, Unisynk and any other guide file, one at a time;
 USB-Helper is picked at start and the picked one is kept through restarts and updates, and a guide that is not offered yet is greyed
 out) and, below a line, the operating systems with a tick per chip (Windows
@@ -408,7 +408,7 @@ saving.
 
 ## Custom philosophy
 
-While unlocked, "USB philosophy" lists **Custom** last, after the ProAV
+While unlocked, the philosophy menu lists **Custom** last, after the ProAV
 guides: your own guide. Its **Wizard...** button opens the philosophy wizard
 (below). Picking Custom before you have saved one, or clicking **Edit raw
 file...**, opens the Custom editor: the guide as YAML text, in the same
@@ -694,7 +694,7 @@ File > Settings opens the settings. Each change is saved at once:
   use, for example "Database v4 · 2026-11-24 (abc1234)"; hover it for where it
   came from, the commit and the other formats built in.
 - **Remember the checked profiles between starts** (off by default): on, the
-  chips ticked and the philosophy picked in "USB philosophy" are ticked and picked again
+  chips ticked and the philosophy picked in the philosophy menu are ticked and picked again
   at the next start, instead of only the detected platform profile and
   USB-Helper's guide. Computers are never checked at start. If no chip was
   ticked, the detected platform profile is checked, as without the setting.
