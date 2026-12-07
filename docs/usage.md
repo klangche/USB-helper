@@ -222,8 +222,10 @@ its own computer file if there is one, else its operating system and chip,
 judged with what it measures, such as the hub an M1 Max hides inside itself
 (its tier limit) or Windows saying a hub is part of the computer, wherever the
 philosophy accepts `detected`, and a device built into it, such as the
-webcam, as having no computer hub in front (#399). Each checked profile is judged with the
-database's values only, never with what this computer measures, so a Mac
+webcam, as having no computer hub in front (#399). A checked profile with this computer's
+operating system and chip is this computer, so it is judged with what this
+computer measures too (#649). Every other checked profile is judged with the
+database's values only, so a Mac
 with "Windows Intel" checked judges Windows as Windows is in the database: its
 computer file or chip value, only where the philosophy accepts that evidence
 (#541). When the philosophy counts "at least" for unknown hubs, a checked
