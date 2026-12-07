@@ -1,12 +1,11 @@
-<Window xmlns="https://github.com/avaloniaui"
+<app:InAppDialog xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:UsbHelper.App.ViewModels"
         xmlns:res="using:UsbHelper.App.Resources"
         xmlns:app="using:UsbHelper.App"
         x:Class="UsbHelper.App.SettingsWindow"
         x:DataType="vm:SettingsViewModel"
-        Width="460" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner"
+        Width="460" Scrolls="True"
         Title="{x:Static res:Strings.SettingsTitle}">
 
   <!-- Each change is saved at once (#126), so there is no Save or Cancel. -->
@@ -97,4 +96,4 @@
 
     <Button Content="{x:Static res:Strings.SettingsClose}" HorizontalAlignment="Right" IsDefault="True" IsCancel="True" Click="CloseWindow" />
   </StackPanel>
-</Window>
+</app:InAppDialog>

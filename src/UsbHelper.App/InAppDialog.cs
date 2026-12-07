@@ -32,6 +32,9 @@ public class InAppDialog : UserControl
     private DockPanel? body;
     private TaskCompletionSource<object?>? done;
 
+    /// <summary>Whether the dialog scrolls when the main window is too low for it (#636); off for dialogs that scroll inside.</summary>
+    public bool Scrolls { get; set; }
+
     public string? Title
     {
         get => GetValue(TitleProperty);
@@ -85,6 +88,10 @@ public class InAppDialog : UserControl
             return;
         }
         layer?.Children.Remove(frame);
+        if (Parent is ScrollViewer scroller)
+        {
+            scroller.Content = null;
+        }
         body?.Children.Remove(this);
         body = null;
         frame = null;
@@ -119,7 +126,7 @@ public class InAppDialog : UserControl
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(24),
-            Child = body = new DockPanel { Children = { bar, this } },
+            Child = body = new DockPanel { Children = { bar, Scrolls ? new ScrollViewer { Content = this } : this } },
         };
         card.Bind(Border.BackgroundProperty, card.GetResourceObservable("SystemControlBackgroundAltHighBrush"));
         var panel = new Panel
