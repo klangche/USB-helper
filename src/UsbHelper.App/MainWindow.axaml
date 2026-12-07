@@ -45,6 +45,8 @@
       </ScrollViewer>
     </DataTemplate>
   </Window.DataTemplates>
+  <!-- Dialogs open on DialogLayer, inside this window (#634): a window of their own made the app lag (#632). -->
+  <Panel>
   <DockPanel>
 
     <!-- Menu bar (#125): Alt or an underlined access key opens it. Settings (#126) comes later. -->
@@ -631,4 +633,6 @@
       </ScrollViewer>
     </Grid>
   </DockPanel>
+  <Panel x:Name="DialogLayer" />
+  </Panel>
 </Window>

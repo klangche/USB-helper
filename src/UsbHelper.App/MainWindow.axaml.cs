@@ -23,6 +23,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     private UsbHelper.Core.Database.SourceOpener? sourceOpener;
 
     private LogWindow? logWindow;
+
+    /// <summary>Where in-app dialogs open (#634).</summary>
+    internal Panel Dialogs => DialogLayer;
     private UpdateWindow? updateWindow;
 
     public MainWindow()
