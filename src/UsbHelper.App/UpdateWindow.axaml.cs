@@ -1,9 +1,8 @@
-using Avalonia.Controls;
 using UsbHelper.App.ViewModels;
 
 namespace UsbHelper.App;
 
-public partial class UpdateWindow : Window
+public partial class UpdateWindow : InAppDialog
 {
     public UpdateWindow()
     {
@@ -12,7 +11,7 @@ public partial class UpdateWindow : Window
         // app's own shutdown, once the installer runs, still closes it. Closing it otherwise is Skip (see MainWindow.ShowUpdate).
         Closing += (_, e) =>
         {
-            if (!e.IsProgrammatic && e.CloseReason == WindowCloseReason.WindowClosing && DataContext is UpdateViewModel { IsOffered: true, IsBusy: true } update)
+            if (!e.IsProgrammatic && DataContext is UpdateViewModel { IsOffered: true, IsBusy: true } update)
             {
                 e.Cancel = true;
                 update.Cancel.Execute(null);

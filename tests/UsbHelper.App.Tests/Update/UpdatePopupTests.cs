@@ -2,7 +2,7 @@ using System.Xml.Linq;
 
 namespace UsbHelper.App.Tests.Update;
 
-/// <summary>The update offer is a popup window, not a bar in the main window (#131).</summary>
+/// <summary>The update offer is a popup, not a bar in the main window (#131); drawn inside the main window (#634).</summary>
 public class UpdatePopupTests
 {
     private static readonly XNamespace Avalonia = "https://github.com/avaloniaui";
@@ -44,6 +44,7 @@ public class UpdatePopupTests
         {
             Assert.Contains(expected, bindings);
         }
-        Assert.Equal("CenterOwner", (string?)popup.Attribute("WindowStartupLocation"));
+        // #634: drawn inside the main window, not a window of its own, so the app does not lag while it is open.
+        Assert.Equal("InAppDialog", popup.Name.LocalName);
     }
 }
