@@ -24,6 +24,9 @@ public sealed record TraceLevel(DateTimeOffset At, double? Level);
 /// <summary>A <see cref="TraceMark"/> at the time it happened.</summary>
 public sealed record TraceMarkAt(DateTimeOffset At, TraceMark Mark);
 
+/// <summary>The user picked the philosophy <see cref="Name"/> at <see cref="At"/> (#618).</summary>
+public sealed record TraceSwitch(DateTimeOffset At, string Name);
+
 /// <summary>
 /// What the aliveness strip (#470) draws: the line's level over the last <see cref="Window"/>, and the marks in it.
 /// The level is a share of the strip's half-height, 0 on the centre line. Above it is the app's rating, below it a
@@ -37,6 +40,7 @@ public sealed class AlivenessTrace(TimeProvider? clock = null)
     private readonly TimeProvider clock = clock ?? TimeProvider.System;
     private readonly List<TraceLevel> levels = [];
     private readonly List<TraceMarkAt> marks = [];
+    private readonly List<TraceSwitch> switches = [];
 
     /// <summary>The level changes, oldest first, back to <see cref="Window"/> and <see cref="Reach"/>; the first one may be older: the level at that edge.</summary>
     public IReadOnlyList<TraceLevel> Levels
@@ -56,6 +60,24 @@ public sealed class AlivenessTrace(TimeProvider? clock = null)
             Prune();
             return marks;
         }
+    }
+
+    /// <summary>The philosophy switches of the last <see cref="Window"/> and <see cref="Reach"/>, oldest first (#618).</summary>
+    public IReadOnlyList<TraceSwitch> Switches
+    {
+        get
+        {
+            Prune();
+            return switches;
+        }
+    }
+
+    /// <summary>The user picked another philosophy: the line restarts from the centre line and glides to its level (#618).</summary>
+    public void Switched(string name)
+    {
+        Prune();
+        switches.Add(new(clock.GetUtcNow(), name));
+        Changed?.Invoke();
     }
 
     /// <summary>
@@ -91,6 +113,7 @@ public sealed class AlivenessTrace(TimeProvider? clock = null)
         var copy = new AlivenessTrace(clock);
         copy.levels.AddRange(Levels);
         copy.marks.AddRange(marks);
+        copy.switches.AddRange(switches);
         return copy;
     }
 
@@ -164,6 +187,19 @@ public sealed class AlivenessTrace(TimeProvider? clock = null)
         {
             return null;
         }
+        // After a philosophy switch the line starts again from the centre line (#618).
+        var restart = DateTimeOffset.MinValue;
+        foreach (var change in switches)
+        {
+            if (change.At <= at)
+            {
+                restart = change.At;
+            }
+        }
+        if (restart > since)
+        {
+            since = restart;
+        }
         var value = target;
         if (at - since < Glide)
         {
@@ -171,7 +207,8 @@ public sealed class AlivenessTrace(TimeProvider? clock = null)
             var sum = 0.0;
             for (var i = 0; i < GlideSamples; i++)
             {
-                sum += TargetAt(at - (Glide * i / GlideSamples)) ?? target;
+                var sample = at - (Glide * i / GlideSamples);
+                sum += sample < restart ? 0 : TargetAt(sample) ?? target;
             }
             value = sum / GlideSamples;
         }
@@ -225,6 +262,7 @@ public sealed class AlivenessTrace(TimeProvider? clock = null)
     {
         var edge = clock.GetUtcNow() - Window - Reach;
         marks.RemoveAll(mark => mark.At < edge);
+        switches.RemoveAll(change => change.At < edge);
         var before = levels.FindLastIndex(level => level.At < edge);
         if (before > 0)
         {

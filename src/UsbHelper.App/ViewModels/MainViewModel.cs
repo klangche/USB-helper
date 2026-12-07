@@ -1221,6 +1221,10 @@ public sealed class MainViewModel : ObservableObject
         }
         OnGuideChanged();
         log.GuidePicked(value?.Name);
+        if (value != null)
+        {
+            Aliveness.Switched(value.Name);
+        }
         if (keep)
         {
             Settings.PickedGuide(value is { Id: not Guide.DefaultId } kept ? kept.Id : null);

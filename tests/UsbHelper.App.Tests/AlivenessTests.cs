@@ -154,4 +154,27 @@ public class AlivenessTests
 
         Assert.All(Drawn(trace, clock.Now), drawn => Assert.Null(drawn.Colour));
     }
+
+    [Fact]
+    public void APhilosophySwitchIsDrawnWhereItHappenedAndScrolls()
+    {
+        var clock = new Clock();
+        var trace = new AlivenessTrace(clock);
+        trace.SetLevel(0.75);
+        trace.Switched("ProAV");
+        clock.Now += TimeSpan.FromSeconds(15); // half the window ago
+
+        var switches = new List<(double X, string Name)>();
+        AlivenessStrip.Draw(trace, clock.Now, 600, 48, (_, _, _) => { }, (x, name) => switches.Add((x, name)));
+
+        Assert.Equal((300.0, "ProAV"), Assert.Single(switches));
+    }
+
+    [Fact]
+    public void PickingAPhilosophyMarksTheStrip()
+    {
+        var strip = new AlivenessViewModel(new Clock());
+        strip.Switched("ProAV");
+        Assert.Equal("ProAV", Assert.Single(strip.Trace.Switches).Name);
+    }
 }

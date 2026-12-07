@@ -240,4 +240,27 @@ public class AlivenessTraceTests
 
         Assert.Equal(0, changes);
     }
+
+    [Fact]
+    public void APhilosophySwitchRestartsTheLineFromTheCentre()
+    {
+        var clock = new Clock();
+        var trace = new AlivenessTrace(clock);
+        trace.SetLevel(0.75);
+        clock.Now += TimeSpan.FromSeconds(5);
+        var switched = clock.Now;
+
+        trace.Switched("ProAV");
+        trace.SetLevel(0.75); // the same rating after the switch
+
+        Assert.Equal(("ProAV", switched), (trace.Switches[^1].Name, trace.Switches[^1].At));
+        Assert.Equal(0.75, trace.ValueAt(switched.AddMilliseconds(-1)));
+        Assert.InRange(trace.ValueAt(switched)!.Value, 0, 0.1);
+        Assert.InRange(trace.ValueAt(switched.AddMilliseconds(300))!.Value, 0.2, 0.55);
+        Assert.Equal(0.75, trace.ValueAt(switched.AddSeconds(1)));
+        Assert.Single(trace.Copy().Switches);
+
+        clock.Now += AlivenessTrace.Window + AlivenessTrace.Reach + TimeSpan.FromSeconds(1);
+        Assert.Empty(trace.Switches);
+    }
 }
