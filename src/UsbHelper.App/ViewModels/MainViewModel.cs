@@ -354,6 +354,11 @@ public sealed class MainViewModel : ObservableObject
             {
                 KeepCheckedProfiles(); // Turned on: keep what is checked now.
             }
+            if (e.PropertyName == nameof(SettingsViewModel.IgnoreThisComputer))
+            {
+                OnPropertyChanged(nameof(IncludeThisComputer));
+                Refresh();
+            }
             if (e.PropertyName is nameof(SettingsViewModel.Branding) or nameof(SettingsViewModel.CompanyName) or nameof(SettingsViewModel.LogoPreview))
             {
                 OnPropertyChanged(nameof(ShowsBranding));
@@ -595,21 +600,14 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>
     /// This computer, judged with what it measures, is one of the systems; off leaves it out so only the ticked systems
-    /// are judged, as database values: general troubleshooting, not this computer's.
+    /// are judged, as database values: general troubleshooting, not this computer's. Kept as the "Ignore this computer"
+    /// setting (#621), so the settings window and the menu show the same.
     /// </summary>
     public bool IncludeThisComputer
     {
-        get => includeThisComputer;
-        set
-        {
-            if (SetField(ref includeThisComputer, value))
-            {
-                Refresh();
-            }
-        }
+        get => !Settings.IgnoreThisComputer;
+        set => Settings.IgnoreThisComputer = !value;
     }
-
-    private bool includeThisComputer = true;
 
     /// <summary>The database format in use (#334), set at start: an update of this format replaces the database.</summary>
     public int DatabaseFormat { get; set; } = DatabaseFormats.Newest;

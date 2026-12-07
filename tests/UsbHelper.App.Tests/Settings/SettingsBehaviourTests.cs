@@ -150,6 +150,25 @@ public sealed class SettingsBehaviourTests
         Assert.False(Window(settings).Computers.Single().IsChecked);
     }
 
+    // #621: "Ignore this computer" is kept between starts, and the menu's tick follows it both ways.
+    [Fact]
+    public void IgnoreThisComputerIsKeptAndFollowedByTheMenu()
+    {
+        var settings = new SettingsViewModel();
+        var first = Window(settings);
+        Assert.True(first.IncludeThisComputer);
+
+        settings.IgnoreThisComputer = true;
+        Assert.False(first.IncludeThisComputer);
+        Assert.Null(first.ThisComputerRow);
+
+        first.IncludeThisComputer = true;
+        Assert.False(settings.IgnoreThisComputer);
+
+        first.IncludeThisComputer = false;
+        Assert.False(Window(settings).IncludeThisComputer);
+    }
+
     [Fact]
     public void WithoutRememberEachStartChecksTheDetectedPlatformOnly()
     {

@@ -675,6 +675,9 @@ This version keeps running.</value>
   <data name="PortOnBus" xml:space="preserve">
     <value>{0} ({1})</value>
   </data>
+  <data name="SettingsIgnoreThisComputer" xml:space="preserve">
+    <value>Ignore this computer: judge only the checked systems</value>
+  </data>
   <data name="SettingsRememberProfiles" xml:space="preserve">
     <value>Remember the checked profiles between starts</value>
   </data>

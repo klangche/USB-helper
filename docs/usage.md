@@ -186,7 +186,8 @@ database has none of these, nothing is checked and every line is grey (not
 enough evidence). "This computer, measured", above the operating systems,
 is on at start; untick it to leave this computer out, so only the ticked
 systems are judged by the database: troubleshooting in general, not this
-computer. Computer profiles are never checked
+computer. It is the same as "Ignore this computer" in Settings, which is
+kept between starts. Computer profiles are never checked
 automatically. In the top bar, "USB philosophy" holds the philosophies (guides) on top (USB-Helper,
 then PureLink, Ochno, Unisynk and any other guide file, one at a time;
 USB-Helper is picked at start and the picked one is kept through restarts and updates, and a guide that is not offered yet is greyed
