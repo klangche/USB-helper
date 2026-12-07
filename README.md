@@ -26,3 +26,7 @@ serving the apps that read format 3.
 
 `v5/` (#516) has Linux in place of Ubuntu and Debian, and no Android or iPhone/iPad. `v4/` stays as it was, so apps that
 read only format 4 (0.11 and older) keep getting updates. A change that holds for both formats goes into both folders.
+
+A change that would make a released app refuse the files, such as a changed philosophy or platform, always goes into a
+new folder (`v6/`, ...), never into an existing one (owner, 2026-12-07). The pull request's `last-release` check fails
+on such a change.
