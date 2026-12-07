@@ -192,8 +192,8 @@ automatically. In the top bar, "USB philosophy" holds the philosophies (guides) 
 then PureLink, Ochno, Unisynk and any other guide file, one at a time;
 USB-Helper is picked at start and the picked one is kept through restarts and updates, and a guide that is not offered yet is greyed
 out) and, below a line, the operating systems with a tick per chip (Windows
-Intel / AMD / ARM, macOS Intel / M-series / A-series, Ubuntu, Debian, iPhone
-and iPad, Android). "Known issues" holds the computer profiles: machines with known problems or lower limits, never the default. Any mix of chips
+Intel / AMD / ARM, macOS Intel / M-series / A-series, Linux Intel / AMD /
+ARM). "Known issues" holds the computer profiles: machines with known problems or lower limits, never the default. Any mix of chips
 and computers can be checked. Each line then shows the worst result over the
 checked profiles, judged by the picked philosophy; the status field says
 "Judged by the PureLink philosophy". The
