@@ -10,6 +10,11 @@
     <PackageReference Include="YamlDotNet" Version="18.1.0" />
   </ItemGroup>
 
+  <!-- The public USB and PCI ID lists (#590), refreshed by release/hardware-ids.sh. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\*.ids.gz" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <!-- RuleJudge's count parts per path, read by the detection tests (#330). -->
   <ItemGroup>
     <InternalsVisibleTo Include="UsbHelper.Core.Tests" />
