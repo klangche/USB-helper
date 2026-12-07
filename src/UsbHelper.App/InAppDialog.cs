@@ -93,6 +93,8 @@ public class InAppDialog : UserControl
         {
             return;
         }
+        // Only a dialog that has the focus gives it back; one closed while the focus is elsewhere leaves it there.
+        var hadFocus = frame.IsKeyboardFocusWithin;
         layer?.Children.Remove(frame);
         if (Parent is ScrollViewer scroller)
         {
@@ -103,7 +105,7 @@ public class InAppDialog : UserControl
         frame = null;
         layer = null;
         // Focus goes back where it was, like an owned window giving it back to its owner.
-        if (focusBefore is Visual before && TopLevel.GetTopLevel(before) != null)
+        if (hadFocus && focusBefore is Visual before && TopLevel.GetTopLevel(before) != null)
         {
             focusBefore.Focus();
         }
