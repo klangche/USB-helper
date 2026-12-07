@@ -5,7 +5,7 @@ using Avalonia.Interactivity;
 namespace UsbHelper.App;
 
 /// <summary>Report this machine: shows this computer's profile, already copied, with Copy and Close.</summary>
-public partial class ProfileWindow : Window
+public partial class ProfileWindow : InAppDialog
 {
     public ProfileWindow()
     {
@@ -18,7 +18,7 @@ public partial class ProfileWindow : Window
         set => YamlBox.Text = value;
     }
 
-    private void CopyClick(object? sender, RoutedEventArgs e) => _ = Clipboard?.SetTextAsync(Yaml);
+    private void CopyClick(object? sender, RoutedEventArgs e) => _ = TopLevel.GetTopLevel(this)?.Clipboard?.SetTextAsync(Yaml);
 
     private void CloseClick(object? sender, RoutedEventArgs e) => Close();
 }

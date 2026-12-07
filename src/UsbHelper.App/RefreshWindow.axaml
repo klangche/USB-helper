@@ -1,9 +1,9 @@
-<Window xmlns="https://github.com/avaloniaui"
+<app:InAppDialog xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:UsbHelper.App"
         xmlns:res="using:UsbHelper.App.Resources"
         x:Class="UsbHelper.App.RefreshWindow"
-        Width="460" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner"
+        Width="460"
         Title="{x:Static res:Strings.RefreshTitle}">
 
   <!-- #206: refresh only, or a fresh start with an empty log and no disconnected devices. -->
@@ -15,4 +15,4 @@
       <Button Content="{x:Static res:Strings.RefreshCancel}" IsCancel="True" Click="CancelClick" />
     </StackPanel>
   </StackPanel>
-</Window>
+</app:InAppDialog>
