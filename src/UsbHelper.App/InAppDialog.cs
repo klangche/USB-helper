@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -32,6 +33,10 @@ public class InAppDialog : UserControl
     private DockPanel? body;
     private TaskCompletionSource<object?>? done;
 
+    /// <summary>The class of a modal dialog's frame on the dialog layer.</summary>
+    internal const string ModalClass = "modal";
+    private IInputElement? focusBefore;
+
     public string? Title
     {
         get => GetValue(TitleProperty);
@@ -52,6 +57,7 @@ public class InAppDialog : UserControl
         layer = (TopLevel.GetTopLevel(owner) as MainWindow)?.Dialogs
             ?? throw new InvalidOperationException("An in-app dialog needs the main window");
         done = new TaskCompletionSource<object?>();
+        focusBefore = TopLevel.GetTopLevel(owner)?.FocusManager?.GetFocusedElement();
         frame = Frame();
         layer.Children.Add(frame);
         // Like a window: the first control that takes focus has it.
@@ -89,8 +95,38 @@ public class InAppDialog : UserControl
         body = null;
         frame = null;
         layer = null;
+        // Focus goes back where it was, like an owned window giving it back to its owner.
+        if (focusBefore is Visual before && TopLevel.GetTopLevel(before) != null)
+        {
+            focusBefore.Focus();
+        }
+        focusBefore = null;
         Closed?.Invoke(this, EventArgs.Empty);
         done?.TrySetResult(result);
+    }
+
+    // Enter and Esc click this dialog's own IsDefault and IsCancel buttons. Those buttons listen on the main window, where
+    // the dialog opened first would win (#640 review); handled here, the key never gets there.
+    private void OnKey(object? sender, KeyEventArgs e)
+    {
+        if (e.Handled || (e.Key != Key.Enter && e.Key != Key.Escape))
+        {
+            return;
+        }
+        e.Handled = true;
+        var button = this.GetVisualDescendants().OfType<Button>()
+            .FirstOrDefault(b => b.IsEffectivelyVisible && (e.Key == Key.Enter ? b.IsDefault : b.IsCancel));
+        if (button != null)
+        {
+            if (button.IsEffectivelyEnabled)
+            {
+                new ButtonAutomationPeer(button).Invoke();
+            }
+        }
+        else if (e.Key == Key.Escape)
+        {
+            TryClose(null, isProgrammatic: false);
+        }
     }
 
     // A dimmed layer that takes every click, and the dialog centred on it: its title, a close button, and this control.
@@ -130,15 +166,10 @@ public class InAppDialog : UserControl
                 card,
             },
         };
+        // The main window is blocked while a dialog with this class is open (MainWindow.BlockUnderModal).
+        panel.Classes.Add(ModalClass);
         KeyboardNavigation.SetTabNavigation(panel, KeyboardNavigationMode.Cycle);
-        panel.KeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Escape && !e.Handled)
-            {
-                e.Handled = true;
-                TryClose(null, isProgrammatic: false);
-            }
-        };
+        panel.KeyDown += OnKey;
         return panel;
     }
 }
