@@ -13,6 +13,7 @@ namespace UsbHelper.App;
 /// grey centre line with a tick every <see cref="TickEvery"/> that scrolls with it. It draws on the render thread at
 /// every frame (#572), so a busy UI thread cannot stall it; the UI thread only sends it a copy of the trace when that
 /// changes. It samples on a fixed time grid so peaks do not flicker. Nothing is drawn while the watcher does not answer.
+/// It stops redrawing while the window is minimized; the trace keeps recording.
 /// </summary>
 public sealed class AlivenessStrip : Control
 {
@@ -36,6 +37,7 @@ public sealed class AlivenessStrip : Control
 
     private CompositionCustomVisual? visual;
     private AlivenessTrace? watched;
+    private Window? window;
 
     public AlivenessTrace? Trace
     {
@@ -111,12 +113,23 @@ public sealed class AlivenessStrip : Control
             visual.Size = new Vector(Bounds.Width, Bounds.Height);
             ElementComposition.SetElementChildVisual(this, visual);
         }
+        window = TopLevel.GetTopLevel(this) as Window;
+        if (window != null)
+        {
+            window.PropertyChanged += WindowChanged;
+        }
+        Pause();
         Watch(Trace);
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         Watch(null);
+        if (window != null)
+        {
+            window.PropertyChanged -= WindowChanged;
+            window = null;
+        }
         ElementComposition.SetElementChildVisual(this, null);
         visual = null;
         base.OnDetachedFromVisualTree(e);
@@ -157,7 +170,19 @@ public sealed class AlivenessStrip : Control
 
     private void Send() => visual?.SendHandlerMessage(new Show(watched?.Copy()));
 
+    private void WindowChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == Window.WindowStateProperty)
+        {
+            Pause();
+        }
+    }
+
+    private void Pause() => visual?.SendHandlerMessage(new Paused(window?.WindowState == WindowState.Minimized));
+
     private sealed record Show(AlivenessTrace? Trace);
+
+    private sealed record Paused(bool Minimized);
 
     // Runs on the render thread: redraws at every frame from its own copy of the trace.
     private sealed class Painter : CompositionCustomVisualHandler
@@ -165,6 +190,7 @@ public sealed class AlivenessStrip : Control
         private readonly Action<Point, Point, ConnectionStatus?> line;
         private AlivenessTrace? trace;
         private ImmediateDrawingContext? context;
+        private bool paused;
 
         public Painter() => line = (from, to, colour) => context!.DrawLine(colour is { } c ? LinePens[c] : CentrePen, from, to);
 
@@ -174,13 +200,26 @@ public sealed class AlivenessStrip : Control
             {
                 trace = show.Trace;
             }
-            RegisterForNextAnimationFrameUpdate();
+            else if (message is Paused pause)
+            {
+                paused = pause.Minimized;
+            }
+            Next();
         }
 
         public override void OnAnimationFrameUpdate()
         {
             Invalidate();
-            RegisterForNextAnimationFrameUpdate();
+            Next();
+        }
+
+        // The next frame, unless the window is minimized: a later message starts the frames again.
+        private void Next()
+        {
+            if (!paused)
+            {
+                RegisterForNextAnimationFrameUpdate();
+            }
         }
 
         public override void OnRender(ImmediateDrawingContext drawing)
