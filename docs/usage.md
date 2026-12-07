@@ -580,6 +580,41 @@ shape is oval (#399). On Apple silicon each USB controller drives the Mac's own 
 receptacles, so its root ports are the Mac's own (#359). Nothing is
 saved; "Refresh and clear log" starts over.
 
+## Aliveness strip
+
+The strip at the very bottom of the main window shows that USB-helper is
+watching (#470). On the left it says "Watching", or "Not answering" when USB
+changes cannot be followed. In the middle a live line scrolls from right to
+left over the last 30 seconds, newest on the right, over a thin grey centre
+line. On the right is the time of the last log line, for example "last event
+09:30:05". The strip only shows; it is not clickable.
+
+The line's height and colour follow the app's result. Above the centre line is
+the result of the checks; below it, a problem the app measured:
+
+| Line | When |
+|---|---|
+| Green, high above the centre line | Within limits, or not enough evidence |
+| Orange, just above the centre line | Above a recommendation |
+| Green, on the centre line | Nothing plugged into the computer's own ports (built-in ports, such as a webcam's, do not count) |
+| Red, below the centre line | A device reconnected this session, a limit is exceeded or a fault is observed |
+| No line | USB changes cannot be followed: live updates are off, or reading the USB tree fails |
+
+The result decides: while it is red, unplugging everything does not bring the
+line back up; Refresh, which clears the reconnected devices, does. A change of
+level glides over about half a second.
+
+There is no heartbeat: only events move the line.
+
+- A device plugged in makes a bump up; a device unplugged, a dip down.
+- A device that dropped and came back makes small ripples.
+- Every other log line makes a small tick.
+
+When USB changes cannot be followed, the line stops and scrolls away; when they
+can again, a new line starts at the right edge. The log says "USB changes
+cannot be read" and "USB changes can be read again". While the window is
+minimized the strip does not redraw.
+
 ## Sessions
 
 A session lasts from the start of USB-helper, or from "New session", until it
