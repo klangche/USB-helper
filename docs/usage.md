@@ -180,9 +180,14 @@ grows past it is selected. Clicking anything stops the following, and the
 ports stay as they are until you open or close them, or Refresh. The tree
 and the disconnected list always show everything. At start, the platform
 profile for the detected operating system and processor (for example
-`windows-amd` on Windows with an AMD processor) is checked; uncheck it to
-judge by others. When no platform profile matches, nothing is checked and
-every line is grey (not enough evidence). Computer profiles are never checked
+`macos-apple-silicon` on an M-series Mac) is checked, and always Windows
+Intel and Windows AMD as well; uncheck them to judge by others. When the
+database has none of these, nothing is checked and every line is grey (not
+enough evidence). "This computer, measured", above the operating systems,
+is on at start; untick it to leave this computer out, so only the ticked
+systems are judged by the database: troubleshooting in general, not this
+computer. It is the same as "Ignore this computer" in Settings, which is
+kept between starts. Computer profiles are never checked
 automatically. In the top bar, "USB philosophy" holds the philosophies (guides) on top (USB-Helper,
 then PureLink, Ochno, Unisynk and any other guide file, one at a time;
 USB-Helper is picked at start and the picked one is kept through restarts and updates, and a guide that is not offered yet is greyed
@@ -212,7 +217,7 @@ computer's own hubs are unknown. What is not known about one hub or device
 computer's row, and both in the log, never a line of their own. The exported log ends
 with every group in full under "Results by outcome" ("Same issue on:",
 "Not enough evidence on:", "Within limits on:"), and the PDF report lists them too. This
-computer is always one of the systems, for example "MacBook Pro (16-inch, 2021), measured" (#368):
+computer is one of the systems unless "This computer, measured" is unticked, for example "MacBook Pro (16-inch, 2021), measured" (#368):
 its own computer file if there is one, else its operating system and chip,
 judged with what it measures, such as the hub an M1 Max hides inside itself
 (its tier limit) or Windows saying a hub is part of the computer, wherever the

@@ -675,6 +675,9 @@ This version keeps running.</value>
   <data name="PortOnBus" xml:space="preserve">
     <value>{0} ({1})</value>
   </data>
+  <data name="SettingsIgnoreThisComputer" xml:space="preserve">
+    <value>Ignore this computer: judge only the checked systems</value>
+  </data>
   <data name="SettingsRememberProfiles" xml:space="preserve">
     <value>Remember the checked profiles between starts</value>
   </data>
@@ -1160,6 +1163,12 @@ This version keeps running.</value>
   </data>
   <data name="KindLimitSource" xml:space="preserve">
     <value> — {0}</value>
+  </data>
+  <data name="IncludeThisComputer" xml:space="preserve">
+    <value>This computer, measured</value>
+  </data>
+  <data name="IncludeThisComputerTip" xml:space="preserve">
+    <value>Untick to leave this computer out: only the ticked systems are judged, by the database, for troubleshooting in general.</value>
   </data>
   <data name="ThisComputerMeasured" xml:space="preserve">
     <value>{0}, measured</value>
