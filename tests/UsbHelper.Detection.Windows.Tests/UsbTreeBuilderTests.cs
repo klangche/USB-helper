@@ -211,7 +211,7 @@ public class UsbTreeBuilderTests
     [Fact]
     public void AHubWithoutItsOwnNameIsNamedFromTheIdList()
     {
-        var generic = new RawDevNode(@"USB\VID_05E3&PID_0610\6&1&0&2", "Generic USB Hub", null) { NameIsGeneric = true };
+        var generic = new RawDevNode(@"USB\VID_05E3&PID_0610\6&1&0&2", "Generic USB Hub", null) { NoBusReportedName = true };
         var reported = new RawDevNode(@"USB\VID_05E3&PID_0610\6&1&0&3", "USB2.1 Hub", null);
         var genericPort = new RawPort(2, 1, true, 0x05E3, 0x0610, generic, new RawHub(generic, [], null));
         var reportedPort = new RawPort(3, 1, true, 0x05E3, 0x0610, reported, new RawHub(reported, [], null));
@@ -225,6 +225,29 @@ public class UsbTreeBuilderTests
     }
 
     [Fact]
+    public void ADeviceWithoutItsOwnNameIsNamedFromTheIdList()
+    {
+        var receiver = new RawDevNode(@"USB\VID_046D&PID_C52B\1", "USB Composite Device", null) { NoBusReportedName = true };
+
+        var device = BuildSingle(DevicePort(1, receiver)).Children[0].Children[0].Children[0];
+
+        Assert.Equal("Logitech Unifying Receiver", device.Name);
+        Assert.Equal("USB Composite Device", device.SystemName);
+    }
+
+    [Fact]
+    public void AHubWithoutItsOwnNodeIsNamedThroughItsPortDevice()
+    {
+        var portDevice = new RawDevNode(@"USB\VID_05E3&PID_0610\6&1&0&2", "Generic USB Hub", null) { NoBusReportedName = true };
+        var port = new RawPort(2, 1, true, 0x05E3, 0x0610, portDevice, new RawHub(null, [], null));
+
+        var hub = BuildSingle(port).Children[0].Children[0].Children[0];
+
+        Assert.Equal("Genesys Logic Hub", hub.Name);
+        Assert.Equal("Generic USB Hub", hub.SystemName);
+    }
+
+    [Fact]
     public void AHubNamedFromTheIdListKeepsThatNameWhenReadAgain()
     {
         var inTree = new UsbNode(@"USB\VID_05E3&PID_0610\6&1&0&2", UsbNodeKind.Hub, "Genesys Logic Hub", [])
@@ -233,7 +256,7 @@ public class UsbTreeBuilderTests
             ProductId = 0x0610,
             SystemName = "Generic USB Hub",
         };
-        var generic = new RawDevNode(inTree.Id, "Generic USB Hub", null) { NameIsGeneric = true };
+        var generic = new RawDevNode(inTree.Id, "Generic USB Hub", null) { NoBusReportedName = true };
 
         var again = UsbTreeBuilder.BuildHub(new RawHub(generic, [], null), inTree);
 

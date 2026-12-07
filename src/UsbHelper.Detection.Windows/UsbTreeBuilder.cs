@@ -16,7 +16,7 @@ internal static class UsbTreeBuilder
     /// came from the port above it, so they are kept from <paramref name="old"/>.
     /// </summary>
     public static UsbNode BuildHub(RawHub hub, UsbNode old) =>
-        hub.Node is { NameIsGeneric: false } named
+        hub.Node is { NoBusReportedName: false } named
             ? Hub(hub, null, old.Id) with { Name = named.Name, VendorId = old.VendorId, ProductId = old.ProductId }
             : Hub(hub, null, old.Id) with { Name = old.Name, SystemName = old.SystemName, VendorId = old.VendorId, ProductId = old.ProductId };
 
@@ -85,7 +85,7 @@ internal static class UsbTreeBuilder
     private static UsbNode WithIds(UsbNode node, RawPort port, RawDevNode? named)
     {
         var withIds = (port.VendorId == 0 && port.ProductId == 0 ? node : node with { VendorId = port.VendorId, ProductId = port.ProductId }) with { LinkSpeed = port.LinkSpeed };
-        return named is { NameIsGeneric: false } ? withIds : DeviceNames.FromList(withIds);
+        return named is { NoBusReportedName: false } ? withIds : DeviceNames.FromList(withIds);
     }
 
     private static string? ConnectionProblem(int status) => status switch

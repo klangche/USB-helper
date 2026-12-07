@@ -392,7 +392,7 @@ internal static class WindowsUsbReader
                 : null;
         return new RawDevNode(instanceId, name, problem)
         {
-            NameIsGeneric = string.IsNullOrWhiteSpace(busReported),
+            NoBusReportedName = string.IsNullOrWhiteSpace(busReported),
             ContainerId = containerId,
             CompatibleIds = compatibleIds,
             PhysicalLocation = physicalLocation,

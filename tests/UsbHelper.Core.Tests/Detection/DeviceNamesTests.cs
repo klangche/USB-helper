@@ -27,6 +27,14 @@ public class DeviceNamesTests
     }
 
     [Fact]
+    public void AProductThatAlreadyNamesItsVendorIsNamedAlone()
+    {
+        var scanner = new UsbNode("s", UsbNodeKind.Device, "Unknown USB device", []) { VendorId = 0x03F0, ProductId = 0x0805 };
+
+        Assert.Equal("HP4470C", DeviceNames.FromList(scanner).Name);
+    }
+
+    [Fact]
     public void NamingTwiceKeepsTheFirstSystemName()
     {
         var hub = new UsbNode("hub", UsbNodeKind.Hub, "USB hub", []) { VendorId = 0x05E3, ProductId = 0x0610 };
@@ -41,6 +49,12 @@ public class DeviceNamesTests
     [InlineData("Terminus Technology Inc.", "Terminus Technology")]
     [InlineData("Intel Corp.", "Intel")]
     [InlineData("Inc.", "Inc.")]
+    [InlineData("Nuand LLC", "Nuand")]
+    [InlineData("Altium Limited", "Altium")]
+    [InlineData("Gampaq Co.Ltd", "Gampaq")]
+    [InlineData("Midiplus Co, Ltd.", "Midiplus")]
+    [InlineData("HP, Inc", "HP")]
+    [InlineData("Wiener, Plein & Baus", "Wiener, Plein & Baus")]
     public void CompanyEndingsAreDropped(string vendor, string expected) =>
         Assert.Equal(expected, DeviceNames.ShortVendor(vendor));
 }
