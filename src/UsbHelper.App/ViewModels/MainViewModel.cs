@@ -2190,7 +2190,7 @@ public sealed class MainViewModel : ObservableObject
                 ? string.Format(CultureInfo.CurrentCulture, Strings.ReportAtLeast, NodeViewModel.HubsNumbers(counted))
                 : NodeViewModel.HubsNumbers(counted)
             : null;
-        // #368: this computer, always, judged with what it measures; the ticked systems below use database values.
+        // #368: this computer, unless left out (#621), judged with what it measures; the ticked systems below use database values.
         ThisComputerRow = lastReport.ThisComputer is { } here
             ? new StatusRow(ShortThisComputerLabel,
                 StatusColors.Word(StatusLabels.Of(here.Report)), StatusColors.Hex(here.Report.Overall), ExceededLines(here.Report, hubs))

@@ -170,7 +170,7 @@ public sealed class SettingsBehaviourTests
     }
 
     [Fact]
-    public void WithoutRememberEachStartChecksTheDetectedPlatformOnly()
+    public void WithoutRememberEachStartChecksTheDefaultsAgain()
     {
         var settings = new SettingsViewModel();
         var first = Window(settings);

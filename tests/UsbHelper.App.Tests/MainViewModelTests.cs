@@ -1387,12 +1387,17 @@ public class MainViewModelTests
     }
 
     [Theory]
-    [InlineData("windows-intel")]
-    [InlineData("macos-apple-silicon")]
-    [InlineData(null)]
-    public void WindowsAmdIsAlwaysCheckedAtStart(string? detectedPlatform)
+    [InlineData("windows-amd", "windows-intel")]
+    [InlineData("windows-amd", "macos-apple-silicon")]
+    [InlineData("windows-amd", null)]
+    [InlineData("windows-intel", "windows-amd")]
+    [InlineData("windows-intel", "macos-apple-silicon")]
+    [InlineData("windows-intel", null)]
+    public void WindowsIntelAndAmdAreAlwaysCheckedAtStart(string platform, string? detectedPlatform)
     {
-        var viewModel = OnWindowsAmd(detectedPlatform);
+        var database = DatabaseFolder.Load("Dell Inc.", "Latitude 7450", status: "verified", platformLimits: "max_tiers: 2", platform: platform);
+        var viewModel = new MainViewModel(database, [], new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: detectedPlatform));
+        viewModel.Load(Desk);
 
         Assert.True(viewModel.OperatingSystems.Platform().IsChecked);
         Assert.Equal(ConnectionStatus.Purple, Item(viewModel, "KEYBOARD").Status);
