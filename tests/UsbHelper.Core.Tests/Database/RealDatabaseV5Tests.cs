@@ -55,12 +55,13 @@ public class RealDatabaseV5Tests
             guide: db.Guides[guide], measured: measured);
     }
 
-    // #574: a headset behind a dock's two hubs (tier 4) is within USB-Helper's audio recommendation; a third hub is above it, and tier 7 is above the max 6.
+    // #574: a headset has the same limits as every device in USB-Helper: within 5 tiers (three hubs) is green, a fourth
+    // hub is above the recommendation, and tier 8 is above the USB maximum 7.
     [Theory]
     [InlineData(0, ConnectionStatus.Green)]
-    [InlineData(2, ConnectionStatus.Green)]
-    [InlineData(3, ConnectionStatus.Orange)]
-    [InlineData(5, ConnectionStatus.Purple)]
+    [InlineData(3, ConnectionStatus.Green)]
+    [InlineData(4, ConnectionStatus.Orange)]
+    [InlineData(6, ConnectionStatus.Purple)]
     public void UsbHelperAllowsAHeadsetBehindADock(int hubs, ConnectionStatus status)
     {
         var headset = Device("HEADSET") with { DeviceKind = UsbDeviceKind.Audio };
@@ -80,5 +81,21 @@ public class RealDatabaseV5Tests
         Assert.Contains(over.Findings, finding => finding.Message.StartsWith("PureLink: tiers at least 5 exceeds the recommended 4.", StringComparison.Ordinal));
         Assert.Equal(ConnectionStatus.Grey, within.Connections["KEYBOARD"]);
         Assert.False(within.NotDefined);
+    }
+
+    // #574: a Mac controller that reports its tier limit has measured its own hubs, also when none is hidden (limit 7), so
+    // PureLink judges this Mac instead of leaving it grey.
+    [Theory]
+    [InlineData(7, 1, ConnectionStatus.Green)]
+    [InlineData(7, 3, ConnectionStatus.Orange)]
+    [InlineData(6, 1, ConnectionStatus.Green)]
+    [InlineData(6, 2, ConnectionStatus.Orange)]
+    public void PureLinkJudgesThisMacWithItsMeasuredTierLimit(int tierLimit, int hubs, ConnectionStatus status)
+    {
+        var db = DatabaseFormats.Read(5, Files());
+        var report = DiagnosticEvaluator.Evaluate([Controller("C1", Hub("ROOT", Behind(hubs, Device("HEADSET")))) with { TierLimit = tierLimit }],
+            db.Platforms["macos-apple-silicon"], [], externalDisplays: 0, guide: db.Guides["purelink"]);
+
+        Assert.Equal(status, report.Connections["HEADSET"]);
     }
 }
