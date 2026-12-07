@@ -23,3 +23,11 @@ that reads the same format) and run the tests, so a file the app cannot read nev
 
 When the app's database format changes, a new folder (`v4/`) is added here first, next to `v3/`. `v3/` stays and keeps
 serving the apps that read format 3.
+
+`v5/` (#516) has Linux in place of Ubuntu and Debian, and no Android or iPhone/iPad. `v4/` stays as it was, so apps that
+read only format 4 (0.11 and older) keep getting updates. A change that holds for both formats goes into both folders.
+
+A change that would make a released app refuse the files, such as a changed philosophy or platform, always goes into a
+new folder (`v6/`, ...), never into an existing one (owner, 2026-12-07). The pull request's `last-release` check loads
+the files with the code of the last release: a load error there ("... is not a platform", "must be ...") means a new
+folder. A failing test that only expects other data is not that: the app still reads the files.
