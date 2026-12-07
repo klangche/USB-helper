@@ -411,18 +411,20 @@ saving.
 Each hub and device in the tree is named the same way on Windows and macOS:
 
 1. The product name the device reports about itself, when it has one.
-2. Otherwise its vendor and product from the public USB ID list (`usb.ids`,
-   built into the app), by the vendor and product id shown in brackets: for
-   example "Genesys Logic Hub" or "Logitech Unifying Receiver". The company
-   ending is dropped from the vendor ("Genesys Logic, Inc." is "Genesys
-   Logic"), and a product that already names its vendor stands alone
-   ("HP4470C"). Hover the row to see the name it would have had otherwise
-   ("Generic USB Hub" from Windows, or "USB hub" when macOS gives none).
+2. Otherwise, when the public USB ID list (`usb.ids`, built into the app) has
+   both its vendor and its product, by the vendor and product id shown in
+   parentheses after the name: for example "Genesys Logic Hub" or "Logitech
+   Unifying Receiver". The company ending is dropped from the vendor
+   ("Genesys Logic, Inc." is "Genesys Logic"), and a product that already
+   names its vendor stands alone ("HP4470C"). Hover the row to see the name
+   it would have had otherwise ("Generic USB Hub" from Windows, or "USB hub" /
+   "Unknown USB device" when macOS gives none).
 3. Otherwise the name the system gives, or "USB hub" / "Unknown USB device".
 
 Names are for reading only: they never change a count, a rating or a colour.
-The built-in lists are refreshed with `release/hardware-ids.sh`; the About
-window credits them. USB controllers keep the system's name for now (#645).
+The built-in USB and PCI ID lists (`usb.ids`, `pci.ids`) are refreshed with
+`release/hardware-ids.sh`; the README and the About window credit them. USB
+controllers keep the system's name for now (#645).
 
 ## Custom philosophy
 
