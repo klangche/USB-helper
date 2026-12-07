@@ -18,7 +18,7 @@ chips:
     computer_hubs: null
 
 notes:
-  - "Linux replaces the Ubuntu and Debian profiles on 2026-12-06 (#516, owner decision 2026-12-03): the two files were identical and the app has no Linux detection. The notes below that name Ubuntu or Debian are kept from the Ubuntu file."
+  - "Linux replaces the Ubuntu and Debian profiles (#516, owner decision 2026-12-03): the two files were identical and the app has no Linux detection. The notes below that name Ubuntu or Debian are kept from the Ubuntu file."
   - "intel, computer_hubs 0: Intel chips behave as the USB 2.0 specification expects, with no hub of their own (owner decision 2026-12-01). A computer file still overrides it."
   - "amd, computer_hubs 0: AMD chips behave as the USB 2.0 specification expects, with no hub of their own (owner decision 2026-12-01). A computer file still overrides it."
   - "displays.mst moved here from the philosophy files on 2026-11-23 (#367): MST is a fact about the computer. The values are unchanged; every philosophy had the same ones."
