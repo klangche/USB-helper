@@ -24,5 +24,4 @@ public class LargeDialogTests
     [InlineData("CustomGuideWindow.axaml")]
     [InlineData("PhilosophyWizardWindow.axaml")]
     public void TheWindowIsDrawnInsideTheMainWindow(string file) => Assert.Equal("InAppDialog", Xaml(file).Name.LocalName);
-
 }
