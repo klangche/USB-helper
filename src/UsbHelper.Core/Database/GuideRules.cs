@@ -14,7 +14,7 @@ namespace UsbHelper.Core.Database;
 /// </param>
 /// <param name="ComputerHubUnknown">
 /// The number to use when <c>computer_hub</c> is unknown; null for <c>open</c> and <c>detected</c>: then the part is
-/// unknown, and a ticked system is not judged (#468, #541).
+/// unknown. A ticked system is then not judged with <c>detected</c> (#468, #541), and judged as "at least" with <c>open</c> (#574).
 /// </param>
 /// <param name="ComputerHubUnknownLine">The line of that number, for the count's origin.</param>
 public sealed record GuideMeasure(
@@ -29,7 +29,8 @@ public sealed record GuideMeasure(
 
     /// <summary>
     /// <c>unknown: detected</c> (#399): this computer is judged on what it measures. Since #468 a ticked system no longer
-    /// borrows that measurement, so for judging this is the same as <c>open</c>; it is kept so guides read and write back.
+    /// borrows that measurement: with no value of its own it is not judged (#468), where with <c>open</c> it is judged as a
+    /// minimum (#574).
     /// </summary>
     public bool ComputerHubUnknownDetected { get; init; }
 

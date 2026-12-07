@@ -1,4 +1,8 @@
 using UsbHelper.Core.Database;
+using UsbHelper.Core.Detection;
+using UsbHelper.Core.Diagnostics;
+using UsbHelper.Core.Topology;
+using static UsbHelper.Core.Tests.Detection.TestTree;
 
 namespace UsbHelper.Core.Tests.Database;
 
@@ -40,5 +44,58 @@ public class RealDatabaseV5Tests
             new Dictionary<string, string> { ["custom-2026-12-01.yaml"] = CustomV4Tests.Custom("2026-12-01", 6) });
 
         Assert.Equal(4, custom.Format);
+    }
+
+    private static UsbNode Behind(int hubs, UsbNode device, int from = 1) => hubs == 0 ? device : Hub($"HUB{from}", Behind(hubs - 1, device, from + 1));
+
+    private static DiagnosticReport Evaluate(string platform, string guide, int hubs, UsbNode device, bool measured = true)
+    {
+        var db = DatabaseFormats.Read(5, Files());
+        return DiagnosticEvaluator.Evaluate([Controller("C1", Hub("ROOT", Behind(hubs, device)))], db.Platforms[platform], [], externalDisplays: 0,
+            guide: db.Guides[guide], measured: measured);
+    }
+
+    // #574: a headset has the same limits as every device in USB-Helper: within 5 tiers (three hubs) is green, a fourth
+    // hub is above the recommendation, and tier 8 is above the USB maximum 7.
+    [Theory]
+    [InlineData(0, ConnectionStatus.Green)]
+    [InlineData(3, ConnectionStatus.Green)]
+    [InlineData(4, ConnectionStatus.Orange)]
+    [InlineData(6, ConnectionStatus.Purple)]
+    public void UsbHelperAllowsAHeadsetBehindADock(int hubs, ConnectionStatus status)
+    {
+        var headset = Device("HEADSET") with { DeviceKind = UsbDeviceKind.Audio };
+
+        Assert.Equal(status, Evaluate("windows-intel", "usb-helper", hubs, headset).Connections["HEADSET"]);
+    }
+
+    // #574: PureLink takes no chip value, so a ticked Apple silicon Mac counts "at least": above 4 tiers it is judged,
+    // within them it is unknown; it is no longer "not defined".
+    [Fact]
+    public void PureLinkJudgesATickedSystemWithoutAComputerFileAsAtLeast()
+    {
+        var over = Evaluate("macos-apple-silicon", "purelink", 3, Device("KEYBOARD"), measured: false);
+        var within = Evaluate("macos-apple-silicon", "purelink", 1, Device("KEYBOARD"), measured: false);
+
+        Assert.Equal(ConnectionStatus.Orange, over.Connections["KEYBOARD"]);
+        Assert.Contains(over.Findings, finding => finding.Message.StartsWith("PureLink: tiers at least 5 exceeds the recommended 4.", StringComparison.Ordinal));
+        Assert.Equal(ConnectionStatus.Grey, within.Connections["KEYBOARD"]);
+        Assert.False(within.NotDefined);
+    }
+
+    // #574: a Mac controller that reports its tier limit has measured its own hubs, also when none is hidden (limit 7), so
+    // PureLink judges this Mac instead of leaving it grey.
+    [Theory]
+    [InlineData(7, 1, ConnectionStatus.Green)]
+    [InlineData(7, 3, ConnectionStatus.Orange)]
+    [InlineData(6, 1, ConnectionStatus.Green)]
+    [InlineData(6, 2, ConnectionStatus.Orange)]
+    public void PureLinkJudgesThisMacWithItsMeasuredTierLimit(int tierLimit, int hubs, ConnectionStatus status)
+    {
+        var db = DatabaseFormats.Read(5, Files());
+        var report = DiagnosticEvaluator.Evaluate([Controller("C1", Hub("ROOT", Behind(hubs, Device("HEADSET")))) with { TierLimit = tierLimit }],
+            db.Platforms["macos-apple-silicon"], [], externalDisplays: 0, guide: db.Guides["purelink"]);
+
+        Assert.Equal(status, report.Connections["HEADSET"]);
     }
 }

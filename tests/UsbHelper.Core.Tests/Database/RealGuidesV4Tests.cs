@@ -130,8 +130,9 @@ public class RealGuidesV4Tests
     }
 
     // #368: the connected computer is judged with what it measures (an M1 Max's tier limit 6: one hidden hub); a ticked
-    // system only with database values. Ochno has no value for A-series Macs' own hubs, so that system is grey with
-    // one note and not judged (#468); it never borrows the Mac's measurement.
+    // system only with database values. With "at least", Ochno has no value for A-series Macs' own hubs, so that system
+    // counts them as unknown: six hubs are at least over the chain maximum (#574, was grey since #468). It never borrows
+    // the Mac's measurement.
     [Fact]
     public void ThisComputerUsesItsMeasuredHubsAndATickedSystemOnlyTheDatabase()
     {
@@ -150,9 +151,9 @@ public class RealGuidesV4Tests
         Assert.Equal(1, measured.Count);
         Assert.StartsWith("detected", measured.Origin, StringComparison.Ordinal);
         var ticked = all.Profiles.Single().Report;
-        Assert.Equal(ConnectionStatus.Grey, ticked.Connections["KEYBOARD"]);
-        Assert.Contains(ticked.Findings, finding => finding.Message == RuleJudge.NotDefinedText(open.Guides["ochno"]));
-        Assert.DoesNotContain(ticked.Findings, finding => finding.Kind == FactKind.PredictedRisk);
+        Assert.Equal(ConnectionStatus.Purple, ticked.Connections["KEYBOARD"]);
+        Assert.False(ticked.NotDefined);
+        Assert.Null(ComputerHubOf(ticked).Count);
     }
 
     // #369 review: a disconnected device makes the overall red, but the outcome group follows what is judged: a chain over

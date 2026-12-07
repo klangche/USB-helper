@@ -112,7 +112,9 @@ limits:  # the numbers, for every device unless a scope below says otherwise
   replacing the USB-IF default of #468): this computer counts what it measures; a ticked system the evidence `use`
   accepts, else the philosophy's own number in `if unknown`, else the part is unknown. A computer file or chip value
   that `use` leaves out is never counted. A ticked system never takes what this computer measures (`measured` in
-  `if unknown` does not borrow it, replacing #399). A ticked system with no accepted value, and a system whose
+  `if unknown` does not borrow it, replacing #399). With `if unknown: at least`, a ticked system with no accepted value
+  is judged as a minimum (#574): above a limit it is exceeded, within it unknown. A ticked system with no accepted value
+  and any other `if unknown`, and a system whose
   operating system or chip is not in `operating systems`, is grey with the note "OS and/or chip is not defined in the X philosophy. Stability is not
   judged on this philosophy.", and the philosophy judges nothing on it. Within the philosophy's limits is green;
   orange, purple and red still come from its limits and from reconnects (orange since #543), disconnects and reported
@@ -155,7 +157,7 @@ limits:  # the numbers, for every device unless a scope below says otherwise
     twice: on Windows a hub behind a port that is not user-connectable, or one Windows puts in the computer's own
     container (`InLocalMachineContainer`), with an external port behind it, and a detected 0 when the device is
     outside the computer on the computer's own port, or built into it on an internal port (#399); on macOS the hubs a controller hides, 7 less its
-    `UsbHostControllerTierLimit` (6 on an M1 Max, so 1). `cable_length` may give `usb2_metres_per_tier` and
+    `UsbHostControllerTierLimit` (6 on an M1 Max, so 1); a reported limit of 7 is a measured 0 (#574). `cable_length` may give `usb2_metres_per_tier` and
     `usb3_metres_per_tier`: an active cable marked with its length (#331) then adds a tier per that many metres
     after the first, so at 5 m per tier a 10 m cable adds 1;
   - `rules`: each names a `measure`, optionally a `bus` (`usb2`, `usb3`), `devices` (device kinds) and `on`

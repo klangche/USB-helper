@@ -48,12 +48,12 @@ public class HpEliteBookDockTests
     private static readonly string OtherLinux = Linux == "linux" ? "linux" : "debian";
 
     // Bugs 1 and 2: this computer is judged with what it measures; Linux ARM's computer hubs are unknown in the
-    // database, so that ticked system is grey and not judged (#468), whatever the guide says about an unknown count: it
-    // never borrows this computer's measurement.
+    // database, so that ticked system never borrows this computer's measurement. With "detected" it is grey and not
+    // judged (#468); with "open" (at least) it is judged as a minimum, here not fully known (#574).
     [Theory]
-    [InlineData("open")]
-    [InlineData("detected")]
-    public void TheMeasuredComputerIsGreenAndATickedSystemWithoutAValueIsNotJudged(string unknown)
+    [InlineData("open", "notFullyKnown")]
+    [InlineData("detected", "notDefined")]
+    public void TheMeasuredComputerIsGreenAndATickedSystemWithoutAValueNeverBorrowsTheMeasurement(string unknown, string expected)
     {
         var window = Load("desktop", UsbStandard(unknown));
         foreach (var option in window.OperatingSystems.Concat(window.Computers))
@@ -63,13 +63,13 @@ public class HpEliteBookDockTests
 
         Assert.Equal(StatusColors.Word(Core.Diagnostics.StatusLabel.WithinLimits), window.ThisComputerRow!.Word);
         Assert.Equal(StatusColors.Word(Core.Diagnostics.StatusLabel.NotEnoughEvidence), window.StatusRows.Single().Word);
-        Assert.Contains(Strings.StatusNotDefined, window.OverallText, StringComparison.Ordinal);
+        Assert.Contains(expected == "notDefined" ? Strings.StatusNotDefined : Strings.StatusNotFullyKnown, window.OverallText, StringComparison.Ordinal);
     }
 
     // The overall line names why the grey systems are grey: one the guide does not define (#468), one whose count is open
     // although the guide has a limit (#399), or one without a limit.
     [Theory]
-    [InlineData(new[] { "linux-arm", "macos-apple-silicon" }, "open", "notDefined")]
+    [InlineData(new[] { "linux-arm", "macos-apple-silicon" }, "detected", "notDefined")]
     [InlineData(new[] { "windows-amd" }, "1", "notFullyKnown")]
     [InlineData(new[] { "macos-apple-silicon" }, "open", "grey")]
     public void TheOverallLineLooksOnlyAtTheGreySystems(string[] ticked, string unknown, string expected)
