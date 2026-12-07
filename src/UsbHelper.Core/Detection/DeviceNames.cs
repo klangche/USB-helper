@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace UsbHelper.Core.Detection;
 
 /// <summary>
@@ -25,26 +27,34 @@ public static class DeviceNames
     /// <summary>"Genesys Logic, Inc." → "Genesys Logic"; "Realtek Semiconductor Corp." → "Realtek Semiconductor".</summary>
     public static string ShortVendor(string vendor)
     {
-        var name = vendor.Trim();
+        // "Microchip Technology, Inc. (formerly SMSC)": a note in brackets at the end is not part of the name.
+        var name = Regex.Replace(vendor, @"\s*[(\[][^()\[\]]*[)\]]\s*$", "").Trim() is { Length: > 0 } unbracketed ? unbracketed : vendor.Trim();
         // "Genesys Logic, Inc.": the part after the comma is only the company kind. "Wiener, Plein & Baus" is kept whole.
-        if (name.IndexOf(',') is var comma and > 0 && IsEnding(" " + name[(comma + 1)..].Trim()))
+        if (name.IndexOf(',') is var comma and > 0 && IsEnding(name[(comma + 1)..]))
         {
-            name = name[..comma].TrimEnd();
+            name = name[..comma];
         }
-        // Longest ending first, so " Co.Ltd" goes before " Ltd"; one pass, so "Altium Limited" stays "Altium".
-        foreach (var ending in CompanyEndings.OrderByDescending(ending => ending.Length))
+        // Endings, also several ("Elmeg GmbH & Co." → "Elmeg"), longest first so " Co.Ltd" goes before " Ltd".
+        for (var shortened = true; shortened;)
         {
-            if (name.Length > ending.Length && name.EndsWith(ending, StringComparison.OrdinalIgnoreCase))
+            name = name.TrimEnd(' ', ',', '&');
+            shortened = false;
+            foreach (var ending in CompanyEndings.OrderByDescending(ending => ending.Length))
             {
-                return name[..^ending.Length].TrimEnd();
+                if (name.Length > ending.Length && name.EndsWith(ending, StringComparison.OrdinalIgnoreCase))
+                {
+                    name = name[..^ending.Length];
+                    shortened = true;
+                    break;
+                }
             }
         }
         return name;
     }
 
-    // " Inc.", " Ltd." or a pair such as " Co. Ltd.": made only of company endings.
+    // " Inc.", " Ltd" or " Co., Ltd": made only of company endings.
     private static bool IsEnding(string text) =>
-        text.Split(' ', StringSplitOptions.RemoveEmptyEntries) is { Length: > 0 } words
+        text.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries) is { Length: > 0 } words
         && words.All(word => CompanyEndings.Any(ending => ending.Trim().Equals(word, StringComparison.OrdinalIgnoreCase)
             || ending.Trim().Equals(word + ".", StringComparison.OrdinalIgnoreCase)));
 }

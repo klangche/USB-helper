@@ -55,6 +55,11 @@ public class DeviceNamesTests
     [InlineData("Midiplus Co, Ltd.", "Midiplus")]
     [InlineData("HP, Inc", "HP")]
     [InlineData("Wiener, Plein & Baus", "Wiener, Plein & Baus")]
+    [InlineData("Microchip Technology, Inc. (formerly SMSC)", "Microchip Technology")]
+    [InlineData("Padix Co., Ltd (Rockfire)", "Padix")]
+    [InlineData("Elmeg GmbH & Co., Ltd", "Elmeg")]
+    [InlineData("Carry Computer Eng., Co., Ltd", "Carry Computer Eng.")]
+    [InlineData("[Maxxter]", "[Maxxter]")]
     public void CompanyEndingsAreDropped(string vendor, string expected) =>
         Assert.Equal(expected, DeviceNames.ShortVendor(vendor));
 }
