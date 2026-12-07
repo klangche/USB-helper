@@ -38,7 +38,7 @@ public sealed class AlivenessTrace(TimeProvider? clock = null)
     private readonly List<TraceLevel> levels = [];
     private readonly List<TraceMarkAt> marks = [];
 
-    /// <summary>The level changes, oldest first; the first one may be older than the window: the level at its left edge.</summary>
+    /// <summary>The level changes, oldest first, back to <see cref="Window"/> and <see cref="Reach"/>; the first one may be older: the level at that edge.</summary>
     public IReadOnlyList<TraceLevel> Levels
     {
         get
@@ -48,7 +48,7 @@ public sealed class AlivenessTrace(TimeProvider? clock = null)
         }
     }
 
-    /// <summary>The marks of the last <see cref="Window"/>, oldest first.</summary>
+    /// <summary>The marks of the last <see cref="Window"/> and <see cref="Reach"/>, oldest first.</summary>
     public IReadOnlyList<TraceMarkAt> Marks
     {
         get
@@ -133,17 +133,32 @@ public sealed class AlivenessTrace(TimeProvider? clock = null)
     /// </summary>
     public double? ValueAt(DateTimeOffset at)
     {
-        if (TargetAt(at) is not { } target)
+        double? level = null;
+        var since = DateTimeOffset.MinValue;
+        foreach (var change in levels)
+        {
+            if (change.At > at)
+            {
+                break;
+            }
+            level = change.Level;
+            since = change.At;
+        }
+        if (level is not { } target)
         {
             return null;
         }
-        // The average of the level over the glide time; while the watcher was dead the line takes its new level at once.
-        var sum = 0.0;
-        for (var i = 0; i < GlideSamples; i++)
+        var value = target;
+        if (at - since < Glide)
         {
-            sum += TargetAt(at - Glide * i / GlideSamples) ?? target;
+            // The average of the level over the glide time; while the watcher was dead the line takes its new level at once.
+            var sum = 0.0;
+            for (var i = 0; i < GlideSamples; i++)
+            {
+                sum += TargetAt(at - (Glide * i / GlideSamples)) ?? target;
+            }
+            value = sum / GlideSamples;
         }
-        var value = sum / GlideSamples;
         foreach (var mark in marks)
         {
             value += MarkSize * Shape(mark.Mark, (at - mark.At).TotalMilliseconds);
@@ -166,16 +181,33 @@ public sealed class AlivenessTrace(TimeProvider? clock = null)
         TraceMark.Connect => 0.2 * Pulse(ms, 90, 320),
         TraceMark.Disconnect => -0.2 * Pulse(ms, 90, 320),
         TraceMark.Tick => 0.1 * Pulse(ms, 70, 220),
-        _ => Enumerable.Range(0, 6).Sum(k => 0.18 * (k % 2 == 1 ? 1 : -1) * Pulse(ms - (k * 230), 70, 200)),
+        _ => Ripple(ms),
     };
+
+    // A plain loop: this runs for every mark at every sample of every frame, so it must not allocate.
+    private static double Ripple(double ms)
+    {
+        var sum = 0.0;
+        for (var k = 0; k < 6; k++)
+        {
+            sum += 0.18 * (k % 2 == 1 ? 1 : -1) * Pulse(ms - (k * 230), 70, 200);
+        }
+        return sum;
+    }
 
     private static double Pulse(double ms, double rise, double decay) =>
         ms < -4 * rise || ms > 12 * decay ? 0 : ms < 0 ? Math.Exp(-(ms * ms) / (2 * rise * rise)) : Math.Exp(-ms / decay);
 
-    // Forgets what has scrolled out of the window, but keeps the level in force at its left edge.
+    /// <summary>
+    /// How far past its time a mark or a level change can still show: a mark's tail, or a glide. Kept that much longer
+    /// than <see cref="Window"/>, so nothing snaps away at the strip's left edge.
+    /// </summary>
+    public static readonly TimeSpan Reach = TimeSpan.FromSeconds(5);
+
+    // Forgets what has scrolled out of the window and its reach, but keeps the level in force at that edge.
     private void Prune()
     {
-        var edge = clock.GetUtcNow() - Window;
+        var edge = clock.GetUtcNow() - Window - Reach;
         marks.RemoveAll(mark => mark.At < edge);
         var before = levels.FindLastIndex(level => level.At < edge);
         if (before > 0)

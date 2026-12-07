@@ -56,10 +56,18 @@ public sealed class AlivenessViewModel(TimeProvider? clock = null) : ObservableO
         Trace.Mark(TraceMark.Tick);
     }
 
-    /// <summary>A batch of USB changes: one mark for each kind of plug in it.</summary>
+    /// <summary>
+    /// A batch of USB changes: one mark for each kind of plug in it. A plug and an unplug together show as the plug: at
+    /// the same moment their bump and dip would cancel out (owner decision on #568).
+    /// </summary>
     public void Changed(IReadOnlyList<UsbChange> changes)
     {
-        foreach (var kind in changes.Select(change => change.Kind).Distinct())
+        var kinds = changes.Select(change => change.Kind).ToHashSet();
+        if (kinds.Contains(UsbChangeKind.Added))
+        {
+            kinds.Remove(UsbChangeKind.Removed);
+        }
+        foreach (var kind in kinds)
         {
             if (kind switch
             {
