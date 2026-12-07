@@ -8,7 +8,7 @@ using UsbHelper.App.ViewModels;
 
 namespace UsbHelper.App;
 
-public partial class SettingsWindow : Window
+public partial class SettingsWindow : InAppDialog
 {
     private SettingsViewModel? watched;
 
@@ -81,7 +81,7 @@ public partial class SettingsWindow : Window
     // Test a philosophy file... (#376): pick a .yaml file, read it as the database would, and show the result.
     private async void TestPhilosophy(object? sender, RoutedEventArgs e)
     {
-        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        var files = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = Strings.TestPhilosophyButton,
             FileTypeFilter = [new FilePickerFileType("YAML") { Patterns = ["*.yaml"] }],
@@ -104,7 +104,7 @@ public partial class SettingsWindow : Window
 
     private async void ChooseLogo(object? sender, RoutedEventArgs e)
     {
-        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        var files = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = Strings.SettingsChooseLogo,
             FileTypeFilter = [new FilePickerFileType(Strings.LogoFileType) { Patterns = ["*.svg", "*.png", "*.webp", "*.SVG", "*.PNG", "*.WEBP"] }],
@@ -147,7 +147,7 @@ public partial class SettingsWindow : Window
         {
             return;
         }
-        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        var files = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = offer.UploadLabel,
             FileTypeFilter = [new FilePickerFileType(Strings.LogoFileType) { Patterns = ["*.svg", "*.png", "*.webp", "*.SVG", "*.PNG", "*.WEBP"] }],

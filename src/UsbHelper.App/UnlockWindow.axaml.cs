@@ -1,11 +1,11 @@
-using Avalonia.Controls;
+using Avalonia;
 using Avalonia.Interactivity;
 using UsbHelper.App.ViewModels;
 
 namespace UsbHelper.App;
 
 /// <summary>The unlock popup (#238): opened from the top bar, Help > Unlock... and the locked branding in Settings.</summary>
-public partial class UnlockWindow : Window
+public partial class UnlockWindow : InAppDialog
 {
     public UnlockWindow()
     {
@@ -13,7 +13,7 @@ public partial class UnlockWindow : Window
     }
 
     /// <summary>Shows the popup over <paramref name="owner"/> with empty fields; it closes on Cancel or a valid pair.</summary>
-    public static void Open(Window owner, UnlockViewModel unlock)
+    public static void Open(Visual owner, UnlockViewModel unlock)
     {
         unlock.Reset();
         var window = new UnlockWindow { DataContext = unlock };

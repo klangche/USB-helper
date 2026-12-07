@@ -41,7 +41,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         // A monitor connected or removed (#133): Windows sends WM_DISPLAYCHANGE, which Avalonia passes on as this event.
         Screens.Changed += (_, _) => (DataContext as MainViewModel)?.DisplaysChanged();
         Closed += (_, _) => (BrandingLogo.Source as Bitmap)?.Dispose();
-        // Open in-app dialogs close with the window, as owned windows did.
+        // Open in-app dialogs close with the window, as owned windows did: the wizard keeps its draft (#637).
         Closing += (_, e) =>
         {
             if (!e.Cancel)
@@ -370,13 +370,28 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
     }
 
-    // The window's content as drawn, at the screen's scale, as PNG.
+    // The window's content as drawn, at the screen's scale, as PNG; an open log or PDF is not part of it, as it was not when
+    // those were windows of their own (#637).
     private byte[] Screenshot()
     {
         var scale = RenderScaling;
         var size = new PixelSize((int)Math.Ceiling(Bounds.Width * scale), (int)Math.Ceiling(Bounds.Height * scale));
         using var bitmap = new RenderTargetBitmap(size, new Vector(96 * scale, 96 * scale));
-        bitmap.Render(this);
+        // Hiding the layer takes the focus from a dialog in it; it gets it back after.
+        var focused = FocusManager?.GetFocusedElement();
+        DialogLayer.IsVisible = false;
+        try
+        {
+            bitmap.Render(this);
+        }
+        finally
+        {
+            DialogLayer.IsVisible = true;
+            if (focused is Visual visual && DialogLayer.IsVisualAncestorOf(visual))
+            {
+                focused.Focus();
+            }
+        }
         using var png = new MemoryStream();
         bitmap.Save(png, new PngBitmapEncoderOptions());
         return png.ToArray();

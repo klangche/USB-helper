@@ -92,6 +92,18 @@ public sealed class UnlockPlacementTests
         Assert.Equal(["{Binding Email}", "{Binding Code}"], boxes);
     }
 
+    // #636: Settings, the unlock popup and the logo crop open inside the main window; Settings and the crop scroll when the window is low.
+    [Theory]
+    [InlineData("SettingsWindow.axaml")]
+    [InlineData("UnlockWindow.axaml")]
+    [InlineData("LogoCropWindow.axaml")]
+    public void TheDialogIsDrawnInsideTheMainWindow(string file)
+    {
+        var dialog = Xaml(file);
+        Assert.Equal("InAppDialog", dialog.Name.LocalName);
+        Assert.Equal(file != "UnlockWindow.axaml" ? "True" : null, (string?)dialog.Attribute("Scrolls"));
+    }
+
     private static XElement Xaml(string file)
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory != null; directory = directory.Parent)

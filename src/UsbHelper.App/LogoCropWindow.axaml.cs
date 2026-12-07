@@ -9,7 +9,7 @@ using UsbHelper.App.ViewModels;
 namespace UsbHelper.App;
 
 /// <summary>Crops the logo to 3:1 (#241). The dialog result is true for Save; the crop is then in the view model.</summary>
-public partial class LogoCropWindow : Window
+public partial class LogoCropWindow : InAppDialog
 {
     // The frame in the stage, as in the .axaml.
     private const double FrameLeft = 40;

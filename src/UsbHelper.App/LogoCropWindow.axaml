@@ -1,12 +1,12 @@
-<Window xmlns="https://github.com/avaloniaui"
+<app:InAppDialog xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:UsbHelper.App"
         xmlns:vm="using:UsbHelper.App.ViewModels"
         xmlns:res="using:UsbHelper.App.Resources"
         x:Class="UsbHelper.App.LogoCropWindow"
         x:DataType="vm:LogoCropViewModel"
-        SizeToContent="WidthAndHeight" CanResize="False" ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner"
-        Title="{x:Static res:Strings.LogoCropTitle}">
+        Title="{x:Static res:Strings.LogoCropTitle}"
+        Scrolls="True">
 
   <!-- #241: the fixed 3:1 frame (480 x 160) in the middle of the stage. The image is drawn over the whole stage; outside
        the frame it is dimmed, because that part is cut off. The dialog result is true for Save. -->
@@ -46,4 +46,4 @@
       <Button Content="{x:Static res:Strings.LogoCropCancel}" IsCancel="True" Click="CancelClick" />
     </StackPanel>
   </StackPanel>
-</Window>
+</app:InAppDialog>
