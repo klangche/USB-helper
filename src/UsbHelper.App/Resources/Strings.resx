@@ -61,6 +61,18 @@
   <data name="AlivenessWatching" xml:space="preserve">
     <value>Watching</value>
   </data>
+  <data name="AlivenessUpdateSearching" xml:space="preserve">
+    <value>Searching for updates</value>
+  </data>
+  <data name="AlivenessUpdateFound" xml:space="preserve">
+    <value>Update found</value>
+  </data>
+  <data name="AlivenessUpdateDownloaded" xml:space="preserve">
+    <value>Update downloaded</value>
+  </data>
+  <data name="AlivenessUpdateInstalling" xml:space="preserve">
+    <value>Installing update</value>
+  </data>
   <data name="AlivenessNotAnswering" xml:space="preserve">
     <value>Not answering</value>
   </data>
