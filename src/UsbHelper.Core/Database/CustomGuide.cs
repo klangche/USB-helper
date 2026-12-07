@@ -60,7 +60,7 @@ public static class CustomGuide
         Line("# Custom  –  Your own guide");
         Line(Rule);
         Line("# Your own limits and recommendations. Saved as custom.yaml next to");
-        Line("# settings.json and offered as Custom in \"USB philosophy\" while unlocked.");
+        Line("# settings.json and offered as Custom in the philosophy menu while unlocked.");
         Line("#");
         Line("# How to edit");
         Line("#   - Leave a value empty  → fall back to the value above it, then to");

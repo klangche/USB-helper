@@ -15,7 +15,7 @@
     <!-- Newer database files without a new app version (#290). -->
     <CheckBox Content="{x:Static res:Strings.SettingsDownloadDatabase}" IsChecked="{Binding DownloadDatabaseUpdates}" />
     <CheckBox Content="{x:Static res:Strings.SettingsRememberProfiles}" IsChecked="{Binding RememberCheckedProfiles}" />
-    <!-- #621: general troubleshooting; the USB philosophy menu's "This computer, measured" is the same setting. -->
+    <!-- #621: general troubleshooting; the philosophy menu's "This computer, measured" is the same setting. -->
     <CheckBox Content="{x:Static res:Strings.SettingsIgnoreThisComputer}" IsChecked="{Binding IgnoreThisComputer}" />
 
     <!-- Pro features (#234): beta updates and company branding together, shown but disabled while locked, with one

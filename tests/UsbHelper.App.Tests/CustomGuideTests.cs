@@ -10,7 +10,7 @@ using static UsbHelper.App.Tests.Licensing.UnlockCodeTests;
 namespace UsbHelper.App.Tests;
 
 /// <summary>
-/// Custom (#300): the user's own guide, custom.yaml next to settings.json, last in "USB philosophy" and only while unlocked.
+/// Custom (#300): the user's own guide, custom.yaml next to settings.json, last in the philosophy menu and only while unlocked.
 /// </summary>
 public sealed class CustomGuideTests : IDisposable
 {
