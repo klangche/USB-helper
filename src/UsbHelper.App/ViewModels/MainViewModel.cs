@@ -1254,7 +1254,7 @@ public sealed class MainViewModel : ObservableObject
     }
 
     /// <summary>Which guide the results are judged by, for the status field.</summary>
-    public string GuideText => guide == null ? "" : string.Format(CultureInfo.CurrentCulture, Strings.JudgedBy, guide.Name);
+    public string GuideText => guide == null ? "" : string.Format(CultureInfo.CurrentCulture, Strings.JudgedBy, GuideName);
 
     /// <summary>The words before the guide's name in <see cref="GuideText"/>, so the name can be a link.</summary>
     public string GuideTextBefore => guide == null ? "" : Strings.JudgedBy.Split("{0}")[0];
@@ -1263,12 +1263,16 @@ public sealed class MainViewModel : ObservableObject
     public string GuideTextAfter => guide == null ? "" : Strings.JudgedBy.Split("{0}")[1];
 
     /// <summary>The guide's name in the status field; a link when <see cref="GuideLink"/> is set.</summary>
-    public string GuideName => guide?.Name ?? "";
+    public string GuideName => ShortName(guide?.Name ?? "");
+
+    // #627: the texts add "philosophy" after the name, so a name that already ends in it ("My philosophy") drops it.
+    private static string ShortName(string name) =>
+        name.EndsWith(" philosophy", StringComparison.OrdinalIgnoreCase) ? name[..^" philosophy".Length] : name;
 
     /// <summary>The profile menu's button (#625): "USB philosophy" for USB-Helper's guide, else "&lt;name&gt; philosophy".</summary>
     public string ProfileMenuText => guide is null or { Id: Guide.DefaultId }
         ? Strings.ProfileMenu
-        : string.Format(CultureInfo.CurrentCulture, Strings.ProfileMenuFor, guide.Name);
+        : string.Format(CultureInfo.CurrentCulture, Strings.ProfileMenuFor, GuideName);
 
     /// <summary>The guide's own page, the first web link among its sources; null when it has none.</summary>
     public Uri? GuideLink => guide?.Link;
