@@ -2,9 +2,11 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Avalonia.Media.TextFormatting;
 using Avalonia.Rendering.Composition;
 using UsbHelper.App.ViewModels;
 using UsbHelper.Core.Diagnostics;
+using Label = System.Collections.Generic.IReadOnlyList<(Avalonia.Media.IImmutableGlyphRunReference Run, double Width)>;
 
 namespace UsbHelper.App;
 
@@ -13,7 +15,8 @@ namespace UsbHelper.App;
 /// grey centre line with a tick every <see cref="TickEvery"/> that scrolls with it. It draws on the render thread at
 /// every frame (#572), so a busy UI thread cannot stall it; the UI thread only sends it a copy of the trace when that
 /// changes. It samples on a fixed time grid so peaks do not flicker. Nothing is drawn while the watcher does not answer.
-/// It stops redrawing while the window is minimized; the trace keeps recording.
+/// It stops redrawing while the window is minimized; the trace keeps recording. A philosophy switch (#618) is a
+/// vertical line with the philosophy's name beside it, scrolling with the line.
 /// </summary>
 public sealed class AlivenessStrip : Control
 {
@@ -35,6 +38,13 @@ public sealed class AlivenessStrip : Control
         .ToDictionary(status => status, status => new ImmutablePen(
             new ImmutableSolidColorBrush(Color.Parse(StatusColors.Hex(status))), 1.5, lineCap: PenLineCap.Round));
 
+    private static readonly ImmutableSolidColorBrush LabelBrush = new(Color.Parse(StatusColors.Trunk));
+
+    private static readonly ImmutablePen SwitchPen = new(LabelBrush, 1);
+
+    // The names of philosophy switches as immutable glyph runs with their widths, shaped on the UI thread for the render thread.
+    private readonly Dictionary<string, Label> labels = [];
+
     private CompositionCustomVisual? visual;
     private AlivenessTrace? watched;
     private Window? window;
@@ -52,9 +62,10 @@ public sealed class AlivenessStrip : Control
     /// <summary>
     /// The strip at <paramref name="now"/> as straight lines: first the centre line, then its ticks, then the line in its
     /// colours (grey is null). The line starts at or before the left edge and ends at the right edge, at now.
+    /// <paramref name="switched"/> gets the x of each philosophy switch and its name.
     /// </summary>
     public static void Draw(AlivenessTrace? trace, DateTimeOffset now, double width, double height,
-        Action<Point, Point, ConnectionStatus?> line)
+        Action<Point, Point, ConnectionStatus?> line, Action<double, string>? switched = null)
     {
         if (width <= 0 || height <= 0)
         {
@@ -73,7 +84,14 @@ public sealed class AlivenessStrip : Control
         {
             return;
         }
-        _ = trace.Marks; // forgets what scrolled out, once per frame
+        var switches = trace.Switches; // forgets what scrolled out, once per frame
+        if (switched != null)
+        {
+            for (var i = 0; i < switches.Count; i++)
+            {
+                switched(width - ((double)(nowTicks - switches[i].At.UtcTicks) / span * width), switches[i].Name);
+            }
+        }
         // Room for a mark on the highest level: 0.75 plus three times a bump stays inside.
         var amplitude = height * 0.36;
         var tick = span * Step / width;
@@ -168,7 +186,24 @@ public sealed class AlivenessStrip : Control
         Send();
     }
 
-    private void Send() => visual?.SendHandlerMessage(new Show(watched?.Copy()));
+    private void Send()
+    {
+        if (visual == null)
+        {
+            return;
+        }
+        foreach (var change in watched?.Switches ?? [])
+        {
+            if (!labels.ContainsKey(change.Name))
+            {
+                var layout = new TextLayout(change.Name, Typeface.Default, 10, LabelBrush);
+                labels[change.Name] = [.. layout.TextLines.SelectMany(text => text.TextRuns).OfType<ShapedTextRun>()
+                    .Select(run => (Reference: run.GlyphRun.TryCreateImmutableGlyphRunReference(), run.GlyphRun.Bounds.Width))
+                    .Where(run => run.Reference != null).Select(run => (run.Reference!, run.Width))];
+            }
+        }
+        visual.SendHandlerMessage(new Show(watched?.Copy(), new Dictionary<string, Label>(labels)));
+    }
 
     private void WindowChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
@@ -180,7 +215,7 @@ public sealed class AlivenessStrip : Control
 
     private void Pause() => visual?.SendHandlerMessage(new Paused(window?.WindowState == WindowState.Minimized));
 
-    private sealed record Show(AlivenessTrace? Trace);
+    private sealed record Show(AlivenessTrace? Trace, IReadOnlyDictionary<string, Label> Labels);
 
     private sealed record Paused(bool Minimized);
 
@@ -188,17 +223,47 @@ public sealed class AlivenessStrip : Control
     private sealed class Painter : CompositionCustomVisualHandler
     {
         private readonly Action<Point, Point, ConnectionStatus?> line;
+        private readonly Action<double, string> switched;
         private AlivenessTrace? trace;
+        private IReadOnlyDictionary<string, Label> labels = new Dictionary<string, Label>();
         private ImmediateDrawingContext? context;
         private bool paused;
 
-        public Painter() => line = (from, to, colour) => context!.DrawLine(colour is { } c ? LinePens[c] : CentrePen, from, to);
+        public Painter()
+        {
+            line = (from, to, colour) => context!.DrawLine(colour is { } c ? LinePens[c] : CentrePen, from, to);
+            switched = (x, name) =>
+            {
+                var drawing = context!;
+                drawing.DrawLine(SwitchPen, new Point(x, 0), new Point(x, EffectiveSize.Y));
+                if (labels.GetValueOrDefault(name) is not { } runs)
+                {
+                    return;
+                }
+                var total = 0.0;
+                for (var i = 0; i < runs.Count; i++)
+                {
+                    total += runs[i].Width;
+                }
+                // Right of the line once it fits, so the name shows at once at the right edge.
+                var left = x + 3 + total <= EffectiveSize.X ? x + 3 : x - 3 - total;
+                for (var i = 0; i < runs.Count; i++)
+                {
+                    using (drawing.PushPreTransform(Matrix.CreateTranslation(left, 1)))
+                    {
+                        drawing.DrawGlyphRun(LabelBrush, runs[i].Run);
+                    }
+                    left += runs[i].Width;
+                }
+            };
+        }
 
         public override void OnMessage(object message)
         {
             if (message is Show show)
             {
                 trace = show.Trace;
+                labels = show.Labels;
             }
             else if (message is Paused pause)
             {
@@ -228,7 +293,7 @@ public sealed class AlivenessStrip : Control
             using (drawing.PushClip(new Rect(0, 0, size.X, size.Y)))
             {
                 context = drawing;
-                Draw(trace, DateTimeOffset.UtcNow, size.X, size.Y, line);
+                Draw(trace, DateTimeOffset.UtcNow, size.X, size.Y, line, switched);
                 context = null;
             }
         }

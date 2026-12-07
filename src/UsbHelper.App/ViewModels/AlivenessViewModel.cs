@@ -82,6 +82,9 @@ public sealed class AlivenessViewModel(TimeProvider? clock = null) : ObservableO
         }
     }
 
+    /// <summary>The user picked another philosophy: the line restarts from the centre with its name (#618).</summary>
+    public void Switched(string name) => Trace.Switched(name);
+
     private void SetLevel()
     {
         if (!answering)
