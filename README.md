@@ -28,5 +28,6 @@ serving the apps that read format 3.
 read only format 4 (0.11 and older) keep getting updates. A change that holds for both formats goes into both folders.
 
 A change that would make a released app refuse the files, such as a changed philosophy or platform, always goes into a
-new folder (`v6/`, ...), never into an existing one (owner, 2026-12-07). The pull request's `last-release` check fails
-on such a change.
+new folder (`v6/`, ...), never into an existing one (owner, 2026-12-07). The pull request's `last-release` check loads
+the files with the code of the last release: a load error there ("... is not a platform", "must be ...") means a new
+folder. A failing test that only expects other data is not that: the app still reads the files.
