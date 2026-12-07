@@ -165,7 +165,7 @@ public class AlivenessTests
         clock.Now += TimeSpan.FromSeconds(15); // half the window ago
 
         var switches = new List<(double X, string Name)>();
-        AlivenessStrip.Draw(trace, clock.Now, 600, 48, (_, _, _) => { }, (x, name) => switches.Add((x, name)));
+        AlivenessStrip.Draw(trace, clock.Now, 600, 48, (_, _, _) => { }, (x, name, _) => switches.Add((x, name)));
 
         Assert.Equal((300.0, "ProAV"), Assert.Single(switches));
     }

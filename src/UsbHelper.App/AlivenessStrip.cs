@@ -42,6 +42,9 @@ public sealed class AlivenessStrip : Control
 
     private static readonly ImmutablePen SwitchPen = new(LabelBrush, 1);
 
+    // The height of a label at its 10 px font, for placing one low on the strip.
+    private const double LabelHeight = 14;
+
     // The names of philosophy switches as immutable glyph runs with their widths, shaped on the UI thread for the render thread.
     private readonly Dictionary<string, Label> labels = [];
 
@@ -62,10 +65,11 @@ public sealed class AlivenessStrip : Control
     /// <summary>
     /// The strip at <paramref name="now"/> as straight lines: first the centre line, then its ticks, then the line in its
     /// colours (grey is null). The line starts at or before the left edge and ends at the right edge, at now.
-    /// <paramref name="switched"/> gets the x of each philosophy switch and its name.
+    /// <paramref name="switched"/> gets the x of each labelled line (a philosophy switch, an update step) with its text,
+    /// and whether its text goes low: every other one, so two at the same moment do not overlap (#633).
     /// </summary>
     public static void Draw(AlivenessTrace? trace, DateTimeOffset now, double width, double height,
-        Action<Point, Point, ConnectionStatus?> line, Action<double, string>? switched = null)
+        Action<Point, Point, ConnectionStatus?> line, Action<double, string, bool>? switched = null)
     {
         if (width <= 0 || height <= 0)
         {
@@ -89,7 +93,7 @@ public sealed class AlivenessStrip : Control
         {
             for (var i = 0; i < switches.Count; i++)
             {
-                switched(width - ((double)(nowTicks - switches[i].At.UtcTicks) / span * width), switches[i].Name);
+                switched(width - ((double)(nowTicks - switches[i].At.UtcTicks) / span * width), switches[i].Name, i % 2 == 1);
             }
         }
         // Room for a mark on the highest level: 0.75 plus three times a bump stays inside.
@@ -223,7 +227,7 @@ public sealed class AlivenessStrip : Control
     private sealed class Painter : CompositionCustomVisualHandler
     {
         private readonly Action<Point, Point, ConnectionStatus?> line;
-        private readonly Action<double, string> switched;
+        private readonly Action<double, string, bool> switched;
         private AlivenessTrace? trace;
         private IReadOnlyDictionary<string, Label> labels = new Dictionary<string, Label>();
         private ImmediateDrawingContext? context;
@@ -232,7 +236,7 @@ public sealed class AlivenessStrip : Control
         public Painter()
         {
             line = (from, to, colour) => context!.DrawLine(colour is { } c ? LinePens[c] : CentrePen, from, to);
-            switched = (x, name) =>
+            switched = (x, name, low) =>
             {
                 var drawing = context!;
                 drawing.DrawLine(SwitchPen, new Point(x, 0), new Point(x, EffectiveSize.Y));
@@ -249,7 +253,7 @@ public sealed class AlivenessStrip : Control
                 var left = x + 3 + total <= EffectiveSize.X ? x + 3 : x - 3 - total;
                 for (var i = 0; i < runs.Count; i++)
                 {
-                    using (drawing.PushPreTransform(Matrix.CreateTranslation(left, 1)))
+                    using (drawing.PushPreTransform(Matrix.CreateTranslation(left, low ? EffectiveSize.Y - LabelHeight : 1)))
                     {
                         drawing.DrawGlyphRun(LabelBrush, runs[i].Run);
                     }

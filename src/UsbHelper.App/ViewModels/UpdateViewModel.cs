@@ -49,6 +49,9 @@ public sealed class UpdateViewModel(
     private string message = "";
     private string closeText = Strings.UpdateSkip;
 
+    /// <summary>Shows an update step on the aliveness strip (#633): searching, found, downloaded, installing.</summary>
+    public Action<string>? Step { get; set; }
+
     public bool IsOffered
     {
         get => isOffered;
@@ -154,6 +157,7 @@ public sealed class UpdateViewModel(
         {
             return; // a download runs; its popup stays
         }
+        Step?.Invoke(Strings.AlivenessUpdateSearching);
         UpdateCheckResult result;
         try
         {
@@ -171,6 +175,10 @@ public sealed class UpdateViewModel(
             log.Add(settings.BetasUnlocked ? "Betas are off in the settings: the beta is not offered" : "Beta updates need an unlock code: the beta is not offered");
         }
         var newer = result.Stable != null || result.Betas.Count > 0;
+        if (newer)
+        {
+            Step?.Invoke(Strings.AlivenessUpdateFound);
+        }
         if (!newer && !fromMenu)
         {
             return; // nothing to show; a popup the menu's check opened meanwhile stays
@@ -242,6 +250,8 @@ public sealed class UpdateViewModel(
             }
             await VerifiedDownload.DownloadAsync(http, release, file, ((IProgress<int>)progress).Report, cancel.Token);
             log.Add($"Downloaded {release.Version} to {file}; installing it");
+            Step?.Invoke(Strings.AlivenessUpdateDownloaded);
+            Step?.Invoke(Strings.AlivenessUpdateInstalling);
             restart(file);
         }
         catch (OperationCanceledException) when (cancelled)
