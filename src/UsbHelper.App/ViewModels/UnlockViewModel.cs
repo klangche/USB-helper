@@ -49,6 +49,9 @@ public sealed class UnlockViewModel : ObservableObject
         : FeaturesUnlocked ? Strings.UnlockFreeBeta
         : null;
 
+    /// <summary>The Help menu item (#688): "Unlock..." while locked, "License..." once unlocked, so it never offers to unlock what is unlocked.</summary>
+    public string MenuText => FeaturesUnlocked ? Strings.MenuLicense : Strings.MenuUnlock;
+
     /// <summary>Who it is unlocked for, why a code was refused, or that this build takes no codes.</summary>
     public string? Message
     {
@@ -98,6 +101,7 @@ public sealed class UnlockViewModel : ObservableObject
         OnPropertyChanged(nameof(IsUnlocked));
         OnPropertyChanged(nameof(FeaturesUnlocked));
         OnPropertyChanged(nameof(UnlockedText));
+        OnPropertyChanged(nameof(MenuText));
     }
 
     private string? ShownMessage() =>

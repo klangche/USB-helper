@@ -54,7 +54,7 @@ public static class MacNativeMenu
         Top(HelpTitle,
             viewModel.Update is { } update ? Item(Strings.MenuCheckForUpdates, update.CheckNow) : new NativeMenuItem(Label(Strings.MenuCheckForUpdates)) { IsEnabled = false },
             new NativeMenuItemSeparator(),
-            Item(Strings.MenuUnlock, viewModel.UnlockCommand),
+            UnlockItem(viewModel),
             Item(Strings.MenuAbout, viewModel.AboutCommand)),
     ];
 
@@ -62,6 +62,20 @@ public static class MacNativeMenu
     public static string Label(string header) => header.Replace("_", "");
 
     private static NativeMenuItem Item(string header, System.Windows.Input.ICommand command) => new(Label(header)) { Command = command };
+
+    // #688: says License... once unlocked, and follows unlocking and removing the code.
+    private static NativeMenuItem UnlockItem(MainViewModel viewModel)
+    {
+        var item = Item(viewModel.Unlock.MenuText, viewModel.UnlockCommand);
+        viewModel.Unlock.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(UnlockViewModel.MenuText))
+            {
+                item.Header = Label(viewModel.Unlock.MenuText);
+            }
+        };
+        return item;
+    }
 
     private static NativeMenuItem Top(string header, params NativeMenuItemBase[] items)
     {
