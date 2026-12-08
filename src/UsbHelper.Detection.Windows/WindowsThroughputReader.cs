@@ -1,4 +1,3 @@
-using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Microsoft.Win32;
@@ -13,8 +12,8 @@ namespace UsbHelper.Detection.Windows;
 /// <list type="bullet">
 /// <item>A disk: IOCTL_DISK_PERFORMANCE on a handle opened with no access rights and closed at once, so the drive can
 /// still be ejected.</item>
-/// <item>A network adapter: its interface statistics (bytes and packets received and sent), found by the adapter's
-/// NetCfgInstanceId.</item>
+/// <item>A network adapter: its interface statistics (<see cref="ThroughputMatching.Adapters"/>), found by the
+/// adapter's NetCfgInstanceId.</item>
 /// </list>
 /// Each is matched to its USB node by walking up the device tree (<see cref="ThroughputMatching"/>).
 /// </summary>
@@ -26,7 +25,7 @@ public sealed class WindowsThroughputReader : IThroughputReader
     {
         var sources = new List<ThroughputSource>();
         Disks(nodeIds, sources);
-        Adapters(nodeIds, sources);
+        sources.AddRange(ThroughputMatching.Adapters(AdapterOwners(nodeIds)));
         return sources;
     }
 
@@ -76,44 +75,6 @@ public sealed class WindowsThroughputReader : IThroughputReader
         return DeviceIoControl(handle, IoctlDiskPerformance, [], 0, buffer, buffer.Length, out var returned, IntPtr.Zero)
             ? DiskPerformance.Parse(buffer, returned)
             : null;
-    }
-
-    private static void Adapters(IReadOnlySet<string> nodeIds, List<ThroughputSource> sources)
-    {
-        var owners = AdapterOwners(nodeIds);
-        if (owners.Count == 0)
-        {
-            return;
-        }
-        NetworkInterface[] adapters;
-        try
-        {
-            adapters = NetworkInterface.GetAllNetworkInterfaces();
-        }
-        catch (NetworkInformationException)
-        {
-            return; // No adapter list this time: none is reported, never a guess.
-        }
-        foreach (var adapter in adapters)
-        {
-            if (!owners.TryGetValue(adapter.Id, out var node))
-            {
-                continue;
-            }
-            try
-            {
-                var statistics = adapter.GetIPStatistics();
-                sources.Add(new ThroughputSource(adapter.Id, node, new ThroughputCounters(
-                    statistics.BytesReceived,
-                    statistics.BytesSent,
-                    statistics.UnicastPacketsReceived + statistics.NonUnicastPacketsReceived
-                        + statistics.UnicastPacketsSent + statistics.NonUnicastPacketsSent)));
-            }
-            catch (NetworkInformationException)
-            {
-                // An adapter that went away is left out this time.
-            }
-        }
     }
 
     // The USB node of each present network adapter, by its NetCfgInstanceId ("{GUID}", the interface's Id).
