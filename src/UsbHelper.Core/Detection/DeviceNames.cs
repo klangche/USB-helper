@@ -4,8 +4,8 @@ namespace UsbHelper.Core.Detection;
 
 /// <summary>
 /// Names a hub or device that reports no product name of its own (#591), the same way on every system: from the public
-/// USB ID list by its vendor and product id. The tree shows the vendor's first word and the product ("Microchip USB 2.0
-/// Hub", #648); the full name ("Microchip Technology USB 2.0 Hub") is kept in <see cref="UsbNode.ListName"/> and the
+/// USB ID list by its vendor and product id. The tree shows the vendor's first word and the product, a hub as "HUB
+/// Microchip USB 2.0" (#648); the full name ("Microchip Technology USB 2.0 Hub") is kept in <see cref="UsbNode.ListName"/> and the
 /// system's own name ("Generic USB Hub", "USB hub") in <see cref="UsbNode.SystemName"/>, both for the hover. Nothing
 /// listed: the node is unchanged.
 /// </summary>
@@ -19,8 +19,17 @@ public static class DeviceNames
     public static UsbNode FromList(UsbNode node) =>
         node is { VendorId: { } vendor, ProductId: { } product }
         && HardwareIds.Usb.Find(vendor, product) is ({ } vendorName, { } productName)
-            ? Named(node, FirstWord(ShortVendor(vendorName)), productName, ShortVendor(vendorName), productName)
+            ? node.Kind == UsbNodeKind.Hub
+                ? Named(node, HubName(FirstWord(ShortVendor(vendorName)), productName), ShortVendor(vendorName), productName)
+                : Named(node, Join(FirstWord(ShortVendor(vendorName)), productName), ShortVendor(vendorName), productName)
             : node;
+
+    // A hub says so first, then its maker and USB version: "HUB Microchip USB 2.0" (owner, #648). The version tells a USB 3
+    // hub's two halves apart; a product with none gives "HUB Microchip".
+    internal static string HubName(string maker, string product) =>
+        Regex.Match(product, @"\bUSB\s?(\d(?:\.\d)?)", RegexOptions.IgnoreCase) is { Success: true } version
+            ? $"HUB {maker} USB {version.Groups[1].Value}"
+            : $"HUB {maker}";
 
     /// <summary>
     /// A USB controller named from the public PCI ID list by its PCI vendor and device id (#645), on every system that
@@ -30,12 +39,12 @@ public static class DeviceNames
     /// </summary>
     public static UsbNode FromPciList(UsbNode node, int? vendor, int? device) =>
         vendor is { } vendorId && device is { } deviceId && HardwareIds.Pci.Find(vendorId, deviceId) is ({ } vendorName, { } productName)
-            ? Named(node, PciShortVendor(vendorName), ShortController(productName), ShortVendor(vendorName), productName)
+            ? Named(node, Join(PciShortVendor(vendorName), ShortController(productName)), ShortVendor(vendorName), productName)
             : node;
 
-    private static UsbNode Named(UsbNode node, string shortVendor, string shortProduct, string vendor, string product) => node with
+    private static UsbNode Named(UsbNode node, string shortName, string vendor, string product) => node with
     {
-        Name = Join(shortVendor, shortProduct),
+        Name = shortName,
         ListName = Join(vendor, product),
         SystemName = node.SystemName ?? node.Name,
     };

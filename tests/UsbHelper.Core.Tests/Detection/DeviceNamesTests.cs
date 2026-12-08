@@ -12,7 +12,7 @@ public class DeviceNamesTests
 
         var named = DeviceNames.FromList(hub);
 
-        Assert.Equal("Genesys Hub", named.Name);
+        Assert.Equal("HUB Genesys", named.Name);
         Assert.Equal("Genesys Logic Hub", named.ListName);
         Assert.Equal("Generic USB Hub", named.SystemName);
     }
@@ -35,8 +35,18 @@ public class DeviceNamesTests
 
         var named = DeviceNames.FromList(hub);
 
-        Assert.Equal("Microchip USB 2.0 Hub", named.Name);
+        Assert.Equal("HUB Microchip USB 2.0", named.Name);
         Assert.Equal("Microchip Technology USB 2.0 Hub", named.ListName);
+    }
+
+    [Theory]
+    [InlineData("USB2.0 Hub", "HUB Microchip USB 2.0")]
+    [InlineData("4-Port USB 3.0 Hub", "HUB Microchip USB 3.0")]
+    [InlineData("USB 3 Hub", "HUB Microchip USB 3")]
+    [InlineData("Hub", "HUB Microchip")]
+    public void AHubIsNamedHubMakerAndUsbVersion(string product, string expected)
+    {
+        Assert.Equal(expected, DeviceNames.HubName("Microchip", product));
     }
 
     [Fact]
