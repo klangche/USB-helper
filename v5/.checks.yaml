@@ -1,0 +1,91 @@
+# =============================================================================
+# Checks  –  the expected results of this database (#664)
+# =============================================================================
+# Each check is one device behind a row of hubs on one system, judged by one
+# philosophy. The app's tests run every check against these files, so a change
+# to a number and to its expected result go in the same pull request.
+# The file name starts with a dot, so the app never reads it as data.
+#
+#   name: what is checked, shown when it fails
+#   system: a platform and chip, such as windows-intel or macos-apple-silicon
+#   philosophy: the philosophy's id, such as usb-helper or purelink
+#   hubs: hubs in a row between the computer's root hub and the device
+#   device: audio, camera or other (default other)
+#   this computer: true = judged as the connected computer, with what it
+#     measures · false = a ticked system, database values only (default false)
+#   tier limit: a Mac controller's measured tier limit (optional)
+#   expect: green, orange, purple, red or grey
+# =============================================================================
+
+checks:
+  # USB-Helper: a headset has the same 5 / 7 tiers as every device (#574).
+  - name: USB-Helper headset, no hub
+    system: windows-intel
+    philosophy: usb-helper
+    hubs: 0
+    device: audio
+    this computer: true
+    expect: green
+  - name: USB-Helper headset behind 3 hubs (5 tiers)
+    system: windows-intel
+    philosophy: usb-helper
+    hubs: 3
+    device: audio
+    this computer: true
+    expect: green
+  - name: USB-Helper headset behind 4 hubs (6 tiers)
+    system: windows-intel
+    philosophy: usb-helper
+    hubs: 4
+    device: audio
+    this computer: true
+    expect: orange
+  - name: USB-Helper headset behind 6 hubs (8 tiers, above USB's 7)
+    system: windows-intel
+    philosophy: usb-helper
+    hubs: 6
+    device: audio
+    this computer: true
+    expect: purple
+
+  # PureLink: a ticked M-series Mac counts its chip's one hub (#649).
+  - name: PureLink ticked M-series, 1 hub (4 tiers)
+    system: macos-apple-silicon
+    philosophy: purelink
+    hubs: 1
+    expect: green
+  - name: PureLink ticked M-series, 3 hubs (6 tiers)
+    system: macos-apple-silicon
+    philosophy: purelink
+    hubs: 3
+    expect: orange
+
+  # PureLink: this Mac is judged with its measured tier limit (#574).
+  - name: PureLink this Mac, tier limit 7, 1 hub
+    system: macos-apple-silicon
+    philosophy: purelink
+    hubs: 1
+    this computer: true
+    tier limit: 7
+    expect: green
+  - name: PureLink this Mac, tier limit 7, 3 hubs
+    system: macos-apple-silicon
+    philosophy: purelink
+    hubs: 3
+    this computer: true
+    tier limit: 7
+    expect: orange
+  - name: PureLink this Mac, tier limit 6, 1 hub
+    system: macos-apple-silicon
+    philosophy: purelink
+    hubs: 1
+    this computer: true
+    tier limit: 6
+    expect: green
+  - name: PureLink this Mac, tier limit 6, 2 hubs
+    system: macos-apple-silicon
+    philosophy: purelink
+    hubs: 2
+    this computer: true
+    tier limit: 6
+    expect: orange

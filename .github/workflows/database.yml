@@ -1,8 +1,8 @@
 name: Database
 
-# A pull request to the database branch (#288): its files must load and pass every test with the code of dev and, when
-# that reads the same format, with the code of the last release and of the newest beta (#422), so neither the next beta,
-# the released app nor a beta in use can get a file it cannot read.
+# A pull request to the database branch (#288): its files must pass every test with the code of dev, its own
+# v5/.checks.yaml included (#664), and, when that reads the same format, load with the code of the last release and of
+# the newest beta (#422), so neither the next beta, the released app nor a beta in use can get a file it cannot read.
 on:
   pull_request:
     branches: [database]
@@ -66,10 +66,24 @@ jobs:
         with:
           global-json-file: global.json
 
+      # dev runs every test, v5/.checks.yaml included (#664). The last release and the newest beta run only the tests
+      # that load the files: the risk there is an app that cannot read a file; their tests of older numbers are history.
+      - name: The tests to run
+        id: tests
+        if: steps.code.outputs.skip != 'true'
+        shell: bash
+        run: |
+          if [ "${{ matrix.code }}" = dev ]; then
+            echo "core=" >> "$GITHUB_OUTPUT"; echo "app=" >> "$GITHUB_OUTPUT"
+          else
+            echo "core=--filter FullyQualifiedName~Loads" >> "$GITHUB_OUTPUT"
+            echo "app=--filter FullyQualifiedName~EmbeddedDatabase" >> "$GITHUB_OUTPUT"
+          fi
+
       - if: steps.code.outputs.skip != 'true'
-        run: dotnet test tests/UsbHelper.Core.Tests -c Release --blame-hang-timeout 5m
+        run: dotnet test tests/UsbHelper.Core.Tests -c Release --blame-hang-timeout 5m ${{ steps.tests.outputs.core }}
         timeout-minutes: 20
 
       - if: steps.code.outputs.skip != 'true'
-        run: dotnet test tests/UsbHelper.App.Tests -c Release --blame-hang-timeout 5m
+        run: dotnet test tests/UsbHelper.App.Tests -c Release --blame-hang-timeout 5m ${{ steps.tests.outputs.app }}
         timeout-minutes: 20
