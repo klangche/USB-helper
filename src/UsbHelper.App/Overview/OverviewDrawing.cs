@@ -127,7 +127,9 @@ public static class OverviewDrawing
         Func<SKPoint, float> order = kind == OverviewLayoutKind.Circles ? point => MathF.Atan2(point.Y - area.MidY, point.X - area.MidX) : point => point.X;
         var gap = root.All().GroupBy(node => node.Tier)
             .Select(row => row.Select(node => points[node]).OrderBy(order).ToList())
-            .SelectMany(row => row.Zip(row.Skip(1), (a, b) => kind == OverviewLayoutKind.Circles ? SKPoint.Distance(a, b) : b.X - a.X))
+            .SelectMany(row => kind == OverviewLayoutKind.Circles
+                ? row.Zip(row.Skip(1).Append(row[0]), SKPoint.Distance).Where(gap => gap > 0) // Round the ring: the last box meets the first.
+                : row.Zip(row.Skip(1), (a, b) => b.X - a.X))
             .DefaultIfEmpty(MaxCardWidth + 10).Min();
         return Math.Clamp(gap - 10, MinCardWidth, MaxCardWidth);
     }
