@@ -147,7 +147,7 @@ public class V4Tests
         Assert.True(db.Guides["future"].NeedsNewerApp);
         Assert.Equal(["laser_link"], db.Guides["future"].Unsupported);
         Assert.Equal(6, db.Guides["room"].Rules.Count);
-        var report = DiagnosticEvaluator.Evaluate(Chain(9, Device("KEYBOARD")), db.Platforms["windows-amd"], [], externalDisplays: 0, guide: db.Guides["future"]);
+        var report = DiagnosticEvaluator.Evaluate(Chain(5, Device("KEYBOARD")), db.Platforms["windows-amd"], [], externalDisplays: 0, guide: db.Guides["future"]);
         Assert.Contains(report.Findings, finding => finding.Message == "Future needs a newer USB-Helper (laser_link); nothing is judged by it.");
         Assert.Equal(ConnectionStatus.Grey, report.Connections["KEYBOARD"]);
     }
@@ -160,6 +160,20 @@ public class V4Tests
         Assert.Equal("guides/room-2026-01-01.yaml", error.File);
         Assert.Equal(15, error.Line);
         Assert.Contains("'source' and 'quote' are required in a manufacturer guide", error.Message, StringComparison.Ordinal);
+    }
+
+    // #658: a philosophy may only be stricter than USB: a tier limit above usb.max_tiers (7) is an error with its line.
+    [Theory]
+    [InlineData("max: 8")]
+    [InlineData("recommended: 8, max: 7")]
+    public void ATierLimitAboveUsbsMaximumIsAnError(string limits)
+    {
+        var error = Error(Files(("guides/mine-2026-01-01.yaml",
+            $"name: Mine\nselectable: true\nproav: 1\nown: true\nmeasures:\n  tiers: {{ counts: [root_hub, hub, device] }}\nrules:\n  - {{ measure: tiers, {limits} }}\n")));
+
+        Assert.Equal("guides/mine-2026-01-01.yaml", error.File);
+        Assert.Equal(8, error.Line);
+        Assert.Contains("8 is above USB's maximum: usb.max_tiers (7) in base.yaml", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -393,7 +407,7 @@ public class V4Tests
             DiagnosticEvaluator.Evaluate(Chain(hubs, Device("KEYBOARD")), db.Platforms["windows-intel"], [], externalDisplays: 0, guide: db.Guides["routers"]);
 
         Assert.Equal(ConnectionStatus.Grey, With(5).Connections["KEYBOARD"]);
-        var over = Assert.Single(With(6).Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Kind == FactKind.PredictedRisk);
+        var over = Assert.Single(With(6).Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Kind == FactKind.PredictedRisk && !IsUsbMaximum(finding));
         Assert.StartsWith("Routers: routers at least 6 exceeds the maximum 5.", over.Message, StringComparison.Ordinal);
         Assert.Contains(new CountPart(PathElements.Usb4Router, null, "not measured yet (#267)"), over.CountParts);
     }
@@ -411,7 +425,7 @@ public class V4Tests
 
         // A dock (one router) with its two hubs: within both limits, the hubs not counted as routers or the other way.
         Assert.Equal(ConnectionStatus.Green, With(1).Connections["KEYBOARD"]);
-        var over = Assert.Single(With(6).Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Kind == FactKind.PredictedRisk);
+        var over = Assert.Single(With(6).Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Kind == FactKind.PredictedRisk && !IsUsbMaximum(finding));
         Assert.StartsWith("Routers: routers 6 exceeds the maximum 5.", over.Message, StringComparison.Ordinal);
         Assert.Contains(new CountPart(PathElements.Usb4Router, 6, "detected: thunderboltusb4_bus_0: PS9010"), over.CountParts);
         Assert.DoesNotContain(over.CountParts, part => part.Element == PathElements.Hub);
@@ -547,7 +561,7 @@ public class V4Tests
     {
         var db = LoadV4(Files(("guides/detected-2026-01-01.yaml", Detected.Replace("unknown: open", "unknown: detected", StringComparison.Ordinal))));
         var guide = db.Guides["detected"];
-        var tree = id == "WPP20" ? OutsideTree : Chain(6, Device("KEYBOARD"));
+        var tree = id == "WPP20" ? OutsideTree : Chain(5, Device("KEYBOARD")); // Within USB's 7 tiers (#658).
 
         var part = RuleJudge.Parts(guide.MeasureDefinitions["chain"], guide, db.Platforms["windows-amd"], TopologyCounts.Paths(tree)[id], null, measured: false)[0];
         var report = DiagnosticEvaluator.Evaluate(tree, db.Platforms["windows-amd"], [], externalDisplays: 0, guide: guide, measured: false);
@@ -569,7 +583,7 @@ public class V4Tests
         var onlyMac = Detected.Replace("proav: 0\n", "proav: 0\noperating systems: macos\n", StringComparison.Ordinal);
         var db = LoadV4(Files(("guides/detected-2026-01-01.yaml", onlyMac)));
 
-        var report = DiagnosticEvaluator.Evaluate(Chain(6, Device("KEYBOARD")), db.Platforms["windows-intel"], [], externalDisplays: 0, guide: db.Guides["detected"]);
+        var report = DiagnosticEvaluator.Evaluate(Chain(5, Device("KEYBOARD")), db.Platforms["windows-intel"], [], externalDisplays: 0, guide: db.Guides["detected"]);
 
         Assert.Equal(ConnectionStatus.Grey, report.Connections["KEYBOARD"]);
         Assert.Contains(report.Findings, finding => finding.Message == RuleJudge.NotDefinedText(db.Guides["detected"]));
@@ -633,4 +647,7 @@ public class V4Tests
         Assert.StartsWith("Room: chain 6 exceeds the maximum 5.", finding.Message, StringComparison.Ordinal);
         Assert.Equal(new CountPart(PathElements.ComputerHub, 1, "guides/room-2026-01-01.yaml:12 when unknown"), finding.CountParts[0]);
     }
+
+    // #658: USB's own maximum is its own finding; these tests look at the philosophy's.
+    private static bool IsUsbMaximum(Finding finding) => finding.Message.StartsWith("USB: ", StringComparison.Ordinal);
 }

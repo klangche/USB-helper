@@ -305,6 +305,17 @@ public static class DiagnosticEvaluator
                     {
                         status = Max(status, RuleJudge.Judge(rulesGuide, profile, node, bus, paths[node.Id], findings, measured));
                     }
+                    // #658: USB's own maximum judges every system, whatever philosophy is picked. Not said twice when the
+                    // philosophy's own tiers maximum already says it.
+                    if (profile != null && RuleJudge.OverUsbMaximum(profile, node, bus, paths[node.Id], measured) is { } overUsb)
+                    {
+                        if (!findings.Any(finding => finding.SubjectId == node.Id && finding.Message.Contains(": tiers ", StringComparison.Ordinal)
+                            && finding.Message.Contains("exceeds the maximum", StringComparison.Ordinal)))
+                        {
+                            findings.Add(overUsb);
+                        }
+                        status = ConnectionStatus.Purple;
+                    }
                 }
                 // Only hubs on a bus over a hub limit; a hub whose bus is unknown may be on any of them.
                 bool OnBusOver(List<(UsbBus? Bus, LimitCheck Check)> checks) => checks.Any(each =>

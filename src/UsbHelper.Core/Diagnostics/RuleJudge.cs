@@ -104,14 +104,7 @@ internal static class RuleJudge
     {
         var value = profile.Find("computer_hubs");
         var evidence = value == null ? null : value.File.StartsWith("computers/", StringComparison.Ordinal) ? "computer" : "chip";
-        long? count = null;
-        if (value != null)
-        {
-            var key = bus switch { UsbBus.Usb2 => "usb2", UsbBus.Usb3 => "usb3", _ => null };
-            count = value.Kind == ValueKind.Mapping
-                ? key != null ? value.Find(key)?.Scalar as long? : value.Fields.Values.Select(each => each.Scalar as long?).Max()
-                : value.Scalar as long?;
-        }
+        var count = ComputerHubs(profile, bus);
         var origin = value == null ? "" : evidence == "chip" ? $"{value.File} {profile.Chip}" : $"{value.File} computer_hubs";
         var accepted = evidence != null && measure.ComputerHubFrom.Contains(evidence);
         if (count != null && accepted)
@@ -125,6 +118,48 @@ internal static class RuleJudge
         }
         return new CountPart(PathElements.ComputerHub, null, value == null ? "not in the database"
             : count != null ? $"{origin}: not evidence {guide.Name} uses" : $"{origin}: unknown");
+    }
+
+    /// <summary>The computer's own hubs on a bus from its computer or chip file; null when unknown.</summary>
+    public static long? ComputerHubs(ResolvedProfile profile, UsbBus? bus)
+    {
+        var value = profile.Find("computer_hubs");
+        if (value == null)
+        {
+            return null;
+        }
+        var key = bus switch { UsbBus.Usb2 => "usb2", UsbBus.Usb3 => "usb3", _ => null };
+        return value.Kind == ValueKind.Mapping
+            ? key != null ? value.Find(key)?.Scalar as long? : value.Fields.Values.Select(each => each.Scalar as long?).Max()
+            : value.Scalar as long?;
+    }
+
+    /// <summary>
+    /// USB's own maximum (#658): the tiers of a path as the hardware has them, the root hub, the computer's own hubs (as
+    /// measured on this computer, else its computer or chip file), the hubs and marked hubs, and the device, against
+    /// <c>usb.max_tiers</c> in base.yaml. It judges every system, whatever philosophy is picked. An unknown computer hub
+    /// counts as none, so the count is at least what it says. Null when within the maximum or no maximum is known.
+    /// </summary>
+    public static Finding? OverUsbMaximum(ResolvedProfile profile, UsbNode node, UsbBus? bus, DevicePath path, bool measured)
+    {
+        if (profile.Find("usb.max_tiers") is not { Scalar: long max } limit)
+        {
+            return null;
+        }
+        var detected = measured && (path.ComputerHubs.Count > 0 || path.ComputerHubsMeasured);
+        var computerHub = detected
+            ? new CountPart(PathElements.ComputerHub, path.ComputerHubs.Count, "detected")
+            : new CountPart(PathElements.ComputerHub, (int?)ComputerHubs(profile, bus), ComputerHubs(profile, bus) == null ? "not in the database" : profile.Find("computer_hubs")!.File);
+        List<CountPart> parts = [new CountPart(PathElements.RootHub, 1, "detected"), computerHub, .. path.Parts(tiers: true), new CountPart(PathElements.Device, 1, "detected")];
+        var actual = parts.Sum(part => part.Count ?? 0);
+        if (actual <= max)
+        {
+            return null;
+        }
+        var atLeast = computerHub.Count == null ? "at least " : "";
+        return new Finding(FactKind.PredictedRisk, node.Id, node.Name, string.Create(CultureInfo.InvariantCulture,
+            $"USB: tiers {atLeast}{actual} exceeds the USB maximum {max} (usb.max_tiers, {limit.File}: USB 2.0 specification, section 4.1.1)."))
+        { CountParts = parts };
     }
 
     /// <summary>

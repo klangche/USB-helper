@@ -154,7 +154,7 @@ public class PhilosophyGoldenTests
     public void ExtronCountsTheBuiltInHubAndACompoundDevice(int hubs, string measured, string ticked) =>
         AssertRows("extron", MSeries, Mac(Chain(hubs, Hub("COMPOUND", Device(Target)))), measured, ticked);
 
-    // PureLink: tiers, 4 recommended and 7 at most.
+    // PureLink: tiers, 4 recommended and 7 at most. A ticked system it does not judge is still purple above USB's 7 tiers (#658).
     [Theory]
     [InlineData("windows-intel", 2,
         "Green: tiers 4 = root_hub 1 detected + computer_hub 0 detected: none, the device is outside the computer + hub 2 detected: HUB1, HUB2 + device 1 detected",
@@ -167,7 +167,7 @@ public class PhilosophyGoldenTests
         "Grey: not judged")]
     [InlineData("windows-intel", 6,
         "Purple: tiers 8 = root_hub 1 detected + computer_hub 0 detected: none, the device is outside the computer + hub 6 detected: HUB1, HUB2, HUB3, HUB4, HUB5, HUB6 + device 1 detected",
-        "Grey: not judged")]
+        "Purple: not judged")]
     [InlineData("macos-apple-silicon", 2,
         "Orange: tiers 5 = root_hub 1 detected + computer_hub 1 detected: C1 tier limit 6 + hub 2 detected: HUB1, HUB2 + device 1 detected",
         "Grey: not judged")]
@@ -176,7 +176,7 @@ public class PhilosophyGoldenTests
         "Grey: not judged")]
     [InlineData("macos-apple-silicon", 5,
         "Purple: tiers 8 = root_hub 1 detected + computer_hub 1 detected: C1 tier limit 6 + hub 5 detected: HUB1, HUB2, HUB3, HUB4, HUB5 + device 1 detected",
-        "Grey: not judged")]
+        "Purple: not judged")]
     public void PureLinkTiers(string platform, int hubs, string measured, string ticked) =>
         AssertRows("purelink", Db.Platforms[platform], platform.StartsWith("macos", StringComparison.Ordinal) ? Mac(Chain(hubs, Device(Target))) : Pc(Chain(hubs, Device(Target))),
             measured, ticked);

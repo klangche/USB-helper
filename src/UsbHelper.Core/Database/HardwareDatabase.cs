@@ -1,3 +1,5 @@
+using UsbHelper.Core.Topology;
+
 namespace UsbHelper.Core.Database;
 
 /// <summary>
@@ -296,6 +298,7 @@ public sealed class HardwareDatabase
         var elements = usb.Find("path_elements")?.Fields.Keys.ToList() ?? [];
         var kinds = usb.Find("device_kinds")?.Fields.Keys.ToList() ?? [];
         var standardCounts = GuideLayout.Standard(usb.Find("counts"));
+        var maxTiers = MaxTiers(usb);
         var all = files.Keys.Where(file => !inDatabase || IsGuideFile(file)).Select(file => (File: file, Version: GuideVersion(FileId(file)))).ToList();
         foreach (var (file, _) in all.Where(each => each.Version.Date == null).OrderBy(each => each.File, StringComparer.Ordinal))
         {
@@ -332,6 +335,16 @@ public sealed class HardwareDatabase
                     && GuideReaderV4.Read(root, group.Key, elements, kinds, chips, fileErrors, standardCounts, version.Date!.Value) is { } guide)
                 {
                     newest = isNewest ? guide : newest;
+                    // #658: a philosophy may only be stricter than USB: no tier limit above usb.max_tiers.
+                    foreach (var rule in guide.Rules.Where(rule => maxTiers != null && guide.MeasureDefinitions.GetValueOrDefault(rule.Measure) is { } measure
+                        && measure.Weight(PathElements.RootHub) > 0 && measure.Weight(PathElements.Device) > 0))
+                    {
+                        foreach (var (key, limit) in new[] { ("recommended", rule.Recommended), ("max", rule.Max) }.Where(each => each.Item2 > maxTiers))
+                        {
+                            fileErrors.Add(new DatabaseError(rule.File, rule.Line,
+                                $"Rule '{rule.Measure}' {key} {limit} is above USB's maximum: usb.max_tiers ({maxTiers}) in base.yaml. A philosophy may only be stricter (#658)."));
+                        }
+                    }
                 }
                 if (!isNewest)
                 {
