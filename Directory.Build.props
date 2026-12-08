@@ -8,4 +8,17 @@
     <RuntimeIdentifiers>win-x64;osx-arm64;osx-x64</RuntimeIdentifiers>
   </PropertyGroup>
 
+  <!-- File details of every exe and DLL (Windows: Properties > Details), and the source link in the assemblies. -->
+  <PropertyGroup>
+    <Product>USB-helper</Product>
+    <Company>klangche</Company>
+    <Authors>klangche</Authors>
+    <Copyright>Copyright (c) 2026 Linus Klang. MIT License.</Copyright>
+    <Description>USB-helper: live USB tree and BYOD/BYOM checks. https://github.com/klangche/USB-helper</Description>
+    <RepositoryUrl>https://github.com/klangche/USB-helper</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/klangche/USB-helper</PackageProjectUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+
 </Project>

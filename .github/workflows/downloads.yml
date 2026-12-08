@@ -1,0 +1,30 @@
+name: Downloads
+
+# Refreshes the README download badge every hour (#526): release/downloads-update.sh writes badge.json on the
+# downloads branch. remove-old-betas in release.yml saves the counts of the releases it deletes the same way.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  badge:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: downloads
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: release
+
+      - name: Update the download count
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: release/downloads-update.sh

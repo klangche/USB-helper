@@ -174,6 +174,8 @@ public static class TopologyCounts
             Below(rootHub, hubsAbove: 1, inFront: 0, builtIn: true, marks, new DevicePath([], [])
             {
                 ComputerHubs = Hidden(controller),
+                // A controller that reports its tier limit (macOS) has measured its own hubs, also none at limit 7 (#574).
+                ComputerHubsMeasured = controller.TierLimit != null,
                 Usb4Routers = controller.Usb4Routers,
                 Usb4Link = controller.Usb4Link,
             })));

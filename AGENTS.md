@@ -422,3 +422,9 @@ Filled in by the setup pull request. Changed only by the owner.
     The app downloads it without a new release, and
     builds copy it in with `release/database.sh`. Code changes still target
     `dev`.
+  - 2026-12-07: measured link speeds, throughput and hiccups may be shown as
+    facts. They never change a count, a rating, a status colour or the
+    aliveness strip. This narrows the 2026-10-29 rule: there is still no
+    speed-based analysis. Every new feature works identically on Windows
+    and macOS; each system may use its own backend, and a value only one
+    system can read is shown on neither.

@@ -38,6 +38,9 @@ internal static partial class IoKit
     [LibraryImport(IoKitLib)]
     public static partial int IORegistryEntryGetRegistryEntryID(uint entry, out ulong entryId);
 
+    [LibraryImport(IoKitLib, StringMarshalling = StringMarshalling.Utf8)]
+    public static partial int IORegistryEntryGetParentEntry(uint entry, string plane, out uint parent);
+
     [LibraryImport(IoKitLib)]
     private static partial IntPtr IORegistryEntryCreateCFProperty(uint entry, IntPtr key, IntPtr allocator, uint options);
 
@@ -55,6 +58,25 @@ internal static partial class IoKit
 
     [LibraryImport(CoreFoundationLib)]
     private static partial nuint CFBooleanGetTypeID();
+
+    [LibraryImport(CoreFoundationLib)]
+    private static partial nuint CFDataGetTypeID();
+
+    [LibraryImport(CoreFoundationLib)]
+    private static partial nint CFDataGetLength(IntPtr data);
+
+    [LibraryImport(CoreFoundationLib)]
+    private static partial void CFDataGetBytes(IntPtr data, CFRange range, [Out] byte[] buffer);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly struct CFRange(nint location, nint length)
+    {
+        public readonly nint Location = location;
+        public readonly nint Length = length;
+    }
+
+    // A data property longer than this is not read: the ids read as data (#645) are 4 bytes.
+    private const int MaxDataLength = 16;
 
     [LibraryImport(CoreFoundationLib)]
     [return: MarshalAs(UnmanagedType.U1)]
@@ -85,6 +107,19 @@ internal static partial class IoKit
 
     [LibraryImport(IoKitLib, StringMarshalling = StringMarshalling.Utf8)]
     public static partial IntPtr IOServiceMatching(string className);
+
+    /// <summary>Every registered service matching; IOKit takes over <paramref name="matching"/>.</summary>
+    [LibraryImport(IoKitLib)]
+    public static partial int IOServiceGetMatchingServices(uint mainPort, IntPtr matching, out uint iterator);
+
+    [LibraryImport(CoreFoundationLib)]
+    private static partial nuint CFDictionaryGetTypeID();
+
+    [LibraryImport(CoreFoundationLib)]
+    private static partial nint CFDictionaryGetCount(IntPtr dictionary);
+
+    [LibraryImport(CoreFoundationLib)]
+    private static partial void CFDictionaryGetKeysAndValues(IntPtr dictionary, [Out] IntPtr[] keys, [Out] IntPtr[] values);
 
     [LibraryImport(IoKitLib, EntryPoint = "IOServiceAddMatchingNotification", StringMarshalling = StringMarshalling.Utf8)]
     private static unsafe partial int IOServiceAddMatchingNotification(
@@ -130,7 +165,66 @@ internal static partial class IoKit
         return Encoding.UTF8.GetString(buffer, 0, length < 0 ? buffer.Length : length);
     }
 
-    /// <summary>A number, string or boolean property; null when the entry has none or it has another type.</summary>
+    /// <summary>
+    /// The whole-number values of a dictionary property, by key (an IOBlockStorageDriver's "Statistics", #586); null when
+    /// the entry has none or it is not a dictionary. Other values in it are left out.
+    /// </summary>
+    public static Dictionary<string, long>? NumberDictionary(uint entry, string key)
+    {
+        var cfKey = CFStringCreateWithCString(IntPtr.Zero, key, Utf8);
+        if (cfKey == IntPtr.Zero)
+        {
+            return null;
+        }
+
+        try
+        {
+            var value = IORegistryEntryCreateCFProperty(entry, cfKey, IntPtr.Zero, 0);
+            if (value == IntPtr.Zero)
+            {
+                return null;
+            }
+
+            try
+            {
+                if (CFGetTypeID(value) != CFDictionaryGetTypeID())
+                {
+                    return null;
+                }
+
+                var count = (int)CFDictionaryGetCount(value);
+                var keys = new IntPtr[count];
+                var values = new IntPtr[count];
+                CFDictionaryGetKeysAndValues(value, keys, values);
+                var numbers = new Dictionary<string, long>();
+                var buffer = new byte[256];
+                for (var index = 0; index < count; index++)
+                {
+                    if (CFGetTypeID(keys[index]) == CFStringGetTypeID() && CFGetTypeID(values[index]) == CFNumberGetTypeID()
+                        && CFStringGetCString(keys[index], buffer, buffer.Length, Utf8)
+                        && CFNumberGetValue(values[index], NumberSInt64Type, out var number))
+                    {
+                        numbers[Encoding.UTF8.GetString(buffer, 0, Math.Max(0, Array.IndexOf(buffer, (byte)0)))] = number;
+                    }
+                }
+
+                return numbers;
+            }
+            finally
+            {
+                CFRelease(value);
+            }
+        }
+        finally
+        {
+            CFRelease(cfKey);
+        }
+    }
+
+    /// <summary>
+    /// A number, string or boolean property, or short data as bytes (a PCI device's "vendor-id", #645); null when the
+    /// entry has none, or it has another type or longer data.
+    /// </summary>
     public static object? Property(uint entry, string key)
     {
         var cfKey = CFStringCreateWithCString(IntPtr.Zero, key, Utf8);
@@ -169,6 +263,13 @@ internal static partial class IoKit
                     }
 
                     return Encoding.UTF8.GetString(buffer, 0, Array.IndexOf(buffer, (byte)0));
+                }
+
+                if (type == CFDataGetTypeID() && CFDataGetLength(value) is var length and > 0 and <= MaxDataLength)
+                {
+                    var bytes = new byte[length];
+                    CFDataGetBytes(value, new CFRange(0, length), bytes);
+                    return bytes;
                 }
 
                 return null;

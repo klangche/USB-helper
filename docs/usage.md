@@ -33,8 +33,8 @@ on the row where its recommended or max is reached ("Ochno: chain max 5 hubs ·
 reached here") or passed ("PureLink: tiers recommended 4 tiers · passed here (5)"), and on the
 deepest hub of each path still within it, with how many more hubs fit behind it
 ("Ochno: chain max 5 hubs · 2 more fit behind"); each label names the
-philosophy's measure, here Ochno's chain. A recommendation is orange, a maximum
-purple. A device rule, such as a camera rule, is marked on the rows of that kind only, with
+philosophy's measure, here Ochno's chain. A recommendation is orange ("Above
+recommendation"), a maximum purple ("Exceeds limit"). A device rule, such as a camera rule, is marked on the rows of that kind only, with
 how many more hubs fit in front of the device. When the two halves of a hub shown as
 one have different markings, each names its bus.
 Only what the philosophy states is marked: without a limit there is no marking.
@@ -44,13 +44,26 @@ markings after the row.
 
 Thin lines join the items, starting at the
 computer. Each line is drawn in the worst status of everything it leads to: a
-stable tree is green all the way, and one unstable (purple) or disconnected
-(red) device colours its path up to the computer while its stable neighbours
+tree within limits is green all the way, and one purple or missing (red)
+device colours its path up to the computer while its neighbours within limits
 stay green. The short line into each hub and device keeps that item's own
 status colour, and a dot in that colour is in front of its name. The result
-word ("unknown", "potentially unstable", "unstable", "disconnected") follows
-the name only when the item is not stable, and such a row has a light
-background in its status colour; a stable row shows no word. Hubs and devices show
+word follows the name only when the item is not within limits, and such a row
+has a light background in its status colour; a row within limits shows no word.
+The words say what the app knows (#543):
+
+| Colour | Word | When |
+|---|---|---|
+| Green | within limits | within every limit of the philosophy, no observed fault |
+| Orange | above recommendation | above a `recommended` value |
+| Orange | reconnected | unplugged and back in this session |
+| Purple | exceeds limit | above a `max` value (predicted) |
+| Purple | above USB's maximum | more than 7 tiers (`usb.max_tiers` in base.yaml, USB 2.0 §4.1.1), whatever philosophy is picked, also none (#658); the finding starts "USB-IF:" (#660) |
+| Purple | fault observed | the operating system reports an error on the port or device |
+| Red | missing | seen earlier in this session, no longer present |
+| Grey | not enough evidence | no profile, a limit not defined, or a count that is incomplete |
+
+Hubs and devices show
 the product name they report, falling back to the Windows name. A port on a hub is not
 a row of its own: the hub or device on it shows the port number in a small box
 in front of its name (the computer's port rows have the box themselves), and a disconnected
@@ -168,25 +181,31 @@ grows past it is selected. Clicking anything stops the following, and the
 ports stay as they are until you open or close them, or Refresh. The tree
 and the disconnected list always show everything. At start, the platform
 profile for the detected operating system and processor (for example
-`windows-amd` on Windows with an AMD processor) is checked; uncheck it to
-judge by others. When no platform profile matches, nothing is checked and
-every line is grey (unknown). Computer profiles are never checked
-automatically. In the top bar, "USB philosophy" holds the philosophies (guides) on top (USB-Helper,
+`macos-apple-silicon` on an M-series Mac) is checked, and always Windows
+Intel and Windows AMD as well; uncheck them to judge by others. When the
+database has none of these, nothing is checked and every line is grey (not
+enough evidence). "This computer, measured", above the operating systems,
+is on at start; untick it to leave this computer out, so only the ticked
+systems are judged by the database: troubleshooting in general, not this
+computer. It is the same as "Ignore this computer" in Settings, which is
+kept between starts. Computer profiles are never checked
+automatically. In the top bar, the philosophy menu (its button names the picked philosophy, for example "USB-Helper philosophy" or "PureLink philosophy") holds the philosophies (guides) on top (USB-Helper,
 then PureLink, Ochno, Unisynk and any other guide file, one at a time;
 USB-Helper is picked at start and the picked one is kept through restarts and updates, and a guide that is not offered yet is greyed
-out) and, below a line, the operating systems with a tick per chip (Windows
-Intel / AMD / ARM, macOS Intel / M-series / A-series, Ubuntu, Debian, iPhone
-and iPad, Android). "Known issues" holds the computer profiles: machines with known problems or lower limits, never the default. Any mix of chips
+out). USB Standard is not in the menu: USB-IF's limits are the hidden hardware base under every philosophy, not a
+philosophy of its own; a pick of it from an older version becomes USB-Helper (#660) and, below a line, the operating systems with a tick per chip (Windows
+Intel / AMD / ARM, macOS Intel / M-series / A-series, Linux Intel / AMD /
+ARM). "Known issues" holds the computer profiles: machines with known problems or lower limits, never the default. Any mix of chips
 and computers can be checked. Each line then shows the worst result over the
 checked profiles, judged by the picked philosophy; the status field says
 "Judged by the PureLink philosophy". The
 status field groups the results by outcome (#369): every system, this
 computer and each checked profile, is in exactly one group, by its whole set of
 findings. Each group is one line, worst first, and each system is on one line
-only, the worst that applies (#397, #399): "Not stable on:" (a maximum or a
+only, the worst that applies (#397, #399): "Not within limits on:" (a maximum or a
 recommendation is exceeded), "No MST on:" (a display would be duplicated for
 lack of MST; the display has a ⚠ in the tree, and the warning is never one of
-the other lines' issues), "Stable on:", and last one quiet line with a hollow
+the other lines' issues), "Within limits on:", and last one quiet line with a hollow
 mark, such as "○ 2 systems not fully known". Click a line (›) to open it: the
 issues its systems share, each once ("Cam Link 4K: tiers 5 exceeds the
 recommended 3"). Clicking an issue selects its device in the tree, as a click
@@ -199,35 +218,40 @@ computer's own hubs are unknown. What is not known about one hub or device
 ("Not known: …"), what is not known about the computer itself in the
 computer's row, and both in the log, never a line of their own. The exported log ends
 with every group in full under "Results by outcome" ("Same issue on:",
-"Unknown on:", "Good on:"), and the PDF report lists them too. This
-computer is always one of the systems, for example "MacBook Pro (16-inch, 2021), measured" (#368):
+"Not enough evidence on:", "Within limits on:"), and the PDF report lists them too. This
+computer is one of the systems unless "This computer, measured" is unticked, for example "MacBook Pro (16-inch, 2021), measured" (#368):
 its own computer file if there is one, else its operating system and chip,
 judged with what it measures, such as the hub an M1 Max hides inside itself
 (its tier limit) or Windows saying a hub is part of the computer, wherever the
 philosophy accepts `detected`, and a device built into it, such as the
-webcam, as having no computer hub in front (#399). Each checked profile is judged with the
-database's values only, never with what this computer measures, so a Mac
+webcam, as having no computer hub in front (#399). A checked profile with this computer's
+operating system and chip is this computer, so it is judged with what this
+computer measures too (#649). Every other checked profile is judged with the
+database's values only, so a Mac
 with "Windows Intel" checked judges Windows as Windows is in the database: its
-computer file, else its chip value, as USB-IF counts them where the philosophy
-does not say (#468). A checked system with no value, or one whose operating
+computer file or chip value, a hardware fact every philosophy takes (#659). When the philosophy counts "at least" for unknown hubs, a checked
+system with no accepted value is judged as a minimum (#574): above a limit it
+is marked, within it the count is incomplete. Otherwise a checked system with
+no accepted value, or one whose operating
 system or chip the philosophy does not cover, is grey with the note "OS and/or
 chip is not defined in the X philosophy. Stability is not judged on this
 philosophy.", it gets no limit marks in the tree, its findings are not listed
-under "Findings", and the "Overall" line says "Unknown: OS and/or chip not
+under "Findings", and the "Overall" line says "Not enough evidence: OS and/or chip not
 defined in the philosophy". When a checked system is grey although the
-philosophy has a limit for it, the "Overall" line says "Not fully known: a
+philosophy has a limit for it, the "Overall" line says "Not enough evidence: a
 count is incomplete" (also when another grey system has no limit);
-"Unknown: no profile, or no limit to judge by" is only for when nothing is
+"Not enough evidence: no profile, or no limit to judge by" is only for when nothing is
 checked or no grey system has a number in the philosophy. Below it are only
 the checks that are exceeded: hubs, tiers and external displays, each with its count and
 limit. The hubs line shows the hubs as in the row counts and the bus that is over
 its limit, for example "External hubs: 3 (2+1), limit 1 on USB 2 (exceeded)". A check that is within its limit, or whose limit or count is unknown,
-is not shown there; it is in the log. A stable profile shows only "stable".
+is not shown there; it is in the log. A profile within limits shows only "within limits".
 With several profiles checked, the findings come from
 the strictest one only and name it (see the [diagnostic rules](database.md#diagnostic-rules)). Plug and unplug
 devices: only the affected part of the tree changes. A device that is
-unplugged stays red at its last port; one that comes back is purple
-(unstable). Click "Clear" next to it to reset it.
+unplugged stays red at its last port ("missing"); one that comes back is
+orange ("reconnected", was purple before #543) and is listed with the time it
+came back. Click "Clear" next to it to reset it.
 
 Is an active cable or extender plugged in that the tree does not show? Click
 the small "+" in the middle of the line into the hub or device
@@ -259,7 +283,8 @@ Click the "+" again to change the mark, or pick "None" to remove it. Marks last 
 
 Choose File > Show log to open the log: every event of this session with
 its time, newest at the bottom. It lists the start and loading stages, the
-database load result and which database is in use ("Database in use: built in,
+database load result, the hardware base's limits with their sources ("USB-IF base (base.yaml, not a philosophy):
+usb.max_tiers 7, ..." and one "USB-IF base source: ..." line each, #660), which database is in use ("Database in use: built in,
 2026-11-18 (9c92cfe)"), the database update check, per controller its hubs per bus ("Hubs of ...: 3 (2+1)
 (USB 2+USB 3)", and "USB4 routers of ...: 1" when a USB4 dock is connected, with how many are on ports whose bus is not reported), per
 hub which ports Windows reports as USB-C or not
@@ -327,7 +352,7 @@ read"). The report covers all controllers, in this order:
   example "(2+1): USB 2, USB 3", then "· USB4 routers: 1" when there are any.
 - **USB tree**: the tree as in the window, with its status colours.
 - **Results**: each checked profile with its result, then each check that is
-  not stable with its measured value, limit, result and the profiles it
+  not within limits with its measured value, limit, result and the profiles it
   applies to. Limits that are not in the database are listed in grey.
 - **Displays**: each monitor, its output type and the USB device it is
   connected to.
@@ -341,21 +366,21 @@ when none, for example in a setup zip), the date and app version, and
 the room, "Generated by USB-helper
 <version>", "Licensed to <email>" when set, and "Page X of Y".
 
-No profile for your computer yet? Click "Report this machine" (or File >
-Report this machine) and save the file (`<manufacturer>-<model>.yaml`). It
-holds what the app detected: the manufacturer and model exactly as Windows
-reports them, the processor, the matching platform profile, the USB
-controllers with their root hub ports, and the number of active external
-displays. It sets no limits, so it uses the platform profile's, and the status
-is `unverified`. It never holds the company name, room or licensed email. Send
-the file to the developers; they add model-specific limits from cited sources.
-File > Send this machine to the project (also under "Computers") does both in one
-step (#487): it copies the profile and opens the project's "Computer profile"
-form in the browser with the model, platform and version filled in; paste the
-profile into it. In the philosophy wizard, **Send to the project...** next to
+No profile for your computer yet? Click "Report this machine" (under
+"Computers", or File > Report this machine). In one step it copies this
+computer's profile to the clipboard, opens the
+project's "Computer profile" form in the browser with the model, platform and
+version filled in (#487), and shows the profile in a popup with Copy and Close;
+paste it into the form. The profile holds what the app detected: the
+manufacturer and model exactly as Windows reports them, the processor, the
+matching platform profile, the USB controllers with their root hub ports, and
+the number of active external displays. It sets no limits, so it uses the
+platform profile's, and the status is `unverified`. It never holds the company
+name, room or licensed email. The developers add model-specific limits from
+cited sources. In the philosophy wizard, **Send to the project...** next to
 Copy (in the review) does the same for a philosophy with the "Philosophy" form.
 
-The menu bar at the top has File (Refresh, Report this machine, Send this machine to the project, Export
+The menu bar at the top has File (Refresh, Report this machine, Export
 log, Export, Show log, Copy tree as text, Settings, Exit) and Help (Check for updates, Unlock, About USB-helper). Copy tree as text puts
 the tree on the clipboard as plain text, the same text the log gets, for
 pasting into an email:
@@ -363,9 +388,9 @@ pasting into an email:
 ```
 Dell Inc. Latitude 7450 (Hubs: 3, devices: 1, deepest tier: 5)
 |-- USB-C port 1 [USB-C]
-|   `-- [+2 hubs] Dock (USB 2) - stable
+|   `-- [+2 hubs] Dock (USB 2) - within limits
 |       `-- Port 1
-|           `-- Keyboard (046D:C31C, USB 2) - stable
+|           `-- Keyboard (046D:C31C, USB 2) - within limits
 `-- Displays
     `-- DELL U2723QE (HDMI)
 ```
@@ -385,9 +410,39 @@ shows the names devices give themselves, and many USB 3 hubs call their USB 2
 half "USB2.1 Hub". There is no USB 2.1; it is a USB 2.0 hub with extra power
 saving.
 
+### Device names
+
+Each hub and device in the tree is named the same way on Windows and macOS:
+
+1. The product name the device reports about itself, when it has one.
+2. Otherwise, when the public USB ID list (`usb.ids`, built into the app) has
+   both its vendor and its product, by the vendor and product id shown in
+   parentheses after the name. The tree shows the vendor's first word and the
+   product, for example "Logitech Unifying Receiver"; a product that already
+   names its vendor stands alone ("HP4470C"). A hub starts with HUB, then its
+   maker and USB version: "HUB Microchip USB 2.0", or "HUB Genesys" when the
+   list gives no version. Hover the row for the full name ("Microchip
+   Technology USB 2.0 Hub", company ending dropped).
+3. Otherwise the name the system gives, or "USB hub" / "Unknown USB device".
+
+A USB controller is named from the public PCI ID list (`pci.ids`, built into
+the app) whenever the system gives its PCI vendor and device id: Windows and
+Intel Macs do. The same chip then gets the same name on both, for example
+"Intel 600 Series Chipset Family USB 3.2 Gen 2x2 (20Gbs)" or "AMD
+Raphael/Granite Ridge USB 3.1"; the words every controller has ("xHCI Host
+Controller") are left out, while EHCI, OHCI and UHCI stay, as they tell a
+chip's companion controllers apart. Hover the row for the full name and the system's
+own ("USB xHCI Compliant Host Controller", or "XHC1" on a Mac). Apple silicon
+controllers are not PCI devices and keep the name macOS gives.
+
+Names are for reading only: they never change a count, a rating or a colour.
+The built-in USB and PCI ID lists (`usb.ids`, `pci.ids`) are refreshed with
+`release/hardware-ids.sh`; the README and the About window credit them. USB
+controllers keep the system's name for now (#645).
+
 ## Custom philosophy
 
-While unlocked, "USB philosophy" lists **Custom** last, after the ProAV
+While unlocked, the philosophy menu lists **Custom** last, after the ProAV
 guides: your own guide. Its **Wizard...** button opens the philosophy wizard
 (below). Picking Custom before you have saved one, or clicking **Edit raw
 file...**, opens the Custom editor: the guide as YAML text, in the same
@@ -521,7 +576,7 @@ To test a setup on more than one of the computer's ports, unplug it and plug it
 into another port (#342). When the same hubs and devices, by vendor and product
 id, come back behind another of the computer's own ports, the app sees a move,
 not a disconnect, also when the unplug and the plug-in arrive as two changes:
-the tree follows the setup, nothing turns purple for "reconnected", and the
+the tree follows the setup, nothing turns orange for "reconnected", and the
 status field says, for example, "The setup moved from Port 1 (USB-C, USB 3) to
 Port 2 (USB 2)." What did not come back is listed as missing, as usual. Two of
 the computer's ports with the same name are told apart by their hub, for
@@ -547,7 +602,7 @@ findings, in the log and in the PDF report: a device that has an error on one
 port only, that runs on USB 2 on one ("On Port 2 the Camera runs on
 USB 2 (USB 3 on Port 1).") or a setup within the limits on one port and over
 one on another. The exported log ends with, and the PDF report has, "Ports
-tested": "Tested on 2 of 3 ports: Port 1 stable, Port 2 potentially unstable
+tested": "Tested on 2 of 3 ports: Port 1 within limits, Port 2 above recommendation
 (Camera on USB 2). Port 3 not tested." The number of ports comes from the checked
 computer's file, one per USB entry under `ports` (the ASUS ROG Strix G713RW: 3). When the
 system shows more ports than the file has entries, one entry stands for several
@@ -566,6 +621,42 @@ N" when the system says it is USB-C, or, when it does not, when its `_PLD`
 shape is oval (#399). On Apple silicon each USB controller drives the Mac's own USB-C
 receptacles, so its root ports are the Mac's own (#359). Nothing is
 saved; "Refresh and clear log" starts over.
+
+## Aliveness strip
+
+The strip at the bottom of the main window, just above the footer, shows that
+USB-helper is watching (#470). On the left it says "Watching", or "Not answering" when USB
+changes cannot be followed. In the middle a live line scrolls from right to
+left over the last 30 seconds, newest on the right, over a thin grey centre
+line with a small tick every 5 seconds that scrolls with it. The line keeps
+moving while the app is busy or not in front. On the right is the time of the last log line, for example "last event
+09:30:05". The strip only shows; it is not clickable.
+
+The line's height and colour follow the app's result. Above the centre line is
+the result of the checks; below it, a problem the app measured:
+
+| Line | When |
+|---|---|
+| Green, high above the centre line | Within limits, or not enough evidence |
+| Orange, just above the centre line | Above a recommendation |
+| Green, on the centre line | Nothing plugged into the computer's own ports (built-in ports, such as a webcam's, do not count) |
+| Red, below the centre line | A device reconnected this session, a limit is exceeded or a fault is observed |
+| No line | USB changes cannot be followed: live updates are off, or reading the USB tree fails |
+
+The result decides: while it is red, unplugging everything does not bring the
+line back up; Refresh, which clears the reconnected devices, does. A change of
+level glides over about half a second.
+
+There is no heartbeat: only events move the line.
+
+- A device plugged in makes a bump up; a device unplugged, a dip down.
+- A device that dropped and came back makes small ripples.
+- Every other log line makes a small tick.
+
+When USB changes cannot be followed, the line stops and scrolls away; when they
+can again, a new line starts at the right edge. The log says "USB changes
+cannot be read" and "USB changes can be read again". While the window is
+minimized the strip does not redraw.
 
 ## Sessions
 
@@ -637,7 +728,7 @@ File > Settings opens the settings. Each change is saved at once:
   use, for example "Database v4 · 2026-11-24 (abc1234)"; hover it for where it
   came from, the commit and the other formats built in.
 - **Remember the checked profiles between starts** (off by default): on, the
-  chips ticked and the philosophy picked in "USB philosophy" are ticked and picked again
+  chips ticked and the philosophy picked in the philosophy menu are ticked and picked again
   at the next start, instead of only the detected platform profile and
   USB-Helper's guide. Computers are never checked at start. If no chip was
   ticked, the detected platform profile is checked, as without the setting.

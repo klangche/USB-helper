@@ -17,6 +17,9 @@ public sealed class ReleaseVersion : IComparable<ReleaseVersion>
         this.prerelease = prerelease;
     }
 
+    /// <summary>The release line X.Y of version X.Y.Z (#511): its betas and patches.</summary>
+    public (int Major, int Minor) Line => (core[0], core[1]);
+
     /// <summary>The version in a tag or version text ("v" and "+build" are dropped), or null if it is none.</summary>
     public static ReleaseVersion? Parse(string text)
     {

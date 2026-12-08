@@ -43,6 +43,10 @@ internal static class NativeMethods
 
     public const uint DevpropTypeStringList = 0x2012;
 
+    // A USB4 device router's link (#576, #578): undocumented, readable without administrator rights.
+    public static readonly DEVPROPKEY Usb4LaneSpeed = new(new Guid("5df7e321-1c1b-4ce2-b4fa-55f4a5bc2cb6"), 20);
+    public static readonly DEVPROPKEY Usb4LaneWidth = new(new Guid("5df7e321-1c1b-4ce2-b4fa-55f4a5bc2cb6"), 21);
+
     // CR_BUFFER_SMALL from cfgmgr32.h: the property is larger than the buffer; the call returns the size it needs.
     public const uint CR_BUFFER_SMALL = 0x1A;
 
@@ -62,6 +66,7 @@ internal static class NativeMethods
     public const int CM_NOTIFY_EVENT_DATA_INSTANCE_ID_OFFSET = 8;
 
     public const uint GENERIC_WRITE = 0x40000000;
+    public const uint FILE_SHARE_READ = 0x1;
     public const uint FILE_SHARE_WRITE = 0x2;
     public const uint OPEN_EXISTING = 3;
 
@@ -193,6 +198,20 @@ internal static class NativeMethods
     public static extern SafeFileHandle CreateFile(
         string fileName, uint desiredAccess, uint shareMode, IntPtr securityAttributes, uint creationDisposition,
         uint flagsAndAttributes, IntPtr templateFile);
+
+    // GUID_DEVINTERFACE_DISK and GUID_DEVCLASS_NET (#585).
+    public static readonly Guid GuidDevInterfaceDisk = new("53f56307-b6bf-11d0-94f2-00a0c91efb8b");
+    public static readonly Guid GuidDevClassNet = new("4d36e972-e325-11ce-bfc1-08002be10318");
+
+    // IOCTL_DISK_PERFORMANCE from ntdddisk.h: FILE_ANY_ACCESS, so a handle opened with no access rights is enough (#585).
+    public const uint IoctlDiskPerformance = 0x70020;
+    public const uint DICS_FLAG_GLOBAL = 0x1;
+    public const uint DIREG_DRV = 0x2;
+    public const uint KEY_READ = 0x20019;
+
+    [DllImport("setupapi.dll", SetLastError = true)]
+    public static extern IntPtr SetupDiOpenDevRegKey(
+        IntPtr deviceInfoSet, ref SP_DEVINFO_DATA deviceInfoData, uint scope, uint hwProfile, uint keyType, uint samDesired);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

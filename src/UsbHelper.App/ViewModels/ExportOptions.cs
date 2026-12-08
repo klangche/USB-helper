@@ -44,6 +44,7 @@ public sealed class ExportOptions : ObservableObject
         }
         OnPropertyChanged(nameof(PdfAvailable));
         OnPropertyChanged(nameof(PdfTip));
+        OnPropertyChanged(nameof(PdfLabel));
         if (!PdfAvailable)
         {
             IncludePdf = false;
@@ -65,6 +66,9 @@ public sealed class ExportOptions : ObservableObject
 
     /// <summary>Why the PDF cannot be ticked, for its tooltip; null when it can.</summary>
     public string? PdfTip => main.PdfTip;
+
+    /// <summary>The PDF box's label: "Unlock for PDF report" while locked, so the greyed box says why.</summary>
+    public string PdfLabel => main.PdfTip == Strings.ExportPdfLocked ? Strings.ExportPdfUnlock : Strings.ExportPartPdf;
 
     public bool IncludePdf { get => Has(ExportParts.Pdf); set => Set(ExportParts.Pdf, value); }
 

@@ -187,7 +187,7 @@ public class PhilosophyWizardSaveTests
         wizard.AddOwnCountCommand.Execute(null);
         (wizard.OwnCounts[0].Id, wizard.OwnCounts[0].Elements, wizard.OwnCounts[0].Weights) = ("load", "computer_hub, hub, marked_hub", "marked_hub=2");
         Assert.Contains(wizard.Questions, question => question.Key == "limit:load");
-        Assert.Contains(wizard.Questions, question => question.Key == "hubs.use");
+        Assert.Contains(wizard.Questions, question => question.Key == "hubs.unknown");
         wizard.Limit("load").Max = "6";
         (wizard.SignBy, wizard.SignDate) = ("Me", "2026-12-04");
         wizard.GoTo("review");

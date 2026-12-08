@@ -69,9 +69,12 @@ internal static class ReportSamples
         return path;
     }
 
+    /// <summary>A limit marking on the speakerphone's row, long enough to be cut on one line.</summary>
+    public const string JabraLimit = "USB-Helper: tiers recommended 3 tiers (audio) · passed here (4) · the speakerphone sits one tier deeper than the audio guide recommends";
+
     private static ReportRow Row(int level, bool[] guides, bool isLast, string text, ConnectionStatus? status = null,
         string[]? badges = null, string? portType = null, string[]? notes = null) =>
-        new(level, guides, isLast, text, status, badges ?? [], portType, notes ?? []);
+        new(level, guides, isLast, text, status is { } known ? StatusLabels.Of(known) : null, badges ?? [], portType, notes ?? []);
 
     // Host > controller > root hub > a dock on a USB-C port with a camera, a speakerphone and a DisplayLink adapter, a
     // touch panel on an active cable, and the Displays group. Ports are rows of their own, as in the window.
@@ -85,7 +88,12 @@ internal static class ReportSamples
         Row(5, [true, false, true, false], false, "Port 1"),
         Row(6, [true, false, true, false, true], true, Device, ConnectionStatus.Green),
         Row(5, [true, false, true, false], false, "Port 2"),
-        Row(6, [true, false, true, false, true], true, "Jabra Speak2 75", ConnectionStatus.Green),
+        Row(6, [true, false, true, false, true], true, "Jabra Speak2 75", ConnectionStatus.Green) with
+        {
+            Kind = "Audio",
+            Tier = "Tier 4, 2 hubs in front",
+            Limits = [JabraLimit, "USB-Helper: tiers max 7 tiers · 3 more fit behind"],
+        },
         Row(5, [true, false, true, false], true, "Port 4"),
         Row(6, [true, false, true, false, false], true, "DisplayLink USB Graphics (17E9:6006)", ConnectionStatus.Orange, ["Display"],
             notes: ["Extended display: DisplayLink driver required"]),
@@ -99,25 +107,25 @@ internal static class ReportSamples
     // Two computers and two platforms: one shared limitation, a limit not in the database, and two stable profiles.
     public static IReadOnlyList<ReportProfile> Profiles() =>
     [
-        new("Dell Latitude 7450", ConnectionStatus.Purple,
+        new("Dell Latitude 7450", StatusLabel.ExceedsLimit,
         [
             new("External hubs", 4, 2, ConnectionStatus.Green),
             new("Deepest tier", 3, 4, ConnectionStatus.Purple),
             new("External displays", 2, 1, ConnectionStatus.Green),
         ]),
-        new("HP EliteBook 840 G10", ConnectionStatus.Purple,
+        new("HP EliteBook 840 G10", StatusLabel.ExceedsLimit,
         [
             new("External hubs", 4, 2, ConnectionStatus.Green),
             new("Deepest tier", 3, 4, ConnectionStatus.Purple),
             new("External displays", 3, 1, ConnectionStatus.Green),
         ]),
-        new("Windows on Intel", ConnectionStatus.Green,
+        new("Windows on Intel", StatusLabel.WithinLimits,
         [
             new("External hubs", null, 2, ConnectionStatus.Grey),
             new("Deepest tier", 7, 4, ConnectionStatus.Green),
             new("External displays", 4, 1, ConnectionStatus.Green),
         ]),
-        new("macOS on Apple silicon", ConnectionStatus.Green,
+        new("macOS on Apple silicon", StatusLabel.WithinLimits,
         [
             new("External hubs", null, 2, ConnectionStatus.Grey),
             new("Deepest tier", 7, 4, ConnectionStatus.Green),
@@ -150,7 +158,7 @@ internal static class ReportSamples
 
     public static ReportModel Full(string? logoPath) => new(
         Company, logoPath, Room, "0.9.0-beta.3", new DateTime(2026, 11, 13, 14, 5, 0),
-        new ComputerIdentity("Dell Inc.", "Latitude 7450"), ConnectionStatus.Purple,
+        new ComputerIdentity("Dell Inc.", "Latitude 7450"), StatusLabel.ExceedsLimit,
         new ReportCounts(4, 3, 1, 0, 7, 4, false, 1), Profiles(),
         [new("Monitor", "built-in", null), new("DELL U2723QE", "HDMI", null), new("Monitor", "indirect, for example DisplayLink", "DisplayLink USB Graphics")],
         DeskTree(), Findings())
@@ -162,10 +170,10 @@ internal static class ReportSamples
     /// <summary>Two computers and two platforms, every limit known and kept.</summary>
     public static ReportModel AllStable(string? logoPath) => Full(logoPath) with
     {
-        Overall = ConnectionStatus.Green,
+        Overall = StatusLabel.WithinLimits,
         Profiles = [.. Profiles().Select(profile => profile with
         {
-            Overall = ConnectionStatus.Green,
+            Overall = StatusLabel.WithinLimits,
             Checks = [.. profile.Checks.Select(check => check with { Limit = check.Limit ?? 6, Status = ConnectionStatus.Green })],
         })],
     };

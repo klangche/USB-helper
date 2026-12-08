@@ -1,8 +1,9 @@
-<Window xmlns="https://github.com/avaloniaui"
+<app:InAppDialog xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:UsbHelper.App"
         xmlns:res="using:UsbHelper.App.Resources"
         x:Class="UsbHelper.App.PdfViewerWindow"
-        Width="900" Height="1000" WindowStartupLocation="CenterOwner">
+        Width="900" Height="1000">
 
   <!-- The built-in PDF viewer (#333): pages drawn by PDFium, with scroll, zoom, the page number and "Save a copy…". -->
   <DockPanel>
@@ -21,4 +22,4 @@
       <StackPanel x:Name="Pages" Spacing="12" Margin="12" HorizontalAlignment="Center" />
     </ScrollViewer>
   </DockPanel>
-</Window>
+</app:InAppDialog>

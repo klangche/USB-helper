@@ -23,6 +23,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     private UsbHelper.Core.Database.SourceOpener? sourceOpener;
 
     private LogWindow? logWindow;
+
+    /// <summary>Where in-app dialogs open (#634).</summary>
+    internal Panel Dialogs => DialogLayer;
     private UpdateWindow? updateWindow;
 
     public MainWindow()
@@ -38,6 +41,20 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         // A monitor connected or removed (#133): Windows sends WM_DISPLAYCHANGE, which Avalonia passes on as this event.
         Screens.Changed += (_, _) => (DataContext as MainViewModel)?.DisplaysChanged();
         Closed += (_, _) => (BrandingLogo.Source as Bitmap)?.Dispose();
+        // Open in-app dialogs close with the window, as owned windows did: the wizard keeps its draft (#637).
+        Closing += (_, e) =>
+        {
+            if (!e.Cancel)
+            {
+                foreach (var dialog in DialogLayer.GetVisualDescendants().OfType<InAppDialog>().ToList())
+                {
+                    dialog.Close();
+                }
+            }
+        };
+        // A modal in-app dialog blocks the window under it, as an owned window did: its mouse, keys and menus; F5 is
+        // refused in ConfirmRefresh, because key bindings run before any key handler.
+        DialogLayer.Children.CollectionChanged += (_, _) => BlockUnderModal();
         // The system theme changed while the app runs (#340): the top bar takes that theme's logo, or the name, at once.
         ActualThemeVariantChanged += (_, _) =>
         {
@@ -51,6 +68,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         var sessionTimer = new DispatcherTimer { Interval = SessionWatch.Tick };
         sessionTimer.Tick += (_, _) => (DataContext as MainViewModel)?.SessionTick();
         Opened += (_, _) => sessionTimer.Start();
+        Opened += (_, _) => FitToScreen();
         Closed += (_, _) => sessionTimer.Stop();
         Activated += (_, _) => (DataContext as MainViewModel)?.SessionActivated();
         // The menu and the top bar buttons run the view model's commands, which call back here.
@@ -167,6 +185,20 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
     }
 
+    private bool IsBlocked => DialogLayer.Children.Any(frame => frame.Classes.Contains(InAppDialog.ModalClass));
+
+    // The dimmed layer takes the mouse, and Tab cycles inside the dialog; the menu (Alt, access keys) is the way out left.
+    private void BlockUnderModal()
+    {
+        var blocked = IsBlocked;
+        MenuBar.IsEnabled = !blocked;
+        // macOS shows the menu in the system menu bar, outside the window (#178).
+        foreach (var item in NativeMenu.GetMenu(this)?.Items.OfType<NativeMenuItem>() ?? Enumerable.Empty<NativeMenuItem>())
+        {
+            item.IsEnabled = !blocked;
+        }
+    }
+
     // The update popup (#131) is open exactly while the update model offers something.
     private void ShowUpdate(UpdateViewModel update)
     {
@@ -176,9 +208,13 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             updateWindow.Closed += (_, _) =>
             {
                 updateWindow = null;
-                if (update.IsOffered)
+                if (update.IsBusy)
                 {
-                    update.Skip.Execute(null); // closed with the title bar's close button or Alt+F4
+                    update.Cancel.Execute(null); // the app closes while it downloads
+                }
+                else if (update.IsOffered)
+                {
+                    update.Skip.Execute(null); // closed with the close button or Esc
                 }
             };
             _ = updateWindow.ShowDialog(this);
@@ -188,8 +224,6 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             updateWindow?.Close();
         }
     }
-
-    void IMainWindowActions.ExportProfile() => ExportProfile();
 
     async void IMainWindowActions.ExportLog()
     {
@@ -252,6 +286,10 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
     async void IMainWindowActions.ConfirmRefresh()
     {
+        if (IsBlocked)
+        {
+            return;
+        }
         if (DataContext is MainViewModel viewModel && await new RefreshWindow().ShowDialog<bool?>(this) is { } clearLog)
         {
             viewModel.RequestRefresh(clearLog);
@@ -318,13 +356,42 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
     }
 
-    // The window's content as drawn, at the screen's scale, as PNG.
+    // Smaller screens: a window that does not fit the screen's working area, title bar included, opens maximized.
+    private void FitToScreen()
+    {
+        if (Screens.ScreenFromWindow(this) is not { } screen)
+        {
+            return;
+        }
+        var frame = FrameSize ?? ClientSize;
+        if (frame.Width * screen.Scaling > screen.WorkingArea.Width || frame.Height * screen.Scaling > screen.WorkingArea.Height)
+        {
+            WindowState = WindowState.Maximized;
+        }
+    }
+
+    // The window's content as drawn, at the screen's scale, as PNG; an open log or PDF is not part of it, as it was not when
+    // those were windows of their own (#637).
     private byte[] Screenshot()
     {
         var scale = RenderScaling;
         var size = new PixelSize((int)Math.Ceiling(Bounds.Width * scale), (int)Math.Ceiling(Bounds.Height * scale));
         using var bitmap = new RenderTargetBitmap(size, new Vector(96 * scale, 96 * scale));
-        bitmap.Render(this);
+        // Hiding the layer takes the focus from a dialog in it; it gets it back after.
+        var focused = FocusManager?.GetFocusedElement();
+        DialogLayer.IsVisible = false;
+        try
+        {
+            bitmap.Render(this);
+        }
+        finally
+        {
+            DialogLayer.IsVisible = true;
+            if (focused is Visual visual && DialogLayer.IsVisualAncestorOf(visual))
+            {
+                focused.Focus();
+            }
+        }
         using var png = new MemoryStream();
         bitmap.Save(png, new PngBitmapEncoderOptions());
         return png.ToArray();
@@ -334,6 +401,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     void IMainWindowActions.CopyText(string text) => _ = Clipboard?.SetTextAsync(text);
 
     void IMainWindowActions.OpenLink(Uri url) => _ = Launcher.LaunchUriAsync(url);
+
+    void IMainWindowActions.ShowProfile(string yaml) => _ = new ProfileWindow { Yaml = yaml }.ShowDialog(this);
 
     // One log window at a time: a second click brings the open one to the front.
     void IMainWindowActions.ShowLog()
@@ -372,6 +441,16 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
     }
 
+    // A click on a line's mark badge opens the same menu as its "+".
+    // Left button only: a right-click opens it through ContextRequested, once.
+    private void OpenCableMarkByBadge(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(null).Properties.IsLeftButtonPressed)
+        {
+            e.Handled = ShowCableMark(e.Source);
+        }
+    }
+
     private static bool ShowCableMark(object? source)
     {
         var item = (source as Visual)?.FindAncestorOfType<TreeViewItem>(includeSelf: true);
@@ -382,38 +461,6 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             return true;
         }
         return false;
-    }
-
-    // Asks where to save, then writes this computer as a computer profile. Async void, run by the command: any failure
-    // (no access to the folder, a disk error, a name the encoder rejects) is shown instead of ending the app.
-    private async void ExportProfile()
-    {
-        if (DataContext is not MainViewModel viewModel)
-        {
-            return;
-        }
-        try
-        {
-            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-            {
-                Title = Strings.ExportTitle,
-                SuggestedFileName = viewModel.ExportFileName,
-                DefaultExtension = "yaml",
-                FileTypeChoices = [new FilePickerFileType("YAML") { Patterns = ["*.yaml"] }],
-            });
-            if (file == null)
-            {
-                return;
-            }
-            await using var stream = await file.OpenWriteAsync();
-            await using var writer = new StreamWriter(stream);
-            await writer.WriteAsync(viewModel.ExportProfile());
-            ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ExportSaved, file.Name);
-        }
-        catch (Exception ex)
-        {
-            ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ExportFailed, ex.Message);
-        }
     }
 
     // A source entry was clicked (#333).

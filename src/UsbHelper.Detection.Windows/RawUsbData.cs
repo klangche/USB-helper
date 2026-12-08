@@ -15,6 +15,9 @@ internal sealed record RawDevNode(string InstanceId, string Name, int? ProblemCo
     /// <summary>DEVPKEY_Device_InLocalMachineContainer, or null when Windows gives none (#330).</summary>
     public bool? InLocalMachine { get; init; }
 
+    /// <summary>True when the device reports no product name, so <see cref="Name"/> is Windows' own ("Generic USB Hub", #591).</summary>
+    public bool NoBusReportedName { get; init; }
+
     /// <summary>SPDRP_COMPATIBLEIDS, empty when Windows gives none (#274).</summary>
     public IReadOnlyList<string> CompatibleIds { get; init; } = [];
 }
@@ -27,6 +30,9 @@ internal sealed record RawController(RawDevNode Node, RawHub? RootHub, string? E
 
     /// <summary>The linked routers' names, for the log.</summary>
     public string? Usb4Link { get; init; }
+
+    /// <summary>The rate of the link to the nearest router (#578); null when not known.</summary>
+    public UsbHelper.Core.Detection.Usb4LinkRate? Usb4Rate { get; init; }
 }
 
 /// <param name="Node">The hub's device node, or null when it was not found.</param>
@@ -57,6 +63,9 @@ internal sealed record RawPort(
 
     /// <summary>The bus, from IOCTL_USB_GET_NODE_CONNECTION_INFORMATION_EX_V2, or null when Windows does not say (#193).</summary>
     public UsbBus? Bus { get; init; }
+
+    /// <summary>The connected device's link speed (#524), or null when none is connected or Windows does not say.</summary>
+    public UsbLinkSpeed? LinkSpeed { get; init; }
 
     /// <summary>The companion port's number, from IOCTL_USB_GET_PORT_CONNECTOR_PROPERTIES, or null when there is none.</summary>
     public int? CompanionPortNumber { get; init; }

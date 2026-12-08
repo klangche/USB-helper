@@ -26,7 +26,7 @@ public sealed record ReportModel(
     string AppVersion,
     DateTime Created,
     ComputerIdentity Computer,
-    ConnectionStatus Overall,
+    StatusLabel Overall,
     ReportCounts Counts,
     IReadOnlyList<ReportProfile> Profiles,
     IReadOnlyList<ReportDisplay>? Displays,
@@ -35,6 +35,9 @@ public sealed record ReportModel(
 {
     /// <summary>The email the report features are unlocked for (#232), in the header and footer; null when none.</summary>
     public string? LicensedTo { get; init; }
+
+    /// <summary>Lines under the computer in the summary (#538): its machine name, operating system and chip, and the profile used.</summary>
+    public IReadOnlyList<string> ComputerDetails { get; init; } = [];
 
     /// <summary>The database in use (#389), "Database v4 · 2026-11-24 (abc1234)", under the header; null when unknown.</summary>
     public string? Database { get; init; }
@@ -64,7 +67,7 @@ public sealed record ReportModel(
 public sealed record ReportCounts(int Hubs, int? Usb2Hubs, int? Usb3Hubs, int? Usb4Routers, int Devices, int DeepestTier, bool AtLeast, int? ExternalDisplays);
 
 /// <summary>One checked profile: its result and its hub, tier and display checks; no checks without a profile.</summary>
-public sealed record ReportProfile(string Label, ConnectionStatus Overall, IReadOnlyList<ReportCheck> Checks);
+public sealed record ReportProfile(string Label, StatusLabel Overall, IReadOnlyList<ReportCheck> Checks);
 
 /// <param name="Limit">Null when the profile does not know it, or when the check has none (disconnected devices).</param>
 /// <param name="Measured">Null when unknown.</param>
@@ -85,16 +88,29 @@ public sealed record ReportFinding(FactKind Kind, string? Profile, string Subjec
 /// <param name="Badges">The cable mark ("+2 hubs", "+1 tier"), "Display" and "MST" (a display duplicated for lack of MST, #460),
 /// in that order, when they apply.</param>
 /// <param name="Notes">The display note and the counts, when there are.</param>
+/// <remarks>
+/// <see cref="Kind"/> and <see cref="Tier"/> are what the window shows at the right of the row; <see cref="Limits"/> are the
+/// philosophy's limit markings and the cable notes, written wrapped under the row so they are never cut.
+/// </remarks>
 public sealed record ReportRow(
     int Level,
     IReadOnlyList<bool> Guides,
     bool IsLast,
     string Text,
-    ConnectionStatus? Status,
+    StatusLabel? Status,
     IReadOnlyList<string> Badges,
     string? PortType,
     IReadOnlyList<string> Notes)
 {
+    /// <summary>The grey badge before the tier: "Audio", "Camera" and so on; null when none.</summary>
+    public string? Kind { get; init; }
+
+    /// <summary>"Tier 3, 1 hub in front", as at the right of the window's row; null when the row has no tier.</summary>
+    public string? Tier { get; init; }
+
+    /// <summary>The limit markings and cable notes, each written under the row.</summary>
+    public IReadOnlyList<string> Limits { get; init; } = [];
+
     /// <summary>The rows of <paramref name="root"/> and everything below it, collapsed items included.</summary>
     public static IReadOnlyList<ReportRow> Of(NodeViewModel root)
     {
@@ -117,8 +133,14 @@ public sealed record ReportRow(
         guides,
         isLast,
         item.Text,
-        item.Status,
+        item.Label,
         [.. new[] { item.MarkBadge, item.IsDisplay ? Strings.DisplayBadge : null, item.WarningBadge != null ? Strings.NoMstShort : null }.OfType<string>()],
         item.PortType,
-        [.. new[] { item.DisplayNote, item.Counts }.OfType<string>().Concat(item.LimitBadges.Select(badge => badge.Text)).Concat(item.CableNoteLines)]);
+        [.. new[] { item.DisplayNote, item.Counts }.OfType<string>()])
+    {
+        // The kind word without "✎": the PDF font has no glyph for it.
+        Kind = item.TierText != null ? NodeViewModel.KindWord(item.DeviceKind) : null,
+        Tier = item.TierText,
+        Limits = [.. item.LimitBadges.Select(badge => badge.Text).Concat(item.CableNoteLines)],
+    };
 }

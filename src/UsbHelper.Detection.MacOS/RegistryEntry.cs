@@ -14,12 +14,15 @@ internal sealed record RegistryEntry(
     IReadOnlyList<RegistryEntry> Children,
     string? Error = null)
 {
-    public long? GetNumber(string key) => Properties.TryGetValue(key, out var value) ? value switch
+    public long? GetNumber(string key) => Properties.TryGetValue(key, out var value) ? Number(value) : null;
+
+    /// <summary>A property value as a number: a number, or 4 bytes of data (little-endian); null otherwise.</summary>
+    public static long? Number(object? value) => value switch
     {
         long number => number,
         byte[] { Length: 4 } data => BitConverter.ToUInt32(data),
         _ => null,
-    } : null;
+    };
 
     public string? GetString(string key) =>
         Properties.TryGetValue(key, out var value) && value is string { Length: > 0 } text ? text : null;

@@ -62,7 +62,7 @@ public class GuideRulesTests
     [Fact]
     public void WithoutAGuideNothingIsJudged()
     {
-        var report = Evaluate(Db.Platforms["windows-intel"], 6, Device("KEYBOARD"), null);
+        var report = Evaluate(Db.Platforms["windows-intel"], 5, Device("KEYBOARD"), null); // Within USB's 7 tiers (#658).
 
         Assert.Equal(ConnectionStatus.Grey, report.Connections["KEYBOARD"]);
         Assert.Null(report.Tiers.Limit);

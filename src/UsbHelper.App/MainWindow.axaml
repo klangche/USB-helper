@@ -6,7 +6,7 @@
         xmlns:res="using:UsbHelper.App.Resources"
         x:Class="UsbHelper.App.MainWindow"
         x:DataType="vm:MainViewModel"
-        Width="1100" Height="700"
+        Width="1100" Height="700" MinWidth="640" MinHeight="400" WindowStartupLocation="CenterScreen"
         Title="{x:Static res:Strings.WindowTitle}">
 
   <!-- F5 refreshes from anywhere in the window; the Refresh button left the top bar (owner order 2026-11-17). -->
@@ -45,6 +45,8 @@
       </ScrollViewer>
     </DataTemplate>
   </Window.DataTemplates>
+  <!-- Dialogs open on DialogLayer, inside this window (#634): a window of their own made the app lag (#632). -->
+  <Panel>
   <DockPanel>
 
     <!-- Menu bar (#125): Alt or an underlined access key opens it. Settings (#126) comes later. -->
@@ -53,7 +55,6 @@
         <MenuItem Header="{x:Static res:Strings.MenuRefresh}" Command="{Binding RefreshCommand}" InputGesture="F5" />
         <Separator />
         <MenuItem Header="{x:Static res:Strings.MenuExportProfile}" Command="{Binding ExportProfileCommand}" />
-        <MenuItem Header="{x:Static res:Strings.MenuSendProfile}" Command="{Binding SendProfileCommand}" />
         <MenuItem Header="{x:Static res:Strings.MenuExportLog}" Command="{Binding ExportLogCommand}" />
         <MenuItem Header="{x:Static res:Strings.MenuExportSetup}" Command="{Binding ExportSetupCommand}" />
         <MenuItem Header="{x:Static res:Strings.MenuShowLog}" Command="{Binding ShowLogCommand}" />
@@ -87,7 +88,7 @@
     </Border>
     <DockPanel DockPanel.Dock="Top" HorizontalSpacing="8" Margin="12">
       <!-- The profile menu (#286): the guides on top, one at a time; below the line a tick per chip, any mix. -->
-      <DropDownButton Content="{x:Static res:Strings.ProfileMenu}">
+      <DropDownButton Content="{Binding ProfileMenuText}">
         <DropDownButton.Flyout>
           <!-- A click outside also reaches what is under it, so the other menu opens in one click (#295). -->
           <Flyout Placement="BottomEdgeAlignedLeft" OverlayDismissEventPassThrough="True">
@@ -126,6 +127,9 @@
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <Separator />
+                <!-- This computer is judged with what it measures; untick for general troubleshooting by the ticked systems only. -->
+                <CheckBox Content="{x:Static res:Strings.IncludeThisComputer}" IsChecked="{Binding IncludeThisComputer}"
+                          ToolTip.Tip="{x:Static res:Strings.IncludeThisComputerTip}" />
                 <ItemsControl ItemsSource="{Binding PlatformGroups}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:PlatformGroup">
@@ -174,11 +178,10 @@
         <DropDownButton.Flyout>
           <!-- A click outside also reaches what is under it, so the other menu opens in one click (#295). -->
           <Flyout Placement="BottomEdgeAlignedLeft" OverlayDismissEventPassThrough="True">
-            <!-- The profile export of this computer sits on top of the list (#189). -->
+            <!-- Reporting this computer sits on top of the list (#189): the profile on the clipboard, the project's form in
+                 the browser (#487) and a popup showing the profile. -->
             <StackPanel Spacing="4">
               <Button Content="{x:Static res:Strings.ExportProfile}" Command="{Binding ExportProfileCommand}" HorizontalAlignment="Stretch" />
-              <!-- #487: the profile on the clipboard and the project's form in the browser. -->
-              <Button Content="{x:Static res:Strings.SendProfile}" Command="{Binding SendProfileCommand}" HorizontalAlignment="Stretch" />
               <Separator />
               <ScrollViewer MaxHeight="480">
                 <ItemsControl ItemsSource="{Binding Computers}">
@@ -193,7 +196,7 @@
           </Flyout>
         </DropDownButton.Flyout>
       </DropDownButton>
-      <TextBlock Text="{Binding DetectedComputer}" VerticalAlignment="Center" Opacity="0.7" />
+      <TextBlock Text="{Binding DetectedComputer}" VerticalAlignment="Center" Opacity="0.7" ToolTip.Tip="{Binding DetectedComputerDetail}" />
       <!-- Right-hand group, docked from the right edge inwards, so it follows the window's right side when it grows. -->
       <!-- The unlock popup (#238), only while locked; once unlocked the status line at the bottom says who it is unlocked to. -->
       <!-- From the left: Export, Unlock. The room name, PDF and log are in the export popup; the log window is in the File
@@ -217,17 +220,32 @@
     <TextBlock x:Name="ExportResult" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="12,0,12,8"
                IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-    <!-- Status line (#238), always shown while unlocked: who it is unlocked to, or the free beta. It opens the unlock popup
-         to view or remove the code. -->
-    <Border x:Name="UnlockStatus" DockPanel.Dock="Bottom" IsVisible="{Binding Unlock.FeaturesUnlocked}"
+    <!-- Footer below the line: the status line (#238), shown while unlocked, says who it is unlocked to, or the free beta,
+         and opens the unlock popup to view or remove the code. The database in use (#389) sits on the right: its format,
+         date and commit; the hover says where it came from. -->
+    <Border x:Name="UnlockStatus" DockPanel.Dock="Bottom"
             BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,1,0,0" Padding="12,2">
-      <HyperlinkButton Content="{Binding Unlock.UnlockedText}" Command="{Binding UnlockCommand}" Padding="0" />
+      <DockPanel>
+        <TextBlock x:Name="DatabaseMarker" DockPanel.Dock="Right" Text="{Binding DatabaseMarker}" FontSize="11" Opacity="0.7"
+                   VerticalAlignment="Center" Margin="12,0,0,0" ToolTip.Tip="{Binding DatabaseMarkerDetail}"
+                   AutomationProperties.HelpText="{Binding DatabaseMarkerDetail}" />
+        <HyperlinkButton Content="{Binding Unlock.UnlockedText}" Command="{Binding UnlockCommand}" Padding="0"
+                         HorizontalAlignment="Left" IsVisible="{Binding Unlock.FeaturesUnlocked}" />
+      </DockPanel>
     </Border>
 
-    <!-- The database in use (#389): its format, date and commit; the hover says where it came from. -->
-    <TextBlock x:Name="DatabaseMarker" DockPanel.Dock="Bottom" Text="{Binding DatabaseMarker}" FontSize="11" Opacity="0.7"
-               HorizontalAlignment="Right" Margin="12,0,12,4" ToolTip.Tip="{Binding DatabaseMarkerDetail}"
-               AutomationProperties.HelpText="{Binding DatabaseMarkerDetail}" />
+    <!-- The aliveness strip (#470, #473), above the footer (#572): "Watching" or "Not answering", the live line, and the
+         time of the last log line. Not clickable. -->
+    <Border x:Name="AlivenessBar" DockPanel.Dock="Bottom"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,1,0,0" Padding="12,2">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Left" Text="{Binding Aliveness.StatusText}" FontSize="11" Opacity="0.7"
+                   VerticalAlignment="Center" Margin="0,0,12,0" />
+        <TextBlock DockPanel.Dock="Right" Text="{Binding Aliveness.LastEventText}" FontSize="11" Opacity="0.7"
+                   VerticalAlignment="Center" Margin="12,0,0,0" />
+        <app:AlivenessStrip Height="48" Trace="{Binding Aliveness.Trace}" />
+      </DockPanel>
+    </Border>
 
     <Grid ColumnDefinitions="3*,6,2*" Margin="12,0,12,12">
 
@@ -241,8 +259,10 @@
              or device, or press Enter or the context menu key on the selected item, to mark it: "+N hubs" adds N hubs and N
              tiers, "+N tiers" only N tiers (#307). -->
         <!-- A port with something on it is no row of its own (#264): its hub or device shows the port number in a small
-             box and the USB-C badge. A row shows its result word and a light background only when it is not stable. -->
-        <TreeView ItemsSource="{Binding Roots}" SelectedItem="{Binding SelectedNode}" x:Name="Tree" ContextRequested="OpenCableMark">
+             box and the USB-C badge. A row shows a light background only when it is not stable; its status is the coloured dot. -->
+        <!-- Smaller screens: no sideways scrolling; a long row is cut at the tier text on the right. -->
+        <TreeView ItemsSource="{Binding Roots}" SelectedItem="{Binding SelectedNode}" x:Name="Tree" ContextRequested="OpenCableMark"
+                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <TreeView.Styles>
             <!-- The "+" on a connection line: a small ring and cross in the line's own colour, so the colour stays visible. -->
             <Style Selector="Button.cable">
@@ -358,6 +378,11 @@
                                 <!-- Only the first cable, from a computer port, can be the host cable. -->
                                 <CheckBox Content="{x:Static res:Strings.CableHost}" IsChecked="{Binding CableHost}" IsEnabled="{Binding CanBeHostCable}" />
                               </StackPanel>
+                              <!-- Reset removes this line's mark; Reset all removes every manually added cable. -->
+                              <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Button Content="{x:Static res:Strings.MarkReset}" Command="{Binding ResetMark}" />
+                                <Button Content="{x:Static res:Strings.MarkResetAll}" Command="{Binding ResetAllMarks}" />
+                              </StackPanel>
                             </StackPanel>
                           </MenuItem.Header>
                         </MenuItem>
@@ -374,7 +399,7 @@
                   </Border>
                   <TextBlock Text="{Binding TierText}" Opacity="0.7" VerticalAlignment="Center" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,0,8,0" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,0,8,0" VerticalAlignment="Center" ClipToBounds="True">
                   <ToggleButton Classes="expander" IsVisible="{Binding CanExpand}" IsChecked="{Binding IsExpanded, Mode=TwoWay}"
                                 ToolTip.Tip="{x:Static res:Strings.ExpandTip}" AutomationProperties.Name="{x:Static res:Strings.ExpandTip}" />
                   <!-- The number of the port this hub or device is on. -->
@@ -409,10 +434,12 @@
                     </ToolTip.Tip>
                     <TextBlock Text="{Binding PortNumber}" FontWeight="SemiBold" HorizontalAlignment="Center" />
                   </Border>
-                  <!-- A marked line's "+2 hubs" or "+1 tier" badge, in the line's colour, so it is clear the user added it. -->
+                  <!-- A marked line's "+2 hubs" or "+1 tier" badge, in the line's colour, so it is clear the user added it. A
+                       cable says only its length, "3 m"; the hover says what it is. A click opens the "+" menu. -->
                   <Border BorderThickness="1" CornerRadius="3" Padding="4,0" VerticalAlignment="Center" IsVisible="{Binding IsUserMarked}"
-                          BorderBrush="{Binding ElbowColor, Converter={x:Static app:HexBrushConverter.Instance}}">
-                    <TextBlock Text="{Binding MarkBadge}" FontWeight="SemiBold"
+                          BorderBrush="{Binding ElbowColor, Converter={x:Static app:HexBrushConverter.Instance}}"
+                          ToolTip.Tip="{Binding MarkBadge}" Cursor="Hand" PointerPressed="OpenCableMarkByBadge">
+                    <TextBlock Text="{Binding MarkShort}" FontWeight="SemiBold" AutomationProperties.Name="{Binding MarkBadge}"
                                Foreground="{Binding ElbowColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
                   </Border>
                   <!-- A DisplayLink device is a display (#92): a badge and its message before its name, so a long row never
@@ -424,9 +451,10 @@
                   <TextBlock Text="{Binding DisplayNote}" IsVisible="{Binding IsDisplay}" />
                   <!-- The status dot, in the same colour as the elbow. -->
                   <Ellipse Width="8" Height="8" VerticalAlignment="Center" IsVisible="{Binding HasStatus}"
+                           AutomationProperties.Name="{Binding StatusWord}"
                            Fill="{Binding LineColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
                   <!-- A collapsed item's name is bold (#100). -->
-                  <TextBlock Text="{Binding Text}" Classes.collapsed="{Binding IsCollapsed}" />
+                  <TextBlock Text="{Binding RowText}" Classes.collapsed="{Binding IsCollapsed}" />
                   <!-- A port Windows reports as USB-C (#114). -->
                   <Border BorderThickness="1" CornerRadius="3" Padding="4,0" VerticalAlignment="Center"
                           IsVisible="{Binding PortBadge, Converter={x:Static ObjectConverters.IsNotNull}}"
@@ -441,10 +469,7 @@
                     <TextBlock Text="{x:Static res:Strings.NoMstShort}" FontSize="10" FontWeight="SemiBold" Foreground="#EF6C00"
                                VerticalAlignment="Center" />
                   </StackPanel>
-                  <!-- The result word, in the same colour as the elbow, only when the row is not stable. -->
-                  <TextBlock Text="{Binding RowStatusWord}" FontWeight="SemiBold"
-                             IsVisible="{Binding RowStatusWord, Converter={x:Static ObjectConverters.IsNotNull}}"
-                             Foreground="{Binding LineColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
+                  <!-- No result word on the row: the status dot before the name shows it, and the row's hover says it. -->
                   <TextBlock Text="{Binding DisplayNote}" IsVisible="{Binding HasDisplayBelow}" />
                   <!-- #399: a row shows its status only; the philosophy's limits are in the log, the tree text and the report.
                        The tier and the hubs in front are on the row's hover. -->
@@ -470,7 +495,7 @@
       <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
 
       <ScrollViewer Grid.Column="2">
-        <StackPanel Spacing="10" Margin="8,0,0,0">
+        <StackPanel Spacing="10" Margin="8,0,18,0">
 
           <StackPanel IsVisible="{Binding HasDatabaseErrors}" Spacing="4">
             <TextBlock Text="{x:Static res:Strings.DatabaseErrors}" FontWeight="Bold" TextWrapping="Wrap" Foreground="#C62828" />
@@ -511,11 +536,11 @@
               </Button.Flyout>
             </Button>
           </WrapPanel>
-          <TextBlock Text="{x:Static res:Strings.NothingChecked}" IsVisible="{Binding NothingChecked}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding NothingCheckedText}" IsVisible="{Binding NothingChecked}" TextWrapping="Wrap" />
           <!-- #453: the ticked systems the philosophy has no data for, left out of the results below. -->
           <TextBlock Text="{Binding UncoveredText}" IsVisible="{Binding HasUncovered}" TextWrapping="Wrap" Opacity="0.7" />
-          <!-- #369, #397, #399: the results, worst first, each system on one line only: "Not stable on:", "No MST on:",
-               "Stable on:", then one quiet line for the systems not fully known (why is in its hover). A line opens on
+          <!-- #369, #397, #399: the results, worst first, each system on one line only: "Not within limits on:", "No MST on:",
+               "Within limits on:" (#543), then one quiet line for the systems with not enough evidence (why is in its hover). A line opens on
                click to show its issues, each said once; clicking an issue selects its device in the tree and opens what
                was counted. -->
           <ItemsControl ItemsSource="{Binding OutcomeRows}">
@@ -608,4 +633,6 @@
       </ScrollViewer>
     </Grid>
   </DockPanel>
+  <Panel x:Name="DialogLayer" />
+  </Panel>
 </Window>

@@ -70,6 +70,31 @@ public class UsbTreeBuilderTests
         Assert.Equal("usb-controller-01000000|roothub|port1", port.Id);
     }
 
+    // #524: "Device Speed", with 10 and 20 Gbps as one value as on Windows.
+    [Theory]
+    [InlineData(0L, UsbLinkSpeed.Low)]
+    [InlineData(1L, UsbLinkSpeed.Full)]
+    [InlineData(2L, UsbLinkSpeed.High)]
+    [InlineData(3L, UsbLinkSpeed.Super)]
+    [InlineData(4L, UsbLinkSpeed.SuperPlus)]
+    [InlineData(5L, UsbLinkSpeed.SuperPlus)]
+    public void Device_carries_its_link_speed(long speed, UsbLinkSpeed expected)
+    {
+        var device = Device(0x01100000, 0x05AC, 0x1234, "Keyboard");
+        var properties = new Dictionary<string, object>(device.Properties) { ["Device Speed"] = speed };
+        var tree = UsbTreeBuilder.Build([Controller(0x01000000, Port("hs", 1, device with { Properties = properties }))]);
+
+        Assert.Equal(expected, tree[0].Children[0].Children[0].Children[0].LinkSpeed);
+    }
+
+    [Fact]
+    public void Device_without_a_speed_has_none()
+    {
+        var tree = UsbTreeBuilder.Build([Controller(0x01000000, Port("hs", 1, Device(0x01100000, 0x05AC, 0x1234, "Keyboard")))]);
+
+        Assert.Null(tree[0].Children[0].Children[0].Children[0].LinkSpeed);
+    }
+
     [Fact]
     public void Hub_with_nothing_connected_keeps_its_ports_and_is_readable()
     {
@@ -212,6 +237,42 @@ public class UsbTreeBuilderTests
         Assert.Null(device.ProductId);
         Assert.Equal("Unknown USB device", device.Name);
         Assert.Equal(UsbDeviceKind.Unknown, device.DeviceKind);
+    }
+
+    // #591: a hub without a product name of its own is named from the public USB ID list, as on Windows.
+    [Fact]
+    public void A_hub_without_its_own_name_is_named_from_the_id_list()
+    {
+        var hub = new RegistryEntry("IOUSBHostDevice", "hub", true, new Dictionary<string, object>
+        {
+            ["locationID"] = 0x01100000L,
+            ["idVendor"] = 0x05E3L,
+            ["idProduct"] = 0x0610L,
+            ["bDeviceClass"] = 9L,
+        }, []);
+
+        var node = UsbTreeBuilder.Build([Controller(0x01000000, hub)])[0].Children[0].Children[0].Children[0];
+
+        Assert.Equal("HUB Genesys", node.Name);
+        Assert.Equal("Genesys Logic Hub", node.ListName);
+        Assert.Equal("USB hub", node.SystemName);
+    }
+
+    // #591: the same receiver as in the Windows tests gets the same name.
+    [Fact]
+    public void A_device_without_its_own_name_is_named_from_the_id_list()
+    {
+        var receiver = new RegistryEntry("IOUSBHostDevice", "dev", true, new Dictionary<string, object>
+        {
+            ["locationID"] = 0x01100000L,
+            ["idVendor"] = 0x046DL,
+            ["idProduct"] = 0xC52BL,
+        }, []);
+
+        var node = UsbTreeBuilder.Build([Controller(0x01000000, receiver)])[0].Children[0].Children[0].Children[0];
+
+        Assert.Equal("Logitech Unifying Receiver", node.Name);
+        Assert.Equal("Unknown USB device", node.SystemName);
     }
 
     [Fact]
@@ -490,30 +551,27 @@ public class UsbTreeBuilderTests
         IReadOnlyList<UsbHelper.Core.Topology.CountPart> PartsOf(DiagnosticReport report, string measure) => report.Findings
             .Single(finding => finding.SubjectId == wpp20 && finding.Message.StartsWith($"Routers test: {measure}", StringComparison.Ordinal)).CountParts;
 
-        // Windows on ARM has no hub value in the database (Intel and AMD have 0 since #477).
-        var all = DiagnosticEvaluator.EvaluateAll(tree, [db.Platforms["windows-arm"]], [], externalDisplays: 0, guide: db.Guides["routers-test"],
+        // Ubuntu on ARM has no hub value in the database.
+        var all = DiagnosticEvaluator.EvaluateAll(tree, [LinuxArm(db)], [], externalDisplays: 0, guide: db.Guides["routers-test"],
             thisComputer: db.Platforms["macos-apple-silicon"]);
         var mac = all.ThisComputer!.Report;
-        var windows = all.Profiles.Single().Report;
+        var ubuntu = all.Profiles.Single().Report;
 
         Assert.Equal(3, PartsOf(mac, "chain").Sum(part => part.Count ?? 0)); // Measured hidden hub 1 + dock hubs 2.
         Assert.Equal(5, PartsOf(mac, "tiers").Sum(part => part.Count ?? 0)); // Root 1 + hidden hub 1 + hubs 2 + device 1.
         Assert.Contains(PartsOf(mac, "chain"), part => part.Element == "computer_hub" && part.Count == 1 && part.Origin.StartsWith("detected", StringComparison.Ordinal));
-        // Windows on ARM's own hubs are unknown: grey and not judged (#468), never with the Mac's measured 1.
-        Assert.Equal(ConnectionStatus.Grey, windows.Connections[wpp20]);
-        Assert.Contains(windows.Findings, finding => finding.Message == "OS and/or chip is not defined in the Routers test philosophy. Stability is not judged on this philosophy.");
-        Assert.DoesNotContain(windows.Findings, finding => finding.Kind == FactKind.PredictedRisk);
+        // Ubuntu on ARM's own hubs are unknown: with "at least" it is judged as a minimum (#574, was grey since #468),
+        // never with the Mac's measured 1.
+        Assert.False(ubuntu.NotDefined);
+        Assert.Contains(PartsOf(ubuntu, "chain"), part => part.Element == "computer_hub" && part.Count == null);
 
-        // PureLink does not accept a chip's value and gives no number for unknown, so the ticked macOS M-series counts its
-        // chip's hub as USB-IF does (#468); this Mac counts the hidden hub it measures. Both are 1 here.
+        // A ticked macOS M-series on this M-series Mac is this Mac (owner decision 2026-12-07): it counts the hidden hub
+        // it measures, the same as this computer.
         var purelink = DiagnosticEvaluator.EvaluateAll(tree, [db.Platforms["macos-apple-silicon"]], [], externalDisplays: 0, guide: db.Guides["purelink"],
             thisComputer: db.Platforms["macos-apple-silicon"]);
         Assert.Contains(purelink.ThisComputer!.Report.Findings, finding => finding.SubjectId == wpp20
             && finding.Message.StartsWith("PureLink: tiers 5 exceeds the recommended 4.", StringComparison.Ordinal));
-        Assert.Contains(purelink.Profiles.Single().Report.Findings, finding => finding.SubjectId == wpp20
-            && finding.Message.StartsWith("PureLink: tiers 5 exceeds the recommended 4.", StringComparison.Ordinal)
-            && finding.CountParts.Any(part => part.Element == "computer_hub"
-                && part.Origin.EndsWith("as USB-IF counts it: PureLink does not say", StringComparison.Ordinal)));
+        Assert.Equal(purelink.ThisComputer.Report.Connections[wpp20], purelink.Profiles.Single().Report.Connections[wpp20]);
     }
 
     // #371: where the selected philosophy's limits fall on the recorded M1 Max dock, with this Mac's measured counts.
@@ -615,15 +673,14 @@ public class UsbTreeBuilderTests
     [Fact]
     public void AnAtLeastCountMarksWithWhy()
     {
-        // The computer's hubs only from a computer file, and "at least" when unknown.
+        // "At least" when the computer's own hubs are unknown.
         var db = DockDatabase("name: Routers test\nselectable: true\nproav: 0\nmeasures:\n  tiers:\n    counts: [root_hub, computer_hub, hub, device]\n"
             + "    computer_hub: { from: [computer], unknown: open }\nrules:\n  - { measure: tiers, recommended: 4, max: 7 }\n");
         var tree = UsbTreeBuilder.Build(DockControllers, MacThunderbolt.Parse(DockThunderbolt));
 
-        // This computer, as Windows on ARM, which has no hub value anywhere, and the guide does not take what it measures: its
-        // hub is unknown. (A ticked system with no value is not judged at all and gets no marks, #468.)
-        var marks = LimitMarks.Of(tree, db.Guides["routers-test"], db.Platforms["windows-arm"], measured: true);
-        Assert.Empty(LimitMarks.Of(tree, db.Guides["routers-test"], db.Platforms["windows-arm"], measured: false));
+        // A ticked Ubuntu on ARM, which has no hub value anywhere: its hub is unknown (#574; it got no marks since #468).
+        // This computer always counts what it measures (#659), so it is not "at least".
+        var marks = LimitMarks.Of(tree, db.Guides["routers-test"], LinuxArm(db), measured: false);
 
         // At least 4 (the hidden hub unknown): the recommended 4 is reached at WPP20 at the earliest.
         var mark = Assert.Single(marks[Find(tree, "WPP20").Id], each => each.Level == LimitLevel.Recommended);
@@ -716,7 +773,7 @@ public class UsbTreeBuilderTests
         Assert.Empty(move.NotBack);
         Assert.Empty(history.Missing(on3)); // No USB 3 hub left behind as "disconnected".
         Assert.Empty(history.Reconnected(on3));
-        Assert.StartsWith("Tested on 2 of 3 ports, all stable. USB-C port 2 not tested.", PortTesting.LogText(testing.Summary(), testing.Differences()),
+        Assert.StartsWith("Tested on 2 of 3 ports, all within limits. USB-C port 2 not tested.", PortTesting.LogText(testing.Summary(), testing.Differences()),
             StringComparison.Ordinal); // The note that macOS does not say which ports are built in goes with #359.
     }
 
@@ -749,5 +806,31 @@ public class UsbTreeBuilderTests
         var receiver = Assert.Single(TopologyCounts.Paths(tree).Values, path => path.ComputerHubs.Count > 0);
         Assert.Empty(receiver.Hubs); // 0 hops: nothing between the Mac's port and the device.
         Assert.Equal(UsbBus.Usb2, tree[0].Children[0].Children[0].Bus);
+    }
+
+    // Linux once the database has it (#516); Ubuntu before. Drop the fallback when #554 is on the database branch.
+    private static UsbHelper.Core.Database.ResolvedProfile LinuxArm(UsbHelper.Core.Database.HardwareDatabase db) =>
+        db.Platforms.GetValueOrDefault("linux-arm") ?? db.Platforms["ubuntu-arm"];
+
+    // #645: an Intel Mac's controller carries its PCI device's ids (4 bytes each, little-endian) and is named from the PCI
+    // list, the same name Windows gives the same chip. Apple silicon controllers have none and keep their name.
+    [Fact]
+    public void AnIntelMacControllerIsNamedFromThePciList()
+    {
+        var intel = new RegistryEntry("AppleIntelCNLUSBXHCI", "XHC1@14000000", false,
+            new Dictionary<string, object>
+            {
+                ["locationID"] = 0x14000000L,
+                ["vendor-id"] = new byte[] { 0x86, 0x80, 0x00, 0x00 },
+                ["device-id"] = new byte[] { 0xed, 0xa0, 0x00, 0x00 },
+            },
+            []);
+
+        var tree = UsbTreeBuilder.Build([intel, Controller(0x01000000)]);
+
+        Assert.Equal("Intel 500 Series Chipset Family On-Package USB 3.2 Gen 2x1 (10 Gbs)", tree[0].Name);
+        Assert.Equal("XHC1@14000000", tree[0].SystemName);
+        Assert.Equal("AppleT6000USBXHCI@01000000", tree[1].Name);
+        Assert.Null(tree[1].SystemName);
     }
 }

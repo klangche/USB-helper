@@ -55,7 +55,22 @@ public sealed record UsbNode(string Id, UsbNodeKind Kind, string Name, IReadOnly
 
     public ushort? VendorId { get; init; }
 
+    /// <summary>
+    /// The name shown without the public USB ID list ("Generic USB Hub" from Windows, or the app's own "USB hub") when the
+    /// device reports no product name and <see cref="Name"/> comes from that list (#591); null otherwise.
+    /// </summary>
+    public string? SystemName { get; init; }
+
+    /// <summary>
+    /// The full name from the public USB ID list ("Microchip Technology USB 2.0 Hub") when <see cref="Name"/> is its short
+    /// form ("HUB Microchip USB 2.0", #648); null when <see cref="Name"/> is not from the list.
+    /// </summary>
+    public string? ListName { get; init; }
+
     public ushort? ProductId { get; init; }
+
+    /// <summary>Set for hubs and devices: the speed the link runs at now, or null when the system does not say (#524).</summary>
+    public UsbLinkSpeed? LinkSpeed { get; init; }
 
     /// <summary>
     /// Set for devices only: camera, audio, both or neither, from the classes of the device's interfaces, or
@@ -115,6 +130,12 @@ public sealed record UsbNode(string Id, UsbNodeKind Kind, string Name, IReadOnly
 
     /// <summary>For a controller with <see cref="Usb4Routers"/>: the USB4 bus and its routers, for the log, e.g. "thunderboltusb4_bus_0: PS9010".</summary>
     public string? Usb4Link { get; init; }
+
+    /// <summary>
+    /// For a controller with <see cref="Usb4Routers"/>: the rate of the USB4 link to its nearest router (#577). Null when
+    /// not read or not one USB4 defines. A fact only: never a count or a rating.
+    /// </summary>
+    public Usb4LinkRate? Usb4Rate { get; init; }
 
     /// <summary>
     /// For a controller: how many tiers it allows from its root hub, when the system reports it (#330). macOS gives

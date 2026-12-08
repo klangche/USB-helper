@@ -239,20 +239,20 @@ public class PortTestingTests
     {
         var testing = new PortTesting();
         testing.Update(Computer(1), Green(Computer(1)));
-        Assert.StartsWith("Tested on 1 of 3 ports, all stable. Port 2 not tested. Port 3 not tested.", PortTesting.LogText(testing.Summary(), testing.Differences()), StringComparison.Ordinal);
+        Assert.StartsWith("Tested on 1 of 3 ports, all within limits. Port 2 not tested. Port 3 not tested.", PortTesting.LogText(testing.Summary(), testing.Differences()), StringComparison.Ordinal);
 
         var onTwo = Computer(2);
         var statuses = Green(onTwo);
         statuses["CAMERAP2"] = ConnectionStatus.Orange;
         testing.Update(onTwo, statuses);
-        Assert.Equal("Tested on 2 of 3 ports: Port 1 stable, Port 2 potentially unstable (Camera on USB 2). Port 3 not tested.",
+        Assert.Equal("Tested on 2 of 3 ports: Port 1 within limits, Port 2 above recommendation (Camera on USB 2). Port 3 not tested.",
             PortTesting.LogText(testing.Summary(), testing.Differences()));
 
         testing.Reset();
         testing.Update(Computer(1), Green(Computer(1)));
         testing.Update(Computer(3), Green(Computer(3)));
         testing.Update(Computer(2), Green(Computer(2)));
-        Assert.Equal("Tested on 3 of 3 ports, all stable.", PortTesting.LogText(testing.Summary(), []));
+        Assert.Equal("Tested on 3 of 3 ports, all within limits.", PortTesting.LogText(testing.Summary(), []));
     }
 
     // A computer with two USB 3 ports, Port 1 and Port 2; the dock on the given one.
@@ -281,7 +281,7 @@ public class PortTestingTests
 
         var tested = testing.Summary(Computer("ASUSTeK COMPUTER INC.", "ROG Strix G713RW_G713RW"));
         Assert.Equal(3, tested.Total);
-        Assert.StartsWith("Tested on 1 of 3 ports, all stable.", PortTesting.LogText(tested, []), StringComparison.Ordinal);
+        Assert.StartsWith("Tested on 1 of 3 ports, all within limits.", PortTesting.LogText(tested, []), StringComparison.Ordinal);
     }
 
     // The MacBook Pro file has one thunderbolt4 entry for its three ports: the three ports seen count, not the one entry.
@@ -301,8 +301,21 @@ public class PortTestingTests
         testing.Update(On(1), Green(On(1)));
         testing.Update(On(2), Green(On(2)));
 
-        Assert.Equal("Tested on 2 of 2 ports, all stable.", PortTesting.LogText(testing.Summary(), testing.Differences()));
+        Assert.Equal("Tested on 2 of 2 ports, all within limits.", PortTesting.LogText(testing.Summary(), testing.Differences()));
         Assert.Empty(testing.Differences());
+    }
+
+    // #543: an OS error is "fault observed" also when no other port was tried to compare with.
+    [Fact]
+    public void AnErrorOnTheOnlyPortTriedIsAFaultObserved()
+    {
+        var testing = new PortTesting();
+        var broken = Computer(3, Ids(Hub("DOCKP3", Ids(Device("CAMERAP3") with { Name = "Camera", Problem = "Code 43" }, 0x046D, 0x0893)), 0x2109, 0x2817));
+        var statuses = Green(broken);
+        statuses["CAMERAP3"] = ConnectionStatus.Purple;
+        testing.Update(broken, statuses);
+
+        Assert.StartsWith("Tested on 1 of 3 ports: Port 3 fault observed.", PortTesting.LogText(testing.Summary(), testing.Differences()), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -332,7 +345,7 @@ public class PortTestingTests
         testing.Update(Computer(3), over);
 
         var difference = Assert.Single(testing.Differences());
-        Assert.Equal("On Port 3 the setup is over a limit (unstable); on Port 1 it is within.", PortTesting.DifferenceText(difference));
+        Assert.Equal("On Port 3 the setup is over a limit (exceeds limit); on Port 1 it is within.", PortTesting.DifferenceText(difference));
     }
 
     // Port 10 after Port 2, and two ports named "Port 1" on different hubs told apart.
@@ -393,7 +406,7 @@ public class PortTestingTests
         testing.Update(Asus(dock: true), Green(Asus(dock: true)));
         var tried = Assert.Single(testing.Tried);
         Assert.Equal(["USB 10/100/1000 LAN", "WPP20"], tried.Devices.Values.Select(device => device.Name).Order()); // Both halves' devices.
-        Assert.Equal("Tested on 1 of 1 ports, all stable.", PortTesting.LogText(testing.Summary(), testing.Differences()));
+        Assert.Equal("Tested on 1 of 1 ports, all within limits.", PortTesting.LogText(testing.Summary(), testing.Differences()));
     }
 
     // An empty port has no device and so no _PLD: the hub's companion pairs the halves instead.
@@ -488,7 +501,7 @@ public class PortTestingTests
         Assert.Equal("USB-C port 1", port.Name);
         Assert.Equal(UsbBus.Usb3, port.Bus);
         Assert.Empty(testing.Summary().NotTried);
-        Assert.Equal("Tested on 1 port, all stable. The system does not say how many ports this computer has.",
+        Assert.Equal("Tested on 1 port, all within limits. The system does not say how many ports this computer has.",
             PortTesting.LogText(testing.Summary(), testing.Differences()));
     }
 
@@ -519,7 +532,7 @@ public class PortTestingTests
         var tested = testing.Summary();
         Assert.Equal(["Port 2"], tested.NotTried.Select(port => port.Name));
         Assert.True(tested.SeenOnly);
-        Assert.Equal("Tested on 1 port, all stable. Port 2 not tested. The system does not say how many ports this computer has.",
+        Assert.Equal("Tested on 1 port, all within limits. Port 2 not tested. The system does not say how many ports this computer has.",
             PortTesting.LogText(tested, testing.Differences()));
     }
 

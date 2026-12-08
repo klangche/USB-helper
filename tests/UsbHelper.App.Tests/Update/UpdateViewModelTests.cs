@@ -109,6 +109,41 @@ public sealed class UpdateViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task EachUpdateStepIsShownOnTheStrip()
+    {
+        // #633: searching, found, downloaded and installing each mark the aliveness strip.
+        var steps = new List<string>();
+        var model = MsiModel(GitHub());
+        model.Step = steps.Add;
+        await model.CheckAsync();
+        await model.InstallAsync(stable: true);
+
+        Assert.Equal(["Searching for updates", "Update found", "Update downloaded", "Installing update"], steps);
+    }
+
+    [Fact]
+    public async Task ALockedBetaIsOnlyASearchOnTheStrip()
+    {
+        // Only a beta is newer, and betas are locked: nothing is offered, so nothing is found.
+        var steps = new List<string>();
+        var model = new UpdateViewModel(GitHub().Client(), "0.6.0", UpdateKind.Portable, app, restarted.Add, opened.Add, log, TimeSpan.FromSeconds(60)) { Step = steps.Add };
+        await model.CheckAsync();
+
+        Assert.Equal(["Searching for updates"], steps);
+    }
+
+    [Fact]
+    public async Task NoUpdateIsOnlyASearchOnTheStrip()
+    {
+        var steps = new List<string>();
+        var model = Model(GitHub(), current: "0.7.0");
+        model.Step = steps.Add;
+        await model.CheckAsync();
+
+        Assert.Equal(["Searching for updates"], steps);
+    }
+
+    [Fact]
     public async Task AnMsiInstallKeepsTheInstalledVersionsMsiAndRemovesOlderOnes()
     {
         // #222: Windows Installer needs the installed version's .msi (0.5.0, running) to remove it during the upgrade and
@@ -158,7 +193,7 @@ public sealed class UpdateViewModelTests : IDisposable
         Assert.True(model.IsOffered);
         Assert.Equal("A newer version is available. You have 0.5.0.", model.Message);
         Assert.Equal("Update to stable 0.6.0", model.StableText);
-        Assert.Equal("Update to beta 0.7.0-beta.1 (test build)", model.BetaText);
+        Assert.Equal(["Update to beta 0.7.0-beta.1 (test build)"], model.BetaChoices.Select(choice => choice.Text));
         Assert.Contains("Update check: stable 0.6.0 and beta 0.7.0-beta.1 are newer than 0.5.0", log.Entries.Select(entry => entry.Text));
     }
 
@@ -171,7 +206,27 @@ public sealed class UpdateViewModelTests : IDisposable
 
         Assert.True(model.IsOffered);
         Assert.Null(model.StableText);
-        Assert.Equal("Update to beta 0.7.0-beta.1 (test build)", model.BetaText);
+        Assert.Equal(["Update to beta 0.7.0-beta.1 (test build)"], model.BetaChoices.Select(choice => choice.Text));
+    }
+
+    [Fact]
+    public async Task EachBetaLineHasItsOwnChoice()
+    {
+        // #511: 0.7.x from dev next to 0.6.x of the last release; each choice takes its own release.
+        var json = new Dictionary<string, string>
+        {
+            [UpdateCheck.ReleasesUrl] = $"[{ReleaseJson("v0.7.0-beta.1", true)},{ReleaseJson("v0.6.1-beta.2", true)},{ReleaseJson("v0.6.0", false)}]",
+            [UpdateCheck.LatestUrl] = ReleaseJson("v0.6.0", false),
+        };
+        var model = Model(new FakeHttp((request, _) => Task.FromResult(
+            new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json[request.RequestUri!.ToString()], Encoding.UTF8, "application/json") })),
+            current: "0.6.0");
+
+        await model.CheckAsync();
+
+        Assert.Equal(["Update to beta 0.7.0-beta.1 (test build)", "Update to beta 0.6.1-beta.2 (test build)"], model.BetaChoices.Select(choice => choice.Text));
+        model.BetaChoices[1].Choose.Execute(null);
+        Assert.Equal(["https://github.com/klangche/USB-helper/releases/tag/v0.6.1-beta.2"], opened.Select(uri => uri.ToString()));
     }
 
     [Fact]
@@ -206,7 +261,7 @@ public sealed class UpdateViewModelTests : IDisposable
         Assert.True(model.IsOffered);
         Assert.Equal("USB-helper 0.7.0-beta.1 is up to date.", model.Message);
         Assert.Null(model.StableText);
-        Assert.Null(model.BetaText);
+        Assert.Empty(model.BetaChoices);
         Assert.Equal("OK", model.CloseText);
 
         model.Skip.Execute(null);

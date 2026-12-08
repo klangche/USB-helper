@@ -6,7 +6,7 @@ using UsbHelper.Core.Database;
 namespace UsbHelper.App.ViewModels;
 
 /// <summary>One question of the philosophy wizard (#402), in the list on the left.</summary>
-/// <param name="Key">"type", "name", "source", "basis", "counts", "limit:chain", "hubs.use", "hubs.unknown", "cables.length",
+/// <param name="Key">"type", "name", "source", "basis", "counts", "limit:chain", "hubs.unknown", "cables.length",
 /// "special", "cables", "requires", "notes", "signoff" or "review".</param>
 public sealed class WizardQuestion(string key, int section, string number, string title) : ObservableObject
 {
@@ -235,7 +235,7 @@ public sealed partial class PhilosophyWizardViewModel : ObservableObject
             OnPropertyChanged(nameof(CurrentLimit));
             OnPropertyChanged(nameof(Heading));
             foreach (var shown in new[] { nameof(ShowsType), nameof(ShowsName), nameof(ShowsSource), nameof(ShowsBasis), nameof(ShowsCounts), nameof(ShowsLimit),
-                nameof(ShowsHubsUse), nameof(ShowsHubsUnknown), nameof(ShowsActiveCables), nameof(ShowsSpecial), nameof(ShowsCables), nameof(ShowsRequires),
+                nameof(ShowsHubsUnknown), nameof(ShowsActiveCables), nameof(ShowsSpecial), nameof(ShowsCables), nameof(ShowsRequires),
                 nameof(ShowsNotes), nameof(ShowsSignOff), nameof(ShowsReview) })
             {
                 OnPropertyChanged(shown);
@@ -264,8 +264,6 @@ public sealed partial class PhilosophyWizardViewModel : ObservableObject
     public bool ShowsCounts => Current?.Key == "counts";
 
     public bool ShowsLimit => CurrentLimit != null;
-
-    public bool ShowsHubsUse => Current?.Key == "hubs.use";
 
     public bool ShowsHubsUnknown => Current?.Key == "hubs.unknown";
 
@@ -395,7 +393,7 @@ public sealed partial class PhilosophyWizardViewModel : ObservableObject
     /// </summary>
     public IReadOnlyList<WizardSystem> Systems => systems ??= [.. (database?.Platforms.Values ?? [])
         .GroupBy(profile => profile.Platform)
-        .OrderBy(group => Array.IndexOf<string>(["windows", "macos", "ubuntu", "debian", "apple-mobile", "android"], group.Key) is var at and >= 0 ? at : int.MaxValue)
+        .OrderBy(group => Array.IndexOf<string>(["windows", "macos", "linux", "ubuntu", "debian", "apple-mobile", "android"], group.Key) is var at and >= 0 ? at : int.MaxValue)
         .ThenBy(group => group.Key, StringComparer.Ordinal)
         .Select(group => new WizardSystem(group.Key, group.First().PlatformName is { Length: > 0 } platformName ? platformName : group.Key,
             [.. group.Select(profile => new WizardChip(profile.Chip, profile.ChipName is { Length: > 0 } chipName ? chipName : profile.Chip, WriteSystems))]))];
@@ -672,7 +670,6 @@ public sealed partial class PhilosophyWizardViewModel : ObservableObject
         var five = 0;
         if (elements.Any(each => each.Contains(ComputerHub)))
         {
-            Questions.Add(new WizardQuestion("hubs.use", 5, $"5.{++five}", Strings.WizardQuestionHubsUse));
             Questions.Add(new WizardQuestion("hubs.unknown", 5, $"5.{++five}", Strings.WizardQuestionHubsUnknown));
         }
         if (elements.Any(each => each.Contains(CableLength)))
@@ -712,7 +709,6 @@ public sealed partial class PhilosophyWizardViewModel : ObservableObject
                 "source" => (manufacturer, Sources.Any(source => source.HasDocument)),
                 "basis" => (manufacturer, BasisSource.Trim().Length > 0 && BasisQuote.Trim().Length > 0),
                 "counts" => (true, AllCounts.Count > 0),
-                "hubs.use" => (true, UseMeasured || UseComputer || UseChip),
                 "hubs.unknown" => (true, IfUnknown.Trim() is "at least" or "measured" || WizardItem.Whole(IfUnknown) != null),
                 "cables.length" => (false, Usb2Metres.Trim().Length + Usb3Metres.Trim().Length > 0 && WizardItem.EmptyOrWhole(Usb2Metres) && WizardItem.EmptyOrWhole(Usb3Metres)),
                 "special" => (false, SpecialCases.Count > 0 && SpecialCases.All(Answered)),

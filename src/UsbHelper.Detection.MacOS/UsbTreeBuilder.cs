@@ -20,6 +20,9 @@ internal static class UsbTreeBuilder
         _ => null,
     };
 
+    /// <summary>The node id of a hub or device by its locationID; the throughput reader names devices the same way (#586).</summary>
+    internal static string DeviceId(long locationId) => $"usb-device-{locationId:x8}";
+
     private static string PathKey(IEnumerable<int> path) => string.Join('.', path);
 
     public static IReadOnlyList<UsbNode> Build(IReadOnlyList<RegistryEntry> controllers) =>
@@ -133,12 +136,17 @@ internal static class UsbTreeBuilder
         var problem = controller.Error != null ? $"Could not read the controller: {controller.Error}"
             : unplaced > 0 ? $"{unplaced} USB device(s) could not be placed because they report no location."
             : null;
-        return new UsbNode(id, UsbNodeKind.Controller, controller.Name, [new UsbNode(rootHubId, UsbNodeKind.Hub, "USB root hub", ports)])
+        var node = new UsbNode(id, UsbNodeKind.Controller, controller.Name, [new UsbNode(rootHubId, UsbNodeKind.Hub, "USB root hub", ports)])
         {
             Problem = problem,
             TierLimit = tierLimit,
         };
+        // #645: an Intel Mac's controller is named from the PCI list by its PCI device's ids, as on Windows.
+        return DeviceNames.FromPciList(node, PciId(controller.GetNumber("vendor-id")), PciId(controller.GetNumber("device-id")));
     }
+
+    // A PCI id is 16 bits; the registry gives it as 4 bytes of data.
+    private static int? PciId(long? value) => value is >= 0 and <= 0xFFFF ? (int)value : null;
 
     // #268: the root ports of a dual-role controller, named usb-drd<N>-port-hs/ss, are USB-C. On the owner's M1 Max the
     // three usb-drd controllers are the three USB-C receptacles system_profiler lists (#267), and only a USB-C port can
@@ -210,12 +218,12 @@ internal static class UsbTreeBuilder
     private static UsbNode Occupant(Placed placed, List<Placed> devices, List<IReadOnlyList<int>> hubPorts, Dictionary<string, UsbBus?> buses)
     {
         var entry = placed.Entry;
-        var id = $"usb-device-{placed.LocationId:x8}";
+        var id = DeviceId(placed.LocationId);
         var isHub = entry.GetNumber("bDeviceClass") == HubClass;
         var vendor = entry.GetNumber("idVendor");
         var product = entry.GetNumber("idProduct");
-        var name = entry.GetString("USB Product Name") ?? entry.GetString("kUSBProductString")
-            ?? (isHub ? "USB hub" : "Unknown USB device");
+        var reported = entry.GetString("USB Product Name") ?? entry.GetString("kUSBProductString");
+        var name = reported ?? (isHub ? "USB hub" : "Unknown USB device");
 
         IReadOnlyList<UsbNode> children = [];
         if (isHub)
@@ -226,14 +234,29 @@ internal static class UsbTreeBuilder
                 .Select(number => Port(id, placed.Path, number, devices, hubPorts, buses)).ToList();
         }
 
-        return new UsbNode(id, isHub ? UsbNodeKind.Hub : UsbNodeKind.Device, name, children)
+        var node = new UsbNode(id, isHub ? UsbNodeKind.Hub : UsbNodeKind.Device, name, children)
         {
             VendorId = vendor is >= 0 and <= ushort.MaxValue ? (ushort)vendor : null,
             ProductId = product is >= 0 and <= ushort.MaxValue ? (ushort)product : null,
+            LinkSpeed = LinkSpeed(entry.GetNumber("Device Speed")),
             Problem = entry.Error == null ? null : $"Could not read the device: {entry.Error}",
             DeviceKind = isHub ? null : UsbDeviceKinds.FromInterfaceClasses(InterfaceClasses(entry)),
         };
+        // #591: no product name of its own: named from the public USB ID list, as on Windows.
+        return reported == null ? DeviceNames.FromList(node) : node;
     }
+
+    // #524: kUSBDevicePropertySpeed ("Device Speed"): 0 low, 1 full, 2 high, 3 SuperSpeed, 4 SuperSpeed+ 10 Gbps,
+    // 5 SuperSpeed+ 20 Gbps. 10 and 20 Gbps are one value, as Windows reports them (see UsbLinkSpeed).
+    internal static UsbLinkSpeed? LinkSpeed(long? speed) => speed switch
+    {
+        0 => UsbLinkSpeed.Low,
+        1 => UsbLinkSpeed.Full,
+        2 => UsbLinkSpeed.High,
+        3 => UsbLinkSpeed.Super,
+        4 or 5 => UsbLinkSpeed.SuperPlus,
+        _ => null,
+    };
 
     // #274: the bInterfaceClass of the device's own IOUSBHostInterface entries, its direct children.
     private static List<int> InterfaceClasses(RegistryEntry device) =>

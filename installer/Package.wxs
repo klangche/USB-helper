@@ -27,6 +27,8 @@
     <Icon Id="UsbHelper.ico" SourceFile="$(sys.SOURCEFILEDIR)..\src\UsbHelper.App\Assets\usb-helper.ico" />
     <Property Id="ARPPRODUCTICON" Value="UsbHelper.ico" />
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/klangche/USB-helper" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/klangche/USB-helper/issues" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/klangche/USB-helper/releases" />
     <Property Id="ARPCOMMENTS" Value="USB-helper $(var.Version)" />
 
     <!-- The standard minimal setup (#147): the license (LICENSE as RTF), progress, and a last page with "Launch

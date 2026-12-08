@@ -57,12 +57,16 @@ public sealed class NodeViewModel : ObservableObject
     private bool isHalf;
     private bool hasContent;
     private string? note;
+    private string? systemName;
+    private string? listName;
     private IReadOnlyList<string> groupPortIds = [];
     private IReadOnlyList<string> groupControllerIds = [];
     private readonly Action<string, CableMark?> mark;
+    private readonly Action resetAll;
 
-    private NodeViewModel(string id, string? portId, bool isDisconnected, bool hasLine, Action<string, CableMark?> mark)
+    private NodeViewModel(string id, string? portId, bool isDisconnected, bool hasLine, Action<string, CableMark?> mark, Action resetAll)
     {
+        this.resetAll = resetAll;
         Id = id;
         PortId = portId;
         IsDisconnected = isDisconnected;
@@ -114,6 +118,36 @@ public sealed class NodeViewModel : ObservableObject
 
     /// <summary>Sets the mark from the menu: the parameter is the place in <see cref="MarkChoices"/>, 0 for none.</summary>
     public System.Windows.Input.ICommand SetMark => field ??= new IndexCommand(index => MarkIndex = index);
+
+    /// <summary>Reset in the menu: removes this line's mark and what was typed for a cable.</summary>
+    public System.Windows.Input.ICommand ResetMark => field ??= new IndexCommand(_ =>
+    {
+        ClearTyped();
+        Mark = null;
+    });
+
+    /// <summary>Forgets what was typed for a cable on this line and, with <paramref name="below"/>, every line below it.</summary>
+    internal void ClearTyped(bool below = false)
+    {
+        foreach (var child in below ? Children : [])
+        {
+            child.ClearTyped(below);
+        }
+        CableMetres = null;
+        noLength = false;
+        cableBusIndex = null;
+        cableKindIndex = null;
+        cableModelIndex = null;
+        cableHost = null;
+        OnPropertyChanged(nameof(CableMetresText));
+        OnPropertyChanged(nameof(CableBusIndex));
+        OnPropertyChanged(nameof(CableKindIndex));
+        OnPropertyChanged(nameof(CableModelIndex));
+        OnPropertyChanged(nameof(CableHost));
+    }
+
+    /// <summary>Reset all in the menu: removes every manually added cable and extender mark.</summary>
+    public System.Windows.Input.ICommand ResetAllMarks => field ??= new IndexCommand(_ => resetAll());
 
     private sealed class IndexCommand(Action<int> run) : System.Windows.Input.ICommand
     {
@@ -278,6 +312,9 @@ public sealed class NodeViewModel : ObservableObject
 
     /// <summary>What the mark adds, "+2 hubs" or "+1 tier", on a marked line; null otherwise.</summary>
     public string? MarkBadge => cableMark is { } value ? MarkText(value) : null;
+
+    /// <summary>The badge in the window: a cable's length only, "3 m"; <see cref="MarkBadge"/> otherwise, which is its hover.</summary>
+    public string? MarkShort => cableMark is { Metres: { } metres } ? string.Format(CultureInfo.CurrentCulture, Strings.MarkCableShort, metres) : MarkBadge;
 
     /// <summary>A device seen earlier, shown at its last port.</summary>
     public bool IsDisconnected { get; }
@@ -454,8 +491,17 @@ public sealed class NodeViewModel : ObservableObject
     public string Text
     {
         get => text;
-        private set => SetField(ref text, value);
+        private set
+        {
+            if (SetField(ref text, value))
+            {
+                OnPropertyChanged(nameof(RowText));
+            }
+        }
     }
+
+    /// <summary>The name on the window's row: "HOST" for the computer at the top, so a long model name takes no room; <see cref="Text"/> otherwise.</summary>
+    public string RowText => Id == HostId ? Strings.HostRow : Text;
 
     /// <summary>Status of the line to this hub or device; null for controllers, root hubs and ports.</summary>
     public ConnectionStatus? Status
@@ -469,10 +515,24 @@ public sealed class NodeViewModel : ObservableObject
                 OnPropertyChanged(nameof(StatusText));
                 OnPropertyChanged(nameof(RowTip));
                 OnPropertyChanged(nameof(StatusWord));
-                OnPropertyChanged(nameof(RowStatusWord));
                 OnPropertyChanged(nameof(RowTint));
                 OnPropertyChanged(nameof(HasStatus));
                 OnPropertyChanged(nameof(ElbowColor));
+            }
+        }
+    }
+
+    /// <summary>The word for <see cref="Status"/> (#543): an observed fault or reconnect told apart from a predicted limit.</summary>
+    public StatusLabel? Label
+    {
+        get;
+        private set
+        {
+            if (SetField(ref field, value))
+            {
+                OnPropertyChanged(nameof(StatusText));
+                OnPropertyChanged(nameof(RowTip));
+                OnPropertyChanged(nameof(StatusWord));
             }
         }
     }
@@ -509,10 +569,7 @@ public sealed class NodeViewModel : ObservableObject
     }
 
     /// <summary>The result word on the right, in <see cref="LineColor"/>; null for controllers, root hubs and ports.</summary>
-    public string? StatusWord => Status is { } value ? StatusColors.Word(value) : null;
-
-    /// <summary>The result word on the window's row, shown only when the item is not stable (#264); null otherwise.</summary>
-    public string? RowStatusWord => Status is { } value && value != ConnectionStatus.Green ? StatusColors.Word(value) : null;
+    public string? StatusWord => Label is { } value ? StatusColors.Word(value) : null;
 
     /// <summary>The light background of the window's row of an item that is not stable, in its status colour; none otherwise.</summary>
     public string RowTint => IsOnHoveredPath ? StatusColors.HoveredPath : Status is { } value && value != ConnectionStatus.Green ? StatusColors.Tint(value) : StatusColors.None;
@@ -690,7 +747,7 @@ public sealed class NodeViewModel : ObservableObject
     public string LineColor => WarningBadge != null ? StatusColors.Hex(ConnectionStatus.Orange)
         : Status is { } value ? StatusColors.Hex(value) : StatusColors.None;
 
-    public string? StatusText => WarningBadge != null ? Strings.NoMstTip : Status is { } value ? StatusColors.Text(value) : null;
+    public string? StatusText => WarningBadge != null ? Strings.NoMstTip : Label is { } value ? StatusColors.Text(value) : null;
 
     /// <summary>
     /// For a counted hub or device: "Tier N" (#195), the user's marks counted. Null for everything else.
@@ -730,8 +787,13 @@ public sealed class NodeViewModel : ObservableObject
         : (KindWord(DeviceKind) ?? "") + (KindByUser ? "✎" : "") is { Length: > 0 } badge ? badge.Trim() : null;
 
     /// <summary>The row's tooltip: the status and, below it, the depth.</summary>
-    public string? RowTip => string.Join("\n", new[] { StatusText, DepthText, note }.OfType<string>()
+    public string? RowTip => string.Join("\n", new[] { StatusText, DepthText, note, SystemNameTip }.OfType<string>()
         .Concat(unknowns.Select(unknown => string.Format(CultureInfo.CurrentCulture, Strings.NodeUnknownTip, unknown)))) is { Length: > 0 } tip ? tip : null;
+
+    // #591, #675: a hub or device named from the public USB ID list shows the full name from the list; a controller named
+    // from the PCI ID list says so, with the system's own name.
+    private string? SystemNameTip => systemName == null ? null
+        : string.Format(CultureInfo.CurrentCulture, isController ? Strings.NodeControllerNameTip : Strings.NodeSystemNameTip, listName ?? Text, systemName);
 
     /// <summary>
     /// What is not known about this hub or device (#397), for example "the system does not say whether this hub's port is
@@ -777,12 +839,13 @@ public sealed class NodeViewModel : ObservableObject
     /// <param name="controllers">The tree itself, for the counts.</param>
     /// <param name="marks">The user's marks per port id.</param>
     /// <param name="mark">Sets the mark (null for none) on a port id; called when the user marks a line.</param>
+    /// <param name="resetAll">Removes every mark; called from the menu's Reset all.</param>
     public static NodeViewModel Host(
         string name, IReadOnlyList<UsbNode> controllers, PortTree layout, DiagnosticReport report, IReadOnlyDictionary<string, CableMark> marks,
-        Action<string, CableMark?> mark, MonitorPlacement monitors, IReadOnlyDictionary<string, IReadOnlyList<LimitMark>>? limits = null,
+        Action<string, CableMark?> mark, Action resetAll, MonitorPlacement monitors, IReadOnlyDictionary<string, IReadOnlyList<LimitMark>>? limits = null,
         Guide? guide = null)
     {
-        var host = new NodeViewModel(HostId, portId: null, isDisconnected: false, hasLine: false, mark);
+        var host = new NodeViewModel(HostId, portId: null, isDisconnected: false, hasLine: false, mark, resetAll);
         host.UpdateHost(name, controllers, layout, report, marks, monitors, limits, guide);
         return host;
     }
@@ -812,7 +875,7 @@ public sealed class NodeViewModel : ObservableObject
         }
         else if (group == null && listed.Count > 0)
         {
-            group = new NodeViewModel(DisplaysId, portId: null, isDisconnected: false, hasLine: true, mark);
+            group = new NodeViewModel(DisplaysId, portId: null, isDisconnected: false, hasLine: true, mark, resetAll);
             Children.Add(group);
         }
         UpdateGroups(layout, report, marks, new Context(monitors.Linked, layout, limits ?? new Dictionary<string, IReadOnlyList<LimitMark>>(), guide, controllers), group);
@@ -875,7 +938,7 @@ public sealed class NodeViewModel : ObservableObject
         foreach (var group in layout.Groups)
         {
             var item = Children.FirstOrDefault(child => child.Id == group.Id)
-                ?? new NodeViewModel(group.Id, portId: null, isDisconnected: false, hasLine: true, mark);
+                ?? new NodeViewModel(group.Id, portId: null, isDisconnected: false, hasLine: true, mark, resetAll);
             item.UpdateGroup(group, report, marks, context);
             if (item.hasContent || group.Reasons.Count > 0)
             {
@@ -933,7 +996,7 @@ public sealed class NodeViewModel : ObservableObject
                 var below = (routerItem?.Children ?? Children).ToList();
                 (routerItem?.Children ?? Children).Clear();
                 Children.Clear();
-                routerItem = new NodeViewModel(router.Id, portId: null, isDisconnected: false, hasLine: true, mark);
+                routerItem = new NodeViewModel(router.Id, portId: null, isDisconnected: false, hasLine: true, mark, resetAll);
                 foreach (var item in below)
                 {
                     routerItem.Children.Add(item);
@@ -1042,7 +1105,7 @@ public sealed class NodeViewModel : ObservableObject
             var item = Children.Skip(start).FirstOrDefault(child => child.Id == id);
             if (item == null)
             {
-                item = new NodeViewModel(id, portId: null, isDisconnected: false, hasLine: true, mark);
+                item = new NodeViewModel(id, portId: null, isDisconnected: false, hasLine: true, mark, resetAll);
                 Children.Insert(start + i, item);
             }
             else if (Children.IndexOf(item) is var at && at != start + i)
@@ -1052,6 +1115,7 @@ public sealed class NodeViewModel : ObservableObject
             item.Text = string.Format(CultureInfo.CurrentCulture, Strings.MonitorItem, monitor.Name ?? Strings.MonitorUnnamed, OutputText(monitor.Output));
             item.IsLast = i == monitors.Count - 1;
             item.Status = report.Connections.TryGetValue(monitor.Id, out var status) ? status : null;
+            item.Label = item.Status is { } known ? StatusLabels.Of(known) : null;
             item.WarningBadge = report.NoMstMonitors.Contains(monitor.Id) ? Strings.NoMstBadge : null;
             item.PathStatus = item.WarningBadge != null ? ConnectionStatus.Orange : item.Status; // The line to it is orange too.
         }
@@ -1098,7 +1162,19 @@ public sealed class NodeViewModel : ObservableObject
         var bus = half != null ? Strings.BusBoth
             : context.Layout.Buses.TryGetValue(node.Id, out var known) ? (known == UsbBus.Usb3 ? "USB 3" : "USB 2")
             : null;
-        Text = Describe(node, IsDisconnected, bus);
+        // #524: the speed the link runs at, a fact beside the bus; it changes no count. A hub shown as one has two links.
+        var speed = half != null ? null : node.LinkSpeed switch
+        {
+            UsbLinkSpeed.Low => Strings.LinkSpeedLow,
+            UsbLinkSpeed.Full => Strings.LinkSpeedFull,
+            UsbLinkSpeed.High => Strings.LinkSpeedHigh,
+            UsbLinkSpeed.Super => Strings.LinkSpeedSuper,
+            UsbLinkSpeed.SuperPlus => Strings.LinkSpeedSuperPlus,
+            _ => null,
+        };
+        Text = Describe(node, IsDisconnected, bus is null || speed is null ? bus ?? speed : $"{bus}, {speed}");
+        SetField(ref systemName, node.SystemName, nameof(RowTip));
+        SetField(ref listName, node.ListName, nameof(RowTip));
         IsDevice = node.Kind == UsbNodeKind.Device && !IsDisconnected;
         DeviceKind = node.DeviceKind;
         KindByUser = node.KindByUser;
@@ -1126,6 +1202,7 @@ public sealed class NodeViewModel : ObservableObject
             OnPropertyChanged(nameof(MarkIndex));
             OnPropertyChanged(nameof(IsUserMarked));
             OnPropertyChanged(nameof(MarkBadge));
+            OnPropertyChanged(nameof(MarkShort));
         }
         var notes = CableNotes.For(context.Guide, cableMark);
         if (!notes.SequenceEqual(CableNoteLines))
@@ -1137,6 +1214,9 @@ public sealed class NodeViewModel : ObservableObject
             ? Worst([report.Connections.TryGetValue(node.Id, out var value) ? value : null,
                 half != null && report.Connections.TryGetValue(half.Hub.Id, out var other) ? other : null])
             : null;
+        // A USB 3 hub's two halves are one row: a fault or reconnect on either says so.
+        bool On(IReadOnlySet<string> ids) => ids.Contains(node.Id) || (half != null && ids.Contains(half.Hub.Id));
+        Label = Status is { } judged ? StatusLabels.Of(judged, On(report.Faults), On(report.Reconnects)) : null;
         SetCounts(node.Kind == UsbNodeKind.Controller ? TreeCounts([node], marks) : null);
         var depth = report.Depths.GetValueOrDefault(node.Id);
         if (half != null && report.Depths.GetValueOrDefault(half.Hub.Id) is { } halfDepth && (depth == null || halfDepth.Tier > depth.Tier))
@@ -1211,7 +1291,7 @@ public sealed class NodeViewModel : ObservableObject
             if (existing == null)
             {
                 // A disconnected device has nothing behind it now, so its line cannot be marked.
-                var item = new NodeViewModel(child.Id, disconnected ? null : portId, disconnected, hasLine: true, mark);
+                var item = new NodeViewModel(child.Id, disconnected ? null : portId, disconnected, hasLine: true, mark, resetAll);
                 item.Update(child, report, marks, context, childIsLast);
                 Children.Insert(i, item);
                 continue;

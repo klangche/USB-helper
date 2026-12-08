@@ -1,4 +1,5 @@
 using System.Globalization;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
@@ -12,7 +13,7 @@ namespace UsbHelper.App;
 /// page number and saves a copy. When PDFium cannot load, <see cref="TryOpen"/> says so and the caller opens the
 /// system's PDF app instead.
 /// </summary>
-public partial class PdfViewerWindow : Window
+public partial class PdfViewerWindow : InAppDialog
 {
     private static readonly double[] Zooms = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
@@ -41,7 +42,7 @@ public partial class PdfViewerWindow : Window
     /// Opens <paramref name="path"/> at <paramref name="page"/> (1 for the first); false when PDFium cannot load or read
     /// the file, so the caller falls back to the system's PDF app.
     /// </summary>
-    public static bool TryOpen(Window owner, string path, string title, int? page, string? notice)
+    public static bool TryOpen(Visual owner, string path, string title, int? page, string? notice)
     {
         // PDFium is built for these systems only; elsewhere the system's PDF app opens it.
         if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS() && !OperatingSystem.IsLinux())
@@ -127,7 +128,7 @@ public partial class PdfViewerWindow : Window
 
     private async void SaveCopy(object? sender, RoutedEventArgs e)
     {
-        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        var file = await TopLevel.GetTopLevel(this)!.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             SuggestedFileName = title.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ? title : $"{title}.pdf",
             FileTypeChoices = [new FilePickerFileType("PDF") { Patterns = ["*.pdf"] }],

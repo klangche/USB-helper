@@ -41,15 +41,22 @@ public sealed class UnlockPlacementTests
         var status = Named(window, "UnlockStatus");
         // A direct part of the window's layout, docked at the bottom before the main area, so it never gives way.
         Assert.Equal("DockPanel", status.Parent!.Name.LocalName);
-        Assert.Same(window.Element(Avalonia + "DockPanel"), status.Parent);
+        // The layout sits under the in-app dialog layer's panel (#634).
+        Assert.Same(window.Element(Avalonia + "Panel")!.Element(Avalonia + "DockPanel"), status.Parent);
         Assert.Equal("Bottom", (string?)status.Attribute("DockPanel.Dock"));
         Assert.Equal("Grid", status.Parent.Elements().Last().Name.LocalName);
-        Assert.Equal("{Binding Unlock.FeaturesUnlocked}", (string?)status.Attribute("IsVisible"));
+        Assert.Null(status.Attribute("IsVisible")); // the footer line always shows, for the database marker
 
         var link = status.Descendants(Avalonia + "HyperlinkButton").Single();
+        Assert.Equal("{Binding Unlock.FeaturesUnlocked}", (string?)link.Attribute("IsVisible"));
         Assert.Equal("{Binding Unlock.UnlockedText}", (string?)link.Attribute("Content"));
         Assert.Equal("{Binding UnlockCommand}", (string?)link.Attribute("Command"));
         Assert.DoesNotContain("TextTrimming", status.ToString(), StringComparison.Ordinal);
+
+        // The database marker shares the footer, on the right, below the line.
+        var marker = Named(window, "DatabaseMarker");
+        Assert.Contains(marker, status.Descendants());
+        Assert.Equal("Right", (string?)marker.Attribute("DockPanel.Dock"));
     }
 
     [Fact]
@@ -62,10 +69,14 @@ public sealed class UnlockPlacementTests
         Assert.DoesNotContain("Strings.UnlockCode", text, StringComparison.Ordinal);
         Assert.DoesNotContain("Strings.SupportTitle", text, StringComparison.Ordinal);
 
-        // The branding's link; beta updates have their own (#246).
-        var link = settings.Descendants(Avalonia + "HyperlinkButton").Single(element => (string?)element.Attribute("Content") == "{x:Static res:Strings.UnlockNeeded}");
-        Assert.Equal("OpenUnlock", (string?)link.Attribute("Click"));
-        Assert.Equal("{Binding !BrandingUnlocked}", (string?)link.Attribute("IsVisible"));
+        // One locked-features section with one Unlock button, which says it also unlocks PDF reports.
+        Assert.Empty(settings.Descendants(Avalonia + "HyperlinkButton"));
+        var locked = Named(settings, "LockedFeatures");
+        Assert.Equal("{Binding !BrandingUnlocked}", (string?)locked.Attribute("IsVisible"));
+        var button = Assert.Single(settings.Descendants(Avalonia + "Button"), element => (string?)element.Attribute("Click") == "OpenUnlock");
+        Assert.Same(locked, button.Parent);
+        Assert.Equal("{x:Static res:Strings.UnlockOpen}", (string?)button.Attribute("Content"));
+        Assert.Contains("PDF reports", Resources.Strings.SettingsLockedText, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -79,6 +90,18 @@ public sealed class UnlockPlacementTests
         Assert.Equal("{Binding IsUnlocked}", (string?)buttons["{x:Static res:Strings.UnlockRemove}"].Attribute("IsVisible"));
         var boxes = popup.Descendants(Avalonia + "TextBox").Select(element => (string?)element.Attribute("Text")).ToList();
         Assert.Equal(["{Binding Email}", "{Binding Code}"], boxes);
+    }
+
+    // #636: Settings, the unlock popup and the logo crop open inside the main window; Settings and the crop scroll when the window is low.
+    [Theory]
+    [InlineData("SettingsWindow.axaml")]
+    [InlineData("UnlockWindow.axaml")]
+    [InlineData("LogoCropWindow.axaml")]
+    public void TheDialogIsDrawnInsideTheMainWindow(string file)
+    {
+        var dialog = Xaml(file);
+        Assert.Equal("InAppDialog", dialog.Name.LocalName);
+        Assert.Equal(file != "UnlockWindow.axaml" ? "True" : null, (string?)dialog.Attribute("Scrolls"));
     }
 
     private static XElement Xaml(string file)

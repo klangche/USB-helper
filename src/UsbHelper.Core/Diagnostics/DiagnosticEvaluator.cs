@@ -24,14 +24,14 @@ public static class DiagnosticEvaluator
     /// <param name="guide">See <see cref="Evaluate"/>; the same guide for every profile.</param>
     /// <param name="thisComputer">
     /// The connected computer's profile (#368), judged with its measured values into <see cref="SystemsReport.ThisComputer"/>;
-    /// the ticked <paramref name="profiles"/> are judged with database values only.
+    /// a ticked profile with its operating system and chip is judged the same way, every other one with database values only.
     /// </param>
     public static SystemsReport EvaluateAll(
         IReadOnlyList<UsbNode> tree, IReadOnlyList<ResolvedProfile> profiles, IReadOnlyList<MissingDevice> missing, int? externalDisplays = null,
         IReadOnlyCollection<string>? reconnected = null, IReadOnlyDictionary<string, CableMark>? marks = null, IReadOnlyList<UsbNode>? wholeTree = null,
         IReadOnlyList<DisplayMonitor>? monitors = null, Guide? guide = null, ResolvedProfile? thisComputer = null)
     {
-        // #368: the connected computer is judged with what it measures; each ticked profile with database values only.
+        // #368: the connected computer is judged with what it measures.
         var here = thisComputer == null ? null
             : new ProfileResult(thisComputer, Evaluate(tree, thisComputer, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide, measured: true));
         if (profiles.Count == 0)
@@ -39,8 +39,12 @@ public static class DiagnosticEvaluator
             var unknown = Evaluate(tree, null, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide);
             return new SystemsReport(unknown.Overall, unknown.Connections, [], unknown) { ThisComputer = here };
         }
+        // Owner decision 2026-12-07: a ticked system with this computer's operating system and chip is this computer, so it
+        // counts what this computer measures; every other ticked system is a simulation with database values.
+        bool IsThisComputer(ResolvedProfile profile) => thisComputer != null && profile.Platform.Length > 0
+            && profile.Platform == thisComputer.Platform && profile.Chip == thisComputer.Chip;
         var results = profiles.Select(profile => new ProfileResult(profile,
-            Evaluate(tree, profile, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide, measured: false))).ToList();
+            Evaluate(tree, profile, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide, measured: IsThisComputer(profile)))).ToList();
         var connections = results
             .SelectMany(result => result.Report.Connections)
             .GroupBy(line => line.Key, line => line.Value)
@@ -280,6 +284,8 @@ public static class DiagnosticEvaluator
         var anyLimitKnown = !notDefined
             && (all.Any(limit => limit.Limit != null) || (rulesGuide != null && profile != null && RuleJudge.AnyLimit(rulesGuide, profile)));
         var connections = new Dictionary<string, ConnectionStatus>();
+        var faults = new HashSet<string>();
+        var reconnects = new HashSet<string>();
         foreach (var (_, port) in Ports(tree))
         {
             foreach (var node in port.Children)
@@ -299,6 +305,17 @@ public static class DiagnosticEvaluator
                     {
                         status = Max(status, RuleJudge.Judge(rulesGuide, profile, node, bus, paths[node.Id], findings, measured));
                     }
+                    // #658: USB's own maximum judges every system, whatever philosophy is picked. Not said twice when the
+                    // philosophy's own tiers maximum already says it.
+                    if (profile != null && RuleJudge.OverUsbMaximum(profile, node, bus, paths[node.Id], measured) is { } overUsb)
+                    {
+                        if (!findings.Any(finding => finding.SubjectId == node.Id && finding.Message.Contains(": tiers ", StringComparison.Ordinal)
+                            && finding.Message.Contains("exceeds the maximum", StringComparison.Ordinal)))
+                        {
+                            findings.Add(overUsb);
+                        }
+                        status = ConnectionStatus.Purple;
+                    }
                 }
                 // Only hubs on a bus over a hub limit; a hub whose bus is unknown may be on any of them.
                 bool OnBusOver(List<(UsbBus? Bus, LimitCheck Check)> checks) => checks.Any(each =>
@@ -314,11 +331,14 @@ public static class DiagnosticEvaluator
                 if (node.Problem != null || port.Problem != null)
                 {
                     status = ConnectionStatus.Purple;
+                    faults.Add(node.Id);
                 }
-                // Owner decision in #54: a connection that dropped and came back is unstable, however short the drop.
+                // Owner decision in #543 (was purple, #54): a connection that dropped and came back is orange "Reconnected",
+                // however short the drop.
                 if (reconnected?.Contains(node.Id) == true)
                 {
-                    status = ConnectionStatus.Purple;
+                    status = Max(status, ConnectionStatus.Orange);
+                    reconnects.Add(node.Id);
                     findings.Add(new Finding(FactKind.DetectedFact, node.Id, node.Name, "Disconnected and reconnected during this session.") { IsProblem = true });
                 }
                 connections[node.Id] = status;
@@ -430,6 +450,8 @@ public static class DiagnosticEvaluator
             HubsBus = hubsMax.First(each => ReferenceEquals(each.Check, hubs)).Bus,
             Chain = chain,
             Counted = counted,
+            Faults = faults.Concat(AllNodes(tree).Where(node => node.Problem != null).Select(node => node.Id)).ToHashSet(),
+            Reconnects = reconnects,
         };
     }
 

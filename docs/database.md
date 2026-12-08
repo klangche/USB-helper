@@ -8,8 +8,8 @@ Human-readable YAML on the [`database` branch](https://github.com/klangche/USB-h
 version-controlled and reviewed. Facts and advice are kept apart: platform and computer files hold facts, guide files hold
 every limit and recommendation.
 
-The branch is the only source. Each format has its own folder, `v3/` today (`schema_version: 3` in `base.yaml`), so an
-app always gets files in the format it reads; a new format adds `v4/` next to it. Every build takes the head of the
+The branch is the only source. Each format has its own folder, `v3/`, `v4/` and `v5/` today (`schema_version` in `base.yaml`), so an
+app always gets files in the format it reads; a new format adds the next folder next to them. Every build takes the head of the
 branch: `release/database.sh` copies every format this code reads that the branch has, `v<format>/`, into
 `database/v<format>/` (ignored by git) before the build, in CI and locally. An older format may be missing; the newest
 must be there, or the script fails. Run it once after cloning, and again to get the newest files. It also writes
@@ -31,6 +31,16 @@ must be there, or the script fails. Run it once after cloning, and again to get 
   and the exported setup (`database`) name it too.
 - Adding `v5`: add its reader to `DatabaseFormats`, and `v5/` to the `database` branch before the code that reads it is
   built. Nothing else changes: the build script, the update check and the cache follow the list of readers.
+- A new format for a breaking change (owner, 2026-12-07): when a change to the files, such as a philosophy or a
+  platform, would make an app that is already released refuse them, it goes into a new folder (`v5/`, `v6/`, ...) and
+  the old folder stays as it was. Released apps then keep getting updates in their format. The database pull request's
+  `last-release` check shows such a change as a load error with the last release's code; a failing test that only
+  expects other data is not one.
+
+### Format v5 (#516)
+
+v4 with Linux in place of Ubuntu and Debian, and no Android or iPhone/iPad. Read as v4 (`HardwareDatabase.LoadV5`);
+`v4/` stays for 0.11 and older.
 
 ### Format v4 (#327)
 
@@ -98,14 +108,17 @@ limits:  # the numbers, for every device unless a scope below says otherwise
 - `computer_hubs`: `use` is the evidence for the computer's own hubs, in order (`measured` is what this computer
   reports, the full form's `detected`); `if unknown` is `at least` (the count is a minimum), `measured` (the full
   form's `unknown: detected`; it needs `measured` in `use`) or a number of hubs to assume. It applies to every count
-  that adds `computer_hub`. Where the philosophy does not say, USB-IF is the default (#468, owner decision
-  2026-12-01): this computer counts what it measures; a ticked system the evidence `use` accepts, else the
-  philosophy's own number in `if unknown`, else its computer file, then its chip value, as USB-IF counts them, even
-  when `use` leaves those out; never what this computer measures (`measured` in `if unknown` no longer borrows it,
-  replacing #399). A ticked system with no value at all, and a system whose operating system or chip is not in
-  `operating systems`, is grey with the note "OS and/or chip is not defined in the X philosophy. Stability is not
+  that adds `computer_hub`. The computer's own hubs are a hardware fact every philosophy takes (#659, owner decision
+  2026-12-08, replacing #541): `use` is still read but no longer refuses any evidence. This computer counts what it
+  measures; a ticked system its computer file, else its chip value, else the philosophy's own number in `if unknown`,
+  else the part is unknown. A ticked system never takes what this computer measures (`measured` in
+  `if unknown` does not borrow it, replacing #399). With `if unknown: at least`, a ticked system with no accepted value
+  is judged as a minimum (#574): above a limit it is exceeded, within it unknown. A ticked system with no accepted value
+  and any other `if unknown`, and a system whose
+  operating system or chip is not in `operating systems`, is grey with the note "OS and/or chip is not defined in the X philosophy. Stability is not
   judged on this philosophy.", and the philosophy judges nothing on it. Within the philosophy's limits is green;
-  orange, purple and red are unchanged, from its limits and from reconnects, disconnects and reported problems.
+  orange, purple and red still come from its limits and from reconnects (orange since #543), disconnects and reported
+  problems.
 - `active cables`: `usb2` and `usb3`, the metres per extra tier of a marked active cable, for every count that adds
   `cable_length`.
 - `limits`: per count, `recommended` and/or `max` (empty = not stated, a number = the limit, `none` = deliberately no
@@ -144,7 +157,7 @@ limits:  # the numbers, for every device unless a scope below says otherwise
     twice: on Windows a hub behind a port that is not user-connectable, or one Windows puts in the computer's own
     container (`InLocalMachineContainer`), with an external port behind it, and a detected 0 when the device is
     outside the computer on the computer's own port, or built into it on an internal port (#399); on macOS the hubs a controller hides, 7 less its
-    `UsbHostControllerTierLimit` (6 on an M1 Max, so 1). `cable_length` may give `usb2_metres_per_tier` and
+    `UsbHostControllerTierLimit` (6 on an M1 Max, so 1); a reported limit of 7 is a measured 0 (#574). `cable_length` may give `usb2_metres_per_tier` and
     `usb3_metres_per_tier`: an active cable marked with its length (#331) then adds a tier per that many metres
     after the first, so at 5 m per tier a 10 m cable adds 1;
   - `rules`: each names a `measure`, optionally a `bus` (`usb2`, `usb3`), `devices` (device kinds) and `on`
@@ -172,7 +185,7 @@ limits:  # the numbers, for every device unless a scope below says otherwise
   with the owner's own numbers (USB-Helper, Unisynk), which have no source to quote. Unknown measures, path elements and
   device kinds, and two rules with the same measure, bus, devices and platforms, are errors with the file and line.
 - `operating systems:` (optional, #418) lists what the philosophy covers, as platforms or platform/chip, for example
-  `operating systems: windows, macos` or `windows, android/exynos` (a YAML list works too). Left out, it covers every operating system. The
+  `operating systems: windows, macos` or `windows, linux/arm` (a YAML list works too). Left out, it covers every operating system. The
   menu greys out the others while the philosophy is selected; a tick on one of them is kept but not judged.
   A name that is not in `platforms/` is an error with the file and line.
 - The line shown when hovering the ⓘ next to a guide in the menu (#397) is generated from its rules, with the words from the strings file, for example
@@ -257,15 +270,15 @@ application; a newer one it downloads is kept in `database-cache/<sha>/v<format>
 schema_version: 2
 usb:
   max_tiers: 7                     # seven tiers on a path (USB 2.0 specification)
-  max_devices_per_controller: 127  # a 7-bit device address; above it is unstable
+  max_devices_per_controller: 127  # a 7-bit device address; above it exceeds the limit
 usb4:
   max_router_depth: 5              # a reference: a guide judges routers with its own rule (#332)
 ```
 
 ### Platform files
 
-One file per operating system family. The file name is the platform (`windows`, `macos`, `ubuntu`, `debian`,
-`apple-mobile`, `android`), the same keys as under `platforms:` in the guide files. Each chip is one platform profile, named after the file and the chip: `windows-intel`, `macos-a-series`.
+One file per operating system family. The file name is the platform (`windows`, `macos`, `linux` in v5; v3 and v4
+have `ubuntu`, `debian`, `apple-mobile` and `android` in place of `linux`), the same keys as under `platforms:` in the guide files. Each chip is one platform profile, named after the file and the chip: `windows-intel`, `macos-a-series`.
 Adding or renaming a chip is only a change to the file.
 
 ```yaml
@@ -281,9 +294,13 @@ chips:
 |---|---|
 | `windows` | `intel` 0, `amd` 0, `arm` 0 |
 | `macos` | `intel` 0, `apple-silicon` (M-series) 1, `a-series` 2 |
-| `ubuntu`, `debian` | `intel` 0, `amd` 0, `arm` 0 (Ubuntu and Debian are separate systems, owner decision 2026-11-17) |
-| `apple-mobile` (iPhone and iPad) | `a-series` 2, `m-series` null (not measured yet) |
-| `android` | `phone-qualcomm` 0, `tablet-exynos` 1 (from the usb-script config) |
+| `linux` (v5) | `intel` 0, `amd` 0, `arm` null (`computer_hubs`; replaces `ubuntu` and `debian`, owner decision 2026-12-03, #516) |
+| `ubuntu`, `debian` (v3, v4) | `intel` 0, `amd` 0, `arm` 0 (Ubuntu and Debian are separate systems, owner decision 2026-11-17) |
+| `apple-mobile` (iPhone and iPad; v3, v4) | `a-series` 2, `m-series` null (not measured yet) |
+| `android` (v3, v4) | `phone-qualcomm` 0, `tablet-exynos` 1 (from the usb-script config) |
+
+In v4 (`computer_hubs`), Windows on ARM is 1, the worst case, as M-series: some ARM laptops have a hub of their own and
+some not, and Windows does not say (owner decision 2026-12-06, #557). A computer file overrides it.
 
 ### Guide files
 
@@ -328,7 +345,7 @@ platforms:
         mst: 1
         limits:
           tiers: { recommended: 3, max: 6 }
-  # macos, ubuntu, debian, apple-mobile, android: the same, with every chip of platforms/<platform>.yaml
+  # macos, ubuntu, debian, apple-mobile, android (v3; v5 has macos, linux): the same, with every chip of platforms/<platform>.yaml
 
 sources:
   - "..."
@@ -362,8 +379,8 @@ limits:
     max: 5
 ```
 
-A device behind 5 external hubs is within on Windows on Intel (no built-in level) and unstable behind 6; on an
-M-series Mac (one built-in level) 4 are within and 5 unstable, which is Ochno's "4 for all laptops".
+A device behind 5 external hubs is within on Windows on Intel (no built-in level) and exceeds the limit behind 6; on
+an M-series Mac (one built-in level) 4 are within and 5 exceed it, which is Ochno's "4 for all laptops".
 
 How to read a value:
 
@@ -375,8 +392,8 @@ How to read a value:
 - USB-Helper's guide is the default (ticked at start) and the fallback, so its global limits (`buses` included) and
   every `mst` are filled in. The per-bus hubs are filled in only there, until a manufacturer gives numbers.
 - `selectable: false` lists a guide that is not offered yet.
-- Each limit is checked on its own; nothing is worked out between hubs, tiers and chain. Above any `max` is unstable
-  (purple), above any `recommended` potentially unstable (orange). Only what the guide's `count` lists is judged.
+- Each limit is checked on its own; nothing is worked out between hubs, tiers and chain. Above any `max` is "Exceeds
+  limit" (purple), above any `recommended` "Above recommendation" (orange). Only what the guide's `count` lists is judged.
 - Each bus's hubs apply to that bus's tree. A hub on a port whose bus the operating system does not report is judged by
   the lower of the USB 2 and USB 3 values, and the log says so. `usb4` is loaded and checked as a reference; routers are
   judged only by a guide's own rule on a measure that counts `usb4_router` (#332).
@@ -388,7 +405,7 @@ How to read a value:
 
 | Guide | Values |
 |---|---|
-| `usb-helper` | The owner's file of 2026-11-17 (the former usb-script platform values): counts tiers and hubs; hubs 4 / 6, tiers 5 / 7, hubs per bus 4 / 6 (to be revised by the owner), cameras and audio tiers 3 / 5; chain 3 / 5 and cameras and audio 1 / 3 (its tiers minus 2), filled in as the fallback, not judged; iPhone and iPad stricter; Android direct products only (any hub is potentially unstable); `mst` 1 on Windows except ARM, 0 elsewhere (macOS has no MST). No sources or link: the owner keeps them in a separate document. |
+| `usb-helper` | v5 (`usb-helper-2026-12-08.yaml`, #656): counts tiers only, tiers 5 / 7, cameras and audio 4 / 7 (the computer's own hubs included); the computer's own hubs as measured when unknown; no iPhone/iPad or Android limits. v3: the owner's file of 2026-11-17 (the former usb-script platform values): counts tiers and hubs; hubs 4 / 6, tiers 5 / 7, hubs per bus 4 / 6 (to be revised by the owner), cameras and audio tiers 3 / 5; chain 3 / 5 and cameras and audio 1 / 3 (its tiers minus 2), filled in as the fallback, not judged; iPhone and iPad stricter; Android direct products only (any hub is above recommendation); `mst` 1 on Windows except ARM, 0 elsewhere (macOS has no MST). No sources or link: the owner keeps them in a separate document. |
 | `desktop` | General purpose and the freest: exactly the USB specification, tiers at most 7, no recommendation, no hub count, no camera rule. |
 | `purelink` | PureLink's USB-C whitepaper v3 (Robin Cullen, 8 Oct 2025, not published yet, so no link): `count: [tiers]`, tiers 4 recommended / 7 max, cameras and audio 3 / 4. No per-platform numbers. |
 | `extron` | Extron's "USB-C for Pro AV" design guide, linked to its article page: `count: [chain]`, at most five cascading hubs, no recommendation, no camera rule. |
@@ -427,9 +444,24 @@ Loading stops with a list of every problem found, each with file and line: inval
 fields, wrong value types, invalid verification status or date, duplicate ids, a missing platform or chip, a guide file
 whose platforms, chips or keys differ, a guide without a valid `count` or with a `link` that is not an http or https
 address, an empty global value or `mst` in USB-Helper's guide, an `mst` other than 0 or 1, an `exceeded_note` over 160
-characters, a tier above `usb.max_tiers`, or a file that is not read (only `base.yaml`, `platforms/*.yaml`,
+characters, a tier above `usb.max_tiers` (also a v4/v5 philosophy's tier rule: a philosophy may only be stricter than USB, #658), or a file that is not read (only `base.yaml`, `platforms/*.yaml`,
 `guides/*.yaml` and the `.yaml` files below `computers/` are; a file whose name starts with a dot, such as
 `.template.yaml`, is left out on purpose).
+
+`usb.max_tiers` in `base.yaml` is USB's own maximum (#658): above it a device is purple on every system, whatever
+philosophy is picked and also with none. The tiers are counted as the hardware has them: the root hub, the computer's
+own hubs (measured on this computer, else its computer or chip file), the hubs and marked hubs, and the device.
+
+`base.yaml` is the hidden hardware base (#660): USB-IF facts, not a philosophy. Its finding starts "USB-IF:", and the
+log lists its limits and `sources` when the database loads. `guides/desktop-*.yaml` (USB Standard) writes the same
+limits as a guide: it is not in the menu and not logged as a philosophy, and a new philosophy in the wizard starts
+from it.
+
+`v5/.checks.yaml` holds the database's expected results (#664): each check is one device behind a row of hubs on one
+system, judged by one philosophy, with the colour it must get. The app's tests run every check against the files, so a
+change to a number and to its expected result go in the same pull request to the database branch. A pull request to
+the database branch runs every test with the code of dev, and only the tests that load the files with the code of the
+last release and the newest beta.
 
 ### Ports and displays
 
@@ -474,11 +506,11 @@ the platform and chip (1 or 0) is still read for v3 files. When a
 checked profile has no MST and more than one external DisplayPort
 display is active (DisplayPort, DisplayPort Alt Mode, or DisplayPort over
 USB4/Thunderbolt; DisplayLink, HDMI and built-in displays never count), the
-first one is judged as usual and every further one is potentially unstable
+first one is judged as usual and every further one is above recommendation
 (orange) with "No MST on <computer>: this display is duplicated; use a second
 USB-C port or DisplayLink." The computer named is the profile's, which need not
 be the one running the app, so a Mac can be planned for on Windows. Above
-`displays.max_external` the result stays unstable (purple). When `mst` is
+`displays.max_external` the result stays "Exceeds limit" (purple). When `mst` is
 unknown, the log says so and nothing is judged. The GUI reads the monitors
 again when Windows reports a display change, and at every USB change and
 profile change. A
@@ -492,23 +524,23 @@ from its platform profile through built-in hubs, unusual ports, display limits
 or other quirks. Every other computer uses its platform profile, so the list
 stays short.
 
-1. Start from a file exported by the app ("Report this machine"), or copy
-   `v3/computers/.template.yaml` on the `database` branch. Save it there as
-   `v3/computers/<manufacturer>/<model>.yaml`.
-2. Set `platform` (a file in `v3/platforms/`), `chip_family` (one of its
+1. Start from the profile the app copies ("Report this machine"), or copy
+   `v5/computers/.template.yaml` on the `database` branch. Save it there as
+   `v5/computers/<manufacturer>/<model>.yaml`.
+2. Set `platform` (a file in `v5/platforms/`), `chip_family` (one of its
    chips), `manufacturer`
    and `model` exactly as the computer reports them. Do not add an `id`: it is
    computed (see below). If the model is a technical string (for example
    `MacBookPro18,2`), add `name` (for example `MacBook Pro (16-inch, 2021)`): the app shows it, but
    only `manufacturer` and `model` are matched.
 3. A computer file holds no limits: they are in the guides. Set
-   `built_in_hub_levels` or `displays` only where this model differs from its
+   `computer_hubs` or `displays` only where this model differs from its
    chip, or `null` when the chip's value does not apply and the right one is
    unknown.
 4. Fill in only values you can cite. List every source in `sources`, set
    `verification.status` and `verification.last_checked` (`YYYY-MM-DD`).
    Remove template fields you do not need; they then inherit.
-5. To check it locally, copy it into `database/computers/` of a `dev` checkout and run `dotnet test`: it loads the
+5. To check it locally, copy it into `database/v5/computers/` of a `dev` checkout and run `dotnet test`: it loads the
    whole database and reports any problem. The pull request runs the same check.
 6. Open a pull request to the `database` branch. Changes to verified values need review; the git history
    keeps every correction.
@@ -553,7 +585,7 @@ before.
 Each kind has a `recommended` and a `max` value: above the recommendation still
 works up to the maximum, but less reliably. Cameras and audio devices are also
 judged by the guide's `camera_audio` limits. More devices on one controller
-than `usb.max_devices_per_controller` (127) is unstable.
+than `usb.max_devices_per_controller` (127) exceeds the limit (purple).
 
 Counting starts at the computer's own port, the one the user plugs into. Many
 laptops have a hub built in between the root hub and that port (for the webcam,
@@ -585,22 +617,25 @@ any other hub on that port. A mark on a port with nothing on it adds nothing.
 Each connection line (from a hub port to the hub or device on it) gets one
 status per checked profile; when several apply, the first in this list wins:
 
-1. Red: a hub or device seen since the app started is no longer connected. It
-   stays red until it returns or is cleared.
-2. Purple (unstable): the operating system reports an error on the port or the
-   device; or the hub or device disconnected and came back since the app
-   started, however long or short the drop, until it leaves again or is
-   cleared; or its tier depth or hub chain is above a `max` of the selected
-   guide (`camera_audio` too for a camera or audio device); or it is a hub on a bus
-   whose hub count is above `hubs.max` (a hub whose bus is not reported counts
-   as on every bus over the limit).
-3. Orange (potentially unstable): above a `recommended` value, within every
-   maximum. The finding adds the guide's `exceeded_note`, if any.
-4. Grey (unknown): no profile or no guide is selected, or the guide states none
-   of these limits.
-5. Green (stable): none of the above.
+1. Red, "Missing": a hub or device seen since the app started is no longer
+   connected. It stays red until it returns or is cleared.
+2. Purple, "Fault observed": the operating system reports an error on the port
+   or the device. Purple, "Exceeds limit" (predicted): its tier depth or hub
+   chain is above a `max` of the selected guide (`camera_audio` too for a camera
+   or audio device); or it is a hub on a bus whose hub count is above `hubs.max`
+   (a hub whose bus is not reported counts as on every bus over the limit). An
+   observed fault is named before a predicted limit.
+3. Orange, "Reconnected": the hub or device disconnected and came back since
+   the app started, however long or short the drop, until it leaves again or is
+   cleared; the window lists it with its time. Orange, "Above recommendation":
+   above a `recommended` value, within every maximum. The finding adds the
+   guide's `exceeded_note`, if any. A reconnect is named before a
+   recommendation.
+4. Grey, "Not enough evidence": no profile or no guide is selected, or the
+   guide states none of these limits.
+5. Green, "Within limits": none of the above.
 
-Stability is judged on the limits the guide states: a limit it does not state (`none`)
+The setup is judged on the limits the guide states: a limit it does not state (`none`)
 does not turn anything grey and is reported in the log, not in the findings
 list. A limit from an `unverified` file counts too; the log says it is
 unverified, the window does not. With several
@@ -634,6 +669,6 @@ is itself `verified` or `partial`: for a limit, the guide file it comes from.
 If a hub, port or controller cannot be read (a hub without ports, a port with an
 error and nothing on it, a controller without a root hub), what is behind it
 cannot be counted: limits that are not already exceeded are reported as unknown,
-and devices seen behind it earlier are grey (unknown), not red. Errors on a
-controller or root hub make the overall result purple and are listed as
+and devices seen behind it earlier are grey (not enough evidence), not red. Errors on a
+controller or root hub make the overall result purple "Fault observed" and are listed as
 findings; they have no connection line of their own.

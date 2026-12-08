@@ -138,8 +138,6 @@ public class CompanyAndLicenceTests
 
         public void ConfirmRefresh() { }
 
-        public void ExportProfile() { }
-
         public void ExportLog() { }
 
         public void ShowSettings() { }
@@ -151,5 +149,25 @@ public class CompanyAndLicenceTests
         public void ShowCustomGuide(CustomGuideViewModel editor) { }
 
         public void Exit() { }
+    }
+
+    // #525, owner 2026-12-03: "Report computer" carries facts about the computer only: no company, licence email, room or
+    // machine name, in the file or the form's link.
+    [Fact]
+    public void TheComputerReportHasNoCompanyOrPersonalData()
+    {
+        Unlock();
+        var window = new MainViewModel(null, [], new ComputerIdentity("Dell Inc.", "Latitude 7450", MachineName: "DESK-LINUS-1"), settings: settings, entitlements: entitlements)
+        {
+            RoomName = "Room 4.12",
+        };
+
+        var yaml = window.ExportProfile();
+
+        foreach (var secret in new[] { "Acme", TestEmail, "Room 4.12", "DESK-LINUS-1" })
+        {
+            Assert.DoesNotContain(secret, yaml, StringComparison.OrdinalIgnoreCase);
+        }
+        Assert.Contains("Operating system: ", yaml, StringComparison.Ordinal);
     }
 }

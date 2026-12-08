@@ -1,11 +1,11 @@
-<Window xmlns="https://github.com/avaloniaui"
+<app:InAppDialog xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:UsbHelper.App"
         xmlns:vm="using:UsbHelper.App.ViewModels"
         xmlns:res="using:UsbHelper.App.Resources"
         x:Class="UsbHelper.App.UnlockWindow"
         x:DataType="vm:UnlockViewModel"
-        Width="420" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner"
+        Width="420"
         Title="{x:Static res:Strings.UnlockTitle}">
 
   <!-- #238: the email and unlock code. A valid pair closes the popup; once unlocked by a code it shows who it is unlocked
@@ -25,4 +25,4 @@
       <Button Content="{x:Static res:Strings.UnlockCancel}" IsCancel="True" Click="CancelClick" />
     </StackPanel>
   </StackPanel>
-</Window>
+</app:InAppDialog>

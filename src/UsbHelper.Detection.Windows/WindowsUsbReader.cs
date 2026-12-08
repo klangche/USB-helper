@@ -22,6 +22,7 @@ internal static class WindowsUsbReader
     private const int DeviceClassOffset = 8; // ConnectionIndex (4) + USB_DEVICE_DESCRIPTOR.bDeviceClass (4)
     private const int VendorIdOffset = 12; // ConnectionIndex (4) + USB_DEVICE_DESCRIPTOR.idVendor (8)
     private const int ProductIdOffset = 14;
+    private const int SpeedOffset = 23; // USB_NODE_CONNECTION_INFORMATION_EX.Speed
     private const int DeviceIsHubOffset = 24;
     private const int ConnectionStatusOffset = 31;
     private const int RootHubNameOffset = 4; // USB_ROOT_HUB_NAME.ActualLength
@@ -93,8 +94,8 @@ internal static class WindowsUsbReader
         }
         var hostSlots = hosts.Select(host => (Usb4RouterLinks.Slot(LocationPaths(host.Key)), host.Value)).ToList();
         return [.. controllers.Select(controller =>
-            Usb4RouterLinks.Link(hostSlots, Usb4RouterLinks.Slot(LocationPaths(controller.Node.InstanceId))) is ({ } routers, var link)
-                ? controller with { Usb4Routers = routers, Usb4Link = link }
+            Usb4RouterLinks.Link(hostSlots, Usb4RouterLinks.Slot(LocationPaths(controller.Node.InstanceId))) is ({ } routers, var link, var rate)
+                ? controller with { Usb4Routers = routers, Usb4Link = link, Usb4Rate = rate }
                 : controller)];
     }
 
@@ -116,7 +117,8 @@ internal static class WindowsUsbReader
                 {
                     var node = DevNode(set, ref info);
                     var parent = CM_Get_Parent(out var up, info.DevInst, 0) == CR_SUCCESS ? InstanceId(up) : null;
-                    nodes.Add(new Usb4Node(node.InstanceId, parent, node.Name));
+                    nodes.Add(new Usb4Node(node.InstanceId, parent, node.Name,
+                        NumberProperty(info.DevInst, Usb4LaneSpeed), NumberProperty(info.DevInst, Usb4LaneWidth)));
                 }
                 catch (Win32Exception)
                 {
@@ -129,6 +131,16 @@ internal static class WindowsUsbReader
             SetupDiDestroyDeviceInfoList(set);
         }
         return nodes;
+    }
+
+    // A whole-number property of a device node (1, 2 or 4 bytes), or null when it is missing or of another type.
+    private static uint? NumberProperty(uint devInst, in DEVPROPKEY key)
+    {
+        var buffer = new byte[8];
+        var size = (uint)buffer.Length;
+        return CM_Get_DevNode_Property(devInst, key, out var type, buffer, ref size, 0) == CR_SUCCESS
+            ? Usb4RouterLinks.Number(type, buffer, size)
+            : null;
     }
 
     // DEVPKEY_Device_LocationPaths of a device node, or none. A longer value than the buffer is read again at its size.
@@ -190,7 +202,7 @@ internal static class WindowsUsbReader
         return InstanceId(parent);
     }
 
-    private static string? InstanceId(uint devInst)
+    internal static string? InstanceId(uint devInst)
     {
         var buffer = new byte[NameBufferSize];
         return CM_Get_Device_ID(devInst, buffer, NameBufferSize / 2, 0) == CR_SUCCESS ? Decode(buffer, 0).ToUpperInvariant() : null;
@@ -260,6 +272,9 @@ internal static class WindowsUsbReader
             }
         }
         var (userConnectable, usbC, companion) = ReadConnector(hub, port);
+        var protocols = PortProtocols.Request(port);
+        var protocolsRead = DeviceIoControl(hub, IOCTL_USB_GET_NODE_CONNECTION_INFORMATION_EX_V2, protocols, protocols.Length, protocols, protocols.Length,
+            out var protocolsLength, IntPtr.Zero);
         return new RawPort(
             port,
             status,
@@ -271,7 +286,11 @@ internal static class WindowsUsbReader
         {
             UserConnectable = userConnectable,
             UsbC = usbC,
-            Bus = ReadBus(hub, port),
+            // Null when Windows does not say, for example before Windows 8 or when the hub driver does not answer (#193).
+            Bus = protocolsRead ? PortProtocols.Bus(protocols, protocolsLength) : null,
+            LinkSpeed = status == DeviceConnected
+                ? PortProtocols.LinkSpeed(information[SpeedOffset], protocolsRead ? protocols : null, protocolsRead ? protocolsLength : 0)
+                : null,
             CompanionPortNumber = companion?.Port,
             CompanionHubName = companion?.HubName,
             InterfaceClasses = interfaceClasses,
@@ -292,15 +311,6 @@ internal static class WindowsUsbReader
         var all = ConfigurationDescriptor.Request(port, total);
         return DeviceIoControl(hub, IOCTL_USB_GET_DESCRIPTOR_FROM_NODE_CONNECTION, all, all.Length, all, all.Length, out returned, IntPtr.Zero)
             ? ConfigurationDescriptor.InterfaceClasses(all, returned)
-            : null;
-    }
-
-    // Null when Windows does not say, for example before Windows 8 or when the hub driver does not answer (#193).
-    private static UsbBus? ReadBus(SafeFileHandle hub, int port)
-    {
-        var buffer = PortProtocols.Request(port);
-        return DeviceIoControl(hub, IOCTL_USB_GET_NODE_CONNECTION_INFORMATION_EX_V2, buffer, buffer.Length, buffer, buffer.Length, out var returned, IntPtr.Zero)
-            ? PortProtocols.Bus(buffer, returned)
             : null;
     }
 
@@ -367,7 +377,8 @@ internal static class WindowsUsbReader
             throw new Win32Exception();
         }
         var instanceId = Decode(buffer, 0).ToUpperInvariant(); // Instance ids are case-insensitive; keep one form.
-        var name = DeviceName.Choose(BusReportedName(set, ref info),
+        var busReported = BusReportedName(set, ref info);
+        var name = DeviceName.Choose(busReported,
             StringProperty(set, ref info, SPDRP_FRIENDLYNAME), StringProperty(set, ref info, SPDRP_DEVICEDESC), instanceId);
         int? problem = CM_Get_DevNode_Status(out var status, out var problemNumber, info.DevInst, 0) == CR_SUCCESS
             && (status & DN_HAS_PROBLEM) != 0 ? (int)problemNumber : null;
@@ -392,6 +403,7 @@ internal static class WindowsUsbReader
                 : null;
         return new RawDevNode(instanceId, name, problem)
         {
+            NoBusReportedName = string.IsNullOrWhiteSpace(busReported),
             ContainerId = containerId,
             CompatibleIds = compatibleIds,
             PhysicalLocation = physicalLocation,
@@ -416,7 +428,7 @@ internal static class WindowsUsbReader
             : null;
     }
 
-    private static string InterfacePath(IntPtr set, ref SP_DEVICE_INTERFACE_DATA deviceInterface, ref SP_DEVINFO_DATA info)
+    internal static string InterfacePath(IntPtr set, ref SP_DEVICE_INTERFACE_DATA deviceInterface, ref SP_DEVINFO_DATA info)
     {
         // The first call only reports the size needed.
         SetupDiGetDeviceInterfaceDetail(set, ref deviceInterface, IntPtr.Zero, 0, out var size, ref info);
@@ -486,7 +498,7 @@ internal static class WindowsUsbReader
         }
     }
 
-    private static SP_DEVINFO_DATA NewDevInfoData() => new() { cbSize = (uint)Marshal.SizeOf<SP_DEVINFO_DATA>() };
+    internal static SP_DEVINFO_DATA NewDevInfoData() => new() { cbSize = (uint)Marshal.SizeOf<SP_DEVINFO_DATA>() };
 
     // UTF-16 text up to the first NUL.
     private static string Decode(byte[] buffer, int offset)

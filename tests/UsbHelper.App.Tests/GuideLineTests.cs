@@ -112,7 +112,6 @@ public class GuideLineTests
     [InlineData("crestron", "tiers max 7")]
     [InlineData("purelink", "tiers recommended 4, max 7")]
     [InlineData("desktop", "tiers max 7")]
-    [InlineData("usb-helper", "tiers recommended 5, max 7; cameras and audio: tiers recommended 3, max 5; ")]
     public void EachRealGuideHasItsLine(string guide, string line)
     {
         var db = DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]);
@@ -122,6 +121,18 @@ public class GuideLineTests
         {
             Assert.Equal(line, GuideLine.For(db.Guides[guide], db.Platforms));
         }
+    }
+
+    // USB-Helper 2026-12-07 dropped the iPhone and Android limits (#516). Until that file is on the database branch (#554),
+    // the older line with its per-system parts is still the newest, so both are accepted.
+    [Fact]
+    public void UsbHelperHasItsLine()
+    {
+        var db = DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]);
+        var line = GuideLine.For(db.Guides["usb-helper"], db.Platforms);
+        const string Common = "tiers recommended 5, max 7; cameras and audio: tiers recommended 3, max 5";
+
+        Assert.True(line == Common || (!db.Platforms.ContainsKey("linux-intel") && line.StartsWith(Common + "; ", StringComparison.Ordinal)), line);
     }
 
     [Fact]

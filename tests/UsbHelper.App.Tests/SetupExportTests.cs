@@ -198,21 +198,22 @@ public class SetupExportTests
         Assert.Single(setup.Marks);
         Assert.Equal(3, setup.Results.Count); // The two checked profiles, then this computer, measured (#368).
         Assert.EndsWith(", measured", setup.Results[^1].Label, StringComparison.Ordinal);
+        Assert.Equal(known.Computers.Single().Label, setup.Results[1].Label); // #538: the export keeps the full name.
+        Assert.Equal($"{known.Computers.Single().Profile.Id} (computers/c.yaml)", setup.ComputerProfile); // #538: the profile used.
         Assert.Contains(setup.Results.SelectMany(result => result.Findings), finding => finding.Kind == FactKind.Unknown);
         Assert.DoesNotContain("SERIAL123", Text(Export(KnownSetup())["setup.json"]));
     }
 
-    // A computer name is often an asset or service tag, which is a serial number; matching needs only manufacturer and model.
+    // #538: the owner asked for the machine name in the exports, though it can be an asset or service tag.
     [Fact]
-    public void SetupJsonLeavesOutTheComputerName()
+    public void SetupJsonHoldsTheMachineName()
     {
         var viewModel = new MainViewModel(null, [], new ComputerIdentity("Dell Inc.", "Latitude 7450", MachineName: "DESK-5CG1234XYZ"), Monitors);
         viewModel.Load(Desk());
 
         var json = Text(Export(viewModel)["setup.json"]);
 
-        Assert.DoesNotContain("5CG1234XYZ", json);
-        Assert.Null(SetupFile.FromJson(json).Computer.MachineName);
+        Assert.Equal("DESK-5CG1234XYZ", SetupFile.FromJson(json).Computer.MachineName);
     }
 
     [Fact]

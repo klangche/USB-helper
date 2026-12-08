@@ -18,13 +18,25 @@ public class PortTreeTests
         [new("C1", UsbNodeKind.Controller, "Controller", [Hub("ROOT", rootPorts)])];
 
     // The two halves of one connector, with a hub on each: the USB 3 half and the USB 2 half by the companion Windows names.
-    private static IReadOnlyList<UsbNode> Dock(Guid? usb3Box, Guid? usb2Box, UsbNode? usb2Child = null)
+    private static IReadOnlyList<UsbNode> Dock(Guid? usb3Box, Guid? usb2Box, UsbNode? usb2Child = null, string? usb2SystemName = null)
     {
         var usb3 = Hub("HUB3", Port("HUB3|p1", 1, UsbBus.Usb3, Device("DISK")) with { CompanionPortId = "HUB2|p3" }) with { ContainerId = usb3Box };
-        var usb2 = Hub("HUB2", Port("HUB2|p3", 3, UsbBus.Usb2, usb2Child ?? Device("MOUSE"))) with { ContainerId = usb2Box };
+        var usb2 = Hub("HUB2", Port("HUB2|p3", 3, UsbBus.Usb2, usb2Child ?? Device("MOUSE"))) with { ContainerId = usb2Box, SystemName = usb2SystemName, ListName = usb2SystemName == null ? null : "Genesys Logic Hub" };
         return Tree(
             Port("ROOT|ss1", 1, UsbBus.Usb3, usb3) with { CompanionPortId = "ROOT|hs2" },
             Port("ROOT|hs2", 2, UsbBus.Usb2, usb2) with { CompanionPortId = "ROOT|ss1" });
+    }
+
+    // #591: the USB 2 half named from the USB ID list keeps its other name on the hub shown as one.
+    [Fact]
+    public void TheHubShownAsOneKeepsTheOtherNameOfEitherHalf()
+    {
+        var box = Guid.NewGuid();
+        var layout = PortTree.Build(Dock(box, box, usb2SystemName: "Generic USB Hub"));
+
+        var hub = Assert.Single(Assert.Single(layout.Groups).Nodes[0].Children);
+        Assert.Equal("Generic USB Hub", hub.SystemName);
+        Assert.Equal("Genesys Logic Hub", hub.ListName);
     }
 
     [Fact]

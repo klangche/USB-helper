@@ -1,9 +1,8 @@
-using Avalonia.Controls;
 using Avalonia.Interactivity;
 
 namespace UsbHelper.App;
 
-public partial class AboutWindow : Window
+public partial class AboutWindow : InAppDialog
 {
     public AboutWindow()
     {

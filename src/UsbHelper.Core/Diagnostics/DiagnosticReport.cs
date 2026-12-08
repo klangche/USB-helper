@@ -59,6 +59,15 @@ public sealed record DiagnosticReport(
     /// </summary>
     public LimitCheck Chain { get; init; } = new("limits.max_chain", 0, null, false, null, LimitState.Unknown);
 
+    /// <summary>
+    /// The hubs, devices, ports and controllers the operating system reports an error on, or that sit on a port with one
+    /// (#543): their purple is "Fault observed". The same on every profile.
+    /// </summary>
+    public IReadOnlySet<string> Faults { get; init; } = new HashSet<string>();
+
+    /// <summary>The hubs and devices unplugged and back this session (#543): their orange is "Reconnected".</summary>
+    public IReadOnlySet<string> Reconnects { get; init; } = new HashSet<string>();
+
     /// <summary>What the guide counts (<see cref="Database.Guide.Count"/>): only these are judged. Hubs and tiers without a guide.</summary>
     public IReadOnlyList<string> Counted { get; init; } = [Database.Guide.Tiers, Database.Guide.Hubs];
 }

@@ -1,4 +1,5 @@
 using UsbHelper.App.ViewModels;
+using UsbHelper.Core.Database;
 using UsbHelper.Core.Detection;
 
 namespace UsbHelper.App.Tests;
@@ -41,6 +42,35 @@ public class ProfileMenuTests
     }
 
     [Fact]
+    public void TheMenuIsNamedAfterThePickedPhilosophy()
+    {
+        var window = Window();
+        Assert.Equal("USB-Helper philosophy", window.ProfileMenuText);
+        Assert.Contains("\"USB-Helper philosophy\"", window.NothingCheckedText, StringComparison.Ordinal);
+
+        window.Guides.Single(option => option.Label == "Pure").IsSelected = true;
+        Assert.Equal("Pure philosophy", window.ProfileMenuText);
+        Assert.Contains("\"Pure philosophy\"", window.NothingCheckedText, StringComparison.Ordinal);
+
+        window.Guides.Single(option => option.Label == "USB-Helper").IsSelected = true;
+        Assert.Equal("USB-Helper philosophy", window.ProfileMenuText);
+    }
+
+    [Fact]
+    public void ANameEndingInPhilosophyIsNotSaidTwice()
+    {
+        var window = new MainViewModel(
+            DatabaseFolder.Load("LENOVO", "21K5", "verified", guides: new Dictionary<string, (string, bool)> { ["mine"] = ("My Philosophy", true) }),
+            [], Identity);
+
+        window.Guides.Single(option => option.Label == "My Philosophy").IsSelected = true;
+
+        Assert.Equal("My philosophy", window.ProfileMenuText);
+        Assert.Equal("Judged by the My philosophy", window.GuideText);
+        Assert.Equal("My", window.GuideName);
+    }
+
+    [Fact]
     public void AGuideThatIsNotSelectableIsGreyedAndCannotBePicked()
     {
         var window = Window();
@@ -80,12 +110,11 @@ public class ProfileMenuTests
 
         Assert.Equal(["Windows", "macOS", "Ubuntu", "Debian", "iPhone and iPad", "Android"], window.PlatformGroups.Select(group => group.Name));
         Assert.Equal(["Intel", "AMD", "ARM"], window.PlatformGroups[0].Chips.Select(chip => chip.ChipLabel));
-        // General-purpose guides first, then the ProAV ones, each by name (owner 2026-11-17).
-        // The general-purpose guide is read by id: its name is the database's to change (#319).
-        var general = window.Guides.Single(option => option.Guide?.Id == "desktop").Label;
-        Assert.Equal([general, "Crestron", "Extron", "Ochno", "PureLink", "Unisynk", "USB-Helper"], window.Guides.Select(option => option.Label));
+        // General-purpose guides first, then the ProAV ones, each by name (owner 2026-11-17). The hardware base (USB
+        // Standard) is not a philosophy and is not in the menu (#660).
+        Assert.DoesNotContain(window.Guides, option => option.Guide?.Id == Guide.BaseId);
+        Assert.Equal(["Crestron", "Extron", "Ochno", "PureLink", "Unisynk", "USB-Helper"], window.Guides.Select(option => option.Label));
         Assert.Equal("USB-Helper", window.Guide!.Name);
-        Assert.Equal([general], window.Guides.Where(option => !option.IsProAv).Select(option => option.Label));
         Assert.All(window.Guides, option => Assert.True(option.IsEnabled));
     }
 
@@ -107,38 +136,39 @@ public class ProfileMenuTests
     {
         var files = EmbeddedDatabase.Files()[4].ToDictionary();
         // The newest version: older ones are kept beside it (#389).
-        var unisynk = files.Keys.Where(file => file.StartsWith("guides/unisynk", StringComparison.Ordinal)).Order(StringComparer.Ordinal).Last();
-        files[unisynk] = System.Text.RegularExpressions.Regex.Replace(files[unisynk], "^operating systems:.*\n", "",
+        // Ochno, a published philosophy; Unisynk and PureLink may be drafts (not selectable).
+        var ochno = files.Keys.Where(file => file.StartsWith("guides/ochno", StringComparison.Ordinal)).Order(StringComparer.Ordinal).Last();
+        files[ochno] = System.Text.RegularExpressions.Regex.Replace(files[ochno], "^operating systems:.*\n", "",
             System.Text.RegularExpressions.RegexOptions.Multiline).Replace("\nproav: 1", "\noperating systems: windows, macos\nproav: 1", StringComparison.Ordinal);
         var reads = 0;
         var window = new MainViewModel(UsbHelper.Core.Database.DatabaseFormats.Read(4, files), [], new ComputerIdentity("", "", Platform: "windows-intel"),
             readMonitors: () => { reads++; return null; });
         window.Load([]);
-        var debian = window.PlatformGroups.Single(group => group.Chips[0].Profile.Platform == "debian");
-        debian.ToggleAll.Execute(null);
+        var linux = window.PlatformGroups.Single(group => group.Chips[0].Profile.Platform is "linux" or "debian"); // Debian until #554 is on the database branch.
+        linux.ToggleAll.Execute(null);
         reads = 0;
 
-        window.Guides.Single(option => option.Guide?.Id == "unisynk").IsSelected = true;
+        window.Guides.Single(option => option.Guide?.Id == "ochno").IsSelected = true;
 
         Assert.Equal(0, reads); // #453: a switch reuses the last display reading.
-        Assert.All(debian.Chips, chip => Assert.True(chip.IsChecked));
-        Assert.All(debian.Chips, chip => Assert.False(chip.IsCovered));
+        Assert.All(linux.Chips, chip => Assert.True(chip.IsChecked));
+        Assert.All(linux.Chips, chip => Assert.False(chip.IsCovered));
         Assert.NotEmpty(window.StatusRows);
         // #468: grey, with the note, never judged by the philosophy.
-        Assert.All(window.StatusRows.Where(row => row.Label.Contains("Debian", StringComparison.OrdinalIgnoreCase)),
-            row => Assert.Equal(StatusColors.Word(UsbHelper.Core.Diagnostics.ConnectionStatus.Grey), row.Word));
-        Assert.Contains(window.StatusRows, row => row.Label.Contains("Debian", StringComparison.OrdinalIgnoreCase));
+        Assert.All(window.StatusRows.Where(row => row.Label.Contains(linux.Name, StringComparison.OrdinalIgnoreCase)),
+            row => Assert.Equal(StatusColors.Word(UsbHelper.Core.Diagnostics.StatusLabel.NotEnoughEvidence), row.Word));
+        Assert.Contains(window.StatusRows, row => row.Label.Contains(linux.Name, StringComparison.OrdinalIgnoreCase));
         Assert.True(window.HasUncovered);
-        Assert.Contains("Debian", window.UncoveredText, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("is not defined in the Unisynk philosophy", window.UncoveredText, StringComparison.Ordinal);
+        Assert.Contains(linux.Name, window.UncoveredText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("is not defined in the Ochno philosophy", window.UncoveredText, StringComparison.Ordinal);
         // A newer database keeps the uncovered ticks and their note.
         window.ReplaceDatabase(UsbHelper.Core.Database.DatabaseFormats.Read(4, files), new UsbHelper.App.Update.DatabaseVersion(new string('b', 40), DateTimeOffset.UnixEpoch, BuiltIn: false));
-        Assert.Contains("Debian", window.UncoveredText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(linux.Name, window.UncoveredText, StringComparison.OrdinalIgnoreCase);
 
         window.Guides.Single(option => option.Guide?.Id == "usb-helper").IsSelected = true;
 
         Assert.False(window.HasUncovered);
-        Assert.Contains(window.StatusRows, row => row.Label.Contains("Debian", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(window.StatusRows, row => row.Label.Contains(linux.Name, StringComparison.OrdinalIgnoreCase));
     }
 
     // The hover's last line names the philosophy's file and sign-off (#389).
@@ -201,4 +231,14 @@ public class ProfileMenuTests
         Assert.All(group.Chips, chip => Assert.True(chip.IsChecked));
         Assert.Equal(1, updates);
     }
+
+    // Ubuntu and Debian became Linux (#516, #518): a remembered tick moves over; a removed system's tick is dropped.
+    [Theory]
+    [InlineData("ubuntu-intel", "linux-intel", true)]
+    [InlineData("debian-arm", "linux-arm", true)]
+    [InlineData("windows-intel", "windows-intel", true)]
+    [InlineData("android-phone-qualcomm", "linux-arm", false)]
+    [InlineData("ubuntu-intel", "linux-amd", false)]
+    public void ARememberedTickMovesToLinux(string saved, string id, bool ticked) =>
+        Assert.Equal(ticked, MainViewModel.WasChecked([saved], id));
 }

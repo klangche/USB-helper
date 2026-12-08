@@ -1,3 +1,5 @@
+using UsbHelper.Core.Topology;
+
 namespace UsbHelper.Core.Database;
 
 /// <summary>
@@ -51,6 +53,26 @@ public sealed class HardwareDatabase
     /// </summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>> StandardCounts { get; private init; } = new Dictionary<string, IReadOnlyList<string>>();
 
+    /// <summary>
+    /// The hidden hardware base (#660) for the log: base.yaml's USB-IF limits, then one line per source. Not a philosophy:
+    /// it judges every system whatever philosophy is picked. Empty in format 3.
+    /// </summary>
+    public IReadOnlyList<string> BaseLines
+    {
+        get
+        {
+            if (Format < 4 || usb == null)
+            {
+                return [];
+            }
+            var limits = new[] { "usb.max_tiers", "usb.max_devices_per_controller", "usb4.max_router_depth" }
+                .Select(key => usb.Find(key)?.Scalar is { } value ? $"{key} {value}" : null)
+                .OfType<string>();
+            return [$"USB-IF base ({BaseFile}, not a philosophy): {string.Join(", ", limits)}",
+                .. (usb.Find("sources")?.Items ?? []).Select(source => $"USB-IF base source: {source.Scalar}")];
+        }
+    }
+
     /// <summary>USB-Helper's guide (<see cref="Guide.DefaultId"/>): ticked at start, and the fallback of every other guide.</summary>
     public Guide DefaultGuide => Guides[Guide.DefaultId];
 
@@ -76,6 +98,13 @@ public sealed class HardwareDatabase
     /// <exception cref="DatabaseException">The database has one or more problems; all are listed.</exception>
     public static HardwareDatabase LoadV4(IReadOnlyDictionary<string, string> files) => Load(files, 4);
 
+    /// <summary>
+    /// Loads and validates a v5 database (#516): read as v4, with Linux in place of Ubuntu and Debian and no Android or
+    /// iPhone/iPad. A new folder, so apps that read only v4 keep getting v4 updates.
+    /// </summary>
+    /// <exception cref="DatabaseException">The database has one or more problems; all are listed.</exception>
+    public static HardwareDatabase LoadV5(IReadOnlyDictionary<string, string> files) => Load(files, 5);
+
     private static HardwareDatabase Load(IReadOnlyDictionary<string, string> files, int format)
     {
         var errors = new List<DatabaseError>();
@@ -96,7 +125,7 @@ public sealed class HardwareDatabase
         }
         return new HardwareDatabase(platforms, computers, guides, chips, MaxTiers(usb), format, usb)
         {
-            StandardCounts = format == 4 ? GuideLayout.Standard(usb?.Find("counts")) : [],
+            StandardCounts = format >= 4 ? GuideLayout.Standard(usb?.Find("counts")) : [],
         };
     }
 
@@ -262,10 +291,10 @@ public sealed class HardwareDatabase
     /// <exception cref="DatabaseException">A file has one or more problems, or none is a version of <paramref name="id"/>.</exception>
     internal Guide ReadGuideVersionsV4(IReadOnlyDictionary<string, string> files, string id)
     {
-        if (Format != 4 || usb == null)
+        if (Format < 4 || usb == null)
         {
             throw new DatabaseException([new DatabaseError($"{id}-<YYYY-MM-DD>.yaml", 0,
-                $"The database in use is format {Format}; a dated {id} file needs format 4.")]);
+                $"The database in use is format {Format}; a dated {id} file needs format 4 or newer.")]);
         }
         var errors = new List<DatabaseError>();
         var guides = ReadGuidesV4(files, usb, chips, errors, inDatabase: false);
@@ -289,6 +318,7 @@ public sealed class HardwareDatabase
         var elements = usb.Find("path_elements")?.Fields.Keys.ToList() ?? [];
         var kinds = usb.Find("device_kinds")?.Fields.Keys.ToList() ?? [];
         var standardCounts = GuideLayout.Standard(usb.Find("counts"));
+        var maxTiers = MaxTiers(usb);
         var all = files.Keys.Where(file => !inDatabase || IsGuideFile(file)).Select(file => (File: file, Version: GuideVersion(FileId(file)))).ToList();
         foreach (var (file, _) in all.Where(each => each.Version.Date == null).OrderBy(each => each.File, StringComparer.Ordinal))
         {
@@ -317,10 +347,28 @@ public sealed class HardwareDatabase
             Guide? newest = null;
             foreach (var (file, version) in ordered)
             {
-                if (ProfileFileReader.Read(files[file], file, errors) is { } root
-                    && GuideReaderV4.Read(root, group.Key, elements, kinds, chips, errors, standardCounts, version.Date!.Value) is { } guide)
+                // An older version is history: it may name an operating system or chip that was removed from the menu
+                // since (#518); the newest version may not.
+                var isNewest = file == ordered[^1].File;
+                var fileErrors = isNewest ? errors : [];
+                if (ProfileFileReader.Read(files[file], file, fileErrors) is { } root
+                    && GuideReaderV4.Read(root, group.Key, elements, kinds, chips, fileErrors, standardCounts, version.Date!.Value) is { } guide)
                 {
-                    newest = file == ordered[^1].File ? guide : newest;
+                    newest = isNewest ? guide : newest;
+                    // #658: a philosophy may only be stricter than USB: no tier limit above usb.max_tiers.
+                    foreach (var rule in guide.Rules.Where(rule => maxTiers != null && guide.MeasureDefinitions.GetValueOrDefault(rule.Measure) is { } measure
+                        && measure.Weight(PathElements.RootHub) > 0 && measure.Weight(PathElements.Device) > 0))
+                    {
+                        foreach (var (key, limit) in new[] { ("recommended", rule.Recommended), ("max", rule.Max) }.Where(each => each.Item2 > maxTiers))
+                        {
+                            fileErrors.Add(new DatabaseError(rule.File, rule.Line,
+                                $"Rule '{rule.Measure}' {key} {limit} is above USB's maximum: usb.max_tiers ({maxTiers}) in base.yaml. A philosophy may only be stricter (#658)."));
+                        }
+                    }
+                }
+                if (!isNewest)
+                {
+                    errors.AddRange(fileErrors.Where(error => !error.Message.Contains(RetiredSystem, StringComparison.Ordinal)));
                 }
             }
             if (newest != null)
@@ -331,6 +379,9 @@ public sealed class HardwareDatabase
         }
         return guides;
     }
+
+    // The end of the error for a platform or chip a guide names that the database does not have (GuideReaderV4).
+    private const string RetiredSystem = "which is not a platform or platform/chip.";
 
     /// <summary>
     /// A v4 guide file's id and date (#389): "ochno-2026-11-24" is Ochno's version of 2026-11-24; "ochno" has no date,

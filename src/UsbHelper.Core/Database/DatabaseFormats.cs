@@ -3,7 +3,7 @@ namespace UsbHelper.Core.Database;
 /// <summary>
 /// The database formats this app reads (#334), one folder each on the database branch (<c>v3/</c>, <c>v4/</c>, ...).
 /// Each format has its own reader, and every reader gives the same <see cref="HardwareDatabase"/>. The app uses the
-/// newest format that is present and loads. A folder of a format the app does not know, such as a later <c>v5/</c>,
+/// newest format that is present and loads. A folder of a format the app does not know, such as a later <c>v6/</c>,
 /// is ignored, so publishing a new format never breaks installed apps. Adding a format means adding a reader here.
 /// </summary>
 public static class DatabaseFormats
@@ -13,6 +13,7 @@ public static class DatabaseFormats
     {
         [3] = HardwareDatabase.Load,
         [4] = HardwareDatabase.LoadV4,
+        [5] = HardwareDatabase.LoadV5,
     };
 
     /// <summary>The formats this app reads, oldest first.</summary>

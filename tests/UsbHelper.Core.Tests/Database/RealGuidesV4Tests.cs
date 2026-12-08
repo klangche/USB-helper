@@ -49,25 +49,33 @@ public class RealGuidesV4Tests
     [Fact]
     public void CrestronAssumesOneHubWhenTheComputerIsUnknown()
     {
-        Assert.Equal(ConnectionStatus.Green, Status(Db.Platforms["windows-arm"], "crestron", 4));
-        var over = Evaluate(Db.Platforms["windows-arm"], "crestron", 5);
+        Assert.Equal(ConnectionStatus.Green, Status(Db.Platforms["macos-a-series"], "crestron", 4));
+        var over = Evaluate(Db.Platforms["macos-a-series"], "crestron", 5);
         Assert.Contains(over.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.StartsWith("Crestron: tiers 8 exceeds the maximum 7.", StringComparison.Ordinal));
     }
 
-    // A camera on tier 5 is over PureLink's recommendation, not its maximum; there is no camera rule. A chip value is
-    // not evidence PureLink accepts, so an M1 Max MacBook Pro without a model value is counted as USB-IF does (#468):
-    // with the M-series chip's one hub, the keyboard behind three hubs is on tier 6.
+    // A camera on tier 5 is over PureLink's recommendation, not its maximum; there is no camera rule. The chip's own hub
+    // is a hardware fact every philosophy takes (#659, replacing #541), so a ticked M1 Max is judged: tier 6 is orange.
     [Fact]
-    public void PureLinkRecommendsFourTiersAndCountsAsUsbIfWhereItDoesNotSay()
+    public void PureLinkRecommendsFourTiersAndTakesTheChipsHub()
     {
         var camera = Device("CAMERA") with { DeviceKind = UsbDeviceKind.Camera };
         Assert.Equal(ConnectionStatus.Orange, Status(Db.Platforms["windows-intel"], "purelink", 3, camera));
 
-        var m1Max = Evaluate(M1Max, "purelink", 3);
-        Assert.Contains(m1Max.Findings, finding => finding.SubjectId == "KEYBOARD"
-            && finding.Message.StartsWith("PureLink: tiers 6 exceeds the recommended 4.", StringComparison.Ordinal)
-            && finding.CountParts.Any(part => part.Element == PathElements.ComputerHub && part.Count == 1
-                && part.Origin.EndsWith("as USB-IF counts it: PureLink does not say", StringComparison.Ordinal)));
+        var m1Max = DiagnosticEvaluator.Evaluate([Controller("C1", Hub("ROOT", Behind(3, Device("KEYBOARD"))))], M1Max, [], externalDisplays: 0,
+            guide: Db.Guides["purelink"], measured: false);
+        Assert.Equal(ConnectionStatus.Orange, m1Max.Connections["KEYBOARD"]);
+        Assert.False(m1Max.NotDefined);
+    }
+
+    // A camera with audio matches both the cameras and the audio limit; the same warning is shown once (#528).
+    [Fact]
+    public void ACameraWithAudioGetsTheSameWarningOnce()
+    {
+        var webcam = Device("WEBCAM") with { DeviceKind = UsbDeviceKind.CameraAndAudio };
+        var result = Evaluate(Db.Platforms["macos-apple-silicon"], "usb-helper", 1, webcam);
+        Assert.Single(result.Findings, finding => finding.SubjectId == "WEBCAM"
+            && finding.Message.StartsWith("USB-Helper: tiers 4 exceeds the recommended 3.", StringComparison.Ordinal));
     }
 
     // An active cable with a length (#331): Crestron's first 5 m (USB 2) or 3 m (USB 3) are free, then a tier per 5 m or 3 m.
@@ -78,8 +86,8 @@ public class RealGuidesV4Tests
     public void CrestronGivesTiersForAnActiveCablesLength(double metres, bool usb3, int tiers)
     {
         var mark = CableMark.ActiveCable(metres, usb3 ? UsbBus.Usb3 : UsbBus.Usb2);
-        // Windows ARM's hubs are unknown, so Crestron assumes one: a device behind 4 hubs is on tier 7, the limit.
-        var report = DiagnosticEvaluator.Evaluate([Controller("C1", Hub("ROOT", Behind(4, Device("KEYBOARD"))))], Db.Platforms["windows-arm"], [],
+        // A-series Macs' hubs are unknown, so Crestron assumes one: a device behind 4 hubs is on tier 7, the limit.
+        var report = DiagnosticEvaluator.Evaluate([Controller("C1", Hub("ROOT", Behind(4, Device("KEYBOARD"))))], Db.Platforms["macos-a-series"], [],
             externalDisplays: 0, marks: new Dictionary<string, CableMark> { ["HUB4|port1"] = mark }, guide: Db.Guides["crestron"]);
 
         var over = report.Findings.SingleOrDefault(finding => finding.SubjectId == "KEYBOARD" && finding.Kind == FactKind.PredictedRisk);
@@ -122,8 +130,9 @@ public class RealGuidesV4Tests
     }
 
     // #368: the connected computer is judged with what it measures (an M1 Max's tier limit 6: one hidden hub); a ticked
-    // system only with database values. Ochno has no value for Windows ARM's own hubs, so that system is grey with
-    // one note and not judged (#468); it never borrows the Mac's measurement.
+    // system only with database values. With "at least", Ochno has no value for A-series Macs' own hubs, so that system
+    // counts them as unknown: six hubs are at least over the chain maximum (#574, was grey since #468). It never borrows
+    // the Mac's measurement.
     [Fact]
     public void ThisComputerUsesItsMeasuredHubsAndATickedSystemOnlyTheDatabase()
     {
@@ -132,7 +141,7 @@ public class RealGuidesV4Tests
                 .ToDictionary(path => Path.GetRelativePath(RealDatabaseV4Tests.Folder(), path).Replace('\\', '/'),
                     path => File.ReadAllText(path).Replace("if unknown: measured", "if unknown: at least", StringComparison.Ordinal)));
         UsbNode[] tree = [Controller("C1", Hub("ROOT", Behind(6, Device("KEYBOARD"))).Connectable(true)) with { TierLimit = 6 }];
-        var all = DiagnosticEvaluator.EvaluateAll(tree, [open.Platforms["windows-arm"]], [], externalDisplays: 0, guide: open.Guides["ochno"],
+        var all = DiagnosticEvaluator.EvaluateAll(tree, [open.Platforms["macos-a-series"]], [], externalDisplays: 0, guide: open.Guides["ochno"],
             thisComputer: open.Platforms["macos-apple-silicon"]);
         CountPart ComputerHubOf(DiagnosticReport report) => report.Findings
             .First(finding => finding.SubjectId == "KEYBOARD" && finding.CountParts.Count > 0).CountParts
@@ -142,9 +151,25 @@ public class RealGuidesV4Tests
         Assert.Equal(1, measured.Count);
         Assert.StartsWith("detected", measured.Origin, StringComparison.Ordinal);
         var ticked = all.Profiles.Single().Report;
-        Assert.Equal(ConnectionStatus.Grey, ticked.Connections["KEYBOARD"]);
-        Assert.Contains(ticked.Findings, finding => finding.Message == RuleJudge.NotDefinedText(open.Guides["ochno"]));
-        Assert.DoesNotContain(ticked.Findings, finding => finding.Kind == FactKind.PredictedRisk);
+        Assert.Equal(ConnectionStatus.Purple, ticked.Connections["KEYBOARD"]);
+        Assert.False(ticked.NotDefined);
+        Assert.Null(ComputerHubOf(ticked).Count);
+    }
+
+    // Owner decision 2026-12-07: a ticked system with this computer's operating system and chip is this computer, so it is
+    // judged with what this computer measures; another system stays a simulation with database values only.
+    [Fact]
+    public void ATickedSystemLikeThisComputerUsesItsMeasurement()
+    {
+        UsbNode[] tree = [Controller("C1", Hub("ROOT", Behind(6, Device("KEYBOARD"))).Connectable(true)) with { TierLimit = 6 }];
+        var all = DiagnosticEvaluator.EvaluateAll(tree, [Db.Platforms["macos-apple-silicon"], Db.Platforms["windows-intel"]], [], externalDisplays: 0,
+            guide: Db.Guides["ochno"], thisComputer: Db.Platforms["macos-apple-silicon"]);
+        string OriginOf(DiagnosticReport report) => report.Findings
+            .First(finding => finding.SubjectId == "KEYBOARD" && finding.CountParts.Count > 0).CountParts
+            .Single(part => part.Element == PathElements.ComputerHub).Origin;
+
+        Assert.StartsWith("detected", OriginOf(all.Profiles[0].Report), StringComparison.Ordinal);
+        Assert.DoesNotContain("detected", OriginOf(all.Profiles[1].Report), StringComparison.Ordinal);
     }
 
     // #369 review: a disconnected device makes the overall red, but the outcome group follows what is judged: a chain over

@@ -32,7 +32,10 @@
     <value>⚠ MST</value>
   </data>
   <data name="ProfileMenu" xml:space="preserve">
-    <value>USB philosophy</value>
+    <value>Philosophy</value>
+  </data>
+  <data name="ProfileMenuFor" xml:space="preserve">
+    <value>{0} philosophy</value>
   </data>
   <data name="JudgedBy" xml:space="preserve">
     <value>Judged by the {0} philosophy</value>
@@ -50,25 +53,61 @@
     <value>OS and/or chip is not defined in the {0} philosophy: {1}. Stability is not judged on this philosophy.</value>
   </data>
   <data name="NothingChecked" xml:space="preserve">
-    <value>Nothing checked: tick one or more operating systems under "USB philosophy", or a machine under "Known issues", to judge this setup by.</value>
+    <value>Nothing checked: tick one or more operating systems under "{0}", or a machine under "Known issues", to judge this setup by.</value>
   </data>
   <data name="FindingHeaderForProfile" xml:space="preserve">
     <value>{0} · {1} · {2}</value>
   </data>
-  <data name="WordStable" xml:space="preserve">
-    <value>stable</value>
+  <data name="AlivenessWatching" xml:space="preserve">
+    <value>Watching</value>
   </data>
-  <data name="WordPotentiallyUnstable" xml:space="preserve">
-    <value>potentially unstable</value>
+  <data name="AlivenessRefresh" xml:space="preserve">
+    <value>Refresh</value>
   </data>
-  <data name="WordUnstable" xml:space="preserve">
-    <value>unstable</value>
+  <data name="AlivenessRefreshCleared" xml:space="preserve">
+    <value>Refresh and clear</value>
+  </data>
+  <data name="AlivenessUpdateSearching" xml:space="preserve">
+    <value>Searching for updates</value>
+  </data>
+  <data name="AlivenessUpdateFound" xml:space="preserve">
+    <value>Update found</value>
+  </data>
+  <data name="AlivenessUpdateDownloaded" xml:space="preserve">
+    <value>Update downloaded</value>
+  </data>
+  <data name="AlivenessUpdateInstalling" xml:space="preserve">
+    <value>Installing update</value>
+  </data>
+  <data name="AlivenessNotAnswering" xml:space="preserve">
+    <value>Not answering</value>
+  </data>
+  <data name="AlivenessLastEvent" xml:space="preserve">
+    <value>last event {0}</value>
+  </data>
+  <data name="WordWithinLimits" xml:space="preserve">
+    <value>within limits</value>
+  </data>
+  <data name="WordAboveRecommendation" xml:space="preserve">
+    <value>above recommendation</value>
+  </data>
+  <data name="WordReconnected" xml:space="preserve">
+    <value>reconnected</value>
+  </data>
+  <data name="WordExceedsLimit" xml:space="preserve">
+    <value>exceeds limit</value>
+  </data>
+  <data name="WordFaultObserved" xml:space="preserve">
+    <value>fault observed</value>
+  </data>
+  <data name="WordMissing" xml:space="preserve">
+    <value>missing</value>
+  </data>
+  <data name="WordNotEnoughEvidence" xml:space="preserve">
+    <value>not enough evidence</value>
   </data>
   <data name="WordUnknown" xml:space="preserve">
     <value>unknown</value>
-  </data>
-  <data name="WordDisconnected" xml:space="preserve">
-    <value>disconnected</value>
   </data>
   <data name="Refresh" xml:space="preserve">
     <value>Refresh</value>
@@ -97,20 +136,15 @@
   <data name="ExportProfile" xml:space="preserve">
     <value>Report this machine</value>
   </data>
-  <data name="ExportTitle" xml:space="preserve">
-    <value>Save this computer as a computer profile</value>
-  </data>
-  <data name="ExportSaved" xml:space="preserve">
-    <value>Saved {0}. Send this file to the USB-helper developers.</value>
-  </data>
-  <data name="ExportFailed" xml:space="preserve">
-    <value>The computer profile could not be saved: {0}</value>
-  </data>
   <data name="DetectedComputer" xml:space="preserve">
-    <value>Detected: {0} {1}</value>
+    <value>Detected: {0}</value>
   </data>
   <data name="DisplayLinkDevice" xml:space="preserve">
     <value>Extended display: DisplayLink driver required</value>
+  </data>
+  <data name="HostBuiltInHubs" xml:space="preserve">
+    <value>{0} · built-in hubs: {1} (measured: tier limit {2}), not shown by the system, counted in every tier</value>
+    <comment>The computer's line in the tree (#522): {0} its name, {1} the hubs inside it the system does not show, {2} the controller's tier limit (6 on an M1 Max).</comment>
   </data>
   <data name="DisplaysGroup" xml:space="preserve">
     <value>Displays</value>
@@ -166,6 +200,9 @@
   </data>
   <data name="ExpandTip" xml:space="preserve">
     <value>Show or hide the items below</value>
+  </data>
+  <data name="HostRow" xml:space="preserve">
+    <value>HOST</value>
   </data>
   <data name="ThisComputer" xml:space="preserve">
     <value>This computer</value>
@@ -240,7 +277,7 @@
     <value>{0}, last on {1}</value>
   </data>
   <data name="ReconnectedOn" xml:space="preserve">
-    <value>{0}, reconnected on {1}</value>
+    <value>{0}, reconnected on {1} at {2}</value>
   </data>
   <data name="Clear" xml:space="preserve">
     <value>Clear</value>
@@ -250,6 +287,12 @@
   </data>
   <data name="NodeDisconnected" xml:space="preserve">
     <value>{0} (disconnected)</value>
+  </data>
+  <data name="NodeControllerNameTip" xml:space="preserve">
+    <value>Named from the public PCI ID list: {0}. The system calls it "{1}".</value>
+  </data>
+  <data name="NodeSystemNameTip" xml:space="preserve">
+    <value>{0}</value>
   </data>
   <data name="NodeWithIds" xml:space="preserve">
     <value>{0} ({1:X4}:{2:X4})</value>
@@ -311,27 +354,33 @@
   <data name="NodeDepthTipHubs" xml:space="preserve">
     <value>Tier {0}, {1} hubs in front</value>
   </data>
-  <data name="StatusGreen" xml:space="preserve">
-    <value>Stable: within every known limit</value>
+  <data name="StatusWithinLimits" xml:space="preserve">
+    <value>Within limits: within every limit of the philosophy, no observed fault</value>
   </data>
-  <data name="StatusGrey" xml:space="preserve">
-    <value>Unknown: no profile, or no limit to judge by</value>
+  <data name="StatusNotEnoughEvidence" xml:space="preserve">
+    <value>Not enough evidence: no profile, or no limit to judge by</value>
   </data>
   <data name="StatusNotDefined" xml:space="preserve">
-    <value>Unknown: OS and/or chip not defined in the philosophy</value>
+    <value>Not enough evidence: OS and/or chip not defined in the philosophy</value>
   </data>
   <data name="StatusNotFullyKnown" xml:space="preserve">
-    <value>Not fully known: a count is incomplete</value>
+    <value>Not enough evidence: a count is incomplete</value>
     <comment>The overall line when a ticked system is grey although the philosophy has a limit for it (#399).</comment>
   </data>
-  <data name="StatusOrange" xml:space="preserve">
-    <value>Potentially unstable: above a recommendation</value>
+  <data name="StatusAboveRecommendation" xml:space="preserve">
+    <value>Above recommendation: above a recommended value, within the maximum</value>
   </data>
-  <data name="StatusPurple" xml:space="preserve">
-    <value>Unstable: a limit is exceeded, or the operating system reports an error</value>
+  <data name="StatusReconnected" xml:space="preserve">
+    <value>Reconnected: unplugged and back in this session</value>
   </data>
-  <data name="StatusRed" xml:space="preserve">
-    <value>Disconnected</value>
+  <data name="StatusExceedsLimit" xml:space="preserve">
+    <value>Exceeds limit: above a maximum, so it may not work reliably (predicted)</value>
+  </data>
+  <data name="StatusFaultObserved" xml:space="preserve">
+    <value>Fault observed: the operating system reports an error on the port or device</value>
+  </data>
+  <data name="StatusMissing" xml:space="preserve">
+    <value>Missing: seen earlier in this session, no longer present</value>
   </data>
   <data name="KindDetectedFact" xml:space="preserve">
     <value>Detected</value>
@@ -340,7 +389,7 @@
     <value>Database (verified)</value>
   </data>
   <data name="KindPredictedRisk" xml:space="preserve">
-    <value>Risk</value>
+    <value>Predicted</value>
   </data>
   <data name="KindUnknown" xml:space="preserve">
     <value>Unknown</value>
@@ -433,14 +482,20 @@ This version keeps running.</value>
   <data name="MenuFile" xml:space="preserve">
     <value>_File</value>
   </data>
-  <data name="MenuSendProfile" xml:space="preserve">
-    <value>Se_nd this machine to the project...</value>
-  </data>
-  <data name="SendProfile" xml:space="preserve">
-    <value>Send this machine to the project</value>
-  </data>
   <data name="WizardSend" xml:space="preserve">
     <value>Send to the project...</value>
+  </data>
+  <data name="ProfileTitle" xml:space="preserve">
+    <value>Report this machine</value>
+  </data>
+  <data name="ProfileCopied" xml:space="preserve">
+    <value>This computer's profile is copied. Paste it into the "Computer profile" form that opened in your browser.</value>
+  </data>
+  <data name="ProfileCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="ProfileClose" xml:space="preserve">
+    <value>Close</value>
   </data>
   <data name="MenuExportProfile" xml:space="preserve">
     <value>Report this _machine...</value>
@@ -515,7 +570,7 @@ This version keeps running.</value>
     <value>MIT License. Copyright (c) 2026 Linus Klang.</value>
   </data>
   <data name="AboutIconAttribution" xml:space="preserve">
-    <value>The app icon is the "usb" icon from Font Awesome Free by Fonticons, Inc., licensed under CC BY 4.0. Changed: square view box and drawn white. USB is a trademark of its owner; the icon stands for USB connections, and no endorsement is implied.</value>
+    <value>The app icon is the "usb" icon from Font Awesome Free by Fonticons, Inc., licensed under CC BY 4.0. Changed: square view box and drawn white. USB is a trademark of its owner; the icon stands for USB connections, and no endorsement is implied. Device names come from the public ID lists usb.ids (the Linux USB ID repository, maintained by Stephen J. Gowdy) and pci.ids (the PCI ID Project), used under the 3-clause BSD license.</value>
   </data>
   <data name="AboutQuirks" xml:space="preserve">
     <value>Quirk: the tree shows the names devices give themselves. A USB 3 hub is two hubs, one on each bus, and many hub chips call their USB 2 half "USB2.1 Hub" and their USB 3 half "USB3.1 Hub" or "USB3.2 Hub". There is no USB 2.1: the "2.1" means a USB 2.0 hub with extra power saving.</value>
@@ -535,6 +590,9 @@ This version keeps running.</value>
   <data name="SettingsOfferBetas" xml:space="preserve">
     <value>Offer beta versions</value>
   </data>
+  <data name="MarkCableShort" xml:space="preserve">
+    <value>{0:0.#} m</value>
+  </data>
   <data name="MarkCable" xml:space="preserve">
     <value>{0:0.#} m {1} {2} cable</value>
   </data>
@@ -543,6 +601,12 @@ This version keeps running.</value>
   </data>
   <data name="MarkCableSet" xml:space="preserve">
     <value>Set</value>
+  </data>
+  <data name="MarkReset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="MarkResetAll" xml:space="preserve">
+    <value>Reset all</value>
   </data>
   <data name="PdfMark" xml:space="preserve">
     <value>PDF</value>
@@ -637,6 +701,9 @@ This version keeps running.</value>
   </data>
   <data name="PortOnBus" xml:space="preserve">
     <value>{0} ({1})</value>
+  </data>
+  <data name="SettingsIgnoreThisComputer" xml:space="preserve">
+    <value>Ignore this computer: judge only the checked systems</value>
   </data>
   <data name="SettingsRememberProfiles" xml:space="preserve">
     <value>Remember the checked profiles between starts</value>
@@ -749,11 +816,14 @@ This version keeps running.</value>
   <data name="UnlockNoMatch" xml:space="preserve">
     <value>This code does not match this email</value>
   </data>
-  <data name="UnlockNeeded" xml:space="preserve">
-    <value>Enter a code to unlock</value>
+  <data name="SettingsLockedTitle" xml:space="preserve">
+    <value>Pro features</value>
   </data>
-  <data name="UnlockBetasNeeded" xml:space="preserve">
-    <value>Enter a code to unlock beta updates</value>
+  <data name="SettingsLockedText" xml:space="preserve">
+    <value>Locked: beta updates and company branding. Unlocking also unlocks PDF reports.</value>
+  </data>
+  <data name="ExportPdfUnlock" xml:space="preserve">
+    <value>Unlock for PDF report</value>
   </data>
   <data name="UnlockNotAvailable" xml:space="preserve">
     <value>Unlock codes are not available in this build</value>
@@ -785,6 +855,15 @@ This version keeps running.</value>
   <data name="ReportSummary" xml:space="preserve">
     <value>Summary</value>
   </data>
+  <data name="ReportMachineName" xml:space="preserve">
+    <value>Machine name: {0}</value>
+  </data>
+  <data name="ReportOsAndChip" xml:space="preserve">
+    <value>OS and chip: {0}</value>
+  </data>
+  <data name="ReportProfileUsed" xml:space="preserve">
+    <value>Profile: {0}</value>
+  </data>
   <data name="ReportComputer" xml:space="preserve">
     <value>Computer</value>
   </data>
@@ -810,7 +889,7 @@ This version keeps running.</value>
     <value>Profile</value>
   </data>
   <data name="ReportAllStable" xml:space="preserve">
-    <value>Stable for all checked profiles</value>
+    <value>Within limits for all checked profiles</value>
   </data>
   <data name="ReportLimitations" xml:space="preserve">
     <value>Limitations</value>
@@ -1112,6 +1191,12 @@ This version keeps running.</value>
   <data name="KindLimitSource" xml:space="preserve">
     <value> — {0}</value>
   </data>
+  <data name="IncludeThisComputer" xml:space="preserve">
+    <value>This computer, measured</value>
+  </data>
+  <data name="IncludeThisComputerTip" xml:space="preserve">
+    <value>Untick to leave this computer out: only the ticked systems are judged, by the database, for troubleshooting in general.</value>
+  </data>
   <data name="ThisComputerMeasured" xml:space="preserve">
     <value>{0}, measured</value>
   </data>
@@ -1119,10 +1204,10 @@ This version keeps running.</value>
     <value>Results by outcome</value>
   </data>
   <data name="OutcomeGood" xml:space="preserve">
-    <value>Good on:</value>
+    <value>Within limits on:</value>
   </data>
   <data name="OutcomeUnknown" xml:space="preserve">
-    <value>Unknown on:</value>
+    <value>Not enough evidence on:</value>
   </data>
   <data name="OutcomeSameIssue" xml:space="preserve">
     <value>Same issue on:</value>
@@ -1135,6 +1220,21 @@ This version keeps running.</value>
   </data>
   <data name="NodeWithBus" xml:space="preserve">
     <value>{0} ({1})</value>
+  </data>
+  <data name="LinkSpeedLow" xml:space="preserve">
+    <value>1.5 Mbps</value>
+  </data>
+  <data name="LinkSpeedFull" xml:space="preserve">
+    <value>12 Mbps</value>
+  </data>
+  <data name="LinkSpeedHigh" xml:space="preserve">
+    <value>480 Mbps</value>
+  </data>
+  <data name="LinkSpeedSuper" xml:space="preserve">
+    <value>5 Gbps</value>
+  </data>
+  <data name="LinkSpeedSuperPlus" xml:space="preserve">
+    <value>10 Gbps or more</value>
   </data>
   <data name="BusBoth" xml:space="preserve">
     <value>USB 2 + USB 3</value>
@@ -1246,11 +1346,8 @@ This version keeps running.</value>
   <data name="DatabaseMarkerOthers" xml:space="preserve">
     <value>Also built in, not used: {0}</value>
   </data>
-  <data name="OutcomeNotKnownOne" xml:space="preserve">
-    <value>1 system not fully known</value>
-  </data>
-  <data name="OutcomeNotKnownMany" xml:space="preserve">
-    <value>{0} systems not fully known</value>
+  <data name="OutcomeNotKnown" xml:space="preserve">
+    <value>Not enough evidence on:</value>
   </data>
   <data name="OutcomeNotKnownSystem" xml:space="preserve">
     <value>{0}: {1}</value>
@@ -1328,12 +1425,12 @@ This version keeps running.</value>
     <value>Invert for light mode</value>
   </data>
   <data name="OutcomeNotStable" xml:space="preserve">
-    <value>Not stable on:</value>
-    <comment>A results line (#399): a maximum or a recommendation is exceeded on these systems.</comment>
+    <value>Not within limits on:</value>
+    <comment>A results line (#399, #543): a maximum or a recommendation is exceeded on these systems.</comment>
   </data>
   <data name="OutcomeStable" xml:space="preserve">
-    <value>Stable on:</value>
-    <comment>A results line (#399): within every known limit on these systems.</comment>
+    <value>Within limits on:</value>
+    <comment>A results line (#399, #543): within every limit of the philosophy on these systems.</comment>
   </data>
   <data name="OutcomeNoMst" xml:space="preserve">
     <value>No MST on:</value>
@@ -1384,9 +1481,6 @@ This version keeps running.</value>
   <data name="WizardQuestionLimit" xml:space="preserve">
     <value>Limits for {0}</value>
     <comment>A count's name: chain, tiers or room.</comment>
-  </data>
-  <data name="WizardQuestionHubsUse" xml:space="preserve">
-    <value>Which evidence for the computer's own hubs do you accept?</value>
   </data>
   <data name="WizardQuestionHubsUnknown" xml:space="preserve">
     <value>And when they are not known?</value>
@@ -1441,15 +1535,6 @@ This version keeps running.</value>
   </data>
   <data name="WizardPage" xml:space="preserve">
     <value>Page (optional)</value>
-  </data>
-  <data name="WizardUseMeasured" xml:space="preserve">
-    <value>What this computer measures</value>
-  </data>
-  <data name="WizardUseComputer" xml:space="preserve">
-    <value>The computer's file in the database</value>
-  </data>
-  <data name="WizardUseChip" xml:space="preserve">
-    <value>The chip's file in the database</value>
   </data>
   <data name="WizardIfUnknownHint" xml:space="preserve">
     <value>at least (the count is a minimum), measured, or a number of hubs to assume</value>
@@ -1864,7 +1949,7 @@ This version keeps running.</value>
     <value>Keyboards and mice (HID)</value>
   </data>
   <data name="WizardIfUnknownMeasured" xml:space="preserve">
-    <value>Use what this computer measures; other systems follow USB-IF (model or chip value)</value>
+    <value>Use what this computer measures; other systems use only the model or chip value accepted above, else they are not judged</value>
   </data>
   <data name="WizardIfUnknownAtLeast" xml:space="preserve">
     <value>Count it as a minimum ("at least")</value>

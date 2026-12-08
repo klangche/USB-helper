@@ -11,10 +11,12 @@ internal sealed class MacUsbWatcher : IDisposable
     private readonly Func<IReadOnlyList<UsbNode>> _read;
     private readonly Action<IReadOnlyList<UsbChange>> _onChanges;
     private readonly TimeSpan _debounce;
+    private readonly TimeSpan _retry;
     private readonly object _gate = new();
     private readonly object _readGate = new();
     private readonly Timer _timer;
     private readonly IDisposable _subscription;
+    private readonly WatcherAnswering _answering;
     private IReadOnlyList<UsbNode> _tree;
     private bool _disposed;
 
@@ -23,8 +25,14 @@ internal sealed class MacUsbWatcher : IDisposable
         Func<IReadOnlyList<UsbNode>> read,
         IReadOnlyList<UsbNode> tree,
         Action<IReadOnlyList<UsbChange>> onChanges,
-        TimeSpan debounce)
+        TimeSpan debounce,
+        Action<bool>? onAnswering = null,
+        TimeSpan? retry = null)
     {
+        // After a failed read the tree is read again after this delay, as on Windows (#472): without it the watcher
+        // would stay "not answering" until the next USB signal.
+        _retry = retry ?? TimeSpan.FromSeconds(2);
+        _answering = new WatcherAnswering(onAnswering);
         _read = read;
         _tree = tree;
         _onChanges = onChanges;
@@ -66,6 +74,14 @@ internal sealed class MacUsbWatcher : IDisposable
             catch (Exception)
             {
                 // The registry can be mid-change; the next signal reads again against the unchanged last tree.
+                lock (_gate)
+                {
+                    if (!_disposed)
+                    {
+                        _answering.Report(false);
+                        _timer.Change(_retry, Timeout.InfiniteTimeSpan);
+                    }
+                }
                 return;
             }
 
@@ -76,6 +92,7 @@ internal sealed class MacUsbWatcher : IDisposable
                     return;
                 }
 
+                _answering.Report(true);
                 var changes = UsbTreeDiff.Compare(_tree, current);
                 _tree = current;
                 if (changes.Count > 0)

@@ -12,6 +12,16 @@ public class UsbTreeBuilderTests
 
     private static RawPort DevicePort(int number, RawDevNode device) => new(number, 1, false, 0x046D, 0xC52B, device, null);
 
+    // #524: the device and a hub carry the port's link speed.
+    [Fact]
+    public void TheDeviceCarriesItsLinkSpeed()
+    {
+        var device = BuildSingle(DevicePort(1, new RawDevNode("USB\\VID_046D", "Mouse", null)) with { LinkSpeed = UsbLinkSpeed.Full })
+            .Children[0].Children[0].Children[0];
+
+        Assert.Equal(UsbLinkSpeed.Full, device.LinkSpeed);
+    }
+
     private static UsbNode BuildSingle(params RawPort[] rootPorts) =>
         Assert.Single(UsbTreeBuilder.Build([new RawController(ControllerNode, new RawHub(RootHubNode, rootPorts, null), null)]));
 
@@ -22,7 +32,8 @@ public class UsbTreeBuilderTests
 
         Assert.Equal(UsbNodeKind.Controller, controller.Kind);
         Assert.Equal(ControllerNode.InstanceId, controller.Id);
-        Assert.Equal("USB 3.1 eXtensible Host Controller", controller.Name);
+        Assert.Equal("Intel 500 Series Chipset Family On-Package USB 3.2 Gen 2x1 (10 Gbs)", controller.Name); // #645, from the PCI list.
+        Assert.Equal("USB 3.1 eXtensible Host Controller", controller.SystemName);
         var rootHub = Assert.Single(controller.Children);
         Assert.Equal(UsbNodeKind.Hub, rootHub.Kind);
         Assert.Equal(RootHubNode.InstanceId, rootHub.Id);
@@ -197,6 +208,65 @@ public class UsbTreeBuilderTests
         Assert.Empty(UsbTreeDiff.CompareHub(inTree, again)!);
     }
 
+    // #591: a hub that reports no product name is named from the public USB ID list, as on macOS; a reported name stays.
+    [Fact]
+    public void AHubWithoutItsOwnNameIsNamedFromTheIdList()
+    {
+        var generic = new RawDevNode(@"USB\VID_05E3&PID_0610\6&1&0&2", "Generic USB Hub", null) { NoBusReportedName = true };
+        var reported = new RawDevNode(@"USB\VID_05E3&PID_0610\6&1&0&3", "USB2.1 Hub", null);
+        var genericPort = new RawPort(2, 1, true, 0x05E3, 0x0610, generic, new RawHub(generic, [], null));
+        var reportedPort = new RawPort(3, 1, true, 0x05E3, 0x0610, reported, new RawHub(reported, [], null));
+
+        var ports = BuildSingle(genericPort, reportedPort).Children[0].Children;
+
+        Assert.Equal("HUB Genesys", ports[0].Children[0].Name);
+        Assert.Equal("Generic USB Hub", ports[0].Children[0].SystemName);
+        Assert.Equal("USB2.1 Hub", ports[1].Children[0].Name);
+        Assert.Null(ports[1].Children[0].SystemName);
+    }
+
+    [Fact]
+    public void ADeviceWithoutItsOwnNameIsNamedFromTheIdList()
+    {
+        var receiver = new RawDevNode(@"USB\VID_046D&PID_C52B\1", "USB Composite Device", null) { NoBusReportedName = true };
+
+        var device = BuildSingle(DevicePort(1, receiver)).Children[0].Children[0].Children[0];
+
+        Assert.Equal("Logitech Unifying Receiver", device.Name);
+        Assert.Equal("USB Composite Device", device.SystemName);
+    }
+
+    [Fact]
+    public void AHubWithoutItsOwnNodeIsNamedThroughItsPortDevice()
+    {
+        var portDevice = new RawDevNode(@"USB\VID_05E3&PID_0610\6&1&0&2", "Generic USB Hub", null) { NoBusReportedName = true };
+        var port = new RawPort(2, 1, true, 0x05E3, 0x0610, portDevice, new RawHub(null, [], null));
+
+        var hub = BuildSingle(port).Children[0].Children[0].Children[0];
+
+        Assert.Equal("HUB Genesys", hub.Name);
+        Assert.Equal("Generic USB Hub", hub.SystemName);
+    }
+
+    [Fact]
+    public void AHubNamedFromTheIdListKeepsThatNameWhenReadAgain()
+    {
+        var inTree = new UsbNode(@"USB\VID_05E3&PID_0610\6&1&0&2", UsbNodeKind.Hub, "HUB Genesys", [])
+        {
+            VendorId = 0x05E3,
+            ProductId = 0x0610,
+            SystemName = "Generic USB Hub",
+            ListName = "Genesys Logic Hub",
+        };
+        var generic = new RawDevNode(inTree.Id, "Generic USB Hub", null) { NoBusReportedName = true };
+
+        var again = UsbTreeBuilder.BuildHub(new RawHub(generic, [], null), inTree);
+
+        Assert.Equal("HUB Genesys", again.Name);
+        Assert.Equal("Genesys Logic Hub", again.ListName);
+        Assert.Equal("Generic USB Hub", again.SystemName);
+    }
+
     [Fact]
     public void HubReadAgainWithoutDeviceNodeKeepsItsName()
     {
@@ -263,12 +333,14 @@ public class UsbTreeBuilderTests
         Assert.Equal("Could not read the root hub: Access is denied.", controller.Problem);
     }
 
+    // The measured link speed is the one speed a node holds (#524), a fact that changes no count; nothing about bandwidth.
     [Fact]
-    public void TreeHasNoSpeedOrBandwidthFields()
+    public void TreeHasOnlyTheLinkSpeedAndNoBandwidthFields()
     {
         var properties = typeof(UsbNode).GetProperties().Select(property => property.Name);
 
-        Assert.DoesNotContain(properties, name => name.Contains("Speed") || name.Contains("Bandwidth"));
+        Assert.Equal(["LinkSpeed"], properties.Where(name => name.Contains("Speed")));
+        Assert.DoesNotContain(properties, name => name.Contains("Bandwidth"));
     }
 
     // #298: Windows reports a USB 3 hub as two hubs, the USB 2 half on a USB 2 port and the SuperSpeed half on a USB 3
@@ -313,5 +385,14 @@ public class UsbTreeBuilderTests
         Assert.True(hub.InLocalMachine);
         Assert.False(hub.Children[0].Children[0].InLocalMachine);
         Assert.Null(root.Children[0].Children[1].Children[0].InLocalMachine);
+    }
+
+    // #645: the PCI ids of a controller come from its instance id; anything else has none.
+    [Fact]
+    public void AControllersPciIdsAreReadFromItsInstanceId()
+    {
+        Assert.Equal((0x8086, 0xA0ED), UsbTreeBuilder.PciIds(@"PCI\VEN_8086&DEV_A0ED&SUBSYS_11112222&REV_20\3&11583659&0&A0"));
+        Assert.Equal(((int?)null, (int?)null), UsbTreeBuilder.PciIds(@"ACPI\PNP0D10\1"));
+        Assert.Equal(((int?)null, (int?)null), UsbTreeBuilder.PciIds(@"PCI\VEN_80&DEV_A0\1"));
     }
 }

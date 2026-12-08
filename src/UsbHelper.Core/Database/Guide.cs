@@ -11,6 +11,12 @@ public sealed class Guide(string id, string name, bool selectable, ProfileValue 
     /// <summary>The default guide's id: ticked at start, and the fallback for every empty value in another guide.</summary>
     public const string DefaultId = "usb-helper";
 
+    /// <summary>
+    /// USB Standard (#660): the USB-IF limits written as a guide. Hidden: not in the menu and not logged as a philosophy;
+    /// a new philosophy starts from it.
+    /// </summary>
+    public const string BaseId = "desktop";
+
     /// <summary>The most characters an <c>exceeded_note</c> may have (owner decision 2026-11-17, #285).</summary>
     public const int ExceededNoteMaxLength = 160;
 

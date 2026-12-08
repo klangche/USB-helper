@@ -1,15 +1,14 @@
-<Window xmlns="https://github.com/avaloniaui"
+<app:InAppDialog xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:UsbHelper.App.ViewModels"
         xmlns:res="using:UsbHelper.App.Resources"
         xmlns:app="using:UsbHelper.App"
         x:Class="UsbHelper.App.PhilosophyWizardWindow"
         x:DataType="vm:PhilosophyWizardViewModel"
-        Width="980" Height="700" ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner"
+        Width="980" Height="700"
         Title="{x:Static res:Strings.WizardTitle}">
 
-  <Window.Styles>
+  <app:InAppDialog.Styles>
     <Style Selector="TextBlock.hint">
       <Setter Property="FontSize" Value="12" />
       <Setter Property="Foreground" Value="#6A6A6A" />
@@ -37,7 +36,7 @@
       <Setter Property="Padding" Value="8" />
       <Setter Property="Margin" Value="0,0,0,8" />
     </Style>
-  </Window.Styles>
+  </app:InAppDialog.Styles>
 
   <!-- #402, #403 (#387): the questions on the left with their state, the current one on the right, the progress over the
        required questions, Previous / Next, flags, the review and the save, and a draft kept on closing. -->
@@ -200,11 +199,6 @@
           </StackPanel>
 
           <!-- 5. The computer's own hubs and active cables -->
-          <StackPanel Spacing="4" IsVisible="{Binding ShowsHubsUse}">
-            <CheckBox Content="{x:Static res:Strings.WizardUseMeasured}" IsChecked="{Binding UseMeasured}" />
-            <CheckBox Content="{x:Static res:Strings.WizardUseComputer}" IsChecked="{Binding UseComputer}" />
-            <CheckBox Content="{x:Static res:Strings.WizardUseChip}" IsChecked="{Binding UseChip}" />
-          </StackPanel>
           <StackPanel Spacing="4" IsVisible="{Binding ShowsHubsUnknown}">
             <RadioButton GroupName="unknown" Content="{x:Static res:Strings.WizardIfUnknownMeasured}" IsChecked="{Binding IfUnknownMeasured}" />
             <RadioButton GroupName="unknown" Content="{x:Static res:Strings.WizardIfUnknownAtLeast}" IsChecked="{Binding IfUnknownAtLeast}" />
@@ -366,4 +360,4 @@
       </ScrollViewer>
     </DockPanel>
   </Grid>
-</Window>
+</app:InAppDialog>

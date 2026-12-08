@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using UsbHelper.Core.Detection;
 
 namespace UsbHelper.Detection.Windows;
@@ -16,20 +17,31 @@ internal static class UsbTreeBuilder
     /// came from the port above it, so they are kept from <paramref name="old"/>.
     /// </summary>
     public static UsbNode BuildHub(RawHub hub, UsbNode old) =>
-        Hub(hub, null, old.Id) with { Name = hub.Node?.Name ?? old.Name, VendorId = old.VendorId, ProductId = old.ProductId };
+        hub.Node is { NoBusReportedName: false } named
+            ? Hub(hub, null, old.Id) with { Name = named.Name, VendorId = old.VendorId, ProductId = old.ProductId }
+            : Hub(hub, null, old.Id) with { Name = old.Name, SystemName = old.SystemName, ListName = old.ListName, VendorId = old.VendorId, ProductId = old.ProductId };
 
     private static UsbNode Controller(RawController controller)
     {
         var id = controller.Node.InstanceId;
         UsbNode[] children = controller.RootHub == null ? [] : [Hub(controller.RootHub, null, id + "|roothub")];
-        return new UsbNode(id, UsbNodeKind.Controller, controller.Node.Name, children)
+        var node = new UsbNode(id, UsbNodeKind.Controller, controller.Node.Name, children)
         {
             Problem = DeviceProblem(controller.Node.ProblemCode)
                 ?? (controller.Error == null ? null : $"Could not read the root hub: {controller.Error}"),
             Usb4Routers = controller.Usb4Routers,
             Usb4Link = controller.Usb4Link,
+            Usb4Rate = controller.Usb4Rate,
         };
+        var (vendor, device) = PciIds(id);
+        return DeviceNames.FromPciList(node, vendor, device);
     }
+
+    /// <summary>The PCI vendor and device id of a controller from its instance id (<c>PCI\VEN_8086&amp;DEV_A0ED\…</c>, #645); nulls otherwise.</summary>
+    internal static (int? Vendor, int? Device) PciIds(string instanceId) =>
+        Regex.Match(instanceId, @"^PCI\\VEN_([0-9A-F]{4})&DEV_([0-9A-F]{4})", RegexOptions.IgnoreCase) is { Success: true } match
+            ? (Convert.ToInt32(match.Groups[1].Value, 16), Convert.ToInt32(match.Groups[2].Value, 16))
+            : (null, null);
 
     private static UsbNode Hub(RawHub hub, RawDevNode? portDevice, string fallbackId)
     {
@@ -48,7 +60,7 @@ internal static class UsbTreeBuilder
     {
         var id = $"{hubId}|port{port.Number}";
         UsbNode[] children = port.ConnectionStatus == NoDeviceConnected ? []
-            : port.IsHub && port.Hub != null ? [WithIds(Hub(port.Hub, port.Device, id + "|device"), port)]
+            : port.IsHub && port.Hub != null ? [WithIds(Hub(port.Hub, port.Device, id + "|device"), port, port.Hub.Node ?? port.Device)]
             : [Device(port, id + "|device")];
         return new UsbNode(id, UsbNodeKind.Port, $"Port {port.Number}", children)
         {
@@ -76,11 +88,15 @@ internal static class UsbTreeBuilder
             PhysicalLocation = port.Device?.PhysicalLocation,
             InLocalMachine = port.Device?.InLocalMachine,
             DeviceKind = port.IsHub ? null : UsbDeviceKinds.FromInterfaceClasses(port.InterfaceClasses),
-        }, port);
+        }, port, port.Device);
 
-    // A failed enumeration leaves the descriptor empty; 0000:0000 is not a real vendor and product.
-    private static UsbNode WithIds(UsbNode node, RawPort port) =>
-        port.VendorId == 0 && port.ProductId == 0 ? node : node with { VendorId = port.VendorId, ProductId = port.ProductId };
+    // A failed enumeration leaves the descriptor empty; 0000:0000 is not a real vendor and product. A hub or device that
+    // reports no product name of its own is named from the public USB ID list (#591), as on macOS.
+    private static UsbNode WithIds(UsbNode node, RawPort port, RawDevNode? named)
+    {
+        var withIds = (port.VendorId == 0 && port.ProductId == 0 ? node : node with { VendorId = port.VendorId, ProductId = port.ProductId }) with { LinkSpeed = port.LinkSpeed };
+        return named is { NoBusReportedName: false } ? withIds : DeviceNames.FromList(withIds);
+    }
 
     private static string? ConnectionProblem(int status) => status switch
     {

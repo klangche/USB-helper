@@ -52,14 +52,14 @@ internal static class RuleJudge
         {
             // Hubs the system reports inside the computer (#330) take the place of the database value on this path, so
             // they are never counted twice.
-            var detected = (path.ComputerHubs.Count > 0 || path.ComputerHubsMeasured) && measure.ComputerHubFrom.Contains("detected");
+            var detected = path.ComputerHubs.Count > 0 || path.ComputerHubsMeasured; // A hardware fact every philosophy takes (#659).
             var computerHub = measured && detected
                 ? new CountPart(PathElements.ComputerHub, path.ComputerHubs.Count, path.ComputerHubs.Count > 0
                     ? $"detected: {string.Join(", ", path.ComputerHubs)}"
                     : path.BuiltIn ? "detected: none, built into the computer" : "detected: none, the device is outside the computer")
                 : ComputerHub(measure, guide, profile, bus);
             // A ticked system never borrows this computer's measurement (#468, replacing #399): with no value of its own it
-            // is not judged (NotDefined).
+            // is not judged (NotDefined) with `detected`, and is "at least" with `open` (#574).
             parts.Add(computerHub with { Count = computerHub.Count * measure.Weight(PathElements.ComputerHub) });
         }
         foreach (var part in path.Parts(tiers: true))
@@ -97,51 +97,84 @@ internal static class RuleJudge
 
     /// <summary>
     /// The computer's own hubs on a bus: the profile's <c>computer_hubs</c> when it comes from evidence the measure
-    /// accepts (a computer file or a chip's platform file); else the guide's own number for unknown; else, as USB-IF does,
-    /// from any computer file or chip value (#468: USB-IF is the default where a philosophy does not say); else unknown.
+    /// accepts (a computer file or a chip's platform file); else the guide's own number for unknown; else unknown. A
+    /// philosophy uses only the evidence it accepts (#541).
     /// </summary>
     public static CountPart ComputerHub(GuideMeasure measure, Guide guide, ResolvedProfile profile, UsbBus? bus)
     {
         var value = profile.Find("computer_hubs");
         var evidence = value == null ? null : value.File.StartsWith("computers/", StringComparison.Ordinal) ? "computer" : "chip";
-        long? count = null;
-        if (value != null)
-        {
-            var key = bus switch { UsbBus.Usb2 => "usb2", UsbBus.Usb3 => "usb3", _ => null };
-            count = value.Kind == ValueKind.Mapping
-                ? key != null ? value.Find(key)?.Scalar as long? : value.Fields.Values.Select(each => each.Scalar as long?).Max()
-                : value.Scalar as long?;
-        }
+        var count = ComputerHubs(profile, bus);
         var origin = value == null ? "" : evidence == "chip" ? $"{value.File} {profile.Chip}" : $"{value.File} computer_hubs";
-        var accepted = evidence != null && measure.ComputerHubFrom.Contains(evidence);
+        var accepted = evidence != null; // A hardware fact every philosophy takes (#659): `use` no longer refuses one.
         if (count != null && accepted)
         {
             return new CountPart(PathElements.ComputerHub, (int)count, origin);
         }
-        // The philosophy's own number for unknown says how many (owner decision on #468); only where it says nothing is
-        // USB-IF the default: the computer file or chip value, also evidence the measure leaves out.
+        // The philosophy's own number for unknown says how many (owner decision on #468).
         if (measure.ComputerHubUnknown is { } assumed)
         {
             return new CountPart(PathElements.ComputerHub, assumed, $"{guide.File}:{measure.ComputerHubUnknownLine} when unknown");
         }
-        if (count != null)
+        return new CountPart(PathElements.ComputerHub, null, value == null ? "not in the database"
+            : count != null ? $"{origin}: not evidence {guide.Name} uses" : $"{origin}: unknown");
+    }
+
+    /// <summary>The computer's own hubs on a bus from its computer or chip file; null when unknown.</summary>
+    public static long? ComputerHubs(ResolvedProfile profile, UsbBus? bus)
+    {
+        var value = profile.Find("computer_hubs");
+        if (value == null)
         {
-            return new CountPart(PathElements.ComputerHub, (int)count, $"{origin}, as USB-IF counts it: {guide.Name} does not say");
+            return null;
         }
-        return new CountPart(PathElements.ComputerHub, null, value == null ? "not in the database" : $"{origin}: unknown");
+        var key = bus switch { UsbBus.Usb2 => "usb2", UsbBus.Usb3 => "usb3", _ => null };
+        return value.Kind == ValueKind.Mapping
+            ? key != null ? value.Find(key)?.Scalar as long? : value.Fields.Values.Select(each => each.Scalar as long?).Max()
+            : value.Scalar as long?;
+    }
+
+    /// <summary>
+    /// USB's own maximum (#658): the tiers of a path as the hardware has them, the root hub, the computer's own hubs (as
+    /// measured on this computer, else its computer or chip file), the hubs and marked hubs, and the device, against
+    /// <c>usb.max_tiers</c> in base.yaml. It judges every system, whatever philosophy is picked. An unknown computer hub
+    /// counts as none, so the count is at least what it says. Null when within the maximum or no maximum is known.
+    /// </summary>
+    public static Finding? OverUsbMaximum(ResolvedProfile profile, UsbNode node, UsbBus? bus, DevicePath path, bool measured)
+    {
+        if (profile.Find("usb.max_tiers") is not { Scalar: long max } limit)
+        {
+            return null;
+        }
+        var detected = measured && (path.ComputerHubs.Count > 0 || path.ComputerHubsMeasured);
+        var computerHub = detected
+            ? new CountPart(PathElements.ComputerHub, path.ComputerHubs.Count, "detected")
+            : new CountPart(PathElements.ComputerHub, (int?)ComputerHubs(profile, bus), ComputerHubs(profile, bus) == null ? "not in the database" : profile.Find("computer_hubs")!.File);
+        List<CountPart> parts = [new CountPart(PathElements.RootHub, 1, "detected"), computerHub, .. path.Parts(tiers: true), new CountPart(PathElements.Device, 1, "detected")];
+        var actual = parts.Sum(part => part.Count ?? 0);
+        if (actual <= max)
+        {
+            return null;
+        }
+        var atLeast = computerHub.Count == null ? "at least " : "";
+        return new Finding(FactKind.PredictedRisk, node.Id, node.Name, string.Create(CultureInfo.InvariantCulture,
+            $"USB-IF: tiers {atLeast}{actual} exceeds the USB maximum {max} (usb.max_tiers, {limit.File}: USB 2.0 specification, section 4.1.1)."))
+        { CountParts = parts };
     }
 
     /// <summary>
     /// True when <paramref name="guide"/> cannot judge <paramref name="profile"/> (#468): it does not cover its operating
     /// system or chip, or, for a ticked system (not <paramref name="measured"/>), a rule counts the computer's own hubs and
     /// neither the profile nor the guide gives a number for them. Such a system is grey, never judged. A value for only one
-    /// bus counts as defined; the other bus is then "at least".
+    /// bus counts as defined; the other bus is then "at least". A measure whose unknown is <c>at least</c> (<c>open</c>) is
+    /// judged as a minimum instead (#574): above a limit it is exceeded, within it unknown.
     /// </summary>
     public static bool NotDefined(Guide guide, ResolvedProfile profile, bool measured) =>
         !guide.Covers(profile)
         || (!measured && guide.Rules.Where(rule => rule.AppliesOn(profile.Platform, profile.Chip))
             .Select(rule => guide.MeasureDefinitions[rule.Measure])
-            .Any(measure => measure.Weight(PathElements.ComputerHub) > 0 && ComputerHub(measure, guide, profile, null).Count == null));
+            .Any(measure => measure.Weight(PathElements.ComputerHub) > 0 && measure.ComputerHubUnknownDetected
+                && ComputerHub(measure, guide, profile, null).Count == null));
 
     /// <summary>The finding for a system <see cref="NotDefined"/> (#468).</summary>
     public static string NotDefinedText(Guide guide) =>
@@ -181,12 +214,13 @@ internal static class RuleJudge
                 status = Max(status, ConnectionStatus.Grey);
             }
         }
+        // Two rules with the same limit (a camera with audio: cameras and audio) give one warning, not two (#528).
         if (overMax.Count > 0)
         {
-            findings.AddRange(overMax);
+            findings.AddRange(overMax.DistinctBy(finding => finding.Message));
             return ConnectionStatus.Purple;
         }
-        findings.AddRange(overRecommended);
+        findings.AddRange(overRecommended.DistinctBy(finding => finding.Message));
         return overRecommended.Count > 0 ? Max(status, ConnectionStatus.Orange) : status;
     }
 

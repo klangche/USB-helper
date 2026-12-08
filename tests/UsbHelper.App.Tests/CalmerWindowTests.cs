@@ -5,7 +5,7 @@ using UsbHelper.Core.Detection;
 namespace UsbHelper.App.Tests;
 
 /// <summary>
-/// A calmer window (#397, #399, #406): the result in one line per group ("Not stable on:", "No MST on:", "Stable on:"
+/// A calmer window (#397, #399, #406): the result in one line per group ("Not within limits on:", "No MST on:", "Within limits on:"
 /// and a quiet line for the systems not fully known), each system once; unknowns in the rows' hover.
 /// </summary>
 public class CalmerWindowTests
@@ -18,7 +18,7 @@ public class CalmerWindowTests
 
     // Three hubs outside the computer on its own port, a keyboard behind them, and two DisplayPort monitors. This computer
     // (Windows Intel) measures 0 hubs of its own: 5 tiers. Apple silicon has 1: 6 tiers, over USB-Helper's recommended 5.
-    // Ubuntu has no MST, so one monitor is duplicated; the others do not know their displays' maximum.
+    // Linux has no MST, so one monitor is duplicated; the others do not know their displays' maximum.
     private static UsbNode Controller(string id, UsbNode root) => new(id, UsbNodeKind.Controller, id, [root]);
 
     private static readonly IReadOnlyList<UsbNode> Desk =
@@ -32,31 +32,80 @@ public class CalmerWindowTests
         var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: "windows-intel"), () => Monitors);
         foreach (var option in window.OperatingSystems)
         {
-            option.IsChecked = option.Profile.Id is "windows-intel" or "macos-apple-silicon" or "ubuntu-intel" or "windows-amd";
+            option.IsChecked = option.Profile.Id is "windows-intel" or "macos-apple-silicon" or "windows-amd" || option.Profile.Id == LinuxIntel;
         }
         window.Load(tree ?? Desk);
         return window;
     }
 
-    private static string Label(MainViewModel window, string id) => window.OperatingSystems.Single(option => option.Profile.Id == id).Label;
+    // Linux once the database has it (#516); Ubuntu before. Drop the fallback when #554 is on the database branch.
+    private static readonly string LinuxIntel = EmbeddedDatabase.Files()[4].ContainsKey("platforms/linux.yaml") ? "linux-intel" : "ubuntu-intel";
+
+    private static string Label(MainViewModel window, string id) => window.OperatingSystems.Single(option => option.Profile.Id == id).ShortLabel;
 
     private static IEnumerable<NodeViewModel> Flat(NodeViewModel item) => item.Children.SelectMany(Flat).Prepend(item);
+
+    // #524: a device's link speed stands beside its name; it changes no count.
+    [Fact]
+    public void ADeviceShowsItsLinkSpeed()
+    {
+        var keyboard = new UsbNode("KEYBOARD", UsbNodeKind.Device, "KEYBOARD", []) { InLocalMachine = false, LinkSpeed = UsbLinkSpeed.Low };
+        IReadOnlyList<UsbNode> tree = [Controller("C1", Hub("ROOT", Hub("HUB1", Hub("HUB2", Hub("HUB3", keyboard))), local: null))];
+
+        var text = TreeText.Render(Window(tree).Roots[0]);
+
+        Assert.Contains("KEYBOARD (1.5 Mbps)", text, StringComparison.Ordinal);
+        Assert.Equal(Window().StatusRows.Select(row => row.Word), Window(tree).StatusRows.Select(row => row.Word));
+    }
+
+    // On the connected Mac the line uses the measured tier limit, as the count does, not the chip file (#522).
+    [Fact]
+    public void TheComputersLineUsesTheMeasuredTierLimit()
+    {
+        var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: "macos-apple-silicon"), () => Monitors);
+        window.Load([Desk[0] with { TierLimit = 6 }]);
+
+        Assert.Contains("built-in hubs: 1 (measured: tier limit 6)", window.Roots[0].Text, StringComparison.Ordinal);
+    }
+
+    // Controllers that measure different hidden hubs: no single number holds for every tier, so none is named.
+    [Fact]
+    public void ControllersThatDisagreeNameNoHiddenHubs()
+    {
+        var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: "macos-apple-silicon"), () => Monitors);
+        window.Load([Desk[0] with { TierLimit = 6 }, Controller("C2", Hub("ROOT2", new UsbNode("D2", UsbNodeKind.Device, "D2", []), local: null)) with { TierLimit = 7 }]);
+
+        Assert.Equal(window.HostName, window.Roots[0].Text);
+    }
+
+    // Without a measured tier limit nothing is named, also where the chip file has a value: files are for ticked systems.
+    [Theory]
+    [InlineData("macos-apple-silicon")]
+    [InlineData("windows-intel")]
+    public void WithoutAMeasurementTheComputersLineIsItsName(string platform)
+    {
+        var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: platform), () => Monitors);
+        window.Load(Desk);
+
+        Assert.Equal(window.HostName, window.Roots[0].Text);
+    }
 
     [Fact]
     public void EachSystemIsOnOneLineWorstFirstAndTheQuietLineLast()
     {
         var window = Window();
 
-        Assert.Equal(["Not stable on:", "No MST on:", "3 systems not fully known"], window.OutcomeRows.Select(row => row.Title));
+        Assert.Equal(["Not within limits on:", "No MST on:", "Not enough evidence on:"], window.OutcomeRows.Select(row => row.Title));
         Assert.Equal(Label(window, "macos-apple-silicon"), window.OutcomeRows[0].Systems); // Also no MST: the worse line only.
-        Assert.Equal(Label(window, "ubuntu-intel"), window.OutcomeRows[1].Systems);
+        Assert.Equal(Label(window, LinuxIntel), window.OutcomeRows[1].Systems);
         var quiet = window.OutcomeRows[2];
         Assert.True(quiet.IsQuiet);
         Assert.Equal("○", quiet.Mark);
         Assert.Equal("●", window.OutcomeRows[0].Mark);
         Assert.Empty(quiet.Issues);
         Assert.Equal(3, quiet.Hint!.Split('\n').Length);
-        Assert.DoesNotContain(Label(window, "ubuntu-intel"), quiet.Hint, StringComparison.Ordinal);
+        Assert.Contains(Label(window, "windows-intel"), quiet.Systems, StringComparison.Ordinal); // #538: named, not counted.
+        Assert.DoesNotContain(Label(window, LinuxIntel), quiet.Hint, StringComparison.Ordinal);
         Assert.Contains($"{Label(window, "windows-intel")}: ", quiet.Hint, StringComparison.Ordinal);
     }
 
@@ -67,21 +116,21 @@ public class CalmerWindowTests
         var window = Window();
 
         var noMst = Assert.Single(window.OutcomeRows, row => row.Title == "No MST on:");
-        // Named by the display, never by a system: macOS lacks MST too, but it is on "Not stable on:" only.
+        // Named by the display, never by a system: macOS lacks MST too, but it is on "Not within limits on:" only.
         Assert.Equal("⚠ Monitor 2 is duplicated: use a second USB-C port or DisplayLink to extend it.", Assert.Single(noMst.Issues).Text);
         Assert.DoesNotContain(window.OutcomeRows.Where(row => row != noMst).SelectMany(row => row.Issues),
             issue => issue.SubjectId == "M2" || issue.Text.Contains("MST", StringComparison.Ordinal));
     }
 
     // Five hubs: Apple silicon is on tier 8, over USB-Helper's max 7; this computer on tier 7, over its recommended 5.
-    // Two different issues, one "Not stable on:" line (#399), purple for the worst.
+    // Two different issues, one "Not within limits on:" line (#399), purple for the worst.
     [Fact]
     public void EverySystemThatIsNotStableIsOnOneLine()
     {
         var keyboard = new UsbNode("KEYBOARD", UsbNodeKind.Device, "KEYBOARD", []) { InLocalMachine = false };
         var window = Window([Controller("C1", Hub("ROOT", Hub("HUB1", Hub("HUB2", Hub("HUB3", Hub("HUB4", Hub("HUB5", keyboard))))), local: null))]);
 
-        var line = Assert.Single(window.OutcomeRows, row => row.Title == "Not stable on:");
+        var line = Assert.Single(window.OutcomeRows, row => row.Title == "Not within limits on:");
         Assert.Contains(Label(window, "macos-apple-silicon"), line.Systems, StringComparison.Ordinal);
         Assert.Contains("measured", line.Systems, StringComparison.Ordinal);
         Assert.Equal(StatusColors.Hex(Core.Diagnostics.ConnectionStatus.Purple), line.Color);

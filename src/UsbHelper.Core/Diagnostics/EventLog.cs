@@ -84,8 +84,14 @@ public sealed class EventLog(TimeProvider? clock = null)
     public void DatabaseLoaded(HardwareDatabase database)
     {
         Add($"Database loaded: {database.Platforms.Count} platform profiles, {database.Computers.Count} computer profiles, {database.Guides.Count} guides");
-        // Which version of each philosophy is used (#389).
-        foreach (var guide in database.Guides.Values.Where(guide => guide.Format >= 4).OrderBy(guide => guide.Id, StringComparer.Ordinal))
+        // The hidden hardware base first (#660): USB-IF's limits and their sources.
+        foreach (var line in database.BaseLines)
+        {
+            Add(line);
+        }
+        // Which version of each philosophy is used (#389); the base's own guide is not a philosophy (#660).
+        foreach (var guide in database.Guides.Values.Where(guide => guide.Format >= 4 && guide.Id != Guide.BaseId)
+            .OrderBy(guide => guide.Id, StringComparer.Ordinal))
         {
             Add(guide.VersionLine);
         }

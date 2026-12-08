@@ -10,7 +10,7 @@ and checks a BYOD/BYOM setup (bring your own device / monitor) against that comp
 [![Latest release](https://img.shields.io/github/v/release/klangche/USB-helper?sort=semver&display_name=tag&label=release&color=2ea44f)](https://github.com/klangche/USB-helper/releases/latest)
 [![Latest beta](https://img.shields.io/github/v/release/klangche/USB-helper?include_prereleases&sort=semver&display_name=tag&label=beta&color=8957e5)](https://github.com/klangche/USB-helper/releases)
 [![Release build](https://img.shields.io/github/actions/workflow/status/klangche/USB-helper/release.yml?label=release%20build&logo=githubactions&logoColor=white)](https://github.com/klangche/USB-helper/actions/workflows/release.yml)
-[![Downloads](https://img.shields.io/github/downloads/klangche/USB-helper/total?color=0969da)](https://github.com/klangche/USB-helper/releases)
+[![Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fklangche%2FUSB-helper%2Fdownloads%2Fbadge.json)](https://github.com/klangche/USB-helper/releases)
 <br>
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey)](#platforms)
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
@@ -40,21 +40,24 @@ many hubs, how deep the tiers, and how many displays.
 | **Live USB tree** | Controllers, hubs, occupied ports and devices, updated on every plug and unplug without rebuilding the tree. |
 | **Follows what you plug in** | The busiest controller is opened and selected; a dock or hub plugged in later takes over until you pick something yourself. Refresh starts following again. |
 | **Counts per USB bus** | Hubs per bus (USB 2, USB 3, USB 4), devices and deepest tier, e.g. *Hubs: 4 (3+1+0), devices: 7, deepest tier: 4*. The two halves of a USB 3 hub are kept apart. Every hub and device shows its own tier and the hubs in front of it. |
-| **Checks against limits** | Hub count, tier depth and recommended tiers per model and platform, each line coloured by [status](#status-colours). One unstable device colours its path up to the computer. |
+| **Checks against limits** | Hub count, tier depth and recommended tiers per model and platform, each line coloured by [status](#status-colours). A device that is not within limits colours its path up to the computer. |
 | **Displays** | Each active monitor and its output type, monitors inside USB-C hubs, DisplayLink adapters, display-count and MST checks. |
 | **Active cables** | Cables the OS cannot see can be marked (*+2 hubs*, *+1 tier*) and count in every check. |
-| **Honest results** | Detected facts, verified database facts, predicted risks and unknowns are kept apart. Unknown is never replaced by a guess. No bandwidth or speed analysis. |
+| **Honest results** | Detected facts, verified database facts, predicted risks and unknowns are kept apart. Unknown is never replaced by a guess. Speeds are shown as facts and never change a rating. |
+| **Aliveness strip** | A thin live line at the bottom of the window shows that the app is watching: its height and colour follow the result, plugs and log lines mark it, and it stops when USB changes cannot be followed. See [usage](docs/usage.md#aliveness-strip). |
 | **Log and exports** | A timed event log, the tree as text, and a setup export without serial numbers: PDF report, log, setup JSON, tree, screenshot; one part alone or several as a zip. |
 
 ### Status colours
 
-| Colour | Meaning |
-|---|---|
-| Green | Stable |
-| Orange | Potentially unstable |
-| Purple | Unstable |
-| Red | Missing |
-| Grey | Unknown |
+| Colour | Label | When |
+|---|---|---|
+| Green | Within limits | Within every limit of the philosophy, no observed fault |
+| Orange | Above recommendation | Above a `recommended` value |
+| Orange | Reconnected | Unplugged and back in this session, with its time |
+| Purple | Exceeds limit | Above a `max` value (predicted) |
+| Purple | Fault observed | The operating system reports an error on the port or device |
+| Red | Missing | Seen earlier in this session, no longer present |
+| Grey | Not enough evidence | No profile, a limit not defined, or a count that is incomplete |
 
 ### Unlocked features
 
@@ -145,4 +148,8 @@ by Fonticons, Inc., licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 ([Font Awesome Free license](https://fontawesome.com/license/free)). Changed:
 square view box and drawn white. USB is a trademark of its owner; the icon
-stands for USB connections, and no endorsement is implied.</sub>
+stands for USB connections, and no endorsement is implied.
+Device names come from the public ID lists [`usb.ids`](http://www.linux-usb.org/usb-ids.html)
+(the Linux USB ID repository, maintained by Stephen J. Gowdy) and
+[`pci.ids`](https://pci-ids.ucw.cz/) (the PCI ID Project), used under the
+3-clause BSD license.</sub>

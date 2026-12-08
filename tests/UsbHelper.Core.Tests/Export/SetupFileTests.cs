@@ -14,7 +14,7 @@ public class SetupFileTests
 
     private static IReadOnlyList<UsbNode> Desk()
     {
-        var stick = Device($@"USB\VID_0781&PID_5567\{Serial}") with { Name = "Cruzer", VendorId = 0x0781, ProductId = 0x5567 };
+        var stick = Device($@"USB\VID_0781&PID_5567\{Serial}") with { Name = "Cruzer", VendorId = 0x0781, ProductId = 0x5567, LinkSpeed = UsbLinkSpeed.SuperPlus };
         var root = Hub("ROOT", Hub("HUB", stick, null), null) with { Name = "Root hub" };
         root = root with { Children = [root.Children[0] with { UsbC = true, UserConnectable = true }, root.Children[1]] };
         return [Controller("PCI\\VEN_8086", root) with { Name = "Intel USB 3.2" }];
@@ -114,11 +114,27 @@ public class SetupFileTests
         Assert.Contains("\"output\": \"hdmi\"", json); // Readable words, not numbers.
         Assert.Contains("\"kind\": \"device\"", json);
         Assert.Contains("\"vendor_id\": \"0781\"", json);
+        Assert.Contains("\"link_speed\": \"super_plus\"", json); // #524
         Assert.DoesNotContain("is_display_link", json); // Worked out from the vendor id, not stored.
         Assert.Equal(json, read.ToJson());
         Assert.Equal(setup.Computer, read.Computer);
         Assert.Equal(Flatten(setup.Controllers).Select(node => node with { Children = [] }), Flatten(read.Controllers).Select(node => node with { Children = [] }));
         Assert.Equal(setup.Marks, read.Marks);
+    }
+
+    // #577: the USB4 rate is written as its values, not its label, and left out when unknown.
+    [Fact]
+    public void TheUsb4RateIsWrittenAsItsValues()
+    {
+        var known = new UsbNode("c1", UsbNodeKind.Controller, "Controller", []) { Usb4Rate = Usb4LinkRate.Create(40, 2, true) };
+        var setup = Minimal() with { Controllers = [known, known with { Id = "c2", Usb4Rate = null }] };
+
+        var json = setup.ToJson();
+
+        Assert.Contains("\"usb4_rate\": {\n        \"lane_gbps\": 40,\n        \"lanes\": 2,\n        \"asymmetric\": true\n      }", json.ReplaceLineEndings("\n"));
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(json, "usb4_rate"));
+        Assert.DoesNotContain("label", json);
+        Assert.Equal(setup.Controllers.Select(node => node.Usb4Rate), SetupFile.FromJson(json).Controllers.Select(node => node.Usb4Rate));
     }
 
     // #307: a mark is written as its hubs and tiers; an older file's plain number N is read as +N hubs.

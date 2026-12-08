@@ -33,7 +33,7 @@ public class ReportPdfTests
         Assert.Contains(ReportSamples.Company, all);
         Assert.Contains(ReportSamples.Room, all);
         Assert.Contains("Latitude 7450", all);
-        Assert.Contains("Potentially unstable", all);
+        Assert.Contains("Above recommendation", all);
         Assert.Contains(ReportSamples.Device, all);
         Assert.Contains($"Page 1 of {pages.Count}", pages[0]);
     }
@@ -74,12 +74,12 @@ public class ReportPdfTests
         var results = Results(ReportSamples.Full(null));
 
         Assert.All(ReportSamples.Profiles().Select(profile => profile.Label), label => Assert.Contains(label, results));
-        Assert.Contains("\nmacOS on Apple silicon Stable\n", results);
+        Assert.Contains("\nmacOS on Apple silicon Within limits\n", results);
         Assert.Contains("\nLimitations\n", results);
         // One row for the limitation both computers share, before the less severe one.
-        Assert.Contains("\nDeepest tier 4 3 Unstable Dell Latitude 7450\nHP EliteBook 840 G10\n", results);
+        Assert.Contains("\nDeepest tier 4 3 Exceeds limit Dell Latitude 7450\nHP EliteBook 840 G10\n", results);
         Assert.Single(results.Split('\n'), line => line.StartsWith("Deepest tier", StringComparison.Ordinal));
-        Assert.DoesNotContain("Stable for all checked profiles", results);
+        Assert.DoesNotContain("Within limits for all checked profiles", results);
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public class ReportPdfTests
     {
         var results = Results(ReportSamples.AllStable(null));
 
-        Assert.Contains("Stable for all checked profiles", results);
+        Assert.Contains("Within limits for all checked profiles", results);
         Assert.DoesNotContain("Limitations", results);
         Assert.DoesNotContain("Not in the database", results);
     }
@@ -110,7 +110,7 @@ public class ReportPdfTests
 
         var results = Results(model with { Profiles = profiles });
 
-        Assert.Contains("Stable for all checked profiles", results);
+        Assert.Contains("Within limits for all checked profiles", results);
         Assert.Contains("Not in the database: External hubs (Windows on Intel)", results);
     }
 
@@ -132,7 +132,7 @@ public class ReportPdfTests
     {
         var model = ReportSamples.Full(null);
         var profiles = model.Profiles.ToList();
-        profiles[3] = profiles[3] with { Overall = ConnectionStatus.Purple };
+        profiles[3] = profiles[3] with { Overall = StatusLabel.ExceedsLimit };
 
         Assert.Contains("See Findings for the reasons.", Results(model with { Profiles = profiles }));
         Assert.DoesNotContain("See Findings", Results(model));
@@ -144,12 +144,12 @@ public class ReportPdfTests
     {
         var results = Results(ReportSamples.Full(null) with
         {
-            Overall = ConnectionStatus.Grey,
-            Profiles = [new ReportProfile("No profile checked", ConnectionStatus.Grey, [])],
+            Overall = StatusLabel.NotEnoughEvidence,
+            Profiles = [new ReportProfile("No profile checked", StatusLabel.NotEnoughEvidence, [])],
         });
 
-        Assert.Contains("\nNo profile checked Unknown", results);
-        Assert.DoesNotContain("Stable", results);
+        Assert.Contains("\nNo profile checked Not enough evidence", results);
+        Assert.DoesNotContain("Within limits", results);
         Assert.DoesNotContain("Limitations", results);
     }
 
@@ -302,10 +302,11 @@ public class ReportPdfTests
         {
             Assert.DoesNotContain(".yaml", all, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain(".yml", all, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("(1)", all);
+            // #538: the fixture's platform is named after its file, "win (1)"; the OS line shows that name, not a file.
+            Assert.DoesNotContain("(1)", all.Replace("OS and chip: win (1) Computer", "", StringComparison.Ordinal));
             Assert.DoesNotContain("database/", all);
             Assert.DoesNotContain("computers/", all);
-            Assert.DoesNotContain("limits.", all);
+            Assert.DoesNotMatch(@"limits\.[a-z]", all); // A field name; "within limits." is a word (#543).
             Assert.DoesNotContain("displays.", all);
             Assert.Contains("Hardware database", all);
         }
@@ -329,7 +330,7 @@ public class ReportPdfTests
         var pages = PageTexts(Pdf(model));
 
         var page = Assert.Single(pages, text => text.Contains("Test device 1 "));
-        Assert.All(Enumerable.Range(1, 40), d => Assert.Contains($"\nTest device {d} Stable\n", page));
+        Assert.All(Enumerable.Range(1, 40), d => Assert.Contains($"\nTest device {d} Within limits\n", page));
         Assert.StartsWith("USB tree\n", page); // A page of its own: the rest of the first page is too short.
         Assert.DoesNotContain("USB tree (continued)", string.Join("\n", pages));
         Assert.Equal(8.5, TreeTextSize(model), 1);
@@ -343,7 +344,7 @@ public class ReportPdfTests
         var pages = PageTexts(Pdf(model));
 
         var page = Assert.Single(pages, text => text.Contains("Test device 1 "));
-        Assert.All(Enumerable.Range(1, 60), d => Assert.Contains($"\nTest device {d} Stable\n", page));
+        Assert.All(Enumerable.Range(1, 60), d => Assert.Contains($"\nTest device {d} Within limits\n", page));
         Assert.DoesNotContain("USB tree (continued)", string.Join("\n", pages));
         Assert.InRange(TreeTextSize(model) / 8.5, 0.75, 0.85);
     }
@@ -384,13 +385,26 @@ public class ReportPdfTests
     [Fact]
     public void A_results_table_taller_than_a_page_leaves_no_page_empty()
     {
-        var profiles = Enumerable.Range(1, 45).Select(i => new ReportProfile($"Profile {i}", ConnectionStatus.Green, [])).ToList();
+        var profiles = Enumerable.Range(1, 45).Select(i => new ReportProfile($"Profile {i}", StatusLabel.WithinLimits, [])).ToList();
 
-        using var document = PdfDocument.Open(Pdf(ReportSamples.Full(null) with { Overall = ConnectionStatus.Green, Profiles = profiles }));
+        using var document = PdfDocument.Open(Pdf(ReportSamples.Full(null) with { Overall = StatusLabel.WithinLimits, Profiles = profiles }));
 
         // Above the footer, every page has text.
         Assert.All(document.GetPages(), page => Assert.Contains(page.Letters, letter => letter.Location.Y > 80));
         Assert.Contains(document.GetPages(), page => ContentOrderTextExtractor.GetText(page).Contains("Profile 45"));
+    }
+
+    // A row shows the kind badge and the tier as the window does, and its limit markings whole under it, never cut.
+    [Fact]
+    public void A_tree_row_shows_kind_and_tier_and_its_limits_uncut()
+    {
+        var all = string.Join(" ", string.Join("\n", PageTexts(Pdf(ReportSamples.Full(null)))).Split((char[])['\n', ' '], StringSplitOptions.RemoveEmptyEntries));
+
+        Assert.Contains("Tier 4, 2 hubs in front", all);
+        Assert.Contains("Audio", all);
+        Assert.Contains(ReportSamples.JabraLimit, all);
+        Assert.Contains("USB-Helper: tiers max 7 tiers · 3 more fit behind", all);
+        Assert.DoesNotContain("…", all);
     }
 
     // #247: only a tree that does not fit at 70% continues, at 70%, and a row is never split.
@@ -405,7 +419,7 @@ public class ReportPdfTests
         foreach (var name in model.Tree.Where(row => row.Status != null).Select(row => row.Text))
         {
             var line = Assert.Single(lines, line => line.StartsWith(name + " ", StringComparison.Ordinal));
-            Assert.Matches(" (Stable|Potentially unstable)$", line);
+            Assert.Matches(" (Within limits|Above recommendation)$", line);
         }
         Assert.Equal(0.7, TreeTextSize(model) / 8.5, 2);
     }
@@ -528,7 +542,10 @@ public class ReportPdfTests
         var model = viewModel.Report(new DateTime(2026, 11, 13, 9, 30, 0), ReportSamples.Company, null, "0.9.0");
 
         Assert.Equal("Room 1", model.RoomName);
-        Assert.Null(model.Computer.MachineName);
+        Assert.Equal("ASSET-0042", model.Computer.MachineName); // #538: exported at the owner's request.
+        Assert.Equal("Machine name: ASSET-0042", model.ComputerDetails[0]);
+        Assert.Contains(model.ComputerDetails, line => line.StartsWith("OS and chip: ", StringComparison.Ordinal));
+        Assert.Contains($"Profile: {viewModel.Computers.Single().Profile.Id}", model.ComputerDetails);
         Assert.Equal("Latitude 7450", model.Computer.Model);
         Assert.Equal(1, model.Counts.Hubs);
         Assert.Equal(2, model.Counts.Devices); // The keyboard and the mouse; the dock is a hub (#307).

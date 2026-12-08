@@ -12,6 +12,8 @@ public interface IUsbDetector
     /// passed to <paramref name="onChanges"/> on a background thread, never concurrently.
     /// <paramref name="onChanges"/> must not throw (that would end the process), and disposing waits for a
     /// running <paramref name="onChanges"/>, so it must not block on the thread that disposes the watch.
+    /// <paramref name="onAnswering"/> gets false when a read of the tree fails and true at the next good read (#472),
+    /// on the same terms as <paramref name="onChanges"/>. Each watch starts answering; only changes are passed on.
     /// </summary>
-    IDisposable Watch(IReadOnlyList<UsbNode> tree, Action<IReadOnlyList<UsbChange>> onChanges);
+    IDisposable Watch(IReadOnlyList<UsbNode> tree, Action<IReadOnlyList<UsbChange>> onChanges, Action<bool>? onAnswering = null);
 }
