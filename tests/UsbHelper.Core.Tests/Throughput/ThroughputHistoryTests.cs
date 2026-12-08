@@ -30,9 +30,10 @@ public class ThroughputHistoryTests
         history.Record("disk", Counters(7_000, 1_500, 34));
 
         var rates = history.Rates("disk");
-        Assert.Equal(2, rates.Count);
+        Assert.Equal(3, rates.Count);
         Assert.Equal((2_000, 1_000, 20), (rates[0].ReadPerSecond, rates[0].WrittenPerSecond, rates[0].OperationsPerSecond));
-        Assert.Equal((2_000, 0, 2), (rates[1].ReadPerSecond, rates[1].WrittenPerSecond, rates[1].OperationsPerSecond)); // Over 2 s.
+        Assert.All(rates.Skip(1), rate => Assert.Equal((2_000, 0, 2), (rate.ReadPerSecond, rate.WrittenPerSecond, rate.OperationsPerSecond))); // 2 s, one rate each.
+        Assert.Equal(rates[0].Second + 2, rates[2].Second);
     }
 
     [Fact]
@@ -74,6 +75,43 @@ public class ThroughputHistoryTests
         history.Record("disk", Counters(1_000));
 
         Assert.Equal([1_000.0], history.Rates("disk").Select(rate => rate.ReadPerSecond));
+    }
+
+    // A 1 Hz timer jitters: every second still gets a rate, from the exact time between readings.
+    [Fact]
+    public void AJitteringTimerGivesSteadyRates()
+    {
+        var clock = new Clock();
+        var history = new ThroughputHistory(clock);
+        var start = clock.Now;
+        foreach (var at in new[] { 0.95, 2.02, 2.98, 4.03, 4.99, 6.01 })
+        {
+            clock.Now = start.AddSeconds(at);
+            history.Record("disk", Counters((long)(at * 100_000_000)));
+        }
+
+        var rates = history.Rates("disk");
+        Assert.Equal(6, rates.Count); // Seconds 1 to 6, none missing.
+        Assert.Equal(Enumerable.Range(0, 6).Select(index => rates[0].Second + index), rates.Select(rate => rate.Second));
+        Assert.All(rates, rate => Assert.Equal(100_000_000, rate.ReadPerSecond, tolerance: 1_000));
+    }
+
+    // The view was closed for ten minutes: the next reading is a new baseline, not a ten-minute average.
+    [Fact]
+    public void AReadingAfterALongGapIsANewBaseline()
+    {
+        var clock = new Clock();
+        var history = new ThroughputHistory(clock);
+        history.Record("disk", Counters(0));
+        clock.Advance(1);
+        history.Record("disk", Counters(1_000));
+
+        clock.Advance(600);
+        history.Record("disk", Counters(1_100_000));
+        clock.Advance(1);
+        history.Record("disk", Counters(1_105_000));
+
+        Assert.Equal([5_000.0], history.Rates("disk").Select(rate => rate.ReadPerSecond)); // The first rate is older than the window.
     }
 
     [Fact]
@@ -135,13 +173,40 @@ public class ThroughputHistoryTests
         Assert.Empty(history.HubSum(disk));
     }
 
+    // Two devices read a moment apart across a second boundary, one with a skipped reading: the hub still sums both in
+    // every second.
+    [Fact]
+    public void AHubSumLinesUpReadingsAtDifferentTimes()
+    {
+        var clock = new Clock();
+        var history = new ThroughputHistory(clock);
+        var hub = new UsbNode("hub", UsbNodeKind.Hub, "Hub",
+            [new UsbNode("p1", UsbNodeKind.Port, "Port 1", [new UsbNode("a", UsbNodeKind.Device, "A", [])]),
+             new UsbNode("p2", UsbNodeKind.Port, "Port 2", [new UsbNode("b", UsbNodeKind.Device, "B", [])])]);
+        var start = clock.Now;
+        for (var tick = 0; tick <= 5; tick++)
+        {
+            clock.Now = start.AddSeconds(tick + 0.999);
+            history.Record("a", Counters(tick * 100L));
+            clock.Now = start.AddSeconds(tick + 1.001);
+            if (tick != 3)
+            {
+                history.Record("b", Counters(tick * 100L));
+            }
+        }
+
+        var sums = history.HubSum(hub);
+        Assert.Equal(200, sums[^1].ReadPerSecond, tolerance: 1);
+        Assert.All(sums.Skip(1), sum => Assert.Equal(200, sum.ReadPerSecond, tolerance: 1));
+    }
+
     [Theory]
     [InlineData(UsbLinkSpeed.High, 60e6, false)]
     [InlineData(UsbLinkSpeed.Super, 625e6, false)]
     [InlineData(UsbLinkSpeed.SuperPlus, 1250e6, true)]
-    public void TheLinkMaximumFollowsTheLinkSpeed(UsbLinkSpeed speed, double bytesPerSecond, bool atLeast) =>
-        Assert.Equal((bytesPerSecond, atLeast), ThroughputHistory.LinkMaximum(speed));
+    public void TheSignallingRateFollowsTheLinkSpeed(UsbLinkSpeed speed, double bytesPerSecond, bool atLeast) =>
+        Assert.Equal((bytesPerSecond, atLeast), ThroughputHistory.SignallingRate(speed));
 
     [Fact]
-    public void AnUnknownLinkHasNoMaximum() => Assert.Null(ThroughputHistory.LinkMaximum(null));
+    public void AnUnknownLinkHasNoSignallingRate() => Assert.Null(ThroughputHistory.SignallingRate(null));
 }
