@@ -158,7 +158,7 @@ internal static class RuleJudge
         }
         var atLeast = computerHub.Count == null ? "at least " : "";
         return new Finding(FactKind.PredictedRisk, node.Id, node.Name, string.Create(CultureInfo.InvariantCulture,
-            $"USB: tiers {atLeast}{actual} exceeds the USB maximum {max} (usb.max_tiers, {limit.File}: USB 2.0 specification, section 4.1.1)."))
+            $"USB-IF: tiers {atLeast}{actual} exceeds the USB maximum {max} (usb.max_tiers, {limit.File}: USB 2.0 specification, section 4.1.1)."))
         { CountParts = parts };
     }
 

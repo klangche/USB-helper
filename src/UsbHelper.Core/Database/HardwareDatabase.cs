@@ -53,6 +53,26 @@ public sealed class HardwareDatabase
     /// </summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>> StandardCounts { get; private init; } = new Dictionary<string, IReadOnlyList<string>>();
 
+    /// <summary>
+    /// The hidden hardware base (#660) for the log: base.yaml's USB-IF limits, then one line per source. Not a philosophy:
+    /// it judges every system whatever philosophy is picked. Empty in format 3.
+    /// </summary>
+    public IReadOnlyList<string> BaseLines
+    {
+        get
+        {
+            if (Format < 4 || usb == null)
+            {
+                return [];
+            }
+            var limits = new[] { "usb.max_tiers", "usb.max_devices_per_controller", "usb4.max_router_depth" }
+                .Select(key => usb.Find(key)?.Scalar is { } value ? $"{key} {value}" : null)
+                .OfType<string>();
+            return [$"USB-IF base ({BaseFile}, not a philosophy): {string.Join(", ", limits)}",
+                .. (usb.Find("sources")?.Items ?? []).Select(source => $"USB-IF base source: {source.Scalar}")];
+        }
+    }
+
     /// <summary>USB-Helper's guide (<see cref="Guide.DefaultId"/>): ticked at start, and the fallback of every other guide.</summary>
     public Guide DefaultGuide => Guides[Guide.DefaultId];
 

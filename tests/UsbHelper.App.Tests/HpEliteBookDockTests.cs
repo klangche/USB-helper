@@ -24,14 +24,14 @@ public class HpEliteBookDockTests
           - { measure: tiers, {{on}}max: 7 }
         """;
 
-    private static MainViewModel Load(string guide, string? desktop = null)
+    private static MainViewModel Load(string guide, string? text = null)
     {
         var setup = SetupFile.FromJson(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Setup", "hp-elitebook-840-g8-usb4-dock", "setup.json")));
         var files = new Dictionary<string, string>(EmbeddedDatabase.Files()[4]);
-        if (desktop != null)
+        if (text != null)
         {
             // The test's text replaces every version of the guide.
-            TestGuides.Replace(files, "desktop", desktop);
+            TestGuides.Replace(files, "crestron", text);
         }
         var window = new MainViewModel(Core.Database.DatabaseFormats.Read(4, files), [], setup.Computer, () => setup.Displays);
         window.Load(setup.Controllers);
@@ -55,7 +55,7 @@ public class HpEliteBookDockTests
     [InlineData("detected", "notDefined")]
     public void TheMeasuredComputerIsGreenAndATickedSystemWithoutAValueNeverBorrowsTheMeasurement(string unknown, string expected)
     {
-        var window = Load("desktop", UsbStandard(unknown));
+        var window = Load("crestron", UsbStandard(unknown));
         foreach (var option in window.OperatingSystems.Concat(window.Computers))
         {
             option.IsChecked = option.Profile.Id == Linux + "-arm";
@@ -78,7 +78,7 @@ public class HpEliteBookDockTests
         // USB4 routers are not measured on Windows (#267), so a routers rule leaves the count open where it applies.
         var guide = UsbStandard(unknown, on: $"on: [windows, {Linux}], ").Replace("measures:\n", "measures:\n  routers: { counts: [usb4_router] }\n", StringComparison.Ordinal)
             + "\n  - { measure: routers, on: [windows], max: 5 }\n";
-        var window = Load("desktop", guide);
+        var window = Load("crestron", guide);
         foreach (var option in window.OperatingSystems.Concat(window.Computers))
         {
             option.IsChecked = ticked.Contains(option.Profile.Id);
@@ -93,7 +93,7 @@ public class HpEliteBookDockTests
     [Fact]
     public void TheFindingsComeFromASystemThePhilosophyDefines()
     {
-        var window = Load("desktop", UsbStandard("1").Replace("proav: 0", "proav: 0\noperating systems: windows", StringComparison.Ordinal)
+        var window = Load("crestron", UsbStandard("1").Replace("proav: 0", "proav: 0\noperating systems: windows", StringComparison.Ordinal)
             .Replace("max: 7", "max: 2", StringComparison.Ordinal));
         foreach (var option in window.OperatingSystems.Concat(window.Computers))
         {

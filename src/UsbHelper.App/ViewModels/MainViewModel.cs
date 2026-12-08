@@ -663,9 +663,11 @@ public sealed class MainViewModel : ObservableObject
         var custom = loaded != null && CustomUnlocked ? ReadCustomGuide() : null;
         // The picked guide is always kept, through restarts and updates; USB-Helper's until the user picks another.
         var picked = Settings.CheckedGuide is CustomGuide.Id ? custom ?? loaded?.DefaultGuide
-            : Settings.CheckedGuide is { } id && loaded?.Guides.GetValueOrDefault(id) is { Selectable: true } kept ? kept : loaded?.DefaultGuide;
-        // General-purpose guides first, then the ProAV ones, each by name (owner 2026-11-17); Custom always last.
-        foreach (var each in (loaded?.Guides.Values ?? []).OrderBy(each => each.ProAv ? 1 : 0)
+            : Settings.CheckedGuide is { } id && loaded?.Guides.GetValueOrDefault(id) is { Selectable: true, Id: not Guide.BaseId } kept ? kept
+            : loaded?.DefaultGuide;
+        // General-purpose guides first, then the ProAV ones, each by name (owner 2026-11-17); Custom always last. The
+        // hardware base is not a philosophy: it is hidden, and judges every system whatever is picked (#660).
+        foreach (var each in (loaded?.Guides.Values ?? []).Where(each => each.Id != Guide.BaseId).OrderBy(each => each.ProAv ? 1 : 0)
             .ThenBy(each => each.Name, StringComparer.CurrentCultureIgnoreCase))
         {
             AddGuideOption(new GuideOption(each) { IsSelected = each == picked, Platforms = loaded?.Platforms });

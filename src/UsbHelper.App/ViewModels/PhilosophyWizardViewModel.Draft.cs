@@ -459,7 +459,7 @@ public sealed partial class PhilosophyWizardViewModel
     });
 
     /// <summary>The guide a new philosophy starts from: USB Standard, the USB-IF specification's limits.</summary>
-    public const string UsbIfGuide = "desktop";
+    public const string UsbIfGuide = Guide.BaseId;
 
     /// <summary>
     /// A new philosophy, started from the USB-IF standard: its counts, limits and computer hubs, on every system. The type,

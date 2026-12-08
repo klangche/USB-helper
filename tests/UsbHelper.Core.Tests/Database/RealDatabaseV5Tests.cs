@@ -17,6 +17,23 @@ public class RealDatabaseV5Tests
         Directory.EnumerateFiles(Folder(), "*.yaml", SearchOption.AllDirectories)
             .ToDictionary(path => Path.GetRelativePath(Folder(), path).Replace('\\', '/'), File.ReadAllText);
 
+    // #660: the hardware base is not a philosophy. The log names it as USB-IF, with its limits and sources, and does not
+    // list its guide among the philosophies.
+    [Fact]
+    public void TheLogShowsTheUsbIfBaseWithItsSourcesAndNotAsAPhilosophy()
+    {
+        var db = DatabaseFormats.Read(5, Files());
+        var log = new EventLog();
+
+        log.DatabaseLoaded(db);
+
+        var lines = log.Entries.Select(entry => entry.Text).ToList();
+        Assert.Contains(lines, line => line.StartsWith("USB-IF base (base.yaml, not a philosophy): usb.max_tiers 7", StringComparison.Ordinal));
+        Assert.Contains(lines, line => line.StartsWith("USB-IF base source: USB 2.0 specification", StringComparison.Ordinal));
+        Assert.DoesNotContain(db.Guides[Guide.BaseId].VersionLine, lines);
+        Assert.Contains(db.DefaultGuide.VersionLine, lines);
+    }
+
     [Fact]
     public void TheWholeV5DatabaseLoadsWithTheV5Reader()
     {
@@ -65,7 +82,7 @@ public class RealDatabaseV5Tests
 
         Assert.Equal(status, report.Connections["DEVICE"]);
         Assert.Equal(hubs > 5, report.Findings.Any(finding => finding.SubjectId == "DEVICE"
-            && finding.Message.StartsWith("USB: tiers 8 exceeds the USB maximum 7", StringComparison.Ordinal)));
+            && finding.Message.StartsWith("USB-IF: tiers 8 exceeds the USB maximum 7", StringComparison.Ordinal)));
     }
 
     // #658: an M-series Mac's own hub is a hardware fact, so it counts towards USB's maximum also under a philosophy that
