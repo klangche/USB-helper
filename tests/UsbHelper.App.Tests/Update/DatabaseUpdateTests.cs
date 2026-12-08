@@ -21,7 +21,7 @@ public sealed class DatabaseUpdateTests : IDisposable
 
     // The database in use before the update: a small one with the detected platform and a picked guide.
     private static readonly HardwareDatabase Small = DatabaseFolder.Load("LENOVO", "21K5", "verified", platform: "windows-intel",
-        guides: new Dictionary<string, (string, bool)> { ["desktop"] = ("Desktop", true) });
+        guides: new Dictionary<string, (string, bool)> { ["ochno"] = ("Ochno", true) });
 
     private readonly string folder = Directory.CreateTempSubdirectory("usb-helper-database-update-").FullName;
     private readonly EventLog log = new();
@@ -62,13 +62,13 @@ public sealed class DatabaseUpdateTests : IDisposable
             : new HttpResponseMessage(HttpStatusCode.NotFound)));
     }
 
-    // The window with the small database in use, its platform ticked and Desktop picked.
+    // The window with the small database in use, its platform ticked and Ochno picked.
     private MainViewModel Window(DatabaseVersion? inUse = null)
     {
         var window = new MainViewModel(new ComputerIdentity("LENOVO", "21K5", Platform: "windows-intel"), log: log);
         window.DatabaseFormat = 3;
         window.LoadDatabase(Small, [], inUse ?? BuiltIn);
-        window.Guide = Small.Guides["desktop"];
+        window.Guide = Small.Guides["ochno"];
         return window;
     }
 
@@ -93,9 +93,9 @@ public sealed class DatabaseUpdateTests : IDisposable
         Assert.False(File.Exists(Path.Combine(Cache.Folder, Newer.Sha, "v3", "computers", ".template.yaml")));
         // The ticks and the picked guide are kept.
         Assert.Equal(["windows-intel"], window.OperatingSystems.Where(option => option.IsChecked).Select(option => option.Profile.Id));
-        Assert.Equal("desktop", window.Guide!.Id);
-        Assert.NotSame(Small.Guides["desktop"], window.Guide);
-        Assert.Equal(["desktop"], window.Guides.Where(option => option.IsSelected).Select(option => option.Guide!.Id));
+        Assert.Equal("ochno", window.Guide!.Id);
+        Assert.NotSame(Small.Guides["ochno"], window.Guide);
+        Assert.Equal(["ochno"], window.Guides.Where(option => option.IsSelected).Select(option => option.Guide!.Id));
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public sealed class DatabaseUpdateTests : IDisposable
         await Update(GitHub(Newer, files), window).CheckAsync();
 
         Assert.Equal(BuiltIn, window.DatabaseVersion);
-        Assert.Equal("desktop", window.Guide!.Id);
+        Assert.Equal("ochno", window.Guide!.Id);
         Assert.Contains(Lines, line => line.StartsWith("Database update not used: ", StringComparison.Ordinal) && line.Contains("platforms/windows.yaml", StringComparison.Ordinal));
         Assert.Null(Cache.Version());
         Assert.False(Directory.Exists(Cache.Folder));

@@ -649,5 +649,5 @@ public class V4Tests
     }
 
     // #658: USB's own maximum is its own finding; these tests look at the philosophy's.
-    private static bool IsUsbMaximum(Finding finding) => finding.Message.StartsWith("USB: ", StringComparison.Ordinal);
+    private static bool IsUsbMaximum(Finding finding) => finding.Message.StartsWith("USB-IF: ", StringComparison.Ordinal);
 }

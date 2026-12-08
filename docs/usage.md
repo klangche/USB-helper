@@ -58,7 +58,7 @@ The words say what the app knows (#543):
 | Orange | above recommendation | above a `recommended` value |
 | Orange | reconnected | unplugged and back in this session |
 | Purple | exceeds limit | above a `max` value (predicted) |
-| Purple | above USB's maximum | more than 7 tiers (`usb.max_tiers` in base.yaml, USB 2.0 §4.1.1), whatever philosophy is picked, also none (#658) |
+| Purple | above USB's maximum | more than 7 tiers (`usb.max_tiers` in base.yaml, USB 2.0 §4.1.1), whatever philosophy is picked, also none (#658); the finding starts "USB-IF:" (#660) |
 | Purple | fault observed | the operating system reports an error on the port or device |
 | Red | missing | seen earlier in this session, no longer present |
 | Grey | not enough evidence | no profile, a limit not defined, or a count that is incomplete |
@@ -192,7 +192,8 @@ kept between starts. Computer profiles are never checked
 automatically. In the top bar, the philosophy menu (its button names the picked philosophy, for example "USB-Helper philosophy" or "PureLink philosophy") holds the philosophies (guides) on top (USB-Helper,
 then PureLink, Ochno, Unisynk and any other guide file, one at a time;
 USB-Helper is picked at start and the picked one is kept through restarts and updates, and a guide that is not offered yet is greyed
-out) and, below a line, the operating systems with a tick per chip (Windows
+out). USB Standard is not in the menu: USB-IF's limits are the hidden hardware base under every philosophy, not a
+philosophy of its own; a pick of it from an older version becomes USB-Helper (#660) and, below a line, the operating systems with a tick per chip (Windows
 Intel / AMD / ARM, macOS Intel / M-series / A-series, Linux Intel / AMD /
 ARM). "Known issues" holds the computer profiles: machines with known problems or lower limits, never the default. Any mix of chips
 and computers can be checked. Each line then shows the worst result over the
@@ -282,7 +283,8 @@ Click the "+" again to change the mark, or pick "None" to remove it. Marks last 
 
 Choose File > Show log to open the log: every event of this session with
 its time, newest at the bottom. It lists the start and loading stages, the
-database load result and which database is in use ("Database in use: built in,
+database load result, the hardware base's limits with their sources ("USB-IF base (base.yaml, not a philosophy):
+usb.max_tiers 7, ..." and one "USB-IF base source: ..." line each, #660), which database is in use ("Database in use: built in,
 2026-11-18 (9c92cfe)"), the database update check, per controller its hubs per bus ("Hubs of ...: 3 (2+1)
 (USB 2+USB 3)", and "USB4 routers of ...: 1" when a USB4 dock is connected, with how many are on ports whose bus is not reported), per
 hub which ports Windows reports as USB-C or not

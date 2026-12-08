@@ -452,6 +452,11 @@ characters, a tier above `usb.max_tiers` (also a v4/v5 philosophy's tier rule: a
 philosophy is picked and also with none. The tiers are counted as the hardware has them: the root hub, the computer's
 own hubs (measured on this computer, else its computer or chip file), the hubs and marked hubs, and the device.
 
+`base.yaml` is the hidden hardware base (#660): USB-IF facts, not a philosophy. Its finding starts "USB-IF:", and the
+log lists its limits and `sources` when the database loads. `guides/desktop-*.yaml` (USB Standard) writes the same
+limits as a guide: it is not in the menu and not logged as a philosophy, and a new philosophy in the wizard starts
+from it.
+
 `v5/.checks.yaml` holds the database's expected results (#664): each check is one device behind a row of hubs on one
 system, judged by one philosophy, with the colour it must get. The app's tests run every check against the files, so a
 change to a number and to its expected result go in the same pull request to the database branch. A pull request to
