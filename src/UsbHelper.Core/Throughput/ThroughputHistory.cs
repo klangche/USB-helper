@@ -108,14 +108,18 @@ public sealed class ThroughputHistory(TimeProvider time)
     private List<ThroughputRate> Sum(HashSet<string> nodeIds)
     {
         Trim(time.GetUtcNow().ToUnixTimeSeconds());
-        var measured = nodeOf.Where(each => nodeIds.Contains(each.Value)).Select(each => rates.GetValueOrDefault(each.Key))
-            .OfType<Queue<ThroughputRate>>().Where(queue => queue.Count > 0).ToList();
+        var now = time.GetUtcNow();
+        var sources = nodeOf.Where(each => nodeIds.Contains(each.Value) && rates.TryGetValue(each.Key, out var queue) && queue.Count > 0)
+            .Select(each => (Queue: rates[each.Key], Live: now - last[each.Key].At <= LongestStep)).ToList();
+        var measured = sources.Select(source => source.Queue).ToList();
         if (measured.Count == 0)
         {
             return [];
         }
-        // The newest seconds that not every source has reached yet would show a part as a dip: they wait.
-        var complete = measured.Min(queue => queue.Last().Second);
+        // The newest seconds that not every live source has reached yet would show a part as a dip: they wait. A source
+        // that stopped reporting (gone, or failing to read) cannot catch up and does not hold the others back.
+        var live = sources.Where(source => source.Live).ToList();
+        var complete = live.Count > 0 ? live.Min(source => source.Queue.Last().Second) : measured.Max(queue => queue.Last().Second);
         return [.. measured.SelectMany(queue => queue).Where(rate => rate.Second <= complete)
             .GroupBy(rate => rate.Second)
             .OrderBy(group => group.Key)
@@ -128,6 +132,13 @@ public sealed class ThroughputHistory(TimeProvider time)
     private void Trim(long now)
     {
         var oldest = now - (long)Window.TotalSeconds;
+        // A source not read for the whole window is gone: it is forgotten, so nothing builds up.
+        foreach (var source in last.Where(each => each.Value.Second <= oldest).Select(each => each.Key).ToList())
+        {
+            last.Remove(source);
+            rates.Remove(source);
+            nodeOf.Remove(source);
+        }
         foreach (var queue in rates.Values)
         {
             while (queue.Count > 0 && queue.Peek().Second <= oldest)

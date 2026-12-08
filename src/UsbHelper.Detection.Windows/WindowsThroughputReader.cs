@@ -85,7 +85,16 @@ public sealed class WindowsThroughputReader : IThroughputReader
         {
             return;
         }
-        foreach (var adapter in NetworkInterface.GetAllNetworkInterfaces())
+        NetworkInterface[] adapters;
+        try
+        {
+            adapters = NetworkInterface.GetAllNetworkInterfaces();
+        }
+        catch (NetworkInformationException)
+        {
+            return; // No adapter list this time: none is reported, never a guess.
+        }
+        foreach (var adapter in adapters)
         {
             if (!owners.TryGetValue(adapter.Id, out var node))
             {

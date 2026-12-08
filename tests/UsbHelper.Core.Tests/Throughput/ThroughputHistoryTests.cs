@@ -226,8 +226,31 @@ public class ThroughputHistoryTests
             clock.Advance(1);
         }
 
-        Assert.All(history.Rates("reader"), rate => Assert.Equal(150, rate.ReadPerSecond, tolerance: 0.001));
+        var rates = history.Rates("reader");
+        Assert.Equal(4, rates.Count);
+        Assert.All(rates, rate => Assert.Equal(150, rate.ReadPerSecond, tolerance: 0.001));
         history.Remove("reader");
         Assert.Empty(history.Rates("reader"));
+    }
+
+    // A source that stops reporting (a card taken out, a disk that fails to read) does not freeze its node's rates.
+    [Fact]
+    public void ASourceThatStopsDoesNotHoldTheNodeBack()
+    {
+        var clock = new Clock();
+        var history = new ThroughputHistory(clock);
+        for (var tick = 0; tick <= 20; tick++)
+        {
+            history.Record("slot1", "reader", Counters(tick * 100L));
+            if (tick <= 3)
+            {
+                history.Record("slot2", "reader", Counters(tick * 50L));
+            }
+            clock.Advance(1);
+        }
+
+        var rates = history.Rates("reader");
+        Assert.Equal(clock.Now.ToUnixTimeSeconds() - 1, rates[^1].Second); // Up to the last reading, not stuck at slot2's.
+        Assert.Equal(100, rates[^1].ReadPerSecond, tolerance: 0.001);
     }
 }

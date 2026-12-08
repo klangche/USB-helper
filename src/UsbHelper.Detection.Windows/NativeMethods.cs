@@ -66,6 +66,7 @@ internal static class NativeMethods
     public const int CM_NOTIFY_EVENT_DATA_INSTANCE_ID_OFFSET = 8;
 
     public const uint GENERIC_WRITE = 0x40000000;
+    public const uint FILE_SHARE_READ = 0x1;
     public const uint FILE_SHARE_WRITE = 0x2;
     public const uint OPEN_EXISTING = 3;
 
@@ -204,7 +205,6 @@ internal static class NativeMethods
 
     // IOCTL_DISK_PERFORMANCE from ntdddisk.h: FILE_ANY_ACCESS, so a handle opened with no access rights is enough (#585).
     public const uint IoctlDiskPerformance = 0x70020;
-    public const uint FILE_SHARE_READ = 0x1;
     public const uint DICS_FLAG_GLOBAL = 0x1;
     public const uint DIREG_DRV = 0x2;
     public const uint KEY_READ = 0x20019;

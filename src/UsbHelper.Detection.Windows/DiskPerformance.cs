@@ -11,7 +11,10 @@ internal static class DiskPerformance
     /// <summary>The answer's size; Windows fills at least up to the counts.</summary>
     public const int Size = 88;
 
-    /// <summary>Bytes read, bytes written and read plus write operations; null when the answer is too short.</summary>
+    /// <summary>
+    /// Bytes read, bytes written and read plus write operations; null when the answer is too short. The counts are
+    /// DWORDs: when one wraps, that one reading only sets a new baseline (<see cref="ThroughputHistory"/>).
+    /// </summary>
     public static ThroughputCounters? Parse(byte[] buffer, int returned) => returned >= 48 && buffer.Length >= 48
         ? new ThroughputCounters(
             BitConverter.ToInt64(buffer, 0),
