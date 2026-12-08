@@ -444,9 +444,13 @@ Loading stops with a list of every problem found, each with file and line: inval
 fields, wrong value types, invalid verification status or date, duplicate ids, a missing platform or chip, a guide file
 whose platforms, chips or keys differ, a guide without a valid `count` or with a `link` that is not an http or https
 address, an empty global value or `mst` in USB-Helper's guide, an `mst` other than 0 or 1, an `exceeded_note` over 160
-characters, a tier above `usb.max_tiers`, or a file that is not read (only `base.yaml`, `platforms/*.yaml`,
+characters, a tier above `usb.max_tiers` (also a v4/v5 philosophy's tier rule: a philosophy may only be stricter than USB, #658), or a file that is not read (only `base.yaml`, `platforms/*.yaml`,
 `guides/*.yaml` and the `.yaml` files below `computers/` are; a file whose name starts with a dot, such as
 `.template.yaml`, is left out on purpose).
+
+`usb.max_tiers` in `base.yaml` is USB's own maximum (#658): above it a device is purple on every system, whatever
+philosophy is picked and also with none. The tiers are counted as the hardware has them: the root hub, the computer's
+own hubs (measured on this computer, else its computer or chip file), the hubs and marked hubs, and the device.
 
 `v5/.checks.yaml` holds the database's expected results (#664): each check is one device behind a row of hubs on one
 system, judged by one philosophy, with the colour it must get. The app's tests run every check against the files, so a

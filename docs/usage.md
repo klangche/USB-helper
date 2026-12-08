@@ -58,6 +58,7 @@ The words say what the app knows (#543):
 | Orange | above recommendation | above a `recommended` value |
 | Orange | reconnected | unplugged and back in this session |
 | Purple | exceeds limit | above a `max` value (predicted) |
+| Purple | above USB's maximum | more than 7 tiers (`usb.max_tiers` in base.yaml, USB 2.0 §4.1.1), whatever philosophy is picked, also none (#658) |
 | Purple | fault observed | the operating system reports an error on the port or device |
 | Red | missing | seen earlier in this session, no longer present |
 | Grey | not enough evidence | no profile, a limit not defined, or a count that is incomplete |

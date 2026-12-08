@@ -27,7 +27,7 @@ public class PathElementsTests
     private static string Hubs(int count) => $"detected: {string.Join(", ", Enumerable.Range(1, count).Select(i => $"HUB{i}"))}";
 
     private static Finding Over(DiagnosticReport report, string id) =>
-        Assert.Single(report.Findings, finding => finding.SubjectId == id && finding.Kind == FactKind.PredictedRisk);
+        Assert.Single(report.Findings, finding => finding.SubjectId == id && finding.Kind == FactKind.PredictedRisk && !IsUsbMaximum(finding));
 
     // The line the log writes for a finding.
     private static string Logged(Finding finding)
@@ -161,4 +161,7 @@ public class PathElementsTests
                 new CountPart(PathElements.Device, 1, "detected")],
             Over(report, "KEYBOARD").CountParts);
     }
+
+    // #658: USB's own maximum is its own finding; these tests look at the philosophy's.
+    private static bool IsUsbMaximum(Finding finding) => finding.Message.StartsWith("USB: ", StringComparison.Ordinal);
 }

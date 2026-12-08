@@ -50,6 +50,36 @@ public class RealDatabaseV5Tests
 
     private static UsbNode Behind(int hubs, UsbNode device, int from = 1) => hubs == 0 ? device : Hub($"HUB{from}", Behind(hubs - 1, device, from + 1));
 
+    // #658: USB's own maximum (usb.max_tiers 7 in base.yaml) judges every system, whatever philosophy is picked, also
+    // none: tier 8 is unstable. Ochno counts only the chain and USB-Helper's camera rule does not apply to a keyboard.
+    [Theory]
+    [InlineData(null, 5, ConnectionStatus.Grey)]
+    [InlineData(null, 6, ConnectionStatus.Purple)]
+    [InlineData("ochno", 4, ConnectionStatus.Green)]
+    [InlineData("ochno", 6, ConnectionStatus.Purple)]
+    public void UsbsMaximumTiersJudgeEveryPhilosophy(string? philosophy, int hubs, ConnectionStatus status)
+    {
+        var db = DatabaseFormats.Read(5, Files());
+        var report = DiagnosticEvaluator.Evaluate([Controller("C1", Hub("ROOT", Behind(hubs, Device("DEVICE"))))], db.Platforms["windows-intel"], [],
+            externalDisplays: 0, guide: philosophy == null ? null : db.Guides[philosophy], measured: false);
+
+        Assert.Equal(status, report.Connections["DEVICE"]);
+        Assert.Equal(hubs > 5, report.Findings.Any(finding => finding.SubjectId == "DEVICE"
+            && finding.Message.StartsWith("USB: tiers 8 exceeds the USB maximum 7", StringComparison.Ordinal)));
+    }
+
+    // #658: an M-series Mac's own hub is a hardware fact, so it counts towards USB's maximum also under a philosophy that
+    // does not count it: five hubs are tier 8 there.
+    [Fact]
+    public void UsbsMaximumCountsTheComputersOwnHubs()
+    {
+        var db = DatabaseFormats.Read(5, Files());
+        var report = DiagnosticEvaluator.Evaluate([Controller("C1", Hub("ROOT", Behind(5, Device("DEVICE"))))], db.Platforms["macos-apple-silicon"], [],
+            externalDisplays: 0, guide: null, measured: false);
+
+        Assert.Equal(ConnectionStatus.Purple, report.Connections["DEVICE"]);
+    }
+
     // #664: the expected results of the data live with the data, in v5/.checks.yaml on the database branch, so a change to
     // a number and to its expected result are one pull request. Each check is a device behind a row of hubs on one
     // system, judged by one philosophy. A dot file, so the database readers leave it out.
