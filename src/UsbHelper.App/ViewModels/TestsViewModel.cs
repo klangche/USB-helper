@@ -1,0 +1,390 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using UsbHelper.App.Resources;
+using UsbHelper.Core.Detection;
+using UsbHelper.Core.Throughput;
+using UsbHelper.Core.Topology;
+
+namespace UsbHelper.App.ViewModels;
+
+/// <summary>What the tests look at: the tree, and the USB 2 halves of hubs shown as one (<see cref="PortTree.OtherHalves"/>).</summary>
+public sealed record TestsSnapshot(IReadOnlyList<UsbNode> Tree, IReadOnlyDictionary<string, HubHalf> OtherHalves);
+
+/// <summary>
+/// The Tests panel (#587), built into the main window: one tick per test, all ticked from the start, and Start and Stop.
+/// Speed watches the traffic of drives and network adapters (never reading or writing them itself) about once a second
+/// while running; Reconnects counts plugs, unplugs and reconnects per device. Facts only: no test changes a count or a
+/// rating. The same on Windows and macOS. Record and read on the UI thread; counters are read off it.
+/// </summary>
+public sealed class TestsViewModel : ObservableObject
+{
+    /// <summary>How often Speed reads the counters while running.</summary>
+    public static readonly TimeSpan Interval = TimeSpan.FromSeconds(1);
+
+    private readonly Func<TestsSnapshot> snapshot;
+    private readonly TimeProvider clock;
+    private readonly Dictionary<string, ReconnectRow> reconnects = [];
+    private ThroughputHistory history;
+    private IDisposable? ticker;
+    private DateTimeOffset started;
+    private bool isOpen;
+    private bool speed = true;
+    private bool reconnectsTicked = true;
+    private bool running;
+    private bool sampling;
+    private string elapsedText = "";
+
+    public TestsViewModel(Func<TestsSnapshot> snapshot, TimeProvider? clock = null)
+    {
+        this.snapshot = snapshot;
+        this.clock = clock ?? TimeProvider.System;
+        history = new ThroughputHistory(this.clock);
+        StartCommand = new RelayCommand(Start, () => !running && (speed || reconnectsTicked));
+        StopCommand = new RelayCommand(Stop, () => running);
+    }
+
+    /// <summary>Reads the counters; null where the system has none, and Speed then shows nothing.</summary>
+    public IThroughputReader? Reader { get; set; }
+
+    /// <summary>Calls the given work every <see cref="Interval"/> on the UI thread until disposed; set by the app.</summary>
+    public Func<TimeSpan, Func<Task>, IDisposable>? Ticker { get; set; }
+
+    public RelayCommand StartCommand { get; }
+
+    public RelayCommand StopCommand { get; }
+
+    public bool IsOpen
+    {
+        get => isOpen;
+        set => SetField(ref isOpen, value);
+    }
+
+    public bool Speed
+    {
+        get => speed;
+        set
+        {
+            if (SetField(ref speed, value))
+            {
+                StartCommand.Refresh();
+            }
+        }
+    }
+
+    public bool Reconnects
+    {
+        get => reconnectsTicked;
+        set
+        {
+            if (SetField(ref reconnectsTicked, value))
+            {
+                StartCommand.Refresh();
+            }
+        }
+    }
+
+    public bool IsRunning
+    {
+        get => running;
+        private set
+        {
+            if (SetField(ref running, value))
+            {
+                StartCommand.Refresh();
+                StopCommand.Refresh();
+                OnPropertyChanged(nameof(IsIdle));
+            }
+        }
+    }
+
+    /// <summary>The ticks can change only while no test runs.</summary>
+    public bool IsIdle => !running;
+
+    /// <summary>"Running 0:42", or "Stopped after 1:05"; empty before the first run.</summary>
+    public string ElapsedText
+    {
+        get => elapsedText;
+        private set => SetField(ref elapsedText, value);
+    }
+
+    /// <summary>Every drive or adapter with counters, then each hub or dock with any below it, in the tree's order.</summary>
+    public ObservableCollection<SpeedRow> SpeedRows { get; } = [];
+
+    public ObservableCollection<ReconnectRow> ReconnectRows { get; } = [];
+
+    public bool HasSpeedResults => SpeedRows.Count > 0;
+
+    /// <summary>Speed ran but nothing had counters (yet).</summary>
+    public bool ShowsNoSpeed => speedRan && SpeedRows.Count == 0;
+
+    /// <summary>Reconnects ran (or runs): its heading shows.</summary>
+    public bool ShowsReconnects => reconnectsRan;
+
+    public bool ShowsNoReconnects => reconnectsRan && ReconnectRows.Count == 0;
+
+    private bool speedRan;
+    private bool reconnectsRan;
+
+    private void Start()
+    {
+        history = new ThroughputHistory(clock);
+        SpeedRows.Clear();
+        ReconnectRows.Clear();
+        reconnects.Clear();
+        speedRan = speed;
+        reconnectsRan = reconnectsTicked;
+        started = clock.GetUtcNow();
+        IsRunning = true;
+        Notify();
+        ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsRunning, Elapsed());
+        // The first step reads the baseline; rates follow from the second.
+        ticker = Ticker?.Invoke(Interval, Sample);
+    }
+
+    private void Stop()
+    {
+        ticker?.Dispose();
+        ticker = null;
+        IsRunning = false;
+        ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsStopped, Elapsed());
+    }
+
+    /// <summary>One step of a run: the time, and with Speed ticked, the counters of every drive and adapter.</summary>
+    public async Task Sample()
+    {
+        if (!running)
+        {
+            return;
+        }
+        ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsRunning, Elapsed());
+        if (!speed || Reader is not { } reader || sampling)
+        {
+            return;
+        }
+        sampling = true;
+        try
+        {
+            var ids = Nodes(snapshot().Tree).Where(node => node.Kind is UsbNodeKind.Device or UsbNodeKind.Hub)
+                .Select(node => node.Id).ToHashSet();
+            // Off the UI thread: a slow drive must not stall the window.
+            var sources = await Task.Run(() => reader.Read(ids));
+            if (!running)
+            {
+                return;
+            }
+            foreach (var source in sources)
+            {
+                history.Record(source.SourceId, source.NodeId, source.Counters);
+            }
+            UpdateSpeed(snapshot());
+        }
+        finally
+        {
+            sampling = false;
+        }
+    }
+
+    /// <summary>
+    /// A batch of USB changes, with the tree as it was before them, so an unplugged device still has its name.
+    /// </summary>
+    public void Changed(IReadOnlyList<UsbChange> changes, IReadOnlyList<UsbNode> before)
+    {
+        if (!running || !reconnectsTicked)
+        {
+            return;
+        }
+        var now = snapshot();
+        // The USB 2 half of a hub shown as one counts as the hub, as in Speed: by the USB 3 half's id and name.
+        var shownAs = now.OtherHalves.ToDictionary(pair => pair.Value.Hub.Id, pair => pair.Key);
+        var names = Nodes(now.Tree).Concat(Nodes(before)).GroupBy(node => node.Id).ToDictionary(group => group.Key, group => group.First().Name);
+        // Both halves of one hub in the same batch count once for each kind of change.
+        var counted = new HashSet<(string, UsbChangeKind)>();
+        foreach (var change in changes.Where(change => change.Kind is UsbChangeKind.Added or UsbChangeKind.Removed or UsbChangeKind.Reconnected))
+        {
+            // What was on the port, a dock's devices included.
+            var devices = change.Kind == UsbChangeKind.Removed
+                ? Find(before, change.Node.Id)?.Children ?? []
+                : change.Node.Children;
+            // A controller that came or went has root hubs below it: those are the computer's own ports, not devices.
+            foreach (var device in Nodes(devices).Where(node => node.Kind is UsbNodeKind.Device or UsbNodeKind.Hub
+                && !(change.Node.Kind == UsbNodeKind.Controller && change.Node.Children.Contains(node))))
+            {
+                var id = shownAs.GetValueOrDefault(device.Id, device.Id);
+                if (!counted.Add((id, change.Kind)))
+                {
+                    continue;
+                }
+                if (!reconnects.TryGetValue(id, out var row))
+                {
+                    row = reconnects[id] = new ReconnectRow(names.GetValueOrDefault(id, device.Name));
+                    ReconnectRows.Add(row);
+                }
+                row.Count(change.Kind);
+            }
+        }
+        Notify();
+    }
+
+    private void UpdateSpeed(TestsSnapshot now)
+    {
+        var rows = new List<(string Id, string Name, bool IsHub, IReadOnlyList<ThroughputRate> Rates, UsbLinkSpeed? Link)>();
+        var halves = now.OtherHalves.Values.Select(half => half.Hub.Id).ToHashSet();
+        foreach (var node in Nodes(now.Tree))
+        {
+            if (node.Kind == UsbNodeKind.Device && history.Rates(node.Id) is { Count: > 0 } rates)
+            {
+                rows.Add((node.Id, node.Name, false, rates, node.LinkSpeed));
+            }
+        }
+        // A hub or dock: the sum below it, both halves of a USB 3 hub together. Root hubs are the computer's own ports.
+        foreach (var hub in Nodes(now.Tree).Where(node => node.Kind == UsbNodeKind.Hub && !halves.Contains(node.Id) && !IsRootHub(now.Tree, node)))
+        {
+            var merged = now.OtherHalves.TryGetValue(hub.Id, out var half) ? hub with { Children = [.. hub.Children, .. half.Hub.Children] } : hub;
+            if (history.HubSum(merged) is { Count: > 0 } sum)
+            {
+                rows.Add((hub.Id, hub.Name, true, sum, hub.LinkSpeed));
+            }
+        }
+        var keep = rows.Select(row => row.Id).ToHashSet();
+        foreach (var gone in SpeedRows.Where(row => !keep.Contains(row.Id)).ToList())
+        {
+            SpeedRows.Remove(gone);
+        }
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var (id, name, isHub, rates, link) = rows[i];
+            var row = SpeedRows.FirstOrDefault(each => each.Id == id);
+            if (row == null)
+            {
+                row = new SpeedRow(id, isHub);
+                SpeedRows.Insert(Math.Min(i, SpeedRows.Count), row);
+            }
+            else if (SpeedRows.IndexOf(row) != i)
+            {
+                SpeedRows.Move(SpeedRows.IndexOf(row), i);
+            }
+            row.Update(name, rates, link);
+        }
+        Notify();
+    }
+
+    private void Notify()
+    {
+        OnPropertyChanged(nameof(HasSpeedResults));
+        OnPropertyChanged(nameof(ShowsNoSpeed));
+        OnPropertyChanged(nameof(ShowsReconnects));
+        OnPropertyChanged(nameof(ShowsNoReconnects));
+    }
+
+    private string Elapsed() => (clock.GetUtcNow() - started).ToString(@"m\:ss", CultureInfo.InvariantCulture);
+
+    private static bool IsRootHub(IReadOnlyList<UsbNode> tree, UsbNode hub) =>
+        tree.Any(controller => controller.Kind == UsbNodeKind.Controller && controller.Children.Any(child => child.Id == hub.Id));
+
+    private static IEnumerable<UsbNode> Nodes(IEnumerable<UsbNode> nodes) =>
+        nodes.SelectMany(node => Nodes(node.Children).Prepend(node));
+
+    private static UsbNode? Find(IEnumerable<UsbNode> nodes, string id) => Nodes(nodes).FirstOrDefault(node => node.Id == id);
+
+    /// <summary>Bytes per second in words: "412 MB/s", "38 kB/s", "0 B/s" (decimal units, as drives are sold).</summary>
+    public static string Rate(double bytesPerSecond) => bytesPerSecond switch
+    {
+        >= 1e9 => string.Format(CultureInfo.CurrentCulture, "{0:0.0} GB/s", bytesPerSecond / 1e9),
+        >= 1e6 => string.Format(CultureInfo.CurrentCulture, "{0:0} MB/s", bytesPerSecond / 1e6),
+        >= 1e3 => string.Format(CultureInfo.CurrentCulture, "{0:0} kB/s", bytesPerSecond / 1e3),
+        _ => string.Format(CultureInfo.CurrentCulture, "{0:0} B/s", bytesPerSecond),
+    };
+}
+
+/// <summary>One chart in the Speed results: a drive or adapter, or the sum on a hub or dock.</summary>
+public sealed class SpeedRow(string id, bool isHub) : ObservableObject
+{
+    private string name = "";
+    private IReadOnlyList<ThroughputRate> rates = [];
+    private double? link;
+
+    public string Id { get; } = id;
+
+    public bool IsHub { get; } = isHub;
+
+    /// <summary>The device's name, or "HUB Genesys (sum)" for a hub.</summary>
+    public string Name
+    {
+        get => name;
+        private set => SetField(ref name, value);
+    }
+
+    /// <summary>Rates per second within the window, oldest first.</summary>
+    public IReadOnlyList<ThroughputRate> Rates
+    {
+        get => rates;
+        private set => SetField(ref rates, value);
+    }
+
+    /// <summary>The link's signalling rate in bytes per second, for the line on the chart; null when unknown.</summary>
+    public double? Link => link;
+
+    /// <summary>"Read 412 MB/s · Write 38 MB/s · Link 5 Gbps", for the last second.</summary>
+    public string NowText => Rates.Count == 0 ? "" : string.Format(CultureInfo.CurrentCulture, Strings.TestsSpeedNow,
+        TestsViewModel.Rate(Rates[^1].ReadPerSecond), TestsViewModel.Rate(Rates[^1].WrittenPerSecond))
+        + (LinkText(linkSpeed) is { } text ? " · " + string.Format(CultureInfo.CurrentCulture, Strings.TestsLink, text) : "");
+
+    private UsbLinkSpeed? linkSpeed;
+
+    private static string? LinkText(UsbLinkSpeed? speed) => speed switch
+    {
+        UsbLinkSpeed.Low => Strings.LinkSpeedLow,
+        UsbLinkSpeed.Full => Strings.LinkSpeedFull,
+        UsbLinkSpeed.High => Strings.LinkSpeedHigh,
+        UsbLinkSpeed.Super => Strings.LinkSpeedSuper,
+        UsbLinkSpeed.SuperPlus => Strings.LinkSpeedSuperPlus,
+        _ => null,
+    };
+
+    internal void Update(string nodeName, IReadOnlyList<ThroughputRate> latest, UsbLinkSpeed? speed)
+    {
+        Name = IsHub ? string.Format(CultureInfo.CurrentCulture, Strings.TestsHubSum, nodeName) : nodeName;
+        link = ThroughputHistory.SignallingRate(speed)?.BytesPerSecond;
+        linkSpeed = speed;
+        Rates = latest;
+        OnPropertyChanged(nameof(Link));
+        OnPropertyChanged(nameof(NowText));
+    }
+}
+
+/// <summary>One device in the Reconnects results.</summary>
+public sealed class ReconnectRow(string name) : ObservableObject
+{
+    private int plugged;
+    private int unplugged;
+    private int reconnected;
+
+    public string Name { get; } = name;
+
+    /// <summary>"1 plugged in, 2 unplugged, 3 reconnected", only what happened.</summary>
+    public string Text => string.Join(", ", new[]
+    {
+        plugged > 0 ? string.Format(CultureInfo.CurrentCulture, Strings.TestsPlugged, plugged) : null,
+        unplugged > 0 ? string.Format(CultureInfo.CurrentCulture, Strings.TestsUnplugged, unplugged) : null,
+        reconnected > 0 ? string.Format(CultureInfo.CurrentCulture, Strings.TestsReconnected, reconnected) : null,
+    }.OfType<string>());
+
+    internal void Count(UsbChangeKind kind)
+    {
+        switch (kind)
+        {
+            case UsbChangeKind.Added:
+                plugged++;
+                break;
+            case UsbChangeKind.Removed:
+                unplugged++;
+                break;
+            case UsbChangeKind.Reconnected:
+                reconnected++;
+                break;
+            default:
+                return;
+        }
+        OnPropertyChanged(nameof(Text));
+    }
+}

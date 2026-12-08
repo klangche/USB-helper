@@ -296,6 +296,12 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>The strip at the bottom of the window (#473).</summary>
     public AlivenessViewModel Aliveness { get; } = new();
+
+    /// <summary>The Tests panel (#587): Speed and Reconnects between Start and Stop.</summary>
+    public TestsViewModel Tests => field ??= new TestsViewModel(() => new TestsSnapshot(tree, otherHalves));
+
+    // The USB 2 halves of hubs shown as one, from the last tree shown, for the hub sums of the Speed test.
+    private IReadOnlyDictionary<string, HubHalf> otherHalves = new Dictionary<string, HubHalf>();
     private readonly Func<IReadOnlyList<DisplayMonitor>?> readMonitors;
     private readonly ComputerIdentity identity;
     // The user's marks for active cables and extenders per port id: each adds its hubs and tiers (#307). They last
@@ -2058,6 +2064,7 @@ public sealed class MainViewModel : ObservableObject
     public void Apply(IReadOnlyList<UsbChange> changes)
     {
         Aliveness.Changed(changes);
+        Tests.Changed(changes, tree);
         log.Changes(tree, changes);
         var before = tree;
         tree = UsbTree.Apply(tree, changes);
@@ -2163,6 +2170,7 @@ public sealed class MainViewModel : ObservableObject
         log.DisplayLinks(placement, judged);
         // #370: the tree is shown by the computer's ports, both halves of a connector together.
         var layout = PortTree.Build(judged, ports.Pairs, missing);
+        otherHalves = layout.OtherHalves;
         // #371: where the selected philosophy's limits fall, with this computer's measured counts, else the first ticked system's.
         var limits = LimitMarks.Of(judged, Guide, thisComputer ?? profiles.FirstOrDefault(), measured: thisComputer != null, marks);
         if (Roots.Count == 0)
