@@ -108,6 +108,19 @@ internal static partial class IoKit
     [LibraryImport(IoKitLib, StringMarshalling = StringMarshalling.Utf8)]
     public static partial IntPtr IOServiceMatching(string className);
 
+    /// <summary>Every registered service matching; IOKit takes over <paramref name="matching"/>.</summary>
+    [LibraryImport(IoKitLib)]
+    public static partial int IOServiceGetMatchingServices(uint mainPort, IntPtr matching, out uint iterator);
+
+    [LibraryImport(CoreFoundationLib)]
+    private static partial nuint CFDictionaryGetTypeID();
+
+    [LibraryImport(CoreFoundationLib)]
+    private static partial nint CFDictionaryGetCount(IntPtr dictionary);
+
+    [LibraryImport(CoreFoundationLib)]
+    private static partial void CFDictionaryGetKeysAndValues(IntPtr dictionary, [Out] IntPtr[] keys, [Out] IntPtr[] values);
+
     [LibraryImport(IoKitLib, EntryPoint = "IOServiceAddMatchingNotification", StringMarshalling = StringMarshalling.Utf8)]
     private static unsafe partial int IOServiceAddMatchingNotification(
         IntPtr port, string type, IntPtr matching, delegate* unmanaged<IntPtr, uint, void> callback, IntPtr refcon, out uint iterator);
@@ -150,6 +163,62 @@ internal static partial class IoKit
 
         var length = Array.IndexOf(buffer, (byte)0);
         return Encoding.UTF8.GetString(buffer, 0, length < 0 ? buffer.Length : length);
+    }
+
+    /// <summary>
+    /// The whole-number values of a dictionary property, by key (an IOBlockStorageDriver's "Statistics", #586); null when
+    /// the entry has none or it is not a dictionary. Other values in it are left out.
+    /// </summary>
+    public static Dictionary<string, long>? NumberDictionary(uint entry, string key)
+    {
+        var cfKey = CFStringCreateWithCString(IntPtr.Zero, key, Utf8);
+        if (cfKey == IntPtr.Zero)
+        {
+            return null;
+        }
+
+        try
+        {
+            var value = IORegistryEntryCreateCFProperty(entry, cfKey, IntPtr.Zero, 0);
+            if (value == IntPtr.Zero)
+            {
+                return null;
+            }
+
+            try
+            {
+                if (CFGetTypeID(value) != CFDictionaryGetTypeID())
+                {
+                    return null;
+                }
+
+                var count = (int)CFDictionaryGetCount(value);
+                var keys = new IntPtr[count];
+                var values = new IntPtr[count];
+                CFDictionaryGetKeysAndValues(value, keys, values);
+                var numbers = new Dictionary<string, long>();
+                var buffer = new byte[256];
+                for (var index = 0; index < count; index++)
+                {
+                    if (CFGetTypeID(keys[index]) == CFStringGetTypeID() && CFGetTypeID(values[index]) == CFNumberGetTypeID()
+                        && CFStringGetCString(keys[index], buffer, buffer.Length, Utf8)
+                        && CFNumberGetValue(values[index], NumberSInt64Type, out var number))
+                    {
+                        numbers[Encoding.UTF8.GetString(buffer, 0, Math.Max(0, Array.IndexOf(buffer, (byte)0)))] = number;
+                    }
+                }
+
+                return numbers;
+            }
+            finally
+            {
+                CFRelease(value);
+            }
+        }
+        finally
+        {
+            CFRelease(cfKey);
+        }
     }
 
     /// <summary>

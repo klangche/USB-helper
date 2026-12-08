@@ -20,6 +20,9 @@ internal static class UsbTreeBuilder
         _ => null,
     };
 
+    /// <summary>The node id of a hub or device by its locationID; the throughput reader names devices the same way (#586).</summary>
+    internal static string DeviceId(long locationId) => $"usb-device-{locationId:x8}";
+
     private static string PathKey(IEnumerable<int> path) => string.Join('.', path);
 
     public static IReadOnlyList<UsbNode> Build(IReadOnlyList<RegistryEntry> controllers) =>
@@ -215,7 +218,7 @@ internal static class UsbTreeBuilder
     private static UsbNode Occupant(Placed placed, List<Placed> devices, List<IReadOnlyList<int>> hubPorts, Dictionary<string, UsbBus?> buses)
     {
         var entry = placed.Entry;
-        var id = $"usb-device-{placed.LocationId:x8}";
+        var id = DeviceId(placed.LocationId);
         var isHub = entry.GetNumber("bDeviceClass") == HubClass;
         var vendor = entry.GetNumber("idVendor");
         var product = entry.GetNumber("idProduct");

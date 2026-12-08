@@ -1,3 +1,6 @@
+using System.Net.NetworkInformation;
+using System.Runtime.Versioning;
+
 namespace UsbHelper.Core.Throughput;
 
 /// <summary>One disk or network adapter and its counters, on the USB node it belongs to (#585, #586).</summary>
@@ -36,5 +39,52 @@ public static class ThroughputMatching
             current = parentOf(current);
         }
         return null;
+    }
+
+    /// <summary>
+    /// The counters of the network adapters in <paramref name="owners"/> (adapter id → USB node), the same way on every
+    /// system (#585, #586): bytes received (read), bytes sent (written), packets both ways (operations). The id is what
+    /// <see cref="NetworkInterface.Id"/> gives: "{GUID}" on Windows, the BSD name ("en5") on macOS. An adapter that cannot
+    /// be read is left out, never guessed.
+    /// </summary>
+    [SupportedOSPlatform("windows")]
+    [SupportedOSPlatform("macos")]
+    public static IReadOnlyList<ThroughputSource> Adapters(IReadOnlyDictionary<string, string> owners)
+    {
+        if (owners.Count == 0)
+        {
+            return [];
+        }
+        NetworkInterface[] adapters;
+        try
+        {
+            adapters = NetworkInterface.GetAllNetworkInterfaces();
+        }
+        catch (NetworkInformationException)
+        {
+            return [];
+        }
+        var sources = new List<ThroughputSource>();
+        foreach (var adapter in adapters)
+        {
+            if (!owners.TryGetValue(adapter.Id, out var node))
+            {
+                continue;
+            }
+            try
+            {
+                var statistics = adapter.GetIPStatistics();
+                sources.Add(new ThroughputSource(adapter.Id, node, new ThroughputCounters(
+                    statistics.BytesReceived,
+                    statistics.BytesSent,
+                    statistics.UnicastPacketsReceived + statistics.NonUnicastPacketsReceived
+                        + statistics.UnicastPacketsSent + statistics.NonUnicastPacketsSent)));
+            }
+            catch (Exception exception) when (exception is NetworkInformationException or PlatformNotSupportedException)
+            {
+                // Gone, or a statistic this system does not give: left out this time.
+            }
+        }
+        return sources;
     }
 }
