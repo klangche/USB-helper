@@ -133,12 +133,17 @@ internal static class UsbTreeBuilder
         var problem = controller.Error != null ? $"Could not read the controller: {controller.Error}"
             : unplaced > 0 ? $"{unplaced} USB device(s) could not be placed because they report no location."
             : null;
-        return new UsbNode(id, UsbNodeKind.Controller, controller.Name, [new UsbNode(rootHubId, UsbNodeKind.Hub, "USB root hub", ports)])
+        var node = new UsbNode(id, UsbNodeKind.Controller, controller.Name, [new UsbNode(rootHubId, UsbNodeKind.Hub, "USB root hub", ports)])
         {
             Problem = problem,
             TierLimit = tierLimit,
         };
+        // #645: an Intel Mac's controller is named from the PCI list by its PCI device's ids, as on Windows.
+        return DeviceNames.FromPciList(node, PciId(controller.GetNumber("vendor-id")), PciId(controller.GetNumber("device-id")));
     }
+
+    // A PCI id is 16 bits; the registry gives it as 4 bytes of data.
+    private static int? PciId(long? value) => value is >= 0 and <= 0xFFFF ? (int)value : null;
 
     // #268: the root ports of a dual-role controller, named usb-drd<N>-port-hs/ss, are USB-C. On the owner's M1 Max the
     // three usb-drd controllers are the three USB-C receptacles system_profiler lists (#267), and only a USB-C port can

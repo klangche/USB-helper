@@ -19,13 +19,39 @@ public static class DeviceNames
     public static UsbNode FromList(UsbNode node) =>
         node is { VendorId: { } vendor, ProductId: { } product }
         && HardwareIds.Usb.Find(vendor, product) is ({ } vendorName, { } productName)
-            ? node with
-            {
-                Name = Join(FirstWord(ShortVendor(vendorName)), productName),
-                ListName = Join(ShortVendor(vendorName), productName),
-                SystemName = node.SystemName ?? node.Name,
-            }
+            ? Named(node, FirstWord(ShortVendor(vendorName)), productName, ShortVendor(vendorName), productName)
             : node;
+
+    /// <summary>
+    /// A USB controller named from the public PCI ID list by its PCI vendor and device id (#645), on every system that
+    /// reads them: Windows from the instance id, macOS from the controller's PCI device (Intel Macs). The tree name drops
+    /// the words every controller has ("xHCI Host Controller"): "Intel 600 Series Chipset Family USB 3.2 Gen 2x2 (20Gbs)".
+    /// No PCI ids (Apple silicon) or not listed: the node is unchanged.
+    /// </summary>
+    public static UsbNode FromPciList(UsbNode node, int? vendor, int? device) =>
+        vendor is { } vendorId && device is { } deviceId && HardwareIds.Pci.Find(vendorId, deviceId) is ({ } vendorName, { } productName)
+            ? Named(node, PciShortVendor(vendorName), ShortController(productName), ShortVendor(vendorName), productName)
+            : node;
+
+    private static UsbNode Named(UsbNode node, string shortVendor, string shortProduct, string vendor, string product) => node with
+    {
+        Name = Join(shortVendor, shortProduct),
+        ListName = Join(vendor, product),
+        SystemName = node.SystemName ?? node.Name,
+    };
+
+    // "Advanced Micro Devices, Inc. [AMD]" → "AMD": the PCI list gives a vendor's short name in brackets. (The USB list
+    // uses brackets for notes such as "[hex]", so there the first word is used.)
+    private static string PciShortVendor(string vendor) =>
+        Regex.Match(vendor, @"\[([^\[\]]+)\]\s*$") is { Success: true } bracket ? bracket.Groups[1].Value.Trim() : FirstWord(ShortVendor(vendor));
+
+    // "Raphael/Granite Ridge USB 3.1 xHCI" → "Raphael/Granite Ridge USB 3.1"; "Rembrandt USB4 XHCI controller #2" →
+    // "Rembrandt USB4 #2". EHCI, OHCI and UHCI stay: they tell a chip's companion controllers apart ("Wildcat Point-LP USB
+    // EHCI" next to its xHCI). Names such as "USB Controller (EHCI)" are left whole. Nothing left: the name is kept.
+    private static string ShortController(string product) =>
+        Regex.Replace(product, @"(?:\s+xhci)?(?:\s+host)?(?:\s+controller)?(?=(?:\s+#\d+)?$)", "", RegexOptions.IgnoreCase) is { Length: > 0 } shorter
+            ? shorter
+            : product;
 
     // "Microchip Technology" → "Microchip"; "Carry Computer Eng." → "Carry".
     private static string FirstWord(string vendor) => vendor.Split(' ')[0].TrimEnd(',', '.', '&') is { Length: > 0 } word ? word : vendor;

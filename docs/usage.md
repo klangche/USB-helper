@@ -425,6 +425,16 @@ Each hub and device in the tree is named the same way on Windows and macOS:
    macOS gives none).
 3. Otherwise the name the system gives, or "USB hub" / "Unknown USB device".
 
+A USB controller is named from the public PCI ID list (`pci.ids`, built into
+the app) whenever the system gives its PCI vendor and device id: Windows and
+Intel Macs do. The same chip then gets the same name on both, for example
+"Intel 600 Series Chipset Family USB 3.2 Gen 2x2 (20Gbs)" or "AMD
+Raphael/Granite Ridge USB 3.1"; the words every controller has ("xHCI Host
+Controller") are left out, while EHCI, OHCI and UHCI stay, as they tell a
+chip's companion controllers apart. Hover the row for the full name and the system's
+own ("USB xHCI Compliant Host Controller", or "XHC1" on a Mac). Apple silicon
+controllers are not PCI devices and keep the name macOS gives.
+
 Names are for reading only: they never change a count, a rating or a colour.
 The built-in USB and PCI ID lists (`usb.ids`, `pci.ids`) are refreshed with
 `release/hardware-ids.sh`; the README and the About window credit them. USB

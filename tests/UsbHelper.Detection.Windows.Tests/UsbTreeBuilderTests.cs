@@ -32,7 +32,8 @@ public class UsbTreeBuilderTests
 
         Assert.Equal(UsbNodeKind.Controller, controller.Kind);
         Assert.Equal(ControllerNode.InstanceId, controller.Id);
-        Assert.Equal("USB 3.1 eXtensible Host Controller", controller.Name);
+        Assert.Equal("Intel 500 Series Chipset Family On-Package USB 3.2 Gen 2x1 (10 Gbs)", controller.Name); // #645, from the PCI list.
+        Assert.Equal("USB 3.1 eXtensible Host Controller", controller.SystemName);
         var rootHub = Assert.Single(controller.Children);
         Assert.Equal(UsbNodeKind.Hub, rootHub.Kind);
         Assert.Equal(RootHubNode.InstanceId, rootHub.Id);
@@ -384,5 +385,14 @@ public class UsbTreeBuilderTests
         Assert.True(hub.InLocalMachine);
         Assert.False(hub.Children[0].Children[0].InLocalMachine);
         Assert.Null(root.Children[0].Children[1].Children[0].InLocalMachine);
+    }
+
+    // #645: the PCI ids of a controller come from its instance id; anything else has none.
+    [Fact]
+    public void AControllersPciIdsAreReadFromItsInstanceId()
+    {
+        Assert.Equal((0x8086, 0xA0ED), UsbTreeBuilder.PciIds(@"PCI\VEN_8086&DEV_A0ED&SUBSYS_11112222&REV_20\3&11583659&0&A0"));
+        Assert.Equal(((int?)null, (int?)null), UsbTreeBuilder.PciIds(@"ACPI\PNP0D10\1"));
+        Assert.Equal(((int?)null, (int?)null), UsbTreeBuilder.PciIds(@"PCI\VEN_80&DEV_A0\1"));
     }
 }

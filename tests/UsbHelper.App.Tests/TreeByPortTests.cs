@@ -258,8 +258,9 @@ public class TreeByPortTests
 
         viewModel.HoverPort(port);
 
-        Assert.Equal(["Controller (USB 3): USB-styrenhet (Universal Serial Bus), USB Root Hub (USB 3.0)",
-            "Controller (USB 2): USB-styrenhet (Universal Serial Bus), USB Root Hub (USB 3.0)"],
+        // #645: the controllers are named from the PCI list, not Windows' generic "USB-styrenhet (Universal Serial Bus)".
+        Assert.Equal(["Controller (USB 3): Intel Alder Lake-P Thunderbolt 4 USB, USB Root Hub (USB 3.0)",
+            "Controller (USB 2): Intel Alder Lake PCH USB 3.2, USB Root Hub (USB 3.0)"],
             port.PortHover!.Lines.Where(line => line.StartsWith("Controller", StringComparison.Ordinal)));
     }
 
