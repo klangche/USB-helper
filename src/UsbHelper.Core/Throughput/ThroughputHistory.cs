@@ -33,8 +33,11 @@ public sealed class ThroughputHistory(TimeProvider time)
     /// </summary>
     public static readonly TimeSpan LongestStep = TimeSpan.FromSeconds(5);
 
+    // By source (one disk or adapter, #585): a node can have several, and one that is missed for a moment must not make
+    // the node's sum jump.
     private readonly Dictionary<string, (ThroughputCounters Counters, DateTimeOffset At, long Second)> last = [];
     private readonly Dictionary<string, Queue<ThroughputRate>> rates = [];
+    private readonly Dictionary<string, string> nodeOf = [];
 
     /// <summary>
     /// Records a node's counters now. The rate is the change over the exact time since the baseline, written into every
@@ -43,13 +46,20 @@ public sealed class ThroughputHistory(TimeProvider time)
     /// <see cref="LongestStep"/> only set the baseline: no rate is guessed. A reading sooner than
     /// <see cref="ShortestStep"/>, or still in the last second written, is skipped and the baseline kept.
     /// </summary>
-    public void Record(string nodeId, ThroughputCounters counters)
+    public void Record(string nodeId, ThroughputCounters counters) => Record(nodeId, nodeId, counters);
+
+    /// <summary>
+    /// Records one source's counters (a disk or a network adapter, by an id the backend keeps stable) for the node it
+    /// belongs to (#585). A node's rates are the sum of its sources. See <see cref="Record(string, ThroughputCounters)"/>.
+    /// </summary>
+    public void Record(string sourceId, string nodeId, ThroughputCounters counters)
     {
+        nodeOf[sourceId] = nodeId;
         var now = time.GetUtcNow();
         var second = now.ToUnixTimeSeconds();
-        if (!last.TryGetValue(nodeId, out var before))
+        if (!last.TryGetValue(sourceId, out var before))
         {
-            last[nodeId] = (counters, now, second);
+            last[sourceId] = (counters, now, second);
             return;
         }
         var elapsed = now - before.At;
@@ -63,45 +73,53 @@ public sealed class ThroughputHistory(TimeProvider time)
         if (elapsed <= LongestStep && read >= 0 && written >= 0 && operations >= 0)
         {
             var seconds = elapsed.TotalSeconds;
-            var kept = rates.TryGetValue(nodeId, out var queue) ? queue : rates[nodeId] = new Queue<ThroughputRate>();
+            var kept = rates.TryGetValue(sourceId, out var queue) ? queue : rates[sourceId] = new Queue<ThroughputRate>();
             for (var each = before.Second + 1; each <= second; each++)
             {
                 kept.Enqueue(new ThroughputRate(each, read / seconds, written / seconds, operations / seconds));
             }
         }
-        last[nodeId] = (counters, now, second);
+        last[sourceId] = (counters, now, second);
         Trim(second);
     }
 
-    /// <summary>Forgets a node that left: its rates are gone at once.</summary>
+    /// <summary>Forgets a node that left, with all its sources: its rates are gone at once.</summary>
     public void Remove(string nodeId)
     {
-        last.Remove(nodeId);
-        rates.Remove(nodeId);
+        foreach (var source in nodeOf.Where(each => each.Value == nodeId).Select(each => each.Key).ToList())
+        {
+            last.Remove(source);
+            rates.Remove(source);
+            nodeOf.Remove(source);
+        }
     }
 
-    /// <summary>A node's rates within the window, oldest first; empty when it has none.</summary>
-    public IReadOnlyList<ThroughputRate> Rates(string nodeId)
-    {
-        Trim(time.GetUtcNow().ToUnixTimeSeconds());
-        return rates.TryGetValue(nodeId, out var queue) ? [.. queue] : [];
-    }
+    /// <summary>A node's rates within the window (the sum of its sources), oldest first; empty when it has none.</summary>
+    public IReadOnlyList<ThroughputRate> Rates(string nodeId) => Sum([nodeId]);
 
     /// <summary>
     /// The sum of every node with rates in a hub's subtree, per grid second (#584): what a hub or dock carries. Pass the
     /// hub as the tree shows it, with a USB 3 hub's two halves merged (<see cref="Topology.PortTree"/>), so both halves
     /// count. Seconds that not every measured node has reached yet are left out. Empty when none below it has rates.
     /// </summary>
-    public IReadOnlyList<ThroughputRate> HubSum(UsbNode hub)
+    public IReadOnlyList<ThroughputRate> HubSum(UsbNode hub) => Sum([.. Below(hub).Select(node => node.Id)]);
+
+    // The rates of every source of these nodes, per grid second.
+    private List<ThroughputRate> Sum(HashSet<string> nodeIds)
     {
         Trim(time.GetUtcNow().ToUnixTimeSeconds());
-        var measured = Below(hub).Select(node => rates.GetValueOrDefault(node.Id)).OfType<Queue<ThroughputRate>>().Where(queue => queue.Count > 0).ToList();
+        var now = time.GetUtcNow();
+        var sources = nodeOf.Where(each => nodeIds.Contains(each.Value) && rates.TryGetValue(each.Key, out var queue) && queue.Count > 0)
+            .Select(each => (Queue: rates[each.Key], Live: now - last[each.Key].At <= LongestStep)).ToList();
+        var measured = sources.Select(source => source.Queue).ToList();
         if (measured.Count == 0)
         {
             return [];
         }
-        // The newest seconds that not every node has reached yet would show a part of the hub as a dip: they wait.
-        var complete = measured.Min(queue => queue.Last().Second);
+        // The newest seconds that not every live source has reached yet would show a part as a dip: they wait. A source
+        // that stopped reporting (gone, or failing to read) cannot catch up and does not hold the others back.
+        var live = sources.Where(source => source.Live).ToList();
+        var complete = live.Count > 0 ? live.Min(source => source.Queue.Last().Second) : measured.Max(queue => queue.Last().Second);
         return [.. measured.SelectMany(queue => queue).Where(rate => rate.Second <= complete)
             .GroupBy(rate => rate.Second)
             .OrderBy(group => group.Key)
@@ -114,6 +132,13 @@ public sealed class ThroughputHistory(TimeProvider time)
     private void Trim(long now)
     {
         var oldest = now - (long)Window.TotalSeconds;
+        // A source not read for the whole window is gone: it is forgotten, so nothing builds up.
+        foreach (var source in last.Where(each => each.Value.Second <= oldest).Select(each => each.Key).ToList())
+        {
+            last.Remove(source);
+            rates.Remove(source);
+            nodeOf.Remove(source);
+        }
         foreach (var queue in rates.Values)
         {
             while (queue.Count > 0 && queue.Peek().Second <= oldest)

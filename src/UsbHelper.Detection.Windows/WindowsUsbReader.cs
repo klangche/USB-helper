@@ -202,7 +202,7 @@ internal static class WindowsUsbReader
         return InstanceId(parent);
     }
 
-    private static string? InstanceId(uint devInst)
+    internal static string? InstanceId(uint devInst)
     {
         var buffer = new byte[NameBufferSize];
         return CM_Get_Device_ID(devInst, buffer, NameBufferSize / 2, 0) == CR_SUCCESS ? Decode(buffer, 0).ToUpperInvariant() : null;
@@ -428,7 +428,7 @@ internal static class WindowsUsbReader
             : null;
     }
 
-    private static string InterfacePath(IntPtr set, ref SP_DEVICE_INTERFACE_DATA deviceInterface, ref SP_DEVINFO_DATA info)
+    internal static string InterfacePath(IntPtr set, ref SP_DEVICE_INTERFACE_DATA deviceInterface, ref SP_DEVINFO_DATA info)
     {
         // The first call only reports the size needed.
         SetupDiGetDeviceInterfaceDetail(set, ref deviceInterface, IntPtr.Zero, 0, out var size, ref info);
@@ -498,7 +498,7 @@ internal static class WindowsUsbReader
         }
     }
 
-    private static SP_DEVINFO_DATA NewDevInfoData() => new() { cbSize = (uint)Marshal.SizeOf<SP_DEVINFO_DATA>() };
+    internal static SP_DEVINFO_DATA NewDevInfoData() => new() { cbSize = (uint)Marshal.SizeOf<SP_DEVINFO_DATA>() };
 
     // UTF-16 text up to the first NUL.
     private static string Decode(byte[] buffer, int offset)
