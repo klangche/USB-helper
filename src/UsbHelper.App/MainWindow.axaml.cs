@@ -404,16 +404,12 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
     void IMainWindowActions.ShowProfile(string yaml) => _ = new ProfileWindow { Yaml = yaml }.ShowDialog(this);
 
-    // #694: the overview of the tree as it is now, in the layout last chosen this session.
-    private Overview.OverviewLayoutKind overviewLayout = Overview.OverviewLayoutKind.TopToBottom;
-
     void IMainWindowActions.ShowOverview()
     {
         if (DataContext is MainViewModel viewModel && viewModel.Roots.Count > 0)
         {
-            var window = new OverviewWindow(viewModel.Overview(), overviewLayout);
-            window.Closed += (_, _) => overviewLayout = window.Layout;
-            _ = window.ShowDialog(this);
+            // #695: it opens in the layout the settings pick for the PDF and export; the buttons there change only the window.
+            _ = new OverviewWindow(viewModel.Overview(), viewModel.Settings.OverviewLayout).ShowDialog(this);
         }
     }
 

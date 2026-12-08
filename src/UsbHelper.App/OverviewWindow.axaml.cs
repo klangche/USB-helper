@@ -16,6 +16,7 @@ public partial class OverviewWindow : InAppDialog
     private readonly OverviewNode? root;
     private OverviewLayoutKind layout;
     private bool redrawPosted;
+    private bool closed;
 
     public OverviewWindow()
     {
@@ -34,11 +35,12 @@ public partial class OverviewWindow : InAppDialog
                 PostRedraw();
             }
         };
-        Closed += (_, _) => (Drawing.Source as IDisposable)?.Dispose();
+        Closed += (_, _) =>
+        {
+            closed = true; // A redraw already posted draws nothing now.
+            (Drawing.Source as IDisposable)?.Dispose();
+        };
     }
-
-    /// <summary>The layout shown, as the buttons choose it.</summary>
-    public OverviewLayoutKind Layout => layout;
 
     private void LayoutClick(object? sender, RoutedEventArgs e)
     {
@@ -74,7 +76,7 @@ public partial class OverviewWindow : InAppDialog
     {
         redrawPosted = false;
         var size = Canvas.Bounds.Size;
-        if (root == null || size.Width < 10 || size.Height < 10)
+        if (root == null || closed || size.Width < 10 || size.Height < 10)
         {
             return;
         }

@@ -1,5 +1,6 @@
 using System.Globalization;
 using UsbHelper.App.Licensing;
+using UsbHelper.App.Overview;
 using UsbHelper.App.Resources;
 using UsbHelper.App.Settings;
 using UsbHelper.Core.Diagnostics;
@@ -133,6 +134,44 @@ public sealed class SettingsViewModel : ObservableObject
     {
         get => current.IgnoreThisComputer;
         set => Change(current with { IgnoreThisComputer = value });
+    }
+
+    /// <summary>The visual overview's layout (#695), for the window, the PDF and the export; Top to bottom when the file has another word.</summary>
+    public OverviewLayoutKind OverviewLayout
+    {
+        get => Enum.TryParse<OverviewLayoutKind>(current.OverviewLayout, out var kind) && Enum.IsDefined(kind) ? kind : OverviewLayoutKind.TopToBottom;
+        set => Change(current with { OverviewLayout = value.ToString() });
+    }
+
+    /// <summary>The layouts in the settings window's list, in <see cref="OverviewLayoutKind"/> order.</summary>
+    public static IReadOnlyList<string> OverviewLayouts { get; } =
+        [Strings.OverviewCircles, Strings.OverviewLeftToRight, Strings.OverviewTopToBottom, Strings.OverviewPyramid];
+
+    /// <summary><see cref="OverviewLayout"/> as its place in <see cref="OverviewLayouts"/>, for the settings window.</summary>
+    public int OverviewLayoutIndex
+    {
+        get => (int)OverviewLayout;
+        set
+        {
+            if (value >= 0 && value < OverviewLayouts.Count)
+            {
+                OverviewLayout = (OverviewLayoutKind)value;
+            }
+        }
+    }
+
+    /// <summary>The PDF report has a page with the visual overview (#695).</summary>
+    public bool OverviewInPdf
+    {
+        get => current.OverviewInPdf;
+        set => Change(current with { OverviewInPdf = value });
+    }
+
+    /// <summary>The export popup ticks the visual overview at first (#695).</summary>
+    public bool OverviewInExport
+    {
+        get => current.OverviewInExport;
+        set => Change(current with { OverviewInExport = value });
     }
 
     public IReadOnlyList<string> CheckedOperatingSystems => current.CheckedOperatingSystems;
@@ -386,6 +425,19 @@ public sealed class SettingsViewModel : ObservableObject
         {
             OnPropertyChanged(nameof(IgnoreThisComputer));
         }
+        if (before.OverviewLayout != current.OverviewLayout)
+        {
+            OnPropertyChanged(nameof(OverviewLayout));
+            OnPropertyChanged(nameof(OverviewLayoutIndex));
+        }
+        if (before.OverviewInPdf != current.OverviewInPdf)
+        {
+            OnPropertyChanged(nameof(OverviewInPdf));
+        }
+        if (before.OverviewInExport != current.OverviewInExport)
+        {
+            OnPropertyChanged(nameof(OverviewInExport));
+        }
         if (before.CompanyName != current.CompanyName)
         {
             OnPropertyChanged(nameof(CompanyName));
@@ -398,5 +450,6 @@ public sealed class SettingsViewModel : ObservableObject
         && a.RememberCheckedProfiles == b.RememberCheckedProfiles && a.IgnoreThisComputer == b.IgnoreThisComputer && a.CompanyName == b.CompanyName
         && a.LicenceEmail == b.LicenceEmail && a.LicenceCode == b.LicenceCode
         && a.CheckedOperatingSystems.SequenceEqual(b.CheckedOperatingSystems) && a.CheckedComputers.SequenceEqual(b.CheckedComputers)
-        && a.CheckedGuide == b.CheckedGuide && a.CustomConversionOffered == b.CustomConversionOffered;
+        && a.CheckedGuide == b.CheckedGuide && a.CustomConversionOffered == b.CustomConversionOffered
+        && a.OverviewLayout == b.OverviewLayout && a.OverviewInPdf == b.OverviewInPdf && a.OverviewInExport == b.OverviewInExport;
 }

@@ -2446,6 +2446,21 @@ public class MainViewModelTests
         Assert.Equal("Tick at least one part to export", options.Hint);
     }
 
+    // #695: the setting ticks the visual overview in the popup; a word the app does not know is Top to bottom.
+    [Fact]
+    public void TheOverviewSettingTicksItInThePopup()
+    {
+        var (viewModel, _) = PdfViewModel();
+        viewModel.Load(Desk, monitors: []);
+
+        Assert.False(new ExportOptions(viewModel).IncludeOverview);
+        viewModel.Settings.OverviewInExport = true;
+        Assert.Equal(ExportParts.Overview, new ExportOptions(viewModel).Parts);
+        Assert.Equal(UsbHelper.App.Overview.OverviewLayoutKind.TopToBottom, viewModel.Settings.OverviewLayout);
+        viewModel.Settings.OverviewLayoutIndex = 3;
+        Assert.Equal(UsbHelper.App.Overview.OverviewLayoutKind.Pyramid, viewModel.Settings.OverviewLayout);
+    }
+
     [Fact]
     public void ThePdfIsAvailableWhenUnlockedWithTheTree()
     {

@@ -2056,4 +2056,16 @@ This version keeps running.</value>
   <data name="OverviewBuiltInNote" xml:space="preserve">
     <value>Tiers here count the hubs inside the computer; the tree's rows do not</value>
   </data>
+  <data name="SettingsOverviewLayout" xml:space="preserve">
+    <value>Layout:</value>
+  </data>
+  <data name="SettingsOverviewInPdf" xml:space="preserve">
+    <value>Include the visual overview in PDF reports</value>
+  </data>
+  <data name="SettingsOverviewInExport" xml:space="preserve">
+    <value>Tick the visual overview in the export</value>
+  </data>
+  <data name="ExportPartOverview" xml:space="preserve">
+    <value>Visual overview (PNG)</value>
+  </data>
 </root>

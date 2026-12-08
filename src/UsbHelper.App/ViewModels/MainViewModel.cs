@@ -1499,7 +1499,7 @@ public sealed class MainViewModel : ObservableObject
     {
         ExportParts.Pdf => "pdf",
         ExportParts.Setup => "json",
-        ExportParts.Screenshot => "png",
+        ExportParts.Screenshot or ExportParts.Overview => "png",
         ExportParts.Tree or ExportParts.Log => "txt",
         _ => "zip",
     });
@@ -1514,7 +1514,7 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>
     /// Writes the ticked <paramref name="parts"/> to <paramref name="output"/>: one part as that file alone, several as a zip
-    /// of setup.json, tree.txt, screenshot.png, log.txt and report.pdf (#135, #232). The PDF only when <see cref="PdfTip"/>
+    /// of setup.json, tree.txt, screenshot.png, overview.png, log.txt and report.pdf (#135, #232, #695). The PDF only when <see cref="PdfTip"/>
     /// allows it. A zip never fails because of the PDF: without it, the other files are still written.
     /// </summary>
     public void Export(Stream output, ExportParts parts, byte[] screenshot, DateTime created, string? appVersion = null)
@@ -1552,6 +1552,10 @@ public sealed class MainViewModel : ObservableObject
         {
             files.Add(("screenshot.png", screenshot));
         }
+        if (parts.HasFlag(ExportParts.Overview) && Roots.Count > 0)
+        {
+            files.Add(("overview.png", OverviewDrawing.Png(Overview(), Settings.OverviewLayout, OverviewPictureWidth, OverviewPictureHeight, 2)));
+        }
         if (parts.HasFlag(ExportParts.Log))
         {
             files.Add(("log.txt", Encoding.UTF8.GetBytes(log.Export())));
@@ -1575,6 +1579,10 @@ public sealed class MainViewModel : ObservableObject
         }
         log.Add($"Exported {string.Join(", ", files.Select(file => file.Name))}");
     }
+
+    // The exported overview picture (#695), in points; drawn at two pixels a point.
+    private const float OverviewPictureWidth = 1200;
+    private const float OverviewPictureHeight = 800;
 
     /// <summary>Writes the PDF report; tests replace it to make it fail.</summary>
     internal Action<Stream, ReportModel> WriteReport { get; set; } = ReportPdf.Write;
@@ -1665,6 +1673,8 @@ public sealed class MainViewModel : ObservableObject
             profiles, displays, ReportRow.Of(Roots[0]), findings)
         {
             LicensedTo = Entitlements.LicensedTo,
+            Overview = Settings.OverviewInPdf ? Overview() : null,
+            OverviewLayout = Settings.OverviewLayout,
             // The issues read as the findings do in the report: check names and "Hardware database", no files (#247).
             Outcomes = OutcomeGroups.Lines(OutcomeGroups.Group(Systems(lastReport, Checked)),
                 message => ReportFindings.Readable(message, [.. Checked.SelectMany(option => option.Profile.Files).Concat(GuideFiles()).Distinct()]),

@@ -3,6 +3,7 @@ using System.Xml;
 using SkiaSharp;
 using Svg;
 using Svg.Skia;
+using UsbHelper.App.Overview;
 using UsbHelper.App.Resources;
 using UsbHelper.App.ViewModels;
 using UsbHelper.Core.Diagnostics;
@@ -55,6 +56,7 @@ public static class ReportPdf
         Header(layout, model, logo);
         Summary(layout, model);
         ReportTree.Place(layout, model.Tree);
+        Overview(layout, model);
         Results(layout, model);
         Displays(layout, model);
         Outcomes(layout, model);
@@ -107,6 +109,20 @@ public static class ReportPdf
     internal static string Capitalized(string word) => word.Length == 0 ? word : char.ToUpperInvariant(word[0]) + word[1..];
 
     internal const float HeadingHeight = 22;
+
+    // The visual overview (#695) after the tree: about 80 points a tier, at most a page, on a new page when it does not
+    // fit. The drawing takes the font lock itself; pages are drawn under the lock on this thread, and the lock is re-entrant.
+    private static void Overview(ReportLayout layout, ReportModel model)
+    {
+        if (model.Overview is not { } root)
+        {
+            return;
+        }
+        var height = Math.Min(root.DeepestTier * 80 + 30, ReportLayout.Bottom - ReportLayout.Top - HeadingHeight - 0.5f);
+        Heading(layout, Strings.OverviewTitle, height);
+        layout.Place(height, (canvas, top) =>
+            OverviewDrawing.Draw(canvas, root, model.OverviewLayout, SKRect.Create(ReportLayout.Left, top, ReportLayout.Width, height)));
+    }
 
     // A section heading, kept with the first <paramref name="next"/> points of its content, at most what a page holds
     // below it, so content taller than a page never leaves an empty page. Space separates the sections, not a rule (#247).

@@ -38,6 +38,13 @@ public static class OverviewDrawing
             using var background = new SKPaint { Color = Background };
             canvas.DrawRect(bounds, background);
             var tiers = root.DeepestTier;
+            // The note gets a strip of its own at the bottom, so no card covers it.
+            var note = root.All().Any(node => node.Kind == OverviewNodeKind.BuiltInHub);
+            if (note)
+            {
+                TierLabel.Draw(canvas, Strings.OverviewBuiltInNote, bounds.Left + 10, bounds.Bottom - 6);
+                bounds = bounds with { Bottom = bounds.Bottom - 16 };
+            }
             var area = Area(bounds, kind);
             var points = OverviewLayout.Place(root, kind, area);
             var cardWidth = CardWidth(root, kind, area, points);
@@ -52,10 +59,6 @@ public static class OverviewDrawing
             foreach (var node in root.All())
             {
                 Card(canvas, node, points[node], cardWidth);
-            }
-            if (root.All().Any(node => node.Kind == OverviewNodeKind.BuiltInHub))
-            {
-                TierLabel.Draw(canvas, Strings.OverviewBuiltInNote, bounds.Right - 10, bounds.Bottom - 8, Align.Right);
             }
         }
     }
