@@ -191,7 +191,7 @@ public static class OverviewDrawing
         }
     }
 
-    // A line from the parent to the child: an S-curve along the tiers, in Circles a curve that bends round half way between the two rings.
+    // A line from the parent to the child: an S-curve along the tiers, in Circles round the ring inside the child's band.
     private static void Edge(SKCanvas canvas, OverviewLayoutKind kind, SKRect area, SKPoint from, SKPoint to, OverviewNode child)
     {
         using var paint = new SKPaint
@@ -201,6 +201,7 @@ public static class OverviewDrawing
             Style = SKPaintStyle.Stroke,
             StrokeWidth = 1.6f,
             StrokeCap = SKStrokeCap.Round,
+            StrokeJoin = SKStrokeJoin.Round,
         };
         using var path = new SKPath();
         path.MoveTo(from);
@@ -208,12 +209,28 @@ public static class OverviewDrawing
         {
             case OverviewLayoutKind.Circles:
                 {
-                    // Out from the parent along its own angle, round to the child's angle half way between the rings, then in.
+                    // Out from the parent, round the ring inside the child's band, just inside its boxes, then out into
+                    // the child: sampled in polar coordinates, with the turns eased so the corners are round.
                     var centre = new SKPoint(area.MidX, area.MidY);
-                    var middle = (SKPoint.Distance(from, centre) + SKPoint.Distance(to, centre)) / 2;
-                    SKPoint At(SKPoint point) => SKPoint.Distance(point, centre) < 0.5f ? point
-                        : centre + new SKPoint((point.X - centre.X) * middle / SKPoint.Distance(point, centre), (point.Y - centre.Y) * middle / SKPoint.Distance(point, centre));
-                    path.CubicTo(At(from), At(to), to);
+                    var (r1, r2) = (SKPoint.Distance(from, centre), SKPoint.Distance(to, centre));
+                    var a2 = MathF.Atan2(to.Y - centre.Y, to.X - centre.X);
+                    var a1 = r1 < 0.5f ? a2 : MathF.Atan2(from.Y - centre.Y, from.X - centre.X);
+                    var turn = MathF.IEEERemainder(a2 - a1, 2 * MathF.PI);
+                    // Half way between the band's inner edge and the inner side of its boxes (a box is 22 high).
+                    var arc = r2 - (r2 / child.Tier / 4) - (CardHeight / 4);
+                    static float Ease(float t)
+                    {
+                        var c = Math.Clamp(t, 0, 1);
+                        return c * c * (3 - (2 * c));
+                    }
+                    const int Steps = 64;
+                    for (var i = 1; i <= Steps; i++)
+                    {
+                        var u = (float)i / Steps;
+                        var radius = u < 0.5f ? r1 + ((arc - r1) * Ease(u / 0.25f)) : arc + ((r2 - arc) * Ease((u - 0.75f) / 0.25f));
+                        var angle = a1 + (turn * Ease((u - 0.2f) / 0.6f));
+                        path.LineTo(centre.X + (radius * MathF.Cos(angle)), centre.Y + (radius * MathF.Sin(angle)));
+                    }
                     break;
                 }
             case OverviewLayoutKind.LeftToRight:
