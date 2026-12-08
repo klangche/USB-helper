@@ -209,4 +209,25 @@ public class ThroughputHistoryTests
 
     [Fact]
     public void AnUnknownLinkHasNoSignallingRate() => Assert.Null(ThroughputHistory.SignallingRate(null));
+
+    // #585: a node with two sources; one is missed for a moment and comes back without a spike.
+    [Fact]
+    public void ANodesSourcesAreSummedAndAMissedOneMakesNoSpike()
+    {
+        var clock = new Clock();
+        var history = new ThroughputHistory(clock);
+        for (var tick = 0; tick <= 4; tick++)
+        {
+            history.Record("slot1", "reader", Counters(1_000_000_000 + tick * 100L));
+            if (tick != 2)
+            {
+                history.Record("slot2", "reader", Counters(5_000_000_000 + tick * 50L));
+            }
+            clock.Advance(1);
+        }
+
+        Assert.All(history.Rates("reader"), rate => Assert.Equal(150, rate.ReadPerSecond, tolerance: 0.001));
+        history.Remove("reader");
+        Assert.Empty(history.Rates("reader"));
+    }
 }
