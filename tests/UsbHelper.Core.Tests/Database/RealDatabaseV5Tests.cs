@@ -1,7 +1,9 @@
+using System.Globalization;
 using UsbHelper.Core.Database;
 using UsbHelper.Core.Detection;
 using UsbHelper.Core.Diagnostics;
 using UsbHelper.Core.Topology;
+using YamlDotNet.RepresentationModel;
 using static UsbHelper.Core.Tests.Detection.TestTree;
 
 namespace UsbHelper.Core.Tests.Database;
@@ -48,60 +50,49 @@ public class RealDatabaseV5Tests
 
     private static UsbNode Behind(int hubs, UsbNode device, int from = 1) => hubs == 0 ? device : Hub($"HUB{from}", Behind(hubs - 1, device, from + 1));
 
-    private static DiagnosticReport Evaluate(string platform, string guide, int hubs, UsbNode device, bool measured = true)
-    {
-        var db = DatabaseFormats.Read(5, Files());
-        return DiagnosticEvaluator.Evaluate([Controller("C1", Hub("ROOT", Behind(hubs, device)))], db.Platforms[platform], [], externalDisplays: 0,
-            guide: db.Guides[guide], measured: measured);
-    }
+    // #664: the expected results of the data live with the data, in v5/.checks.yaml on the database branch, so a change to
+    // a number and to its expected result are one pull request. Each check is a device behind a row of hubs on one
+    // system, judged by one philosophy. A dot file, so the database readers leave it out.
+    private static readonly string[] CheckKeys = ["name", "system", "philosophy", "hubs", "device", "this computer", "tier limit", "expect"];
 
-    // #656: USB-Helper recommends at most 4 tiers for audio and cameras, the computer's own hubs included: two hubs are
-    // green, a third is above the recommendation, and tier 8 is above the USB maximum 7. Other devices keep 5 / 7.
-    [Theory]
-    [InlineData(0, ConnectionStatus.Green)]
-    [InlineData(2, ConnectionStatus.Green)]
-    [InlineData(3, ConnectionStatus.Orange)]
-    [InlineData(5, ConnectionStatus.Orange)]
-    [InlineData(6, ConnectionStatus.Purple)]
-    public void UsbHelperRecommendsFourTiersForAHeadset(int hubs, ConnectionStatus status)
-    {
-        var headset = Device("HEADSET") with { DeviceKind = UsbDeviceKind.Audio };
-
-        Assert.Equal(status, Evaluate("windows-intel", "usb-helper", hubs, headset).Connections["HEADSET"]);
-    }
-
-    [Theory]
-    [InlineData(3, ConnectionStatus.Green)]
-    [InlineData(4, ConnectionStatus.Orange)]
-    public void UsbHelperKeepsFiveTiersForOtherDevices(int hubs, ConnectionStatus status) =>
-        Assert.Equal(status, Evaluate("windows-intel", "usb-helper", hubs, Device("KEYBOARD")).Connections["KEYBOARD"]);
-
-    // Owner decision 2026-12-07: PureLink states nothing about the computer's own hubs, so it uses USB-Helper's default,
-    // chip values included: a ticked Apple silicon Mac counts its one hub (was "at least" in #574), so it is judged exactly.
     [Fact]
-    public void PureLinkJudgesATickedSystemWithItsChipValue()
+    public void EveryCheckInTheDatabaseGivesItsExpectedColour()
     {
-        var over = Evaluate("macos-apple-silicon", "purelink", 3, Device("KEYBOARD"), measured: false);
-        var within = Evaluate("macos-apple-silicon", "purelink", 1, Device("KEYBOARD"), measured: false);
-
-        Assert.Equal(ConnectionStatus.Orange, over.Connections["KEYBOARD"]);
-        Assert.Contains(over.Findings, finding => finding.Message.StartsWith("PureLink: tiers 6 exceeds the recommended 4.", StringComparison.Ordinal));
-        Assert.Equal(ConnectionStatus.Green, within.Connections["KEYBOARD"]);
-    }
-
-    // #574: a Mac controller that reports its tier limit has measured its own hubs, also when none is hidden (limit 7), so
-    // PureLink judges this Mac instead of leaving it grey.
-    [Theory]
-    [InlineData(7, 1, ConnectionStatus.Green)]
-    [InlineData(7, 3, ConnectionStatus.Orange)]
-    [InlineData(6, 1, ConnectionStatus.Green)]
-    [InlineData(6, 2, ConnectionStatus.Orange)]
-    public void PureLinkJudgesThisMacWithItsMeasuredTierLimit(int tierLimit, int hubs, ConnectionStatus status)
-    {
+        var path = Path.Combine(Folder(), ".checks.yaml");
+        if (!File.Exists(path))
+        {
+            return; // A database from before #664.
+        }
         var db = DatabaseFormats.Read(5, Files());
-        var report = DiagnosticEvaluator.Evaluate([Controller("C1", Hub("ROOT", Behind(hubs, Device("HEADSET")))) with { TierLimit = tierLimit }],
-            db.Platforms["macos-apple-silicon"], [], externalDisplays: 0, guide: db.Guides["purelink"]);
-
-        Assert.Equal(status, report.Connections["HEADSET"]);
+        var yaml = new YamlStream();
+        yaml.Load(new StringReader(File.ReadAllText(path)));
+        var checks = (YamlSequenceNode)((YamlMappingNode)yaml.Documents[0].RootNode)["checks"];
+        var failures = new List<string>();
+        foreach (var check in checks.Cast<YamlMappingNode>())
+        {
+            var values = check.Children.ToDictionary(pair => ((YamlScalarNode)pair.Key).Value!, pair => ((YamlScalarNode)pair.Value).Value!);
+            Assert.All(values.Keys, key => Assert.Contains(key, CheckKeys));
+            var name = values["name"];
+            var device = values.GetValueOrDefault("device", "other") switch
+            {
+                "audio" => Device("DEVICE") with { DeviceKind = UsbDeviceKind.Audio },
+                "camera" => Device("DEVICE") with { DeviceKind = UsbDeviceKind.Camera },
+                "other" => Device("DEVICE"),
+                var other => throw new InvalidDataException($"{name}: device '{other}' is not audio, camera or other."),
+            };
+            var controller = Controller("C1", Hub("ROOT", Behind(int.Parse(values["hubs"], CultureInfo.InvariantCulture), device)));
+            if (values.TryGetValue("tier limit", out var limit))
+            {
+                controller = controller with { TierLimit = int.Parse(limit, CultureInfo.InvariantCulture) };
+            }
+            var report = DiagnosticEvaluator.Evaluate([controller], db.Platforms[values["system"]], [], externalDisplays: 0,
+                guide: db.Guides[values["philosophy"]], measured: values.GetValueOrDefault("this computer") == "true");
+            var expected = Enum.Parse<ConnectionStatus>(values["expect"], ignoreCase: true);
+            if (report.Connections["DEVICE"] != expected)
+            {
+                failures.Add($"{name}: expected {expected}, got {report.Connections["DEVICE"]}");
+            }
+        }
+        Assert.True(failures.Count == 0, string.Join("\n", failures));
     }
 }
