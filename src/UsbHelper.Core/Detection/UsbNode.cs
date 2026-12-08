@@ -63,7 +63,7 @@ public sealed record UsbNode(string Id, UsbNodeKind Kind, string Name, IReadOnly
 
     /// <summary>
     /// The full name from the public USB ID list ("Microchip Technology USB 2.0 Hub") when <see cref="Name"/> is its short
-    /// form ("Microchip USB 2.0 Hub", #648); null when <see cref="Name"/> is not from the list.
+    /// form ("HUB Microchip USB 2.0", #648); null when <see cref="Name"/> is not from the list.
     /// </summary>
     public string? ListName { get; init; }
 

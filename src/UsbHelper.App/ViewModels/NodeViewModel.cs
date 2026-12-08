@@ -790,7 +790,8 @@ public sealed class NodeViewModel : ObservableObject
     public string? RowTip => string.Join("\n", new[] { StatusText, DepthText, note, SystemNameTip }.OfType<string>()
         .Concat(unknowns.Select(unknown => string.Format(CultureInfo.CurrentCulture, Strings.NodeUnknownTip, unknown)))) is { Length: > 0 } tip ? tip : null;
 
-    // #591: a name from the public USB ID list says so, with the system's own name.
+    // #591, #675: a hub or device named from the public USB ID list shows the full name from the list; a controller named
+    // from the PCI ID list says so, with the system's own name.
     private string? SystemNameTip => systemName == null ? null
         : string.Format(CultureInfo.CurrentCulture, isController ? Strings.NodeControllerNameTip : Strings.NodeSystemNameTip, listName ?? Text, systemName);
 

@@ -418,12 +418,11 @@ Each hub and device in the tree is named the same way on Windows and macOS:
 2. Otherwise, when the public USB ID list (`usb.ids`, built into the app) has
    both its vendor and its product, by the vendor and product id shown in
    parentheses after the name. The tree shows the vendor's first word and the
-   product, for example "Microchip USB 2.0 Hub", "Genesys Hub" or "Logitech
-   Unifying Receiver"; a product that already names its vendor stands alone
-   ("HP4470C"). Hover the row for the full name ("Microchip Technology USB 2.0
-   Hub", company ending dropped) and the name it would have had otherwise
-   ("Generic USB Hub" from Windows, or "USB hub" / "Unknown USB device" when
-   macOS gives none).
+   product, for example "Logitech Unifying Receiver"; a product that already
+   names its vendor stands alone ("HP4470C"). A hub starts with HUB, then its
+   maker and USB version: "HUB Microchip USB 2.0", or "HUB Genesys" when the
+   list gives no version. Hover the row for the full name ("Microchip
+   Technology USB 2.0 Hub", company ending dropped).
 3. Otherwise the name the system gives, or "USB hub" / "Unknown USB device".
 
 A USB controller is named from the public PCI ID list (`pci.ids`, built into

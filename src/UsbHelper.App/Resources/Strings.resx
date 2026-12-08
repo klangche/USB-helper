@@ -292,7 +292,7 @@
     <value>Named from the public PCI ID list: {0}. The system calls it "{1}".</value>
   </data>
   <data name="NodeSystemNameTip" xml:space="preserve">
-    <value>Named from the public USB ID list: {0}. The device reports no name of its own (otherwise shown as "{1}").</value>
+    <value>{0}</value>
   </data>
   <data name="NodeWithIds" xml:space="preserve">
     <value>{0} ({1:X4}:{2:X4})</value>
