@@ -132,6 +132,19 @@ public class Usb4RouterLinksTests
     }
 
     [Fact]
+    public void TwoHostRoutersInUseGiveNoRate()
+    {
+        var rate = Usb4LinkRate.Create(20, 2, false);
+        IReadOnlyList<(string?, (int, IReadOnlyList<string>, Usb4LinkRate?))> slots =
+        [
+            (Usb4RouterLinks.Slot(["PCIROOT(0)#PCI(0D02)"]), (1, ["A"], rate)),
+            (Usb4RouterLinks.Slot(["PCIROOT(0)#PCI(0D03)"]), (1, ["B"], rate)),
+        ];
+
+        Assert.Null(Usb4RouterLinks.Link(slots, Usb4RouterLinks.Slot(["PCIROOT(0)#PCI(0D00)"])).Rate);
+    }
+
+    [Fact]
     public void TwoDocksOnOneHostRouterGiveNoRate()
     {
         IReadOnlyList<Usb4Node> nodes =

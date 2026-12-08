@@ -27,11 +27,17 @@ internal static class Usb4RouterLinks
 {
     private const string RootDeviceRouter = @"USB4\ROOT_DEVICE_ROUTER";
 
+    // DEVPROP_TYPE_BYTE, DEVPROP_TYPE_UINT16 and DEVPROP_TYPE_UINT32 from devpropdef.h: whole-number values. Here rather
+    // than in NativeMethods, which is Windows-only, so the parsing is tested on every system.
+    private const uint DevpropTypeByte = 0x3;
+    private const uint DevpropTypeUint16 = 0x5;
+    private const uint DevpropTypeUint32 = 0x7;
+
     /// <summary>
     /// For each host router (by instance id): the deepest device router below it, 0 when none, and the routers' names.
-    /// Nodes that are not routers (a virtual power device) are left out.
+    /// Nodes that are not routers (a virtual power device) are left out. The rate is that of the link to the one router at
+    /// depth 1 (#578); null when there is none, several, or an unknown value.
     /// </summary>
-    /// The rate is that of the link to the one router at depth 1 (#578); null when there is none, several, or an unknown value.
     public static IReadOnlyDictionary<string, (int Depth, IReadOnlyList<string> Names, Usb4LinkRate? Rate)> Depths(IReadOnlyList<Usb4Node> nodes)
     {
         var byId = nodes.ToDictionary(node => node.InstanceId, StringComparer.OrdinalIgnoreCase);
@@ -125,9 +131,9 @@ internal static class Usb4RouterLinks
     /// <summary>A DEVPROP_TYPE_BYTE, UINT16 or UINT32 value (little-endian); null for any other type or size.</summary>
     public static uint? Number(uint type, byte[] buffer, uint size) => (type, size) switch
     {
-        (0x3, >= 1) => buffer[0],
-        (0x5, >= 2) => BitConverter.ToUInt16(buffer, 0),
-        (0x7, >= 4) => BitConverter.ToUInt32(buffer, 0),
+        (DevpropTypeByte, >= 1) => buffer[0],
+        (DevpropTypeUint16, >= 2) => BitConverter.ToUInt16(buffer, 0),
+        (DevpropTypeUint32, >= 4) => BitConverter.ToUInt32(buffer, 0),
         _ => null,
     };
 
