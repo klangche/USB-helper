@@ -55,19 +55,26 @@ public class RealDatabaseV5Tests
             guide: db.Guides[guide], measured: measured);
     }
 
-    // #574: a headset has the same limits as every device in USB-Helper: within 5 tiers (three hubs) is green, a fourth
-    // hub is above the recommendation, and tier 8 is above the USB maximum 7.
+    // #656: USB-Helper recommends at most 4 tiers for audio and cameras, the computer's own hubs included: two hubs are
+    // green, a third is above the recommendation, and tier 8 is above the USB maximum 7. Other devices keep 5 / 7.
     [Theory]
     [InlineData(0, ConnectionStatus.Green)]
-    [InlineData(3, ConnectionStatus.Green)]
-    [InlineData(4, ConnectionStatus.Orange)]
+    [InlineData(2, ConnectionStatus.Green)]
+    [InlineData(3, ConnectionStatus.Orange)]
+    [InlineData(5, ConnectionStatus.Orange)]
     [InlineData(6, ConnectionStatus.Purple)]
-    public void UsbHelperAllowsAHeadsetBehindADock(int hubs, ConnectionStatus status)
+    public void UsbHelperRecommendsFourTiersForAHeadset(int hubs, ConnectionStatus status)
     {
         var headset = Device("HEADSET") with { DeviceKind = UsbDeviceKind.Audio };
 
         Assert.Equal(status, Evaluate("windows-intel", "usb-helper", hubs, headset).Connections["HEADSET"]);
     }
+
+    [Theory]
+    [InlineData(3, ConnectionStatus.Green)]
+    [InlineData(4, ConnectionStatus.Orange)]
+    public void UsbHelperKeepsFiveTiersForOtherDevices(int hubs, ConnectionStatus status) =>
+        Assert.Equal(status, Evaluate("windows-intel", "usb-helper", hubs, Device("KEYBOARD")).Connections["KEYBOARD"]);
 
     // Owner decision 2026-12-07: PureLink states nothing about the computer's own hubs, so it uses USB-Helper's default,
     // chip values included: a ticked Apple silicon Mac counts its one hub (was "at least" in #574), so it is judged exactly.
