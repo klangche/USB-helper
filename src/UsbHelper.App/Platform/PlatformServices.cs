@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.Versioning;
 using UsbHelper.Core.Detection;
+using UsbHelper.Core.Throughput;
 using UsbHelper.Detection.MacOS;
 using UsbHelper.Detection.Windows;
 
@@ -13,23 +14,27 @@ namespace UsbHelper.App.Platform;
 /// <param name="Name">The operating system, as shown in the log.</param>
 /// <param name="IsSupported">False when detection for this operating system does not exist yet.</param>
 /// <param name="ReadMonitors">The displays, or null (unknown) when the operating system cannot report them.</param>
+/// <param name="Throughput">The drive and network adapter counters for the Speed test (#587), or null when none.</param>
 public sealed record PlatformServices(
     string Name,
     bool IsSupported,
     IUsbDetector Detector,
     Func<ComputerIdentity> ReadIdentity,
-    Func<IReadOnlyList<DisplayMonitor>?> ReadMonitors)
+    Func<IReadOnlyList<DisplayMonitor>?> ReadMonitors,
+    IThroughputReader? Throughput = null)
 {
     public static PlatformServices Current() =>
         OperatingSystem.IsWindows() ? Windows() : OperatingSystem.IsMacOS() ? MacOS() : Unsupported();
 
     [SupportedOSPlatform("windows")]
     public static PlatformServices Windows() => new(
-        "Windows", IsSupported: true, new WindowsUsbDetector(), WindowsComputerIdentity.Read, ReadWindowsMonitors);
+        "Windows", IsSupported: true, new WindowsUsbDetector(), WindowsComputerIdentity.Read, ReadWindowsMonitors,
+        new WindowsThroughputReader());
 
     [SupportedOSPlatform("macos")]
     public static PlatformServices MacOS() => new(
-        "macOS", IsSupported: true, new MacUsbDetector(), MacComputerIdentity.Read, ReadMacMonitors);
+        "macOS", IsSupported: true, new MacUsbDetector(), MacComputerIdentity.Read, ReadMacMonitors,
+        new MacThroughputReader());
 
     /// <summary>
     /// For any operating system without detection: it reports that detection is not available and never returns

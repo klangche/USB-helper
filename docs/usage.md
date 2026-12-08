@@ -622,6 +622,29 @@ shape is oval (#399). On Apple silicon each USB controller drives the Mac's own 
 receptacles, so its root ports are the Mac's own (#359). Nothing is
 saved; "Refresh and clear log" starts over.
 
+## Tests panel
+
+The **Tests** button in the top bar opens the Tests panel at the top of the
+right column. It is the same on Windows and macOS. Every test has a tick and
+starts ticked; untick what you do not want, then press **Start**. **Stop**
+ends the run and keeps the results until the next Start. The ticks cannot
+change while a test runs.
+
+- **Speed** watches the traffic of every drive and network adapter that
+  reports counters, about once a second, and only while the test runs. It
+  never reads from or writes to a drive itself: copy a file to see it move.
+  Each device gets a small chart of the last 60 seconds: read in blue, write
+  in orange, and the link's signalling rate as a dashed line (the raw rate of
+  the link, not what data can reach). Below it are the newest read and write
+  rates and the link speed. A hub or dock gets a chart of the sum of
+  everything below it, both halves of a USB 3 hub together. Devices without
+  counters, such as keyboards, are not shown.
+- **Reconnects** counts, per device, how often it was plugged in, unplugged or
+  reconnected during the run. Unplugging a dock counts every device on it.
+
+The results are facts only: no test changes a count, a tier or a rating.
+Later tests (system log events, the AV test) will add their own tick here.
+
 ## Aliveness strip
 
 The strip at the bottom of the main window, just above the footer, shows that
