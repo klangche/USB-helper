@@ -61,7 +61,9 @@ public sealed record AudioResult(
 /// <item>Level drops, the round-trip delay, and the drift between the two clocks.</item>
 /// </list>
 /// The backend must start recording before it plays, and the round trip must be under <see cref="LongestDelay"/>:
-/// otherwise the chirp is not found and nothing is measured.
+/// otherwise the chirp is not found and nothing is measured. It should keep recording for <see cref="LongestDelay"/>
+/// after playback ends; when it stops with playback, the tone's last round trip is not judged. A recording shorter than
+/// what was played is cut short: the rest is a dropout.
 /// </summary>
 public static class AudioAnalysis
 {
@@ -83,6 +85,11 @@ public static class AudioAnalysis
     /// </summary>
     public const double DistortionFloorDb = -40;
 
+    /// <summary>
+    /// The largest drift measured, in ppm; beyond it the drift is unknown and phase jumps are not judged.
+    /// </summary>
+    public const double LargestDriftPpm = 3500;
+
     /// <summary>The longest round-trip delay looked for.</summary>
     public static readonly TimeSpan LongestDelay = TimeSpan.FromSeconds(1);
 
@@ -100,8 +107,13 @@ public static class AudioAnalysis
     // Silence is looked for in windows this long, two periods of the tone.
     private const double SilenceWindowSeconds = 0.002;
 
-    // Spikes closer than this are one click.
-    private const double ClickMergeSeconds = 0.005;
+    // Spikes closer than this are one click: two blocks, as for phase jumps, so one lost frame is one click.
+    private const double ClickMergeSeconds = 0.02;
+
+    // Not judged at the tone's end: its end moves with drift and with audio lost on the way.
+    private const double EndSlackSeconds = 0.05;
+
+    private const double EndSlackPpm = 1000;
 
     // A jump in the tone's phase of more than this many radians is a click.
     private const double PhaseJumpRadians = 0.2;
@@ -121,18 +133,26 @@ public static class AudioAnalysis
         var settle = (int)Math.Round(SettleTime.TotalSeconds * rate);
         var toneStart = lag + (int)Math.Round(TestTone.ToneStart * rate);
         var start = toneStart + settle;
-        var wantedEnd = toneStart + (int)Math.Round(tone.Seconds * rate) - (int)Math.Round(TailSeconds * rate);
-        var end = Math.Min(recorded.Length, wantedEnd);
+        // The tone's end in the recording moves with drift and with audio lost on the way: the last EndSlack (and the tail
+        // step) is not judged, so neither looks like a dropout.
+        var toneEnd = toneStart + (int)Math.Round(tone.Seconds * rate);
+        var slack = (int)Math.Round((EndSlackSeconds + (EndSlackPpm * 1e-6 * tone.Seconds) + TailSeconds) * rate);
+        var end = Math.Min(recorded.Length, toneEnd - slack);
+        // Stopped before the player did: that part is missing, and that is a dropout. A recording that stops when
+        // playback ends is not cut short: only its last round trip is missing, and that is not judged.
+        var cutShort = recorded.Length < tone.Length;
         var blocks = Math.Max(0, (end - start) / block);
         var x = blocks > 0 ? recorded.Slice(start, blocks * block) : [];
         var offset = Time(settle, rate);
 
         var fit = FitBlocks(x, blocks, block, rate);
-        // The tone's level: the loud blocks, so a long silence (an unplug) does not pull it down; the chirp's when the
-        // tone is mostly gone.
+        // The tone's level: the median of the blocks that sound, so a long silence (an unplug) does not pull it down and
+        // normal variation does not push it to the peaks; the chirp's when the tone is mostly gone.
         var chirpLevel = Math.Abs(gain) * TestTone.Amplitude;
         var loud = Percentile(fit.Amplitude, 0.9);
-        var level = loud >= chirpLevel / 4 ? loud : chirpLevel;
+        var sounding = fit.Amplitude.Where(amplitude => amplitude >= loud * SilenceRatio).ToArray();
+        var typical = Percentile(sounding, 0.5);
+        var level = sounding.Length >= Math.Max(1, blocks / 10) && typical >= chirpLevel / 4 ? typical : chirpLevel;
         if (level < 1e-6)
         {
             return AudioResult.NotFound;
@@ -141,15 +161,16 @@ public static class AudioAnalysis
         var hiccups = new List<AudioHiccup>();
         var silent = Silence(x, level * SilenceRatio, Math.Max(1, (int)Math.Round(SilenceWindowSeconds * rate)));
         var dropouts = Runs(silent).ToList();
-        // A recording that stops before the tone did: the rest is a dropout, joined to one that runs to the end.
-        if (end < wantedEnd)
+        // A recording cut short: the rest of the tone is a dropout, joined to one that already runs to the end.
+        if (cutShort)
         {
-            var from = dropouts.Count > 0 && dropouts[^1].To == x.Length ? dropouts[^1].From : x.Length;
-            if (dropouts.Count > 0 && dropouts[^1].To == x.Length)
+            var joined = dropouts.Count > 0 && dropouts[^1].To == x.Length;
+            var from = joined ? dropouts[^1].From : Math.Max(0, recorded.Length - start);
+            if (joined)
             {
                 dropouts.RemoveAt(dropouts.Count - 1);
             }
-            dropouts.Add((from, wantedEnd - start));
+            dropouts.Add((from, toneEnd - start));
         }
         hiccups.AddRange(dropouts.Select(run => new AudioHiccup(AudioHiccupKind.Dropout, Time(run.From, rate) + offset, Time(run.To - run.From, rate))));
 
@@ -166,8 +187,13 @@ public static class AudioAnalysis
 
         // The tone's steady phase change from the drift, so only what departs from it is a jump.
         var phaseRate = PhaseRate(fit, touched, level, block, rate);
+        // Near the edge of what can be told apart the drift is not trusted, and neither are jumps measured against it.
+        var trusted = phaseRate is { } measured && Math.Abs(-measured / (2 * Math.PI * TestTone.Frequency) * 1e6) <= LargestDriftPpm;
         var clicks = Clicks(fit, touched, block, level, rate);
-        clicks.AddRange(PhaseJumps(fit, touched, clicks, level, block, rate, phaseRate ?? 0));
+        if (trusted)
+        {
+            clicks.AddRange(PhaseJumps(fit, touched, clicks, level, block, rate, phaseRate!.Value));
+        }
         hiccups.AddRange(clicks.Select(click => click with { At = click.At + offset }));
         hiccups.AddRange(LevelDrops(fit.Amplitude, touched, level, block, rate).Select(drop => drop with { At = drop.At + offset }));
         var clickBlocks = clicks.Select(click => (int)(click.At.TotalSeconds * rate) / block).ToHashSet();
@@ -179,7 +205,7 @@ public static class AudioAnalysis
             [.. hiccups.OrderBy(hiccup => hiccup.At)],
             thd,
             Time(lag, rate),
-            phaseRate is { } radians ? -radians / (2 * Math.PI * TestTone.Frequency) * 1e6 : null,
+            trusted ? -phaseRate!.Value / (2 * Math.PI * TestTone.Frequency) * 1e6 : null,
             20 * Math.Log10(level / TestTone.Amplitude));
     }
 
@@ -300,38 +326,52 @@ public static class AudioAnalysis
         {
             return null;
         }
-        // The window's energy slides with the lag.
+        // First every step-th lag with every step-th sample (the chirp stays well under the thinned rate's Nyquist), then
+        // every lag around the best: about step² times fewer multiplications.
+        var step = Math.Max(1, (int)(rate / (2.5 * tone.ChirpTop)));
+        (int Lag, double Score, double Gain) best = (-1, 0.0, 0.0);
+        var thinned = step == 1 ? chirpEnergy : ChirpEnergy(chirp, step);
+        for (var lag = 0; lag <= lags; lag += step)
+        {
+            best = Better(best, lag, Match(chirp, recorded, lag, step, thinned));
+        }
+        if (step > 1 && best.Lag >= 0)
+        {
+            var around = best.Lag;
+            best = (-1, 0, 0);
+            for (var lag = Math.Max(0, around - (2 * step)); lag <= Math.Min(lags, around + (2 * step)); lag++)
+            {
+                best = Better(best, lag, Match(chirp, recorded, lag, 1, chirpEnergy));
+            }
+        }
+        return best.Score >= FoundCorrelation ? (best.Lag, best.Gain) : null;
+    }
+
+    private static (int Lag, double Score, double Gain) Better((int Lag, double Score, double Gain) best, int lag, (double Score, double Gain)? match) =>
+        match is { } found && found.Score > best.Score ? (lag, found.Score, found.Gain) : best;
+
+    // How well the chirp matches at this lag over every n-th sample (normalised correlation, either polarity, since a
+    // path that flips the waveform is common in analogue and speaker-to-microphone paths), and the gain there.
+    private static (double Score, double Gain)? Match(double[] chirp, ReadOnlySpan<float> recorded, int lag, int every, double chirpEnergy)
+    {
+        double sum = 0, energy = 0;
+        for (var i = 0; i < chirp.Length; i += every)
+        {
+            var value = recorded[lag + i];
+            sum += chirp[i] * value;
+            energy += value * (double)value;
+        }
+        return energy <= 1e-12 ? null : (Math.Abs(sum) / Math.Sqrt(chirpEnergy * energy), sum / chirpEnergy);
+    }
+
+    private static double ChirpEnergy(double[] chirp, int every)
+    {
         var energy = 0.0;
-        for (var i = 0; i < chirp.Length; i++)
+        for (var i = 0; i < chirp.Length; i += every)
         {
-            energy += recorded[i] * (double)recorded[i];
+            energy += chirp[i] * chirp[i];
         }
-        var best = (Lag: -1, Score: 0.0, Sum: 0.0);
-        for (var lag = 0; lag <= lags; lag++)
-        {
-            if (lag > 0)
-            {
-                var gone = recorded[lag - 1];
-                var come = recorded[lag + chirp.Length - 1];
-                energy += (come * (double)come) - (gone * (double)gone);
-            }
-            if (energy <= 1e-12)
-            {
-                continue;
-            }
-            var sum = 0.0;
-            for (var i = 0; i < chirp.Length; i++)
-            {
-                sum += chirp[i] * recorded[lag + i];
-            }
-            // A path that flips the waveform (common in analogue and speaker-to-microphone paths) matches as well.
-            var score = Math.Abs(sum) / Math.Sqrt(chirpEnergy * energy);
-            if (score > best.Score)
-            {
-                best = (lag, score, sum);
-            }
-        }
-        return best.Score >= FoundCorrelation ? (best.Lag, best.Sum / chirpEnergy) : null;
+        return energy;
     }
 
     // Each sample in a window whose swing (half of loudest minus quietest, so a DC offset does not count) is below the
