@@ -18,11 +18,18 @@
 # =============================================================================
 
 checks:
-  # USB-Helper: a headset has the same 5 / 7 tiers as every device (#574).
+  # USB-Helper: cameras and audio recommended 4, max 7 tiers; other devices 5 / 7 (#656).
   - name: USB-Helper headset, no hub
     system: windows-intel
     philosophy: usb-helper
     hubs: 0
+    device: audio
+    this computer: true
+    expect: green
+  - name: USB-Helper headset behind 2 hubs (4 tiers)
+    system: windows-intel
+    philosophy: usb-helper
+    hubs: 2
     device: audio
     this computer: true
     expect: green
@@ -32,11 +39,11 @@ checks:
     hubs: 3
     device: audio
     this computer: true
-    expect: green
-  - name: USB-Helper headset behind 4 hubs (6 tiers)
+    expect: orange
+  - name: USB-Helper headset behind 5 hubs (7 tiers)
     system: windows-intel
     philosophy: usb-helper
-    hubs: 4
+    hubs: 5
     device: audio
     this computer: true
     expect: orange
@@ -47,6 +54,27 @@ checks:
     device: audio
     this computer: true
     expect: purple
+  - name: USB-Helper camera behind 3 hubs (5 tiers)
+    system: windows-intel
+    philosophy: usb-helper
+    hubs: 3
+    device: camera
+    this computer: true
+    expect: orange
+  - name: USB-Helper keyboard behind 3 hubs (5 tiers)
+    system: windows-intel
+    philosophy: usb-helper
+    hubs: 3
+    device: other
+    this computer: true
+    expect: green
+  - name: USB-Helper keyboard behind 4 hubs (6 tiers)
+    system: windows-intel
+    philosophy: usb-helper
+    hubs: 4
+    device: other
+    this computer: true
+    expect: orange
 
   # PureLink: a ticked M-series Mac counts its chip's one hub (#649).
   - name: PureLink ticked M-series, 1 hub (4 tiers)
