@@ -548,6 +548,9 @@ This version keeps running.</value>
   <data name="MenuUnlock" xml:space="preserve">
     <value>_Unlock...</value>
   </data>
+  <data name="MenuLicense" xml:space="preserve">
+    <value>_License...</value>
+  </data>
   <data name="MenuAbout" xml:space="preserve">
     <value>_About USB-helper</value>
   </data>

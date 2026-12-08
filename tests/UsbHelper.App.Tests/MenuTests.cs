@@ -324,6 +324,8 @@ public class MenuTests
         {
             AssertAccessKeys(top.Elements(Avalonia + "MenuItem").Select(Key));
         }
+        // #688: the same Help menu once unlocked.
+        AssertAccessKeys(Items(menu, "MenuHelp").Select(key => key == "MenuUnlock" ? "MenuLicense" : key));
     }
 
     private static void AssertAccessKeys(IEnumerable<string> keys)
@@ -361,8 +363,10 @@ public class MenuTests
         Assert.Equal(new Uri("https://github.com/klangche/USB-helper"), about.Repository);
     }
 
+    // #688: Help > Unlock... is bound, as it says License... once unlocked; it is MenuUnlock while locked.
     private static string Key(XElement item) =>
-        ((string?)item.Attribute("Header"))?.Replace("{x:Static res:Strings.", "").TrimEnd('}') ?? "";
+        (string?)item.Attribute("Header") == "{Binding Unlock.MenuText}" ? "MenuUnlock"
+        : ((string?)item.Attribute("Header"))?.Replace("{x:Static res:Strings.", "").TrimEnd('}') ?? "";
 
     private static List<string> Items(XElement menu, string key) =>
         menu.Elements(Avalonia + "MenuItem").Single(item => Key(item) == key)

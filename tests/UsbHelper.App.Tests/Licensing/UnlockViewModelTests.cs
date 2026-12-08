@@ -159,4 +159,25 @@ public sealed class UnlockViewModelTests
             Assert.Contains(nameof(UnlockViewModel.FeaturesUnlocked), changed);
         }
     }
+
+    // #688: the Help menu does not offer to unlock what is already unlocked.
+    [Fact]
+    public void TheHelpMenuSaysLicenseOnceUnlocked()
+    {
+        var model = Model(TestKeys);
+        Assert.Equal("_Unlock...", model.MenuText);
+
+        var changed = new List<string?>();
+        model.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        model.Email = TestEmail;
+        model.Code = TestCode;
+        model.UnlockCommand.Execute(null);
+        Assert.Equal("_License...", model.MenuText);
+        Assert.Contains(nameof(UnlockViewModel.MenuText), changed);
+
+        model.RemoveCommand.Execute(null);
+        Assert.Equal("_Unlock...", model.MenuText);
+
+        Assert.Equal("_License...", Model(TestKeys, freeUnlock: true).MenuText);
+    }
 }
