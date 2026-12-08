@@ -43,6 +43,10 @@ internal static class NativeMethods
 
     public const uint DevpropTypeStringList = 0x2012;
 
+    // A USB4 device router's link (#576, #578): undocumented, readable without administrator rights.
+    public static readonly DEVPROPKEY Usb4LaneSpeed = new(new Guid("5df7e321-1c1b-4ce2-b4fa-55f4a5bc2cb6"), 20);
+    public static readonly DEVPROPKEY Usb4LaneWidth = new(new Guid("5df7e321-1c1b-4ce2-b4fa-55f4a5bc2cb6"), 21);
+
     // CR_BUFFER_SMALL from cfgmgr32.h: the property is larger than the buffer; the call returns the size it needs.
     public const uint CR_BUFFER_SMALL = 0x1A;
 

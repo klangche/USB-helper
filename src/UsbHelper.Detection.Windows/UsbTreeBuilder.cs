@@ -30,6 +30,7 @@ internal static class UsbTreeBuilder
                 ?? (controller.Error == null ? null : $"Could not read the root hub: {controller.Error}"),
             Usb4Routers = controller.Usb4Routers,
             Usb4Link = controller.Usb4Link,
+            Usb4Rate = controller.Usb4Rate,
         };
     }
 

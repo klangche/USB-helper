@@ -94,8 +94,8 @@ internal static class WindowsUsbReader
         }
         var hostSlots = hosts.Select(host => (Usb4RouterLinks.Slot(LocationPaths(host.Key)), host.Value)).ToList();
         return [.. controllers.Select(controller =>
-            Usb4RouterLinks.Link(hostSlots, Usb4RouterLinks.Slot(LocationPaths(controller.Node.InstanceId))) is ({ } routers, var link)
-                ? controller with { Usb4Routers = routers, Usb4Link = link }
+            Usb4RouterLinks.Link(hostSlots, Usb4RouterLinks.Slot(LocationPaths(controller.Node.InstanceId))) is ({ } routers, var link, var rate)
+                ? controller with { Usb4Routers = routers, Usb4Link = link, Usb4Rate = rate }
                 : controller)];
     }
 
@@ -117,7 +117,8 @@ internal static class WindowsUsbReader
                 {
                     var node = DevNode(set, ref info);
                     var parent = CM_Get_Parent(out var up, info.DevInst, 0) == CR_SUCCESS ? InstanceId(up) : null;
-                    nodes.Add(new Usb4Node(node.InstanceId, parent, node.Name));
+                    nodes.Add(new Usb4Node(node.InstanceId, parent, node.Name,
+                        NumberProperty(info.DevInst, Usb4LaneSpeed), NumberProperty(info.DevInst, Usb4LaneWidth)));
                 }
                 catch (Win32Exception)
                 {
@@ -130,6 +131,16 @@ internal static class WindowsUsbReader
             SetupDiDestroyDeviceInfoList(set);
         }
         return nodes;
+    }
+
+    // A whole-number property of a device node (1, 2 or 4 bytes), or null when it is missing or of another type.
+    private static uint? NumberProperty(uint devInst, in DEVPROPKEY key)
+    {
+        var buffer = new byte[8];
+        var size = (uint)buffer.Length;
+        return CM_Get_DevNode_Property(devInst, key, out var type, buffer, ref size, 0) == CR_SUCCESS
+            ? Usb4RouterLinks.Number(type, buffer, size)
+            : null;
     }
 
     // DEVPKEY_Device_LocationPaths of a device node, or none. A longer value than the buffer is read again at its size.

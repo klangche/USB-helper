@@ -30,6 +30,9 @@ internal sealed record RawController(RawDevNode Node, RawHub? RootHub, string? E
 
     /// <summary>The linked routers' names, for the log.</summary>
     public string? Usb4Link { get; init; }
+
+    /// <summary>The rate of the link to the nearest router (#578); null when not known.</summary>
+    public UsbHelper.Core.Detection.Usb4LinkRate? Usb4Rate { get; init; }
 }
 
 /// <param name="Node">The hub's device node, or null when it was not found.</param>
