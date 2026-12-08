@@ -14,7 +14,4 @@ internal static class BlockStorageStatistics
             ? new ThroughputCounters(read, written,
                 statistics.GetValueOrDefault("Operations (Read)") + statistics.GetValueOrDefault("Operations (Write)"))
             : null;
-
-    /// <summary>The USB node id of a device with this locationID, as the tree builder names it.</summary>
-    public static string NodeId(long locationId) => $"usb-device-{locationId:x8}";
 }

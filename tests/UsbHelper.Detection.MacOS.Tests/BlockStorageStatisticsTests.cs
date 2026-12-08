@@ -27,16 +27,4 @@ public class BlockStorageStatisticsTests
         Assert.Null(BlockStorageStatistics.Parse(null));
         Assert.Null(BlockStorageStatistics.Parse(new Dictionary<string, long> { ["Bytes (Read)"] = 1 }));
     }
-
-    // The node id must be the one the tree builder gives the same device.
-    [Fact]
-    public void TheNodeIdIsTheTreesDeviceId()
-    {
-        var tree = UsbTreeBuilder.Build([new RegistryEntry("AppleT6000USBXHCI", "c", false, new Dictionary<string, object> { ["locationID"] = 0x01000000L },
-            [new RegistryEntry("IOUSBHostDevice", "drive", true,
-                new Dictionary<string, object> { ["locationID"] = 0x01100000L, ["idVendor"] = 0x0781L, ["idProduct"] = 0x5581L }, [])])]);
-        var device = tree[0].Children[0].Children[0].Children[0];
-
-        Assert.Equal(device.Id, BlockStorageStatistics.NodeId(0x01100000));
-    }
 }

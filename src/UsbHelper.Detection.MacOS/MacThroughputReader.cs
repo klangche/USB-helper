@@ -87,26 +87,25 @@ public sealed class MacThroughputReader : IThroughputReader
         return found;
     }
 
-    // The USB node above an entry: the first IOUSBHostDevice up the IOService plane, if its node is one of nodeIds.
-    private static string? Owner(uint entry, IReadOnlySet<string> nodeIds)
+    // The USB node above an entry: its IOService chain, matched by the shared rule (ServiceChain).
+    private static string? Owner(uint entry, IReadOnlySet<string> nodeIds) => ServiceChain.Owner(Chain(entry), nodeIds);
+
+    // The entry and its providers up the IOService plane, as far as MaxSteps.
+    private static List<ChainLink> Chain(uint entry)
     {
+        var chain = new List<ChainLink>();
         var current = entry;
         var owned = false; // The caller releases the entry itself; this releases the parents it takes.
         try
         {
             for (var step = 0; step < MaxSteps; step++)
             {
-                if (IoKit.IOObjectConformsTo(current, "IOUSBHostDevice"))
-                {
-                    return IoKit.Property(current, "locationID") is long location
-                        && BlockStorageStatistics.NodeId(location) is var node && nodeIds.Contains(node)
-                            ? node
-                            : null;
-                }
-
+                var isUsbDevice = IoKit.IOObjectConformsTo(current, "IOUSBHostDevice");
+                chain.Add(new ChainLink(IoKit.ClassName(current) ?? "", isUsbDevice,
+                    isUsbDevice ? RegistryEntry.Number(IoKit.Property(current, "locationID")) : null));
                 if (IoKit.IORegistryEntryGetParentEntry(current, ServicePlane, out var parent) != 0)
                 {
-                    return null;
+                    break;
                 }
 
                 if (owned)
@@ -118,7 +117,7 @@ public sealed class MacThroughputReader : IThroughputReader
                 owned = true;
             }
 
-            return null;
+            return chain;
         }
         finally
         {

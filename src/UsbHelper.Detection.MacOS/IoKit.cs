@@ -197,9 +197,9 @@ internal static partial class IoKit
                 var values = new IntPtr[count];
                 CFDictionaryGetKeysAndValues(value, keys, values);
                 var numbers = new Dictionary<string, long>();
+                var buffer = new byte[256];
                 for (var index = 0; index < count; index++)
                 {
-                    var buffer = new byte[256];
                     if (CFGetTypeID(keys[index]) == CFStringGetTypeID() && CFGetTypeID(values[index]) == CFNumberGetTypeID()
                         && CFStringGetCString(keys[index], buffer, buffer.Length, Utf8)
                         && CFNumberGetValue(values[index], NumberSInt64Type, out var number))
