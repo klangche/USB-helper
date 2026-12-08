@@ -228,8 +228,7 @@ operating system and chip is this computer, so it is judged with what this
 computer measures too (#649). Every other checked profile is judged with the
 database's values only, so a Mac
 with "Windows Intel" checked judges Windows as Windows is in the database: its
-computer file or chip value, only where the philosophy accepts that evidence
-(#541). When the philosophy counts "at least" for unknown hubs, a checked
+computer file or chip value, a hardware fact every philosophy takes (#659). When the philosophy counts "at least" for unknown hubs, a checked
 system with no accepted value is judged as a minimum (#574): above a limit it
 is marked, within it the count is incomplete. Otherwise a checked system with
 no accepted value, or one whose operating

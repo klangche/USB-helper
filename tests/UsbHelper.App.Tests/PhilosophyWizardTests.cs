@@ -26,12 +26,12 @@ public class PhilosophyWizardTests
 
         // Chain adds the computer's own hubs, so section 5 appears.
         wizard.Chain = true;
-        Assert.Equal([.. first, "limit:chain", "limit:room", "hubs.use", "hubs.unknown", .. last], Keys(wizard));
-        Assert.Equal("5.2", Question(wizard, "hubs.unknown").Number);
+        Assert.Equal([.. first, "limit:chain", "limit:room", "hubs.unknown", .. last], Keys(wizard));
+        Assert.Equal("5.1", Question(wizard, "hubs.unknown").Number);
 
         // Tiers converts a cable's length: active cables are asked too.
         wizard.Tiers = true;
-        Assert.Equal("5.3", Question(wizard, "cables.length").Number);
+        Assert.Equal("5.2", Question(wizard, "cables.length").Number);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class PhilosophyWizardTests
     public void FlagsAreVisitedInOrderAndWrapAround()
     {
         var wizard = new PhilosophyWizardViewModel { Room = true, Chain = true };
-        foreach (var key in new[] { "hubs.use", "source", "limit:room" })
+        foreach (var key in new[] { "hubs.unknown", "source", "limit:room" })
         {
             wizard.Current = Question(wizard, key);
             wizard.FlagCommand.Execute(null);
@@ -98,14 +98,14 @@ public class PhilosophyWizardTests
             wizard.NextFlagCommand.Execute(null);
             visited.Add(wizard.Current!.Key);
         }
-        Assert.Equal(["source", "limit:room", "hubs.use", "source"], visited);
+        Assert.Equal(["source", "limit:room", "hubs.unknown", "source"], visited);
 
         wizard.PreviousFlagCommand.Execute(null);
-        Assert.Equal("hubs.use", wizard.Current!.Key);
+        Assert.Equal("hubs.unknown", wizard.Current!.Key);
 
         // Flag again removes it.
         wizard.FlagCommand.Execute(null);
-        Assert.False(Question(wizard, "hubs.use").IsFlagged);
+        Assert.False(Question(wizard, "hubs.unknown").IsFlagged);
     }
 
     [Fact]

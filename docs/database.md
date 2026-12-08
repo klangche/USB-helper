@@ -108,10 +108,10 @@ limits:  # the numbers, for every device unless a scope below says otherwise
 - `computer_hubs`: `use` is the evidence for the computer's own hubs, in order (`measured` is what this computer
   reports, the full form's `detected`); `if unknown` is `at least` (the count is a minimum), `measured` (the full
   form's `unknown: detected`; it needs `measured` in `use`) or a number of hubs to assume. It applies to every count
-  that adds `computer_hub`. A philosophy uses only the evidence it accepts (#541, owner decision 2026-12-06,
-  replacing the USB-IF default of #468): this computer counts what it measures; a ticked system the evidence `use`
-  accepts, else the philosophy's own number in `if unknown`, else the part is unknown. A computer file or chip value
-  that `use` leaves out is never counted. A ticked system never takes what this computer measures (`measured` in
+  that adds `computer_hub`. The computer's own hubs are a hardware fact every philosophy takes (#659, owner decision
+  2026-12-08, replacing #541): `use` is still read but no longer refuses any evidence. This computer counts what it
+  measures; a ticked system its computer file, else its chip value, else the philosophy's own number in `if unknown`,
+  else the part is unknown. A ticked system never takes what this computer measures (`measured` in
   `if unknown` does not borrow it, replacing #399). With `if unknown: at least`, a ticked system with no accepted value
   is judged as a minimum (#574): above a limit it is exceeded, within it unknown. A ticked system with no accepted value
   and any other `if unknown`, and a system whose

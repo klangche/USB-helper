@@ -154,29 +154,29 @@ public class PhilosophyGoldenTests
     public void ExtronCountsTheBuiltInHubAndACompoundDevice(int hubs, string measured, string ticked) =>
         AssertRows("extron", MSeries, Mac(Chain(hubs, Hub("COMPOUND", Device(Target)))), measured, ticked);
 
-    // PureLink: tiers, 4 recommended and 7 at most. A ticked system it does not judge is still purple above USB's 7 tiers (#658).
+    // PureLink: tiers, 4 recommended and 7 at most. A ticked system counts its chip's hubs, a hardware fact (#659).
     [Theory]
     [InlineData("windows-intel", 2,
         "Green: tiers 4 = root_hub 1 detected + computer_hub 0 detected: none, the device is outside the computer + hub 2 detected: HUB1, HUB2 + device 1 detected",
-        "Grey: not judged")]
+        "Green: tiers 4 = root_hub 1 detected + computer_hub 0 platforms/windows.yaml intel + hub 2 detected: HUB1, HUB2 + device 1 detected")]
     [InlineData("windows-intel", 3,
         "Orange: tiers 5 = root_hub 1 detected + computer_hub 0 detected: none, the device is outside the computer + hub 3 detected: HUB1, HUB2, HUB3 + device 1 detected",
-        "Grey: not judged")]
+        "Orange: tiers 5 = root_hub 1 detected + computer_hub 0 platforms/windows.yaml intel + hub 3 detected: HUB1, HUB2, HUB3 + device 1 detected")]
     [InlineData("windows-intel", 5,
         "Orange: tiers 7 = root_hub 1 detected + computer_hub 0 detected: none, the device is outside the computer + hub 5 detected: HUB1, HUB2, HUB3, HUB4, HUB5 + device 1 detected",
-        "Grey: not judged")]
+        "Orange: tiers 7 = root_hub 1 detected + computer_hub 0 platforms/windows.yaml intel + hub 5 detected: HUB1, HUB2, HUB3, HUB4, HUB5 + device 1 detected")]
     [InlineData("windows-intel", 6,
         "Purple: tiers 8 = root_hub 1 detected + computer_hub 0 detected: none, the device is outside the computer + hub 6 detected: HUB1, HUB2, HUB3, HUB4, HUB5, HUB6 + device 1 detected",
-        "Purple: not judged")]
+        "Purple: tiers 8 = root_hub 1 detected + computer_hub 0 platforms/windows.yaml intel + hub 6 detected: HUB1, HUB2, HUB3, HUB4, HUB5, HUB6 + device 1 detected")]
     [InlineData("macos-apple-silicon", 2,
         "Orange: tiers 5 = root_hub 1 detected + computer_hub 1 detected: C1 tier limit 6 + hub 2 detected: HUB1, HUB2 + device 1 detected",
-        "Grey: not judged")]
+        "Orange: tiers 5 = root_hub 1 detected + computer_hub 1 platforms/macos.yaml apple-silicon + hub 2 detected: HUB1, HUB2 + device 1 detected")]
     [InlineData("macos-apple-silicon", 4,
         "Orange: tiers 7 = root_hub 1 detected + computer_hub 1 detected: C1 tier limit 6 + hub 4 detected: HUB1, HUB2, HUB3, HUB4 + device 1 detected",
-        "Grey: not judged")]
+        "Orange: tiers 7 = root_hub 1 detected + computer_hub 1 platforms/macos.yaml apple-silicon + hub 4 detected: HUB1, HUB2, HUB3, HUB4 + device 1 detected")]
     [InlineData("macos-apple-silicon", 5,
         "Purple: tiers 8 = root_hub 1 detected + computer_hub 1 detected: C1 tier limit 6 + hub 5 detected: HUB1, HUB2, HUB3, HUB4, HUB5 + device 1 detected",
-        "Purple: not judged")]
+        "Purple: tiers 8 = root_hub 1 detected + computer_hub 1 platforms/macos.yaml apple-silicon + hub 5 detected: HUB1, HUB2, HUB3, HUB4, HUB5 + device 1 detected")]
     public void PureLinkTiers(string platform, int hubs, string measured, string ticked) =>
         AssertRows("purelink", Db.Platforms[platform], platform.StartsWith("macos", StringComparison.Ordinal) ? Mac(Chain(hubs, Device(Target))) : Pc(Chain(hubs, Device(Target))),
             measured, ticked);
@@ -217,23 +217,22 @@ public class PhilosophyGoldenTests
         AssertRows("desktop", Db.Platforms[platform], platform.StartsWith("macos", StringComparison.Ordinal) ? Mac(Chain(6, Device(Target))) : Pc(Chain(6, Device(Target))),
             measured, ticked);
 
-    // Fidelity (#540, #541): a philosophy's count never takes the computer's own hubs from evidence its computer_hubs 'use'
-    // does not list.
+    // #659 (replacing #541): the computer's own hubs are a hardware fact, so every philosophy takes a known value from a
+    // computer or chip file, whatever its computer_hubs 'use' lists.
     [Fact]
-    public void APhilosophyUsesOnlyTheEvidenceItAccepts()
+    public void EveryPhilosophyTakesTheComputersOwnHubs()
     {
         var profiles = Db.Platforms.Values.Concat(Db.Computers.Values).ToList();
-        var leaks = (
+        var refused = (
             from guide in Db.Guides.Values
             from profile in profiles.Where(guide.Covers)
             from measure in guide.MeasureDefinitions.Values.Where(measure => measure.Weight(PathElements.ComputerHub) > 0)
             from bus in new UsbBus?[] { null, UsbBus.Usb2, UsbBus.Usb3 }
+            let known = RuleJudge.ComputerHubs(profile, bus)
             let part = RuleJudge.ComputerHub(measure, guide, profile, bus)
-            let evidence = part.Origin.StartsWith("computers/", StringComparison.Ordinal) ? "computer"
-                : part.Origin.StartsWith("platforms/", StringComparison.Ordinal) ? "chip" : null
-            where part.Count != null && evidence != null && !measure.ComputerHubFrom.Contains(evidence)
+            where known != null && part.Count != known
             select $"{guide.Name} {measure.Id} on {profile.Files[^1]}: {part}").Distinct().ToList();
 
-        Assert.Empty(leaks);
+        Assert.Empty(refused);
     }
 }
