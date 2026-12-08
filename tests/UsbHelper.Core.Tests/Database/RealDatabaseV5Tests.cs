@@ -1,8 +1,8 @@
+using System.Globalization;
 using UsbHelper.Core.Database;
 using UsbHelper.Core.Detection;
 using UsbHelper.Core.Diagnostics;
 using UsbHelper.Core.Topology;
-using System.Globalization;
 using YamlDotNet.RepresentationModel;
 using static UsbHelper.Core.Tests.Detection.TestTree;
 
