@@ -129,3 +129,13 @@ checks:
     philosophy: lightware
     hubs: 5
     expect: purple
+  - name: Lightware ticked A-series (MacBook Neo), 3 hubs (7 tiers, #693)
+    system: macos-a-series
+    philosophy: lightware
+    hubs: 3
+    expect: green
+  - name: Lightware ticked A-series (MacBook Neo), 4 hubs (8 tiers, above USB's 7, #693)
+    system: macos-a-series
+    philosophy: lightware
+    hubs: 4
+    expect: purple
