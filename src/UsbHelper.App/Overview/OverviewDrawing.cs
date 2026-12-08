@@ -7,9 +7,10 @@ using UsbHelper.App.ViewModels;
 namespace UsbHelper.App.Overview;
 
 /// <summary>
-/// Draws the visual overview (#694) with SkiaSharp, the same for the window, the PDF and the export: soft bands or rings
-/// named "Tier 1", "Tier 2" and so on, curved lines from each box to its parent in the colour of the line's status, and a
-/// card per box with its status dot. Sizes are in points; the caller scales the canvas.
+/// Draws the visual overview (#694) with SkiaSharp, in one place so a PDF or an export can use it too: soft bands or rings
+/// named "Tier 1", "Tier 2" and so on, curved lines from each box to its parent in the colour of the line's status, a card
+/// per box with its status dot, and a note that the tiers count the computer's own hubs, which the tree's rows do not
+/// (owner decision on #692). Sizes are in points; the caller scales the canvas.
 /// </summary>
 public static class OverviewDrawing
 {
@@ -51,6 +52,10 @@ public static class OverviewDrawing
             foreach (var node in root.All())
             {
                 Card(canvas, node, points[node], cardWidth);
+            }
+            if (root.All().Any(node => node.Kind == OverviewNodeKind.BuiltInHub))
+            {
+                TierLabel.Draw(canvas, Strings.OverviewBuiltInNote, bounds.Right - 10, bounds.Bottom - 8, Align.Right);
             }
         }
     }
@@ -101,13 +106,14 @@ public static class OverviewDrawing
                         var radius = OverviewLayout.Ring(area, tier, tiers);
                         if (radius > 0)
                         {
+                            using var dash = SKPathEffect.CreateDash([3, 3], 0);
                             using var ring = new SKPaint
                             {
                                 Color = CardBorder,
                                 IsAntialias = true,
                                 Style = SKPaintStyle.Stroke,
                                 StrokeWidth = 0.8f,
-                                PathEffect = SKPathEffect.CreateDash([3, 3], 0)
+                                PathEffect = dash,
                             };
                             canvas.DrawCircle(area.MidX, area.MidY, radius, ring);
                         }
@@ -181,19 +187,21 @@ public static class OverviewDrawing
             width = Math.Clamp(style.Measure(node.Name) + 24, width, MaxCardWidth + 40);
         }
         var rect = SKRect.Create(centre.X - width / 2, centre.Y - CardHeight / 2, width, CardHeight);
-        using var shadow = new SKPaint { Color = new SKColor(0, 0, 0, 22), IsAntialias = true, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2) };
+        using var blur = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2);
+        using var shadow = new SKPaint { Color = new SKColor(0, 0, 0, 22), IsAntialias = true, MaskFilter = blur };
         canvas.DrawRoundRect(rect with { Top = rect.Top + 1.5f, Bottom = rect.Bottom + 1.5f }, 7, 7, shadow);
         using var fill = new SKPaint { Color = node.Kind == OverviewNodeKind.Computer ? ReportPdf.Accent : SKColors.White, IsAntialias = true };
         canvas.DrawRoundRect(rect, 7, 7, fill);
         if (node.Kind != OverviewNodeKind.Computer)
         {
+            using var dash = node.Kind == OverviewNodeKind.BuiltInHub ? SKPathEffect.CreateDash([3, 2], 0) : null;
             using var border = new SKPaint
             {
                 Color = node.Kind == OverviewNodeKind.Hub ? ReportPdf.Muted : CardBorder,
                 IsAntialias = true,
                 Style = SKPaintStyle.Stroke,
                 StrokeWidth = node.Kind == OverviewNodeKind.Hub ? 1 : 0.8f,
-                PathEffect = node.Kind == OverviewNodeKind.BuiltInHub ? SKPathEffect.CreateDash([3, 2], 0) : null,
+                PathEffect = dash,
             };
             canvas.DrawRoundRect(rect, 7, 7, border);
         }

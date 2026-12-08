@@ -2,7 +2,7 @@ using SkiaSharp;
 
 namespace UsbHelper.App.Overview;
 
-/// <summary>The ways the visual overview (#694) can be drawn; the setting stores the name.</summary>
+/// <summary>The ways the visual overview (#694) can be drawn.</summary>
 public enum OverviewLayoutKind
 {
     Circles,

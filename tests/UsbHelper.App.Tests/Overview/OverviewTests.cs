@@ -55,6 +55,26 @@ public class OverviewTests
         Assert.Equal(4, root.DeepestTier);
     }
 
+    // Windows reports a hub built into the computer (on a port that is not user-connectable): it is the built-in hub's
+    // tier, and the device on its external port is one deeper.
+    [Fact]
+    public void AHubWindowsReportsInsideTheComputerIsItsOwnTier()
+    {
+        var inside = Hub("INTERNAL", Device("WEBCAM"));
+        inside = inside with { Children = [inside.Children[0] with { UserConnectable = true }] };
+        var root = Hub("ROOT", inside);
+        root = root with { Children = [root.Children[0] with { UserConnectable = false }] };
+        var viewModel = new MainViewModel(null, [], new ComputerIdentity("Dell Inc.", "Latitude 7450"), () => [], new EventLog());
+        viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root])]);
+
+        var overview = viewModel.Overview();
+
+        var builtIn = Assert.Single(overview.Children);
+        Assert.Equal((OverviewNodeKind.BuiltInHub, 2), (builtIn.Kind, builtIn.Tier));
+        var webcam = Assert.Single(builtIn.Children);
+        Assert.Equal(("WEBCAM", 3), (webcam.Name, webcam.Tier));
+    }
+
     [Fact]
     public void TopToBottomPutsATierOnARowBelowTheOneBefore()
     {

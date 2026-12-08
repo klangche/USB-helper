@@ -3,6 +3,9 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Avalonia.Threading;
+using SkiaSharp;
 using UsbHelper.App.Overview;
 
 namespace UsbHelper.App;
@@ -12,6 +15,7 @@ public partial class OverviewWindow : InAppDialog
 {
     private readonly OverviewNode? root;
     private OverviewLayoutKind layout;
+    private bool redrawPosted;
 
     public OverviewWindow()
     {
@@ -27,9 +31,10 @@ public partial class OverviewWindow : InAppDialog
         {
             if (e.Property == BoundsProperty)
             {
-                Redraw();
+                PostRedraw();
             }
         };
+        Closed += (_, _) => (Drawing.Source as IDisposable)?.Dispose();
     }
 
     /// <summary>The layout shown, as the buttons choose it.</summary>
@@ -42,7 +47,7 @@ public partial class OverviewWindow : InAppDialog
             layout = chosen;
         }
         Checked();
-        Redraw();
+        PostRedraw();
     }
 
     // Only the layout shown is pressed in.
@@ -54,17 +59,37 @@ public partial class OverviewWindow : InAppDialog
         }
     }
 
+    // Once per burst of size changes, after layout: a live resize draws once a frame at most.
+    private void PostRedraw()
+    {
+        if (!redrawPosted)
+        {
+            redrawPosted = true;
+            Dispatcher.UIThread.Post(Redraw, DispatcherPriority.Background);
+        }
+    }
+
+    // Drawn straight into the bitmap's pixels at the screen's scale.
     private void Redraw()
     {
+        redrawPosted = false;
         var size = Canvas.Bounds.Size;
         if (root == null || size.Width < 10 || size.Height < 10)
         {
             return;
         }
-        var scale = (float)(TopLevel.GetTopLevel(this)?.RenderScaling ?? 1);
-        var png = OverviewDrawing.Png(root, layout, (float)size.Width, (float)size.Height, scale);
+        var scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
+        var pixels = new PixelSize((int)Math.Ceiling(size.Width * scale), (int)Math.Ceiling(size.Height * scale));
+        var bitmap = new WriteableBitmap(pixels, new Vector(96 * scale, 96 * scale), PixelFormat.Bgra8888, AlphaFormat.Premul);
+        using (var buffer = bitmap.Lock())
+        {
+            var info = new SKImageInfo(pixels.Width, pixels.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+            using var surface = SKSurface.Create(info, buffer.Address, buffer.RowBytes);
+            surface.Canvas.Scale((float)scale);
+            OverviewDrawing.Draw(surface.Canvas, root, layout, SKRect.Create((float)size.Width, (float)size.Height));
+        }
         var old = Drawing.Source as IDisposable;
-        Drawing.Source = new Bitmap(new MemoryStream(png));
+        Drawing.Source = bitmap;
         old?.Dispose();
     }
 }
