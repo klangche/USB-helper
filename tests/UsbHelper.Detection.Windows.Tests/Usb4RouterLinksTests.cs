@@ -1,3 +1,4 @@
+using UsbHelper.Core.Detection;
 using UsbHelper.Detection.Windows;
 
 namespace UsbHelper.Detection.Windows.Tests;
@@ -72,15 +73,15 @@ public class Usb4RouterLinksTests
     public void TheTypeCControllerGetsTheDockAndThePchStaysUnknown()
     {
         var hosts = Usb4RouterLinks.Depths(Asus);
-        IReadOnlyList<(string?, (int, IReadOnlyList<string>))> slots =
+        IReadOnlyList<(string?, (int, IReadOnlyList<string>, Usb4LinkRate?))> slots =
         [
             (Usb4RouterLinks.Slot(["PCIROOT(0)#PCI(0D02)"]), hosts[Host0]),
             (Usb4RouterLinks.Slot(["PCIROOT(0)#PCI(0D03)"]), hosts[Host1]),
         ];
 
-        Assert.Equal((1, $"USB4 link: {Dock}"), Usb4RouterLinks.Link(slots, Usb4RouterLinks.Slot(["PCIROOT(0)#PCI(0D00)"])));
-        Assert.Equal(((int?)null, (string?)null), Usb4RouterLinks.Link(slots, Usb4RouterLinks.Slot(["PCIROOT(0)#PCI(1400)"])));
-        Assert.Equal(((int?)null, (string?)null), Usb4RouterLinks.Link(slots, null));
+        Assert.Equal((1, $"USB4 link: {Dock}", (Usb4LinkRate?)null), Usb4RouterLinks.Link(slots, Usb4RouterLinks.Slot(["PCIROOT(0)#PCI(0D00)"])));
+        Assert.Equal(((int?)null, (string?)null, (Usb4LinkRate?)null), Usb4RouterLinks.Link(slots, Usb4RouterLinks.Slot(["PCIROOT(0)#PCI(1400)"])));
+        Assert.Equal(((int?)null, (string?)null, (Usb4LinkRate?)null), Usb4RouterLinks.Link(slots, null));
     }
 
     // Only USB4\VID_ nodes are routers: a USB4 node of an unseen kind does not deepen the count.
@@ -90,5 +91,83 @@ public class Usb4RouterLinksTests
         IReadOnlyList<Usb4Node> withOther = [.. Asus, new(@"USB4\SOMETHING_ELSE\1", @"USB4\VID_1DA0&PID_9010\5&11B78259&0&1", "Other")];
 
         Assert.Equal(1, Usb4RouterLinks.Depths(withOther)[Host0].Depth);
+    }
+
+    // #578: the raw values reported for USB4 device routers (#576), not yet confirmed on the owner's B540.
+    [Theory]
+    [InlineData(0x8u, 0x1u, "10 Gbps (1 × 10)")]
+    [InlineData(0x8u, 0x2u, "20 Gbps (2 × 10)")]
+    [InlineData(0x4u, 0x1u, "20 Gbps (1 × 20)")]
+    [InlineData(0x4u, 0x2u, "40 Gbps (2 × 20)")]
+    [InlineData(0x2u, 0x2u, "80 Gbps (2 × 40)")]
+    [InlineData(0x2u, 0x4u, "120 / 40 Gbps (asymmetric)")]
+    [InlineData(0x2u, 0x8u, "120 / 40 Gbps (asymmetric)")]
+    public void TheRawValuesMapToTheRate(uint speed, uint width, string label) =>
+        Assert.Equal(label, Usb4RouterLinks.Rate(speed, width)?.Label);
+
+    [Theory]
+    [InlineData(null, 0x2u)]
+    [InlineData(0x4u, null)]
+    [InlineData(0x1u, 0x2u)]
+    [InlineData(0x4u, 0x3u)]
+    [InlineData(0x2u, 0x1u)] // 40 Gbps lanes always run two.
+    [InlineData(0x4u, 0x4u)] // Asymmetric only at 40 Gbps lanes.
+    public void AnUnknownRawValueGivesNoRate(uint? speed, uint? width) =>
+        Assert.Null(Usb4RouterLinks.Rate(speed, width));
+
+    [Fact]
+    public void TheDocksLinkRateReachesItsController()
+    {
+        IReadOnlyList<Usb4Node> nodes = [.. Asus.SkipLast(1), new(@"USB4\VID_1DA0&PID_9010\5&11B78259&0&1", Root0, Dock, 0x4, 0x2)];
+        var hosts = Usb4RouterLinks.Depths(nodes);
+        IReadOnlyList<(string?, (int, IReadOnlyList<string>, Usb4LinkRate?))> slots =
+        [
+            (Usb4RouterLinks.Slot(["PCIROOT(0)#PCI(0D02)"]), hosts[Host0]),
+            (Usb4RouterLinks.Slot(["PCIROOT(0)#PCI(0D03)"]), hosts[Host1]),
+        ];
+
+        Assert.Equal("40 Gbps (2 × 20)", hosts[Host0].Rate?.Label);
+        Assert.Null(hosts[Host1].Rate);
+        Assert.Equal(Usb4LinkRate.Create(20, 2, false), Usb4RouterLinks.Link(slots, Usb4RouterLinks.Slot(["PCIROOT(0)#PCI(0D00)"])).Rate);
+    }
+
+    [Fact]
+    public void TwoDocksOnOneHostRouterGiveNoRate()
+    {
+        IReadOnlyList<Usb4Node> nodes =
+        [
+            .. Asus.SkipLast(1),
+            new(@"USB4\VID_1DA0&PID_9010\5&1&0&1", Root0, "A", 0x4, 0x2),
+            new(@"USB4\VID_1DA0&PID_9010\5&2&0&3", Root0, "B", 0x8, 0x1),
+        ];
+
+        Assert.Null(Usb4RouterLinks.Depths(nodes)[Host0].Rate);
+    }
+
+    [Fact]
+    public void ADockBehindADockKeepsTheFirstLinksRate()
+    {
+        IReadOnlyList<Usb4Node> nodes =
+        [
+            .. Asus.SkipLast(1),
+            new(@"USB4\VID_1DA0&PID_9010\5&11B78259&0&1", Root0, Dock, 0x4, 0x2),
+            new(@"USB4\VID_1DA0&PID_9010\6&22&0&1", @"USB4\VID_1DA0&PID_9010\5&11B78259&0&1", "Second dock", 0x8, 0x1),
+        ];
+
+        Assert.Equal(Usb4LinkRate.Create(20, 2, false), Usb4RouterLinks.Depths(nodes)[Host0].Rate);
+    }
+
+    [Theory]
+    [InlineData(0x3u, new byte[] { 4, 0, 0, 0 }, 1u, 4u)]
+    [InlineData(0x5u, new byte[] { 2, 0, 0, 0 }, 2u, 2u)]
+    [InlineData(0x7u, new byte[] { 8, 0, 0, 0 }, 4u, 8u)]
+    public void ANumberPropertyIsRead(uint type, byte[] buffer, uint size, uint value) =>
+        Assert.Equal(value, Usb4RouterLinks.Number(type, buffer, size));
+
+    [Fact]
+    public void ANumberPropertyOfAnotherTypeIsNotRead()
+    {
+        Assert.Null(Usb4RouterLinks.Number(0x12, [65, 0], 2)); // A string.
+        Assert.Null(Usb4RouterLinks.Number(0x7, [1, 0], 2)); // Too short.
     }
 }

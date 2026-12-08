@@ -1,9 +1,14 @@
 using System.Globalization;
+using UsbHelper.Core.Detection;
 
 namespace UsbHelper.Detection.Windows;
 
-/// <summary>One node of Windows' USB4 enumerator (#332): its instance id, its parent's and its name.</summary>
-internal sealed record Usb4Node(string InstanceId, string? ParentId, string Name);
+/// <summary>
+/// One node of Windows' USB4 enumerator (#332): its instance id, its parent's and its name, and for a device router the
+/// raw lane speed and width of its upstream link (#578), properties 20 and 21 of
+/// <c>{5DF7E321-1C1B-4CE2-B4FA-55F4A5BC2CB6}</c>; null when not read.
+/// </summary>
+internal sealed record Usb4Node(string InstanceId, string? ParentId, string Name, uint? LaneSpeed = null, uint? LaneWidth = null);
 
 /// <summary>
 /// The USB4 routers of each host router, and the USB controller each host router's USB 3 tunnel lands on (#332). From the
@@ -26,15 +31,18 @@ internal static class Usb4RouterLinks
     /// For each host router (by instance id): the deepest device router below it, 0 when none, and the routers' names.
     /// Nodes that are not routers (a virtual power device) are left out.
     /// </summary>
-    public static IReadOnlyDictionary<string, (int Depth, IReadOnlyList<string> Names)> Depths(IReadOnlyList<Usb4Node> nodes)
+    /// The rate is that of the link to the one router at depth 1 (#578); null when there is none, several, or an unknown value.
+    public static IReadOnlyDictionary<string, (int Depth, IReadOnlyList<string> Names, Usb4LinkRate? Rate)> Depths(IReadOnlyList<Usb4Node> nodes)
     {
         var byId = nodes.ToDictionary(node => node.InstanceId, StringComparer.OrdinalIgnoreCase);
-        var hosts = new Dictionary<string, (int Depth, IReadOnlyList<string> Names)>(StringComparer.OrdinalIgnoreCase);
+        var hosts = new Dictionary<string, (int Depth, IReadOnlyList<string> Names, Usb4LinkRate? Rate)>(StringComparer.OrdinalIgnoreCase);
+        var nearest = new Dictionary<string, List<Usb4Node>>(StringComparer.OrdinalIgnoreCase);
         foreach (var root in nodes.Where(IsRoot))
         {
             if (root.ParentId is { } host)
             {
-                hosts[host] = (0, []);
+                hosts[host] = (0, [], null);
+                nearest[host] = [];
             }
         }
         foreach (var node in nodes.Where(node => !IsRoot(node) && IsDeviceRouter(node)))
@@ -48,10 +56,37 @@ internal static class Usb4RouterLinks
             }
             if (current?.ParentId is { } host && hosts.TryGetValue(host, out var known))
             {
-                hosts[host] = (Math.Max(known.Depth, depth), [.. known.Names, node.Name]);
+                hosts[host] = (Math.Max(known.Depth, depth), [.. known.Names, node.Name], null);
+                if (depth == 1)
+                {
+                    nearest[host].Add(node);
+                }
+            }
+        }
+        foreach (var (host, routers) in nearest)
+        {
+            if (routers is [var only])
+            {
+                hosts[host] = hosts[host] with { Rate = Rate(only.LaneSpeed, only.LaneWidth) };
             }
         }
         return hosts;
+    }
+
+    /// <summary>
+    /// The rate from Windows' raw values (#576): lane speed 0x8 = 10, 0x4 = 20, 0x2 = 40 Gbps; lane width 0x1 = one lane,
+    /// 0x2 = two, 0x4 or 0x8 = asymmetric (two lanes, one pair turned around). Any other value is unknown: null.
+    /// </summary>
+    public static Usb4LinkRate? Rate(uint? laneSpeed, uint? laneWidth)
+    {
+        int? gbps = laneSpeed switch { 0x8 => 10, 0x4 => 20, 0x2 => 40, _ => null };
+        return laneWidth switch
+        {
+            0x1 => Usb4LinkRate.Create(gbps, 1, false),
+            0x2 => Usb4LinkRate.Create(gbps, 2, false),
+            0x4 or 0x8 => Usb4LinkRate.Create(gbps, 2, true),
+            _ => null,
+        };
     }
 
     /// <summary>
@@ -71,18 +106,30 @@ internal static class Usb4RouterLinks
 
     /// <summary>
     /// The routers of the controller on <paramref name="controllerSlot"/>: the deepest of the host routers on the same PCI
-    /// device, and their routers' names for the log; nulls when no host router is on it (unknown, never 0).
+    /// device, and their routers' names for the log; nulls when no host router is on it (unknown, never 0). The rate is
+    /// that of the one linked host router with a router on it; null when several have one, as the port is not known (#578).
     /// </summary>
-    public static (int? Routers, string? Link) Link(IReadOnlyList<(string? Slot, (int Depth, IReadOnlyList<string> Names) Host)> hosts, string? controllerSlot)
+    public static (int? Routers, string? Link, Usb4LinkRate? Rate) Link(
+        IReadOnlyList<(string? Slot, (int Depth, IReadOnlyList<string> Names, Usb4LinkRate? Rate) Host)> hosts, string? controllerSlot)
     {
         var linked = controllerSlot == null ? [] : hosts.Where(host => host.Slot == controllerSlot).ToList();
         if (linked.Count == 0)
         {
-            return (null, null);
+            return (null, null, null);
         }
         var names = linked.SelectMany(host => host.Host.Names).ToList();
-        return (linked.Max(host => host.Host.Depth), names.Count > 0 ? $"USB4 link: {string.Join(", ", names)}" : "USB4 link: no device routers");
+        var rate = linked.Where(host => host.Host.Depth > 0).ToList() is [var used] ? used.Host.Rate : null;
+        return (linked.Max(host => host.Host.Depth), names.Count > 0 ? $"USB4 link: {string.Join(", ", names)}" : "USB4 link: no device routers", rate);
     }
+
+    /// <summary>A DEVPROP_TYPE_BYTE, UINT16 or UINT32 value (little-endian); null for any other type or size.</summary>
+    public static uint? Number(uint type, byte[] buffer, uint size) => (type, size) switch
+    {
+        (0x3, >= 1) => buffer[0],
+        (0x5, >= 2) => BitConverter.ToUInt16(buffer, 0),
+        (0x7, >= 4) => BitConverter.ToUInt32(buffer, 0),
+        _ => null,
+    };
 
     private static bool IsRoot(Usb4Node node) => node.InstanceId.StartsWith(RootDeviceRouter, StringComparison.OrdinalIgnoreCase);
 }

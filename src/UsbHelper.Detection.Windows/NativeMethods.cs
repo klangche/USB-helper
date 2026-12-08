@@ -39,6 +39,10 @@ internal static class NativeMethods
     public const uint DevpropTypeBoolean = 0x11;
 
     // DEVPKEY_Device_LocationPaths from devpkey.h (#332), a DEVPROP_TYPE_STRING_LIST: not localized, unlike LocationInfo.
+    // A USB4 device router's link (#576, #578): undocumented, readable without administrator rights.
+    public static readonly DEVPROPKEY Usb4LaneSpeed = new(new Guid("5df7e321-1c1b-4ce2-b4fa-55f4a5bc2cb6"), 20);
+    public static readonly DEVPROPKEY Usb4LaneWidth = new(new Guid("5df7e321-1c1b-4ce2-b4fa-55f4a5bc2cb6"), 21);
+
     public static readonly DEVPROPKEY DevpkeyDeviceLocationPaths = new(new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), 37);
 
     public const uint DevpropTypeStringList = 0x2012;
