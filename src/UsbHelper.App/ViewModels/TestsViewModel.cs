@@ -39,7 +39,6 @@ public sealed class TestsViewModel : ObservableObject
         this.snapshot = snapshot;
         this.clock = clock ?? TimeProvider.System;
         history = new ThroughputHistory(this.clock);
-        ToggleCommand = new RelayCommand(() => IsOpen = !IsOpen);
         StartCommand = new RelayCommand(Start, () => !running && (speed || reconnectsTicked));
         StopCommand = new RelayCommand(Stop, () => running);
     }
@@ -49,8 +48,6 @@ public sealed class TestsViewModel : ObservableObject
 
     /// <summary>Calls the given work every <see cref="Interval"/> on the UI thread until disposed; set by the app.</summary>
     public Func<TimeSpan, Func<Task>, IDisposable>? Ticker { get; set; }
-
-    public RelayCommand ToggleCommand { get; }
 
     public RelayCommand StartCommand { get; }
 
@@ -196,17 +193,30 @@ public sealed class TestsViewModel : ObservableObject
         {
             return;
         }
+        var now = snapshot();
+        // The USB 2 half of a hub shown as one counts as the hub, as in Speed: by the USB 3 half's id and name.
+        var shownAs = now.OtherHalves.ToDictionary(pair => pair.Value.Hub.Id, pair => pair.Key);
+        var names = Nodes(now.Tree).Concat(Nodes(before)).GroupBy(node => node.Id).ToDictionary(group => group.Key, group => group.First().Name);
+        // Both halves of one hub in the same batch count once for each kind of change.
+        var counted = new HashSet<(string, UsbChangeKind)>();
         foreach (var change in changes.Where(change => change.Kind is UsbChangeKind.Added or UsbChangeKind.Removed or UsbChangeKind.Reconnected))
         {
             // What was on the port, a dock's devices included.
             var devices = change.Kind == UsbChangeKind.Removed
                 ? Find(before, change.Node.Id)?.Children ?? []
                 : change.Node.Children;
-            foreach (var device in Nodes(devices).Where(node => node.Kind is UsbNodeKind.Device or UsbNodeKind.Hub))
+            // A controller that came or went has root hubs below it: those are the computer's own ports, not devices.
+            foreach (var device in Nodes(devices).Where(node => node.Kind is UsbNodeKind.Device or UsbNodeKind.Hub
+                && !(change.Node.Kind == UsbNodeKind.Controller && change.Node.Children.Contains(node))))
             {
-                if (!reconnects.TryGetValue(device.Id, out var row))
+                var id = shownAs.GetValueOrDefault(device.Id, device.Id);
+                if (!counted.Add((id, change.Kind)))
                 {
-                    row = reconnects[device.Id] = new ReconnectRow(device.Name);
+                    continue;
+                }
+                if (!reconnects.TryGetValue(id, out var row))
+                {
+                    row = reconnects[id] = new ReconnectRow(names.GetValueOrDefault(id, device.Name));
                     ReconnectRows.Add(row);
                 }
                 row.Count(change.Kind);
@@ -291,7 +301,7 @@ public sealed class SpeedRow(string id, bool isHub) : ObservableObject
 {
     private string name = "";
     private IReadOnlyList<ThroughputRate> rates = [];
-    private (double BytesPerSecond, bool AtLeast)? link;
+    private double? link;
 
     public string Id { get; } = id;
 
@@ -312,7 +322,7 @@ public sealed class SpeedRow(string id, bool isHub) : ObservableObject
     }
 
     /// <summary>The link's signalling rate in bytes per second, for the line on the chart; null when unknown.</summary>
-    public double? Link => link?.BytesPerSecond;
+    public double? Link => link;
 
     /// <summary>"Read 412 MB/s · Write 38 MB/s · Link 5 Gbps", for the last second.</summary>
     public string NowText => Rates.Count == 0 ? "" : string.Format(CultureInfo.CurrentCulture, Strings.TestsSpeedNow,
@@ -334,7 +344,7 @@ public sealed class SpeedRow(string id, bool isHub) : ObservableObject
     internal void Update(string nodeName, IReadOnlyList<ThroughputRate> latest, UsbLinkSpeed? speed)
     {
         Name = IsHub ? string.Format(CultureInfo.CurrentCulture, Strings.TestsHubSum, nodeName) : nodeName;
-        link = ThroughputHistory.SignallingRate(speed);
+        link = ThroughputHistory.SignallingRate(speed)?.BytesPerSecond;
         linkSpeed = speed;
         Rates = latest;
         OnPropertyChanged(nameof(Link));

@@ -162,6 +162,67 @@ public class TestsPanelTests
         Assert.Equal(["HUB Genesys USB 3.0", "Samsung T7"], tests.ReconnectRows.Select(row => row.Name));
     }
 
+    // A USB 3 dock is two hubs; the tree shows them as one (#370), and so do Speed and Reconnects.
+    private static readonly UsbNode Disk2 = new("DISK2", UsbNodeKind.Device, "Old stick", []) { LinkSpeed = UsbLinkSpeed.High };
+    private static readonly UsbNode Dock3 = new("DOCK3", UsbNodeKind.Hub, "HUB Genesys USB 3.0", [Port("DOCK3|1", Disk)]);
+    private static readonly UsbNode Dock2 = new("DOCK2", UsbNodeKind.Hub, "HUB Genesys USB 2.0", [Port("DOCK2|2", Disk2)]);
+    private static readonly IReadOnlyList<UsbNode> SplitTree =
+    [
+        new UsbNode("C1", UsbNodeKind.Controller, "Controller", [new UsbNode("ROOT", UsbNodeKind.Hub, "Root", [Port("ROOT|1", Dock3), Port("ROOT|2", Dock2)])]),
+    ];
+
+    private sealed class TwoDisks : IThroughputReader
+    {
+        public long Bytes { get; set; }
+
+        public IReadOnlyList<ThroughputSource> Read(IReadOnlySet<string> nodeIds) =>
+            [new ThroughputSource("a", "DISK", new ThroughputCounters(Bytes, 0, 0)), new ThroughputSource("b", "DISK2", new ThroughputCounters(Bytes, 0, 0))];
+    }
+
+    private static TestsViewModel SplitPanel(Clock clock, IThroughputReader reader) =>
+        new(() => new TestsSnapshot(SplitTree, new Dictionary<string, HubHalf> { ["DOCK3"] = new(Dock2, "ROOT|2") }), clock) { Reader = reader };
+
+    [Fact]
+    public async Task BothHalvesOfAUsb3DockMakeOneSum()
+    {
+        var clock = new Clock();
+        var reader = new TwoDisks();
+        var tests = SplitPanel(clock, reader);
+        tests.StartCommand.Execute(null);
+        await tests.Sample();
+        clock.Advance(1);
+        reader.Bytes = 1_000;
+        await tests.Sample();
+
+        var sum = Assert.Single(tests.SpeedRows, row => row.IsHub);
+        Assert.Equal("DOCK3", sum.Id);
+        Assert.Equal(2_000, sum.Rates[^1].ReadPerSecond);
+    }
+
+    [Fact]
+    public void UnpluggingAUsb3DockCountsItOnce()
+    {
+        var tests = SplitPanel(new Clock(), new TwoDisks());
+        tests.StartCommand.Execute(null);
+
+        tests.Changed([new UsbChange(UsbChangeKind.Removed, "ROOT", Port("ROOT|1")), new UsbChange(UsbChangeKind.Removed, "ROOT", Port("ROOT|2"))], SplitTree);
+
+        Assert.Equal(["HUB Genesys USB 3.0", "Samsung T7", "Old stick"], tests.ReconnectRows.Select(row => row.Name));
+        Assert.Equal("1 unplugged", tests.ReconnectRows[0].Text);
+    }
+
+    [Fact]
+    public void AControllerThatComesOrGoesDoesNotCountItsRootHub()
+    {
+        var (tests, _, _) = NewPanel();
+        tests.StartCommand.Execute(null);
+
+        tests.Changed([new UsbChange(UsbChangeKind.Added, null, Tree[0])], []);
+
+        Assert.DoesNotContain(tests.ReconnectRows, row => row.Name == "Root");
+        Assert.Contains(tests.ReconnectRows, row => row.Name == "Samsung T7");
+    }
+
     [Theory]
     [InlineData(0, "0 B/s")]
     [InlineData(38_000, "38 kB/s")]

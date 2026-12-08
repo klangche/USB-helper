@@ -96,7 +96,7 @@ public partial class App : Application
         return viewModel;
     }
 
-    // Runs the work every interval on the UI thread until disposed; a step still running when the next is due is skipped by it.
+    // Runs the work every interval on the UI thread until disposed. The work itself skips a step while its last one still runs.
     private static IDisposable Tick(TimeSpan interval, Func<Task> work)
     {
         var timer = new DispatcherTimer { Interval = interval };

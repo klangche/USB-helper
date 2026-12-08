@@ -640,7 +640,8 @@ change while a test runs.
   everything below it, both halves of a USB 3 hub together. Devices without
   counters, such as keyboards, are not shown.
 - **Reconnects** counts, per device, how often it was plugged in, unplugged or
-  reconnected during the run. Unplugging a dock counts every device on it.
+  reconnected during the run. Unplugging a dock counts every device on it,
+  and the two halves of a USB 3 hub count as one, as in the tree.
 
 The results are facts only: no test changes a count, a tier or a rating.
 Later tests (system log events, the AV test) will add their own tick here.
