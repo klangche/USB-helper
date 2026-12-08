@@ -26,7 +26,8 @@ var tone = new TestTone(rate, seconds);
 var format = new AudioFormat { Format = SampleFormat.F32, Channels = 1, SampleRate = rate };
 var config = new MiniAudioDeviceConfig { PeriodSizeInMilliseconds = 10 };
 
-// SPIKE_GLITCH=1 loses 10 ms of the tone at 3 s on purpose, to see that the test catches it.
+// SPIKE_GLITCH=1 loses 10 ms of the tone at 3 s on purpose, to see that the test catches it
+// (only when the tone lasts longer than 3 s).
 var skipAt = Environment.GetEnvironmentVariable("SPIKE_GLITCH") == "1" ? (int)((TestTone.ToneStart + 3) * rate) : -1;
 
 var recorded = new List<float>(tone.Length + (3 * rate));
@@ -45,7 +46,7 @@ using var playback = engine.InitializePlaybackDevice(output, format, config);
 using var player = new TonePlayer(engine, format, tone.Samples(), skipAt, rate / 100);
 playback.MasterMixer.AddComponent(player);
 
-Console.WriteLine($"Playing on {output.Name}, recording on {input.Name}: {seconds} s at {rate} Hz");
+Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Playing on {output.Name}, recording on {input.Name}: {seconds} s at {rate} Hz"));
 capture.Start();
 Thread.Sleep(200);
 playback.Start();

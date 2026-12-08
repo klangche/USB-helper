@@ -20,6 +20,8 @@ You need the .NET 10 SDK, plus a USB headset or a USB audio interface with a cab
    dotnet run --project tools/AudioSpike -- 1 2
    ```
 
+   On macOS, the first run asks to let your terminal use the microphone. If you miss it or say no, the tool only records silence and prints "Test signal not found": allow the terminal in System Settings > Privacy & Security > Microphone, then run again. This covers the terminal only; the app's own microphone prompt is still to do.
+
    Optional: seconds (default 10) and sample rate (default 48000), for example `-- 1 2 60 44100`.
 
 3. Optional: check that a fault shows. On macOS or Linux:
@@ -31,9 +33,9 @@ You need the .NET 10 SDK, plus a USB headset or a USB audio interface with a cab
    On Windows PowerShell:
 
    ```powershell
-   $env:SPIKE_GLITCH=1; dotnet run --project tools/AudioSpike -- 1 2
+   $env:SPIKE_GLITCH=1; dotnet run --project tools/AudioSpike -- 1 2; Remove-Item Env:SPIKE_GLITCH
    ```
 
-   It drops 10 ms of the tone at 3 s, which should show as one click.
+   It drops 10 ms of the tone at 3 s, which should show as one click. The run must be longer than 3 s.
 
 Post the printed lines on #605.
