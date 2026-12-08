@@ -136,8 +136,9 @@ public class ProfileMenuTests
     {
         var files = EmbeddedDatabase.Files()[4].ToDictionary();
         // The newest version: older ones are kept beside it (#389).
-        var unisynk = files.Keys.Where(file => file.StartsWith("guides/unisynk", StringComparison.Ordinal)).Order(StringComparer.Ordinal).Last();
-        files[unisynk] = System.Text.RegularExpressions.Regex.Replace(files[unisynk], "^operating systems:.*\n", "",
+        // Ochno, a published philosophy; Unisynk and PureLink may be drafts (not selectable).
+        var ochno = files.Keys.Where(file => file.StartsWith("guides/ochno", StringComparison.Ordinal)).Order(StringComparer.Ordinal).Last();
+        files[ochno] = System.Text.RegularExpressions.Regex.Replace(files[ochno], "^operating systems:.*\n", "",
             System.Text.RegularExpressions.RegexOptions.Multiline).Replace("\nproav: 1", "\noperating systems: windows, macos\nproav: 1", StringComparison.Ordinal);
         var reads = 0;
         var window = new MainViewModel(UsbHelper.Core.Database.DatabaseFormats.Read(4, files), [], new ComputerIdentity("", "", Platform: "windows-intel"),
@@ -147,7 +148,7 @@ public class ProfileMenuTests
         linux.ToggleAll.Execute(null);
         reads = 0;
 
-        window.Guides.Single(option => option.Guide?.Id == "unisynk").IsSelected = true;
+        window.Guides.Single(option => option.Guide?.Id == "ochno").IsSelected = true;
 
         Assert.Equal(0, reads); // #453: a switch reuses the last display reading.
         Assert.All(linux.Chips, chip => Assert.True(chip.IsChecked));
@@ -159,7 +160,7 @@ public class ProfileMenuTests
         Assert.Contains(window.StatusRows, row => row.Label.Contains(linux.Name, StringComparison.OrdinalIgnoreCase));
         Assert.True(window.HasUncovered);
         Assert.Contains(linux.Name, window.UncoveredText, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("is not defined in the Unisynk philosophy", window.UncoveredText, StringComparison.Ordinal);
+        Assert.Contains("is not defined in the Ochno philosophy", window.UncoveredText, StringComparison.Ordinal);
         // A newer database keeps the uncovered ticks and their note.
         window.ReplaceDatabase(UsbHelper.Core.Database.DatabaseFormats.Read(4, files), new UsbHelper.App.Update.DatabaseVersion(new string('b', 40), DateTimeOffset.UnixEpoch, BuiltIn: false));
         Assert.Contains(linux.Name, window.UncoveredText, StringComparison.OrdinalIgnoreCase);
