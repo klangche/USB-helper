@@ -125,19 +125,7 @@ updates at start and can update an installed `.msi` and the macOS app by itself.
 | [Using USB-helper](docs/usage.md) | The window, the tree, the log, the exports and the settings. |
 | [Install and update](docs/install.md) | Every download, what it contains, and how updates work. |
 | [Hardware database](docs/database.md) | The YAML profiles, adding a computer, how hubs and tiers are counted, how each status is decided. |
-| [Development](docs/development.md) | Build, tests, releases and source layout. |
-
-## Development
-
-C# on .NET 10 with Avalonia, YamlDotNet and xUnit.
-
-```bash
-dotnet test
-```
-
-Pull requests go to `dev`; GitHub Actions builds every release. Contributors
-and AI agents follow [AGENTS.md](AGENTS.md). Details in
-[Development](docs/development.md).
+| [Development](docs/development.md) | Build, tests, releases and source layout. Contributors and AI agents follow [AGENTS.md](AGENTS.md). |
 
 ## License
 
