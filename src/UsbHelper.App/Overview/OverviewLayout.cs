@@ -16,7 +16,7 @@ public enum OverviewLayoutKind
 /// tier can be read off its place:
 /// Top to bottom and Left to right draw the tree, a parent centred over its children;
 /// Pyramid centres each tier's row, so the rows grow downwards like a pyramid;
-/// Circles puts the computer in the middle and each tier on a ring around it, a parent's angle between its children's.
+/// Circles puts the computer in the middle and each tier in a ring-shaped band around it, a parent's angle between its children's.
 /// </summary>
 public static class OverviewLayout
 {
@@ -74,11 +74,16 @@ public static class OverviewLayout
     public static float Band(float start, float length, int tier, int tiers) => start + (tier - 0.5f) * length / tiers;
 
     /// <summary>
-    /// The radius of tier <paramref name="tier"/>'s ring in the Circles layout: 0 for tier 1, the area's edge for the
-    /// deepest; the first ring half a step further out, so its boxes keep clear of the computer's.
+    /// The radius the boxes of tier <paramref name="tier"/> sit on in the Circles layout: 0 for tier 1, the middle of
+    /// its band for the others. Tier 1 is the disc round the computer, out to <see cref="RingEdge"/> of tier 1; tier
+    /// k is the band between the edges of tiers k-1 and k, so a box sits inside its tier, not on a line.
     /// </summary>
-    public static float Ring(SKRect area, int tier, int tiers) =>
-        tier <= 1 ? 0 : (tier - 0.5f) * (Math.Min(area.Width, area.Height) / 2) / (tiers - 0.5f);
+    public static float Ring(SKRect area, int tier, int tiers) => tier <= 1 ? 0 : tier * RingStep(area, tiers);
+
+    /// <summary>The outer edge of tier <paramref name="tier"/>'s band in the Circles layout.</summary>
+    public static float RingEdge(SKRect area, int tier, int tiers) => (tier + 0.5f) * RingStep(area, tiers);
+
+    private static float RingStep(SKRect area, int tiers) => Math.Min(area.Width, area.Height) / 2 / (tiers + 0.5f);
 
     // A place along the cross axis for every box: leaves one apart in the tree's order, a parent in the middle of its
     // children. The number of leaves comes back in <paramref name="leaves"/>.

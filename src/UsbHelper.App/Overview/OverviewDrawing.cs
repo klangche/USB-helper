@@ -51,7 +51,17 @@ public static class OverviewDrawing
             }
             foreach (var node in root.All())
             {
-                Card(canvas, node, points[node], cardWidth);
+                // In Circles a box lies along its ring, so it stays inside its band; never upside down.
+                var turn = kind == OverviewLayoutKind.Circles && node.Kind != OverviewNodeKind.Computer
+                    ? Upright(MathF.Atan2(points[node].Y - area.MidY, points[node].X - area.MidX) * 180 / MathF.PI + 90)
+                    : 0;
+                var width = kind == OverviewLayoutKind.Circles && node.Kind != OverviewNodeKind.Computer
+                    ? Math.Min(Math.Min(cardWidth, Chord(area, node.Tier, tiers)), Style(node).Measure(node.Name) + (node.Status == null ? 20 : 28))
+                    : cardWidth;
+                canvas.Save();
+                canvas.RotateDegrees(turn, points[node].X, points[node].Y);
+                Card(canvas, node, points[node], Math.Max(width, MinCardWidth));
+                canvas.Restore();
             }
             if (root.All().Any(node => node.Kind == OverviewNodeKind.BuiltInHub))
             {
@@ -60,11 +70,33 @@ public static class OverviewDrawing
         }
     }
 
+    // The widest straight box that stays inside its tier's band in Circles: its outer corners reach the band's edge.
+    private static float Chord(SKRect area, int tier, int tiers)
+    {
+        var edge = OverviewLayout.RingEdge(area, tier, tiers) - 2;
+        var outside = OverviewLayout.Ring(area, tier, tiers) + CardHeight / 2;
+        return 2 * MathF.Sqrt(Math.Max(0, (edge * edge) - (outside * outside)));
+    }
+
+    private static TextStyle Style(OverviewNode node) => node.Kind switch
+    {
+        OverviewNodeKind.Computer => ComputerText,
+        OverviewNodeKind.BuiltInHub => BuiltInText,
+        _ => CardText,
+    };
+
+    // An angle in degrees turned into (-90, 90], so text drawn at it reads left to right.
+    private static float Upright(float degrees)
+    {
+        degrees = ((degrees % 360) + 360) % 360;
+        return degrees > 270 ? degrees - 360 : degrees > 90 ? degrees - 180 : degrees;
+    }
+
     // Where the boxes go: room for the tier names, and half a card at each edge so no card is cut.
     private static SKRect Area(SKRect bounds, OverviewLayoutKind kind) => kind switch
     {
         OverviewLayoutKind.LeftToRight => new(bounds.Left + MaxCardWidth / 2 + 8, bounds.Top + 24 + CardHeight, bounds.Right - MaxCardWidth / 2 - 8, bounds.Bottom - CardHeight),
-        OverviewLayoutKind.Circles => new(bounds.Left + MaxCardWidth / 2 + 8, bounds.Top + CardHeight + 14, bounds.Right - MaxCardWidth / 2 - 8, bounds.Bottom - CardHeight - 4),
+        OverviewLayoutKind.Circles => new(bounds.Left + 8, bounds.Top + 8, bounds.Right - 8, bounds.Bottom - 8),
         _ => new(bounds.Left + LabelRoom + 8, bounds.Top + 4, bounds.Right - 8, bounds.Bottom - 4),
     };
 
@@ -82,7 +114,7 @@ public static class OverviewDrawing
         return Math.Clamp(gap - 10, MinCardWidth, MaxCardWidth);
     }
 
-    // The tiers: alternate bands with their names for the tree and pyramid layouts, rings for Circles.
+    // The tiers: alternate bands with their names, straight for the tree and pyramid layouts, ring-shaped for Circles.
     private static void Tiers(SKCanvas canvas, OverviewLayoutKind kind, SKRect bounds, SKRect area, int tiers)
     {
         using var fill = new SKPaint { Color = BandFill, IsAntialias = true };
@@ -103,22 +135,23 @@ public static class OverviewDrawing
                     }
                 case OverviewLayoutKind.Circles:
                     {
-                        var radius = OverviewLayout.Ring(area, tier, tiers);
-                        if (radius > 0)
+                        // From the outside in, so each band covers the inner part of the one outside it.
+                        var outer = tiers + 1 - tier;
+                        var edge = OverviewLayout.RingEdge(area, outer, tiers);
+                        using var band = new SKPaint { Color = outer % 2 == 1 ? BandFill : Background, IsAntialias = true };
+                        canvas.DrawCircle(area.MidX, area.MidY, edge, band);
+                        using var dash = SKPathEffect.CreateDash([3, 3], 0);
+                        using var ring = new SKPaint
                         {
-                            using var dash = SKPathEffect.CreateDash([3, 3], 0);
-                            using var ring = new SKPaint
-                            {
-                                Color = CardBorder,
-                                IsAntialias = true,
-                                Style = SKPaintStyle.Stroke,
-                                StrokeWidth = 0.8f,
-                                PathEffect = dash,
-                            };
-                            canvas.DrawCircle(area.MidX, area.MidY, radius, ring);
-                        }
-                        var y = area.MidY - radius - CardHeight / 2 - 5;
-                        TierLabel.Draw(canvas, TierName(tier).ToUpperInvariant(), area.MidX, y, Align.Center);
+                            Color = CardBorder,
+                            IsAntialias = true,
+                            Style = SKPaintStyle.Stroke,
+                            StrokeWidth = 0.8f,
+                            PathEffect = dash,
+                        };
+                        canvas.DrawCircle(area.MidX, area.MidY, edge, ring);
+                        // The name inside the top of the band, above its boxes.
+                        TierLabel.Draw(canvas, TierName(outer).ToUpperInvariant(), area.MidX, area.MidY - edge + 11, Align.Center);
                         break;
                     }
                 default:
@@ -136,7 +169,7 @@ public static class OverviewDrawing
         }
     }
 
-    // A line from the parent to the child: an S-curve along the tiers, straight in the Circles layout.
+    // A line from the parent to the child: an S-curve along the tiers, a curve round the band edge in Circles.
     private static void Edge(SKCanvas canvas, OverviewLayoutKind kind, SKRect area, SKPoint from, SKPoint to, OverviewNode child)
     {
         using var paint = new SKPaint
@@ -176,12 +209,7 @@ public static class OverviewDrawing
     // A rounded card: the computer filled dark, its own hubs dashed and quiet, hubs and devices white with a status dot.
     private static void Card(SKCanvas canvas, OverviewNode node, SKPoint centre, float width)
     {
-        var style = node.Kind switch
-        {
-            OverviewNodeKind.Computer => ComputerText,
-            OverviewNodeKind.BuiltInHub => BuiltInText,
-            _ => CardText,
-        };
+        var style = Style(node);
         if (node.Kind == OverviewNodeKind.Computer)
         {
             width = Math.Clamp(style.Measure(node.Name) + 24, width, MaxCardWidth + 40);
