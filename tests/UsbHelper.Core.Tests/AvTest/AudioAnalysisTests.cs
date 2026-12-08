@@ -163,6 +163,91 @@ public class AudioAnalysisTests
         Assert.Empty(result.Hiccups);
     }
 
+    // #698: the multitone after the steady tone, bass and vocal bands, each measured against the tone's own level.
+    private static float[] RecordAll(Func<float[], float[]>? through = null)
+    {
+        var delay = (int)(0.0125 * Rate);
+        var played = Tone.Samples();
+        var recorded = new float[delay + played.Length + (Rate / 10)];
+        played.CopyTo(recorded, delay);
+        return through?.Invoke(recorded) ?? recorded;
+    }
+
+    // A first-order high-pass at <paramref name="cutoff"/> Hz, twice: a speaker or link that loses the bass.
+    private static float[] HighPass(float[] x, double cutoff)
+    {
+        var alpha = 1 / (1 + (2 * Math.PI * cutoff / Rate));
+        for (var pass = 0; pass < 2; pass++)
+        {
+            var y = new float[x.Length];
+            for (var n = 1; n < x.Length; n++)
+            {
+                y[n] = (float)(alpha * (y[n - 1] + x[n] - x[n - 1]));
+            }
+            x = y;
+        }
+        return x;
+    }
+
+    [Fact]
+    public void EveryBassAndVocalBandIsMeasuredFlat()
+    {
+        var result = AudioAnalysis.Analyze(Tone, RecordAll());
+
+        Assert.Equal(Tone.MultitoneFrequencies, result.Bands.Select(band => band.FrequencyHz));
+        Assert.Contains(result.Bands, band => band.FrequencyHz < 300 && !band.IsVocal); // The bass is there.
+        Assert.Contains(result.Bands, band => band.FrequencyHz is > 400 and < 4500 && band.IsVocal);
+        Assert.All(result.Bands, band => Assert.Equal(0, band.LevelDb, tolerance: 0.3));
+        Assert.Empty(result.WeakBands);
+        Assert.Empty(result.Hiccups);
+    }
+
+    [Fact]
+    public void LostBassIsAWeakBandButTheVocalsStayFine()
+    {
+        var result = AudioAnalysis.Analyze(Tone, RecordAll(x => HighPass(x, 200)));
+
+        var lowest = result.Bands[0];
+        Assert.True(lowest.LevelDb < -15, $"lowest band {lowest.LevelDb} dB");
+        Assert.Contains(lowest, result.WeakBands);
+        Assert.DoesNotContain(result.WeakBands, band => band.IsVocal);
+    }
+
+    [Fact]
+    public void AMissingVocalBandIsWeak()
+    {
+        // The 2 kHz tone cancelled during the multitone, as a notch would.
+        var start = (int)(0.0125 * Rate) + (int)Math.Round(Tone.MultitoneStart * Rate);
+        var vocal = Tone.MultitoneFrequencies.Single(frequency => frequency is > 1500 and < 2500);
+        var result = AudioAnalysis.Analyze(Tone, RecordAll(x =>
+        {
+            for (var n = 0; n < (int)(TestTone.MultitoneSeconds * Rate); n++)
+            {
+                x[start + n] -= (float)(Tone.MultitoneAmplitude * Math.Cos(2 * Math.PI * vocal * n / Rate));
+            }
+            return x;
+        }));
+
+        var weak = Assert.Single(result.WeakBands);
+        Assert.Equal((vocal, true), (weak.FrequencyHz, weak.IsVocal));
+        Assert.True(weak.LevelDb < -20, $"{weak.LevelDb} dB");
+    }
+
+    [Fact]
+    public void AQuieterInputDoesNotMakeTheBandsWeak()
+    {
+        var result = AudioAnalysis.Analyze(Tone, RecordAll(x => [.. x.Select(value => value * 0.25f)]));
+
+        Assert.Equal(-12, result.LevelDb!.Value, tolerance: 0.1);
+        Assert.Empty(result.WeakBands);
+    }
+
+    [Fact]
+    public void ARecordingThatStopsBeforeTheMultitoneHasNoBands()
+    {
+        Assert.Empty(AudioAnalysis.Analyze(Tone, Record()).Bands);
+    }
+
     [Fact]
     public void NoTestSignalIsNotFound()
     {

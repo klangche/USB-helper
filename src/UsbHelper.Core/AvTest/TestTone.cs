@@ -2,9 +2,11 @@ namespace UsbHelper.Core.AvTest;
 
 /// <summary>
 /// The audio test signal (#606), the same on every system: a short rising chirp to find the delay, a pause, then a
-/// steady 997 Hz tone for <see cref="Seconds"/>. 997 Hz is the usual test frequency: it shares no whole ratio with any
-/// sample rate, so every sample of the converter is exercised. The backends play <see cref="Samples"/> and hand back
-/// what they record; <see cref="AudioAnalysis"/> compares the two.
+/// steady 997 Hz tone for <see cref="Seconds"/>, another pause, and a multitone of bass and vocal tones (#698) for
+/// <see cref="MultitoneSeconds"/>. 997 Hz is the usual test frequency: it shares no whole ratio with any sample rate, so
+/// every sample of the converter is exercised; THD+N needs it alone, so the bass and vocal tones come after it. They are a
+/// prime number of hertz near each octave, so no tone's harmonic lands on another. The backends play
+/// <see cref="Samples"/> and hand back what they record; <see cref="AudioAnalysis"/> compares the two.
 /// </summary>
 /// <param name="SampleRate">Samples per second, as played and recorded.</param>
 /// <param name="Seconds">How long the steady tone lasts.</param>
@@ -31,8 +33,29 @@ public sealed record TestTone(int SampleRate, double Seconds)
     /// <summary>The chirp's top frequency: 5 kHz, or a quarter of the sample rate when that is lower.</summary>
     public double ChirpTop => Math.Min(5000, SampleRate / 4.0);
 
+    /// <summary>The bass tones of the multitone, in Hz, near 63, 125 and 250 Hz (#698).</summary>
+    public static IReadOnlyList<double> BassFrequencies { get; } = [61, 127, 251];
+
+    /// <summary>The vocal tones of the multitone, in Hz, near 500 Hz, 1, 2 and 4 kHz (#698): what pro audio needs most.</summary>
+    public static IReadOnlyList<double> VocalFrequencies { get; } = [499, 1009, 2003, 4001];
+
+    /// <summary>The silence between the steady tone and the multitone, in seconds.</summary>
+    public const double MultitonePauseSeconds = 0.1;
+
+    /// <summary>How long the multitone lasts, in seconds.</summary>
+    public const double MultitoneSeconds = 1;
+
+    /// <summary>When the multitone starts, in seconds from the first sample.</summary>
+    public double MultitoneStart => ToneStart + Seconds + MultitonePauseSeconds;
+
+    /// <summary>The multitone's tones, bass first: those well below half the sample rate, which it can carry.</summary>
+    public IReadOnlyList<double> MultitoneFrequencies => [.. BassFrequencies.Concat(VocalFrequencies).Where(frequency => frequency < SampleRate / 2.5)];
+
+    /// <summary>Each multitone tone's peak: together they never pass <see cref="Amplitude"/>, so no converter clips.</summary>
+    public double MultitoneAmplitude => Amplitude / MultitoneFrequencies.Count;
+
     /// <summary>The number of samples of the whole signal.</summary>
-    public int Length => (int)Math.Round((ToneStart + Seconds) * SampleRate);
+    public int Length => (int)Math.Round((MultitoneStart + MultitoneSeconds) * SampleRate);
 
     /// <summary>The signal at a time in seconds from its start; 0 before and after it.</summary>
     public double ValueAt(double seconds)
@@ -45,6 +68,11 @@ public sealed record TestTone(int SampleRate, double Seconds)
         {
             var phase = 2 * Math.PI * ((ChirpBottom * seconds) + ((ChirpTop - ChirpBottom) * seconds * seconds / (2 * ChirpSeconds)));
             return Amplitude * Math.Sin(phase);
+        }
+        if (seconds >= MultitoneStart && seconds < MultitoneStart + MultitoneSeconds)
+        {
+            var t = seconds - MultitoneStart;
+            return MultitoneFrequencies.Sum(frequency => MultitoneAmplitude * Math.Cos(2 * Math.PI * frequency * t));
         }
         if (seconds < ToneStart || seconds >= ToneStart + Seconds)
         {
