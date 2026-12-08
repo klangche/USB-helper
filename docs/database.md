@@ -448,6 +448,12 @@ characters, a tier above `usb.max_tiers`, or a file that is not read (only `base
 `guides/*.yaml` and the `.yaml` files below `computers/` are; a file whose name starts with a dot, such as
 `.template.yaml`, is left out on purpose).
 
+`v5/.checks.yaml` holds the database's expected results (#664): each check is one device behind a row of hubs on one
+system, judged by one philosophy, with the colour it must get. The app's tests run every check against the files, so a
+change to a number and to its expected result go in the same pull request to the database branch. A pull request to
+the database branch runs every test with the code of dev, and only the tests that load the files with the code of the
+last release and the newest beta.
+
 ### Ports and displays
 
 Port capabilities are recorded per physical port under `ports:` in a computer
