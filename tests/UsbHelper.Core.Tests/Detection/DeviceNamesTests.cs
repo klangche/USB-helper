@@ -44,6 +44,9 @@ public class DeviceNamesTests
     [InlineData("4-Port USB 3.0 Hub", "HUB Microchip USB 3.0")]
     [InlineData("USB 3 Hub", "HUB Microchip USB 3")]
     [InlineData("Hub", "HUB Microchip")]
+    [InlineData("USB4 Hub", "HUB Microchip USB 4")]
+    [InlineData("USB4715 high-speed hub", "HUB Microchip")]
+    [InlineData("SMSC USB20H04 3-Port Hub", "HUB Microchip")]
     public void AHubIsNamedHubMakerAndUsbVersion(string product, string expected)
     {
         Assert.Equal(expected, DeviceNames.HubName("Microchip", product));

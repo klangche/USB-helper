@@ -1052,6 +1052,25 @@ public class MainViewModelTests
         Assert.Null(Group(viewModel, "C2"));
     }
 
+    // #675: the hover on a hub named from the USB ID list is its full name, nothing more.
+    [Fact]
+    public void AListNamedHubsHoverShowsItsFullName()
+    {
+        var viewModel = NewViewModel();
+        var named = Hub("DOCK", Device("KEYBOARD")) with
+        {
+            Name = "HUB Microchip USB 2.0",
+            ListName = "Microchip Technology USB 2.0 Hub",
+            SystemName = "Generic USB Hub",
+        };
+        viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [Hub("ROOT", named)])]);
+
+        var tip = Item(viewModel, "DOCK").RowTip;
+        Assert.Contains("Microchip Technology USB 2.0 Hub", tip);
+        Assert.DoesNotContain("Generic USB Hub", tip);
+        Assert.DoesNotContain("Named from", tip);
+    }
+
     [Fact]
     public void EachHubAndDeviceSaysItsTierAndTheHubsInFront()
     {

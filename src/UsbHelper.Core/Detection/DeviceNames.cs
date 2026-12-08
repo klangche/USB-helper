@@ -5,9 +5,9 @@ namespace UsbHelper.Core.Detection;
 /// <summary>
 /// Names a hub or device that reports no product name of its own (#591), the same way on every system: from the public
 /// USB ID list by its vendor and product id. The tree shows the vendor's first word and the product, a hub as "HUB
-/// Microchip USB 2.0" (#648); the full name ("Microchip Technology USB 2.0 Hub") is kept in <see cref="UsbNode.ListName"/> and the
-/// system's own name ("Generic USB Hub", "USB hub") in <see cref="UsbNode.SystemName"/>, both for the hover. Nothing
-/// listed: the node is unchanged.
+/// Microchip USB 2.0" (#648, #675). The full name ("Microchip Technology USB 2.0 Hub") is kept in
+/// <see cref="UsbNode.ListName"/> for the hover, and the system's own name ("Generic USB Hub", "USB hub") in
+/// <see cref="UsbNode.SystemName"/>. Nothing listed: the node is unchanged.
 /// </summary>
 public static class DeviceNames
 {
@@ -24,10 +24,10 @@ public static class DeviceNames
                 : Named(node, Join(FirstWord(ShortVendor(vendorName)), productName), ShortVendor(vendorName), productName)
             : node;
 
-    // A hub says so first, then its maker and USB version: "HUB Microchip USB 2.0" (owner, #648). The version tells a USB 3
-    // hub's two halves apart; a product with none gives "HUB Microchip".
+    // A hub says so first, then its maker and USB version: "HUB Microchip USB 2.0" (owner, #675). The version tells a USB 3
+    // hub's two halves apart; a product with none, or only a part number ("USB4715"), gives "HUB Microchip".
     internal static string HubName(string maker, string product) =>
-        Regex.Match(product, @"\bUSB\s?(\d(?:\.\d)?)", RegexOptions.IgnoreCase) is { Success: true } version
+        Regex.Match(product, @"\bUSB\s?(\d(?:\.\d)?)(?![\w.])", RegexOptions.IgnoreCase) is { Success: true } version
             ? $"HUB {maker} USB {version.Groups[1].Value}"
             : $"HUB {maker}";
 
