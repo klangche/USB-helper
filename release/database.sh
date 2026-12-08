@@ -21,7 +21,11 @@ copied=""
 for version in $formats; do
   if git cat-file -e "$ref:v$version/base.yaml" 2>/dev/null; then
     mkdir "database/v$version"
-    git archive "$ref" "v$version" | tar -x --strip-components=1 -C "database/v$version"
+    # Through a file, not a pipe: macOS's tar stops reading at the end-of-archive marker, and git archive, still
+    # writing the padding after it, then dies of SIGPIPE, which pipefail turns into a failed build (#705).
+    git archive -o "database/v$version.tar" "$ref" "v$version"
+    tar -x --strip-components=1 -C "database/v$version" -f "database/v$version.tar"
+    rm "database/v$version.tar"
     copied="$copied v$version"
   fi
 done
