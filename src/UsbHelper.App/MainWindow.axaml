@@ -70,7 +70,7 @@
         <MenuItem Header="{x:Static res:Strings.MenuCheckForUpdates}" Command="{Binding Update.CheckNow}"
                   IsEnabled="{Binding Update, Converter={x:Static ObjectConverters.IsNotNull}}" />
         <Separator />
-        <MenuItem Header="{x:Static res:Strings.MenuUnlock}" Command="{Binding UnlockCommand}" />
+        <MenuItem Header="{Binding Unlock.MenuText}" Command="{Binding UnlockCommand}" />
         <MenuItem Header="{x:Static res:Strings.MenuAbout}" Command="{Binding AboutCommand}" />
       </MenuItem>
     </Menu>
@@ -229,8 +229,18 @@
         <TextBlock x:Name="DatabaseMarker" DockPanel.Dock="Right" Text="{Binding DatabaseMarker}" FontSize="11" Opacity="0.7"
                    VerticalAlignment="Center" Margin="12,0,0,0" ToolTip.Tip="{Binding DatabaseMarkerDetail}"
                    AutomationProperties.HelpText="{Binding DatabaseMarkerDetail}" />
+        <!-- #688: grey, not link blue; the text colour (white in dark mode) on hover. -->
         <HyperlinkButton Content="{Binding Unlock.UnlockedText}" Command="{Binding UnlockCommand}" Padding="0"
-                         HorizontalAlignment="Left" IsVisible="{Binding Unlock.FeaturesUnlocked}" />
+                         HorizontalAlignment="Left" IsVisible="{Binding Unlock.FeaturesUnlocked}">
+          <HyperlinkButton.Styles>
+            <Style Selector="HyperlinkButton /template/ ContentPresenter">
+              <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+            </Style>
+            <Style Selector="HyperlinkButton:pointerover /template/ ContentPresenter">
+              <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            </Style>
+          </HyperlinkButton.Styles>
+        </HyperlinkButton>
       </DockPanel>
     </Border>
 
