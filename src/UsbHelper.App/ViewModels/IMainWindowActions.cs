@@ -34,6 +34,11 @@ public interface IMainWindowActions
     /// </summary>
     void ExportSetup();
 
+    /// <summary>Opens the visual overview (#694). Nothing by default, for views without it.</summary>
+    void ShowOverview()
+    {
+    }
+
     /// <summary>Opens the log window. Nothing by default, for views without it.</summary>
     void ShowLog()
     {

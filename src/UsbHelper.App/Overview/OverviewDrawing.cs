@@ -1,0 +1,229 @@
+using System.Globalization;
+using SkiaSharp;
+using UsbHelper.App.Report;
+using UsbHelper.App.Resources;
+using UsbHelper.App.ViewModels;
+
+namespace UsbHelper.App.Overview;
+
+/// <summary>
+/// Draws the visual overview (#694) with SkiaSharp, the same for the window, the PDF and the export: soft bands or rings
+/// named "Tier 1", "Tier 2" and so on, curved lines from each box to its parent in the colour of the line's status, and a
+/// card per box with its status dot. Sizes are in points; the caller scales the canvas.
+/// </summary>
+public static class OverviewDrawing
+{
+    private const float LabelRoom = 54;
+    private const float CardHeight = 22;
+    private const float MaxCardWidth = 168;
+    private const float MinCardWidth = 54;
+    private static readonly SKColor Background = SKColors.White;
+    private static readonly SKColor BandFill = SKColor.Parse("#F3F5F8");
+    private static readonly SKColor CardBorder = SKColor.Parse("#D5DAE1");
+    private static readonly SKColor Trunk = SKColor.Parse(StatusColors.Trunk);
+    private static readonly TextStyle TierLabel = new(ReportFace.SemiBold, 8, ReportPdf.Muted, 0.6f);
+    private static readonly TextStyle CardText = new(ReportFace.Medium, 8.5f, ReportPdf.Ink);
+    private static readonly TextStyle ComputerText = new(ReportFace.SemiBold, 9, SKColors.White);
+    private static readonly TextStyle BuiltInText = new(ReportFace.Regular, 8.5f, ReportPdf.Muted, Oblique: true);
+
+    /// <summary>"Tier 3": the label of a tier's band or ring.</summary>
+    public static string TierName(int tier) => string.Format(CultureInfo.CurrentCulture, Strings.OverviewTier, tier);
+
+    /// <summary>Draws <paramref name="root"/> in <paramref name="kind"/> filling <paramref name="bounds"/>, on a white background.</summary>
+    public static void Draw(SKCanvas canvas, OverviewNode root, OverviewLayoutKind kind, SKRect bounds)
+    {
+        lock (ReportPdf.Gate) // The Inter faces are shared with the PDF (see ReportPdf).
+        {
+            using var background = new SKPaint { Color = Background };
+            canvas.DrawRect(bounds, background);
+            var tiers = root.DeepestTier;
+            var area = Area(bounds, kind);
+            var points = OverviewLayout.Place(root, kind, area);
+            var cardWidth = CardWidth(root, kind, area, points);
+            Tiers(canvas, kind, bounds, area, tiers);
+            foreach (var parent in root.All())
+            {
+                foreach (var child in parent.Children)
+                {
+                    Edge(canvas, kind, area, points[parent], points[child], child);
+                }
+            }
+            foreach (var node in root.All())
+            {
+                Card(canvas, node, points[node], cardWidth);
+            }
+        }
+    }
+
+    // Where the boxes go: room for the tier names, and half a card at each edge so no card is cut.
+    private static SKRect Area(SKRect bounds, OverviewLayoutKind kind) => kind switch
+    {
+        OverviewLayoutKind.LeftToRight => new(bounds.Left + MaxCardWidth / 2 + 8, bounds.Top + 24 + CardHeight, bounds.Right - MaxCardWidth / 2 - 8, bounds.Bottom - CardHeight),
+        OverviewLayoutKind.Circles => new(bounds.Left + MaxCardWidth / 2 + 8, bounds.Top + CardHeight + 14, bounds.Right - MaxCardWidth / 2 - 8, bounds.Bottom - CardHeight - 4),
+        _ => new(bounds.Left + LabelRoom + 8, bounds.Top + 4, bounds.Right - 8, bounds.Bottom - 4),
+    };
+
+    // As wide as the name needs, at most as wide as the space between neighbours on one tier allows.
+    private static float CardWidth(OverviewNode root, OverviewLayoutKind kind, SKRect area, IReadOnlyDictionary<OverviewNode, SKPoint> points)
+    {
+        if (kind is OverviewLayoutKind.LeftToRight)
+        {
+            return Math.Clamp(area.Width / Math.Max(1, root.DeepestTier) - 16, MinCardWidth, MaxCardWidth);
+        }
+        var gap = root.All().GroupBy(node => node.Tier)
+            .SelectMany(row => row.Select(node => points[node]).OrderBy(point => point.X).Zip(row.Select(node => points[node]).OrderBy(point => point.X).Skip(1),
+                (a, b) => kind == OverviewLayoutKind.Circles ? SKPoint.Distance(a, b) : b.X - a.X))
+            .DefaultIfEmpty(MaxCardWidth + 10).Min();
+        return Math.Clamp(gap - 10, MinCardWidth, MaxCardWidth);
+    }
+
+    // The tiers: alternate bands with their names for the tree and pyramid layouts, rings for Circles.
+    private static void Tiers(SKCanvas canvas, OverviewLayoutKind kind, SKRect bounds, SKRect area, int tiers)
+    {
+        using var fill = new SKPaint { Color = BandFill, IsAntialias = true };
+        for (var tier = 1; tier <= tiers; tier++)
+        {
+            switch (kind)
+            {
+                case OverviewLayoutKind.LeftToRight:
+                    {
+                        var width = area.Width / tiers;
+                        var left = area.Left + (tier - 1) * width;
+                        if (tier % 2 == 1)
+                        {
+                            canvas.DrawRoundRect(SKRect.Create(left + 2, bounds.Top + 2, width - 4, bounds.Height - 4), 8, 8, fill);
+                        }
+                        TierLabel.Draw(canvas, TierName(tier).ToUpperInvariant(), left + width / 2, bounds.Top + 16, Align.Center);
+                        break;
+                    }
+                case OverviewLayoutKind.Circles:
+                    {
+                        var radius = OverviewLayout.Ring(area, tier, tiers);
+                        if (radius > 0)
+                        {
+                            using var ring = new SKPaint
+                            {
+                                Color = CardBorder,
+                                IsAntialias = true,
+                                Style = SKPaintStyle.Stroke,
+                                StrokeWidth = 0.8f,
+                                PathEffect = SKPathEffect.CreateDash([3, 3], 0)
+                            };
+                            canvas.DrawCircle(area.MidX, area.MidY, radius, ring);
+                        }
+                        var y = area.MidY - radius - CardHeight / 2 - 5;
+                        TierLabel.Draw(canvas, TierName(tier).ToUpperInvariant(), area.MidX, y, Align.Center);
+                        break;
+                    }
+                default:
+                    {
+                        var height = area.Height / tiers;
+                        var top = area.Top + (tier - 1) * height;
+                        if (tier % 2 == 1)
+                        {
+                            canvas.DrawRoundRect(SKRect.Create(bounds.Left + 2, top + 1, bounds.Width - 4, height - 2), 8, 8, fill);
+                        }
+                        TierLabel.Draw(canvas, TierName(tier).ToUpperInvariant(), bounds.Left + 12, top + height / 2 + TierLabel.CapHalf);
+                        break;
+                    }
+            }
+        }
+    }
+
+    // A line from the parent to the child: an S-curve along the tiers, straight in the Circles layout.
+    private static void Edge(SKCanvas canvas, OverviewLayoutKind kind, SKRect area, SKPoint from, SKPoint to, OverviewNode child)
+    {
+        using var paint = new SKPaint
+        {
+            Color = child.Status is { } status ? ReportPdf.Color(status).WithAlpha(150) : Trunk,
+            IsAntialias = true,
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = 1.6f,
+            StrokeCap = SKStrokeCap.Round,
+        };
+        using var path = new SKPath();
+        path.MoveTo(from);
+        switch (kind)
+        {
+            case OverviewLayoutKind.Circles:
+                {
+                    // Out from the parent along its own angle, round to the child's angle half way between the rings, then in.
+                    var centre = new SKPoint(area.MidX, area.MidY);
+                    var middle = (SKPoint.Distance(from, centre) + SKPoint.Distance(to, centre)) / 2;
+                    SKPoint At(SKPoint point) => SKPoint.Distance(point, centre) < 0.5f ? point
+                        : centre + new SKPoint((point.X - centre.X) * middle / SKPoint.Distance(point, centre), (point.Y - centre.Y) * middle / SKPoint.Distance(point, centre));
+                    path.CubicTo(At(from), At(to), to);
+                    break;
+                }
+            case OverviewLayoutKind.LeftToRight:
+                var midX = (from.X + to.X) / 2;
+                path.CubicTo(midX, from.Y, midX, to.Y, to.X, to.Y);
+                break;
+            default:
+                var midY = (from.Y + to.Y) / 2;
+                path.CubicTo(from.X, midY, to.X, midY, to.X, to.Y);
+                break;
+        }
+        canvas.DrawPath(path, paint);
+    }
+
+    // A rounded card: the computer filled dark, its own hubs dashed and quiet, hubs and devices white with a status dot.
+    private static void Card(SKCanvas canvas, OverviewNode node, SKPoint centre, float width)
+    {
+        var style = node.Kind switch
+        {
+            OverviewNodeKind.Computer => ComputerText,
+            OverviewNodeKind.BuiltInHub => BuiltInText,
+            _ => CardText,
+        };
+        if (node.Kind == OverviewNodeKind.Computer)
+        {
+            width = Math.Clamp(style.Measure(node.Name) + 24, width, MaxCardWidth + 40);
+        }
+        var rect = SKRect.Create(centre.X - width / 2, centre.Y - CardHeight / 2, width, CardHeight);
+        using var shadow = new SKPaint { Color = new SKColor(0, 0, 0, 22), IsAntialias = true, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2) };
+        canvas.DrawRoundRect(rect with { Top = rect.Top + 1.5f, Bottom = rect.Bottom + 1.5f }, 7, 7, shadow);
+        using var fill = new SKPaint { Color = node.Kind == OverviewNodeKind.Computer ? ReportPdf.Accent : SKColors.White, IsAntialias = true };
+        canvas.DrawRoundRect(rect, 7, 7, fill);
+        if (node.Kind != OverviewNodeKind.Computer)
+        {
+            using var border = new SKPaint
+            {
+                Color = node.Kind == OverviewNodeKind.Hub ? ReportPdf.Muted : CardBorder,
+                IsAntialias = true,
+                Style = SKPaintStyle.Stroke,
+                StrokeWidth = node.Kind == OverviewNodeKind.Hub ? 1 : 0.8f,
+                PathEffect = node.Kind == OverviewNodeKind.BuiltInHub ? SKPathEffect.CreateDash([3, 2], 0) : null,
+            };
+            canvas.DrawRoundRect(rect, 7, 7, border);
+        }
+        var textLeft = rect.Left + 9;
+        if (node.Status is { } status)
+        {
+            ReportPdf.Dot(canvas, rect.Left + 10, centre.Y, 3.2f, ReportPdf.Color(status));
+            textLeft = rect.Left + 18;
+        }
+        var text = style.Fit(node.Name, rect.Right - 7 - textLeft);
+        if (node.Status == null)
+        {
+            style.Draw(canvas, text, centre.X, centre.Y + style.CapHalf, Align.Center);
+        }
+        else
+        {
+            style.Draw(canvas, text, textLeft, centre.Y + style.CapHalf);
+        }
+    }
+
+    /// <summary>The overview as a PNG of <paramref name="width"/> by <paramref name="height"/> points, at <paramref name="scale"/> pixels a point.</summary>
+    public static byte[] Png(OverviewNode root, OverviewLayoutKind kind, float width, float height, float scale)
+    {
+        using var bitmap = new SKBitmap((int)Math.Ceiling(width * scale), (int)Math.Ceiling(height * scale));
+        using (var canvas = new SKCanvas(bitmap))
+        {
+            canvas.Scale(scale);
+            Draw(canvas, root, kind, SKRect.Create(width, height));
+        }
+        using var data = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+}

@@ -1,0 +1,120 @@
+using SkiaSharp;
+using UsbHelper.App.Overview;
+using UsbHelper.App.ViewModels;
+using UsbHelper.Core.Detection;
+using UsbHelper.Core.Diagnostics;
+
+namespace UsbHelper.App.Tests.Overview;
+
+// #694: the visual overview, the USB tree by tier.
+public class OverviewTests
+{
+    private static UsbNode Device(string id) => new(id, UsbNodeKind.Device, id, []);
+
+    private static UsbNode Port(string hubId, int number, UsbNode? child) =>
+        new($"{hubId}|port{number}", UsbNodeKind.Port, $"Port {number}", child == null ? [] : [child]) { PortNumber = number };
+
+    private static UsbNode Hub(string id, params UsbNode?[] ports) =>
+        new(id, UsbNodeKind.Hub, id, ports.Select((child, index) => Port(id, index + 1, child)).ToList());
+
+    // Controller > root hub > port 1: a hub with a keyboard; port 2: a camera. A Mac's controller reports its tier limit.
+    private static OverviewNode Overview(int? tierLimit = null)
+    {
+        var root = Hub("ROOT", Hub("HUB", Device("KEYBOARD"), null), Device("CAMERA"));
+        var viewModel = new MainViewModel(null, [], new ComputerIdentity("Apple Inc.", "MacBookPro18,2"), () => [], new EventLog());
+        viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root]) { TierLimit = tierLimit }]);
+        return viewModel.Overview();
+    }
+
+    private static OverviewNode Named(OverviewNode root, string name) => root.All().Single(node => node.Name.StartsWith(name, StringComparison.Ordinal));
+
+    [Fact]
+    public void TheComputerIsTierOneAndEachHubAddsATier()
+    {
+        var root = Overview();
+
+        Assert.Equal((OverviewNodeKind.Computer, 1), (root.Kind, root.Tier));
+        Assert.Equal(2, Named(root, "HUB").Tier);
+        Assert.Equal(3, Named(root, "KEYBOARD").Tier);
+        Assert.Equal(2, Named(root, "CAMERA").Tier);
+        Assert.Same(Named(root, "KEYBOARD"), Assert.Single(Named(root, "HUB").Children));
+        Assert.DoesNotContain(root.All(), node => node.Kind == OverviewNodeKind.BuiltInHub);
+    }
+
+    // An M1 Max reports tier limit 6: one hub inside the computer, its own tier, and everything plugged in is one deeper.
+    [Fact]
+    public void AMacsHiddenHubIsItsOwnTier()
+    {
+        var root = Overview(tierLimit: 6);
+
+        var builtIn = Assert.Single(root.Children);
+        Assert.Equal((OverviewNodeKind.BuiltInHub, 2), (builtIn.Kind, builtIn.Tier));
+        Assert.Equal(3, Named(root, "HUB").Tier);
+        Assert.Equal(4, Named(root, "KEYBOARD").Tier);
+        Assert.Equal(3, Named(root, "CAMERA").Tier);
+        Assert.Equal(4, root.DeepestTier);
+    }
+
+    [Fact]
+    public void TopToBottomPutsATierOnARowBelowTheOneBefore()
+    {
+        var root = Overview(tierLimit: 6);
+        var points = OverviewLayout.Place(root, OverviewLayoutKind.TopToBottom, SKRect.Create(400, 400));
+
+        foreach (var tier in root.All().GroupBy(node => node.Tier))
+        {
+            Assert.Single(tier.Select(node => points[node].Y).Distinct());
+        }
+        Assert.True(points[Named(root, "KEYBOARD")].Y > points[Named(root, "HUB")].Y);
+        Assert.Equal(points[Named(root, "HUB")].X, points[Named(root, "KEYBOARD")].X); // A parent over its only child.
+    }
+
+    [Fact]
+    public void LeftToRightPutsATierInAColumn()
+    {
+        var root = Overview();
+        var points = OverviewLayout.Place(root, OverviewLayoutKind.LeftToRight, SKRect.Create(400, 400));
+
+        Assert.Equal(points[Named(root, "HUB")].X, points[Named(root, "CAMERA")].X);
+        Assert.True(points[Named(root, "KEYBOARD")].X > points[Named(root, "HUB")].X);
+    }
+
+    [Fact]
+    public void ThePyramidCentresEveryTier()
+    {
+        var root = Overview();
+        var points = OverviewLayout.Place(root, OverviewLayoutKind.Pyramid, SKRect.Create(400, 400));
+
+        foreach (var tier in root.All().GroupBy(node => node.Tier))
+        {
+            Assert.Equal(200, tier.Average(node => points[node].X), 3);
+        }
+    }
+
+    [Fact]
+    public void CirclesPutTheComputerInTheMiddleAndEachTierOnARing()
+    {
+        var root = Overview(tierLimit: 6);
+        var area = SKRect.Create(400, 400);
+        var points = OverviewLayout.Place(root, OverviewLayoutKind.Circles, area);
+
+        Assert.Equal(new SKPoint(200, 200), points[root]);
+        foreach (var node in root.All())
+        {
+            Assert.Equal(OverviewLayout.Ring(area, node.Tier, root.DeepestTier), SKPoint.Distance(points[node], new SKPoint(200, 200)), 2);
+        }
+    }
+
+    [Theory]
+    [InlineData(OverviewLayoutKind.Circles)]
+    [InlineData(OverviewLayoutKind.LeftToRight)]
+    [InlineData(OverviewLayoutKind.TopToBottom)]
+    [InlineData(OverviewLayoutKind.Pyramid)]
+    public void EveryLayoutDraws(OverviewLayoutKind kind)
+    {
+        var png = OverviewDrawing.Png(Overview(tierLimit: 6), kind, 600, 400, 1);
+
+        using var bitmap = SKBitmap.Decode(png);
+        Assert.Equal((600, 400), (bitmap.Width, bitmap.Height));
+    }
+}

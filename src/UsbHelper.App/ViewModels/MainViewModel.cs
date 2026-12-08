@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
 using UsbHelper.App.Licensing;
+using UsbHelper.App.Overview;
 using UsbHelper.App.Report;
 using UsbHelper.App.Resources;
 using UsbHelper.App.Settings;
@@ -406,6 +407,7 @@ public sealed class MainViewModel : ObservableObject
         UnlockCommand = new RelayCommand(() => Window?.ShowUnlock());
         CopyTreeCommand = new RelayCommand(() => Window?.CopyText(TreeWithHeader()), () => Roots.Count > 0);
         ExportSetupCommand = new RelayCommand(() => Window?.ExportSetup(), () => Roots.Count > 0);
+        ShowOverviewCommand = new RelayCommand(() => Window?.ShowOverview(), () => Roots.Count > 0);
         ShowLogCommand = new RelayCommand(() => Window?.ShowLog());
         RefreshCommand = new RelayCommand(() => Window?.ConfirmRefresh(), () => !IsLoading);
     }
@@ -1454,6 +1456,19 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>File > Export full setup (#135).</summary>
     public RelayCommand ExportSetupCommand { get; }
 
+    /// <summary>The Visual overview button (#694): opens the USB tree drawn by tier.</summary>
+    public RelayCommand ShowOverviewCommand { get; }
+
+    /// <summary>
+    /// The visual overview (#694) of the tree as the window shows it: this computer on tier 1, its own hubs (measured, or
+    /// reported by the system) as their own tiers, then each hub and device on the tier the count uses.
+    /// </summary>
+    public OverviewNode Overview()
+    {
+        var paths = TopologyCounts.Paths(tree, marks);
+        return OverviewNode.Build(Roots[0], ShortHostName, id => paths.TryGetValue(id, out var path) ? path.ComputerHubs.Count : 0);
+    }
+
     /// <summary>File > Show log: opens the log window, which left the top bar for the export popup.</summary>
     public RelayCommand ShowLogCommand { get; }
 
@@ -2058,6 +2073,7 @@ public sealed class MainViewModel : ObservableObject
         LogTree();
         CopyTreeCommand.Refresh();
         ExportSetupCommand.Refresh();
+        ShowOverviewCommand.Refresh();
         OnPropertyChanged(nameof(PdfTip));
     }
 

@@ -203,6 +203,9 @@
            menu; Refresh is in the File menu and on F5. -->
       <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.UnlockOpen}" Command="{Binding UnlockCommand}" IsVisible="{Binding !Unlock.FeaturesUnlocked}" />
       <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.Export}" Command="{Binding ExportSetupCommand}" />
+      <!-- #694: the USB tree drawn by tier, in a layout of the user's choice. -->
+      <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.OverviewButton}" Command="{Binding ShowOverviewCommand}"
+              ToolTip.Tip="{x:Static res:Strings.OverviewButtonTip}" />
       <!-- #587: the Tests panel, built into the right column; the button opens and closes it. -->
       <ToggleButton DockPanel.Dock="Right" Content="{x:Static res:Strings.TestsButton}" IsChecked="{Binding Tests.IsOpen}"
                     ToolTip.Tip="{x:Static res:Strings.TestsButtonTip}" />
