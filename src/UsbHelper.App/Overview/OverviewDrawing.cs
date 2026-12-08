@@ -62,19 +62,32 @@ public static class OverviewDrawing
                 var turn = kind == OverviewLayoutKind.Circles && node.Kind != OverviewNodeKind.Computer
                     ? Upright(MathF.Atan2(points[node].Y - area.MidY, points[node].X - area.MidX) * 180 / MathF.PI + 90)
                     : 0;
-                var width = kind == OverviewLayoutKind.Circles && node.Kind != OverviewNodeKind.Computer
-                    ? Math.Min(Math.Min(cardWidth, Chord(area, node.Tier, tiers)), Style(node).Measure(node.Name) + (node.Status == null ? 20 : 28))
-                    : cardWidth;
                 canvas.Save();
                 canvas.RotateDegrees(turn, points[node].X, points[node].Y);
-                Card(canvas, node, points[node], Math.Max(width, MinCardWidth));
+                Card(canvas, node, points[node], BoxWidth(node, kind, area, tiers, cardWidth));
                 canvas.Restore();
             }
         }
     }
 
+    /// <summary>
+    /// How wide <paramref name="node"/>'s box is: <paramref name="cardWidth"/>, but in Circles only as wide as its name
+    /// needs and never wider than its band allows (the name is shortened instead).
+    /// </summary>
+    internal static float BoxWidth(OverviewNode node, OverviewLayoutKind kind, SKRect area, int tiers, float cardWidth)
+    {
+        if (kind != OverviewLayoutKind.Circles || node.Kind == OverviewNodeKind.Computer)
+        {
+            return cardWidth;
+        }
+        var chord = Chord(area, node.Tier, tiers);
+        var wanted = Math.Max(Style(node).Measure(node.Name) + (node.Status == null ? 20 : 28), MinCardWidth);
+        return Math.Min(Math.Min(cardWidth, wanted), chord);
+    }
+
     // The widest straight box that stays inside its tier's band in Circles: its outer corners reach the band's edge.
-    private static float Chord(SKRect area, int tier, int tiers)
+    // Internal for the tests.
+    internal static float Chord(SKRect area, int tier, int tiers)
     {
         var edge = OverviewLayout.RingEdge(area, tier, tiers) - 2;
         var outside = OverviewLayout.Ring(area, tier, tiers) + CardHeight / 2;
@@ -110,9 +123,11 @@ public static class OverviewDrawing
         {
             return Math.Clamp(area.Width / Math.Max(1, root.DeepestTier) - 16, MinCardWidth, MaxCardWidth);
         }
+        // Neighbours on a tier: in order along the row, or round the ring for Circles.
+        Func<SKPoint, float> order = kind == OverviewLayoutKind.Circles ? point => MathF.Atan2(point.Y - area.MidY, point.X - area.MidX) : point => point.X;
         var gap = root.All().GroupBy(node => node.Tier)
-            .SelectMany(row => row.Select(node => points[node]).OrderBy(point => point.X).Zip(row.Select(node => points[node]).OrderBy(point => point.X).Skip(1),
-                (a, b) => kind == OverviewLayoutKind.Circles ? SKPoint.Distance(a, b) : b.X - a.X))
+            .Select(row => row.Select(node => points[node]).OrderBy(order).ToList())
+            .SelectMany(row => row.Zip(row.Skip(1), (a, b) => kind == OverviewLayoutKind.Circles ? SKPoint.Distance(a, b) : b.X - a.X))
             .DefaultIfEmpty(MaxCardWidth + 10).Min();
         return Math.Clamp(gap - 10, MinCardWidth, MaxCardWidth);
     }
@@ -153,7 +168,9 @@ public static class OverviewDrawing
                             PathEffect = dash,
                         };
                         canvas.DrawCircle(area.MidX, area.MidY, edge, ring);
-                        // The name inside the top of the band, above its boxes.
+                        // The name inside the top of the band, outside its boxes' ring: clear of them while the band is at
+                        // least 44 points wide (the window's is for up to six tiers); in a narrower band a box at the very top
+                        // can touch it.
                         TierLabel.Draw(canvas, TierName(outer).ToUpperInvariant(), area.MidX, area.MidY - edge + 11, Align.Center);
                         break;
                     }
@@ -172,7 +189,7 @@ public static class OverviewDrawing
         }
     }
 
-    // A line from the parent to the child: an S-curve along the tiers, a curve round the band edge in Circles.
+    // A line from the parent to the child: an S-curve along the tiers, in Circles a curve that bends round half way between the two rings.
     private static void Edge(SKCanvas canvas, OverviewLayoutKind kind, SKRect area, SKPoint from, SKPoint to, OverviewNode child)
     {
         using var paint = new SKPaint
