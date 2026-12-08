@@ -50,15 +50,18 @@ public sealed record AudioResult(
 }
 
 /// <summary>
-/// Compares what was recorded with the <see cref="TestTone"/> that was played (#606), the same on every system: the
-/// backends only hand in samples. It finds the delay from the chirp, then follows the tone in short blocks, fitting its
-/// level and phase in each, and looks at what is left over:
+/// Compares what was recorded with the <see cref="TestTone"/> that was played (#606, #697), the same on every system: the
+/// backends only hand in samples. It finds the delay from the chirp (either polarity), then follows the tone in short
+/// blocks, fitting its level, phase and any DC offset in each, and looks at what is left over:
 /// <list type="bullet">
-/// <item>Dropouts: stretches of near silence.</item>
-/// <item>Clicks: single spikes in what is left over, far above its noise.</item>
+/// <item>Dropouts: stretches of near silence, and a recording that ends before the tone did.</item>
+/// <item>Clicks: single spikes in what is left over, far above its noise, and jumps in the tone's phase (a lost or
+/// repeated buffer).</item>
 /// <item>Distortion and noise: what is left over against the tone (THD+N), over the run and per second.</item>
 /// <item>Level drops, the round-trip delay, and the drift between the two clocks.</item>
 /// </list>
+/// The backend must start recording before it plays, and the round trip must be under <see cref="LongestDelay"/>:
+/// otherwise the chirp is not found and nothing is measured.
 /// </summary>
 public static class AudioAnalysis
 {
@@ -74,14 +77,25 @@ public static class AudioAnalysis
     /// <summary>A second whose THD+N is this many dB above the run's typical second is a distortion hiccup.</summary>
     public const double DistortionRiseDb = 10;
 
+    /// <summary>
+    /// A second cleaner than this is not a distortion hiccup, however much it rose: in a quiet room a voice would
+    /// otherwise count.
+    /// </summary>
+    public const double DistortionFloorDb = -40;
+
     /// <summary>The longest round-trip delay looked for.</summary>
     public static readonly TimeSpan LongestDelay = TimeSpan.FromSeconds(1);
 
-    // The tone is followed in blocks this long: short enough to follow a level change, long enough for ten periods.
+    /// <summary>
+    /// The start of the tone that is not judged: through a speaker and a microphone the room's echo builds up first.
+    /// </summary>
+    public static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(0.3);
+
+    // The tone is followed in blocks this long: short enough to follow a level change, long enough for eleven periods.
     private const double BlockSeconds = 0.01;
 
-    // Not judged at each end of the tone.
-    private const double GuardSeconds = 0.02;
+    // The end of the tone is a step in the signal, not a fault: not judged.
+    private const double TailSeconds = 0.02;
 
     // Silence is looked for in windows this long, two periods of the tone.
     private const double SilenceWindowSeconds = 0.002;
@@ -89,66 +103,57 @@ public static class AudioAnalysis
     // Spikes closer than this are one click.
     private const double ClickMergeSeconds = 0.005;
 
-    // The chirp must match at least this well (normalised correlation) to count as found.
+    // A jump in the tone's phase of more than this many radians is a click.
+    private const double PhaseJumpRadians = 0.2;
+
+    // The chirp must match at least this well (normalised correlation, either polarity) to count as found.
     private const double FoundCorrelation = 0.5;
 
     /// <summary>Analyses a recording of <paramref name="tone"/> at the tone's sample rate.</summary>
     public static AudioResult Analyze(TestTone tone, ReadOnlySpan<float> recorded)
     {
         var rate = tone.SampleRate;
-        var delay = FindDelay(tone, recorded);
-        if (delay is not { } lag)
+        if (FindDelay(tone, recorded) is not var (lag, gain))
         {
             return AudioResult.NotFound;
         }
-        // The tone's first and last moments are a step in the signal, not a fault: a short guard at each end is not judged.
-        var guard = (int)Math.Round(GuardSeconds * rate);
-        var start = lag + (int)Math.Round(TestTone.ToneStart * rate) + guard;
-        var end = Math.Min(recorded.Length, start - guard + (int)Math.Round(tone.Seconds * rate) - guard);
         var block = Math.Max(1, (int)Math.Round(BlockSeconds * rate));
-        if (end - start < block)
-        {
-            return AudioResult.NotFound;
-        }
-        var length = end - start;
-        var x = recorded.Slice(start, length);
+        var settle = (int)Math.Round(SettleTime.TotalSeconds * rate);
+        var toneStart = lag + (int)Math.Round(TestTone.ToneStart * rate);
+        var start = toneStart + settle;
+        var wantedEnd = toneStart + (int)Math.Round(tone.Seconds * rate) - (int)Math.Round(TailSeconds * rate);
+        var end = Math.Min(recorded.Length, wantedEnd);
+        var blocks = Math.Max(0, (end - start) / block);
+        var x = blocks > 0 ? recorded.Slice(start, blocks * block) : [];
+        var offset = Time(settle, rate);
 
-        // Each block's own fit of the tone, and what is left over.
-        var blocks = length / block;
-        var amplitude = new double[blocks];
-        var phase = new double[blocks];
-        var residual = new double[blocks * block];
-        var fitted = new double[blocks * block];
-        var omega = 2 * Math.PI * TestTone.Frequency / rate;
-        for (var b = 0; b < blocks; b++)
-        {
-            // The tone with a level that may change evenly across the block (a fade is not a fault), fitted by least squares.
-            var from = b * block;
-            var mid = from + ((block - 1) / 2.0);
-            var weights = Fit(x, from, block, i => [Math.Cos(omega * i), Math.Sin(omega * i), (i - mid) / block * Math.Cos(omega * i), (i - mid) / block * Math.Sin(omega * i)]);
-            amplitude[b] = Math.Sqrt((weights[0] * weights[0]) + (weights[1] * weights[1]));
-            phase[b] = Math.Atan2(weights[1], weights[0]);
-            for (var i = from; i < from + block; i++)
-            {
-                var slope = (i - mid) / block;
-                var fit = ((weights[0] + (slope * weights[2])) * Math.Cos(omega * i)) + ((weights[1] + (slope * weights[3])) * Math.Sin(omega * i));
-                fitted[i] = fit;
-                residual[i] = x[i] - fit;
-            }
-        }
-        var level = Median(amplitude);
+        var fit = FitBlocks(x, blocks, block, rate);
+        // The tone's level: the loud blocks, so a long silence (an unplug) does not pull it down; the chirp's when the
+        // tone is mostly gone.
+        var chirpLevel = Math.Abs(gain) * TestTone.Amplitude;
+        var loud = Percentile(fit.Amplitude, 0.9);
+        var level = loud >= chirpLevel / 4 ? loud : chirpLevel;
         if (level < 1e-6)
         {
             return AudioResult.NotFound;
         }
 
         var hiccups = new List<AudioHiccup>();
-        var silent = Silence(x[..(blocks * block)], level * SilenceRatio, Math.Max(1, (int)Math.Round(SilenceWindowSeconds * rate)));
-        foreach (var (from, to) in Runs(silent))
+        var silent = Silence(x, level * SilenceRatio, Math.Max(1, (int)Math.Round(SilenceWindowSeconds * rate)));
+        var dropouts = Runs(silent).ToList();
+        // A recording that stops before the tone did: the rest is a dropout, joined to one that runs to the end.
+        if (end < wantedEnd)
         {
-            hiccups.Add(new AudioHiccup(AudioHiccupKind.Dropout, Time(from, rate), Time(to - from, rate)));
+            var from = dropouts.Count > 0 && dropouts[^1].To == x.Length ? dropouts[^1].From : x.Length;
+            if (dropouts.Count > 0 && dropouts[^1].To == x.Length)
+            {
+                dropouts.RemoveAt(dropouts.Count - 1);
+            }
+            dropouts.Add((from, wantedEnd - start));
         }
-        // A block that touches a dropout has its edges in what is left over: it is not judged again.
+        hiccups.AddRange(dropouts.Select(run => new AudioHiccup(AudioHiccupKind.Dropout, Time(run.From, rate) + offset, Time(run.To - run.From, rate))));
+
+        // A block next to a dropout has its edges in what is left over: it is not judged again.
         var touched = new bool[blocks];
         for (var i = 0; i < silent.Length; i++)
         {
@@ -159,25 +164,128 @@ public static class AudioAnalysis
             }
         }
 
-        var clicks = Clicks(residual, touched, block, level, rate);
-        clicks.AddRange(PhaseJumps(phase, amplitude, touched, clicks, level, block, rate));
-        hiccups.AddRange(clicks);
-        hiccups.AddRange(LevelDrops(amplitude, touched, level, block, rate));
-        var clickBlocks = new HashSet<int>(clicks.Select(click => (int)(click.At.TotalSeconds * rate) / block));
-        var (thd, distortion) = Distortion(residual, fitted, touched, clickBlocks, block, rate, guard);
+        // The tone's steady phase change from the drift, so only what departs from it is a jump.
+        var phaseRate = PhaseRate(fit, touched, level, block, rate);
+        var clicks = Clicks(fit, touched, block, level, rate);
+        clicks.AddRange(PhaseJumps(fit, touched, clicks, level, block, rate, phaseRate ?? 0));
+        hiccups.AddRange(clicks.Select(click => click with { At = click.At + offset }));
+        hiccups.AddRange(LevelDrops(fit.Amplitude, touched, level, block, rate).Select(drop => drop with { At = drop.At + offset }));
+        var clickBlocks = clicks.Select(click => (int)(click.At.TotalSeconds * rate) / block).ToHashSet();
+        var (thd, distortion) = Distortion(fit, touched, clickBlocks, block, rate, settle);
+        hiccups.AddRange(distortion);
 
-        var offset = Time(guard, rate);
         return new AudioResult(
             true,
-            [.. hiccups.Select(hiccup => hiccup with { At = hiccup.At + offset }).Concat(distortion).OrderBy(hiccup => hiccup.At)],
+            [.. hiccups.OrderBy(hiccup => hiccup.At)],
             thd,
             Time(lag, rate),
-            Drift(phase, amplitude, touched, level, block, rate),
+            phaseRate is { } radians ? -radians / (2 * Math.PI * TestTone.Frequency) * 1e6 : null,
             20 * Math.Log10(level / TestTone.Amplitude));
     }
 
-    // The lag at which the chirp matches best, or null when it does not match well anywhere.
-    private static int? FindDelay(TestTone tone, ReadOnlySpan<float> recorded)
+    // Each block's fit: the tone's level and phase, its energy, and what is left over.
+    private sealed record Blocks(double[] Amplitude, double[] Phase, double[] Signal, double[] Leftover, float[] Residual);
+
+    // The tone with a DC offset and a level that may change evenly across the block (a fade is not a fault), fitted by
+    // least squares in each block.
+    private static Blocks FitBlocks(ReadOnlySpan<float> x, int blocks, int block, int rate)
+    {
+        var fit = new Blocks(new double[blocks], new double[blocks], new double[blocks], new double[blocks], new float[blocks * block]);
+        var omega = 2 * Math.PI * TestTone.Frequency / rate;
+        Span<double> basis = stackalloc double[Terms];
+        Span<double> matrix = stackalloc double[Terms * (Terms + 1)];
+        Span<double> weights = stackalloc double[Terms];
+        for (var b = 0; b < blocks; b++)
+        {
+            var from = b * block;
+            var mid = from + ((block - 1) / 2.0);
+            matrix.Clear();
+            for (var i = from; i < from + block; i++)
+            {
+                Basis(basis, i, omega, mid, block);
+                for (var row = 0; row < Terms; row++)
+                {
+                    for (var column = 0; column < Terms; column++)
+                    {
+                        matrix[(row * (Terms + 1)) + column] += basis[row] * basis[column];
+                    }
+                    matrix[(row * (Terms + 1)) + Terms] += basis[row] * x[i];
+                }
+            }
+            Solve(matrix, weights);
+            fit.Amplitude[b] = Math.Sqrt((weights[1] * weights[1]) + (weights[2] * weights[2]));
+            fit.Phase[b] = Math.Atan2(weights[2], weights[1]);
+            for (var i = from; i < from + block; i++)
+            {
+                Basis(basis, i, omega, mid, block);
+                var toneValue = (weights[1] * basis[1]) + (weights[2] * basis[2]) + (weights[3] * basis[3]) + (weights[4] * basis[4]);
+                var left = x[i] - weights[0] - toneValue;
+                fit.Residual[i] = (float)left;
+                fit.Signal[b] += toneValue * toneValue;
+                fit.Leftover[b] += left * left;
+            }
+        }
+        return fit;
+    }
+
+    private const int Terms = 5;
+
+    // DC, the tone's cosine and sine, and the two again scaled by the time from the block's middle.
+    private static void Basis(Span<double> basis, int i, double omega, double mid, int block)
+    {
+        var cosine = Math.Cos(omega * i);
+        var sine = Math.Sin(omega * i);
+        var slope = (i - mid) / block;
+        basis[0] = 1;
+        basis[1] = cosine;
+        basis[2] = sine;
+        basis[3] = slope * cosine;
+        basis[4] = slope * sine;
+    }
+
+    // Solves the normal equations by elimination; all zero when they are singular.
+    private static void Solve(Span<double> matrix, Span<double> weights)
+    {
+        const int width = Terms + 1;
+        for (var pivot = 0; pivot < Terms; pivot++)
+        {
+            var best = pivot;
+            for (var row = pivot + 1; row < Terms; row++)
+            {
+                if (Math.Abs(matrix[(row * width) + pivot]) > Math.Abs(matrix[(best * width) + pivot]))
+                {
+                    best = row;
+                }
+            }
+            if (Math.Abs(matrix[(best * width) + pivot]) < 1e-12)
+            {
+                weights.Clear();
+                return;
+            }
+            for (var column = 0; column < width; column++)
+            {
+                (matrix[(pivot * width) + column], matrix[(best * width) + column]) = (matrix[(best * width) + column], matrix[(pivot * width) + column]);
+            }
+            for (var row = 0; row < Terms; row++)
+            {
+                if (row != pivot)
+                {
+                    var factor = matrix[(row * width) + pivot] / matrix[(pivot * width) + pivot];
+                    for (var column = pivot; column < width; column++)
+                    {
+                        matrix[(row * width) + column] -= factor * matrix[(pivot * width) + column];
+                    }
+                }
+            }
+        }
+        for (var row = 0; row < Terms; row++)
+        {
+            weights[row] = matrix[(row * width) + Terms] / matrix[(row * width) + row];
+        }
+    }
+
+    // The lag at which the chirp matches best, either polarity, with the gain there; null when it matches well nowhere.
+    private static (int Lag, double Gain)? FindDelay(TestTone tone, ReadOnlySpan<float> recorded)
     {
         var rate = tone.SampleRate;
         var chirp = new double[(int)Math.Round(TestTone.ChirpSeconds * rate)];
@@ -198,7 +306,7 @@ public static class AudioAnalysis
         {
             energy += recorded[i] * (double)recorded[i];
         }
-        var best = (Lag: -1, Score: 0.0);
+        var best = (Lag: -1, Score: 0.0, Sum: 0.0);
         for (var lag = 0; lag <= lags; lag++)
         {
             if (lag > 0)
@@ -216,83 +324,32 @@ public static class AudioAnalysis
             {
                 sum += chirp[i] * recorded[lag + i];
             }
-            var score = sum / Math.Sqrt(chirpEnergy * energy);
+            // A path that flips the waveform (common in analogue and speaker-to-microphone paths) matches as well.
+            var score = Math.Abs(sum) / Math.Sqrt(chirpEnergy * energy);
             if (score > best.Score)
             {
-                best = (lag, score);
+                best = (lag, score, sum);
             }
         }
-        return best.Score >= FoundCorrelation ? best.Lag : null;
+        return best.Score >= FoundCorrelation ? (best.Lag, best.Sum / chirpEnergy) : null;
     }
 
-    // The least-squares weights of a few basis functions over one block (normal equations, solved by elimination).
-    private static double[] Fit(ReadOnlySpan<float> x, int from, int count, Func<int, double[]> basis)
-    {
-        const int size = 4;
-        var matrix = new double[size, size + 1];
-        for (var i = from; i < from + count; i++)
-        {
-            var values = basis(i);
-            for (var row = 0; row < size; row++)
-            {
-                for (var column = 0; column < size; column++)
-                {
-                    matrix[row, column] += values[row] * values[column];
-                }
-                matrix[row, size] += values[row] * x[i];
-            }
-        }
-        for (var pivot = 0; pivot < size; pivot++)
-        {
-            var best = pivot;
-            for (var row = pivot + 1; row < size; row++)
-            {
-                if (Math.Abs(matrix[row, pivot]) > Math.Abs(matrix[best, pivot]))
-                {
-                    best = row;
-                }
-            }
-            if (Math.Abs(matrix[best, pivot]) < 1e-12)
-            {
-                return new double[size];
-            }
-            for (var column = 0; column <= size; column++)
-            {
-                (matrix[pivot, column], matrix[best, column]) = (matrix[best, column], matrix[pivot, column]);
-            }
-            for (var row = 0; row < size; row++)
-            {
-                if (row != pivot)
-                {
-                    var factor = matrix[row, pivot] / matrix[pivot, pivot];
-                    for (var column = pivot; column <= size; column++)
-                    {
-                        matrix[row, column] -= factor * matrix[pivot, column];
-                    }
-                }
-            }
-        }
-        var weights = new double[size];
-        for (var row = 0; row < size; row++)
-        {
-            weights[row] = matrix[row, size] / matrix[row, row];
-        }
-        return weights;
-    }
-
-    // Each sample in a window whose loudest sample is below the threshold.
+    // Each sample in a window whose swing (half of loudest minus quietest, so a DC offset does not count) is below the
+    // threshold.
     private static bool[] Silence(ReadOnlySpan<float> x, double threshold, int window)
     {
         var silent = new bool[x.Length];
         for (var from = 0; from < x.Length; from += window)
         {
             var to = Math.Min(x.Length, from + window);
-            var peak = 0.0;
+            var low = double.MaxValue;
+            var high = double.MinValue;
             for (var i = from; i < to; i++)
             {
-                peak = Math.Max(peak, Math.Abs(x[i]));
+                low = Math.Min(low, x[i]);
+                high = Math.Max(high, x[i]);
             }
-            if (peak < threshold)
+            if ((high - low) / 2 < threshold)
             {
                 Array.Fill(silent, true, from, to - from);
             }
@@ -300,17 +357,18 @@ public static class AudioAnalysis
         return silent;
     }
 
-    private static List<AudioHiccup> Clicks(double[] residual, bool[] touched, int block, double level, int rate)
+    private static List<AudioHiccup> Clicks(Blocks fit, bool[] touched, int block, double level, int rate)
     {
-        // The leftover's own noise, robustly: a click stands far above it, and above a tenth of the tone.
-        var kept = residual.Where((_, i) => !touched[i / block]).Select(Math.Abs).ToArray();
-        if (kept.Length == 0)
+        // The leftover's own noise, from the blocks' RMS (the median, so the clicks themselves do not raise it): a click
+        // stands far above it, and above a tenth of the tone.
+        var rms = fit.Leftover.Where((_, b) => !touched[b]).Select(energy => Math.Sqrt(energy / block)).ToArray();
+        if (rms.Length == 0)
         {
             return [];
         }
-        var noise = Median(kept) / 0.6745;
-        var threshold = Math.Max(level * SilenceRatio, 10 * noise);
+        var threshold = Math.Max(level * SilenceRatio, 10 * Percentile(rms, 0.5));
         var merge = Math.Max(1, (int)Math.Round(ClickMergeSeconds * rate));
+        var residual = fit.Residual;
         var clicks = new List<AudioHiccup>();
         int? first = null;
         var last = 0;
@@ -338,26 +396,27 @@ public static class AudioAnalysis
         return clicks;
     }
 
-    // A lost or repeated buffer that ends on a block's edge leaves no spike inside a block: the tone's phase jumps from one
-    // block to the next instead. A jump of more than this many radians is a click, unless a click is already there.
-    private const double PhaseJumpRadians = 0.2;
-
-    private static IEnumerable<AudioHiccup> PhaseJumps(double[] phase, double[] amplitude, bool[] touched, List<AudioHiccup> clicks,
-        double level, int block, int rate)
+    // A lost or repeated buffer leaves the tone running at another phase. A jump on a block's edge shows between two
+    // blocks; one inside a block shows between the blocks on either side. Either is a click, unless one is already there.
+    private static IEnumerable<AudioHiccup> PhaseJumps(Blocks fit, bool[] touched, List<AudioHiccup> clicks, double level, int block, int rate,
+        double phaseRate)
     {
-        var near = TimeSpan.FromSeconds(BlockSeconds);
-        for (var b = 1; b < phase.Length; b++)
+        var blockSeconds = (double)block / rate;
+        var near = TimeSpan.FromSeconds(2 * BlockSeconds);
+        var found = clicks.Select(click => click.At).ToList();
+        bool Steady(int b) => b >= 0 && b < fit.Phase.Length && !touched[b] && fit.Amplitude[b] >= level / 2;
+        double Jump(int a, int b) => Math.Abs(Math.IEEERemainder(fit.Phase[b] - fit.Phase[a] - (phaseRate * (b - a) * blockSeconds), 2 * Math.PI));
+        for (var b = 1; b < fit.Phase.Length; b++)
         {
-            if (touched[b] || touched[b - 1] || amplitude[b] < level / 2 || amplitude[b - 1] < level / 2)
-            {
-                continue;
-            }
-            var jump = Math.Abs(Math.IEEERemainder(phase[b] - phase[b - 1], 2 * Math.PI));
+            double? jump = Steady(b - 1) && Steady(b) && Jump(b - 1, b) > PhaseJumpRadians ? Jump(b - 1, b)
+                : Steady(b - 1) && Steady(b + 1) && Jump(b - 1, b + 1) > PhaseJumpRadians ? Jump(b - 1, b + 1)
+                : null;
             var at = Time(b * block, rate);
-            if (jump > PhaseJumpRadians && !clicks.Any(click => (click.At - at).Duration() <= near))
+            if (jump is { } radians && !found.Any(other => (other - at).Duration() <= near))
             {
+                found.Add(at);
                 // The step in the waveform a jump makes, at most: 2 sin(jump / 2) of the tone's level.
-                yield return new AudioHiccup(AudioHiccupKind.Click, at, TimeSpan.Zero, 20 * Math.Log10(2 * Math.Sin(jump / 2)));
+                yield return new AudioHiccup(AudioHiccupKind.Click, at, TimeSpan.Zero, 20 * Math.Log10(2 * Math.Sin(radians / 2)));
             }
         }
     }
@@ -374,23 +433,23 @@ public static class AudioAnalysis
         }
     }
 
-    // THD+N over the run, and the whole seconds of the tone well above its typical second (those with a dropout or click are
-    // left out). Seconds are counted from the tone's start, so they are timed as the tone is.
-    private static (double? Overall, List<AudioHiccup> Seconds) Distortion(double[] residual, double[] fitted, bool[] touched,
-        HashSet<int> clickBlocks, int block, int rate, int guard)
+    // THD+N over the run, and the whole seconds of the tone well above its typical second and above the floor (those
+    // with a dropout or click are left out). Seconds are counted from the tone's start, as the other hiccups are timed.
+    private static (double? Overall, List<AudioHiccup> Seconds) Distortion(Blocks fit, bool[] touched, HashSet<int> clickBlocks,
+        int block, int rate, int settle)
     {
         double noise = 0, signal = 0;
-        var seconds = new Dictionary<int, (double Noise, double Signal, int Samples, bool Clean)>();
-        for (var i = 0; i < residual.Length; i++)
+        var seconds = new Dictionary<int, (double Noise, double Signal, int Blocks, bool Clean)>();
+        var perSecond = rate / block;
+        for (var b = 0; b < fit.Signal.Length; b++)
         {
-            var b = i / block;
-            var second = (i + guard) / rate;
+            var second = ((b * block) + settle) / rate;
             var sum = seconds.GetValueOrDefault(second, (0, 0, 0, true));
             if (!touched[b] && !clickBlocks.Contains(b))
             {
-                noise += residual[i] * residual[i];
-                signal += fitted[i] * fitted[i];
-                seconds[second] = (sum.Noise + (residual[i] * residual[i]), sum.Signal + (fitted[i] * fitted[i]), sum.Samples + 1, sum.Clean);
+                noise += fit.Leftover[b];
+                signal += fit.Signal[b];
+                seconds[second] = (sum.Noise + fit.Leftover[b], sum.Signal + fit.Signal[b], sum.Blocks + 1, sum.Clean);
             }
             else
             {
@@ -402,40 +461,44 @@ public static class AudioAnalysis
             return (null, []);
         }
         var overall = Db(noise, signal);
-        // Only whole, clean seconds are compared: a part second at either end of the guard is too short.
-        var perSecond = seconds.Where(each => each.Value.Clean && each.Value.Samples > rate / 2 && each.Value.Signal > 0)
+        // Only clean seconds with most of their blocks are compared: a part second at either end is too short.
+        var judged = seconds.Where(each => each.Value.Clean && each.Value.Blocks > perSecond / 2 && each.Value.Signal > 0)
             .Select(each => (Second: each.Key, Db: Db(each.Value.Noise, each.Value.Signal))).ToList();
-        if (perSecond.Count < 3)
+        if (judged.Count < 3)
         {
             return (overall, []);
         }
-        var typical = Median([.. perSecond.Select(second => second.Db)]);
-        return (overall, [.. perSecond.Where(second => second.Db >= typical + DistortionRiseDb)
+        var typical = Percentile([.. judged.Select(second => second.Db)], 0.5);
+        return (overall, [.. judged.Where(second => second.Db >= typical + DistortionRiseDb && second.Db >= DistortionFloorDb)
             .Select(second => new AudioHiccup(AudioHiccupKind.Distortion, TimeSpan.FromSeconds(second.Second), TimeSpan.FromSeconds(1), second.Db))]);
     }
 
-    // The drift from how the tone's phase moves over one second, block by block; the median so a dropout's jump is ignored.
-    private static double? Drift(double[] phase, double[] amplitude, bool[] touched, double level, int block, int rate)
+    // How fast the tone's phase moves from the drift, in radians per second: first over 0.1 s, which tells up to
+    // ±4000 ppm apart, then over 1 s with that as a guide, for precision. Medians, so a dropout's or lost buffer's jump is
+    // ignored. A tone ε higher, A cos(ω(1+ε)t − φ0), fits as A cos(ωt − φ) with φ = φ0 − ωεt: its phase falls over time.
+    private static double? PhaseRate(Blocks fit, bool[] touched, double level, int block, int rate)
     {
-        var span = Math.Max(1, (int)Math.Round((double)rate / block)); // one second of blocks
+        var seconds = (double)block / rate;
+        var coarse = Slope(fit, touched, level, Math.Max(1, (int)Math.Round(0.1 / seconds)), seconds, 0);
+        return coarse is { } guide ? Slope(fit, touched, level, Math.Max(1, (int)Math.Round(1 / seconds)), seconds, guide) ?? guide : null;
+    }
+
+    // The median rate of the tone's phase in radians per second, over steps of span blocks, unwrapped around the guide.
+    private static double? Slope(Blocks fit, bool[] touched, double level, int span, double blockSeconds, double guide)
+    {
         var steps = new List<double>();
-        for (var b = 0; b + span < phase.Length; b++)
+        var time = span * blockSeconds;
+        for (var b = 0; b + span < fit.Phase.Length; b++)
         {
-            if (touched[b] || touched[b + span] || amplitude[b] < level / 2 || amplitude[b + span] < level / 2)
+            if (touched[b] || touched[b + span] || fit.Amplitude[b] < level / 2 || fit.Amplitude[b + span] < level / 2)
             {
                 continue;
             }
-            var step = phase[b + span] - phase[b];
-            step = Math.IEEERemainder(step, 2 * Math.PI);
-            steps.Add(step / (span * block / (double)rate));
+            var expected = guide * time;
+            var step = expected + Math.IEEERemainder(fit.Phase[b + span] - fit.Phase[b] - expected, 2 * Math.PI);
+            steps.Add(step / time);
         }
-        if (steps.Count == 0)
-        {
-            return null;
-        }
-        // A tone ε higher, A cos(ω(1+ε)t − φ0), fits as A cos(ωt − φ) with φ = φ0 − ωεt: its phase falls over time.
-        var slope = Median([.. steps]);
-        return -slope / (2 * Math.PI * TestTone.Frequency) * 1e6;
+        return steps.Count == 0 ? null : Percentile([.. steps], 0.5);
     }
 
     private static IEnumerable<(int From, int To)> Runs(bool[] flags)
@@ -455,14 +518,18 @@ public static class AudioAnalysis
         }
     }
 
-    private static double Median(double[] values)
+    // The value below which this share of the values lie (0.5 the median); 0 for none.
+    private static double Percentile(double[] values, double share)
     {
         if (values.Length == 0)
         {
             return 0;
         }
         var sorted = values.Order().ToArray();
-        return sorted.Length % 2 == 1 ? sorted[sorted.Length / 2] : (sorted[(sorted.Length / 2) - 1] + sorted[sorted.Length / 2]) / 2;
+        var at = share * (sorted.Length - 1);
+        var below = (int)Math.Floor(at);
+        var above = Math.Min(sorted.Length - 1, below + 1);
+        return sorted[below] + ((at - below) * (sorted[above] - sorted[below]));
     }
 
     private static double Db(double noise, double signal) => 10 * Math.Log10(Math.Max(noise, 1e-20) / signal);
