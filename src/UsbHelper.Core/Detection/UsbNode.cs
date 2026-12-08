@@ -132,6 +132,12 @@ public sealed record UsbNode(string Id, UsbNodeKind Kind, string Name, IReadOnly
     public string? Usb4Link { get; init; }
 
     /// <summary>
+    /// For a controller with <see cref="Usb4Routers"/>: the rate of the USB4 link to its nearest router (#577). Null when
+    /// not read or not one USB4 defines. A fact only: never a count or a rating.
+    /// </summary>
+    public Usb4LinkRate? Usb4Rate { get; init; }
+
+    /// <summary>
     /// For a controller: how many tiers it allows from its root hub, when the system reports it (#330). macOS gives
     /// <c>UsbHostControllerTierLimit</c> on each controller, 6 on an M1 Max: the USB specification's 7 tiers less the
     /// hubs inside the computer that the tree does not show. Null when not reported.
