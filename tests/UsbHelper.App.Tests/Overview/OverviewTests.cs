@@ -140,4 +140,22 @@ public class OverviewTests
         using var bitmap = SKBitmap.Decode(png);
         Assert.Equal((600, 400), (bitmap.Width, bitmap.Height));
     }
+
+    // A box lies along its ring, so its outer corners are its farthest point from the middle: they stay inside the band.
+    [Theory]
+    [InlineData(400, 400)]
+    [InlineData(500, 350)]
+    [InlineData(1000, 640)]
+    public void CirclesBoxesStayInsideTheirBand(float width, float height)
+    {
+        var root = Overview(tierLimit: 6);
+        var area = SKRect.Create(width, height);
+        foreach (var node in root.All().Where(node => node.Kind != OverviewNodeKind.Computer))
+        {
+            var box = OverviewDrawing.BoxWidth(node, OverviewLayoutKind.Circles, area, root.DeepestTier, 168);
+            var ring = OverviewLayout.Ring(area, node.Tier, root.DeepestTier);
+            var corner = MathF.Sqrt(((ring + 11) * (ring + 11)) + (box * box / 4));
+            Assert.True(corner <= OverviewLayout.RingEdge(area, node.Tier, root.DeepestTier), $"{node.Name}: {corner}");
+        }
+    }
 }
