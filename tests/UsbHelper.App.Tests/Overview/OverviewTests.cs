@@ -112,7 +112,7 @@ public class OverviewTests
     }
 
     [Fact]
-    public void CirclesPutTheComputerInTheMiddleAndEachTierOnARing()
+    public void CirclesPutTheComputerInTheMiddleAndEachBoxInsideItsTiersBand()
     {
         var root = Overview(tierLimit: 6);
         var area = SKRect.Create(400, 400);
@@ -121,7 +121,10 @@ public class OverviewTests
         Assert.Equal(new SKPoint(200, 200), points[root]);
         foreach (var node in root.All())
         {
-            Assert.Equal(OverviewLayout.Ring(area, node.Tier, root.DeepestTier), SKPoint.Distance(points[node], new SKPoint(200, 200)), 2);
+            var distance = SKPoint.Distance(points[node], new SKPoint(200, 200));
+            Assert.Equal(OverviewLayout.Ring(area, node.Tier, root.DeepestTier), distance, 2);
+            Assert.InRange(distance, node.Tier == 1 ? 0 : OverviewLayout.RingEdge(area, node.Tier - 1, root.DeepestTier) + 11,
+                OverviewLayout.RingEdge(area, node.Tier, root.DeepestTier) - 11);
         }
     }
 
