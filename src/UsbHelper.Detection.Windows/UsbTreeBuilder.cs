@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using UsbHelper.Core.Detection;
 
 namespace UsbHelper.Detection.Windows;
@@ -38,7 +39,7 @@ internal static class UsbTreeBuilder
 
     /// <summary>The PCI vendor and device id of a controller from its instance id (<c>PCI\VEN_8086&amp;DEV_A0ED\…</c>, #645); nulls otherwise.</summary>
     internal static (int? Vendor, int? Device) PciIds(string instanceId) =>
-        System.Text.RegularExpressions.Regex.Match(instanceId, @"^PCI\\VEN_([0-9A-F]{4})&DEV_([0-9A-F]{4})", System.Text.RegularExpressions.RegexOptions.IgnoreCase) is { Success: true } match
+        Regex.Match(instanceId, @"^PCI\\VEN_([0-9A-F]{4})&DEV_([0-9A-F]{4})", RegexOptions.IgnoreCase) is { Success: true } match
             ? (Convert.ToInt32(match.Groups[1].Value, 16), Convert.ToInt32(match.Groups[2].Value, 16))
             : (null, null);
 

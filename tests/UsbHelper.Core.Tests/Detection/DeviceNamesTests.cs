@@ -93,6 +93,16 @@ public class DeviceNamesTests
         Assert.Equal("USB xHCI Compliant Host Controller", named.SystemName);
     }
 
+    // EHCI stays: it tells a chip's USB 2 companion from its xHCI on the same computer.
+    [Fact]
+    public void CompanionControllersKeepDifferentNames()
+    {
+        var controller = new UsbNode("c", UsbNodeKind.Controller, "Controller", []);
+
+        Assert.Equal("Intel Wildcat Point-LP USB EHCI", DeviceNames.FromPciList(controller, 0x8086, 0x9ca6).Name);
+        Assert.Equal("Intel Wildcat Point-LP USB", DeviceNames.FromPciList(controller, 0x8086, 0x9cb1).Name);
+    }
+
     [Fact]
     public void AControllerWithoutListedPciIdsKeepsItsName()
     {

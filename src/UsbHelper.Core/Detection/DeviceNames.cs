@@ -46,9 +46,10 @@ public static class DeviceNames
         Regex.Match(vendor, @"\[([^\[\]]+)\]\s*$") is { Success: true } bracket ? bracket.Groups[1].Value.Trim() : FirstWord(ShortVendor(vendor));
 
     // "Raphael/Granite Ridge USB 3.1 xHCI" → "Raphael/Granite Ridge USB 3.1"; "Rembrandt USB4 XHCI controller #2" →
-    // "Rembrandt USB4 #2". Nothing left: the name is kept.
+    // "Rembrandt USB4 #2". EHCI, OHCI and UHCI stay: they tell a chip's companion controllers apart ("Wildcat Point-LP USB
+    // EHCI" next to its xHCI). Names such as "USB Controller (EHCI)" are left whole. Nothing left: the name is kept.
     private static string ShortController(string product) =>
-        Regex.Replace(product, @"(?:\s+[xeou]hci)?(?:\s+host)?(?:\s+controller)?(?=(?:\s+#\d+)?$)", "", RegexOptions.IgnoreCase) is { Length: > 0 } shorter
+        Regex.Replace(product, @"(?:\s+xhci)?(?:\s+host)?(?:\s+controller)?(?=(?:\s+#\d+)?$)", "", RegexOptions.IgnoreCase) is { Length: > 0 } shorter
             ? shorter
             : product;
 

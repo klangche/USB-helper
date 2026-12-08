@@ -429,7 +429,8 @@ the app) whenever the system gives its PCI vendor and device id: Windows and
 Intel Macs do. The same chip then gets the same name on both, for example
 "Intel 600 Series Chipset Family USB 3.2 Gen 2x2 (20Gbs)" or "AMD
 Raphael/Granite Ridge USB 3.1"; the words every controller has ("xHCI Host
-Controller") are left out. Hover the row for the full name and the system's
+Controller") are left out, while EHCI, OHCI and UHCI stay, as they tell a
+chip's companion controllers apart. Hover the row for the full name and the system's
 own ("USB xHCI Compliant Host Controller", or "XHC1" on a Mac). Apple silicon
 controllers are not PCI devices and keep the name macOS gives.
 

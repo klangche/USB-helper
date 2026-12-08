@@ -60,6 +60,25 @@ internal static partial class IoKit
     private static partial nuint CFBooleanGetTypeID();
 
     [LibraryImport(CoreFoundationLib)]
+    private static partial nuint CFDataGetTypeID();
+
+    [LibraryImport(CoreFoundationLib)]
+    private static partial nint CFDataGetLength(IntPtr data);
+
+    [LibraryImport(CoreFoundationLib)]
+    private static partial void CFDataGetBytes(IntPtr data, CFRange range, [Out] byte[] buffer);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly struct CFRange(nint location, nint length)
+    {
+        public readonly nint Location = location;
+        public readonly nint Length = length;
+    }
+
+    // A data property longer than this is not read: the ids read as data (#645) are 4 bytes.
+    private const int MaxDataLength = 16;
+
+    [LibraryImport(CoreFoundationLib)]
     [return: MarshalAs(UnmanagedType.U1)]
     private static partial bool CFNumberGetValue(IntPtr number, int type, out long value);
 
@@ -133,7 +152,10 @@ internal static partial class IoKit
         return Encoding.UTF8.GetString(buffer, 0, length < 0 ? buffer.Length : length);
     }
 
-    /// <summary>A number, string or boolean property; null when the entry has none or it has another type.</summary>
+    /// <summary>
+    /// A number, string or boolean property, or short data as bytes (a PCI device's "vendor-id", #645); null when the
+    /// entry has none, or it has another type or longer data.
+    /// </summary>
     public static object? Property(uint entry, string key)
     {
         var cfKey = CFStringCreateWithCString(IntPtr.Zero, key, Utf8);
@@ -172,6 +194,13 @@ internal static partial class IoKit
                     }
 
                     return Encoding.UTF8.GetString(buffer, 0, Array.IndexOf(buffer, (byte)0));
+                }
+
+                if (type == CFDataGetTypeID() && CFDataGetLength(value) is var length and > 0 and <= MaxDataLength)
+                {
+                    var bytes = new byte[length];
+                    CFDataGetBytes(value, new CFRange(0, length), bytes);
+                    return bytes;
                 }
 
                 return null;
