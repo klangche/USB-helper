@@ -122,6 +122,21 @@ public class SetupFileTests
         Assert.Equal(setup.Marks, read.Marks);
     }
 
+    // #577: the USB4 rate is written as its values, not its label, and left out when unknown.
+    [Fact]
+    public void TheUsb4RateIsWrittenAsItsValues()
+    {
+        var known = new UsbNode("c1", UsbNodeKind.Controller, "Controller", []) { Usb4Rate = Usb4LinkRate.Create(40, 2, true) };
+        var setup = Minimal() with { Controllers = [known, known with { Id = "c2", Usb4Rate = null }] };
+
+        var json = setup.ToJson();
+
+        Assert.Contains("\"usb4_rate\": {\n        \"lane_gbps\": 40,\n        \"lanes\": 2,\n        \"asymmetric\": true\n      }", json.ReplaceLineEndings("\n"));
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(json, "usb4_rate"));
+        Assert.DoesNotContain("label", json);
+        Assert.Equal(setup.Controllers.Select(node => node.Usb4Rate), SetupFile.FromJson(json).Controllers.Select(node => node.Usb4Rate));
+    }
+
     // #307: a mark is written as its hubs and tiers; an older file's plain number N is read as +N hubs.
     [Fact]
     public void MarksAreHubsAndTiersAndAnOldNumberIsReadAsHubs()

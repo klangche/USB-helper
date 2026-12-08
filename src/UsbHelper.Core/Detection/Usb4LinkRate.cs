@@ -5,18 +5,19 @@ namespace UsbHelper.Core.Detection;
 /// never changes a count or a rating. Each system's backend maps its own readings to these values; a reading it cannot
 /// map stays null and is never guessed. Owner rule (2026-12-07): shown only once Windows and macOS can both read it.
 /// </summary>
-/// <param name="LaneGbps">Gbps per lane: 10, 20 or 40.</param>
-/// <param name="Lanes">Lanes used: 1 or 2. An asymmetric link has 3 lanes one way and 1 the other.</param>
-/// <param name="Asymmetric">True for a USB4 version 2 asymmetric link (for example 120 Gbps one way, 40 the other).</param>
+/// <param name="LaneGbps">Gbps per lane: 10 or 20 (USB4 Gen 2 and Gen 3, one or two lanes), or 40 (Gen 4, two lanes).</param>
+/// <param name="Lanes">Lanes used: 1 or 2. An asymmetric link uses 2, with one lane's pair turned around.</param>
+/// <param name="Asymmetric">True for the USB4 version 2 asymmetric link at Gen 4: 120 Gbps one way, 40 the other.</param>
 public sealed record Usb4LinkRate(int LaneGbps, int Lanes, bool Asymmetric)
 {
     /// <summary>The rate for known values; null when a value is missing or not one USB4 defines.</summary>
     public static Usb4LinkRate? Create(int? laneGbps, int? lanes, bool asymmetric) =>
-        laneGbps is 10 or 20 or 40 && (asymmetric || lanes is 1 or 2)
-            ? new Usb4LinkRate(laneGbps.Value, asymmetric ? 2 : lanes!.Value, asymmetric)
+        (laneGbps, lanes, asymmetric) is (40, 2, _) or (10 or 20, 1 or 2, false)
+            ? new Usb4LinkRate(laneGbps.Value, lanes.Value, asymmetric)
             : null;
 
-    /// <summary>"40 Gbps (2 × 20)", or "120 / 40 Gbps (asymmetric)".</summary>
+    /// <summary>"40 Gbps (2 × 20)", or "120 / 40 Gbps (asymmetric)". Follows from the values, so not written to setup.json.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public string Label => Asymmetric
         ? $"{3 * LaneGbps} / {LaneGbps} Gbps (asymmetric)"
         : $"{Lanes * LaneGbps} Gbps ({Lanes} × {LaneGbps})";

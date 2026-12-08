@@ -1,4 +1,3 @@
-using System.Text.Json;
 using UsbHelper.Core.Detection;
 
 namespace UsbHelper.Core.Tests.Detection;
@@ -13,7 +12,6 @@ public class Usb4LinkRateTests
     [InlineData(20, 2, false, "40 Gbps (2 × 20)")]
     [InlineData(40, 2, false, "80 Gbps (2 × 40)")]
     [InlineData(40, 2, true, "120 / 40 Gbps (asymmetric)")]
-    [InlineData(20, 2, true, "60 / 20 Gbps (asymmetric)")]
     public void AKnownRateIsLabelled(int laneGbps, int lanes, bool asymmetric, string label)
     {
         var rate = Usb4LinkRate.Create(laneGbps, lanes, asymmetric);
@@ -29,6 +27,11 @@ public class Usb4LinkRateTests
     [InlineData(80, 2, false)]
     [InlineData(20, 3, false)]
     [InlineData(20, 0, false)]
+    [InlineData(40, 1, false)] // Gen 4 always uses both lanes.
+    [InlineData(20, 2, true)] // Asymmetric exists only at Gen 4.
+    [InlineData(10, 2, true)]
+    [InlineData(40, 1, true)]
+    [InlineData(40, null, true)]
     public void AnUnknownValueIsNeverGuessed(int? laneGbps, int? lanes, bool asymmetric) =>
         Assert.Null(Usb4LinkRate.Create(laneGbps, lanes, asymmetric));
 
@@ -39,13 +42,5 @@ public class Usb4LinkRateTests
 
         Assert.Equal(node, node with { Usb4Rate = Usb4LinkRate.Create(20, 2, false) });
         Assert.False(UsbTreeDiff.SameTree(node, node with { Usb4Rate = Usb4LinkRate.Create(40, 2, false) }));
-    }
-
-    [Fact]
-    public void TheRateRoundTripsInJson()
-    {
-        var rate = Usb4LinkRate.Create(40, 2, true);
-
-        Assert.Equal(rate, JsonSerializer.Deserialize<Usb4LinkRate>(JsonSerializer.Serialize(rate)));
     }
 }
