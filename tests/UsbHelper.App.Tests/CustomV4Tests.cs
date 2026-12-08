@@ -340,7 +340,7 @@ public sealed class CustomV4Tests : IDisposable
         Assert.Equal(Strings.WizardFromOld, Question("counts").Origin);
         Assert.Equal(Strings.WizardFromOld, Question("limit:chain").Origin);
         Assert.Equal(Strings.WizardNewQuestion, Question("signoff").Origin);
-        Assert.Equal(Strings.WizardNewQuestion, Question("hubs.use").Origin);
+        Assert.Equal(Strings.WizardNewQuestion, Question("hubs.unknown").Origin);
 
         // Not mapped: hubs (count, limit, per bus), mst, the exceeded note and the link, each as a note.
         Assert.Contains("'hubs'", Question("counts").Note, StringComparison.Ordinal);

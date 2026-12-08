@@ -1482,9 +1482,6 @@ This version keeps running.</value>
     <value>Limits for {0}</value>
     <comment>A count's name: chain, tiers or room.</comment>
   </data>
-  <data name="WizardQuestionHubsUse" xml:space="preserve">
-    <value>Which evidence for the computer's own hubs do you accept?</value>
-  </data>
   <data name="WizardQuestionHubsUnknown" xml:space="preserve">
     <value>And when they are not known?</value>
   </data>
@@ -1538,15 +1535,6 @@ This version keeps running.</value>
   </data>
   <data name="WizardPage" xml:space="preserve">
     <value>Page (optional)</value>
-  </data>
-  <data name="WizardUseMeasured" xml:space="preserve">
-    <value>What this computer measures</value>
-  </data>
-  <data name="WizardUseComputer" xml:space="preserve">
-    <value>The computer's file in the database</value>
-  </data>
-  <data name="WizardUseChip" xml:space="preserve">
-    <value>The chip's file in the database</value>
   </data>
   <data name="WizardIfUnknownHint" xml:space="preserve">
     <value>at least (the count is a minimum), measured, or a number of hubs to assume</value>

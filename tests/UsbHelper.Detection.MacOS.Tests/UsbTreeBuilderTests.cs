@@ -673,15 +673,14 @@ public class UsbTreeBuilderTests
     [Fact]
     public void AnAtLeastCountMarksWithWhy()
     {
-        // The computer's hubs only from a computer file, and "at least" when unknown.
+        // "At least" when the computer's own hubs are unknown.
         var db = DockDatabase("name: Routers test\nselectable: true\nproav: 0\nmeasures:\n  tiers:\n    counts: [root_hub, computer_hub, hub, device]\n"
             + "    computer_hub: { from: [computer], unknown: open }\nrules:\n  - { measure: tiers, recommended: 4, max: 7 }\n");
         var tree = UsbTreeBuilder.Build(DockControllers, MacThunderbolt.Parse(DockThunderbolt));
 
-        // This computer, as Ubuntu on ARM, which has no hub value anywhere, and the guide does not take what it measures: its
-        // hub is unknown. A ticked system with no value is marked the same way (#574; it got no marks since #468).
-        var marks = LimitMarks.Of(tree, db.Guides["routers-test"], LinuxArm(db), measured: true);
-        Assert.Equal(marks.Keys.Order(), LimitMarks.Of(tree, db.Guides["routers-test"], LinuxArm(db), measured: false).Keys.Order());
+        // A ticked Ubuntu on ARM, which has no hub value anywhere: its hub is unknown (#574; it got no marks since #468).
+        // This computer always counts what it measures (#659), so it is not "at least".
+        var marks = LimitMarks.Of(tree, db.Guides["routers-test"], LinuxArm(db), measured: false);
 
         // At least 4 (the hidden hub unknown): the recommended 4 is reached at WPP20 at the earliest.
         var mark = Assert.Single(marks[Find(tree, "WPP20").Id], each => each.Level == LimitLevel.Recommended);

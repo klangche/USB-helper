@@ -52,7 +52,7 @@ internal static class RuleJudge
         {
             // Hubs the system reports inside the computer (#330) take the place of the database value on this path, so
             // they are never counted twice.
-            var detected = (path.ComputerHubs.Count > 0 || path.ComputerHubsMeasured) && measure.ComputerHubFrom.Contains("detected");
+            var detected = path.ComputerHubs.Count > 0 || path.ComputerHubsMeasured; // A hardware fact every philosophy takes (#659).
             var computerHub = measured && detected
                 ? new CountPart(PathElements.ComputerHub, path.ComputerHubs.Count, path.ComputerHubs.Count > 0
                     ? $"detected: {string.Join(", ", path.ComputerHubs)}"
@@ -106,7 +106,7 @@ internal static class RuleJudge
         var evidence = value == null ? null : value.File.StartsWith("computers/", StringComparison.Ordinal) ? "computer" : "chip";
         var count = ComputerHubs(profile, bus);
         var origin = value == null ? "" : evidence == "chip" ? $"{value.File} {profile.Chip}" : $"{value.File} computer_hubs";
-        var accepted = evidence != null && measure.ComputerHubFrom.Contains(evidence);
+        var accepted = evidence != null; // A hardware fact every philosophy takes (#659): `use` no longer refuses one.
         if (count != null && accepted)
         {
             return new CountPart(PathElements.ComputerHub, (int)count, origin);

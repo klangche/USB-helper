@@ -54,18 +54,18 @@ public class RealGuidesV4Tests
         Assert.Contains(over.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.StartsWith("Crestron: tiers 8 exceeds the maximum 7.", StringComparison.Ordinal));
     }
 
-    // A camera on tier 5 is over PureLink's recommendation, not its maximum; there is no camera rule. A chip value is
-    // not evidence PureLink accepts, so an M1 Max MacBook Pro without a model value is grey and not judged (#541).
+    // A camera on tier 5 is over PureLink's recommendation, not its maximum; there is no camera rule. The chip's own hub
+    // is a hardware fact every philosophy takes (#659, replacing #541), so a ticked M1 Max is judged: tier 6 is orange.
     [Fact]
-    public void PureLinkRecommendsFourTiersAndUsesOnlyTheEvidenceItAccepts()
+    public void PureLinkRecommendsFourTiersAndTakesTheChipsHub()
     {
         var camera = Device("CAMERA") with { DeviceKind = UsbDeviceKind.Camera };
         Assert.Equal(ConnectionStatus.Orange, Status(Db.Platforms["windows-intel"], "purelink", 3, camera));
 
         var m1Max = DiagnosticEvaluator.Evaluate([Controller("C1", Hub("ROOT", Behind(3, Device("KEYBOARD"))))], M1Max, [], externalDisplays: 0,
             guide: Db.Guides["purelink"], measured: false);
-        Assert.Equal(ConnectionStatus.Grey, m1Max.Connections["KEYBOARD"]);
-        Assert.Contains(m1Max.Findings, finding => finding.Message == RuleJudge.NotDefinedText(Db.Guides["purelink"]));
+        Assert.Equal(ConnectionStatus.Orange, m1Max.Connections["KEYBOARD"]);
+        Assert.False(m1Max.NotDefined);
     }
 
     // A camera with audio matches both the cameras and the audio limit; the same warning is shown once (#528).

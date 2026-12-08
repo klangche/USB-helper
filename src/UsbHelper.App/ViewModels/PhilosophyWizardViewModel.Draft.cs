@@ -67,6 +67,7 @@ public sealed partial class PhilosophyWizardViewModel
         }
         if (hubs != null)
         {
+            // Kept as the file has it, so a file opened and saved is unchanged; judging takes every hardware fact (#659).
             (wizard.useMeasured, wizard.useComputer, wizard.useChip) =
                 (hubs.ComputerHubFrom.Contains("detected"), hubs.ComputerHubFrom.Contains("computer"), hubs.ComputerHubFrom.Contains("chip"));
             wizard.IfUnknown = UnknownText(hubs);
@@ -345,7 +346,7 @@ public sealed partial class PhilosophyWizardViewModel
             "basis" => "basis",
             "sources" => "source",
             "counts" or "measures" => "counts",
-            "computer_hubs" => "hubs.use",
+            "computer_hubs" => "hubs.unknown",
             "active cables" => "cables.length",
             "limits" => $"limit:{second}",
             "rules" => "special",

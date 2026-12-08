@@ -199,11 +199,6 @@
           </StackPanel>
 
           <!-- 5. The computer's own hubs and active cables -->
-          <StackPanel Spacing="4" IsVisible="{Binding ShowsHubsUse}">
-            <CheckBox Content="{x:Static res:Strings.WizardUseMeasured}" IsChecked="{Binding UseMeasured}" />
-            <CheckBox Content="{x:Static res:Strings.WizardUseComputer}" IsChecked="{Binding UseComputer}" />
-            <CheckBox Content="{x:Static res:Strings.WizardUseChip}" IsChecked="{Binding UseChip}" />
-          </StackPanel>
           <StackPanel Spacing="4" IsVisible="{Binding ShowsHubsUnknown}">
             <RadioButton GroupName="unknown" Content="{x:Static res:Strings.WizardIfUnknownMeasured}" IsChecked="{Binding IfUnknownMeasured}" />
             <RadioButton GroupName="unknown" Content="{x:Static res:Strings.WizardIfUnknownAtLeast}" IsChecked="{Binding IfUnknownAtLeast}" />
