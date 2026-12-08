@@ -75,4 +75,31 @@ public class DeviceNamesTests
     [InlineData("[Maxxter]", "[Maxxter]")]
     public void CompanyEndingsAreDropped(string vendor, string expected) =>
         Assert.Equal(expected, DeviceNames.ShortVendor(vendor));
+
+    // #645: controllers from the PCI ID list, the same on Windows and macOS.
+    [Theory]
+    [InlineData(0x8086, 0x7ae0, "Intel 600 Series Chipset Family USB 3.2 Gen 2x2 (20Gbs)", "Intel 600 Series Chipset Family USB 3.2 Gen 2x2 (20Gbs) XHCI Host Controller")]
+    [InlineData(0x8086, 0x9a13, "Intel 11th Gen Core Processor USB-C", "Intel 11th Gen Core Processor USB-C xHCI")]
+    [InlineData(0x1022, 0x15b6, "AMD Raphael/Granite Ridge USB 3.1", "Advanced Micro Devices Raphael/Granite Ridge USB 3.1 xHCI")]
+    [InlineData(0x1b21, 0x3242, "ASMedia ASM3242 USB 3.2", "ASMedia Technology ASM3242 USB 3.2 Host Controller")]
+    public void AControllerIsNamedFromThePciList(int vendor, int device, string name, string listName)
+    {
+        var controller = new UsbNode("c", UsbNodeKind.Controller, "USB xHCI Compliant Host Controller", []);
+
+        var named = DeviceNames.FromPciList(controller, vendor, device);
+
+        Assert.Equal(name, named.Name);
+        Assert.Equal(listName, named.ListName);
+        Assert.Equal("USB xHCI Compliant Host Controller", named.SystemName);
+    }
+
+    [Fact]
+    public void AControllerWithoutListedPciIdsKeepsItsName()
+    {
+        var controller = new UsbNode("c", UsbNodeKind.Controller, "AppleT6000USBXHCI@01000000", []);
+
+        Assert.Same(controller, DeviceNames.FromPciList(controller, null, null)); // Apple silicon: not a PCI device.
+        Assert.Same(controller, DeviceNames.FromPciList(controller, 0x8086, null));
+        Assert.Same(controller, DeviceNames.FromPciList(controller, 0x1234, 0x5678));
+    }
 }

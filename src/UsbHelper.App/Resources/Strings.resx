@@ -288,6 +288,9 @@
   <data name="NodeDisconnected" xml:space="preserve">
     <value>{0} (disconnected)</value>
   </data>
+  <data name="NodeControllerNameTip" xml:space="preserve">
+    <value>Named from the public PCI ID list: {0}. The system calls it "{1}".</value>
+  </data>
   <data name="NodeSystemNameTip" xml:space="preserve">
     <value>Named from the public USB ID list: {0}. The device reports no name of its own (otherwise shown as "{1}").</value>
   </data>

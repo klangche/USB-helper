@@ -38,6 +38,9 @@ internal static partial class IoKit
     [LibraryImport(IoKitLib)]
     public static partial int IORegistryEntryGetRegistryEntryID(uint entry, out ulong entryId);
 
+    [LibraryImport(IoKitLib, StringMarshalling = StringMarshalling.Utf8)]
+    public static partial int IORegistryEntryGetParentEntry(uint entry, string plane, out uint parent);
+
     [LibraryImport(IoKitLib)]
     private static partial IntPtr IORegistryEntryCreateCFProperty(uint entry, IntPtr key, IntPtr allocator, uint options);
 

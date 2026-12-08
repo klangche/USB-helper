@@ -51,7 +51,40 @@ internal sealed class IoRegistryReader : IIoRegistryReader
             IoKit.IOObjectRelease(child);
         }
 
-        return tree with { Children = [.. tree.Children, .. extra], Error = error };
+        return tree with { Children = [.. tree.Children, .. extra], Properties = WithPciIds(controller, tree.Properties), Error = error };
+    }
+
+    // #645: on an Intel Mac the controller's parent is its PCI device, with "vendor-id" and "device-id". Apple silicon
+    // controllers are not PCI devices and get none. Only these two keys are read.
+    private static IReadOnlyDictionary<string, object> WithPciIds(uint controller, IReadOnlyDictionary<string, object> properties)
+    {
+        if (IoKit.IORegistryEntryGetParentEntry(controller, ServicePlane, out var parent) != 0)
+        {
+            return properties;
+        }
+
+        try
+        {
+            if (!IoKit.IOObjectConformsTo(parent, "IOPCIDevice"))
+            {
+                return properties;
+            }
+
+            var withIds = new Dictionary<string, object>(properties);
+            foreach (var key in new[] { "vendor-id", "device-id" })
+            {
+                if (IoKit.Property(parent, key) is { } value)
+                {
+                    withIds[key] = value;
+                }
+            }
+
+            return withIds;
+        }
+        finally
+        {
+            IoKit.IOObjectRelease(parent);
+        }
     }
 
     private static RegistryEntry Read(uint entry, string plane, HashSet<ulong> seen, out string? error)

@@ -812,4 +812,26 @@ public class UsbTreeBuilderTests
     // Linux once the database has it (#516); Ubuntu before. Drop the fallback when #554 is on the database branch.
     private static UsbHelper.Core.Database.ResolvedProfile LinuxArm(UsbHelper.Core.Database.HardwareDatabase db) =>
         db.Platforms.GetValueOrDefault("linux-arm") ?? db.Platforms["ubuntu-arm"];
+
+    // #645: an Intel Mac's controller carries its PCI device's ids (4 bytes each, little-endian) and is named from the PCI
+    // list, the same name Windows gives the same chip. Apple silicon controllers have none and keep their name.
+    [Fact]
+    public void AnIntelMacControllerIsNamedFromThePciList()
+    {
+        var intel = new RegistryEntry("AppleIntelCNLUSBXHCI", "XHC1@14000000", false,
+            new Dictionary<string, object>
+            {
+                ["locationID"] = 0x14000000L,
+                ["vendor-id"] = new byte[] { 0x86, 0x80, 0x00, 0x00 },
+                ["device-id"] = new byte[] { 0xed, 0xa0, 0x00, 0x00 },
+            },
+            []);
+
+        var tree = UsbTreeBuilder.Build([intel, Controller(0x01000000)]);
+
+        Assert.Equal("Intel 500 Series Chipset Family On-Package USB 3.2 Gen 2x1 (10 Gbs)", tree[0].Name);
+        Assert.Equal("XHC1@14000000", tree[0].SystemName);
+        Assert.Equal("AppleT6000USBXHCI@01000000", tree[1].Name);
+        Assert.Null(tree[1].SystemName);
+    }
 }

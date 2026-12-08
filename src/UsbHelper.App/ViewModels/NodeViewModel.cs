@@ -792,7 +792,7 @@ public sealed class NodeViewModel : ObservableObject
 
     // #591: a name from the public USB ID list says so, with the system's own name.
     private string? SystemNameTip => systemName == null ? null
-        : string.Format(CultureInfo.CurrentCulture, Strings.NodeSystemNameTip, listName ?? Text, systemName);
+        : string.Format(CultureInfo.CurrentCulture, isController ? Strings.NodeControllerNameTip : Strings.NodeSystemNameTip, listName ?? Text, systemName);
 
     /// <summary>
     /// What is not known about this hub or device (#397), for example "the system does not say whether this hub's port is

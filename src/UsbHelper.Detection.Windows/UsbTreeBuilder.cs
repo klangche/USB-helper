@@ -24,7 +24,7 @@ internal static class UsbTreeBuilder
     {
         var id = controller.Node.InstanceId;
         UsbNode[] children = controller.RootHub == null ? [] : [Hub(controller.RootHub, null, id + "|roothub")];
-        return new UsbNode(id, UsbNodeKind.Controller, controller.Node.Name, children)
+        var node = new UsbNode(id, UsbNodeKind.Controller, controller.Node.Name, children)
         {
             Problem = DeviceProblem(controller.Node.ProblemCode)
                 ?? (controller.Error == null ? null : $"Could not read the root hub: {controller.Error}"),
@@ -32,7 +32,15 @@ internal static class UsbTreeBuilder
             Usb4Link = controller.Usb4Link,
             Usb4Rate = controller.Usb4Rate,
         };
+        var (vendor, device) = PciIds(id);
+        return DeviceNames.FromPciList(node, vendor, device);
     }
+
+    /// <summary>The PCI vendor and device id of a controller from its instance id (<c>PCI\VEN_8086&amp;DEV_A0ED\…</c>, #645); nulls otherwise.</summary>
+    internal static (int? Vendor, int? Device) PciIds(string instanceId) =>
+        System.Text.RegularExpressions.Regex.Match(instanceId, @"^PCI\\VEN_([0-9A-F]{4})&DEV_([0-9A-F]{4})", System.Text.RegularExpressions.RegexOptions.IgnoreCase) is { Success: true } match
+            ? (Convert.ToInt32(match.Groups[1].Value, 16), Convert.ToInt32(match.Groups[2].Value, 16))
+            : (null, null);
 
     private static UsbNode Hub(RawHub hub, RawDevNode? portDevice, string fallbackId)
     {
