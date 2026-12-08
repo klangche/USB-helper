@@ -2446,7 +2446,7 @@ public class MainViewModelTests
         Assert.Equal("Tick at least one part to export", options.Hint);
     }
 
-    // #695: the setting ticks the visual overview in the popup; a word the app does not know is Top to bottom.
+    // #695: the setting ticks the visual overview in the popup; the layout is Top to bottom until one is picked.
     [Fact]
     public void TheOverviewSettingTicksItInThePopup()
     {
