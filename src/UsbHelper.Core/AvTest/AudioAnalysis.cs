@@ -197,27 +197,31 @@ public static class AudioAnalysis
 
         var offset = Time(guard, rate);
         var levelDb = 20 * Math.Log10(level / TestTone.Amplitude);
+        var drift = Drift(phase, amplitude, touched, level, block, rate);
         return new AudioResult(
             true,
             [.. hiccups.Select(hiccup => hiccup with { At = hiccup.At + offset }).Concat(distortion).OrderBy(hiccup => hiccup.At)],
             thd,
             Time(lag, rate),
-            Drift(phase, amplitude, touched, level, block, rate),
+            drift,
             levelDb)
         {
-            Bands = Bands(tone, recorded, lag, levelDb),
+            Bands = Bands(tone, recorded, lag, levelDb, drift ?? 0),
         };
     }
 
     // Each multitone tone's level (#698), by its correlation with a cosine and a sine of its frequency over the multitone,
     // less its ends; the tones are far apart, so each sees almost none of the others. Against the played level and the
-    // steady tone's, so the system's own gain is left out. Empty when the recording stops before the multitone's end.
-    private static List<AudioBand> Bands(TestTone tone, ReadOnlySpan<float> recorded, int lag, double toneDb)
+    // steady tone's, so the system's own gain is left out. The clocks' drift moves every tone and the multitone's start
+    // (a player that runs fast plays higher and sooner), so both are corrected: uncorrected, a few hundred ppm took 4 kHz
+    // out of the window's reach. Empty when the recording stops before the multitone's end.
+    private static List<AudioBand> Bands(TestTone tone, ReadOnlySpan<float> recorded, int lag, double toneDb, double driftPpm)
     {
         var rate = tone.SampleRate;
-        var start = lag + (int)Math.Round(tone.MultitoneStart * rate);
+        var faster = 1 + (driftPpm * 1e-6);
+        var start = lag + (int)Math.Round(tone.MultitoneStart / faster * rate);
         var guard = (int)Math.Round(MultitoneGuardSeconds * rate);
-        var count = (int)Math.Round(TestTone.MultitoneSeconds * rate) - (2 * guard);
+        var count = (int)Math.Round(TestTone.MultitoneSeconds / faster * rate) - (2 * guard);
         if (start + guard + count > recorded.Length)
         {
             return [];
@@ -226,7 +230,7 @@ public static class AudioAnalysis
         var bands = new List<AudioBand>();
         foreach (var frequency in tone.MultitoneFrequencies)
         {
-            var omega = 2 * Math.PI * frequency / rate;
+            var omega = 2 * Math.PI * frequency * faster / rate;
             double cos = 0, sin = 0;
             for (var n = 0; n < count; n++)
             {

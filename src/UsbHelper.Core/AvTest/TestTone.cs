@@ -5,7 +5,8 @@ namespace UsbHelper.Core.AvTest;
 /// steady 997 Hz tone for <see cref="Seconds"/>, another pause, and a multitone of bass and vocal tones (#698) for
 /// <see cref="MultitoneSeconds"/>. 997 Hz is the usual test frequency: it shares no whole ratio with any sample rate, so
 /// every sample of the converter is exercised; THD+N needs it alone, so the bass and vocal tones come after it. They are a
-/// prime number of hertz near each octave, so no tone's harmonic lands on another. The backends play
+/// prime number of hertz near each octave, so no harmonic lands exactly on another tone. Their phases are spread
+/// (Schroeder) and the multitone fades in and out, so it starts and ends without a click. The backends play
 /// <see cref="Samples"/> and hand back what they record; <see cref="AudioAnalysis"/> compares the two.
 /// </summary>
 /// <param name="SampleRate">Samples per second, as played and recorded.</param>
@@ -48,6 +49,15 @@ public sealed record TestTone(int SampleRate, double Seconds)
     /// <summary>When the multitone starts, in seconds from the first sample.</summary>
     public double MultitoneStart => ToneStart + Seconds + MultitonePauseSeconds;
 
+    /// <summary>How long the multitone fades in and out, in seconds, so it starts and ends without a step.</summary>
+    public const double MultitoneFadeSeconds = 0.01;
+
+    /// <summary>
+    /// The phase of tone <paramref name="index"/> of <paramref name="count"/> (Schroeder): spread so the tones never all
+    /// peak at once.
+    /// </summary>
+    public static double MultitonePhase(int index, int count) => -Math.PI * index * (index + 1) / count;
+
     /// <summary>The multitone's tones, bass first: those well below half the sample rate, which it can carry.</summary>
     public IReadOnlyList<double> MultitoneFrequencies => [.. BassFrequencies.Concat(VocalFrequencies).Where(frequency => frequency < SampleRate / 2.5)];
 
@@ -72,7 +82,11 @@ public sealed record TestTone(int SampleRate, double Seconds)
         if (seconds >= MultitoneStart && seconds < MultitoneStart + MultitoneSeconds)
         {
             var t = seconds - MultitoneStart;
-            return MultitoneFrequencies.Sum(frequency => MultitoneAmplitude * Math.Cos(2 * Math.PI * frequency * t));
+            var edge = Math.Min(t, MultitoneSeconds - t) / MultitoneFadeSeconds;
+            var fade = edge >= 1 ? 1 : (1 - Math.Cos(Math.PI * edge)) / 2;
+            var frequencies = MultitoneFrequencies;
+            return fade * frequencies.Select((frequency, k) =>
+                MultitoneAmplitude * Math.Cos((2 * Math.PI * frequency * t) + MultitonePhase(k, frequencies.Count))).Sum();
         }
         if (seconds < ToneStart || seconds >= ToneStart + Seconds)
         {
