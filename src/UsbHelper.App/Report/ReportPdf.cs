@@ -36,7 +36,7 @@ public static class ReportPdf
 
     // One report at a time per process: every report shares the Inter typefaces and their HarfBuzz fonts
     // (ReportFace), and reports written at the same time on Windows got a corrupt glyph to text mapping (NUL text).
-    private static readonly Lock Gate = new();
+    internal static readonly Lock Gate = new();
 
     /// <summary>Writes the report for <paramref name="model"/> to <paramref name="output"/> as a PDF; thread-safe.</summary>
     public static void Write(Stream output, ReportModel model)

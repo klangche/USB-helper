@@ -779,6 +779,9 @@ public sealed class NodeViewModel : ObservableObject
 
     private string? tierText;
 
+    /// <summary>The tier of a counted hub or device, as <see cref="TierText"/> says it (#694); null when it has none.</summary>
+    internal int? Tier { get; private set; }
+
     /// <summary>
     /// The small grey badge before the tier on a camera's or audio device's row: "Audio", "Camera" or "Audio and camera",
     /// with "✎" when selected by hand. Null for every other row and when there is no tier.
@@ -1225,6 +1228,7 @@ public sealed class NodeViewModel : ObservableObject
         }
         // "Audio Tier 3, 1 hub in front": a camera's or audio device's kind before its tier; the row shows the kind as a badge.
         TierText = !IsDisconnected && node.Kind is UsbNodeKind.Hub or UsbNodeKind.Device && depth != null ? DepthLine(depth) : null;
+        Tier = TierText != null ? depth!.Tier : null;
         DepthText = TierText != null && KindWord(DeviceKind) is { } word ? word + " " + TierText : TierText;
         PortType = node.Kind == UsbNodeKind.Port && node.UsbC == true ? Strings.UsbCPort : null;
 
