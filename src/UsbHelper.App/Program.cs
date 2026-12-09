@@ -5,7 +5,7 @@ namespace UsbHelper.App;
 class Program
 {
     [STAThread]
-    public static void Main(string[] args) => BuildAvaloniaApp()
+    public static int Main(string[] args) => BuildAvaloniaApp()
         .StartWithClassicDesktopLifetime(args);
 
     // Also used by the Avalonia designer.
