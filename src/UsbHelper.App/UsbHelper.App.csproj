@@ -19,6 +19,12 @@
     <PublishReadyToRun>true</PublishReadyToRun>
   </PropertyGroup>
 
+  <!-- The Windows SDK projection (#724) is about 55 MB compiled ahead of time and 25 MB without; the app calls the Store
+       only at start and on one click, so it stays IL. -->
+  <ItemGroup>
+    <PublishReadyToRunExclude Include="Microsoft.Windows.SDK.NET.dll" />
+  </ItemGroup>
+
   <!-- Windows only (#160): no console window and the Windows manifest. Other systems get a plain executable. -->
   <!-- The Store app's lowest Windows (installer/AppxManifest.xml MinVersion), not the SDK version above. -->
   <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'">
