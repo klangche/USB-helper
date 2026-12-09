@@ -283,6 +283,49 @@ jobs:
           if ((Test-Path $folder) -or (Test-Path $shortcut) -or (Entries).Count) { throw "Uninstall left the folder, the shortcut or the entry." }
           "Uninstalled by product code $code"
 
+      # The MSIX for the Microsoft Store (#536, #718): the same layout, unsigned; the Store signs it on submission. Its
+      # version is the MSI version with a fourth part 0.
+      - name: MSIX
+        shell: pwsh
+        run: |
+          . release/build-msix.ps1
+          Build-Msix $env:MSI_VERSION "$env:NAME.msix"
+          "$env:NAME.msix: version $env:MSI_VERSION.0, $([math]::Round((Get-Item "$env:NAME.msix").Length / 1MB, 1)) MB"
+
+      # Signs a copy with a throwaway certificate for the Store's Publisher, installs it as the runner's user, checks the
+      # package family name the Store expects (Name and Publisher are right), starts it as the Start menu does and waits
+      # for the window, then removes the package and the certificate.
+      - name: Test MSIX
+        shell: pwsh
+        run: |
+          . release/start-test.ps1
+          $publisher = 'CN=D8E252F8-E1B0-42AC-840F-EF3D21A79911'
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject $publisher -CertStoreLocation Cert:\CurrentUser\My -TextExtension @('2.5.29.19={text}')
+          Export-Certificate -Cert $cert -FilePath msix-test.cer | Out-Null
+          $trusted = Import-Certificate -FilePath msix-test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+          Copy-Item "$env:NAME.msix" msix-test.msix
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
+          & $signtool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint msix-test.msix
+          if ($LASTEXITCODE) { throw "signtool sign failed." }
+          Add-AppxPackage msix-test.msix
+          $package = Get-AppxPackage klangche.USB-Helper
+          if (-not $package) { throw "The MSIX did not install." }
+          if ($package.PackageFamilyName -ne 'klangche.USB-Helper_dztyewrjczn6r') { throw "Package family $($package.PackageFamilyName), not the Store's klangche.USB-Helper_dztyewrjczn6r." }
+          if ($package.Version -ne "$env:MSI_VERSION.0") { throw "Installed version $($package.Version), not $env:MSI_VERSION.0." }
+          "Installed $($package.PackageFullName) in $($package.InstallLocation)"
+          Start-Process "shell:AppsFolder\$($package.PackageFamilyName)!App"
+          Wait-Window $package.InstallLocation 'started from the Start menu entry of the MSIX'
+          Remove-AppxPackage $package.PackageFullName
+          if (Get-AppxPackage klangche.USB-Helper) { throw "Remove-AppxPackage left the package." }
+          $trusted, $cert | Remove-Item
+          "Removed $($package.PackageFullName)"
+
+      # Not part of the GitHub release: it goes to the Store (#536).
+      - uses: actions/upload-artifact@v7
+        with:
+          name: msix
+          path: ${{ env.NAME }}.msix
+
       # The app's update check (#111, #124) verifies a download against these files (sha256sum format, LF).
       - name: Checksums
         shell: pwsh

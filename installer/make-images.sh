@@ -21,3 +21,14 @@ convert -size 493x58 xc:white \
   \( -size 58x58 "xc:$blue" \) -geometry +435+0 -composite \
   \( "$icon" -resize 40x40 \) -geometry +444+9 -composite \
   -strip -type TrueColor BMP3:"$here/banner.bmp"
+
+# The MSIX logos (#718): the white icon on a rounded blue tile, as the macOS icon, so it shows on light and dark
+# backgrounds; drawn at 512 x 512 and scaled to the sizes installer/AppxManifest.xml names: Start menu and taskbar,
+# tile, and Store logo.
+mkdir -p "$here/msix"
+for logo in Square44x44Logo:44 Square150x150Logo:150 StoreLogo:50; do
+  size=${logo#*:}
+  convert -size 512x512 xc:none -fill "$blue" -draw 'roundrectangle 16,16 495,495 104,104' \
+    \( "$icon" -resize 384x384 \) -gravity center -composite \
+    -resize "${size}x${size}" -strip PNG32:"$here/msix/${logo%%:*}.png"
+done
