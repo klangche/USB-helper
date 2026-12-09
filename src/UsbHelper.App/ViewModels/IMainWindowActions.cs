@@ -39,6 +39,11 @@ public interface IMainWindowActions
     {
     }
 
+    /// <summary>Opens the Tests window (#715). Nothing by default, for views without it.</summary>
+    void ShowTests()
+    {
+    }
+
     /// <summary>Opens the log window. Nothing by default, for views without it.</summary>
     void ShowLog()
     {

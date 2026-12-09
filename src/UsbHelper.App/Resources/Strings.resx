@@ -1967,7 +1967,7 @@ This version keeps running.</value>
     <value>Tests</value>
   </data>
   <data name="TestsButtonTip" xml:space="preserve">
-    <value>Run tests on what is connected. Results are facts only: they never change a count or a rating.</value>
+    <value>Open the Tests window: live speed, reconnects and a live log. Results are facts only: they never change a count or a rating.</value>
   </data>
   <data name="TestsTitle" xml:space="preserve">
     <value>Tests</value>
@@ -2009,10 +2009,10 @@ This version keeps running.</value>
     <value>Read {0} · Write {1}</value>
   </data>
   <data name="TestsLink" xml:space="preserve">
-    <value>Link {0}</value>
+    <value>Link {0} (signalling rate, not usable speed)</value>
   </data>
   <data name="TestsHubSum" xml:space="preserve">
-    <value>{0} (sum)</value>
+    <value>{0} (sum of the drives and adapters below)</value>
   </data>
   <data name="TestsPlugged" xml:space="preserve">
     <value>{0} plugged in</value>
@@ -2106,5 +2106,44 @@ This version keeps running.</value>
   </data>
   <data name="SettingNone" xml:space="preserve">
     <value>none</value>
+  </data>
+  <data name="TestsSystemLogComing" xml:space="preserve">
+    <value>System log events (coming)</value>
+  </data>
+  <data name="TestsAvComing" xml:space="preserve">
+    <value>AV test: audio and video (coming)</value>
+  </data>
+  <data name="TestsSpeedUnavailable" xml:space="preserve">
+    <value>Speed: this system gives no traffic counters, so nothing is measured.</value>
+  </data>
+  <data name="TestsFoundCounters" xml:space="preserve">
+    <value>{0}: traffic counters found</value>
+  </data>
+  <data name="TestsLogSpeed" xml:space="preserve">
+    <value>{0}: read {1}, write {2}</value>
+  </data>
+  <data name="TestsLogPlugged" xml:space="preserve">
+    <value>{0} plugged in</value>
+  </data>
+  <data name="TestsLogUnplugged" xml:space="preserve">
+    <value>{0} unplugged</value>
+  </data>
+  <data name="TestsLogReconnected" xml:space="preserve">
+    <value>{0} reconnected</value>
+  </data>
+  <data name="TestsMeasuring" xml:space="preserve">
+    <value>Measuring: speeds follow from the second reading, about a second after Start.</value>
+  </data>
+  <data name="TestsNotMeasuredHeading" xml:space="preserve">
+    <value>Not measured: the system keeps no traffic counters for these devices</value>
+  </data>
+  <data name="TestsSpeedSource" xml:space="preserve">
+    <value>From the system's own counters for drives and network adapters. USB-helper never reads or writes itself: copy a file to see traffic.</value>
+  </data>
+  <data name="TestsLiveLog" xml:space="preserve">
+    <value>Live log</value>
+  </data>
+  <data name="TestsComingHeading" xml:space="preserve">
+    <value>Coming</value>
   </data>
 </root>

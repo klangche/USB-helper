@@ -2851,11 +2851,10 @@ public class LogViewModelTests
 
         viewModel.Opened("Settings");
         viewModel.Closed("Settings");
-        viewModel.Tests.IsOpen = true;
 
-        string[] expected = ["Opened Settings", "Closed Settings", "Opened Tests"];
+        string[] expected = ["Opened Settings", "Closed Settings"];
         Assert.Equal(expected, viewModel.Aliveness.Trace.Switches.Select(mark => mark.Name));
-        Assert.Equal(expected, log.Entries.TakeLast(3).Select(entry => entry.Text));
+        Assert.Equal(expected, log.Entries.TakeLast(2).Select(entry => entry.Text));
     }
 
     // #714: commands, settings, unlock and the tests give one log line each, with the same text on the strip.

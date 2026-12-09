@@ -67,6 +67,7 @@ public partial class App : Application
         if (!platform.IsSupported)
         {
             var unavailable = new MainViewModel(platform.ReadIdentity(), log: log, settings: settings);
+            unavailable.Tests.Ticker = Tick; // #715: the Tests window's clock runs here too; Speed says it has no counters
             _ = LoadUnavailable(unavailable, log, platform, cache);
             return unavailable;
         }
