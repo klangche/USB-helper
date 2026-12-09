@@ -1488,7 +1488,7 @@ public sealed class MainViewModel : ObservableObject
     public OverviewNode Overview()
     {
         var paths = TopologyCounts.Paths(tree, marks);
-        return OverviewNode.Build(Roots[0], ShortHostName, id => paths.TryGetValue(id, out var path) ? path.ComputerHubs.Count : 0);
+        return OverviewNode.Build(Roots[0], Strings.OverviewHost, id => paths.TryGetValue(id, out var path) ? path.ComputerHubs.Count : 0);
     }
 
     /// <summary>File > Show log: opens the log window, which left the top bar for the export popup.</summary>
