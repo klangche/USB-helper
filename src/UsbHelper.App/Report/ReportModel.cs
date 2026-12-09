@@ -1,3 +1,4 @@
+using UsbHelper.App.Overview;
 using UsbHelper.App.Resources;
 using UsbHelper.App.ViewModels;
 using UsbHelper.Core.Detection;
@@ -53,6 +54,12 @@ public sealed record ReportModel(
 
     /// <summary>The results grouped by outcome (#369), as lines: a group's title and systems, then its issues indented.</summary>
     public IReadOnlyList<string> Outcomes { get; init; } = [];
+
+    /// <summary>The visual overview (#695), on a page of its own after the tree; null when the setting leaves it out.</summary>
+    public OverviewNode? Overview { get; init; }
+
+    /// <summary>The layout of <see cref="Overview"/>.</summary>
+    public OverviewLayoutKind OverviewLayout { get; init; } = OverviewLayoutKind.TopToBottom;
 
     /// <summary>"Ports tested" (#342): the summary of the ports the setup was tried on, or null when it was tried on none.</summary>
     public string? PortsTested { get; init; }
