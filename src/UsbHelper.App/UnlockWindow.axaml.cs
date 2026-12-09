@@ -13,7 +13,7 @@ public partial class UnlockWindow : InAppDialog
     }
 
     /// <summary>Shows the popup over <paramref name="owner"/> with empty fields; it closes on Cancel or a valid pair.</summary>
-    public static UnlockWindow Open(Visual owner, UnlockViewModel unlock)
+    public static void Open(Visual owner, UnlockViewModel unlock)
     {
         unlock.Reset();
         var window = new UnlockWindow { DataContext = unlock };
@@ -21,7 +21,6 @@ public partial class UnlockWindow : InAppDialog
         unlock.Unlocked += close;
         window.Closed += (_, _) => unlock.Unlocked -= close;
         _ = window.ShowDialog(owner);
-        return window;
     }
 
     private void CancelClick(object? sender, RoutedEventArgs e) => Close();

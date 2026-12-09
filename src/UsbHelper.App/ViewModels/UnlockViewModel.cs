@@ -63,6 +63,9 @@ public sealed class UnlockViewModel : ObservableObject
 
     public RelayCommand RemoveCommand { get; }
 
+    /// <summary>Called with each user action here, for the log and the aliveness strip (#714); set by the main view model. Never the code.</summary>
+    public Action<string>? Did { get; set; }
+
     /// <summary>Empties the fields and forgets an earlier refusal; called each time the popup opens.</summary>
     public void Reset()
     {
@@ -81,6 +84,7 @@ public sealed class UnlockViewModel : ObservableObject
             _ => Strings.UnlockNotAvailable,
         };
         StateChanged();
+        Did?.Invoke(result == UnlockResult.Unlocked ? Strings.DidUnlocked : Strings.DidUnlockRefused);
         if (result == UnlockResult.Unlocked)
         {
             Unlocked?.Invoke(this, EventArgs.Empty);
@@ -94,6 +98,7 @@ public sealed class UnlockViewModel : ObservableObject
         Code = "";
         Message = ShownMessage();
         StateChanged();
+        Did?.Invoke(Strings.DidUnlockRemoved);
     }
 
     private void StateChanged()

@@ -27,9 +27,10 @@ public sealed record TraceMarkAt(DateTimeOffset At, TraceMark Mark);
 /// <summary>
 /// A labelled moment at <see cref="At"/>: the user picked the philosophy <see cref="Name"/> (#618), or an update step
 /// (#633). <see cref="Low"/>: its label sits low on the strip, every other one, so two at once do not overlap; fixed when
-/// recorded, so a label does not jump when an older one scrolls out.
+/// recorded, so a label does not jump when an older one scrolls out. <see cref="Restarts"/>: the line starts again from
+/// the centre line (a philosophy switch); false for a user action (#714), which changes nothing measured.
 /// </summary>
-public sealed record TraceSwitch(DateTimeOffset At, string Name, bool Low = false);
+public sealed record TraceSwitch(DateTimeOffset At, string Name, bool Low = false, bool Restarts = true);
 
 /// <summary>
 /// What the aliveness strip (#470) draws: the line's level over the last <see cref="Window"/>, and the marks in it.
@@ -77,13 +78,14 @@ public sealed class AlivenessTrace(TimeProvider? clock = null)
     }
 
     /// <summary>
-    /// A labelled moment: the user picked another philosophy (#618), or an update step (#633). The line restarts from the
-    /// centre line and glides to its level.
+    /// A labelled moment: the user picked another philosophy (#618), or an update step (#633). With
+    /// <paramref name="restarts"/> the line restarts from the centre line and glides to its level; a user action (#714)
+    /// only puts its label on the strip.
     /// </summary>
-    public void Switched(string name)
+    public void Switched(string name, bool restarts = true)
     {
         Prune();
-        switches.Add(new(clock.GetUtcNow(), name, switches.Count > 0 && !switches[^1].Low));
+        switches.Add(new(clock.GetUtcNow(), name, switches.Count > 0 && !switches[^1].Low, restarts));
         Changed?.Invoke();
     }
 
@@ -198,7 +200,7 @@ public sealed class AlivenessTrace(TimeProvider? clock = null)
         var restart = DateTimeOffset.MinValue;
         foreach (var change in switches)
         {
-            if (change.At <= at)
+            if (change.At <= at && change.Restarts)
             {
                 restart = change.At;
             }

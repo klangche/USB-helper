@@ -53,7 +53,7 @@ public sealed class TestsViewModel : ObservableObject
 
     public RelayCommand StopCommand { get; }
 
-    /// <summary>Called with each user action here, for the log and the aliveness strip (#714); set by the main window.</summary>
+    /// <summary>Called with each user action here, for the log and the aliveness strip (#714); set by the main view model.</summary>
     public Action<string>? Did { get; set; }
 
     public bool IsOpen
@@ -63,7 +63,7 @@ public sealed class TestsViewModel : ObservableObject
         {
             if (SetField(ref isOpen, value))
             {
-                Did?.Invoke(string.Format(CultureInfo.CurrentCulture, value ? Strings.DidOpen : Strings.DidClose, Strings.DidTests));
+                Did?.Invoke(string.Format(CultureInfo.CurrentCulture, value ? Strings.DidOpen : Strings.DidClose, Strings.TestsTitle));
             }
         }
     }
@@ -146,7 +146,7 @@ public sealed class TestsViewModel : ObservableObject
         IsRunning = true;
         Notify();
         ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsRunning, Elapsed());
-        string[] ticked = [.. new[] { (speed, Strings.TestsSpeedShort), (reconnectsTicked, Strings.TestsReconnectsShort) }
+        string[] ticked = [.. new[] { (speed, Strings.TestsSpeedHeading), (reconnectsTicked, Strings.TestsReconnectsHeading) }
             .Where(test => test.Item1).Select(test => test.Item2)];
         Did?.Invoke(string.Format(CultureInfo.CurrentCulture, Strings.DidTestsStarted, string.Join(", ", ticked)));
         // The first step reads the baseline; rates follow from the second.

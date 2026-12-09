@@ -55,6 +55,23 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         // A modal in-app dialog blocks the window under it, as an owned window did: its mouse, keys and menus; F5 is
         // refused in ConfirmRefresh, because key bindings run before any key handler.
         DialogLayer.Children.CollectionChanged += (_, _) => BlockUnderModal();
+        // #714: every in-app dialog that opens or closes is a log line and a label on the aliveness strip, by its title.
+        Action<InAppDialog, bool> dialogs = (dialog, opened) =>
+        {
+            if (DataContext is MainViewModel viewModel && dialog.Title is { Length: > 0 } title)
+            {
+                if (opened)
+                {
+                    viewModel.Opened(title);
+                }
+                else
+                {
+                    viewModel.Closed(title);
+                }
+            }
+        };
+        InAppDialog.AnyOpenedOrClosed += dialogs;
+        Closed += (_, _) => InAppDialog.AnyOpenedOrClosed -= dialogs;
         // The system theme changed while the app runs (#340): the top bar takes that theme's logo, or the name, at once.
         ActualThemeVariantChanged += (_, _) =>
         {
@@ -237,7 +254,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     {
         if (DataContext is MainViewModel viewModel)
         {
-            _ = Tracked(new SettingsWindow { DataContext = viewModel.Settings, Unlock = viewModel.Unlock, TestPhilosophyFile = viewModel.TestPhilosophyFile }, Strings.DidSettings).ShowDialog(this);
+            _ = new SettingsWindow { DataContext = viewModel.Settings, Unlock = viewModel.Unlock, TestPhilosophyFile = viewModel.TestPhilosophyFile }.ShowDialog(this);
         }
     }
 
@@ -245,7 +262,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     {
         if (DataContext is MainViewModel viewModel)
         {
-            Tracked(UnlockWindow.Open(this, viewModel.Unlock), Strings.DidUnlock);
+            UnlockWindow.Open(this, viewModel.Unlock);
         }
     }
 
@@ -298,33 +315,21 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
     async void IMainWindowActions.ShowCustomGuide(CustomGuideViewModel editor)
     {
-        await Tracked(new CustomGuideWindow { DataContext = editor }, Strings.DidCustomGuide).ShowDialog(this);
+        await new CustomGuideWindow { DataContext = editor }.ShowDialog(this);
         (DataContext as MainViewModel)?.CustomGuideClosed();
     }
 
     async void IMainWindowActions.ShowPhilosophyWizard(PhilosophyWizardViewModel wizard)
     {
-        var window = Tracked(new PhilosophyWizardWindow { DataContext = wizard }, Strings.DidWizard);
+        var window = new PhilosophyWizardWindow { DataContext = wizard };
         await window.ShowDialog(this);
         (DataContext as MainViewModel)?.PhilosophyWizardClosed(wizard, window.KeepDraft);
     }
 
     void IMainWindowActions.ShowAbout() =>
-        _ = Tracked(new AboutWindow { DataContext = new AboutViewModel { Database = (DataContext as MainViewModel)?.DatabaseVersion, DatabaseDetail = (DataContext as MainViewModel)?.DatabaseMarkerDetail } }, Strings.DidAbout).ShowDialog(this);
+        _ = new AboutWindow { DataContext = new AboutViewModel { Database = (DataContext as MainViewModel)?.DatabaseVersion, DatabaseDetail = (DataContext as MainViewModel)?.DatabaseMarkerDetail } }.ShowDialog(this);
 
     void IMainWindowActions.Exit() => Close();
-
-    // #714: opening and closing a window is a user action: a log line and the same text as a label on the strip.
-    private T Tracked<T>(T window, string name)
-        where T : InAppDialog
-    {
-        if (DataContext is MainViewModel viewModel)
-        {
-            viewModel.Opened(name);
-            window.Closed += (_, _) => viewModel.Closed(name);
-        }
-        return window;
-    }
 
     // Takes the screenshot first, so it shows the window as it was when the user chose Export. Then the export popup asks for
     // the name and the parts. Async void, run by the command: any failure is shown instead of ending the app.
@@ -442,14 +447,14 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
     void IMainWindowActions.OpenLink(Uri url) => _ = Launcher.LaunchUriAsync(url);
 
-    void IMainWindowActions.ShowProfile(string yaml) => _ = Tracked(new ProfileWindow { Yaml = yaml }, Strings.DidProfile).ShowDialog(this);
+    void IMainWindowActions.ShowProfile(string yaml) => _ = new ProfileWindow { Yaml = yaml }.ShowDialog(this);
 
     void IMainWindowActions.ShowOverview()
     {
         if (DataContext is MainViewModel viewModel && viewModel.Roots.Count > 0)
         {
             // #695: it opens in the layout the settings pick for the PDF and export; the buttons there change only the window.
-            _ = Tracked(new OverviewWindow(viewModel.Overview(), viewModel.Settings.OverviewLayout), Strings.DidOverview).ShowDialog(this);
+            _ = new OverviewWindow(viewModel.Overview(), viewModel.Settings.OverviewLayout).ShowDialog(this);
         }
     }
 
@@ -463,7 +468,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
         if (DataContext is MainViewModel viewModel)
         {
-            logWindow = Tracked(new LogWindow(viewModel.Log), Strings.DidLog);
+            logWindow = new LogWindow(viewModel.Log);
             logWindow.Closed += (_, _) => logWindow = null;
             logWindow.Show(this);
         }

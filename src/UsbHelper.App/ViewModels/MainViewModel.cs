@@ -308,7 +308,7 @@ public sealed class MainViewModel : ObservableObject
     public void UserDid(string text)
     {
         log.Add(text);
-        Aliveness.Switched(text);
+        Aliveness.Switched(text, restarts: false);
     }
 
     /// <summary>The user opened a window (#714): "Opened Settings".</summary>
@@ -371,6 +371,7 @@ public sealed class MainViewModel : ObservableObject
         Disconnected.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasDisconnected));
         Findings.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasFindings));
         Settings = settings ?? new SettingsViewModel();
+        Settings.Did = UserDid;
         Settings.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(SettingsViewModel.RememberCheckedProfiles))
@@ -405,7 +406,7 @@ public sealed class MainViewModel : ObservableObject
             CustomAccessChanged();
         };
         LogCompanyAndLicence();
-        Unlock = new UnlockViewModel(entitlements);
+        Unlock = new UnlockViewModel(entitlements) { Did = UserDid };
         Log = new LogViewModel(this.log);
         this.readMonitors = readMonitors ?? (() => null);
         this.identity = identity;
@@ -418,7 +419,7 @@ public sealed class MainViewModel : ObservableObject
         ExportProfileCommand = new RelayCommand(ReportMachine, () => CanExport);
         ExportLogCommand = new RelayCommand(() =>
         {
-            UserDid(Strings.DidExportLog);
+            Opened(Strings.LogExportTitle);
             Window?.ExportLog();
         });
         ExitCommand = new RelayCommand(() => Window?.Exit());
@@ -430,11 +431,7 @@ public sealed class MainViewModel : ObservableObject
             UserDid(Strings.DidCopyTree);
             Window?.CopyText(TreeWithHeader());
         }, () => Roots.Count > 0);
-        ExportSetupCommand = new RelayCommand(() =>
-        {
-            UserDid(Strings.DidExportSetup);
-            Window?.ExportSetup();
-        }, () => Roots.Count > 0);
+        ExportSetupCommand = new RelayCommand(() => Window?.ExportSetup(), () => Roots.Count > 0);
         ShowOverviewCommand = new RelayCommand(() => Window?.ShowOverview(), () => Roots.Count > 0);
         ShowLogCommand = new RelayCommand(() => Window?.ShowLog());
         RefreshCommand = new RelayCommand(() => Window?.ConfirmRefresh(), () => !IsLoading);

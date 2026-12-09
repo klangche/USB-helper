@@ -2074,39 +2074,6 @@ This version keeps running.</value>
   <data name="DidClose" xml:space="preserve">
     <value>Closed {0}</value>
   </data>
-  <data name="DidSettings" xml:space="preserve">
-    <value>Settings</value>
-  </data>
-  <data name="DidAbout" xml:space="preserve">
-    <value>About</value>
-  </data>
-  <data name="DidUnlock" xml:space="preserve">
-    <value>Unlock</value>
-  </data>
-  <data name="DidOverview" xml:space="preserve">
-    <value>Overview</value>
-  </data>
-  <data name="DidLog" xml:space="preserve">
-    <value>Log</value>
-  </data>
-  <data name="DidTests" xml:space="preserve">
-    <value>Tests</value>
-  </data>
-  <data name="DidWizard" xml:space="preserve">
-    <value>Philosophy wizard</value>
-  </data>
-  <data name="DidCustomGuide" xml:space="preserve">
-    <value>Custom editor</value>
-  </data>
-  <data name="DidProfile" xml:space="preserve">
-    <value>Computer profile</value>
-  </data>
-  <data name="DidExportSetup" xml:space="preserve">
-    <value>Export setup</value>
-  </data>
-  <data name="DidExportLog" xml:space="preserve">
-    <value>Export log</value>
-  </data>
   <data name="DidCopyTree" xml:space="preserve">
     <value>Copied the tree</value>
   </data>
@@ -2116,10 +2083,22 @@ This version keeps running.</value>
   <data name="DidTestsStopped" xml:space="preserve">
     <value>Tests stopped after {0}</value>
   </data>
-  <data name="TestsSpeedShort" xml:space="preserve">
-    <value>Speed</value>
+  <data name="DidUnlocked" xml:space="preserve">
+    <value>Unlocked extra features</value>
   </data>
-  <data name="TestsReconnectsShort" xml:space="preserve">
-    <value>Reconnects</value>
+  <data name="DidUnlockRefused" xml:space="preserve">
+    <value>Unlock code refused</value>
+  </data>
+  <data name="DidUnlockRemoved" xml:space="preserve">
+    <value>Removed the unlock code</value>
+  </data>
+  <data name="DidSetting" xml:space="preserve">
+    <value>Setting changed: {0}, {1}</value>
+  </data>
+  <data name="SettingOn" xml:space="preserve">
+    <value>on</value>
+  </data>
+  <data name="SettingOff" xml:space="preserve">
+    <value>off</value>
   </data>
 </root>

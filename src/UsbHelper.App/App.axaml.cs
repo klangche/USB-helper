@@ -96,7 +96,7 @@ public partial class App : Application
             Update = new UpdateViewModel(http, AppVersion.Current, kind, kind == UpdateKind.MacOs ? MacOsUpdateFolder : UpdateFolder,
                 file => Install(file, bundle, desktop), page => OpenPage(page, desktop, log), log, UpdateCheckTimeout, settings, cannotInstall, lastFailure),
         };
-        viewModel.Update!.Step = viewModel.Aliveness.Switched; // #633: update steps on the strip
+        viewModel.Update!.Step = step => viewModel.Aliveness.Switched(step); // #633: update steps on the strip
         // #587: the Speed test reads counters only while a test runs, once a second, on a timer of the UI thread.
         viewModel.Tests.Reader = platform.Throughput;
         viewModel.Tests.Ticker = Tick;
