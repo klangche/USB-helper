@@ -235,6 +235,21 @@ public sealed class BetaUpdatesTests
         Assert.Contains("beta updates", Resources.Strings.SettingsLockedText, StringComparison.Ordinal);
     }
 
+    // #721: the Store app, which the Store updates, hides both update settings; the database setting stays.
+    [Theory]
+    [InlineData("{x:Static res:Strings.SettingsCheckForUpdates}", "{Binding AppUpdates}")]
+    [InlineData("{x:Static res:Strings.SettingsOfferBetas}", "{Binding AppUpdates}")]
+    [InlineData("{x:Static res:Strings.SettingsDownloadDatabase}", null)]
+    public void TheStoreAppHidesTheUpdateSettings(string content, string? isVisible)
+    {
+        XNamespace avalonia = "https://github.com/avaloniaui";
+        var checkbox = Xaml("SettingsWindow.axaml").Descendants(avalonia + "CheckBox").Single(element => (string?)element.Attribute("Content") == content);
+        Assert.Equal(isVisible, (string?)checkbox.Attribute("IsVisible"));
+    }
+
+    [Fact]
+    public void AppUpdatesAreShownUnlessTheAppSaysOtherwise() => Assert.True(new SettingsViewModel().AppUpdates);
+
     private static XElement Xaml(string file)
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory != null; directory = directory.Parent)

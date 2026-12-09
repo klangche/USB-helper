@@ -220,6 +220,23 @@ public class UpdateCheckTests
         Assert.Equal(expected, kind);
     }
 
+    // #721: inside the Store's MSIX the Store updates the app, wherever the package is installed.
+    [Theory]
+    [InlineData("Programs/USB-helper/")]
+    [InlineData("WindowsApps/klangche.USB-Helper_1.0.999.0_x64__dztyewrjczn6r/")]
+    public void APackagedAppIsTheStoreApp(string appFolder)
+    {
+        var localAppData = Path.Combine(Path.GetTempPath(), "LocalAppData");
+
+        var kind = UpdateKinds.For(Path.Combine(localAppData, appFolder.Replace('/', Path.DirectorySeparatorChar)), localAppData, packaged: true);
+
+        Assert.Equal(UpdateKind.Store, kind);
+    }
+
+    // The test host is never inside an MSIX package, on any system.
+    [Fact]
+    public void TheTestHostIsNotPackaged() => Assert.False(UpdateKinds.IsPackaged());
+
     [Theory]
     [InlineData("USB-helper/app/", "USB-helper")] // AppContext.BaseDirectory of app\UsbHelper.exe (#130)
     [InlineData("USB-helper/app", "USB-helper")]

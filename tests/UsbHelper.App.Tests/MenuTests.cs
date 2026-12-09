@@ -309,10 +309,14 @@ public class MenuTests
     [Fact]
     public void CheckForUpdatesRunsTheUpdateCheckWhereTheAppHasOne()
     {
-        // The update check exists on Windows only (#123); elsewhere Update is null and the item is greyed out.
+        // Update is null on unsupported systems and in the Store app, which the Store updates (#721): the item and the
+        // separator below it are hidden there.
         var item = MenuItem(MainWindowXaml(), "MenuCheckForUpdates");
         Assert.Equal("{Binding Update.CheckNow}", (string?)item.Attribute("Command"));
-        Assert.Equal("{Binding Update, Converter={x:Static ObjectConverters.IsNotNull}}", (string?)item.Attribute("IsEnabled"));
+        Assert.Equal("{Binding Update, Converter={x:Static ObjectConverters.IsNotNull}}", (string?)item.Attribute("IsVisible"));
+        var separator = item.ElementsAfterSelf().First();
+        Assert.Equal("Separator", separator.Name.LocalName);
+        Assert.Equal("{Binding Update, Converter={x:Static ObjectConverters.IsNotNull}}", (string?)separator.Attribute("IsVisible"));
     }
 
     [Fact]
