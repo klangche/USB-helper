@@ -163,6 +163,117 @@ public class AudioAnalysisTests
         Assert.Empty(result.Hiccups);
     }
 
+    // #698: the multitone after the steady tone, bass and vocal bands, each measured against the tone's own level.
+    // The whole signal, multitone included, after 12.5 ms, with the player's clock <paramref name="driftPpm"/> faster.
+    private static float[] RecordAll(Func<float[], float[]>? through = null, double driftPpm = 0)
+    {
+        var recorded = new float[(int)(0.0125 * Rate) + Tone.Length + (Rate / 10)];
+        for (var n = 0; n < recorded.Length; n++)
+        {
+            recorded[n] = (float)Tone.ValueAt(((double)n / Rate - 0.0125) * (1 + (driftPpm * 1e-6)));
+        }
+        return through?.Invoke(recorded) ?? recorded;
+    }
+
+    // A first-order high-pass at <paramref name="cutoff"/> Hz, twice: a speaker or link that loses the bass.
+    private static float[] HighPass(float[] x, double cutoff)
+    {
+        var alpha = 1 / (1 + (2 * Math.PI * cutoff / Rate));
+        for (var pass = 0; pass < 2; pass++)
+        {
+            var y = new float[x.Length];
+            for (var n = 1; n < x.Length; n++)
+            {
+                y[n] = (float)(alpha * (y[n - 1] + x[n] - x[n - 1]));
+            }
+            x = y;
+        }
+        return x;
+    }
+
+    [Fact]
+    public void EveryBassAndVocalBandIsMeasuredFlat()
+    {
+        var result = AudioAnalysis.Analyze(Tone, RecordAll());
+
+        Assert.Equal(Tone.MultitoneFrequencies, result.Bands.Select(band => band.FrequencyHz));
+        Assert.Contains(result.Bands, band => band.FrequencyHz < 300 && !band.IsVocal); // The bass is there.
+        Assert.Contains(result.Bands, band => band.FrequencyHz is > 400 and < 4500 && band.IsVocal);
+        Assert.All(result.Bands, band => Assert.Equal(0, band.LevelDb, tolerance: 0.3));
+        Assert.Empty(result.WeakBands);
+        Assert.Empty(result.Hiccups);
+    }
+
+    [Fact]
+    public void LostBassIsAWeakBandButTheVocalsStayFine()
+    {
+        var result = AudioAnalysis.Analyze(Tone, RecordAll(x => HighPass(x, 200)));
+
+        var lowest = result.Bands[0];
+        Assert.True(lowest.LevelDb < -15, $"lowest band {lowest.LevelDb} dB");
+        Assert.Contains(lowest, result.WeakBands);
+        Assert.DoesNotContain(result.WeakBands, band => band.IsVocal);
+    }
+
+    [Fact]
+    public void AMissingVocalBandIsWeak()
+    {
+        // The 2 kHz tone cancelled during the multitone, as a notch would.
+        var start = (int)(0.0125 * Rate) + (int)Math.Round(Tone.MultitoneStart * Rate);
+        var frequencies = Tone.MultitoneFrequencies;
+        var index = frequencies.ToList().FindIndex(frequency => frequency is > 1500 and < 2500);
+        var vocal = frequencies[index];
+        var result = AudioAnalysis.Analyze(Tone, RecordAll(x =>
+        {
+            for (var n = 0; n < (int)(TestTone.MultitoneSeconds * Rate); n++)
+            {
+                x[start + n] -= (float)(Tone.MultitoneAmplitude * Math.Cos((2 * Math.PI * vocal * n / Rate) + TestTone.MultitonePhase(index, frequencies.Count)));
+            }
+            return x;
+        }));
+
+        var weak = Assert.Single(result.WeakBands);
+        Assert.Equal((vocal, true), (weak.FrequencyHz, weak.IsVocal));
+        Assert.True(weak.LevelDb < -20, $"{weak.LevelDb} dB");
+    }
+
+    // A player whose clock runs a few hundred ppm off moves every tone: measured where it moved to, no band is weak.
+    [Theory]
+    [InlineData(300)]
+    [InlineData(-300)]
+    public void DriftDoesNotMakeTheBandsWeak(double ppm)
+    {
+        var result = AudioAnalysis.Analyze(Tone, RecordAll(driftPpm: ppm));
+
+        Assert.Equal(ppm, result.DriftPpm!.Value, tolerance: 2);
+        Assert.All(result.Bands, band => Assert.Equal(0, band.LevelDb, tolerance: 0.5));
+        Assert.Empty(result.WeakBands);
+    }
+
+    // The multitone starts and ends near silence, so it does not click (#698 review).
+    [Fact]
+    public void TheMultitoneFadesInAndOut()
+    {
+        Assert.Equal(0, Tone.ValueAt(Tone.MultitoneStart), tolerance: 1e-9);
+        Assert.Equal(0, Tone.ValueAt(Tone.MultitoneStart + TestTone.MultitoneSeconds - 1e-6), tolerance: 1e-3);
+        Assert.True(Tone.Samples().Max(Math.Abs) <= TestTone.Amplitude + 1e-6);
+    }
+
+    [Fact]
+    public void AQuieterInputDoesNotMakeTheBandsWeak()
+    {
+        var result = AudioAnalysis.Analyze(Tone, RecordAll(x => [.. x.Select(value => value * 0.25f)]));
+
+        Assert.Equal(-12, result.LevelDb!.Value, tolerance: 0.1);
+        Assert.Empty(result.WeakBands);
+    }
+
+    [Fact]
+    public void ARecordingThatStopsBeforeTheMultitoneHasNoBands()
+    {
+        Assert.Empty(AudioAnalysis.Analyze(Tone, Record()).Bands);
+    }
+
     [Fact]
     public void NoTestSignalIsNotFound()
     {
@@ -343,8 +454,9 @@ public class AudioAnalysisTests
     [Fact]
     public void ARecordingThatStopsWithPlaybackHasNoDropout()
     {
-        // The recorder stops the moment the player does, 150 ms of round trip before the tone ends in it.
-        var recorded = Record16(delay: 0.15)[..Tone.Length];
+        // The recorder stops the moment the player ends the steady tone, 150 ms of round trip before the tone ends in it
+        // (the multitone after it, #698, is not recorded at all).
+        var recorded = Record16(delay: 0.15)[..(ToneAt(0) + (int)Math.Round(Tone.Seconds * Rate))];
 
         var result = AudioAnalysis.Analyze(Tone, recorded);
 
