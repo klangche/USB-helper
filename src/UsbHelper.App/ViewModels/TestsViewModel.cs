@@ -11,7 +11,8 @@ namespace UsbHelper.App.ViewModels;
 public sealed record TestsSnapshot(IReadOnlyList<UsbNode> Tree, IReadOnlyDictionary<string, HubHalf> OtherHalves);
 
 /// <summary>
-/// The Tests panel (#587), built into the main window: one tick per test, all ticked from the start, and Start and Stop.
+/// The Tests window (#587, #715): one tick per test, all ticked from the start, Start and Stop, the live results and a
+/// live log of what the tests see.
 /// Speed watches the traffic of drives and network adapters (never reading or writing them itself) about once a second
 /// while running; Reconnects counts plugs, unplugs and reconnects per device. Facts only: no test changes a count or a
 /// rating. The same on Windows and macOS. Record and read on the UI thread; counters are read off it.
@@ -27,7 +28,6 @@ public sealed class TestsViewModel : ObservableObject
     private ThroughputHistory history;
     private IDisposable? ticker;
     private DateTimeOffset started;
-    private bool isOpen;
     private bool speed = true;
     private bool reconnectsTicked = true;
     private bool running;
@@ -56,17 +56,11 @@ public sealed class TestsViewModel : ObservableObject
     /// <summary>Called with each user action here, for the log and the aliveness strip (#714); set by the main view model.</summary>
     public Action<string>? Did { get; set; }
 
-    public bool IsOpen
-    {
-        get => isOpen;
-        set
-        {
-            if (SetField(ref isOpen, value))
-            {
-                Did?.Invoke(string.Format(CultureInfo.CurrentCulture, value ? Strings.DidOpen : Strings.DidClose, Strings.TestsTitle));
-            }
-        }
-    }
+    /// <summary>
+    /// False where USB changes cannot be followed (an operating system without detection): Reconnects then says it cannot
+    /// watch, instead of "nothing plugged" (#715).
+    /// </summary>
+    public bool DetectionAvailable { get; set; } = true;
 
     public bool Speed
     {
@@ -102,6 +96,7 @@ public sealed class TestsViewModel : ObservableObject
                 StartCommand.Refresh();
                 StopCommand.Refresh();
                 OnPropertyChanged(nameof(IsIdle));
+                OnPropertyChanged(nameof(ButtonText));
             }
         }
     }
@@ -113,26 +108,79 @@ public sealed class TestsViewModel : ObservableObject
     public string ElapsedText
     {
         get => elapsedText;
-        private set => SetField(ref elapsedText, value);
+        private set
+        {
+            if (SetField(ref elapsedText, value))
+            {
+                OnPropertyChanged(nameof(ButtonText));
+            }
+        }
     }
+
+    /// <summary>The main window's Tests button: "Tests · Running 0:42" while a run is on, so a closed window hides nothing (#715).</summary>
+    public string ButtonText => running ? $"{Strings.TestsButton} · {elapsedText}" : Strings.TestsButton;
 
     /// <summary>Every drive or adapter with counters, then each hub or dock with any below it, in the tree's order.</summary>
     public ObservableCollection<SpeedRow> SpeedRows { get; } = [];
 
     public ObservableCollection<ReconnectRow> ReconnectRows { get; } = [];
 
+    /// <summary>The most lines <see cref="LiveLog"/> keeps; older ones scroll out.</summary>
+    public const int LiveLogLength = 1000;
+
+    /// <summary>
+    /// What the tests saw, newest at the bottom, "09:30:05  Samsung T7: read 412 MB/s, write 0 B/s" (#715): the start and
+    /// stop, each device whose counters were found, every second a device moved data, and every plug, unplug and reconnect.
+    /// </summary>
+    public ObservableCollection<string> LiveLog { get; } = [];
+
+    /// <summary>
+    /// Devices Speed cannot measure, by name (#715): the system keeps traffic counters only for drives and network
+    /// adapters, so a mouse, a headset or a camera is listed here, never shown as 0.
+    /// </summary>
+    public ObservableCollection<string> NotMeasured { get; } = [];
+
+    /// <summary>Tests chosen by the owner that are not built yet: shown as coming, never ticked, never a result.</summary>
+    public static IReadOnlyList<string> ComingTests { get; } = [Strings.TestsSystemLogComing, Strings.TestsAvComing];
+
     public bool HasSpeedResults => SpeedRows.Count > 0;
 
-    /// <summary>Speed ran but nothing had counters (yet).</summary>
-    public bool ShowsNoSpeed => speedRan && SpeedRows.Count == 0;
+    public bool HasNotMeasured => NotMeasured.Count > 0;
+
+    /// <summary>Speed runs, but only one reading is in: rates need two.</summary>
+    public bool ShowsMeasuring => running && speedRan && speedAvailable && readings < 2 && SpeedRows.Count == 0;
+
+    /// <summary>Speed was stopped before two readings were in: no rate was measured.</summary>
+    public bool ShowsStoppedEarly => !running && speedRan && speedAvailable && readings < 2 && SpeedRows.Count == 0;
+
+    /// <summary>Speed ran, two readings or more, and nothing had counters.</summary>
+    public bool ShowsNoSpeed => speedRan && speedAvailable && readings >= 2 && SpeedRows.Count == 0;
+
+    /// <summary>Speed was ticked, but this system gives no counters at all.</summary>
+    public bool ShowsSpeedUnavailable => speedRan && !speedAvailable;
 
     /// <summary>Reconnects ran (or runs): its heading shows.</summary>
     public bool ShowsReconnects => reconnectsRan;
 
-    public bool ShowsNoReconnects => reconnectsRan && ReconnectRows.Count == 0;
+    public bool ShowsNoReconnects => reconnectsRan && DetectionAvailable && ReconnectRows.Count == 0;
+
+    /// <summary>Reconnects was ticked, but USB changes cannot be followed here.</summary>
+    public bool ShowsReconnectsUnavailable => reconnectsRan && !DetectionAvailable;
 
     private bool speedRan;
     private bool reconnectsRan;
+    private bool speedAvailable;
+    private int readings;
+    private readonly HashSet<string> found = [];
+
+    private void Note(string text)
+    {
+        LiveLog.Add($"{clock.GetLocalNow().ToString("HH:mm:ss", CultureInfo.InvariantCulture)}  {text}");
+        while (LiveLog.Count > LiveLogLength)
+        {
+            LiveLog.RemoveAt(0);
+        }
+    }
 
     private void Start()
     {
@@ -140,6 +188,10 @@ public sealed class TestsViewModel : ObservableObject
         SpeedRows.Clear();
         ReconnectRows.Clear();
         reconnects.Clear();
+        NotMeasured.Clear();
+        found.Clear();
+        readings = 0;
+        speedAvailable = Reader != null;
         speedRan = speed;
         reconnectsRan = reconnectsTicked;
         started = clock.GetUtcNow();
@@ -155,7 +207,17 @@ public sealed class TestsViewModel : ObservableObject
         {
             ticked.Add(Strings.TestsReconnectsHeading);
         }
-        Did?.Invoke(string.Format(CultureInfo.CurrentCulture, Strings.DidTestsStarted, string.Join(", ", ticked)));
+        var startedText = string.Format(CultureInfo.CurrentCulture, Strings.DidTestsStarted, string.Join(", ", ticked));
+        Note(startedText);
+        if (speed && !speedAvailable)
+        {
+            Note(Strings.TestsSpeedUnavailable);
+        }
+        if (reconnectsTicked && !DetectionAvailable)
+        {
+            Note(Strings.TestsReconnectsUnavailable);
+        }
+        Did?.Invoke(startedText);
         // The first step reads the baseline; rates follow from the second.
         ticker = Ticker?.Invoke(Interval, Sample);
     }
@@ -166,7 +228,10 @@ public sealed class TestsViewModel : ObservableObject
         ticker = null;
         IsRunning = false;
         ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsStopped, Elapsed());
-        Did?.Invoke(string.Format(CultureInfo.CurrentCulture, Strings.DidTestsStopped, Elapsed()));
+        var stoppedText = string.Format(CultureInfo.CurrentCulture, Strings.DidTestsStopped, Elapsed());
+        Note(stoppedText);
+        Notify();
+        Did?.Invoke(stoppedText);
     }
 
     /// <summary>One step of a run: the time, and with Speed ticked, the counters of every drive and adapter.</summary>
@@ -196,7 +261,21 @@ public sealed class TestsViewModel : ObservableObject
             {
                 history.Record(source.SourceId, source.NodeId, source.Counters);
             }
-            UpdateSpeed(snapshot());
+            readings++;
+            var now = snapshot();
+            var names = Nodes(now.Tree).GroupBy(node => node.Id).ToDictionary(group => group.Key, group => group.First().Name);
+            foreach (var node in sources.Select(source => source.NodeId).Distinct().Where(found.Add))
+            {
+                Note(string.Format(CultureInfo.CurrentCulture, Strings.TestsFoundCounters, names.GetValueOrDefault(node, node)));
+            }
+            UpdateSpeed(now);
+            UpdateNotMeasured(now);
+            foreach (var row in SpeedRows.Where(row => !row.IsHub && row.Rates.Count > 0
+                && (row.Rates[^1].ReadPerSecond > 0 || row.Rates[^1].WrittenPerSecond > 0)))
+            {
+                Note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogSpeed, row.Name,
+                    Rate(row.Rates[^1].ReadPerSecond), Rate(row.Rates[^1].WrittenPerSecond)));
+            }
         }
         finally
         {
@@ -240,9 +319,32 @@ public sealed class TestsViewModel : ObservableObject
                     ReconnectRows.Add(row);
                 }
                 row.Count(change.Kind);
+                var name = names.GetValueOrDefault(id, device.Name);
+                Note(change.Kind switch
+                {
+                    UsbChangeKind.Added => string.Format(CultureInfo.CurrentCulture, Strings.TestsLogPlugged, name),
+                    UsbChangeKind.Removed => string.Format(CultureInfo.CurrentCulture, Strings.TestsLogUnplugged, name),
+                    _ => string.Format(CultureInfo.CurrentCulture, Strings.TestsLogReconnected, name),
+                });
             }
         }
         Notify();
+    }
+
+    // Every USB device without counters, once a reading is in: named, so nothing unmeasured looks like 0 B/s.
+    private void UpdateNotMeasured(TestsSnapshot now)
+    {
+        var names = Nodes(now.Tree).Where(node => node.Kind == UsbNodeKind.Device && !found.Contains(node.Id))
+            .Select(node => node.Name).ToList();
+        if (!names.SequenceEqual(NotMeasured))
+        {
+            NotMeasured.Clear();
+            foreach (var name in names)
+            {
+                NotMeasured.Add(name);
+            }
+        }
+        OnPropertyChanged(nameof(HasNotMeasured));
     }
 
     private void UpdateSpeed(TestsSnapshot now)
@@ -291,9 +393,14 @@ public sealed class TestsViewModel : ObservableObject
     private void Notify()
     {
         OnPropertyChanged(nameof(HasSpeedResults));
+        OnPropertyChanged(nameof(HasNotMeasured));
+        OnPropertyChanged(nameof(ShowsMeasuring));
         OnPropertyChanged(nameof(ShowsNoSpeed));
+        OnPropertyChanged(nameof(ShowsSpeedUnavailable));
         OnPropertyChanged(nameof(ShowsReconnects));
         OnPropertyChanged(nameof(ShowsNoReconnects));
+        OnPropertyChanged(nameof(ShowsReconnectsUnavailable));
+        OnPropertyChanged(nameof(ShowsStoppedEarly));
     }
 
     private string Elapsed() => (clock.GetUtcNow() - started).ToString(@"m\:ss", CultureInfo.InvariantCulture);

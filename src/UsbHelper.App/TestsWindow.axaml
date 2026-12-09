@@ -1,0 +1,102 @@
+<app:InAppDialog xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:UsbHelper.App"
+        xmlns:vm="using:UsbHelper.App.ViewModels"
+        xmlns:res="using:UsbHelper.App.Resources"
+        x:Class="UsbHelper.App.TestsWindow"
+        x:DataType="vm:TestsViewModel"
+        Width="1400" Height="1000"
+        Title="{x:Static res:Strings.TestsTitle}">
+
+  <!-- #715: about the size of the app (it shrinks to fit the main window). Left: the tests, Start and Stop. Right: the
+       live results on top, the live log below. Facts only: no test changes a count or a rating. -->
+  <Grid ColumnDefinitions="260,8,*" Margin="12">
+
+    <StackPanel Grid.Column="0" Spacing="8">
+      <CheckBox Content="{x:Static res:Strings.TestsSpeed}" IsChecked="{Binding Speed}" IsEnabled="{Binding IsIdle}"
+                ToolTip.Tip="{x:Static res:Strings.TestsSpeedTip}" />
+      <CheckBox Content="{x:Static res:Strings.TestsReconnects}" IsChecked="{Binding Reconnects}" IsEnabled="{Binding IsIdle}" />
+      <!-- Chosen but not built yet: shown so nothing is hidden, never ticked, never a result. -->
+      <TextBlock Text="{x:Static res:Strings.TestsComingHeading}" FontWeight="SemiBold" Margin="0,6,0,0" Opacity="0.7" />
+      <ItemsControl ItemsSource="{x:Static vm:TestsViewModel.ComingTests}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <CheckBox Content="{Binding}" IsChecked="False" IsEnabled="False" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+        <Button Content="{x:Static res:Strings.TestsStart}" Command="{Binding StartCommand}" />
+        <Button Content="{x:Static res:Strings.TestsStop}" Command="{Binding StopCommand}" />
+      </StackPanel>
+      <TextBlock Text="{Binding ElapsedText}" FontWeight="SemiBold" />
+    </StackPanel>
+
+    <Grid Grid.Column="2" RowDefinitions="3*,8,2*">
+
+      <ScrollViewer Grid.Row="0">
+        <StackPanel Spacing="6" Margin="0,0,12,0">
+          <TextBlock Text="{x:Static res:Strings.TestsSpeedHeading}" FontWeight="Bold" />
+          <TextBlock Text="{x:Static res:Strings.TestsSpeedSource}" Opacity="0.7" TextWrapping="Wrap" FontSize="12" />
+          <TextBlock Text="{x:Static res:Strings.TestsSpeedUnavailable}" IsVisible="{Binding ShowsSpeedUnavailable}" TextWrapping="Wrap" />
+          <TextBlock Text="{x:Static res:Strings.TestsMeasuring}" IsVisible="{Binding ShowsMeasuring}" Opacity="0.7" TextWrapping="Wrap" />
+          <TextBlock Text="{x:Static res:Strings.TestsNoSpeed}" IsVisible="{Binding ShowsNoSpeed}" Opacity="0.7" TextWrapping="Wrap" />
+          <TextBlock Text="{x:Static res:Strings.TestsStoppedEarly}" IsVisible="{Binding ShowsStoppedEarly}" Opacity="0.7" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding SpeedRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SpeedRow">
+                <Grid ColumnDefinitions="260,*" Margin="0,0,0,8">
+                  <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,8,0">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding NowText}" FontSize="12" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <app:ThroughputChart Grid.Column="1" Height="64" Rates="{Binding Rates}" Link="{Binding Link}"
+                                       ToolTip.Tip="{x:Static res:Strings.TestsChartTip}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="{x:Static res:Strings.TestsNotMeasuredHeading}" IsVisible="{Binding HasNotMeasured}" FontWeight="SemiBold"
+                     Opacity="0.7" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding NotMeasured}" IsVisible="{Binding HasNotMeasured}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Text="{Binding}" Opacity="0.7" TextWrapping="Wrap" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <TextBlock Text="{x:Static res:Strings.TestsReconnectsHeading}" FontWeight="Bold" Margin="0,8,0,0" IsVisible="{Binding ShowsReconnects}" />
+          <TextBlock Text="{x:Static res:Strings.TestsNoReconnects}" IsVisible="{Binding ShowsNoReconnects}" Opacity="0.7" TextWrapping="Wrap" />
+          <TextBlock Text="{x:Static res:Strings.TestsReconnectsUnavailable}" IsVisible="{Binding ShowsReconnectsUnavailable}" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding ReconnectRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ReconnectRow">
+                <TextBlock TextWrapping="Wrap">
+                  <Run Text="{Binding Name}" FontWeight="SemiBold" />
+                  <Run Text="{Binding Text}" />
+                </TextBlock>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+
+      <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+
+      <DockPanel Grid.Row="2">
+        <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.TestsLiveLog}" FontWeight="Bold" Margin="0,0,0,4" />
+        <!-- Newest at the bottom; the view follows new lines. -->
+        <ScrollViewer x:Name="Live">
+          <ItemsControl ItemsSource="{Binding LiveLog}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <SelectableTextBlock Text="{Binding}" FontFamily="monospace" TextWrapping="Wrap" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+    </Grid>
+  </Grid>
+</app:InAppDialog>

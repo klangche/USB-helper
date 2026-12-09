@@ -63,22 +63,183 @@ public class TestsPanelTests
         Assert.Equal(0, reader.Calls);
     }
 
-    // #714: opening, starting and stopping are user actions, for the log and the aliveness strip.
+    // #714: starting and stopping are user actions, for the log and the aliveness strip; the window's own opening and
+    // closing is reported by its title, as every dialog's.
     [Fact]
-    public void OpenStartAndStopAreReportedAsUserActions()
+    public void StartAndStopAreReportedAsUserActions()
     {
         var (tests, clock, _) = NewPanel();
         var did = new List<string>();
         tests.Did = did.Add;
 
-        tests.IsOpen = true;
         tests.Reconnects = false;
         tests.StartCommand.Execute(null);
         clock.Advance(65);
         tests.StopCommand.Execute(null);
-        tests.IsOpen = false;
 
-        Assert.Equal(["Opened Tests", "Tests started: Speed", "Tests stopped after 1:05", "Closed Tests"], did);
+        Assert.Equal(["Tests started: Speed", "Tests stopped after 1:05"], did);
+    }
+
+    // #715: the live log shows what the tests see: start, counters found, every second a device moves data, plugs and stop.
+    [Fact]
+    public async Task TheLiveLogShowsWhatTheTestsSee()
+    {
+        var (tests, clock, reader) = NewPanel();
+        tests.StartCommand.Execute(null);
+        await tests.Sample();
+        clock.Advance(1);
+        reader.Read = 400_000_000;
+        await tests.Sample();
+        clock.Advance(1);
+        await tests.Sample(); // nothing moved this second: no line
+        tests.Changed([new UsbChange(UsbChangeKind.Removed, "DOCK", Port("DOCK|1"))], Tree);
+        tests.StopCommand.Execute(null);
+
+        Assert.Equal(
+        [
+            "Tests started: Speed, Reconnects",
+            "Samsung T7: traffic counters found",
+            "Samsung T7: read 400 MB/s, write 200 MB/s",
+            "Samsung T7 unplugged",
+            "Tests stopped after 0:02",
+        ], tests.LiveLog.Select(line => line[10..]));
+        Assert.Matches(@"^\d\d:\d\d:\d\d  ", tests.LiveLog[0]);
+    }
+
+    // #715: honest states: measuring until two readings are in, and a device without counters is named, never 0 B/s.
+    [Fact]
+    public async Task SpeedSaysMeasuringFirstAndNamesWhatItCannotMeasure()
+    {
+        var mouse = new UsbNode("MOUSE", UsbNodeKind.Device, "Logitech mouse", []);
+        var tree = new[] { new UsbNode("C1", UsbNodeKind.Controller, "Controller",
+            [new UsbNode("ROOT", UsbNodeKind.Hub, "Root", [Port("ROOT|1", Dock), Port("ROOT|2", mouse)])]) };
+        var clock = new Clock();
+        var reader = new Reader();
+        var tests = new TestsViewModel(() => new TestsSnapshot(tree, new Dictionary<string, HubHalf>()), clock) { Reader = reader };
+
+        tests.StartCommand.Execute(null);
+        await tests.Sample();
+        Assert.True(tests.ShowsMeasuring);
+        Assert.False(tests.ShowsNoSpeed);
+        Assert.Equal(["Logitech mouse"], tests.NotMeasured);
+        Assert.True(tests.HasNotMeasured);
+
+        clock.Advance(1);
+        await tests.Sample();
+        Assert.False(tests.ShowsMeasuring);
+        Assert.DoesNotContain(tests.SpeedRows, row => row.Id == "MOUSE");
+    }
+
+    // #715: a system without counters says so; it never shows an empty or zero result as if measured.
+    [Fact]
+    public void WithoutCountersSpeedSaysItIsUnavailable()
+    {
+        var tests = new TestsViewModel(() => new TestsSnapshot(Tree, new Dictionary<string, HubHalf>()), new Clock());
+
+        tests.StartCommand.Execute(null);
+
+        Assert.True(tests.ShowsSpeedUnavailable);
+        Assert.False(tests.ShowsNoSpeed);
+        Assert.False(tests.ShowsMeasuring);
+        Assert.Contains(tests.LiveLog, line => line.EndsWith("this system gives no traffic counters, so nothing is measured.", StringComparison.Ordinal));
+    }
+
+    // #715: stopped before two readings, it says no speed was measured, not "Measuring".
+    [Fact]
+    public async Task StoppedBeforeTwoReadingsSaysNoSpeedWasMeasured()
+    {
+        var (tests, _, _) = NewPanel();
+        tests.StartCommand.Execute(null);
+        await tests.Sample();
+        Assert.True(tests.ShowsMeasuring);
+
+        tests.StopCommand.Execute(null);
+
+        Assert.False(tests.ShowsMeasuring);
+        Assert.True(tests.ShowsStoppedEarly);
+        Assert.False(tests.ShowsNoSpeed);
+    }
+
+    // #715: without USB detection, Reconnects says it cannot watch instead of "nothing plugged".
+    [Fact]
+    public void WithoutDetectionReconnectsSaysItCannotWatch()
+    {
+        var (tests, _, _) = NewPanel();
+        tests.DetectionAvailable = false;
+
+        tests.StartCommand.Execute(null);
+
+        Assert.True(tests.ShowsReconnectsUnavailable);
+        Assert.False(tests.ShowsNoReconnects);
+        Assert.Contains(tests.LiveLog, line => line.EndsWith("USB changes cannot be followed on this system, so nothing is counted.", StringComparison.Ordinal));
+    }
+
+    // #715: a device whose counters appear later (a drive that mounts mid-run) leaves "Not measured".
+    [Fact]
+    public async Task ADeviceLeavesNotMeasuredWhenItsCountersAppear()
+    {
+        var reader = new LateReader();
+        var tests = new TestsViewModel(() => new TestsSnapshot(Tree, new Dictionary<string, HubHalf>()), new Clock()) { Reader = reader };
+        tests.StartCommand.Execute(null);
+        await tests.Sample();
+        Assert.Equal(["Samsung T7"], tests.NotMeasured);
+
+        reader.Ready = true;
+        await tests.Sample();
+
+        Assert.Empty(tests.NotMeasured);
+        Assert.False(tests.HasNotMeasured);
+    }
+
+    private sealed class LateReader : IThroughputReader
+    {
+        public bool Ready { get; set; }
+
+        IReadOnlyList<ThroughputSource> IThroughputReader.Read(IReadOnlySet<string> nodeIds) =>
+            Ready ? [new ThroughputSource("disk", "DISK", new ThroughputCounters(0, 0, 0))] : [];
+    }
+
+    // #715: plugs and reconnects are live log lines; the log keeps the last LiveLogLength lines.
+    [Fact]
+    public void TheLiveLogNamesPlugsAndKeepsTheNewestLines()
+    {
+        var (tests, _, _) = NewPanel();
+        tests.Speed = false;
+        tests.StartCommand.Execute(null);
+        tests.Changed([new UsbChange(UsbChangeKind.Added, "DOCK", Port("DOCK|1", Disk))], Tree);
+        tests.Changed([new UsbChange(UsbChangeKind.Reconnected, "DOCK", Port("DOCK|1", Disk))], Tree);
+        Assert.EndsWith("Samsung T7 plugged in", tests.LiveLog[^2], StringComparison.Ordinal);
+        Assert.EndsWith("Samsung T7 reconnected", tests.LiveLog[^1], StringComparison.Ordinal);
+
+        for (var i = 0; i < TestsViewModel.LiveLogLength; i++)
+        {
+            tests.Changed([new UsbChange(UsbChangeKind.Reconnected, "DOCK", Port("DOCK|1", Disk))], Tree);
+        }
+
+        Assert.Equal(TestsViewModel.LiveLogLength, tests.LiveLog.Count);
+        Assert.DoesNotContain(tests.LiveLog, line => line.EndsWith("plugged in", StringComparison.Ordinal));
+    }
+
+    // #715: the main window's button shows a run that goes on behind a closed window.
+    [Fact]
+    public void TheButtonShowsARunningTest()
+    {
+        var (tests, _, _) = NewPanel();
+        Assert.Equal("Tests", tests.ButtonText);
+
+        tests.StartCommand.Execute(null);
+        Assert.Equal("Tests · Running 0:00", tests.ButtonText);
+
+        tests.StopCommand.Execute(null);
+        Assert.Equal("Tests", tests.ButtonText);
+    }
+
+    // #715: tests chosen but not built yet are listed as coming, so nothing is hidden and nothing pretends to run.
+    [Fact]
+    public void UnbuiltTestsAreListedAsComing()
+    {
+        Assert.All(TestsViewModel.ComingTests, name => Assert.EndsWith("(coming)", name, StringComparison.Ordinal));
+        Assert.Equal(2, TestsViewModel.ComingTests.Count);
     }
 
     [Fact]
@@ -108,8 +269,8 @@ public class TestsPanelTests
         Assert.Equal("Samsung T7", disk.Name);
         Assert.Equal(400e6, disk.Rates[^1].ReadPerSecond);
         Assert.Equal(5e9 / 8, disk.Link);
-        Assert.Equal("Read 400 MB/s · Write 200 MB/s · Link 5 Gbps", disk.NowText);
-        Assert.Equal("HUB Genesys USB 3.0 (sum)", tests.SpeedRows[1].Name);
+        Assert.Equal("Read 400 MB/s · Write 200 MB/s · Link 5 Gbps (signalling rate, not usable speed)", disk.NowText);
+        Assert.Equal("HUB Genesys USB 3.0 (sum of the drives and adapters below)", tests.SpeedRows[1].Name);
         Assert.Contains("DISK", reader.Asked!);
         Assert.True(tests.HasSpeedResults);
     }

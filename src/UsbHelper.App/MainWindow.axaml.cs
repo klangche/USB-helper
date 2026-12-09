@@ -23,6 +23,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     private UsbHelper.Core.Database.SourceOpener? sourceOpener;
 
     private LogWindow? logWindow;
+    private TestsWindow? testsWindow;
 
     /// <summary>Where in-app dialogs open (#634).</summary>
     internal Panel Dialogs => DialogLayer;
@@ -455,6 +456,22 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         {
             // #695: it opens in the layout the settings pick for the PDF and export; the buttons there change only the window.
             _ = new OverviewWindow(viewModel.Overview(), viewModel.Settings.OverviewLayout).ShowDialog(this);
+        }
+    }
+
+    // One Tests window at a time (#715): a second click brings the open one to the front.
+    void IMainWindowActions.ShowTests()
+    {
+        if (testsWindow != null)
+        {
+            testsWindow.Activate();
+            return;
+        }
+        if (DataContext is MainViewModel viewModel)
+        {
+            testsWindow = new TestsWindow(viewModel.Tests);
+            testsWindow.Closed += (_, _) => testsWindow = null;
+            testsWindow.Show(this);
         }
     }
 

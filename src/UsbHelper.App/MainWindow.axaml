@@ -206,9 +206,9 @@
       <!-- #694: the USB tree drawn by tier, in a layout of the user's choice. -->
       <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.OverviewButton}" Command="{Binding ShowOverviewCommand}"
               ToolTip.Tip="{x:Static res:Strings.OverviewButtonTip}" />
-      <!-- #587: the Tests panel, built into the right column; the button opens and closes it. -->
-      <ToggleButton DockPanel.Dock="Right" Content="{x:Static res:Strings.TestsButton}" IsChecked="{Binding Tests.IsOpen}"
-                    ToolTip.Tip="{x:Static res:Strings.TestsButtonTip}" />
+      <!-- #587, #715: the Tests window, about the size of the app. -->
+      <Button DockPanel.Dock="Right" Content="{Binding Tests.ButtonText}" Command="{Binding ShowTestsCommand}"
+              ToolTip.Tip="{x:Static res:Strings.TestsButtonTip}" />
       <!-- Company branding (#229), only while unlocked: the logo if there is one, otherwise the name, never both. The logo
            box is fixed at 96x32 and never shrinks (too narrow a window cuts off its right edge, no overlap); the logo is drawn in
            it with its aspect ratio kept. The name is
@@ -512,49 +512,6 @@
 
       <ScrollViewer Grid.Column="2">
         <StackPanel Spacing="10" Margin="8,0,18,0">
-
-          <!-- #587: the Tests panel: a tick per test, all ticked from the start, then Start and Stop. Facts only. -->
-          <Border IsVisible="{Binding Tests.IsOpen}" BorderBrush="#808080" BorderThickness="1" CornerRadius="4" Padding="8">
-            <StackPanel Spacing="6">
-              <TextBlock Text="{x:Static res:Strings.TestsTitle}" FontWeight="Bold" />
-              <CheckBox Content="{x:Static res:Strings.TestsSpeed}" IsChecked="{Binding Tests.Speed}" IsEnabled="{Binding Tests.IsIdle}"
-                        ToolTip.Tip="{x:Static res:Strings.TestsSpeedTip}" />
-              <CheckBox Content="{x:Static res:Strings.TestsReconnects}" IsChecked="{Binding Tests.Reconnects}" IsEnabled="{Binding Tests.IsIdle}" />
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="{x:Static res:Strings.TestsStart}" Command="{Binding Tests.StartCommand}" />
-                <Button Content="{x:Static res:Strings.TestsStop}" Command="{Binding Tests.StopCommand}" />
-                <TextBlock Text="{Binding Tests.ElapsedText}" VerticalAlignment="Center" Opacity="0.7" />
-              </StackPanel>
-              <TextBlock Text="{x:Static res:Strings.TestsSpeedHeading}" FontWeight="SemiBold" Margin="0,4,0,0"
-                         IsVisible="{Binding Tests.HasSpeedResults}" />
-              <TextBlock Text="{x:Static res:Strings.TestsNoSpeed}" IsVisible="{Binding Tests.ShowsNoSpeed}" Opacity="0.7" TextWrapping="Wrap" />
-              <ItemsControl ItemsSource="{Binding Tests.SpeedRows}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:SpeedRow">
-                    <StackPanel Margin="0,0,0,6" Spacing="2">
-                      <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
-                      <app:ThroughputChart Height="48" Rates="{Binding Rates}" Link="{Binding Link}"
-                                           ToolTip.Tip="{x:Static res:Strings.TestsChartTip}" />
-                      <TextBlock Text="{Binding NowText}" FontSize="11" Opacity="0.7" TextWrapping="Wrap" />
-                    </StackPanel>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-              <TextBlock Text="{x:Static res:Strings.TestsReconnectsHeading}" FontWeight="SemiBold" Margin="0,4,0,0"
-                         IsVisible="{Binding Tests.ShowsReconnects}" />
-              <TextBlock Text="{x:Static res:Strings.TestsNoReconnects}" IsVisible="{Binding Tests.ShowsNoReconnects}" Opacity="0.7" TextWrapping="Wrap" />
-              <ItemsControl ItemsSource="{Binding Tests.ReconnectRows}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:ReconnectRow">
-                    <TextBlock TextWrapping="Wrap">
-                      <Run Text="{Binding Name}" FontWeight="SemiBold" />
-                      <Run Text="{Binding Text}" />
-                    </TextBlock>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </StackPanel>
-          </Border>
 
           <StackPanel IsVisible="{Binding HasDatabaseErrors}" Spacing="4">
             <TextBlock Text="{x:Static res:Strings.DatabaseErrors}" FontWeight="Bold" TextWrapping="Wrap" Foreground="#C62828" />

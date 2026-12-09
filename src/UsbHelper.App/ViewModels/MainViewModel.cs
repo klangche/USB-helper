@@ -298,7 +298,7 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>The strip at the bottom of the window (#473).</summary>
     public AlivenessViewModel Aliveness { get; } = new();
 
-    /// <summary>The Tests panel (#587): Speed and Reconnects between Start and Stop.</summary>
+    /// <summary>The Tests window (#587, #715): Speed and Reconnects between Start and Stop, with a live log.</summary>
     public TestsViewModel Tests => field ??= new TestsViewModel(() => new TestsSnapshot(tree, otherHalves)) { Did = UserDid };
 
     /// <summary>
@@ -430,6 +430,7 @@ public sealed class MainViewModel : ObservableObject
         ExportSetupCommand = new RelayCommand(() => Window?.ExportSetup(), () => Roots.Count > 0);
         ShowOverviewCommand = new RelayCommand(() => Window?.ShowOverview(), () => Roots.Count > 0);
         ShowLogCommand = new RelayCommand(() => Window?.ShowLog());
+        ShowTestsCommand = new RelayCommand(() => Window?.ShowTests());
         RefreshCommand = new RelayCommand(() => Window?.ConfirmRefresh(), () => !IsLoading);
     }
 
@@ -1811,6 +1812,9 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>The log window's content.</summary>
     public LogViewModel Log { get; }
+
+    /// <summary>The Tests button (#715): opens the Tests window.</summary>
+    public RelayCommand ShowTestsCommand { get; }
 
     public bool HasDatabaseErrors => DatabaseErrors.Count > 0;
 
