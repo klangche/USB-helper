@@ -94,6 +94,11 @@ public sealed class SettingsViewModel : ObservableObject
         set => Change(current with { DownloadDatabaseUpdates = value });
     }
 
+    /// <summary>
+    /// False in the Store app (#721), which the Store updates: the update settings are hidden. Stored choices are kept.
+    /// </summary>
+    public bool AppUpdates { get; set; } = true;
+
     /// <summary>The stored choice; it is kept while locked and used again on unlock (#246).</summary>
     public bool OfferBetas
     {

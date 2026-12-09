@@ -10,7 +10,8 @@
 
   <!-- Each change is saved at once (#126), so there is no Save or Cancel. -->
   <StackPanel Margin="16" Spacing="10">
-    <CheckBox Content="{x:Static res:Strings.SettingsCheckForUpdates}" IsChecked="{Binding CheckForUpdatesAtStart}" />
+    <!-- Not in the Store app, which the Store updates (#721). -->
+    <CheckBox Content="{x:Static res:Strings.SettingsCheckForUpdates}" IsChecked="{Binding CheckForUpdatesAtStart}" IsVisible="{Binding AppUpdates}" />
     <!-- Newer database files without a new app version (#290). -->
     <CheckBox Content="{x:Static res:Strings.SettingsDownloadDatabase}" IsChecked="{Binding DownloadDatabaseUpdates}" />
     <CheckBox Content="{x:Static res:Strings.SettingsRememberProfiles}" IsChecked="{Binding RememberCheckedProfiles}" />
@@ -25,7 +26,8 @@
       <Button Content="{x:Static res:Strings.UnlockOpen}" Click="OpenUnlock" />
     </StackPanel>
     <!-- Beta updates only while unlocked (#246): disabled and unticked while locked. -->
-    <CheckBox Content="{x:Static res:Strings.SettingsOfferBetas}" IsChecked="{Binding BetasOffered}" IsEnabled="{Binding BetasUnlocked}" />
+    <CheckBox Content="{x:Static res:Strings.SettingsOfferBetas}" IsChecked="{Binding BetasOffered}" IsEnabled="{Binding BetasUnlocked}"
+              IsVisible="{Binding AppUpdates}" />
     <!-- Company branding (#228). The name is saved when the box loses focus, so it is trimmed only once typing is done. -->
     <TextBlock Text="{x:Static res:Strings.SettingsCompanyName}" />
     <TextBox Text="{Binding CompanyName, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding BrandingUnlocked}" />
