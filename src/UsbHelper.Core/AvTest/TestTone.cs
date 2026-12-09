@@ -2,11 +2,13 @@ namespace UsbHelper.Core.AvTest;
 
 /// <summary>
 /// The audio test signal (#606), the same on every system: a short rising chirp to find the delay, a pause, then a
-/// steady 997 Hz tone for <see cref="Seconds"/>, another pause, and a multitone of bass and vocal tones (#698) for
-/// <see cref="MultitoneSeconds"/>. 997 Hz is the usual test frequency: it shares no whole ratio with any sample rate, so
-/// every sample of the converter is exercised; THD+N needs it alone, so the bass and vocal tones come after it. They are a
-/// prime number of hertz near each octave, so no harmonic lands exactly on another tone. Their phases are spread
-/// (Schroeder) and the multitone fades in and out, so it starts and ends without a click. The backends play
+/// steady 1141 Hz tone for <see cref="Seconds"/>, another pause, and a multitone of bass and vocal tones (#698) for
+/// <see cref="MultitoneSeconds"/>. 1141 Hz shares no whole ratio with the usual sample rates, so every sample of the
+/// converter is exercised, and a lost 1, 2, 2.5, 4, 5, 10 or 20 ms of audio (a USB frame, a buffer) moves the tone's
+/// phase by at least 0.88 rad, so it shows (#697); 997 Hz moves only 0.02 rad for 1 ms. THD+N needs the tone alone, so
+/// the bass and vocal tones come after it. They are a prime number of hertz near each octave, so no harmonic lands
+/// exactly on another tone. Their phases are spread (Schroeder) and the multitone fades in and out, so it starts and
+/// ends without a click. The backends play
 /// <see cref="Samples"/> and hand back what they record; <see cref="AudioAnalysis"/> compares the two.
 /// </summary>
 /// <param name="SampleRate">Samples per second, as played and recorded.</param>
@@ -14,7 +16,7 @@ namespace UsbHelper.Core.AvTest;
 public sealed record TestTone(int SampleRate, double Seconds)
 {
     /// <summary>The steady tone's frequency in Hz.</summary>
-    public const double Frequency = 997;
+    public const double Frequency = 1141;
 
     /// <summary>The peak level, half of full scale (−6 dBFS), so no converter clips.</summary>
     public const double Amplitude = 0.5;
