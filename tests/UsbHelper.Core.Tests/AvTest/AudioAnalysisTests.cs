@@ -173,4 +173,191 @@ public class AudioAnalysisTests
         Assert.Same(AudioResult.NotFound, AudioAnalysis.Analyze(Tone, new float[Tone.Length]));
         Assert.Same(AudioResult.NotFound, AudioAnalysis.Analyze(Tone, []));
     }
+
+    // #697: realistic faults at 48 kHz, as the review probed them.
+    private const int Rate48 = 48_000;
+    private static readonly TestTone Tone48 = new(Rate48, 3);
+
+    private static float[] Record48(double delay = 0.01, double driftPpm = 0, double noise = 1e-4, double scale = 1, double dc = 0,
+        Func<double, double>? gain = null, Func<double, double>? add = null, Func<double, double>? signal = null) =>
+        RecordOf(Tone48, delay, driftPpm, noise, scale, dc, gain, add, signal);
+
+    // The same at 16 kHz (fast), for what does not depend on the sample rate.
+    private static float[] Record16(double delay = 0.01, double driftPpm = 0, double noise = 1e-4, double scale = 1, double dc = 0,
+        Func<double, double>? gain = null, Func<double, double>? add = null, Func<double, double>? signal = null, TestTone? tone = null,
+        double after = 0.1) =>
+        RecordOf(tone ?? Tone, delay, driftPpm, noise, scale, dc, gain, add, signal, after);
+
+    private static float[] RecordOf(TestTone tone, double delay, double driftPpm, double noise, double scale, double dc,
+        Func<double, double>? gain, Func<double, double>? add, Func<double, double>? signal, double after = 0.1)
+    {
+        var random = new Random(697);
+        var rate = tone.SampleRate;
+        var samples = new float[(int)Math.Round((delay + TestTone.ToneStart + tone.Seconds + after) * rate)];
+        for (var n = 0; n < samples.Length; n++)
+        {
+            var t = (double)n / rate;
+            var toneTime = t - delay - TestTone.ToneStart;
+            var played = signal ?? (time => tone.ValueAt(time));
+            var value = scale * played((t - delay) * (1 + (driftPpm * 1e-6))) * (gain?.Invoke(toneTime) ?? 1);
+            value += (add?.Invoke(toneTime) ?? 0) + dc;
+            value += noise * Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
+            samples[n] = (float)value;
+        }
+        return samples;
+    }
+
+    private static int ToneAt48(double delay, double toneSeconds) => (int)Math.Round((delay + TestTone.ToneStart + toneSeconds) * Rate48);
+
+    [Theory]
+    [InlineData(48)] // one 1 ms USB frame
+    [InlineData(96)] // 2 ms
+    [InlineData(240)] // 5 ms
+    [InlineData(480)] // one 10 ms buffer
+    [InlineData(960)] // 20 ms
+    public void ALostUsbFrameOrBufferIsAClick(int lost)
+    {
+        foreach (var inside in new[] { 0, 42, 123 })
+        {
+            var recorded = Record48().ToList();
+            recorded.RemoveRange(ToneAt48(0.01, 1.5) + inside, lost);
+
+            var result = AudioAnalysis.Analyze(Tone48, [.. recorded]);
+
+            var click = Assert.Single(result.Hiccups);
+            Assert.Equal(AudioHiccupKind.Click, click.Kind);
+            Assert.Equal(1.5, click.At.TotalSeconds, tolerance: 0.02);
+        }
+    }
+
+    [Fact]
+    public void ASignalThatStopsEarlyIsOneDropoutToTheEnd()
+    {
+        // Unplugged at 30 % of the run: the level must still be the tone's, not the silence's.
+        var result = AudioAnalysis.Analyze(Tone, Record16(gain: t => t < 1.2 ? 1 : 0));
+
+        var dropout = Assert.Single(result.Hiccups);
+        Assert.Equal(AudioHiccupKind.Dropout, dropout.Kind);
+        Assert.Equal(1.2, dropout.At.TotalSeconds, tolerance: 0.003);
+        Assert.Equal(0, result.LevelDb!.Value, tolerance: 0.2);
+    }
+
+    [Fact]
+    public void ARecordingCutShortEndsInADropout()
+    {
+        var recorded = Record16()[..(int)Math.Round((0.01 + TestTone.ToneStart + 2.0) * Rate)];
+
+        var result = AudioAnalysis.Analyze(Tone, recorded);
+
+        var dropout = Assert.Single(result.Hiccups);
+        Assert.Equal(AudioHiccupKind.Dropout, dropout.Kind);
+        Assert.Equal(2.0, dropout.At.TotalSeconds, tolerance: 0.003);
+        Assert.Equal(2.0, dropout.Length.TotalSeconds, tolerance: 0.003);
+    }
+
+    [Fact]
+    public void AnInvertedSignalIsFoundAndClean()
+    {
+        var result = AudioAnalysis.Analyze(Tone, Record16(scale: -1));
+
+        Assert.True(result.SignalFound);
+        Assert.Empty(result.Hiccups);
+        Assert.Equal(0, result.LevelDb!.Value, tolerance: 0.1);
+    }
+
+    [Fact]
+    public void ADcOffsetIsNeitherNoiseNorHidesADropout()
+    {
+        var clean = AudioAnalysis.Analyze(Tone, Record16(dc: 0.01));
+        Assert.True(clean.ThdPlusNoiseDb < -60, $"THD+N {clean.ThdPlusNoiseDb}");
+        Assert.Empty(clean.Hiccups);
+
+        // A quiet input (−40 dB) with an offset of a tenth of its level, and a 30 ms dropout.
+        var quiet = AudioAnalysis.Analyze(Tone, Record16(scale: 0.01, dc: 0.002, noise: 1e-6, gain: t => t is >= 1.0 and < 1.03 ? 0 : 1));
+        var dropout = Assert.Single(quiet.Hiccups);
+        Assert.Equal(AudioHiccupKind.Dropout, dropout.Kind);
+        Assert.Equal(1.0, dropout.At.TotalSeconds, tolerance: 0.003);
+    }
+
+    [Theory]
+    [InlineData(1000)]
+    [InlineData(-2500)]
+    public void ALargeDriftIsMeasured(double ppm)
+    {
+        var result = AudioAnalysis.Analyze(Tone, Record16(driftPpm: ppm));
+
+        Assert.Equal(ppm, result.DriftPpm!.Value, tolerance: 1);
+        Assert.Empty(result.Hiccups);
+    }
+
+    [Fact]
+    public void RoomEchoAtTheStartIsNoClick()
+    {
+        // A speaker and a microphone in a room: the tone and two echoes, 50 and 150 ms later.
+        double Room(double t) => Tone.ValueAt(t) + (0.3 * Tone.ValueAt(t - 0.05)) + (0.1 * Tone.ValueAt(t - 0.15));
+
+        var result = AudioAnalysis.Analyze(Tone, Record16(signal: Room));
+
+        Assert.True(result.SignalFound);
+        Assert.Empty(result.Hiccups);
+    }
+
+    [Fact]
+    public void AVoiceInAQuietRoomIsNoDistortion()
+    {
+        // A second of something at −45 dB against the tone: 35 dB above a very clean run, but under the floor.
+        var result = AudioAnalysis.Analyze(Tone, Record16(noise: 1e-6,
+            add: t => t is >= 1 and < 2 ? 0.003 * Math.Sin(2 * Math.PI * 300 * t) : 0));
+
+        Assert.DoesNotContain(result.Hiccups, hiccup => hiccup.Kind == AudioHiccupKind.Distortion);
+    }
+
+    [Fact]
+    public void ALongRunWithDriftEndsCleanly()
+    {
+        // 2 minutes with the player's clock 200 ppm fast: the tone ends 24 ms early in the recording.
+        var tone = new TestTone(Rate, 120);
+
+        var result = AudioAnalysis.Analyze(tone, Record16(tone: tone, driftPpm: 200));
+
+        Assert.Empty(result.Hiccups);
+        Assert.Equal(200, result.DriftPpm!.Value, tolerance: 1);
+    }
+
+    [Fact]
+    public void LostAudioAddingUpNearTheEndIsOnlyItsClicks()
+    {
+        // Three losses, 25 ms in all: three clicks, and no dropout where the tone now ends early.
+        var recorded = Record16().ToList();
+        foreach (var at in new[] { 3.0, 2.0, 1.0 })
+        {
+            recorded.RemoveRange((int)Math.Round((0.01 + TestTone.ToneStart + at) * Rate), at == 1.0 ? 160 : 120);
+        }
+
+        var result = AudioAnalysis.Analyze(Tone, [.. recorded]);
+
+        Assert.Equal(3, result.Count(AudioHiccupKind.Click));
+        Assert.Equal(3, result.Hiccups.Count);
+    }
+
+    [Fact]
+    public void ARecordingThatStopsWithPlaybackHasNoDropout()
+    {
+        // The recorder stops the moment the player does, 150 ms of round trip before the tone ends in it.
+        var recorded = Record16(delay: 0.15)[..Tone.Length];
+
+        var result = AudioAnalysis.Analyze(Tone, recorded);
+
+        Assert.Empty(result.Hiccups);
+    }
+
+    [Fact]
+    public void ASlowLevelWobbleIsNoLevelDrop()
+    {
+        // ±1.6 dB over the run, as a microphone's automatic gain or someone moving in the room.
+        var result = AudioAnalysis.Analyze(Tone, Record16(gain: t => Math.Pow(10, 1.6 * Math.Sin(2 * Math.PI * t / 1.5) / 20)));
+
+        Assert.Empty(result.Hiccups);
+        Assert.Equal(0, result.LevelDb!.Value, tolerance: 0.3);
+    }
 }

@@ -106,9 +106,12 @@ chmod +x "$app/Contents/MacOS/USB-helper"
 # Ad hoc signature (#449): no Apple account, but a signed bundle makes Gatekeeper offer "Open Anyway" in System Settings
 # instead of calling the downloaded app "damaged", which only a Terminal command got past. Every Mach-O file is signed
 # first (Apple silicon runs no unsigned code), then the bundle, which seals all its files; no --deep, which Apple
-# deprecates for signing. Nothing may change inside the bundle after this.
+# deprecates for signing. Nothing may change inside the bundle after this. Microsoft's own signature is removed first:
+# replacing it compares its secure timestamp with the build machine's clock, and the 10.0.16 runtime's libclrgc.dylib
+# failed that check on CI (#705).
 while IFS= read -r -d '' file; do
   if file -b "$file" | grep -q '^Mach-O'; then
+    codesign --remove-signature "$file" 2>/dev/null || true
     codesign --force --sign - --timestamp=none "$file"
   fi
 done < <(find "$resources" -type f -print0)
