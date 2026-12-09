@@ -2,6 +2,7 @@ name: Screenshots
 
 # The README screenshots (#709): after every stable release, the app of that release is started on Windows in dark mode
 # and on macOS in light mode with --screenshot, and both PNG files go to the screenshots branch, which the README shows.
+# The opened disk image of that release goes there too (#711).
 # Run by hand: the latest stable release, or the given ref (for example dev, to take the first screenshots before a
 # stable release has --screenshot). The runners are VMs: the tree shows their own few USB devices.
 on:
@@ -103,9 +104,66 @@ jobs:
           name: screenshot-${{ matrix.theme }}
           path: ${{ matrix.file }}
 
+  # The opened disk image (#711), from the .dmg of the release: macos.yml attaches it some minutes after the Release run,
+  # so a stable tag waits for it (up to an hour). A branch takes the newest release, beta or stable, that has one.
+  find-dmg:
+    needs: find
+    if: needs.find.outputs.ref != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    outputs:
+      tag: ${{ steps.find.outputs.tag }}
+    steps:
+      - name: Find the dmg
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REF: ${{ needs.find.outputs.ref }}
+        run: |
+          has_dmg='any(.assets[]; .name | endswith("-macos-universal.dmg"))'
+          if [[ "$REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            for _ in $(seq 1 60); do
+              if [ "$(gh api "repos/$GH_REPO/releases/tags/$REF" --jq "$has_dmg")" = true ]; then
+                echo "tag=$REF" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              sleep 60
+            done
+            echo "::error::$REF got no dmg within an hour."
+            exit 1
+          fi
+          tag=$(gh api "repos/$GH_REPO/releases?per_page=30" --jq "[.[] | select($has_dmg)] | first | .tag_name // empty")
+          [ -n "$tag" ] || { echo "::error::No release has a dmg."; exit 1; }
+          echo "Disk image of $tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  dmg:
+    needs: find-dmg
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: release
+
+      - name: Screenshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.find-dmg.outputs.tag }}
+        run: |
+          gh release download "$TAG" --pattern '*-macos-universal.dmg' --dir dmg
+          release/dmg-screenshot.sh dmg/*.dmg "$PWD/macos-dmg.png"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshot-dmg
+          path: macos-dmg.png
+
   # Only this job can write to the repository: the screenshots branch, never main or dev.
   publish:
-    needs: [find, shoot]
+    needs: [find, shoot, dmg]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -123,4 +181,4 @@ jobs:
       - name: Push to the screenshots branch
         env:
           TAG: ${{ needs.find.outputs.ref }}
-        run: release/screenshots-update.sh shots/windows-dark.png shots/macos-light.png
+        run: release/screenshots-update.sh shots/windows-dark.png shots/macos-light.png shots/macos-dmg.png
