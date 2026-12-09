@@ -407,7 +407,7 @@ public sealed class MainViewModel : ObservableObject
         };
         LogCompanyAndLicence();
         Unlock = new UnlockViewModel(entitlements) { Did = UserDid };
-        Log = new LogViewModel(this.log);
+        Log = new LogViewModel(this.log) { Did = UserDid };
         this.readMonitors = readMonitors ?? (() => null);
         this.identity = identity;
         ShortHostName = ShortHostNameFor(null, identity);
@@ -417,11 +417,7 @@ public sealed class MainViewModel : ObservableObject
         DetectedComputer = string.IsNullOrWhiteSpace(identity.Manufacturer) || string.IsNullOrWhiteSpace(identity.Model) ? DetectedComputerDetail
             : string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer, BrandAndModel(identity.Manufacturer, identity.Model));
         ExportProfileCommand = new RelayCommand(ReportMachine, () => CanExport);
-        ExportLogCommand = new RelayCommand(() =>
-        {
-            Opened(Strings.LogExportTitle);
-            Window?.ExportLog();
-        });
+        ExportLogCommand = new RelayCommand(() => Window?.ExportLog());
         ExitCommand = new RelayCommand(() => Window?.Exit());
         AboutCommand = new RelayCommand(() => Window?.ShowAbout());
         SettingsCommand = new RelayCommand(() => Window?.ShowSettings());

@@ -146,8 +146,15 @@ public sealed class TestsViewModel : ObservableObject
         IsRunning = true;
         Notify();
         ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsRunning, Elapsed());
-        string[] ticked = [.. new[] { (speed, Strings.TestsSpeedHeading), (reconnectsTicked, Strings.TestsReconnectsHeading) }
-            .Where(test => test.Item1).Select(test => test.Item2)];
+        var ticked = new List<string>();
+        if (speed)
+        {
+            ticked.Add(Strings.TestsSpeedHeading);
+        }
+        if (reconnectsTicked)
+        {
+            ticked.Add(Strings.TestsReconnectsHeading);
+        }
         Did?.Invoke(string.Format(CultureInfo.CurrentCulture, Strings.DidTestsStarted, string.Join(", ", ticked)));
         // The first step reads the baseline; rates follow from the second.
         ticker = Ticker?.Invoke(Interval, Sample);

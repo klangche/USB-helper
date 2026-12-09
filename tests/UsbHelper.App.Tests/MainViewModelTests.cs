@@ -2868,7 +2868,7 @@ public class LogViewModelTests
         var before = log.Entries.Count;
 
         viewModel.CopyTreeCommand.Execute(null);
-        viewModel.ExportLogCommand.Execute(null);
+        viewModel.Log.Saved();
         viewModel.Settings.CheckForUpdatesAtStart = !viewModel.Settings.CheckForUpdatesAtStart;
         viewModel.Settings.CheckForUpdatesAtStart = viewModel.Settings.CheckForUpdatesAtStart; // no change, no line
         viewModel.Unlock.Email = "a@b.c";
@@ -2882,7 +2882,7 @@ public class LogViewModelTests
         Assert.Equal(logged, viewModel.Aliveness.Trace.Switches.Select(mark => mark.Name));
         Assert.Equal(6, logged.Count);
         Assert.Equal("Copied the tree", logged[0]);
-        Assert.Equal("Opened Save the log", logged[1]);
+        Assert.Equal("Saved the log", logged[1]);
         Assert.StartsWith("Setting changed: Check for updates at start, ", logged[2]);
         Assert.Equal("Unlock code refused", logged[3]);
         Assert.DoesNotContain(logged, text => text.Contains("nope", StringComparison.Ordinal));

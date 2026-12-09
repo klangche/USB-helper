@@ -2101,4 +2101,10 @@ This version keeps running.</value>
   <data name="SettingOff" xml:space="preserve">
     <value>off</value>
   </data>
+  <data name="DidSavedLog" xml:space="preserve">
+    <value>Saved the log</value>
+  </data>
+  <data name="SettingNone" xml:space="preserve">
+    <value>none</value>
+  </data>
 </root>

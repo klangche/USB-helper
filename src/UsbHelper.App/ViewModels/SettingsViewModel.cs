@@ -141,8 +141,7 @@ public sealed class SettingsViewModel : ObservableObject
     public OverviewLayoutKind OverviewLayout
     {
         get => Enum.TryParse<OverviewLayoutKind>(current.OverviewLayout, out var kind) && Enum.IsDefined(kind) ? kind : OverviewLayoutKind.TopToBottom;
-        set => Change(current with { OverviewLayout = value.ToString() }, Strings.OverviewTitle,
-            (int)value < OverviewLayouts.Count ? OverviewLayouts[(int)value] : value.ToString());
+        set => Change(current with { OverviewLayout = value.ToString() }, Strings.OverviewTitle, OverviewLayouts[(int)value]);
     }
 
     /// <summary>The layouts in the settings window's list, in <see cref="OverviewLayoutKind"/> order.</summary>
@@ -188,7 +187,8 @@ public sealed class SettingsViewModel : ObservableObject
     public string CompanyName
     {
         get => current.CompanyName;
-        set => Change(current with { CompanyName = value.Trim() }, Strings.SettingsCompanyName, value.Trim());
+        set => Change(current with { CompanyName = value.Trim() }, Strings.SettingsCompanyName,
+            value.Trim() is { Length: > 0 } name ? name : Strings.SettingNone);
     }
 
     /// <summary>The company name and logo for reports, or null when branding is locked or empty; see <see cref="Settings.Branding"/>.</summary>

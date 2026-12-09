@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using UsbHelper.App.Resources;
 using UsbHelper.Core.Diagnostics;
 
 namespace UsbHelper.App.ViewModels;
@@ -19,6 +20,12 @@ public sealed class LogViewModel
     }
 
     public ObservableCollection<string> Lines { get; }
+
+    /// <summary>Called with each user action here, for the log and the aliveness strip (#714); set by the main view model.</summary>
+    public Action<string>? Did { get; set; }
+
+    /// <summary>The log was written to a file: from the menu, the log window or the session popup alike (#714).</summary>
+    public void Saved() => Did?.Invoke(Strings.DidSavedLog);
 
     public string ExportFileName => $"usb-helper-log-{DateTime.Now.ToString("yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture)}.txt";
 

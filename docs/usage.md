@@ -677,7 +677,8 @@ There is no heartbeat: only events move the line.
 - A device that dropped and came back makes small ripples.
 - Every other log line makes a small tick.
 - What you do is a thin vertical line with a label beside it, and the same
-  text as a log line (#714). It does not move the line. It covers every
+  text as a log line (#714). Like any log line it makes a small tick; it does
+  not restart the line. It covers every
   popup opening and closing, by its title ("Opened Settings", "Closed
   Settings"), each setting you change ("Setting changed: Offer beta
   versions, on"), unlock and removing the code (never the code itself),
