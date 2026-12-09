@@ -37,36 +37,74 @@ public static class OverviewDrawing
         {
             using var background = new SKPaint { Color = Background };
             canvas.DrawRect(bounds, background);
-            var tiers = root.DeepestTier;
-            // The note gets a strip of its own at the bottom, so no card covers it.
-            var note = root.All().Any(node => node.Kind == OverviewNodeKind.BuiltInHub);
-            if (note)
+            // A small tree is drawn larger, cards, names and all, so it fills the space instead of sitting small in it.
+            var zoom = Zoom(root, kind, bounds.Size);
+            canvas.Save();
+            canvas.Translate(bounds.Left, bounds.Top);
+            canvas.Scale(zoom);
+            DrawAt(canvas, root, kind, SKRect.Create(bounds.Width / zoom, bounds.Height / zoom));
+            canvas.Restore();
+        }
+    }
+
+    /// <summary>The largest a tree is drawn: past it a tiny tree would get huge cards.</summary>
+    public const float MaxZoom = 2.5f;
+
+    /// <summary>
+    /// How much larger than its own size <paramref name="root"/> is drawn in <paramref name="size"/>: as much as the space
+    /// allows, from 1 (a large tree, drawn at its own size as before) up to <see cref="MaxZoom"/>. Its own size is about
+    /// what its cards need at full width: a place per leaf (or per box on the widest tier in the pyramid), a band per tier.
+    /// </summary>
+    internal static float Zoom(OverviewNode root, OverviewLayoutKind kind, SKSize size)
+    {
+        var tiers = root.DeepestTier;
+        var leaves = Math.Max(1, root.All().Count(node => node.Children.Count == 0));
+        var widest = root.All().GroupBy(node => node.Tier).Max(row => row.Count());
+        var note = root.All().Any(node => node.Kind == OverviewNodeKind.BuiltInHub) ? 16 : 0;
+        var (width, height) = kind switch
+        {
+            OverviewLayoutKind.LeftToRight => ((tiers * 150f) + 16, (leaves * 36f) + 60 + note),
+            OverviewLayoutKind.Pyramid => (LabelRoom + 16 + (widest * 120f), (tiers * 56f) + 16 + note),
+            OverviewLayoutKind.Circles => (((2 * tiers) + 1) * 48f + 16, (((2 * tiers) + 1) * 48f) + 16 + note),
+            _ => (LabelRoom + 16 + (leaves * 120f), (tiers * 56f) + 16 + note),
+        };
+        return Math.Clamp(Math.Min(size.Width / width, size.Height / height), 1, MaxZoom);
+    }
+
+    // The drawing at its own size in bounds; Draw scales it.
+    private static void DrawAt(SKCanvas canvas, OverviewNode root, OverviewLayoutKind kind, SKRect bounds)
+    {
+        var tiers = root.DeepestTier;
+        // The note gets a strip of its own at the bottom, so no card covers it.
+        var note = root.All().Any(node => node.Kind == OverviewNodeKind.BuiltInHub);
+        if (note)
+        {
+            TierLabel.Draw(canvas, Strings.OverviewBuiltInNote, bounds.Left + 10, bounds.Bottom - 6);
+            bounds = bounds with { Bottom = bounds.Bottom - 16 };
+        }
+        var area = Area(bounds, kind);
+        var points = OverviewLayout.Place(root, kind, area);
+        var cardWidth = CardWidth(root, kind, area, points);
+        Tiers(canvas, kind, bounds, area, tiers);
+        foreach (var parent in root.All())
+        {
+            foreach (var child in parent.Children)
             {
-                TierLabel.Draw(canvas, Strings.OverviewBuiltInNote, bounds.Left + 10, bounds.Bottom - 6);
-                bounds = bounds with { Bottom = bounds.Bottom - 16 };
+                Edge(canvas, kind, area, points[parent], points[child], child);
             }
-            var area = Area(bounds, kind);
-            var points = OverviewLayout.Place(root, kind, area);
-            var cardWidth = CardWidth(root, kind, area, points);
-            Tiers(canvas, kind, bounds, area, tiers);
-            foreach (var parent in root.All())
-            {
-                foreach (var child in parent.Children)
-                {
-                    Edge(canvas, kind, area, points[parent], points[child], child);
-                }
-            }
-            foreach (var node in root.All())
-            {
-                // In Circles a box lies along its ring, so it stays inside its band; never upside down.
-                var turn = kind == OverviewLayoutKind.Circles && node.Kind != OverviewNodeKind.Computer
-                    ? Upright(MathF.Atan2(points[node].Y - area.MidY, points[node].X - area.MidX) * 180 / MathF.PI + 90)
-                    : 0;
-                canvas.Save();
-                canvas.RotateDegrees(turn, points[node].X, points[node].Y);
-                Card(canvas, node, points[node], BoxWidth(node, kind, area, tiers, cardWidth));
-                canvas.Restore();
-            }
+        }
+        foreach (var node in root.All())
+        {
+            // In Circles a box lies along its ring, so it stays inside its band; never upside down.
+            var turn = kind == OverviewLayoutKind.Circles && node.Kind != OverviewNodeKind.Computer
+                ? Upright(MathF.Atan2(points[node].Y - area.MidY, points[node].X - area.MidX) * 180 / MathF.PI + 90)
+                : 0;
+            canvas.Save();
+            canvas.RotateDegrees(turn, points[node].X, points[node].Y);
+            // The computer's box stays inside the tier 1 disc in Circles.
+            var widest = kind == OverviewLayoutKind.Circles && node.Kind == OverviewNodeKind.Computer ? Chord(area, 1, tiers) : float.MaxValue;
+            Card(canvas, node, points[node], BoxWidth(node, kind, area, tiers, cardWidth), widest);
+            canvas.Restore();
         }
     }
 
@@ -246,12 +284,12 @@ public static class OverviewDrawing
     }
 
     // A rounded card: the computer filled dark, its own hubs dashed and quiet, hubs and devices white with a status dot.
-    private static void Card(SKCanvas canvas, OverviewNode node, SKPoint centre, float width)
+    private static void Card(SKCanvas canvas, OverviewNode node, SKPoint centre, float width, float widest = float.MaxValue)
     {
         var style = Style(node);
         if (node.Kind == OverviewNodeKind.Computer)
         {
-            width = Math.Clamp(style.Measure(node.Name) + 24, width, MaxCardWidth + 40);
+            width = Math.Min(Math.Clamp(style.Measure(node.Name) + 24, width, MaxCardWidth + 40), widest);
         }
         var rect = SKRect.Create(centre.X - width / 2, centre.Y - CardHeight / 2, width, CardHeight);
         using var blur = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2);

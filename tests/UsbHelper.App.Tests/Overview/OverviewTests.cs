@@ -33,7 +33,7 @@ public class OverviewTests
     {
         var root = Overview();
 
-        Assert.Equal((OverviewNodeKind.Computer, 1), (root.Kind, root.Tier));
+        Assert.Equal((OverviewNodeKind.Computer, 1, "Host"), (root.Kind, root.Tier, root.Name));
         Assert.Equal(2, Named(root, "HUB").Tier);
         Assert.Equal(3, Named(root, "KEYBOARD").Tier);
         Assert.Equal(2, Named(root, "CAMERA").Tier);
@@ -157,5 +157,21 @@ public class OverviewTests
             var corner = MathF.Sqrt(((ring + 11) * (ring + 11)) + (box * box / 4));
             Assert.True(corner <= OverviewLayout.RingEdge(area, node.Tier, root.DeepestTier), $"{node.Name}: {corner}");
         }
+    }
+
+    // #713: a small tree is drawn larger, so it fills the window instead of sitting small in it; a large one is not
+    // shrunk below its own size.
+    [Theory]
+    [InlineData(UsbHelper.App.Overview.OverviewLayoutKind.Circles)]
+    [InlineData(UsbHelper.App.Overview.OverviewLayoutKind.LeftToRight)]
+    [InlineData(UsbHelper.App.Overview.OverviewLayoutKind.TopToBottom)]
+    [InlineData(UsbHelper.App.Overview.OverviewLayoutKind.Pyramid)]
+    public void ASmallTreeIsDrawnLargerToFillTheWindow(UsbHelper.App.Overview.OverviewLayoutKind kind)
+    {
+        var small = Overview();
+
+        Assert.True(OverviewDrawing.Zoom(small, kind, new SKSize(976, 600)) > 1.3f);
+        Assert.Equal(1, OverviewDrawing.Zoom(small, kind, new SKSize(200, 150)));
+        Assert.True(OverviewDrawing.Zoom(small, kind, new SKSize(5000, 5000)) <= OverviewDrawing.MaxZoom);
     }
 }

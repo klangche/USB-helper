@@ -2041,6 +2041,10 @@ This version keeps running.</value>
   <data name="OverviewBuiltInHub" xml:space="preserve">
     <value>Built-in hub</value>
   </data>
+  <data name="OverviewHost" xml:space="preserve">
+    <value>Host</value>
+    <comment>The computer's box in the visual overview: short, so it fits any layout.</comment>
+  </data>
   <data name="OverviewCircles" xml:space="preserve">
     <value>Circles</value>
   </data>
