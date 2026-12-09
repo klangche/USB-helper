@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace UsbHelper.App.Update;
 
 /// <summary>How this app was installed, and so which release asset updates it.</summary>
@@ -14,6 +16,12 @@ public enum UpdateKind
     /// (<see cref="MacOsInstall.CannotReplace"/>), an update opens the release page instead.
     /// </summary>
     MacOs,
+
+    /// <summary>
+    /// Installed from the Microsoft Store's MSIX (#718, #721): the Store updates it, so the app never checks for, downloads
+    /// or installs an app update itself. Database updates (#290) are data and still come from the database branch.
+    /// </summary>
+    Store,
 }
 
 public static class UpdateKinds
@@ -33,9 +41,13 @@ public static class UpdateKinds
             : folder;
     }
 
-    /// <summary><see cref="UpdateKind.Msi"/> when <paramref name="topFolder"/> is the .msi's install folder, else portable.</summary>
-    public static UpdateKind For(string topFolder, string localAppData) =>
-        string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(topFolder)),
+    /// <summary>
+    /// <see cref="UpdateKind.Store"/> when <paramref name="packaged"/> (<see cref="IsPackaged"/>), else
+    /// <see cref="UpdateKind.Msi"/> when <paramref name="topFolder"/> is the .msi's install folder, else portable.
+    /// </summary>
+    public static UpdateKind For(string topFolder, string localAppData, bool packaged = false) =>
+        packaged ? UpdateKind.Store
+        : string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(topFolder)),
             Path.GetFullPath(Path.Combine(localAppData, MsiFolder)), StringComparison.OrdinalIgnoreCase)
             ? UpdateKind.Msi
             : UpdateKind.Portable;
@@ -50,4 +62,21 @@ public static class UpdateKinds
 
     /// <summary>True when an update opens the release page instead of downloading and installing it.</summary>
     public static bool OpensReleasePage(this UpdateKind kind) => kind == UpdateKind.Portable;
+
+    /// <summary>True when this process runs inside an MSIX package (#721), which on Windows means the Store's.</summary>
+    public static bool IsPackaged()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return false;
+        }
+        // No buffer: a packaged process gets ERROR_INSUFFICIENT_BUFFER, any other APPMODEL_ERROR_NO_PACKAGE.
+        uint length = 0;
+        return GetCurrentPackageFullName(ref length, IntPtr.Zero) != AppModelErrorNoPackage;
+    }
+
+    private const int AppModelErrorNoPackage = 15700;
+
+    [DllImport("kernel32.dll")]
+    private static extern int GetCurrentPackageFullName(ref uint packageFullNameLength, IntPtr packageFullName);
 }

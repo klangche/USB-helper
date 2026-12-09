@@ -45,6 +45,12 @@ public sealed record AppSettings
 
     /// <summary>The unlock code as entered; checked against <see cref="LicenceEmail"/> at every start.</summary>
     public string? LicenceCode { get; set; }
+
+    /// <summary>
+    /// The Store said this user owns the add-on "USB-Helper Pro" (#724): Pro stays unlocked at every start without asking
+    /// the Store again (owner: purchased is purchased).
+    /// </summary>
+    public bool StoreProOwned { get; set; }
 }
 
 // Compiled serializer: camelCase names, indented so the file can be read by hand.

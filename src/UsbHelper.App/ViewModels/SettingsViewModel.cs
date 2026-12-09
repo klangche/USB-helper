@@ -94,6 +94,11 @@ public sealed class SettingsViewModel : ObservableObject
         set => Change(current with { DownloadDatabaseUpdates = value });
     }
 
+    /// <summary>
+    /// False in the Store app (#721), which the Store updates: the update settings are hidden. Stored choices are kept.
+    /// </summary>
+    public bool AppUpdates { get; set; } = true;
+
     /// <summary>The stored choice; it is kept while locked and used again on unlock (#246).</summary>
     public bool OfferBetas
     {
@@ -349,6 +354,11 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>Saves the unlock code pair, or forgets it with nulls; only <see cref="Licensing.CodeEntitlements"/> calls this.</summary>
     public void Licence(string? email, string? code) => Change(current with { LicenceEmail = email, LicenceCode = code });
 
+    public bool StoreProOwned => current.StoreProOwned;
+
+    /// <summary>Saves that the Store add-on is owned (#724), for good; only <see cref="Licensing.CodeEntitlements"/> calls this.</summary>
+    public void StoreProBought() => Change(current with { StoreProOwned = true });
+
     private void Change(AppSettings changed)
     {
         if (Same(changed, current))
@@ -396,7 +406,7 @@ public sealed class SettingsViewModel : ObservableObject
     private static bool Same(AppSettings a, AppSettings b) =>
         a.CheckForUpdatesAtStart == b.CheckForUpdatesAtStart && a.DownloadDatabaseUpdates == b.DownloadDatabaseUpdates && a.OfferBetas == b.OfferBetas
         && a.RememberCheckedProfiles == b.RememberCheckedProfiles && a.IgnoreThisComputer == b.IgnoreThisComputer && a.CompanyName == b.CompanyName
-        && a.LicenceEmail == b.LicenceEmail && a.LicenceCode == b.LicenceCode
+        && a.LicenceEmail == b.LicenceEmail && a.LicenceCode == b.LicenceCode && a.StoreProOwned == b.StoreProOwned
         && a.CheckedOperatingSystems.SequenceEqual(b.CheckedOperatingSystems) && a.CheckedComputers.SequenceEqual(b.CheckedComputers)
         && a.CheckedGuide == b.CheckedGuide && a.CustomConversionOffered == b.CustomConversionOffered;
 }

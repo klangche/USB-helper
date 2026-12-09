@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The MSIX package for the Microsoft Store (#536, #718), built by release/build-msix.ps1 from the same layout as the zip
+     and the .msi. The identity is USB-Helper's Product identity in Partner Center (Store ID 9NN2Q52KGX2H); the Store
+     signs the package with that Publisher. {Version} is filled in at build time. A full-trust desktop app: it starts
+     USB-helper.exe, which starts app\UsbHelper.exe, as in the zip. -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap rescap">
+  <Identity Name="klangche.USB-Helper" Publisher="CN=D8E252F8-E1B0-42AC-840F-EF3D21A79911" Version="{Version}"
+            ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>USB-Helper</DisplayName>
+    <PublisherDisplayName>klangche</PublisherDisplayName>
+    <Logo>msix\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+  <Applications>
+    <Application Id="App" Executable="USB-helper.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="USB-Helper" Description="Live USB tree and BYOD/BYOM checks"
+                          BackgroundColor="transparent" Square150x150Logo="msix\Square150x150Logo.png"
+                          Square44x44Logo="msix\Square44x44Logo.png" />
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>
