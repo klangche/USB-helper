@@ -16,6 +16,19 @@ public enum AudioHiccupKind
     Distortion,
 }
 
+/// <summary>One tone of the multitone (#698), measured.</summary>
+/// <param name="FrequencyHz">The tone's frequency.</param>
+/// <param name="LevelDb">Its recorded level against the steady tone's, in dB: 0 is as loud as played, the system's own gain left out.</param>
+/// <param name="IsVocal">A vocal band, judged more strictly than a bass band.</param>
+public sealed record AudioBand(double FrequencyHz, double LevelDb, bool IsVocal)
+{
+    /// <summary>
+    /// Too quiet: a vocal band <see cref="AudioAnalysis.WeakVocalDb"/> or more below the tone, a bass band
+    /// <see cref="AudioAnalysis.WeakBassDb"/> or more. Vocals matter most in pro audio (#698).
+    /// </summary>
+    public bool IsWeak => LevelDb <= -(IsVocal ? AudioAnalysis.WeakVocalDb : AudioAnalysis.WeakBassDb);
+}
+
 /// <summary>One audio fault, timed from the start of the steady tone.</summary>
 /// <param name="SizeDb">
 /// A click: its peak against the tone's level. A level drop: the lowest level against the tone's level. Distortion:
@@ -47,6 +60,12 @@ public sealed record AudioResult(
     public static AudioResult NotFound { get; } = new(false, [], null, null, null, null);
 
     public int Count(AudioHiccupKind kind) => Hiccups.Count(hiccup => hiccup.Kind == kind);
+
+    /// <summary>The multitone's tones, bass first (#698); empty when the recording stops before the multitone.</summary>
+    public IReadOnlyList<AudioBand> Bands { get; init; } = [];
+
+    /// <summary>The bands that came back too quiet (#698).</summary>
+    public IReadOnlyList<AudioBand> WeakBands => [.. Bands.Where(band => band.IsWeak)];
 }
 
 /// <summary>
@@ -59,6 +78,7 @@ public sealed record AudioResult(
 /// repeated buffer).</item>
 /// <item>Distortion and noise: what is left over against the tone (THD+N), over the run and per second.</item>
 /// <item>Level drops, the round-trip delay, and the drift between the two clocks.</item>
+/// <item>Each bass and vocal tone of the multitone (#698), against the steady tone's level.</item>
 /// </list>
 /// The backend must start recording before it plays, and the round trip must be under <see cref="LongestDelay"/>:
 /// otherwise the chirp is not found and nothing is measured. It should keep recording for <see cref="LongestDelay"/>
@@ -78,6 +98,15 @@ public static class AudioAnalysis
 
     /// <summary>A second whose THD+N is this many dB above the run's typical second is a distortion hiccup.</summary>
     public const double DistortionRiseDb = 10;
+
+    /// <summary>A vocal band this many dB below the tone is weak (#698).</summary>
+    public const double WeakVocalDb = 6;
+
+    /// <summary>A bass band this many dB below the tone is weak (#698): bass may roll off more than vocals.</summary>
+    public const double WeakBassDb = 12;
+
+    // Not measured at each end of the multitone.
+    private const double MultitoneGuardSeconds = 0.05;
 
     /// <summary>
     /// A second cleaner than this is not a distortion hiccup, however much it rose: in a quiet room a voice would
@@ -140,7 +169,8 @@ public static class AudioAnalysis
         var end = Math.Min(recorded.Length, toneEnd - slack);
         // Stopped before the player did: that part is missing, and that is a dropout. A recording that stops when
         // playback ends is not cut short: only its last round trip is missing, and that is not judged.
-        var cutShort = recorded.Length < tone.Length;
+        // The steady tone's end as played: the multitone after it (#698) is not this check's.
+        var cutShort = recorded.Length < (int)Math.Round((TestTone.ToneStart + tone.Seconds) * rate);
         var blocks = Math.Max(0, (end - start) / block);
         var x = blocks > 0 ? recorded.Slice(start, blocks * block) : [];
         var offset = Time(settle, rate);
@@ -200,13 +230,52 @@ public static class AudioAnalysis
         var (thd, distortion) = Distortion(fit, touched, clickBlocks, block, rate, settle);
         hiccups.AddRange(distortion);
 
+        var levelDb = 20 * Math.Log10(level / TestTone.Amplitude);
+        double? drift = trusted ? -phaseRate!.Value / (2 * Math.PI * TestTone.Frequency) * 1e6 : null;
         return new AudioResult(
             true,
             [.. hiccups.OrderBy(hiccup => hiccup.At)],
             thd,
             Time(lag, rate),
-            trusted ? -phaseRate!.Value / (2 * Math.PI * TestTone.Frequency) * 1e6 : null,
-            20 * Math.Log10(level / TestTone.Amplitude));
+            drift,
+            levelDb)
+        {
+            Bands = Bands(tone, recorded, lag, levelDb, drift ?? 0),
+        };
+    }
+
+    // Each multitone tone's level (#698), by its correlation with a cosine and a sine of its frequency over the multitone,
+    // less its ends; the tones are far apart, so each sees almost none of the others. Against the played level and the
+    // steady tone's, so the system's own gain is left out. The clocks' drift moves every tone and the multitone's start
+    // (a player that runs fast plays higher and sooner), so both are corrected: uncorrected, a few hundred ppm took 4 kHz
+    // out of the window's reach. Empty when the recording stops before the multitone's end.
+    private static List<AudioBand> Bands(TestTone tone, ReadOnlySpan<float> recorded, int lag, double toneDb, double driftPpm)
+    {
+        var rate = tone.SampleRate;
+        var faster = 1 + (driftPpm * 1e-6);
+        var start = lag + (int)Math.Round(tone.MultitoneStart / faster * rate);
+        var guard = (int)Math.Round(MultitoneGuardSeconds * rate);
+        var count = (int)Math.Round(TestTone.MultitoneSeconds / faster * rate) - (2 * guard);
+        if (start + guard + count > recorded.Length)
+        {
+            return [];
+        }
+        var x = recorded.Slice(start + guard, count);
+        var bands = new List<AudioBand>();
+        foreach (var frequency in tone.MultitoneFrequencies)
+        {
+            var omega = 2 * Math.PI * frequency * faster / rate;
+            double cos = 0, sin = 0;
+            for (var n = 0; n < count; n++)
+            {
+                cos += x[n] * Math.Cos(omega * n);
+                sin += x[n] * Math.Sin(omega * n);
+            }
+            var amplitude = 2 * Math.Sqrt((cos * cos) + (sin * sin)) / count;
+            var db = (20 * Math.Log10(Math.Max(amplitude, 1e-12) / tone.MultitoneAmplitude)) - toneDb;
+            bands.Add(new AudioBand(frequency, db, TestTone.VocalFrequencies.Contains(frequency)));
+        }
+        return bands;
     }
 
     // Each block's fit: the tone's level and phase, its energy, and what is left over.
