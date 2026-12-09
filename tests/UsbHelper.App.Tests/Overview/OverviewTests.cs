@@ -162,11 +162,11 @@ public class OverviewTests
     // #713: a small tree is drawn larger, so it fills the window instead of sitting small in it; a large one is not
     // shrunk below its own size.
     [Theory]
-    [InlineData(UsbHelper.App.Overview.OverviewLayoutKind.Circles)]
-    [InlineData(UsbHelper.App.Overview.OverviewLayoutKind.LeftToRight)]
-    [InlineData(UsbHelper.App.Overview.OverviewLayoutKind.TopToBottom)]
-    [InlineData(UsbHelper.App.Overview.OverviewLayoutKind.Pyramid)]
-    public void ASmallTreeIsDrawnLargerToFillTheWindow(UsbHelper.App.Overview.OverviewLayoutKind kind)
+    [InlineData(OverviewLayoutKind.Circles)]
+    [InlineData(OverviewLayoutKind.LeftToRight)]
+    [InlineData(OverviewLayoutKind.TopToBottom)]
+    [InlineData(OverviewLayoutKind.Pyramid)]
+    public void ASmallTreeIsDrawnLargerToFillTheWindow(OverviewLayoutKind kind)
     {
         var small = Overview();
 
