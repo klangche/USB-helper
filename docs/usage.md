@@ -624,6 +624,9 @@ saved; "Refresh and clear log" starts over.
 
 ## Tests window
 
+The **Tests** button is hidden for now (#730): the window below is built but
+not reachable until the button comes back.
+
 The **Tests** button in the top bar opens the Tests window (#715), about the
 size of the app. It is the same on Windows and macOS. It is not modal: the app
 stays in use, and the tests keep running when the window is closed; the
