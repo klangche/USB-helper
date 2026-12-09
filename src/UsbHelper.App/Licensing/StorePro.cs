@@ -24,7 +24,7 @@ public static class StorePro
     /// <summary>The Store's add-on, in the Windows build only; null elsewhere.</summary>
     public static IStorePro? Create() =>
 #if WINDOWS
-        OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763) ? new WindowsStorePro() : null;
+        new WindowsStorePro();
 #else
         null;
 #endif
@@ -35,6 +35,7 @@ public static class StorePro
 internal sealed class WindowsStorePro : IStorePro
 {
     private readonly Windows.Services.Store.StoreContext context = Windows.Services.Store.StoreContext.GetDefault();
+    private bool windowSet;
 
     public async Task<bool?> OwnedAsync()
     {
@@ -54,8 +55,13 @@ internal sealed class WindowsStorePro : IStorePro
     {
         try
         {
-            // A desktop app tells the Store which window its dialog belongs to.
-            WinRT.Interop.InitializeWithWindow.Initialize(context, window);
+            // A desktop app tells the Store once which window its dialog belongs to: the main window, which also holds the
+            // Unlock popup (an in-app dialog, #636).
+            if (!windowSet)
+            {
+                WinRT.Interop.InitializeWithWindow.Initialize(context, window);
+                windowSet = true;
+            }
             var result = await context.RequestPurchaseAsync(StorePro.StoreId);
             return result.Status switch
             {
