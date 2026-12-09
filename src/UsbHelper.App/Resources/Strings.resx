@@ -2132,10 +2132,10 @@ This version keeps running.</value>
     <value>{0} reconnected</value>
   </data>
   <data name="TestsMeasuring" xml:space="preserve">
-    <value>Measuring: speeds follow from the second reading, about a second after Start.</value>
+    <value>Measuring: speeds follow from the second reading, about two seconds after Start.</value>
   </data>
   <data name="TestsNotMeasuredHeading" xml:space="preserve">
-    <value>Not measured: the system keeps no traffic counters for these devices</value>
+    <value>Not measured: no traffic counters found for these devices</value>
   </data>
   <data name="TestsSpeedSource" xml:space="preserve">
     <value>From the system's own counters for drives and network adapters. USB-helper never reads or writes itself: copy a file to see traffic.</value>
@@ -2145,5 +2145,11 @@ This version keeps running.</value>
   </data>
   <data name="TestsComingHeading" xml:space="preserve">
     <value>Coming</value>
+  </data>
+  <data name="TestsStoppedEarly" xml:space="preserve">
+    <value>Stopped before a speed could be measured: rates need two readings, about two seconds.</value>
+  </data>
+  <data name="TestsReconnectsUnavailable" xml:space="preserve">
+    <value>Reconnects: USB changes cannot be followed on this system, so nothing is counted.</value>
   </data>
 </root>

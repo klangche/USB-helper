@@ -56,6 +56,11 @@ public sealed class TestsViewModel : ObservableObject
     /// <summary>Called with each user action here, for the log and the aliveness strip (#714); set by the main view model.</summary>
     public Action<string>? Did { get; set; }
 
+    /// <summary>
+    /// False where USB changes cannot be followed (an operating system without detection): Reconnects then says it cannot
+    /// watch, instead of "nothing plugged" (#715).
+    /// </summary>
+    public bool DetectionAvailable { get; set; } = true;
 
     public bool Speed
     {
@@ -91,6 +96,7 @@ public sealed class TestsViewModel : ObservableObject
                 StartCommand.Refresh();
                 StopCommand.Refresh();
                 OnPropertyChanged(nameof(IsIdle));
+                OnPropertyChanged(nameof(ButtonText));
             }
         }
     }
@@ -102,8 +108,17 @@ public sealed class TestsViewModel : ObservableObject
     public string ElapsedText
     {
         get => elapsedText;
-        private set => SetField(ref elapsedText, value);
+        private set
+        {
+            if (SetField(ref elapsedText, value))
+            {
+                OnPropertyChanged(nameof(ButtonText));
+            }
+        }
     }
+
+    /// <summary>The main window's Tests button: "Tests · Running 0:42" while a run is on, so a closed window hides nothing (#715).</summary>
+    public string ButtonText => running ? $"{Strings.TestsButton} · {elapsedText}" : Strings.TestsButton;
 
     /// <summary>Every drive or adapter with counters, then each hub or dock with any below it, in the tree's order.</summary>
     public ObservableCollection<SpeedRow> SpeedRows { get; } = [];
@@ -133,7 +148,10 @@ public sealed class TestsViewModel : ObservableObject
     public bool HasNotMeasured => NotMeasured.Count > 0;
 
     /// <summary>Speed runs, but only one reading is in: rates need two.</summary>
-    public bool ShowsMeasuring => speedRan && speedAvailable && readings < 2 && SpeedRows.Count == 0;
+    public bool ShowsMeasuring => running && speedRan && speedAvailable && readings < 2 && SpeedRows.Count == 0;
+
+    /// <summary>Speed was stopped before two readings were in: no rate was measured.</summary>
+    public bool ShowsStoppedEarly => !running && speedRan && speedAvailable && readings < 2 && SpeedRows.Count == 0;
 
     /// <summary>Speed ran, two readings or more, and nothing had counters.</summary>
     public bool ShowsNoSpeed => speedRan && speedAvailable && readings >= 2 && SpeedRows.Count == 0;
@@ -144,7 +162,10 @@ public sealed class TestsViewModel : ObservableObject
     /// <summary>Reconnects ran (or runs): its heading shows.</summary>
     public bool ShowsReconnects => reconnectsRan;
 
-    public bool ShowsNoReconnects => reconnectsRan && ReconnectRows.Count == 0;
+    public bool ShowsNoReconnects => reconnectsRan && DetectionAvailable && ReconnectRows.Count == 0;
+
+    /// <summary>Reconnects was ticked, but USB changes cannot be followed here.</summary>
+    public bool ShowsReconnectsUnavailable => reconnectsRan && !DetectionAvailable;
 
     private bool speedRan;
     private bool reconnectsRan;
@@ -192,6 +213,10 @@ public sealed class TestsViewModel : ObservableObject
         {
             Note(Strings.TestsSpeedUnavailable);
         }
+        if (reconnectsTicked && !DetectionAvailable)
+        {
+            Note(Strings.TestsReconnectsUnavailable);
+        }
         Did?.Invoke(startedText);
         // The first step reads the baseline; rates follow from the second.
         ticker = Ticker?.Invoke(Interval, Sample);
@@ -205,6 +230,7 @@ public sealed class TestsViewModel : ObservableObject
         ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsStopped, Elapsed());
         var stoppedText = string.Format(CultureInfo.CurrentCulture, Strings.DidTestsStopped, Elapsed());
         Note(stoppedText);
+        Notify();
         Did?.Invoke(stoppedText);
     }
 
@@ -308,9 +334,8 @@ public sealed class TestsViewModel : ObservableObject
     // Every USB device without counters, once a reading is in: named, so nothing unmeasured looks like 0 B/s.
     private void UpdateNotMeasured(TestsSnapshot now)
     {
-        var halves = now.OtherHalves.Values.Select(half => half.Hub.Id).ToHashSet();
-        var names = Nodes(now.Tree).Where(node => node.Kind == UsbNodeKind.Device && !found.Contains(node.Id) && !halves.Contains(node.Id))
-            .Select(node => node.Name).Distinct().ToList();
+        var names = Nodes(now.Tree).Where(node => node.Kind == UsbNodeKind.Device && !found.Contains(node.Id))
+            .Select(node => node.Name).ToList();
         if (!names.SequenceEqual(NotMeasured))
         {
             NotMeasured.Clear();
@@ -374,6 +399,8 @@ public sealed class TestsViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowsSpeedUnavailable));
         OnPropertyChanged(nameof(ShowsReconnects));
         OnPropertyChanged(nameof(ShowsNoReconnects));
+        OnPropertyChanged(nameof(ShowsReconnectsUnavailable));
+        OnPropertyChanged(nameof(ShowsStoppedEarly));
     }
 
     private string Elapsed() => (clock.GetUtcNow() - started).ToString(@"m\:ss", CultureInfo.InvariantCulture);

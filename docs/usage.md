@@ -626,7 +626,8 @@ saved; "Refresh and clear log" starts over.
 
 The **Tests** button in the top bar opens the Tests window (#715), about the
 size of the app. It is the same on Windows and macOS. It is not modal: the app
-stays in use, and the tests keep running when the window is closed.
+stays in use, and the tests keep running when the window is closed; the
+button then reads "Tests · Running 0:42".
 
 On the left, every test has a tick and starts ticked; untick what you do not
 want, then press **Start**. **Stop** ends the run and keeps the results until
@@ -640,18 +641,20 @@ On the right, the live results are on top and the live log is below.
   reports counters, about once a second, and only while the test runs. The
   numbers come from the system's own counters; USB-helper never reads from or
   writes to a drive itself: copy a file to see it move. Rates need two
-  readings, so for about a second it says "Measuring". Each device gets a
+  readings, so for about two seconds it says "Measuring"; stopped
+  before then, it says no speed was measured. Each device gets a
   chart of the last 60 seconds: read in blue, write in orange, and the link's
   signalling rate as a dashed line (the raw rate of the link, not usable
   speed). Beside it are the newest read and write rates and the link. A hub
   or dock gets the sum of the drives and adapters below it, both halves of a
-  USB 3 hub together; other traffic through it is not counted. Devices without
-  counters, such as a mouse, a headset or a camera, are listed under "Not
-  measured", never shown as 0. On a system with no counters at all, Speed
+  USB 3 hub together; other traffic through it is not counted. Devices with
+  no traffic counters found, such as a mouse, a headset or a camera, are
+  listed under "Not measured", never shown as 0. On a system with no counters at all, Speed
   says so.
 - **Reconnects** counts, per device, how often it was plugged in, unplugged or
   reconnected during the run. Unplugging a dock counts every device on it,
-  and the two halves of a USB 3 hub count as one, as in the tree.
+  and the two halves of a USB 3 hub count as one, as in the tree. Where USB
+  changes cannot be followed, it says so instead of "nothing plugged".
 - **Live log**: what the tests see, newest at the bottom, with the time:
   the start and stop, each device whose counters were found, every second a
   device moves data ("Samsung T7: read 412 MB/s, write 0 B/s"), and every

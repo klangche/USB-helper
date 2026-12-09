@@ -41,6 +41,7 @@
           <TextBlock Text="{x:Static res:Strings.TestsSpeedUnavailable}" IsVisible="{Binding ShowsSpeedUnavailable}" TextWrapping="Wrap" />
           <TextBlock Text="{x:Static res:Strings.TestsMeasuring}" IsVisible="{Binding ShowsMeasuring}" Opacity="0.7" TextWrapping="Wrap" />
           <TextBlock Text="{x:Static res:Strings.TestsNoSpeed}" IsVisible="{Binding ShowsNoSpeed}" Opacity="0.7" TextWrapping="Wrap" />
+          <TextBlock Text="{x:Static res:Strings.TestsStoppedEarly}" IsVisible="{Binding ShowsStoppedEarly}" Opacity="0.7" TextWrapping="Wrap" />
           <ItemsControl ItemsSource="{Binding SpeedRows}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:SpeedRow">
@@ -67,6 +68,7 @@
 
           <TextBlock Text="{x:Static res:Strings.TestsReconnectsHeading}" FontWeight="Bold" Margin="0,8,0,0" IsVisible="{Binding ShowsReconnects}" />
           <TextBlock Text="{x:Static res:Strings.TestsNoReconnects}" IsVisible="{Binding ShowsNoReconnects}" Opacity="0.7" TextWrapping="Wrap" />
+          <TextBlock Text="{x:Static res:Strings.TestsReconnectsUnavailable}" IsVisible="{Binding ShowsReconnectsUnavailable}" TextWrapping="Wrap" />
           <ItemsControl ItemsSource="{Binding ReconnectRows}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:ReconnectRow">

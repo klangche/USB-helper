@@ -144,6 +144,96 @@ public class TestsPanelTests
         Assert.Contains(tests.LiveLog, line => line.EndsWith("this system gives no traffic counters, so nothing is measured.", StringComparison.Ordinal));
     }
 
+    // #715: stopped before two readings, it says no speed was measured, not "Measuring".
+    [Fact]
+    public async Task StoppedBeforeTwoReadingsSaysNoSpeedWasMeasured()
+    {
+        var (tests, _, _) = NewPanel();
+        tests.StartCommand.Execute(null);
+        await tests.Sample();
+        Assert.True(tests.ShowsMeasuring);
+
+        tests.StopCommand.Execute(null);
+
+        Assert.False(tests.ShowsMeasuring);
+        Assert.True(tests.ShowsStoppedEarly);
+        Assert.False(tests.ShowsNoSpeed);
+    }
+
+    // #715: without USB detection, Reconnects says it cannot watch instead of "nothing plugged".
+    [Fact]
+    public void WithoutDetectionReconnectsSaysItCannotWatch()
+    {
+        var (tests, _, _) = NewPanel();
+        tests.DetectionAvailable = false;
+
+        tests.StartCommand.Execute(null);
+
+        Assert.True(tests.ShowsReconnectsUnavailable);
+        Assert.False(tests.ShowsNoReconnects);
+        Assert.Contains(tests.LiveLog, line => line.EndsWith("USB changes cannot be followed on this system, so nothing is counted.", StringComparison.Ordinal));
+    }
+
+    // #715: a device whose counters appear later (a drive that mounts mid-run) leaves "Not measured".
+    [Fact]
+    public async Task ADeviceLeavesNotMeasuredWhenItsCountersAppear()
+    {
+        var reader = new LateReader();
+        var tests = new TestsViewModel(() => new TestsSnapshot(Tree, new Dictionary<string, HubHalf>()), new Clock()) { Reader = reader };
+        tests.StartCommand.Execute(null);
+        await tests.Sample();
+        Assert.Equal(["Samsung T7"], tests.NotMeasured);
+
+        reader.Ready = true;
+        await tests.Sample();
+
+        Assert.Empty(tests.NotMeasured);
+        Assert.False(tests.HasNotMeasured);
+    }
+
+    private sealed class LateReader : IThroughputReader
+    {
+        public bool Ready { get; set; }
+
+        IReadOnlyList<ThroughputSource> IThroughputReader.Read(IReadOnlySet<string> nodeIds) =>
+            Ready ? [new ThroughputSource("disk", "DISK", new ThroughputCounters(0, 0, 0))] : [];
+    }
+
+    // #715: plugs and reconnects are live log lines; the log keeps the last LiveLogLength lines.
+    [Fact]
+    public void TheLiveLogNamesPlugsAndKeepsTheNewestLines()
+    {
+        var (tests, _, _) = NewPanel();
+        tests.Speed = false;
+        tests.StartCommand.Execute(null);
+        tests.Changed([new UsbChange(UsbChangeKind.Added, "DOCK", Port("DOCK|1", Disk))], Tree);
+        tests.Changed([new UsbChange(UsbChangeKind.Reconnected, "DOCK", Port("DOCK|1", Disk))], Tree);
+        Assert.EndsWith("Samsung T7 plugged in", tests.LiveLog[^2], StringComparison.Ordinal);
+        Assert.EndsWith("Samsung T7 reconnected", tests.LiveLog[^1], StringComparison.Ordinal);
+
+        for (var i = 0; i < TestsViewModel.LiveLogLength; i++)
+        {
+            tests.Changed([new UsbChange(UsbChangeKind.Reconnected, "DOCK", Port("DOCK|1", Disk))], Tree);
+        }
+
+        Assert.Equal(TestsViewModel.LiveLogLength, tests.LiveLog.Count);
+        Assert.DoesNotContain(tests.LiveLog, line => line.EndsWith("plugged in", StringComparison.Ordinal));
+    }
+
+    // #715: the main window's button shows a run that goes on behind a closed window.
+    [Fact]
+    public void TheButtonShowsARunningTest()
+    {
+        var (tests, _, _) = NewPanel();
+        Assert.Equal("Tests", tests.ButtonText);
+
+        tests.StartCommand.Execute(null);
+        Assert.Equal("Tests · Running 0:00", tests.ButtonText);
+
+        tests.StopCommand.Execute(null);
+        Assert.Equal("Tests", tests.ButtonText);
+    }
+
     // #715: tests chosen but not built yet are listed as coming, so nothing is hidden and nothing pretends to run.
     [Fact]
     public void UnbuiltTestsAreListedAsComing()

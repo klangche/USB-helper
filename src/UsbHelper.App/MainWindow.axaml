@@ -207,7 +207,7 @@
       <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.OverviewButton}" Command="{Binding ShowOverviewCommand}"
               ToolTip.Tip="{x:Static res:Strings.OverviewButtonTip}" />
       <!-- #587, #715: the Tests window, about the size of the app. -->
-      <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.TestsButton}" Command="{Binding ShowTestsCommand}"
+      <Button DockPanel.Dock="Right" Content="{Binding Tests.ButtonText}" Command="{Binding ShowTestsCommand}"
               ToolTip.Tip="{x:Static res:Strings.TestsButtonTip}" />
       <!-- Company branding (#229), only while unlocked: the logo if there is one, otherwise the name, never both. The logo
            box is fixed at 96x32 and never shrinks (too narrow a window cuts off its right edge, no overlap); the logo is drawn in
