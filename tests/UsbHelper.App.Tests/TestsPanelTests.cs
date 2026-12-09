@@ -63,6 +63,24 @@ public class TestsPanelTests
         Assert.Equal(0, reader.Calls);
     }
 
+    // #714: opening, starting and stopping are user actions, for the log and the aliveness strip.
+    [Fact]
+    public void OpenStartAndStopAreReportedAsUserActions()
+    {
+        var (tests, clock, _) = NewPanel();
+        var did = new List<string>();
+        tests.Did = did.Add;
+
+        tests.IsOpen = true;
+        tests.Reconnects = false;
+        tests.StartCommand.Execute(null);
+        clock.Advance(65);
+        tests.StopCommand.Execute(null);
+        tests.IsOpen = false;
+
+        Assert.Equal(["Opened Tests", "Tests started: Speed", "Tests stopped after 1:05", "Closed Tests"], did);
+    }
+
     [Fact]
     public void StartNeedsATick()
     {

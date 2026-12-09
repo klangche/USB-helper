@@ -676,6 +676,11 @@ There is no heartbeat: only events move the line.
 - A device plugged in makes a bump up; a device unplugged, a dip down.
 - A device that dropped and came back makes small ripples.
 - Every other log line makes a small tick.
+- What you do is a thin vertical line with a label beside it, and the same
+  text as a log line (#714): opening and closing a window ("Opened Settings",
+  "Closed Settings"), starting and stopping the tests ("Tests started: Speed,
+  Reconnects", "Tests stopped after 1:05"), exporting, copying the tree,
+  Refresh and picking a philosophy.
 
 When USB changes cannot be followed, the line stops and scrolls away; when they
 can again, a new line starts at the right edge. The log says "USB changes

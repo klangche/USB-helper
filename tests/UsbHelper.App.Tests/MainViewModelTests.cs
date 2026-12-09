@@ -2842,6 +2842,22 @@ public class LogViewModelTests
         Assert.Equal(label == null ? Array.Empty<string>() : new[] { label }, viewModel.Aliveness.Trace.Switches.Select(mark => mark.Name));
     }
 
+    // #714: every user action is one log line and the same text as a label on the aliveness strip.
+    [Fact]
+    public void AUserActionIsALogLineAndALabelOnTheStrip()
+    {
+        var log = new EventLog();
+        var viewModel = new MainViewModel(null, [], new ComputerIdentity(null, null), log: log);
+
+        viewModel.Opened("Settings");
+        viewModel.Closed("Settings");
+        viewModel.Tests.IsOpen = true;
+
+        string[] expected = ["Opened Settings", "Closed Settings", "Opened Tests"];
+        Assert.Equal(expected, viewModel.Aliveness.Trace.Switches.Select(mark => mark.Name));
+        Assert.Equal(expected, log.Entries.TakeLast(3).Select(entry => entry.Text));
+    }
+
     // #206: the log window follows a cleared log.
     [Fact]
     public void TheLogWindowEmptiesWhenTheLogIsCleared()

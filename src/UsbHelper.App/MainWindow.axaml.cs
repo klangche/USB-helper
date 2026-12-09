@@ -237,7 +237,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     {
         if (DataContext is MainViewModel viewModel)
         {
-            _ = new SettingsWindow { DataContext = viewModel.Settings, Unlock = viewModel.Unlock, TestPhilosophyFile = viewModel.TestPhilosophyFile }.ShowDialog(this);
+            _ = Tracked(new SettingsWindow { DataContext = viewModel.Settings, Unlock = viewModel.Unlock, TestPhilosophyFile = viewModel.TestPhilosophyFile }, Strings.DidSettings).ShowDialog(this);
         }
     }
 
@@ -245,7 +245,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     {
         if (DataContext is MainViewModel viewModel)
         {
-            UnlockWindow.Open(this, viewModel.Unlock);
+            Tracked(UnlockWindow.Open(this, viewModel.Unlock), Strings.DidUnlock);
         }
     }
 
@@ -298,21 +298,33 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
     async void IMainWindowActions.ShowCustomGuide(CustomGuideViewModel editor)
     {
-        await new CustomGuideWindow { DataContext = editor }.ShowDialog(this);
+        await Tracked(new CustomGuideWindow { DataContext = editor }, Strings.DidCustomGuide).ShowDialog(this);
         (DataContext as MainViewModel)?.CustomGuideClosed();
     }
 
     async void IMainWindowActions.ShowPhilosophyWizard(PhilosophyWizardViewModel wizard)
     {
-        var window = new PhilosophyWizardWindow { DataContext = wizard };
+        var window = Tracked(new PhilosophyWizardWindow { DataContext = wizard }, Strings.DidWizard);
         await window.ShowDialog(this);
         (DataContext as MainViewModel)?.PhilosophyWizardClosed(wizard, window.KeepDraft);
     }
 
     void IMainWindowActions.ShowAbout() =>
-        _ = new AboutWindow { DataContext = new AboutViewModel { Database = (DataContext as MainViewModel)?.DatabaseVersion, DatabaseDetail = (DataContext as MainViewModel)?.DatabaseMarkerDetail } }.ShowDialog(this);
+        _ = Tracked(new AboutWindow { DataContext = new AboutViewModel { Database = (DataContext as MainViewModel)?.DatabaseVersion, DatabaseDetail = (DataContext as MainViewModel)?.DatabaseMarkerDetail } }, Strings.DidAbout).ShowDialog(this);
 
     void IMainWindowActions.Exit() => Close();
+
+    // #714: opening and closing a window is a user action: a log line and the same text as a label on the strip.
+    private T Tracked<T>(T window, string name)
+        where T : InAppDialog
+    {
+        if (DataContext is MainViewModel viewModel)
+        {
+            viewModel.Opened(name);
+            window.Closed += (_, _) => viewModel.Closed(name);
+        }
+        return window;
+    }
 
     // Takes the screenshot first, so it shows the window as it was when the user chose Export. Then the export popup asks for
     // the name and the parts. Async void, run by the command: any failure is shown instead of ending the app.
@@ -430,14 +442,14 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
     void IMainWindowActions.OpenLink(Uri url) => _ = Launcher.LaunchUriAsync(url);
 
-    void IMainWindowActions.ShowProfile(string yaml) => _ = new ProfileWindow { Yaml = yaml }.ShowDialog(this);
+    void IMainWindowActions.ShowProfile(string yaml) => _ = Tracked(new ProfileWindow { Yaml = yaml }, Strings.DidProfile).ShowDialog(this);
 
     void IMainWindowActions.ShowOverview()
     {
         if (DataContext is MainViewModel viewModel && viewModel.Roots.Count > 0)
         {
             // #695: it opens in the layout the settings pick for the PDF and export; the buttons there change only the window.
-            _ = new OverviewWindow(viewModel.Overview(), viewModel.Settings.OverviewLayout).ShowDialog(this);
+            _ = Tracked(new OverviewWindow(viewModel.Overview(), viewModel.Settings.OverviewLayout), Strings.DidOverview).ShowDialog(this);
         }
     }
 
@@ -451,7 +463,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
         if (DataContext is MainViewModel viewModel)
         {
-            logWindow = new LogWindow(viewModel.Log);
+            logWindow = Tracked(new LogWindow(viewModel.Log), Strings.DidLog);
             logWindow.Closed += (_, _) => logWindow = null;
             logWindow.Show(this);
         }

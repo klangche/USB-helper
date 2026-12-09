@@ -2068,4 +2068,58 @@ This version keeps running.</value>
   <data name="ExportPartOverview" xml:space="preserve">
     <value>Visual overview (PNG)</value>
   </data>
+  <data name="DidOpen" xml:space="preserve">
+    <value>Opened {0}</value>
+  </data>
+  <data name="DidClose" xml:space="preserve">
+    <value>Closed {0}</value>
+  </data>
+  <data name="DidSettings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="DidAbout" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="DidUnlock" xml:space="preserve">
+    <value>Unlock</value>
+  </data>
+  <data name="DidOverview" xml:space="preserve">
+    <value>Overview</value>
+  </data>
+  <data name="DidLog" xml:space="preserve">
+    <value>Log</value>
+  </data>
+  <data name="DidTests" xml:space="preserve">
+    <value>Tests</value>
+  </data>
+  <data name="DidWizard" xml:space="preserve">
+    <value>Philosophy wizard</value>
+  </data>
+  <data name="DidCustomGuide" xml:space="preserve">
+    <value>Custom editor</value>
+  </data>
+  <data name="DidProfile" xml:space="preserve">
+    <value>Computer profile</value>
+  </data>
+  <data name="DidExportSetup" xml:space="preserve">
+    <value>Export setup</value>
+  </data>
+  <data name="DidExportLog" xml:space="preserve">
+    <value>Export log</value>
+  </data>
+  <data name="DidCopyTree" xml:space="preserve">
+    <value>Copied the tree</value>
+  </data>
+  <data name="DidTestsStarted" xml:space="preserve">
+    <value>Tests started: {0}</value>
+  </data>
+  <data name="DidTestsStopped" xml:space="preserve">
+    <value>Tests stopped after {0}</value>
+  </data>
+  <data name="TestsSpeedShort" xml:space="preserve">
+    <value>Speed</value>
+  </data>
+  <data name="TestsReconnectsShort" xml:space="preserve">
+    <value>Reconnects</value>
+  </data>
 </root>
