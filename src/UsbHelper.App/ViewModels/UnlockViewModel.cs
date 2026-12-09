@@ -10,6 +10,7 @@ namespace UsbHelper.App.ViewModels;
 public sealed class UnlockViewModel : ObservableObject
 {
     private readonly CodeEntitlements entitlements;
+    private IStorePro? store;
     private string email = "";
     private string code = "";
     private string? message;
@@ -19,7 +20,58 @@ public sealed class UnlockViewModel : ObservableObject
         this.entitlements = entitlements;
         UnlockCommand = new RelayCommand(Unlock);
         RemoveCommand = new RelayCommand(Remove);
+        GetStoreProCommand = new RelayCommand(() => _ = GetStoreProAsync());
         message = ShownMessage();
+    }
+
+    /// <summary>The Store's add-on "USB-Helper Pro" (#724): set in the Store app only, so only there the popup offers it.</summary>
+    public IStorePro? Store
+    {
+        get => store;
+        set
+        {
+            store = value;
+            OnPropertyChanged(nameof(CanGetStorePro));
+        }
+    }
+
+    /// <summary>The main window's native handle, for the Store's dialog.</summary>
+    public Func<nint> Window { get; set; } = () => 0;
+
+    /// <summary>True in the Store app while Pro is locked: the popup shows "Get USB-Helper Pro (free)".</summary>
+    public bool CanGetStorePro => store != null && !FeaturesUnlocked;
+
+    public RelayCommand GetStoreProCommand { get; }
+
+    /// <summary>At start, in the background: unlocks Pro when the Store says the add-on is owned. No answer changes nothing.</summary>
+    public async Task CheckStoreAsync()
+    {
+        if (store != null && await store.OwnedAsync() == true)
+        {
+            entitlements.StoreOwned(true);
+            Message = ShownMessage();
+            StateChanged();
+        }
+    }
+
+    /// <summary>Opens the Store's dialog for the add-on; once owned, Pro unlocks and the popup closes.</summary>
+    public async Task GetStoreProAsync()
+    {
+        if (store == null)
+        {
+            return;
+        }
+        var got = await store.GetAsync(Window());
+        if (got == true)
+        {
+            entitlements.StoreOwned(true);
+        }
+        Message = got == null ? Strings.UnlockStoreFailed : ShownMessage();
+        StateChanged();
+        if (got == true)
+        {
+            Unlocked?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>Raised when a valid pair unlocked, so the popup closes.</summary>
@@ -46,6 +98,7 @@ public sealed class UnlockViewModel : ObservableObject
     /// <summary>The status line's "Unlocked to &lt;email&gt;" or "Unlocked (free beta)"; null while locked.</summary>
     public string? UnlockedText =>
         entitlements.LicensedTo is { } licensedTo ? string.Format(CultureInfo.CurrentCulture, Strings.UnlockedFor, licensedTo)
+        : entitlements.StorePro ? Strings.UnlockedByStore
         : FeaturesUnlocked ? Strings.UnlockFreeBeta
         : null;
 
@@ -102,11 +155,13 @@ public sealed class UnlockViewModel : ObservableObject
         OnPropertyChanged(nameof(FeaturesUnlocked));
         OnPropertyChanged(nameof(UnlockedText));
         OnPropertyChanged(nameof(MenuText));
+        OnPropertyChanged(nameof(CanGetStorePro));
     }
 
     private string? ShownMessage() =>
         entitlements.LicensedTo is { } licensedTo ? string.Format(CultureInfo.CurrentCulture, Strings.UnlockedFor, licensedTo)
+        : entitlements.StorePro ? Strings.UnlockedByStore
         : entitlements.FreeUnlock ? Strings.UnlockFreeBeta
-        : entitlements.CodesAvailable ? null
+        : store != null || entitlements.CodesAvailable ? null
         : Strings.UnlockNotAvailable;
 }

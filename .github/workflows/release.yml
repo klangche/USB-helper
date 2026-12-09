@@ -124,7 +124,7 @@ jobs:
       # the extra features for everyone in a beta only; stable releases from main and pull request builds never get it.
       - name: Publish app
         run: >-
-          dotnet publish src/UsbHelper.App --no-restore -c Release -r win-x64 --self-contained
+          dotnet publish src/UsbHelper.App --no-restore -c Release -f net10.0-windows10.0.19041.0 -r win-x64 --self-contained
           -p:DebugType=none
           -p:Version=${{ needs.version.outputs.version }} -o publish
         env:

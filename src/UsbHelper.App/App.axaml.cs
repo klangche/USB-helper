@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
+using UsbHelper.App.Licensing;
 using UsbHelper.App.Platform;
 using UsbHelper.App.Resources;
 using UsbHelper.App.Settings;
@@ -91,6 +92,13 @@ public partial class App : Application
         if (viewModel.Update is { } update)
         {
             update.Step = viewModel.Aliveness.Switched; // #633: update steps on the strip
+        }
+        if (kind == UpdateKind.Store && StorePro.Create() is { } store)
+        {
+            // #724: the free add-on "USB-Helper Pro" unlocks Pro in the Store app; the Store keeps the licence.
+            viewModel.Unlock.Store = store;
+            viewModel.Unlock.Window = () => desktop.MainWindow?.TryGetPlatformHandle()?.Handle ?? 0;
+            _ = viewModel.Unlock.CheckStoreAsync();
         }
         // #341: "Restart" starts the installed version, then this one closes.
         viewModel.RestartRequested = () => Restart(desktop, log);

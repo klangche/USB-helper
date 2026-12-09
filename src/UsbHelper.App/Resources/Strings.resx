@@ -813,6 +813,15 @@ This version keeps running.</value>
   <data name="UnlockFreeBeta" xml:space="preserve">
     <value>Unlocked (free beta)</value>
   </data>
+  <data name="UnlockedByStore" xml:space="preserve">
+    <value>Unlocked by USB-Helper Pro from the Microsoft Store</value>
+  </data>
+  <data name="UnlockGetStorePro" xml:space="preserve">
+    <value>Get USB-Helper Pro (free)</value>
+  </data>
+  <data name="UnlockStoreFailed" xml:space="preserve">
+    <value>The Microsoft Store could not be reached. Try again later.</value>
+  </data>
   <data name="UnlockedFor" xml:space="preserve">
     <value>Unlocked to {0}</value>
   </data>
