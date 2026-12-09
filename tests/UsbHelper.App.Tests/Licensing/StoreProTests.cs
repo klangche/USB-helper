@@ -1,0 +1,115 @@
+using UsbHelper.App.Licensing;
+using UsbHelper.App.Resources;
+using UsbHelper.App.ViewModels;
+using UsbHelper.Core.Diagnostics;
+using static UsbHelper.App.Tests.Licensing.UnlockCodeTests;
+
+namespace UsbHelper.App.Tests.Licensing;
+
+/// <summary>The Store app's free add-on "USB-Helper Pro" (#724): owning it unlocks Pro, next to unlock codes.</summary>
+public sealed class StoreProTests
+{
+    private sealed class FakeStore(bool? owned, bool? got = true) : IStorePro
+    {
+        public nint Window { get; private set; }
+
+        public Task<bool?> OwnedAsync() => Task.FromResult(owned);
+
+        public Task<bool?> GetAsync(nint window)
+        {
+            Window = window;
+            return Task.FromResult(got);
+        }
+    }
+
+    private static (CodeEntitlements Entitlements, UnlockViewModel Model) Unlock(IStorePro? store)
+    {
+        var entitlements = new CodeEntitlements(TestKeys, new SettingsViewModel(), new EventLog());
+        return (entitlements, new UnlockViewModel(entitlements) { Store = store, Window = () => 42 });
+    }
+
+    [Fact]
+    public async Task OwningTheAddOnUnlocksPro()
+    {
+        var (entitlements, model) = Unlock(new FakeStore(owned: true));
+
+        await model.CheckStoreAsync();
+
+        Assert.True(entitlements.IsUnlocked(Feature.Pro));
+        Assert.True(model.FeaturesUnlocked);
+        Assert.False(model.CanGetStorePro);
+        Assert.Equal(Strings.UnlockedByStore, model.UnlockedText);
+        Assert.Equal(Strings.UnlockedByStore, model.Message);
+        Assert.Null(entitlements.LicensedTo); // the Store gives no email
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)] // the Store did not answer
+    public async Task WithoutTheAddOnProStaysLockedAndTheButtonIsOffered(bool? owned)
+    {
+        var (entitlements, model) = Unlock(new FakeStore(owned));
+
+        await model.CheckStoreAsync();
+
+        Assert.False(entitlements.IsUnlocked(Feature.Pro));
+        Assert.True(model.CanGetStorePro);
+    }
+
+    [Fact]
+    public void OutsideTheStoreAppThereIsNoButton()
+    {
+        var (_, model) = Unlock(store: null);
+
+        Assert.False(model.CanGetStorePro);
+    }
+
+    [Fact]
+    public async Task GettingTheAddOnUnlocksProInTheMainWindow()
+    {
+        var store = new FakeStore(owned: false, got: true);
+        var (entitlements, model) = Unlock(store);
+        var unlocked = false;
+        model.Unlocked += (_, _) => unlocked = true;
+
+        await model.GetStoreProAsync();
+
+        Assert.Equal(42, store.Window);
+        Assert.True(entitlements.IsUnlocked(Feature.Pro));
+        Assert.True(unlocked);
+    }
+
+    [Theory]
+    [InlineData(false, null)] // closed the Store's dialog: nothing to say
+    [InlineData(null, "store")] // the Store could not be reached
+    public async Task NotGettingTheAddOnKeepsProLocked(bool? got, string? message)
+    {
+        var (entitlements, model) = Unlock(new FakeStore(owned: false, got));
+
+        await model.GetStoreProAsync();
+
+        Assert.False(entitlements.IsUnlocked(Feature.Pro));
+        Assert.Equal(message == null ? null : Strings.UnlockStoreFailed, model.Message);
+    }
+
+    [Fact]
+    public async Task ACodeStillUnlocksInTheStoreApp()
+    {
+        var (entitlements, model) = Unlock(new FakeStore(owned: false));
+        await model.CheckStoreAsync();
+        model.Email = TestEmail;
+        model.Code = TestCode;
+
+        model.UnlockCommand.Execute(null);
+
+        Assert.True(entitlements.IsUnlocked(Feature.Pro));
+        Assert.Equal(TestEmail, entitlements.LicensedTo);
+    }
+
+    [Fact]
+    public void TheAddOnIsThePartnerCenterOne() => Assert.Equal("9N90V0QZ5Z9H", StorePro.StoreId);
+
+    // The test host is the net10.0 build, which has no Store API.
+    [Fact]
+    public void OnlyTheWindowsBuildAsksTheStore() => Assert.Null(StorePro.Create());
+}

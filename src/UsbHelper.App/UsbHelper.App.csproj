@@ -6,7 +6,11 @@
          would take an exe of that name for a new launcher. The namespace stays the project's. -->
     <AssemblyName>UsbHelper</AssemblyName>
     <RootNamespace>UsbHelper.App</RootNamespace>
-    <TargetFramework>net10.0</TargetFramework>
+    <!-- Two builds (#724): net10.0 for macOS (and tests), and a Windows build with the Windows SDK projection for the
+         Microsoft Store add-on (Windows.Services.Store). Windows publishes pass -f net10.0-windows10.0.19041.0, macOS
+         publishes -f net10.0. EnableWindowsTargeting lets Linux and macOS build the Windows one too. -->
+    <TargetFrameworks>net10.0;net10.0-windows10.0.19041.0</TargetFrameworks>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <!-- The exe icon on Windows; on every system Avalonia makes it each window's icon. Assets/make-icon.sh generates it from the SVG. -->
@@ -16,6 +20,11 @@
   </PropertyGroup>
 
   <!-- Windows only (#160): no console window and the Windows manifest. Other systems get a plain executable. -->
+  <!-- The Store app's lowest Windows (installer/AppxManifest.xml MinVersion), not the SDK version above. -->
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'">
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+
   <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
     <OutputType>WinExe</OutputType>
     <ApplicationManifest>app.manifest</ApplicationManifest>
