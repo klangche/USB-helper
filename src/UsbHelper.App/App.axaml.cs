@@ -31,9 +31,20 @@ public partial class App : Application
             {
                 MacNativeMenu.SetAppMenu(this, () => desktop.TryShutdown());
             }
+            var screenshot = ScreenshotRequest.Parse(desktop.Args ?? []);
+            if (screenshot != null)
+            {
+                RequestedThemeVariant = screenshot.Theme;
+            }
             var viewModel = Start(desktop);
-            desktop.MainWindow = new MainWindow { DataContext = viewModel };
-            if (viewModel.Update is { } update) // set on Windows only
+            var window = new MainWindow { DataContext = viewModel };
+            desktop.MainWindow = window;
+            if (screenshot != null)
+            {
+                // #709: no update check, so no popup covers the window.
+                window.SaveScreenshotWhenLoaded(screenshot.File, desktop.Shutdown);
+            }
+            else if (viewModel.Update is { } update) // set on Windows only
             {
                 // After the window shows, so the check never delays the start (#123).
                 desktop.MainWindow.Opened += (_, _) => _ = update.CheckAtStartAsync();

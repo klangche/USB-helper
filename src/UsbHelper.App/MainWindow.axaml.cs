@@ -397,6 +397,34 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         return png.ToArray();
     }
 
+    // #709: the README screenshots. At the window's default size, once the tree and displays are read (at most a minute),
+    // with a few seconds for the layout to settle; then the app quits, with exit code 1 when the file could not be saved.
+    internal void SaveScreenshotWhenLoaded(string file, Action<int> quit)
+    {
+        Opened += async (_, _) =>
+        {
+            WindowState = WindowState.Normal;
+            Width = 1100;
+            Height = 700;
+            var started = DateTime.UtcNow;
+            while (DataContext is MainViewModel { IsLoading: true } && DateTime.UtcNow - started < TimeSpan.FromMinutes(1))
+            {
+                await Task.Delay(500);
+            }
+            await Task.Delay(TimeSpan.FromSeconds(3));
+            try
+            {
+                await File.WriteAllBytesAsync(file, Screenshot());
+                quit(0);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                Console.Error.WriteLine($"The screenshot could not be saved: {e.Message}");
+                quit(1);
+            }
+        };
+    }
+
     // Fire and forget: a clipboard Windows cannot open leaves the old content, nothing else breaks.
     void IMainWindowActions.CopyText(string text) => _ = Clipboard?.SetTextAsync(text);
 
