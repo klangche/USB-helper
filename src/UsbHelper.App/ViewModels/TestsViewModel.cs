@@ -53,10 +53,19 @@ public sealed class TestsViewModel : ObservableObject
 
     public RelayCommand StopCommand { get; }
 
+    /// <summary>Called with each user action here, for the log and the aliveness strip (#714); set by the main view model.</summary>
+    public Action<string>? Did { get; set; }
+
     public bool IsOpen
     {
         get => isOpen;
-        set => SetField(ref isOpen, value);
+        set
+        {
+            if (SetField(ref isOpen, value))
+            {
+                Did?.Invoke(string.Format(CultureInfo.CurrentCulture, value ? Strings.DidOpen : Strings.DidClose, Strings.TestsTitle));
+            }
+        }
     }
 
     public bool Speed
@@ -137,6 +146,16 @@ public sealed class TestsViewModel : ObservableObject
         IsRunning = true;
         Notify();
         ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsRunning, Elapsed());
+        var ticked = new List<string>();
+        if (speed)
+        {
+            ticked.Add(Strings.TestsSpeedHeading);
+        }
+        if (reconnectsTicked)
+        {
+            ticked.Add(Strings.TestsReconnectsHeading);
+        }
+        Did?.Invoke(string.Format(CultureInfo.CurrentCulture, Strings.DidTestsStarted, string.Join(", ", ticked)));
         // The first step reads the baseline; rates follow from the second.
         ticker = Ticker?.Invoke(Interval, Sample);
     }
@@ -147,6 +166,7 @@ public sealed class TestsViewModel : ObservableObject
         ticker = null;
         IsRunning = false;
         ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsStopped, Elapsed());
+        Did?.Invoke(string.Format(CultureInfo.CurrentCulture, Strings.DidTestsStopped, Elapsed()));
     }
 
     /// <summary>One step of a run: the time, and with Speed ticked, the counters of every drive and adapter.</summary>

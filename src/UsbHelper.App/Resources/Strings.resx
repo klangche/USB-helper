@@ -2068,4 +2068,43 @@ This version keeps running.</value>
   <data name="ExportPartOverview" xml:space="preserve">
     <value>Visual overview (PNG)</value>
   </data>
+  <data name="DidOpen" xml:space="preserve">
+    <value>Opened {0}</value>
+  </data>
+  <data name="DidClose" xml:space="preserve">
+    <value>Closed {0}</value>
+  </data>
+  <data name="DidCopyTree" xml:space="preserve">
+    <value>Copied the tree</value>
+  </data>
+  <data name="DidTestsStarted" xml:space="preserve">
+    <value>Tests started: {0}</value>
+  </data>
+  <data name="DidTestsStopped" xml:space="preserve">
+    <value>Tests stopped after {0}</value>
+  </data>
+  <data name="DidUnlocked" xml:space="preserve">
+    <value>Unlocked extra features</value>
+  </data>
+  <data name="DidUnlockRefused" xml:space="preserve">
+    <value>Unlock code refused</value>
+  </data>
+  <data name="DidUnlockRemoved" xml:space="preserve">
+    <value>Removed the unlock code</value>
+  </data>
+  <data name="DidSetting" xml:space="preserve">
+    <value>Setting changed: {0}, {1}</value>
+  </data>
+  <data name="SettingOn" xml:space="preserve">
+    <value>on</value>
+  </data>
+  <data name="SettingOff" xml:space="preserve">
+    <value>off</value>
+  </data>
+  <data name="DidSavedLog" xml:space="preserve">
+    <value>Saved the log</value>
+  </data>
+  <data name="SettingNone" xml:space="preserve">
+    <value>none</value>
+  </data>
 </root>

@@ -241,6 +241,22 @@ public class AlivenessTraceTests
         Assert.Equal(0, changes);
     }
 
+    // #714: a user action is a label only; the line keeps its level.
+    [Fact]
+    public void AUserActionLabelDoesNotRestartTheLine()
+    {
+        var clock = new Clock();
+        var trace = new AlivenessTrace(clock);
+        trace.SetLevel(0.75);
+        clock.Now += TimeSpan.FromSeconds(5);
+
+        trace.Switched("Opened Settings", restarts: false);
+
+        Assert.Equal("Opened Settings", Assert.Single(trace.Copy().Switches).Name);
+        Assert.Equal(0.75, trace.ValueAt(clock.Now));
+        Assert.Equal(0.75, trace.ValueAt(clock.Now.AddMilliseconds(300)));
+    }
+
     [Fact]
     public void APhilosophySwitchRestartsTheLineFromTheCentre()
     {

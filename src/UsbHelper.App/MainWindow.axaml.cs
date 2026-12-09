@@ -55,6 +55,23 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         // A modal in-app dialog blocks the window under it, as an owned window did: its mouse, keys and menus; F5 is
         // refused in ConfirmRefresh, because key bindings run before any key handler.
         DialogLayer.Children.CollectionChanged += (_, _) => BlockUnderModal();
+        // #714: every in-app dialog that opens or closes is a log line and a label on the aliveness strip, by its title.
+        Action<InAppDialog, bool> dialogs = (dialog, opened) =>
+        {
+            if (DataContext is MainViewModel viewModel && dialog.Title is { Length: > 0 } title)
+            {
+                if (opened)
+                {
+                    viewModel.Opened(title);
+                }
+                else
+                {
+                    viewModel.Closed(title);
+                }
+            }
+        };
+        InAppDialog.AnyOpenedOrClosed += dialogs;
+        Closed += (_, _) => InAppDialog.AnyOpenedOrClosed -= dialogs;
         // The system theme changed while the app runs (#340): the top bar takes that theme's logo, or the name, at once.
         ActualThemeVariantChanged += (_, _) =>
         {

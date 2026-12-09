@@ -2842,6 +2842,54 @@ public class LogViewModelTests
         Assert.Equal(label == null ? Array.Empty<string>() : new[] { label }, viewModel.Aliveness.Trace.Switches.Select(mark => mark.Name));
     }
 
+    // #714: every user action is one log line and the same text as a label on the aliveness strip.
+    [Fact]
+    public void AUserActionIsALogLineAndALabelOnTheStrip()
+    {
+        var log = new EventLog();
+        var viewModel = new MainViewModel(null, [], new ComputerIdentity(null, null), log: log);
+
+        viewModel.Opened("Settings");
+        viewModel.Closed("Settings");
+        viewModel.Tests.IsOpen = true;
+
+        string[] expected = ["Opened Settings", "Closed Settings", "Opened Tests"];
+        Assert.Equal(expected, viewModel.Aliveness.Trace.Switches.Select(mark => mark.Name));
+        Assert.Equal(expected, log.Entries.TakeLast(3).Select(entry => entry.Text));
+    }
+
+    // #714: commands, settings, unlock and the tests give one log line each, with the same text on the strip.
+    [Fact]
+    public void EveryKindOfUserActionMatchesOnTheStripAndInTheLog()
+    {
+        var log = new EventLog();
+        var viewModel = new MainViewModel(null, [], new ComputerIdentity(null, null), log: log);
+        viewModel.Load(Desk, monitors: []);
+        var before = log.Entries.Count;
+
+        viewModel.CopyTreeCommand.Execute(null);
+        viewModel.Log.Saved();
+        viewModel.Settings.CheckForUpdatesAtStart = !viewModel.Settings.CheckForUpdatesAtStart;
+        viewModel.Settings.CheckForUpdatesAtStart = viewModel.Settings.CheckForUpdatesAtStart; // no change, no line
+        viewModel.Unlock.Email = "a@b.c";
+        viewModel.Unlock.Code = "nope";
+        viewModel.Unlock.UnlockCommand.Execute(null);
+        viewModel.Tests.Reconnects = false;
+        viewModel.Tests.StartCommand.Execute(null);
+        viewModel.Tests.StopCommand.Execute(null);
+
+        var logged = log.Entries.Skip(before).Select(entry => entry.Text).ToList();
+        Assert.Equal(logged, viewModel.Aliveness.Trace.Switches.Select(mark => mark.Name));
+        Assert.Equal(6, logged.Count);
+        Assert.Equal("Copied the tree", logged[0]);
+        Assert.Equal("Saved the log", logged[1]);
+        Assert.StartsWith("Setting changed: Check for updates at start, ", logged[2]);
+        Assert.Equal("Unlock code refused", logged[3]);
+        Assert.DoesNotContain(logged, text => text.Contains("nope", StringComparison.Ordinal));
+        Assert.Equal(["Tests started: Speed", "Tests stopped after 0:00"], logged[4..6]);
+        Assert.All(viewModel.Aliveness.Trace.Switches, mark => Assert.False(mark.Restarts));
+    }
+
     // #206: the log window follows a cleared log.
     [Fact]
     public void TheLogWindowEmptiesWhenTheLogIsCleared()

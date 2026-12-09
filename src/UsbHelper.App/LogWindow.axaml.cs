@@ -62,6 +62,7 @@ public partial class LogWindow : InAppDialog
             await using var stream = await file.OpenWriteAsync();
             await using var writer = new StreamWriter(stream);
             await writer.WriteAsync(viewModel.Export());
+            viewModel.Saved();
             return (string.Format(CultureInfo.CurrentCulture, Strings.LogExportSaved, file.Name), true);
         }
         catch (Exception ex)

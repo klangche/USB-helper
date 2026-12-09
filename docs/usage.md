@@ -676,6 +676,16 @@ There is no heartbeat: only events move the line.
 - A device plugged in makes a bump up; a device unplugged, a dip down.
 - A device that dropped and came back makes small ripples.
 - Every other log line makes a small tick.
+- What you do is a thin vertical line with a label beside it, and the same
+  text as a log line (#714). Like any log line it makes a small tick; it does
+  not restart the line. It covers every
+  popup opening and closing, by its title ("Opened Settings", "Closed
+  Settings"), each setting you change ("Setting changed: Offer beta
+  versions, on"), unlock and removing the code (never the code itself),
+  starting and stopping the tests ("Tests started: Speed, Reconnects",
+  "Tests stopped after 1:05"), saving the log and copying the tree. Refresh
+  and picking a philosophy keep their own labels; a philosophy switch also
+  restarts the line from the centre.
 
 When USB changes cannot be followed, the line stops and scrolls away; when they
 can again, a new line starts at the right edge. The log says "USB changes

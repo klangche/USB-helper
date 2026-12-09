@@ -299,7 +299,23 @@ public sealed class MainViewModel : ObservableObject
     public AlivenessViewModel Aliveness { get; } = new();
 
     /// <summary>The Tests panel (#587): Speed and Reconnects between Start and Stop.</summary>
-    public TestsViewModel Tests => field ??= new TestsViewModel(() => new TestsSnapshot(tree, otherHalves));
+    public TestsViewModel Tests => field ??= new TestsViewModel(() => new TestsSnapshot(tree, otherHalves)) { Did = UserDid };
+
+    /// <summary>
+    /// A user action (#714): one log line, and the same text as a label on the aliveness strip, so the two never disagree.
+    /// On the UI thread.
+    /// </summary>
+    public void UserDid(string text)
+    {
+        log.Add(text);
+        Aliveness.Switched(text, restarts: false);
+    }
+
+    /// <summary>The user opened a window (#714): "Opened Settings".</summary>
+    public void Opened(string window) => UserDid(string.Format(CultureInfo.CurrentCulture, Strings.DidOpen, window));
+
+    /// <summary>The user closed a window (#714): "Closed Settings".</summary>
+    public void Closed(string window) => UserDid(string.Format(CultureInfo.CurrentCulture, Strings.DidClose, window));
 
     // The USB 2 halves of hubs shown as one, from the last tree shown, for the hub sums of the Speed test.
     private IReadOnlyDictionary<string, HubHalf> otherHalves = new Dictionary<string, HubHalf>();
@@ -355,6 +371,7 @@ public sealed class MainViewModel : ObservableObject
         Disconnected.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasDisconnected));
         Findings.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasFindings));
         Settings = settings ?? new SettingsViewModel();
+        Settings.Did = UserDid;
         Settings.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(SettingsViewModel.RememberCheckedProfiles))
@@ -389,8 +406,8 @@ public sealed class MainViewModel : ObservableObject
             CustomAccessChanged();
         };
         LogCompanyAndLicence();
-        Unlock = new UnlockViewModel(entitlements);
-        Log = new LogViewModel(this.log);
+        Unlock = new UnlockViewModel(entitlements) { Did = UserDid };
+        Log = new LogViewModel(this.log) { Did = UserDid };
         this.readMonitors = readMonitors ?? (() => null);
         this.identity = identity;
         ShortHostName = ShortHostNameFor(null, identity);
@@ -405,7 +422,11 @@ public sealed class MainViewModel : ObservableObject
         AboutCommand = new RelayCommand(() => Window?.ShowAbout());
         SettingsCommand = new RelayCommand(() => Window?.ShowSettings());
         UnlockCommand = new RelayCommand(() => Window?.ShowUnlock());
-        CopyTreeCommand = new RelayCommand(() => Window?.CopyText(TreeWithHeader()), () => Roots.Count > 0);
+        CopyTreeCommand = new RelayCommand(() =>
+        {
+            UserDid(Strings.DidCopyTree);
+            Window?.CopyText(TreeWithHeader());
+        }, () => Roots.Count > 0);
         ExportSetupCommand = new RelayCommand(() => Window?.ExportSetup(), () => Roots.Count > 0);
         ShowOverviewCommand = new RelayCommand(() => Window?.ShowOverview(), () => Roots.Count > 0);
         ShowLogCommand = new RelayCommand(() => Window?.ShowLog());

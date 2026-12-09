@@ -85,21 +85,21 @@ public sealed class SettingsViewModel : ObservableObject
     public bool CheckForUpdatesAtStart
     {
         get => current.CheckForUpdatesAtStart;
-        set => Change(current with { CheckForUpdatesAtStart = value });
+        set => Change(current with { CheckForUpdatesAtStart = value }, Strings.SettingsCheckForUpdates, OnOff(value));
     }
 
     /// <summary>Newer database files are downloaded at start (#290).</summary>
     public bool DownloadDatabaseUpdates
     {
         get => current.DownloadDatabaseUpdates;
-        set => Change(current with { DownloadDatabaseUpdates = value });
+        set => Change(current with { DownloadDatabaseUpdates = value }, Strings.SettingsDownloadDatabase, OnOff(value));
     }
 
     /// <summary>The stored choice; it is kept while locked and used again on unlock (#246).</summary>
     public bool OfferBetas
     {
         get => current.OfferBetas;
-        set => Change(current with { OfferBetas = value });
+        set => Change(current with { OfferBetas = value }, Strings.SettingsOfferBetas, OnOff(value));
     }
 
     /// <summary>False until an unlock code (or a free-unlock build) gives <see cref="Feature.Pro"/>: only stable releases are offered (#246).</summary>
@@ -126,21 +126,22 @@ public sealed class SettingsViewModel : ObservableObject
     {
         get => current.RememberCheckedProfiles;
         set => Change(value ? current with { RememberCheckedProfiles = true }
-            : current with { RememberCheckedProfiles = false, CheckedOperatingSystems = [], CheckedComputers = [] });
+            : current with { RememberCheckedProfiles = false, CheckedOperatingSystems = [], CheckedComputers = [] },
+            Strings.SettingsRememberProfiles, OnOff(value));
     }
 
     /// <summary>This computer is left out of the results (#621); the main window's "This computer, measured" follows it.</summary>
     public bool IgnoreThisComputer
     {
         get => current.IgnoreThisComputer;
-        set => Change(current with { IgnoreThisComputer = value });
+        set => Change(current with { IgnoreThisComputer = value }, Strings.SettingsIgnoreThisComputer, OnOff(value));
     }
 
     /// <summary>The visual overview's layout (#695), for the window, the PDF and the export; Top to bottom when the file has another word.</summary>
     public OverviewLayoutKind OverviewLayout
     {
         get => Enum.TryParse<OverviewLayoutKind>(current.OverviewLayout, out var kind) && Enum.IsDefined(kind) ? kind : OverviewLayoutKind.TopToBottom;
-        set => Change(current with { OverviewLayout = value.ToString() });
+        set => Change(current with { OverviewLayout = value.ToString() }, Strings.OverviewTitle, OverviewLayouts[(int)value]);
     }
 
     /// <summary>The layouts in the settings window's list, in <see cref="OverviewLayoutKind"/> order.</summary>
@@ -164,14 +165,14 @@ public sealed class SettingsViewModel : ObservableObject
     public bool OverviewInPdf
     {
         get => current.OverviewInPdf;
-        set => Change(current with { OverviewInPdf = value });
+        set => Change(current with { OverviewInPdf = value }, Strings.SettingsOverviewInPdf, OnOff(value));
     }
 
     /// <summary>The export popup ticks the visual overview at first (#695).</summary>
     public bool OverviewInExport
     {
         get => current.OverviewInExport;
-        set => Change(current with { OverviewInExport = value });
+        set => Change(current with { OverviewInExport = value }, Strings.SettingsOverviewInExport, OnOff(value));
     }
 
     public IReadOnlyList<string> CheckedOperatingSystems => current.CheckedOperatingSystems;
@@ -186,7 +187,8 @@ public sealed class SettingsViewModel : ObservableObject
     public string CompanyName
     {
         get => current.CompanyName;
-        set => Change(current with { CompanyName = value.Trim() });
+        set => Change(current with { CompanyName = value.Trim() }, Strings.SettingsCompanyName,
+            value.Trim() is { Length: > 0 } name ? name : Strings.SettingNone);
     }
 
     /// <summary>The company name and logo for reports, or null when branding is locked or empty; see <see cref="Settings.Branding"/>.</summary>
@@ -387,6 +389,22 @@ public sealed class SettingsViewModel : ObservableObject
 
     /// <summary>Saves the unlock code pair, or forgets it with nulls; only <see cref="Licensing.CodeEntitlements"/> calls this.</summary>
     public void Licence(string? email, string? code) => Change(current with { LicenceEmail = email, LicenceCode = code });
+
+    /// <summary>Called with each setting the user changes here, for the log and the aliveness strip (#714); set by the main view model.</summary>
+    public Action<string>? Did { get; set; }
+
+    private static string OnOff(bool value) => value ? Strings.SettingOn : Strings.SettingOff;
+
+    // A change made in the settings window (#714): saved as any change, and reported as "Setting changed: <label>, <value>".
+    private void Change(AppSettings changed, string label, string value)
+    {
+        if (Same(changed, current))
+        {
+            return;
+        }
+        Change(changed);
+        Did?.Invoke(string.Format(CultureInfo.CurrentCulture, Strings.DidSetting, label.TrimEnd(':'), value));
+    }
 
     private void Change(AppSettings changed)
     {
