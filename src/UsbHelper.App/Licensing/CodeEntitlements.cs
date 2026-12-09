@@ -29,6 +29,7 @@ public sealed class CodeEntitlements : IEntitlements
         this.keys = keys;
         this.settings = settings;
         FreeUnlock = freeUnlock;
+        StorePro = settings.StoreProOwned;
         if (settings.LicenceEmail is { } email && settings.LicenceCode is { } code)
         {
             features = UnlockCode.Verify(keys, email, code) ?? 0;
@@ -48,7 +49,22 @@ public sealed class CodeEntitlements : IEntitlements
     /// <summary>Only a personal code licenses an email; a free-unlock build alone does not.</summary>
     public string? LicensedTo => features != 0 ? settings.LicenceEmail : null;
 
-    public bool IsUnlocked(Feature feature) => FreeUnlock || (features & (int)feature) == (int)feature;
+    /// <summary>True once the Store said this user owns the add-on "USB-Helper Pro" (#724); saved, never locked again.</summary>
+    public bool StorePro { get; private set; }
+
+    public bool IsUnlocked(Feature feature) =>
+        FreeUnlock || (StorePro && feature == Feature.Pro) || (features & (int)feature) == (int)feature;
+
+    /// <summary>The Store says the add-on is owned (#724): Pro unlocks and stays unlocked at every later start.</summary>
+    public void StoreOwned()
+    {
+        if (!StorePro)
+        {
+            StorePro = true;
+            settings.StoreProBought();
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
 
     /// <summary>Unlocks and saves the pair when the code matches the email; a wrong pair changes and saves nothing.</summary>
     public UnlockResult Unlock(string email, string code)

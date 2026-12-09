@@ -42,12 +42,12 @@ jobs:
 
       - name: Publish ARM64 app
         run: >-
-          dotnet publish src/UsbHelper.App --no-restore -c Release -r osx-arm64 --self-contained
+          dotnet publish src/UsbHelper.App --no-restore -c Release -f net10.0 -r osx-arm64 --self-contained
           -p:DebugType=none -p:Version=0.0.0-ci -o publish/osx-arm64
 
       - name: Publish x64 app
         run: >-
-          dotnet publish src/UsbHelper.App --no-restore -c Release -r osx-x64 --self-contained
+          dotnet publish src/UsbHelper.App --no-restore -c Release -f net10.0 -r osx-x64 --self-contained
           -p:DebugType=none -p:Version=0.0.0-ci -o publish/osx-x64
 
       - name: Build universal app package
@@ -154,7 +154,7 @@ jobs:
       # with -beta.N) gets them, so a release dmg never accepts keyId 0 codes and is never free-unlocked. Key 1 goes to both.
       - name: Publish ARM64 app
         run: >-
-          dotnet publish src/UsbHelper.App --no-restore -c Release -r osx-arm64 --self-contained
+          dotnet publish src/UsbHelper.App --no-restore -c Release -f net10.0 -r osx-arm64 --self-contained
           -p:DebugType=none "-p:Version=${TAG#v}" -o publish/osx-arm64
         env:
           TAG: ${{ needs.find-release.outputs.tag }}
@@ -164,7 +164,7 @@ jobs:
 
       - name: Publish x64 app
         run: >-
-          dotnet publish src/UsbHelper.App --no-restore -c Release -r osx-x64 --self-contained
+          dotnet publish src/UsbHelper.App --no-restore -c Release -f net10.0 -r osx-x64 --self-contained
           -p:DebugType=none "-p:Version=${TAG#v}" -o publish/osx-x64
         env:
           TAG: ${{ needs.find-release.outputs.tag }}
