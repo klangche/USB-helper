@@ -44,7 +44,7 @@ public partial class App : Application
                 // #709: no update check, so no popup covers the window.
                 window.SaveScreenshotWhenLoaded(screenshot.File, desktop.Shutdown);
             }
-            else if (viewModel.Update is { } update) // set on Windows only
+            else if (viewModel.Update is { } update) // not on unsupported systems or in the Store app (#721)
             {
                 // After the window shows, so the check never delays the start (#123).
                 desktop.MainWindow.Opened += (_, _) => _ = update.CheckAtStartAsync();
@@ -75,7 +75,8 @@ public partial class App : Application
 
         // Installed by the .msi (#124) or unzipped (#123): the update takes the matching release asset.
         // The app runs from the app folder below USB-helper.exe (#130).
-        var kind = OperatingSystem.IsMacOS() ? UpdateKind.MacOs : UpdateKinds.For(UpdateKinds.TopFolder(AppContext.BaseDirectory), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+        // The Store's MSIX (#721): the Store updates the app, so it gets no update check, menu item or update settings.
+        var kind = OperatingSystem.IsMacOS() ? UpdateKind.MacOs : UpdateKinds.For(UpdateKinds.TopFolder(AppContext.BaseDirectory), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), UpdateKinds.IsPackaged());
         // macOS (#450): the app replaces itself from the next .dmg, unless its bundle's folder is not writable.
         var bundle = kind == UpdateKind.MacOs ? MacOsInstall.Bundle(AppContext.BaseDirectory) : null;
         var cannotInstall = kind == UpdateKind.MacOs ? MacOsInstall.CannotReplace(bundle) : null;
@@ -84,6 +85,7 @@ public partial class App : Application
             UpdateKind.Msi => "Installed by the .msi; updates use the .msi",
             UpdateKind.MacOs when cannotInstall == null => "macOS app; updates use the .dmg",
             UpdateKind.MacOs => $"macOS app; updates open the release page: {cannotInstall}",
+            UpdateKind.Store => "Microsoft Store app; the Store updates it",
             _ => "Portable; updates open the release page",
         });
         // The script reports a failed install, after this app had quit, through a file the next start reads.
@@ -93,12 +95,16 @@ public partial class App : Application
             log.Add($"The last update could not be installed: {lastFailure}");
         }
         var http = new HttpClient();
+        settings.AppUpdates = kind != UpdateKind.Store;
         var viewModel = new MainViewModel(platform.ReadIdentity(), platform.ReadMonitors, log, settings)
         {
-            Update = new UpdateViewModel(http, AppVersion.Current, kind, kind == UpdateKind.MacOs ? MacOsUpdateFolder : UpdateFolder,
+            Update = kind == UpdateKind.Store ? null : new UpdateViewModel(http, AppVersion.Current, kind, kind == UpdateKind.MacOs ? MacOsUpdateFolder : UpdateFolder,
                 file => Install(file, bundle, desktop), page => OpenPage(page, desktop, log), log, UpdateCheckTimeout, settings, cannotInstall, lastFailure),
         };
-        viewModel.Update!.Step = step => viewModel.Aliveness.Switched(step); // #633: update steps on the strip
+        if (viewModel.Update is { } update)
+        {
+            update.Step = step => viewModel.Aliveness.Switched(step); // #633: update steps on the strip
+        }
         // #587: the Speed test reads counters only while a test runs, once a second, on a timer of the UI thread.
         viewModel.Tests.Reader = platform.Throughput;
         viewModel.Tests.Ticker = Tick;
