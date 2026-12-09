@@ -43,12 +43,15 @@ public sealed class UnlockViewModel : ObservableObject
 
     public RelayCommand GetStoreProCommand { get; }
 
-    /// <summary>At start, in the background: unlocks Pro when the Store says the add-on is owned. No answer changes nothing.</summary>
+    /// <summary>
+    /// At start, in the background: unlocks Pro when the Store says the add-on is owned. Once owned it is saved and the
+    /// Store is not asked again; any other answer changes nothing.
+    /// </summary>
     public async Task CheckStoreAsync()
     {
-        if (store != null && await store.OwnedAsync() == true)
+        if (store != null && !entitlements.StorePro && await store.OwnedAsync() == true)
         {
-            entitlements.StoreOwned(true);
+            entitlements.StoreOwned();
             Message = ShownMessage();
             StateChanged();
         }
@@ -64,7 +67,7 @@ public sealed class UnlockViewModel : ObservableObject
         var got = await store.GetAsync(Window());
         if (got == true)
         {
-            entitlements.StoreOwned(true);
+            entitlements.StoreOwned();
         }
         Message = got == null ? Strings.UnlockStoreFailed : ShownMessage();
         StateChanged();

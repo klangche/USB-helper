@@ -106,6 +106,50 @@ public sealed class StoreProTests
         Assert.Equal(TestEmail, entitlements.LicensedTo);
     }
 
+    // Owner, 2026-12-09: purchased is purchased. Once the Store said owned, later starts unlock without asking it, and
+    // nothing the Store says later locks Pro again.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task OnceOwnedItStaysUnlockedAtEveryStart(bool? laterAnswer)
+    {
+        var settings = new SettingsViewModel();
+        var first = new UnlockViewModel(new CodeEntitlements(TestKeys, settings, new EventLog())) { Store = new FakeStore(owned: true) };
+        await first.CheckStoreAsync();
+
+        var entitlements = new CodeEntitlements(TestKeys, settings, new EventLog());
+        Assert.True(entitlements.IsUnlocked(Feature.Pro)); // before the Store is asked
+        var model = new UnlockViewModel(entitlements) { Store = new FakeStore(laterAnswer) };
+        await model.CheckStoreAsync();
+
+        Assert.True(entitlements.IsUnlocked(Feature.Pro));
+        Assert.False(model.CanGetStorePro);
+        Assert.Equal(Strings.UnlockedByStore, model.UnlockedText);
+    }
+
+    [Fact]
+    public async Task GettingItIsRemembered()
+    {
+        var settings = new SettingsViewModel();
+        var model = new UnlockViewModel(new CodeEntitlements(TestKeys, settings, new EventLog())) { Store = new FakeStore(owned: false, got: true) };
+
+        await model.GetStoreProAsync();
+
+        Assert.True(new CodeEntitlements(TestKeys, settings, new EventLog()).IsUnlocked(Feature.Pro));
+    }
+
+    [Fact]
+    public async Task RemovingACodeKeepsTheStoreUnlock()
+    {
+        var (entitlements, model) = Unlock(new FakeStore(owned: true));
+        await model.CheckStoreAsync();
+
+        entitlements.Remove();
+
+        Assert.True(entitlements.IsUnlocked(Feature.Pro));
+    }
+
     [Fact]
     public void TheAddOnIsThePartnerCenterOne() => Assert.Equal("9N90V0QZ5Z9H", StorePro.StoreId);
 
