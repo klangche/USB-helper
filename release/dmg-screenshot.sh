@@ -12,14 +12,11 @@ trap 'hdiutil detach -force "$volume" >/dev/null || true' EXIT
 osascript -e 'tell application "Finder" to close every window' || true
 open "$volume"
 sleep 5
-# The window's frame as Finder places it: left, top, right, bottom. Without Finder's answer, the layout's own bounds
-# (dmg-layout.py: 640x480 content at 200,120 plus the title bar).
-if ! bounds=$(osascript -e 'tell application "Finder"
+# The window's frame as Finder places it: left, top, right, bottom. No answer from Finder fails the job.
+bounds=$(osascript -e 'tell application "Finder"
   activate
   get bounds of front window
-end tell'); then
-  bounds="200, 120, 840, 628"
-fi
+end tell')
 IFS=', ' read -r left top right bottom <<< "$bounds"
 echo "Finder window: $bounds"
 screencapture -x -R "$left,$top,$((right - left)),$((bottom - top))" "$out"

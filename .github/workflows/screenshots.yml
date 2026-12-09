@@ -105,7 +105,7 @@ jobs:
           path: ${{ matrix.file }}
 
   # The opened disk image (#711), from the .dmg of the release: macos.yml attaches it some minutes after the Release run,
-  # so a stable tag waits for it (up to an hour). A branch takes the newest release, beta or stable, that has one.
+  # so a stable tag waits for it (up to an hour). Any other ref takes the newest release, beta or stable, that has one.
   find-dmg:
     needs: find
     if: needs.find.outputs.ref != ''
@@ -133,7 +133,7 @@ jobs:
             echo "::error::$REF got no dmg within an hour."
             exit 1
           fi
-          tag=$(gh api "repos/$GH_REPO/releases?per_page=30" --jq "[.[] | select($has_dmg)] | first | .tag_name // empty")
+          tag=$(gh api "repos/$GH_REPO/releases?per_page=30" --jq "[.[] | select((.draft | not) and $has_dmg)] | first | .tag_name // empty")
           [ -n "$tag" ] || { echo "::error::No release has a dmg."; exit 1; }
           echo "Disk image of $tag"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
