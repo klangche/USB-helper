@@ -32,9 +32,20 @@ public partial class App : Application
             {
                 MacNativeMenu.SetAppMenu(this, () => desktop.TryShutdown());
             }
+            var screenshot = ScreenshotRequest.Parse(desktop.Args ?? []);
+            if (screenshot != null)
+            {
+                RequestedThemeVariant = screenshot.Theme;
+            }
             var viewModel = Start(desktop);
-            desktop.MainWindow = new MainWindow { DataContext = viewModel };
-            if (viewModel.Update is { } update) // not on unsupported systems or in the Store app (#721)
+            var window = new MainWindow { DataContext = viewModel };
+            desktop.MainWindow = window;
+            if (screenshot != null)
+            {
+                // #709: no update check, so no popup covers the window.
+                window.SaveScreenshotWhenLoaded(screenshot.File, desktop.Shutdown);
+            }
+            else if (viewModel.Update is { } update) // not on unsupported systems or in the Store app (#721)
             {
                 // After the window shows, so the check never delays the start (#123).
                 desktop.MainWindow.Opened += (_, _) => _ = update.CheckAtStartAsync();
@@ -57,6 +68,8 @@ public partial class App : Application
         if (!platform.IsSupported)
         {
             var unavailable = new MainViewModel(platform.ReadIdentity(), log: log, settings: settings);
+            unavailable.Tests.Ticker = Tick; // #715: the Tests window's clock runs here too; Speed says it has no counters
+            unavailable.Tests.DetectionAvailable = false; // and Reconnects says it cannot watch
             _ = LoadUnavailable(unavailable, log, platform, cache);
             return unavailable;
         }
@@ -91,7 +104,7 @@ public partial class App : Application
         };
         if (viewModel.Update is { } update)
         {
-            update.Step = viewModel.Aliveness.Switched; // #633: update steps on the strip
+            update.Step = step => viewModel.Aliveness.Switched(step); // #633: update steps on the strip
         }
         if (kind == UpdateKind.Store && StorePro.Create() is { } store)
         {
@@ -100,11 +113,28 @@ public partial class App : Application
             viewModel.Unlock.Window = () => desktop.MainWindow?.TryGetPlatformHandle()?.Handle ?? 0;
             _ = viewModel.Unlock.CheckStoreAsync();
         }
+        // #587: the Speed test reads counters only while a test runs, once a second, on a timer of the UI thread.
+        viewModel.Tests.Reader = platform.Throughput;
+        viewModel.Tests.Ticker = Tick;
         // #341: "Restart" starts the installed version, then this one closes.
         viewModel.RestartRequested = () => Restart(desktop, log);
         var databaseUpdate = new DatabaseUpdate(http, AppVersion.Current, cache, viewModel, log, DatabaseUpdateTimeout, settings, EmbeddedDatabase.Version());
         _ = LoadInBackground(viewModel, log, desktop, platform, cache, databaseUpdate);
         return viewModel;
+    }
+
+    // Runs the work every interval on the UI thread until disposed. The work itself skips a step while its last one still runs.
+    private static IDisposable Tick(TimeSpan interval, Func<Task> work)
+    {
+        var timer = new DispatcherTimer { Interval = interval };
+        timer.Tick += (_, _) => _ = work();
+        timer.Start();
+        return new Stopper(timer.Stop);
+    }
+
+    private sealed class Stopper(Action stop) : IDisposable
+    {
+        public void Dispose() => stop();
     }
 
     // The .msi of an update is kept here, not in %TEMP%, which Windows empties: Windows Installer needs the installed

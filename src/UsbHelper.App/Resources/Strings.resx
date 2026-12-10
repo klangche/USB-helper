@@ -1972,4 +1972,203 @@ This version keeps running.</value>
   <data name="WizardStartsFromUsbIf" xml:space="preserve">
     <value>Starts from the USB-IF standard: tiers, at most 7. Change only what your philosophy does differently.</value>
   </data>
+  <data name="TestsButton" xml:space="preserve">
+    <value>Tests</value>
+  </data>
+  <data name="TestsButtonTip" xml:space="preserve">
+    <value>Open the Tests window: live speed, reconnects and a live log. Results are facts only: they never change a count or a rating.</value>
+  </data>
+  <data name="TestsTitle" xml:space="preserve">
+    <value>Tests</value>
+  </data>
+  <data name="TestsSpeed" xml:space="preserve">
+    <value>Speed: read and write of drives and network adapters (watch only)</value>
+  </data>
+  <data name="TestsSpeedTip" xml:space="preserve">
+    <value>Shows the traffic that is already happening, about once a second. It never reads from or writes to a drive itself: copy a file to see it.</value>
+  </data>
+  <data name="TestsReconnects" xml:space="preserve">
+    <value>Reconnects: plugs, unplugs and reconnects per device</value>
+  </data>
+  <data name="TestsStart" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="TestsStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="TestsRunning" xml:space="preserve">
+    <value>Running {0}</value>
+  </data>
+  <data name="TestsStopped" xml:space="preserve">
+    <value>Stopped after {0}</value>
+  </data>
+  <data name="TestsSpeedHeading" xml:space="preserve">
+    <value>Speed</value>
+  </data>
+  <data name="TestsReconnectsHeading" xml:space="preserve">
+    <value>Reconnects</value>
+  </data>
+  <data name="TestsNoSpeed" xml:space="preserve">
+    <value>No drive or network adapter with counters yet.</value>
+  </data>
+  <data name="TestsNoReconnects" xml:space="preserve">
+    <value>Nothing plugged, unplugged or reconnected.</value>
+  </data>
+  <data name="TestsSpeedNow" xml:space="preserve">
+    <value>Read {0} · Write {1}</value>
+  </data>
+  <data name="TestsLink" xml:space="preserve">
+    <value>Link {0} (signalling rate, not usable speed)</value>
+  </data>
+  <data name="TestsHubSum" xml:space="preserve">
+    <value>{0} (sum of the drives and adapters below)</value>
+  </data>
+  <data name="TestsPlugged" xml:space="preserve">
+    <value>{0} plugged in</value>
+  </data>
+  <data name="TestsUnplugged" xml:space="preserve">
+    <value>{0} unplugged</value>
+  </data>
+  <data name="TestsReconnected" xml:space="preserve">
+    <value>{0} reconnected</value>
+  </data>
+  <data name="TestsChartTip" xml:space="preserve">
+    <value>Last 60 seconds: read in blue, write in orange, the link's signalling rate as the dashed line.</value>
+  </data>
+  <data name="OverviewButton" xml:space="preserve">
+    <value>Visual overview</value>
+  </data>
+  <data name="OverviewButtonTip" xml:space="preserve">
+    <value>The USB tree drawn by tier, with the computer's own hubs as their own tiers</value>
+  </data>
+  <data name="OverviewTitle" xml:space="preserve">
+    <value>Visual overview</value>
+  </data>
+  <data name="OverviewTier" xml:space="preserve">
+    <value>Tier {0}</value>
+  </data>
+  <data name="OverviewBuiltInHub" xml:space="preserve">
+    <value>Built-in hub</value>
+  </data>
+  <data name="OverviewHost" xml:space="preserve">
+    <value>Host</value>
+    <comment>The computer's box in the visual overview: short, so it fits any layout.</comment>
+  </data>
+  <data name="OverviewCircles" xml:space="preserve">
+    <value>Circles</value>
+  </data>
+  <data name="OverviewLeftToRight" xml:space="preserve">
+    <value>Left to right</value>
+  </data>
+  <data name="OverviewTopToBottom" xml:space="preserve">
+    <value>Top to bottom</value>
+  </data>
+  <data name="OverviewPyramid" xml:space="preserve">
+    <value>Pyramid</value>
+  </data>
+  <data name="OverviewBuiltInNote" xml:space="preserve">
+    <value>Tiers here count the hubs inside the computer; the tree's rows do not</value>
+  </data>
+  <data name="SettingsOverviewLayout" xml:space="preserve">
+    <value>Layout:</value>
+  </data>
+  <data name="SettingsOverviewInPdf" xml:space="preserve">
+    <value>Include the visual overview in PDF reports</value>
+  </data>
+  <data name="SettingsOverviewInExport" xml:space="preserve">
+    <value>Tick the visual overview in the export</value>
+  </data>
+  <data name="ExportPartOverview" xml:space="preserve">
+    <value>Visual overview (PNG)</value>
+  </data>
+  <data name="DidOpen" xml:space="preserve">
+    <value>Opened {0}</value>
+  </data>
+  <data name="DidClose" xml:space="preserve">
+    <value>Closed {0}</value>
+  </data>
+  <data name="DidCopyTree" xml:space="preserve">
+    <value>Copied the tree</value>
+  </data>
+  <data name="DidTestsStarted" xml:space="preserve">
+    <value>Tests started: {0}</value>
+  </data>
+  <data name="DidTestsStopped" xml:space="preserve">
+    <value>Tests stopped after {0}</value>
+  </data>
+  <data name="DidUnlocked" xml:space="preserve">
+    <value>Unlocked extra features</value>
+  </data>
+  <data name="DidGotStorePro" xml:space="preserve">
+    <value>Got USB-Helper Pro from the Microsoft Store</value>
+  </data>
+  <data name="DidStoreProNotGot" xml:space="preserve">
+    <value>Did not get USB-Helper Pro from the Microsoft Store</value>
+  </data>
+  <data name="DidUnlockRefused" xml:space="preserve">
+    <value>Unlock code refused</value>
+  </data>
+  <data name="DidUnlockRemoved" xml:space="preserve">
+    <value>Removed the unlock code</value>
+  </data>
+  <data name="DidSetting" xml:space="preserve">
+    <value>Setting changed: {0}, {1}</value>
+  </data>
+  <data name="SettingOn" xml:space="preserve">
+    <value>on</value>
+  </data>
+  <data name="SettingOff" xml:space="preserve">
+    <value>off</value>
+  </data>
+  <data name="DidSavedLog" xml:space="preserve">
+    <value>Saved the log</value>
+  </data>
+  <data name="SettingNone" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="TestsSystemLogComing" xml:space="preserve">
+    <value>System log events (coming)</value>
+  </data>
+  <data name="TestsAvComing" xml:space="preserve">
+    <value>AV test: audio and video (coming)</value>
+  </data>
+  <data name="TestsSpeedUnavailable" xml:space="preserve">
+    <value>Speed: this system gives no traffic counters, so nothing is measured.</value>
+  </data>
+  <data name="TestsFoundCounters" xml:space="preserve">
+    <value>{0}: traffic counters found</value>
+  </data>
+  <data name="TestsLogSpeed" xml:space="preserve">
+    <value>{0}: read {1}, write {2}</value>
+  </data>
+  <data name="TestsLogPlugged" xml:space="preserve">
+    <value>{0} plugged in</value>
+  </data>
+  <data name="TestsLogUnplugged" xml:space="preserve">
+    <value>{0} unplugged</value>
+  </data>
+  <data name="TestsLogReconnected" xml:space="preserve">
+    <value>{0} reconnected</value>
+  </data>
+  <data name="TestsMeasuring" xml:space="preserve">
+    <value>Measuring: speeds follow from the second reading, about two seconds after Start.</value>
+  </data>
+  <data name="TestsNotMeasuredHeading" xml:space="preserve">
+    <value>Not measured: no traffic counters found for these devices</value>
+  </data>
+  <data name="TestsSpeedSource" xml:space="preserve">
+    <value>From the system's own counters for drives and network adapters. USB-helper never reads or writes itself: copy a file to see traffic.</value>
+  </data>
+  <data name="TestsLiveLog" xml:space="preserve">
+    <value>Live log</value>
+  </data>
+  <data name="TestsComingHeading" xml:space="preserve">
+    <value>Coming</value>
+  </data>
+  <data name="TestsStoppedEarly" xml:space="preserve">
+    <value>Stopped before a speed could be measured: rates need two readings, about two seconds.</value>
+  </data>
+  <data name="TestsReconnectsUnavailable" xml:space="preserve">
+    <value>Reconnects: USB changes cannot be followed on this system, so nothing is counted.</value>
+  </data>
 </root>

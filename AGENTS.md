@@ -428,3 +428,8 @@ Filled in by the setup pull request. Changed only by the owner.
     speed-based analysis. Every new feature works identically on Windows
     and macOS; each system may use its own backend, and a value only one
     system can read is shown on neither.
+  - 2026-12-09: stable first. Only stable releases from `main` go to the
+    Microsoft Store, never a beta. The README screenshots always show the
+    latest stable release, also when taken from `dev`. The README describes
+    the latest stable release: a feature only in a beta is not described as
+    available.

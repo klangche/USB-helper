@@ -13,12 +13,13 @@ public enum ExportParts
     Screenshot = 4,
     Log = 8,
     Pdf = 16,
-    All = Setup | Tree | Screenshot | Log | Pdf,
+    Overview = 32,
+    All = Setup | Tree | Screenshot | Log | Pdf | Overview,
 }
 
 /// <summary>
-/// The export popup: the room or system name and the ticked parts. Only the PDF is ticked at first, and only when it can
-/// be made; one part is saved as that file alone, several as a zip.
+/// The export popup: the room or system name and the ticked parts. The PDF is ticked at first when it can be made, and
+/// the visual overview when the setting says so (#695); one part is saved as that file alone, several as a zip.
 /// </summary>
 public sealed class ExportOptions : ObservableObject
 {
@@ -28,7 +29,7 @@ public sealed class ExportOptions : ObservableObject
     public ExportOptions(MainViewModel main)
     {
         this.main = main;
-        parts = PdfAvailable ? ExportParts.Pdf : ExportParts.None;
+        parts = (PdfAvailable ? ExportParts.Pdf : ExportParts.None) | (main.Settings.OverviewInExport ? ExportParts.Overview : ExportParts.None);
         main.PropertyChanged += PdfTipChanged;
     }
 
@@ -79,6 +80,9 @@ public sealed class ExportOptions : ObservableObject
     public bool IncludeTree { get => Has(ExportParts.Tree); set => Set(ExportParts.Tree, value); }
 
     public bool IncludeScreenshot { get => Has(ExportParts.Screenshot); set => Set(ExportParts.Screenshot, value); }
+
+    /// <summary>The visual overview as a picture (#695), ticked at first when the setting says so.</summary>
+    public bool IncludeOverview { get => Has(ExportParts.Overview); set => Set(ExportParts.Overview, value); }
 
     public ExportParts Parts => parts;
 

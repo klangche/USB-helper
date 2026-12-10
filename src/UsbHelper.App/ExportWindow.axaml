@@ -18,6 +18,7 @@
       <CheckBox Content="{x:Static res:Strings.ExportPartSetup}" IsChecked="{Binding IncludeSetup}" />
       <CheckBox Content="{x:Static res:Strings.ExportPartTree}" IsChecked="{Binding IncludeTree}" />
       <CheckBox Content="{x:Static res:Strings.ExportPartScreenshot}" IsChecked="{Binding IncludeScreenshot}" />
+      <CheckBox Content="{x:Static res:Strings.ExportPartOverview}" IsChecked="{Binding IncludeOverview}" />
     </StackPanel>
     <!-- Both lines keep one line's height whatever they say (a blank when there is no hint): on macOS a dialog that
          changes its own height while open took clicks at the wrong place, and its buttons stopped working. -->

@@ -1,0 +1,21 @@
+<app:InAppDialog xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:UsbHelper.App"
+        xmlns:res="using:UsbHelper.App.Resources"
+        x:Class="UsbHelper.App.OverviewWindow"
+        Width="1000" Height="680"
+        Title="{x:Static res:Strings.OverviewTitle}">
+
+  <!-- #694: the USB tree drawn by tier; the buttons switch the layout. The drawing is the one the PDF and export use. -->
+  <DockPanel Margin="12">
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,10">
+      <ToggleButton x:Name="Circles" Content="{x:Static res:Strings.OverviewCircles}" Click="LayoutClick" />
+      <ToggleButton x:Name="LeftToRight" Content="{x:Static res:Strings.OverviewLeftToRight}" Click="LayoutClick" />
+      <ToggleButton x:Name="TopToBottom" Content="{x:Static res:Strings.OverviewTopToBottom}" Click="LayoutClick" />
+      <ToggleButton x:Name="Pyramid" Content="{x:Static res:Strings.OverviewPyramid}" Click="LayoutClick" />
+    </StackPanel>
+    <Border x:Name="Canvas" CornerRadius="8" ClipToBounds="True" Background="White">
+      <Image x:Name="Drawing" Stretch="Uniform" />
+    </Border>
+  </DockPanel>
+</app:InAppDialog>

@@ -33,6 +33,20 @@ model; macOS: the model identifier such as `MacBookPro18,2`) and judges the
 setup by that model's profile from a reviewed, cited hardware database: how
 many hubs, how deep the tiers, and how many displays.
 
+<table>
+  <tr>
+    <td width="50%"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/windows-dark.png" alt="USB-helper on Windows in dark mode"></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/macos-light.png" alt="USB-helper on macOS in light mode"></td>
+  </tr>
+  <tr>
+    <td align="center">Windows, dark mode</td>
+    <td align="center">macOS, light mode</td>
+  </tr>
+</table>
+
+The app follows the system's dark or light mode. Screenshots from the latest
+stable release.
+
 ## Features
 
 | | |
@@ -91,7 +105,7 @@ Download from the [releases page](https://github.com/klangche/USB-helper/release
 
 ### First install on macOS
 
-<img src="docs/images/macos-dmg.png" alt="The opened macOS disk image: drag USB-helper to Applications, then run the Terminal command from READ_ME_FIRST.txt" width="560">
+<img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/macos-dmg.png" alt="The opened macOS disk image: drag USB-helper to Applications, then run the Terminal command from READ_ME_FIRST.txt" width="560">
 
 This step is for macOS only. USB-helper is not yet in the paid Apple Developer
 Program, so the app is signed ad hoc and not notarized by Apple. macOS

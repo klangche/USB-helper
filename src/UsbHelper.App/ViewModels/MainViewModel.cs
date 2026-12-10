@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
 using UsbHelper.App.Licensing;
+using UsbHelper.App.Overview;
 using UsbHelper.App.Report;
 using UsbHelper.App.Resources;
 using UsbHelper.App.Settings;
@@ -296,6 +297,28 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>The strip at the bottom of the window (#473).</summary>
     public AlivenessViewModel Aliveness { get; } = new();
+
+    /// <summary>The Tests window (#587, #715): Speed and Reconnects between Start and Stop, with a live log.</summary>
+    public TestsViewModel Tests => field ??= new TestsViewModel(() => new TestsSnapshot(tree, otherHalves)) { Did = UserDid };
+
+    /// <summary>
+    /// A user action (#714): one log line, and the same text as a label on the aliveness strip, so the two never disagree.
+    /// On the UI thread.
+    /// </summary>
+    public void UserDid(string text)
+    {
+        log.Add(text);
+        Aliveness.Switched(text, restarts: false);
+    }
+
+    /// <summary>The user opened a window (#714): "Opened Settings".</summary>
+    public void Opened(string window) => UserDid(string.Format(CultureInfo.CurrentCulture, Strings.DidOpen, window));
+
+    /// <summary>The user closed a window (#714): "Closed Settings".</summary>
+    public void Closed(string window) => UserDid(string.Format(CultureInfo.CurrentCulture, Strings.DidClose, window));
+
+    // The USB 2 halves of hubs shown as one, from the last tree shown, for the hub sums of the Speed test.
+    private IReadOnlyDictionary<string, HubHalf> otherHalves = new Dictionary<string, HubHalf>();
     private readonly Func<IReadOnlyList<DisplayMonitor>?> readMonitors;
     private readonly ComputerIdentity identity;
     // The user's marks for active cables and extenders per port id: each adds its hubs and tiers (#307). They last
@@ -348,6 +371,7 @@ public sealed class MainViewModel : ObservableObject
         Disconnected.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasDisconnected));
         Findings.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasFindings));
         Settings = settings ?? new SettingsViewModel();
+        Settings.Did = UserDid;
         Settings.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(SettingsViewModel.RememberCheckedProfiles))
@@ -382,8 +406,8 @@ public sealed class MainViewModel : ObservableObject
             CustomAccessChanged();
         };
         LogCompanyAndLicence();
-        Unlock = new UnlockViewModel(entitlements);
-        Log = new LogViewModel(this.log);
+        Unlock = new UnlockViewModel(entitlements) { Did = UserDid };
+        Log = new LogViewModel(this.log) { Did = UserDid };
         this.readMonitors = readMonitors ?? (() => null);
         this.identity = identity;
         ShortHostName = ShortHostNameFor(null, identity);
@@ -398,9 +422,15 @@ public sealed class MainViewModel : ObservableObject
         AboutCommand = new RelayCommand(() => Window?.ShowAbout());
         SettingsCommand = new RelayCommand(() => Window?.ShowSettings());
         UnlockCommand = new RelayCommand(() => Window?.ShowUnlock());
-        CopyTreeCommand = new RelayCommand(() => Window?.CopyText(TreeWithHeader()), () => Roots.Count > 0);
+        CopyTreeCommand = new RelayCommand(() =>
+        {
+            UserDid(Strings.DidCopyTree);
+            Window?.CopyText(TreeWithHeader());
+        }, () => Roots.Count > 0);
         ExportSetupCommand = new RelayCommand(() => Window?.ExportSetup(), () => Roots.Count > 0);
+        ShowOverviewCommand = new RelayCommand(() => Window?.ShowOverview(), () => Roots.Count > 0);
         ShowLogCommand = new RelayCommand(() => Window?.ShowLog());
+        ShowTestsCommand = new RelayCommand(() => Window?.ShowTests());
         RefreshCommand = new RelayCommand(() => Window?.ConfirmRefresh(), () => !IsLoading);
     }
 
@@ -1448,6 +1478,19 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>File > Export full setup (#135).</summary>
     public RelayCommand ExportSetupCommand { get; }
 
+    /// <summary>The Visual overview button (#694): opens the USB tree drawn by tier.</summary>
+    public RelayCommand ShowOverviewCommand { get; }
+
+    /// <summary>
+    /// The visual overview (#694) of the tree as the window shows it: this computer on tier 1, its own hubs (measured, or
+    /// reported by the system) as their own tiers, then each hub and device on the tier the count uses.
+    /// </summary>
+    public OverviewNode Overview()
+    {
+        var paths = TopologyCounts.Paths(tree, marks);
+        return OverviewNode.Build(Roots[0], Strings.OverviewHost, id => paths.TryGetValue(id, out var path) ? path.ComputerHubs.Count : 0);
+    }
+
     /// <summary>File > Show log: opens the log window, which left the top bar for the export popup.</summary>
     public RelayCommand ShowLogCommand { get; }
 
@@ -1478,7 +1521,7 @@ public sealed class MainViewModel : ObservableObject
     {
         ExportParts.Pdf => "pdf",
         ExportParts.Setup => "json",
-        ExportParts.Screenshot => "png",
+        ExportParts.Screenshot or ExportParts.Overview => "png",
         ExportParts.Tree or ExportParts.Log => "txt",
         _ => "zip",
     });
@@ -1493,7 +1536,7 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>
     /// Writes the ticked <paramref name="parts"/> to <paramref name="output"/>: one part as that file alone, several as a zip
-    /// of setup.json, tree.txt, screenshot.png, log.txt and report.pdf (#135, #232). The PDF only when <see cref="PdfTip"/>
+    /// of setup.json, tree.txt, screenshot.png, overview.png, log.txt and report.pdf (#135, #232, #695). The PDF only when <see cref="PdfTip"/>
     /// allows it. A zip never fails because of the PDF: without it, the other files are still written.
     /// </summary>
     public void Export(Stream output, ExportParts parts, byte[] screenshot, DateTime created, string? appVersion = null)
@@ -1531,6 +1574,10 @@ public sealed class MainViewModel : ObservableObject
         {
             files.Add(("screenshot.png", screenshot));
         }
+        if (parts.HasFlag(ExportParts.Overview) && Roots.Count > 0)
+        {
+            files.Add(("overview.png", OverviewDrawing.Png(Overview(), Settings.OverviewLayout, OverviewPictureWidth, OverviewPictureHeight, 2)));
+        }
         if (parts.HasFlag(ExportParts.Log))
         {
             files.Add(("log.txt", Encoding.UTF8.GetBytes(log.Export())));
@@ -1554,6 +1601,10 @@ public sealed class MainViewModel : ObservableObject
         }
         log.Add($"Exported {string.Join(", ", files.Select(file => file.Name))}");
     }
+
+    // The exported overview picture (#695), in points; drawn at two pixels a point.
+    private const float OverviewPictureWidth = 1200;
+    private const float OverviewPictureHeight = 800;
 
     /// <summary>Writes the PDF report; tests replace it to make it fail.</summary>
     internal Action<Stream, ReportModel> WriteReport { get; set; } = ReportPdf.Write;
@@ -1644,6 +1695,8 @@ public sealed class MainViewModel : ObservableObject
             profiles, displays, ReportRow.Of(Roots[0]), findings)
         {
             LicensedTo = Entitlements.LicensedTo,
+            Overview = Settings.OverviewInPdf ? Overview() : null,
+            OverviewLayout = Settings.OverviewLayout,
             // The issues read as the findings do in the report: check names and "Hardware database", no files (#247).
             Outcomes = OutcomeGroups.Lines(OutcomeGroups.Group(Systems(lastReport, Checked)),
                 message => ReportFindings.Readable(message, [.. Checked.SelectMany(option => option.Profile.Files).Concat(GuideFiles()).Distinct()]),
@@ -1759,6 +1812,9 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>The log window's content.</summary>
     public LogViewModel Log { get; }
+
+    /// <summary>The Tests button (#715): opens the Tests window.</summary>
+    public RelayCommand ShowTestsCommand { get; }
 
     public bool HasDatabaseErrors => DatabaseErrors.Count > 0;
 
@@ -2052,12 +2108,14 @@ public sealed class MainViewModel : ObservableObject
         LogTree();
         CopyTreeCommand.Refresh();
         ExportSetupCommand.Refresh();
+        ShowOverviewCommand.Refresh();
         OnPropertyChanged(nameof(PdfTip));
     }
 
     public void Apply(IReadOnlyList<UsbChange> changes)
     {
         Aliveness.Changed(changes);
+        Tests.Changed(changes, tree);
         log.Changes(tree, changes);
         var before = tree;
         tree = UsbTree.Apply(tree, changes);
@@ -2163,6 +2221,7 @@ public sealed class MainViewModel : ObservableObject
         log.DisplayLinks(placement, judged);
         // #370: the tree is shown by the computer's ports, both halves of a connector together.
         var layout = PortTree.Build(judged, ports.Pairs, missing);
+        otherHalves = layout.OtherHalves;
         // #371: where the selected philosophy's limits fall, with this computer's measured counts, else the first ticked system's.
         var limits = LimitMarks.Of(judged, Guide, thisComputer ?? profiles.FirstOrDefault(), measured: thisComputer != null, marks);
         if (Roots.Count == 0)

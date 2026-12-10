@@ -196,6 +196,11 @@ public sealed class AlivenessStrip : Control
         {
             return;
         }
+        var shown = (watched?.Switches ?? []).Select(change => change.Name).ToHashSet();
+        foreach (var gone in labels.Keys.Where(name => !shown.Contains(name)).ToList())
+        {
+            labels.Remove(gone); // labels are free text now (#714): keep only those still on the strip
+        }
         foreach (var change in watched?.Switches ?? [])
         {
             if (!labels.ContainsKey(change.Name))

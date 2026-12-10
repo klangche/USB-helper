@@ -23,6 +23,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     private UsbHelper.Core.Database.SourceOpener? sourceOpener;
 
     private LogWindow? logWindow;
+    private TestsWindow? testsWindow;
 
     /// <summary>Where in-app dialogs open (#634).</summary>
     internal Panel Dialogs => DialogLayer;
@@ -55,6 +56,23 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         // A modal in-app dialog blocks the window under it, as an owned window did: its mouse, keys and menus; F5 is
         // refused in ConfirmRefresh, because key bindings run before any key handler.
         DialogLayer.Children.CollectionChanged += (_, _) => BlockUnderModal();
+        // #714: every in-app dialog that opens or closes is a log line and a label on the aliveness strip, by its title.
+        Action<InAppDialog, bool> dialogs = (dialog, opened) =>
+        {
+            if (DataContext is MainViewModel viewModel && dialog.Title is { Length: > 0 } title)
+            {
+                if (opened)
+                {
+                    viewModel.Opened(title);
+                }
+                else
+                {
+                    viewModel.Closed(title);
+                }
+            }
+        };
+        InAppDialog.AnyOpenedOrClosed += dialogs;
+        Closed += (_, _) => InAppDialog.AnyOpenedOrClosed -= dialogs;
         // The system theme changed while the app runs (#340): the top bar takes that theme's logo, or the name, at once.
         ActualThemeVariantChanged += (_, _) =>
         {
@@ -397,12 +415,65 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         return png.ToArray();
     }
 
+    // #709: the README screenshots. At the window's default size, once the tree and displays are read (at most a minute),
+    // with a few seconds for the layout to settle; then the app quits, with exit code 1 when the file could not be saved.
+    internal void SaveScreenshotWhenLoaded(string file, Action<int> quit)
+    {
+        Opened += async (_, _) =>
+        {
+            WindowState = WindowState.Normal;
+            Width = 1100;
+            Height = 700;
+            var started = DateTime.UtcNow;
+            while (DataContext is MainViewModel { IsLoading: true } && DateTime.UtcNow - started < TimeSpan.FromMinutes(1))
+            {
+                await Task.Delay(500);
+            }
+            await Task.Delay(TimeSpan.FromSeconds(3));
+            try
+            {
+                await File.WriteAllBytesAsync(file, Screenshot());
+                quit(0);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                Console.Error.WriteLine($"The screenshot could not be saved: {e.Message}");
+                quit(1);
+            }
+        };
+    }
+
     // Fire and forget: a clipboard Windows cannot open leaves the old content, nothing else breaks.
     void IMainWindowActions.CopyText(string text) => _ = Clipboard?.SetTextAsync(text);
 
     void IMainWindowActions.OpenLink(Uri url) => _ = Launcher.LaunchUriAsync(url);
 
     void IMainWindowActions.ShowProfile(string yaml) => _ = new ProfileWindow { Yaml = yaml }.ShowDialog(this);
+
+    void IMainWindowActions.ShowOverview()
+    {
+        if (DataContext is MainViewModel viewModel && viewModel.Roots.Count > 0)
+        {
+            // #695: it opens in the layout the settings pick for the PDF and export; the buttons there change only the window.
+            _ = new OverviewWindow(viewModel.Overview(), viewModel.Settings.OverviewLayout).ShowDialog(this);
+        }
+    }
+
+    // One Tests window at a time (#715): a second click brings the open one to the front.
+    void IMainWindowActions.ShowTests()
+    {
+        if (testsWindow != null)
+        {
+            testsWindow.Activate();
+            return;
+        }
+        if (DataContext is MainViewModel viewModel)
+        {
+            testsWindow = new TestsWindow(viewModel.Tests);
+            testsWindow.Closed += (_, _) => testsWindow = null;
+            testsWindow.Show(this);
+        }
+    }
 
     // One log window at a time: a second click brings the open one to the front.
     void IMainWindowActions.ShowLog()

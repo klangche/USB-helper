@@ -3,6 +3,7 @@ using System.Xml;
 using SkiaSharp;
 using Svg;
 using Svg.Skia;
+using UsbHelper.App.Overview;
 using UsbHelper.App.Resources;
 using UsbHelper.App.ViewModels;
 using UsbHelper.Core.Diagnostics;
@@ -36,7 +37,7 @@ public static class ReportPdf
 
     // One report at a time per process: every report shares the Inter typefaces and their HarfBuzz fonts
     // (ReportFace), and reports written at the same time on Windows got a corrupt glyph to text mapping (NUL text).
-    private static readonly Lock Gate = new();
+    internal static readonly Lock Gate = new();
 
     /// <summary>Writes the report for <paramref name="model"/> to <paramref name="output"/> as a PDF; thread-safe.</summary>
     public static void Write(Stream output, ReportModel model)
@@ -55,6 +56,7 @@ public static class ReportPdf
         Header(layout, model, logo);
         Summary(layout, model);
         ReportTree.Place(layout, model.Tree);
+        Overview(layout, model);
         Results(layout, model);
         Displays(layout, model);
         Outcomes(layout, model);
@@ -107,6 +109,21 @@ public static class ReportPdf
     internal static string Capitalized(string word) => word.Length == 0 ? word : char.ToUpperInvariant(word[0]) + word[1..];
 
     internal const float HeadingHeight = 22;
+
+    // The visual overview (#695) after the tree: about 80 points a tier (Circles as tall as the page is wide), at most a page, on a new page when it does not
+    // fit. The drawing takes the font lock itself; pages are drawn under the lock on this thread, and the lock is re-entrant.
+    private static void Overview(ReportLayout layout, ReportModel model)
+    {
+        if (model.Overview is not { } root)
+        {
+            return;
+        }
+        var wanted = model.OverviewLayout == OverviewLayoutKind.Circles ? ReportLayout.Width + 16 : root.DeepestTier * 80 + 30;
+        var height = Math.Min(wanted, ReportLayout.Bottom - ReportLayout.Top - HeadingHeight - 0.5f);
+        Heading(layout, Strings.OverviewTitle, height);
+        layout.Place(height, (canvas, top) =>
+            OverviewDrawing.Draw(canvas, root, model.OverviewLayout, SKRect.Create(ReportLayout.Left, top, ReportLayout.Width, height)));
+    }
 
     // A section heading, kept with the first <paramref name="next"/> points of its content, at most what a page holds
     // below it, so content taller than a page never leaves an empty page. Space separates the sections, not a rule (#247).

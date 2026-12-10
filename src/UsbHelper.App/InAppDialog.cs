@@ -59,6 +59,9 @@ public class InAppDialog : UserControl
 
     public event EventHandler? Closed;
 
+    /// <summary>Any in-app dialog opened or closed, with its title (#714): the main window logs it and marks the strip.</summary>
+    public static event Action<InAppDialog, bool>? AnyOpenedOrClosed;
+
     /// <summary>Raised once the dialog is shown and laid out.</summary>
     public event EventHandler? Opened;
 
@@ -103,6 +106,7 @@ public class InAppDialog : UserControl
         focusBefore = TopLevel.GetTopLevel(owner)?.FocusManager?.GetFocusedElement();
         frame = Frame(modal);
         layer.Children.Add(frame);
+        AnyOpenedOrClosed?.Invoke(this, true);
         layer.SizeChanged += Fit;
         Fit(null, null);
         FocusFirst();
@@ -152,6 +156,7 @@ public class InAppDialog : UserControl
             layer.SizeChanged -= Fit;
             layer.Children.Remove(frame);
         }
+        AnyOpenedOrClosed?.Invoke(this, false);
         if (Parent is ScrollViewer scroller)
         {
             scroller.Content = null;

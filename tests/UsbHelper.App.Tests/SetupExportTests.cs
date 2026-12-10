@@ -12,7 +12,7 @@ using static UsbHelper.App.Tests.Licensing.UnlockCodeTests;
 
 namespace UsbHelper.App.Tests;
 
-// #135: File > Export full setup saves one zip with setup.json, tree.txt, screenshot.png and log.txt.
+// #135: File > Export full setup saves one zip with setup.json, tree.txt, screenshot.png, overview.png (#695) and log.txt.
 public class SetupExportTests
 {
     private static readonly DateTime Created = new(2026, 11, 3, 9, 30, 0);
@@ -90,18 +90,18 @@ public class SetupExportTests
     private static string Text(byte[] bytes) => Encoding.UTF8.GetString(bytes);
 
     [Fact]
-    public void TheZipHasTheFourFiles()
+    public void TheZipHasTheFiveFiles()
     {
         var log = new EventLog();
         var viewModel = KnownSetup(log);
 
         var files = Export(viewModel);
 
-        Assert.Equal(["setup.json", "tree.txt", "screenshot.png", "log.txt"], files.Keys);
+        Assert.Equal(["setup.json", "tree.txt", "screenshot.png", "overview.png", "log.txt"], files.Keys);
         Assert.Equal(TreeText.Render(viewModel.Roots[0], null, "Room 4.12", null), Text(files["tree.txt"]));
         Assert.Equal(Png, files["screenshot.png"]);
         Assert.Contains("Tree:", Text(files["log.txt"]));
-        Assert.Contains(log.Entries, entry => entry.Text == "Exported setup.json, tree.txt, screenshot.png, log.txt");
+        Assert.Contains(log.Entries, entry => entry.Text == "Exported setup.json, tree.txt, screenshot.png, overview.png, log.txt");
     }
 
     // #232: unlocked, the zip also holds the PDF report, with or without a room name.
@@ -131,7 +131,7 @@ public class SetupExportTests
     {
         var files = Export(Unlocked(room));
 
-        Assert.Equal(["setup.json", "tree.txt", "screenshot.png", "log.txt", "report.pdf"], files.Keys);
+        Assert.Equal(["setup.json", "tree.txt", "screenshot.png", "overview.png", "log.txt", "report.pdf"], files.Keys);
         var text = PdfText(files["report.pdf"]);
         Assert.Contains(header, text);
         Assert.Contains($"Licensed to {TestEmail}", text);
@@ -146,8 +146,22 @@ public class SetupExportTests
 
         var files = Export(viewModel);
 
-        Assert.Equal(["setup.json", "tree.txt", "screenshot.png", "log.txt"], files.Keys);
+        Assert.Equal(["setup.json", "tree.txt", "screenshot.png", "overview.png", "log.txt"], files.Keys);
         Assert.Contains("PDF report could not be made: broken font", Text(files["log.txt"]));
+    }
+
+    // #695: the overview picture is a PNG, and the PDF has its page unless the setting leaves it out.
+    [Fact]
+    public void TheOverviewIsAPictureAndAPageOfTheReport()
+    {
+        var viewModel = Unlocked("Room 4.12");
+
+        var files = Export(viewModel);
+
+        Assert.Equal([0x89, (byte)'P', (byte)'N', (byte)'G'], files["overview.png"][..4]);
+        Assert.Contains("Visual overview", PdfText(files["report.pdf"]));
+        viewModel.Settings.OverviewInPdf = false;
+        Assert.DoesNotContain("Visual overview", PdfText(Export(viewModel)["report.pdf"]));
     }
 
     [Fact]

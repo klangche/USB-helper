@@ -622,6 +622,49 @@ shape is oval (#399). On Apple silicon each USB controller drives the Mac's own 
 receptacles, so its root ports are the Mac's own (#359). Nothing is
 saved; "Refresh and clear log" starts over.
 
+## Tests window
+
+The **Tests** button is hidden for now (#730): the window below is built but
+not reachable until the button comes back.
+
+When it is shown, the **Tests** button in the top bar opens the Tests window (#715), about the
+size of the app. It is the same on Windows and macOS. It is not modal: the app
+stays in use, and the tests keep running when the window is closed; the
+button then reads "Tests · Running 0:42".
+
+On the left, every test has a tick and starts ticked; untick what you do not
+want, then press **Start**. **Stop** ends the run and keeps the results until
+the next Start. The ticks cannot change while a test runs. Tests that are
+planned but not built yet (system log events, the AV test) are listed under
+**Coming**: they cannot be ticked and never show a result.
+
+On the right, the live results are on top and the live log is below.
+
+- **Speed** watches the traffic of every drive and network adapter that
+  reports counters, about once a second, and only while the test runs. The
+  numbers come from the system's own counters; USB-helper never reads from or
+  writes to a drive itself: copy a file to see it move. Rates need two
+  readings, so for about two seconds it says "Measuring"; stopped
+  before then, it says no speed was measured. Each device gets a
+  chart of the last 60 seconds: read in blue, write in orange, and the link's
+  signalling rate as a dashed line (the raw rate of the link, not usable
+  speed). Beside it are the newest read and write rates and the link. A hub
+  or dock gets the sum of the drives and adapters below it, both halves of a
+  USB 3 hub together; other traffic through it is not counted. Devices with
+  no traffic counters found, such as a mouse, a headset or a camera, are
+  listed under "Not measured", never shown as 0. On a system with no counters at all, Speed
+  says so.
+- **Reconnects** counts, per device, how often it was plugged in, unplugged or
+  reconnected during the run. Unplugging a dock counts every device on it,
+  and the two halves of a USB 3 hub count as one, as in the tree. Where USB
+  changes cannot be followed, it says so instead of "nothing plugged".
+- **Live log**: what the tests see, newest at the bottom, with the time:
+  the start and stop, each device whose counters were found, every second a
+  device moves data ("Samsung T7: read 412 MB/s, write 0 B/s"), and every
+  plug, unplug and reconnect. It keeps the last 1000 lines.
+
+The results are facts only: no test changes a count, a tier or a rating.
+
 ## Aliveness strip
 
 The strip at the bottom of the main window, just above the footer, shows that
@@ -652,6 +695,16 @@ There is no heartbeat: only events move the line.
 - A device plugged in makes a bump up; a device unplugged, a dip down.
 - A device that dropped and came back makes small ripples.
 - Every other log line makes a small tick.
+- What you do is a thin vertical line with a label beside it, and the same
+  text as a log line (#714). Like any log line it makes a small tick; it does
+  not restart the line. It covers every
+  popup opening and closing, by its title ("Opened Settings", "Closed
+  Settings"), each setting you change ("Setting changed: Offer beta
+  versions, on"), unlock and removing the code (never the code itself),
+  starting and stopping the tests ("Tests started: Speed, Reconnects",
+  "Tests stopped after 1:05"), saving the log and copying the tree. Refresh
+  and picking a philosophy keep their own labels; a philosophy switch also
+  restarts the line from the centre.
 
 When USB changes cannot be followed, the line stops and scrolls away; when they
 can again, a new line starts at the right edge. The log says "USB changes

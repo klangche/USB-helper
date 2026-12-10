@@ -1,0 +1,184 @@
+name: Screenshots
+
+# The README screenshots (#709): after every stable release, the app of that release is started on Windows in dark mode
+# and on macOS in light mode with --screenshot, and both PNG files go to the screenshots branch, which the README shows.
+# The opened disk image of that release goes there too (#711).
+# Run by hand: the latest stable release, or the given ref (for example dev, to take the first screenshots before a
+# stable release has --screenshot). The runners are VMs: the tree shows their own few USB devices.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch or tag to take the screenshots from. Empty: the latest stable release."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screenshots
+  cancel-in-progress: false
+
+jobs:
+  find:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      ref: ${{ steps.find.outputs.ref }}
+    steps:
+      - name: Find the release
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          INPUT_REF: ${{ inputs.ref }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ -n "$INPUT_REF" ]; then
+            ref=$INPUT_REF
+          else
+            ref=$(gh api "repos/$GH_REPO/releases/latest" --jq '.tag_name')
+            # A Release run on main that made no release leaves the screenshots as they are.
+            if [ -n "$HEAD_SHA" ] && [ "$(gh api "repos/$GH_REPO/releases/latest" --jq '.target_commitish')" != "$HEAD_SHA" ]; then
+              echo "::notice::The Release run of $HEAD_SHA made no stable release; the screenshots stay."
+              exit 0
+            fi
+          fi
+          # A release from before #709 has no --screenshot: the app would never quit.
+          if ! gh api "repos/$GH_REPO/contents/src/UsbHelper.App/ScreenshotRequest.cs?ref=$ref" --silent 2>/dev/null; then
+            echo "::notice::$ref has no --screenshot; the screenshots stay."
+            exit 0
+          fi
+          echo "Screenshots of $ref"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
+  shoot:
+    needs: find
+    if: needs.find.outputs.ref != ''
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            file: windows-dark.png
+            theme: dark
+          - os: macos-latest
+            file: macos-light.png
+            theme: light
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.find.outputs.ref }}
+
+      - shell: bash
+        run: bash release/database.sh
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # The release's version, so the window shows it; a branch keeps the project's own.
+      - name: Build
+        shell: bash
+        env:
+          REF: ${{ needs.find.outputs.ref }}
+        run: |
+          version=()
+          if [[ "$REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then version=("-p:Version=${REF#v}"); fi
+          dotnet build src/UsbHelper.App -c Release -f net10.0 "${version[@]}"
+
+      - name: Screenshot
+        shell: bash
+        timeout-minutes: 5
+        run: |
+          dotnet src/UsbHelper.App/bin/Release/net10.0/UsbHelper.dll --screenshot "$PWD/${{ matrix.file }}" --theme ${{ matrix.theme }}
+          test -s "${{ matrix.file }}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshot-${{ matrix.theme }}
+          path: ${{ matrix.file }}
+
+  # The opened disk image (#711), from the .dmg of the release: macos.yml attaches it some minutes after the Release run,
+  # so a stable tag waits for it (up to an hour). Any other ref takes the newest release, beta or stable, that has one.
+  find-dmg:
+    needs: find
+    if: needs.find.outputs.ref != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    outputs:
+      tag: ${{ steps.find.outputs.tag }}
+    steps:
+      - name: Find the dmg
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REF: ${{ needs.find.outputs.ref }}
+        run: |
+          has_dmg='any(.assets[]; .name | endswith("-macos-universal.dmg"))'
+          if [[ "$REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            for _ in $(seq 1 60); do
+              if [ "$(gh api "repos/$GH_REPO/releases/tags/$REF" --jq "$has_dmg")" = true ]; then
+                echo "tag=$REF" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              sleep 60
+            done
+            echo "::error::$REF got no dmg within an hour."
+            exit 1
+          fi
+          tag=$(gh api "repos/$GH_REPO/releases?per_page=30" --jq "[.[] | select((.draft | not) and $has_dmg)] | first | .tag_name // empty")
+          [ -n "$tag" ] || { echo "::error::No release has a dmg."; exit 1; }
+          echo "Disk image of $tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  dmg:
+    needs: find-dmg
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: release
+
+      - name: Screenshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.find-dmg.outputs.tag }}
+        run: |
+          gh release download "$TAG" --pattern '*-macos-universal.dmg' --dir dmg
+          release/dmg-screenshot.sh dmg/*.dmg "$PWD/macos-dmg.png"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshot-dmg
+          path: macos-dmg.png
+
+  # Only this job can write to the repository: the screenshots branch, never main or dev.
+  publish:
+    needs: [find, shoot, dmg]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: release
+
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: screenshot-*
+          merge-multiple: true
+          path: shots
+
+      - name: Push to the screenshots branch
+        env:
+          TAG: ${{ needs.find.outputs.ref }}
+        run: release/screenshots-update.sh shots/windows-dark.png shots/macos-light.png shots/macos-dmg.png
