@@ -212,9 +212,14 @@ public class ReportPdfTests
     [Fact]
     public void Without_a_logo_the_company_name_is_in_the_header_and_the_footer()
     {
-        var pages = PageTexts(Pdf(ReportSamples.Full(null)));
+        var pdf = Pdf(ReportSamples.Full(null));
+        var pages = PageTexts(pdf);
 
-        Assert.StartsWith($"{ReportSamples.Company}\n", pages[0]);
+        // In the top right corner (owner 2026-12-10): drawn first, on the right half of the page.
+        Assert.StartsWith(ReportSamples.Company, pages[0]);
+        using var document = PdfDocument.Open(pdf);
+        var page = document.GetPage(1);
+        Assert.True(page.Letters[0].Location.X > page.Width / 2);
         Assert.All(pages, page => Assert.Contains($"{ReportSamples.Company} - {ReportSamples.Room}", page));
     }
 
