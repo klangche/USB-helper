@@ -850,10 +850,10 @@ This version keeps running.</value>
     <value>USB-helper cannot update itself where it is now (for example, still on the .dmg). Opens the release page in your browser: quit USB-helper, open the new .dmg there and drag USB-helper.app to Applications, replacing the old one. From Applications, later updates install by themselves.</value>
   </data>
   <data name="ReportTitle" xml:space="preserve">
-    <value>USB setup report</value>
+    <value>The USB Report</value>
   </data>
   <data name="ReportPdfTitle" xml:space="preserve">
-    <value>USB setup report - {0}</value>
+    <value>The USB Report - {0}</value>
   </data>
   <data name="ReportCreator" xml:space="preserve">
     <value>USB-helper {0}</value>

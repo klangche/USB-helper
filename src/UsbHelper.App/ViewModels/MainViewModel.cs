@@ -1659,7 +1659,7 @@ public sealed class MainViewModel : ObservableObject
             ComputerProfile = ThisComputerProfile is { } judgedWith ? $"{judgedWith.Id} ({judgedWith.Files[^1]})" : null,
             LicensedTo = Entitlements.LicensedTo,
             Database = DatabaseMarker,
-            Philosophy = guide is { Format: >= 4 } used ? used.VersionHover : guide?.Name,
+            Philosophy = guide is { Format: >= 4 } used ? used.ReportLine : guide?.Name,
         };
     }
 

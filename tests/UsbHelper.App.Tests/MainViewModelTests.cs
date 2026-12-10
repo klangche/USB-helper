@@ -2559,7 +2559,7 @@ public class MainViewModelTests
         Assert.Equal(viewModel.Guide?.Name, report.Philosophy);
     }
 
-    // A v4 philosophy is named with its file and its sign-off (#389, #396); the report takes it from the setup export.
+    // A v4 philosophy is named by its file and signer (#389, #396, owner 2026-12-10); the report takes it from the setup export.
     [Fact]
     public void AV4PhilosophyIsNamedWithItsFileAndSignOff()
     {
@@ -2568,8 +2568,9 @@ public class MainViewModelTests
 
         var report = viewModel.Report(new DateTime(2026, 11, 24, 12, 0, 0), null, null, "0.11.0");
 
-        Assert.Equal(viewModel.Guide!.VersionHover, report.Philosophy);
-        Assert.Equal($"{viewModel.Guide.Name} · {viewModel.Guide.File[(viewModel.Guide.File.LastIndexOf('/') + 1)..]} · {viewModel.Guide.SignedOff!}", report.Philosophy);
+        Assert.Equal(viewModel.Guide!.ReportLine, report.Philosophy);
+        Assert.StartsWith($"{viewModel.Guide.File[(viewModel.Guide.File.LastIndexOf('/') + 1)..]} · ", report.Philosophy);
+        Assert.DoesNotContain("signed off", report.Philosophy);
     }
 
     [Fact]

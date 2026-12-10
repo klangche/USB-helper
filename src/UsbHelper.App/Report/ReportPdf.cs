@@ -53,15 +53,17 @@ public static class ReportPdf
         var layout = new ReportLayout();
         // Drawn after the layout, so it lives until the document is written.
         using var logo = model.LogoPath == null ? null : Logo.Load(model.LogoPath);
+        // Owner 2026-12-10: the summary and tree first; the results on a page of their own; the overview always last.
         Header(layout, model, logo);
         Summary(layout, model);
         ReportTree.Place(layout, model.Tree);
-        Overview(layout, model);
+        layout.NewPage();
         Results(layout, model);
         Displays(layout, model);
         Outcomes(layout, model);
         PortsTested(layout, model);
         Findings(layout, model);
+        Overview(layout, model);
 
         var computer = string.Join(" ", new[] { model.Computer.Manufacturer, model.Computer.Model }.OfType<string>());
         var metadata = SKDocumentPdfMetadata.Default;
@@ -110,8 +112,8 @@ public static class ReportPdf
 
     internal const float HeadingHeight = 22;
 
-    // The visual overview (#695) after the tree: about 80 points a tier, always 7 tiers (Circles as tall as the page is wide), at most a page, on a new page when it does not
-    // fit. The drawing takes the font lock itself; pages are drawn under the lock on this thread, and the lock is re-entrant.
+    // The visual overview (#695) on the last page of its own: about 80 points a tier, always 7 tiers (Circles as tall as
+    // the page is wide), at most a page. The drawing takes the font lock itself; pages are drawn under the lock on this thread, and the lock is re-entrant.
     private static void Overview(ReportLayout layout, ReportModel model)
     {
         if (model.Overview is not { } root)
@@ -120,6 +122,7 @@ public static class ReportPdf
         }
         var wanted = model.OverviewLayout == OverviewLayoutKind.Circles ? ReportLayout.Width + 16 : OverviewNode.ShownTiers * 80 + 30;
         var height = Math.Min(wanted, ReportLayout.Bottom - ReportLayout.Top - HeadingHeight - 0.5f);
+        layout.NewPage();
         Heading(layout, Strings.OverviewTitle, height);
         layout.Place(height, (canvas, top) =>
             OverviewDrawing.Draw(canvas, root, model.OverviewLayout, SKRect.Create(ReportLayout.Left, top, ReportLayout.Width, height)));
@@ -138,24 +141,24 @@ public static class ReportPdf
         layout.Place(HeadingHeight, (canvas, top) => Section.Draw(canvas, text, ReportLayout.Left, top + 11));
     }
 
-    // The logo, or the company name where there is none (#232): never both.
+    // "The USB Report", the room and where the report is from at the left; the logo, or the company name where there is
+    // none (#232), never both, in the top right corner (owner 2026-12-10).
     private static void Header(ReportLayout layout, ReportModel model, Logo? logo)
     {
         const float captionLine = 7.5f * 1.4f;
-        var align = logo == null ? Align.Left : Align.Right;
-        var x = logo == null ? ReportLayout.Left : ReportLayout.Right;
-        var lines = new List<(TextStyle Style, string Text, float Advance)>();
         var company = logo == null ? model.CompanyName : null;
-        if (company != null)
+        // The text stays clear of the logo or the company name beside it.
+        var textWidth = logo != null ? ReportLayout.Width - Logo.Box.Width - 12
+            : company != null ? ReportLayout.Span(8) : ReportLayout.Width;
+        var lines = new List<(TextStyle Style, string Text, float Advance)>
         {
-            lines.Add((Strong.With(Accent), company, 22));
-        }
-        lines.Add((Title, Strings.ReportTitle, 20));
-        lines.Add(model.RoomName is { } room
-            ? (new TextStyle(ReportFace.Regular, 11, Ink), room, 17)
-            : (new TextStyle(ReportFace.Regular, 11, Muted, Oblique: true), Strings.ReportRoomMissing, 17));
-        lines.Add((Caption, string.Format(CultureInfo.InvariantCulture, Strings.ReportCreatedVersion,
-            model.Created.ToString("d MMMM yyyy, HH:mm", CultureInfo.InvariantCulture), model.AppVersion), captionLine));
+            (Title, Strings.ReportTitle, 20),
+            model.RoomName is { } room
+                ? (new TextStyle(ReportFace.Regular, 11, Ink), room, 17)
+                : (new TextStyle(ReportFace.Regular, 11, Muted, Oblique: true), Strings.ReportRoomMissing, 17),
+            (Caption, string.Format(CultureInfo.InvariantCulture, Strings.ReportCreatedVersion,
+                model.Created.ToString("d MMMM yyyy, HH:mm", CultureInfo.InvariantCulture), model.AppVersion), captionLine),
+        };
         if (model.LicensedTo is { } email)
         {
             lines.Add((Caption, string.Format(CultureInfo.InvariantCulture, Strings.ReportLicensedTo, email), captionLine));
@@ -169,11 +172,16 @@ public static class ReportPdf
         var height = Math.Max(textHeight, logo == null ? 0 : Logo.Box.Height) + 18;
         layout.Place(height, (canvas, top) =>
         {
-            logo?.Draw(canvas, Logo.Box with { Location = new SKPoint(ReportLayout.Left, top) });
-            var baseline = top + (company == null ? Title.Size * 0.8f : 9);
+            if (company != null)
+            {
+                var name = Strong.With(Accent);
+                name.Draw(canvas, name.Fit(company, ReportLayout.Width - textWidth - 12), ReportLayout.Right, top + 9, Align.Right);
+            }
+            logo?.Draw(canvas, Logo.Box with { Location = new SKPoint(ReportLayout.Right - Logo.Box.Width, top) });
+            var baseline = top + Title.Size * 0.8f;
             foreach (var (style, text, advance) in lines)
             {
-                style.Draw(canvas, text, x, baseline, align);
+                style.Draw(canvas, style.Fit(text, textWidth), ReportLayout.Left, baseline);
                 baseline += advance;
             }
             Hairline(canvas, top + height - 1);
@@ -606,7 +614,7 @@ public static class ReportPdf
 
     /// <summary>
     /// The company logo: an SVG as vector, a PNG or WebP as an image. Drawn as large as fits a 3:1 box of 54 x 18 mm,
-    /// centred and never stretched; the app's cropped logos (#241) fill it exactly.
+    /// against its right edge and never stretched; the app's cropped logos (#241) fill it exactly.
     /// </summary>
     private sealed class Logo : IDisposable
     {
@@ -661,7 +669,7 @@ public static class ReportPdf
         {
             var size = svg?.Picture?.CullRect.Size ?? new SKSize(image!.Width, image.Height);
             var scale = Math.Min(box.Height / size.Height, box.Width / size.Width);
-            var x = box.MidX - size.Width * scale / 2;
+            var x = box.Right - size.Width * scale; // Against the right margin.
             var y = box.MidY - size.Height * scale / 2;
             var target = SKRect.Create(x, y, size.Width * scale, size.Height * scale);
             if (svg?.Picture is { } picture)
