@@ -6,7 +6,7 @@
         Width="1000" Height="680" ClosesOnClickOutside="True"
         Title="{x:Static res:Strings.OverviewTitle}">
 
-  <!-- #694: the USB tree drawn by tier; the buttons switch the layout. The drawing is the one the PDF and export use. -->
+  <!-- #694: the USB tree drawn by tier, always seven bands, the last "Tier 7+" (#735); the buttons switch the layout. The drawing is the one the PDF and export use. -->
   <DockPanel Margin="12">
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,10">
       <ToggleButton x:Name="Circles" Content="{x:Static res:Strings.OverviewCircles}" Click="LayoutClick" />
@@ -14,11 +14,8 @@
       <ToggleButton x:Name="TopToBottom" Content="{x:Static res:Strings.OverviewTopToBottom}" Click="LayoutClick" />
       <ToggleButton x:Name="Pyramid" Content="{x:Static res:Strings.OverviewPyramid}" Click="LayoutClick" />
     </StackPanel>
-    <!-- Drawn for seven tiers at the window's size; a deeper tree is drawn longer along its tiers and scrolls. -->
     <Border x:Name="Canvas" CornerRadius="8" ClipToBounds="True" Background="White">
-      <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-        <Image x:Name="Drawing" Stretch="Fill" HorizontalAlignment="Left" VerticalAlignment="Top" />
-      </ScrollViewer>
+      <Image x:Name="Drawing" Stretch="Uniform" />
     </Border>
   </DockPanel>
 </app:InAppDialog>

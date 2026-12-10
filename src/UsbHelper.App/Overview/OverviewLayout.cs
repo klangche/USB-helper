@@ -23,7 +23,8 @@ public static class OverviewLayout
     /// <summary>The centre of every box of <paramref name="root"/> in <paramref name="area"/>.</summary>
     public static IReadOnlyDictionary<OverviewNode, SKPoint> Place(OverviewNode root, OverviewLayoutKind kind, SKRect area)
     {
-        var tiers = root.LaidOutTiers;
+        const int tiers = OverviewNode.ShownTiers;
+        var deepest = root.DeepestTier;
         var slots = Slots(root, out var leaves);
         var points = new Dictionary<OverviewNode, SKPoint>();
         switch (kind)
@@ -31,13 +32,13 @@ public static class OverviewLayout
             case OverviewLayoutKind.TopToBottom:
                 foreach (var (node, slot) in slots)
                 {
-                    points[node] = new(area.Left + (slot + 0.5f) / leaves * area.Width, Band(area.Top, area.Height, node.Tier, tiers));
+                    points[node] = new(area.Left + (slot + 0.5f) / leaves * area.Width, Band(area.Top, area.Height, Along(node.Tier, deepest), tiers));
                 }
                 break;
             case OverviewLayoutKind.LeftToRight:
                 foreach (var (node, slot) in slots)
                 {
-                    points[node] = new(Band(area.Left, area.Width, node.Tier, tiers), area.Top + (slot + 0.5f) / leaves * area.Height);
+                    points[node] = new(Band(area.Left, area.Width, Along(node.Tier, deepest), tiers), area.Top + (slot + 0.5f) / leaves * area.Height);
                 }
                 break;
             case OverviewLayoutKind.Pyramid:
@@ -48,14 +49,14 @@ public static class OverviewLayout
                 {
                     for (var i = 0; i < row.Count; i++)
                     {
-                        points[row[i]] = new(area.MidX + (i - (row.Count - 1) / 2f) * spacing, Band(area.Top, area.Height, tier, tiers));
+                        points[row[i]] = new(area.MidX + (i - (row.Count - 1) / 2f) * spacing, Band(area.Top, area.Height, Along(tier, deepest), tiers));
                     }
                 }
                 break;
             default:
                 foreach (var (node, slot) in slots)
                 {
-                    var radius = Ring(area, node.Tier, tiers);
+                    var radius = Ring(area, Along(node.Tier, deepest), tiers);
                     var angle = Angle(slot, leaves);
                     points[node] = new(area.MidX + radius * MathF.Cos(angle), area.MidY + radius * MathF.Sin(angle));
                 }
@@ -71,14 +72,25 @@ public static class OverviewLayout
     public static float Angle(float slot, int leaves) => 2 * MathF.PI * (slot + 0.5f) / leaves - MathF.PI / 2;
 
     /// <summary>The middle of tier <paramref name="tier"/>'s band, of <paramref name="tiers"/> bands from <paramref name="start"/>.</summary>
-    public static float Band(float start, float length, int tier, int tiers) => start + (tier - 0.5f) * length / tiers;
+    public static float Band(float start, float length, float tier, int tiers) => start + (tier - 0.5f) * length / tiers;
+
+    /// <summary>
+    /// Where a box of <paramref name="tier"/> sits along the tiers, in bands: its own tier up to 6; from tier 7 on, a row of
+    /// its own inside the "Tier 7+" band, the death zone, those rows spread evenly across it (tier 7 alone sits in its
+    /// middle), so a tree of any depth keeps the overview's seven bands.
+    /// </summary>
+    public static float Along(int tier, int deepest)
+    {
+        const int last = OverviewNode.ShownTiers;
+        return tier < last ? tier : last - 0.5f + ((tier - last + 0.5f) / (Math.Max(deepest, last) - last + 1));
+    }
 
     /// <summary>
     /// The radius the boxes of tier <paramref name="tier"/> sit on in the Circles layout: 0 for tier 1, the middle of
     /// its band for the others. Tier 1 is the disc round the computer, out to <see cref="RingEdge"/> of tier 1; tier
     /// k is the band between the edges of tiers k-1 and k, so a box sits inside its tier, not on a line.
     /// </summary>
-    public static float Ring(SKRect area, int tier, int tiers) => tier <= 1 ? 0 : tier * RingStep(area, tiers);
+    public static float Ring(SKRect area, float tier, int tiers) => tier <= 1 ? 0 : tier * RingStep(area, tiers);
 
     /// <summary>The outer edge of tier <paramref name="tier"/>'s band in the Circles layout.</summary>
     public static float RingEdge(SKRect area, int tier, int tiers) => (tier + 0.5f) * RingStep(area, tiers);

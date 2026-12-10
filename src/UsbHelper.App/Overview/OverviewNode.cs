@@ -41,11 +41,11 @@ public sealed class OverviewNode(string name, int tier, OverviewNodeKind kind, S
     /// <summary>The deepest tier in the overview.</summary>
     public int DeepestTier => All().Max(node => node.Tier);
 
-    /// <summary>The tiers the overview always has room for, so it is drawn at one scale whatever the tree's depth.</summary>
-    public const int MinTiers = 7;
-
-    /// <summary>The tiers the layout makes room for: <see cref="MinTiers"/>, or more when the tree is deeper.</summary>
-    public int LaidOutTiers => Math.Max(MinTiers, DeepestTier);
+    /// <summary>
+    /// The tiers the overview always shows, the most USB allows, so it is drawn at one scale whatever the tree's depth.
+    /// The last band is "Tier 7+", the death zone: every box past tier 7 is grouped into it.
+    /// </summary>
+    public const int ShownTiers = 7;
 
     /// <summary>
     /// The selected philosophy's maximum tier, set on the computer's box: that tier is drawn orange and every tier past it

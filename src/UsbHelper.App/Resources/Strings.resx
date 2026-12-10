@@ -2059,6 +2059,12 @@ This version keeps running.</value>
   <data name="OverviewTier" xml:space="preserve">
     <value>Tier {0}</value>
   </data>
+  <data name="OverviewTierPlus" xml:space="preserve">
+    <value>Tier {0}+</value>
+  </data>
+  <data name="OverviewDeathZone" xml:space="preserve">
+    <value>Death zone</value>
+  </data>
   <data name="OverviewBuiltInHub" xml:space="preserve">
     <value>Built-in hub</value>
   </data>
