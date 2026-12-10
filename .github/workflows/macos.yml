@@ -115,8 +115,7 @@ jobs:
                 echo "::notice::The Release workflow made no $kind of $GITHUB_SHA, so there is no dmg to attach."
                 exit 0
               fi
-            fi
-            if [ -n "$released" ]; then
+            elif [ -n "$released" ]; then
               echo "::error::The Release workflow of $GITHUB_SHA ended with '$released' and made no $kind."
               exit 1
             fi
