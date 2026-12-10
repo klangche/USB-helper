@@ -3,7 +3,7 @@
         xmlns:app="using:UsbHelper.App"
         xmlns:res="using:UsbHelper.App.Resources"
         x:Class="UsbHelper.App.OverviewWindow"
-        Width="1000" Height="680"
+        Width="1000" Height="680" ClosesOnClickOutside="True"
         Title="{x:Static res:Strings.OverviewTitle}">
 
   <!-- #694: the USB tree drawn by tier; the buttons switch the layout. The drawing is the one the PDF and export use. -->
@@ -14,8 +14,11 @@
       <ToggleButton x:Name="TopToBottom" Content="{x:Static res:Strings.OverviewTopToBottom}" Click="LayoutClick" />
       <ToggleButton x:Name="Pyramid" Content="{x:Static res:Strings.OverviewPyramid}" Click="LayoutClick" />
     </StackPanel>
+    <!-- Drawn for seven tiers at the window's size; a deeper tree is drawn longer along its tiers and scrolls. -->
     <Border x:Name="Canvas" CornerRadius="8" ClipToBounds="True" Background="White">
-      <Image x:Name="Drawing" Stretch="Uniform" />
+      <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+        <Image x:Name="Drawing" Stretch="Fill" HorizontalAlignment="Left" VerticalAlignment="Top" />
+      </ScrollViewer>
     </Border>
   </DockPanel>
 </app:InAppDialog>

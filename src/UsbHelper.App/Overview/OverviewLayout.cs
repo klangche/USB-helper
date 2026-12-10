@@ -23,7 +23,7 @@ public static class OverviewLayout
     /// <summary>The centre of every box of <paramref name="root"/> in <paramref name="area"/>.</summary>
     public static IReadOnlyDictionary<OverviewNode, SKPoint> Place(OverviewNode root, OverviewLayoutKind kind, SKRect area)
     {
-        var tiers = root.DeepestTier;
+        var tiers = root.LaidOutTiers;
         var slots = Slots(root, out var leaves);
         var points = new Dictionary<OverviewNode, SKPoint>();
         switch (kind)

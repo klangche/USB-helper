@@ -41,6 +41,18 @@ public sealed class OverviewNode(string name, int tier, OverviewNodeKind kind, S
     /// <summary>The deepest tier in the overview.</summary>
     public int DeepestTier => All().Max(node => node.Tier);
 
+    /// <summary>The tiers the overview always has room for, so it is drawn at one scale whatever the tree's depth.</summary>
+    public const int MinTiers = 7;
+
+    /// <summary>The tiers the layout makes room for: <see cref="MinTiers"/>, or more when the tree is deeper.</summary>
+    public int LaidOutTiers => Math.Max(MinTiers, DeepestTier);
+
+    /// <summary>
+    /// The selected philosophy's maximum tier, set on the computer's box: that tier is drawn orange and every tier past it
+    /// red. Null when no philosophy is selected or it states no tier maximum.
+    /// </summary>
+    public long? MaxTier { get; init; }
+
     /// <summary>
     /// The overview of the tree under <paramref name="host"/>: the computer on tier 1, then its own hubs, then each
     /// counted hub and device on its tier.
@@ -49,7 +61,8 @@ public sealed class OverviewNode(string name, int tier, OverviewNodeKind kind, S
     /// The computer's own hubs in front of a hub or device, by its id (the hidden hubs a Mac's tier limit measures, and the
     /// built-in hubs Windows reports): its tier counts them, and it hangs from the last of them.
     /// </param>
-    public static OverviewNode Build(NodeViewModel host, string computerName, Func<string, int> computerHubs)
+    /// <param name="maxTier">The selected philosophy's maximum tier, for <see cref="MaxTier"/>.</param>
+    public static OverviewNode Build(NodeViewModel host, string computerName, Func<string, int> computerHubs, long? maxTier = null)
     {
         // The boxes on the computer itself (index 0), and on each of its own hubs (index k for the k-th hub).
         var onComputer = new List<List<OverviewNode>> { new() };
@@ -86,6 +99,9 @@ public sealed class OverviewNode(string name, int tier, OverviewNodeKind kind, S
             next = new OverviewNode(Resources.Strings.OverviewBuiltInHub, k + 1, OverviewNodeKind.BuiltInHub, null,
                 next == null ? onComputer[k] : [next, .. onComputer[k]]);
         }
-        return new OverviewNode(computerName, 1, OverviewNodeKind.Computer, null, next == null ? onComputer[0] : [next, .. onComputer[0]]);
+        return new OverviewNode(computerName, 1, OverviewNodeKind.Computer, null, next == null ? onComputer[0] : [next, .. onComputer[0]])
+        {
+            MaxTier = maxTier,
+        };
     }
 }

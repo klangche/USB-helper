@@ -10,7 +10,10 @@ using UsbHelper.App.Overview;
 
 namespace UsbHelper.App;
 
-/// <summary>The visual overview (#694): the USB tree by tier in one of four layouts, redrawn at the window's size.</summary>
+/// <summary>
+/// The visual overview (#694, #735): the USB tree by tier in one of four layouts, redrawn at the window's size, always with room
+/// for seven tiers so every tree is drawn at one scale. A click beside it closes it.
+/// </summary>
 public partial class OverviewWindow : InAppDialog
 {
     private readonly OverviewNode? root;
@@ -71,15 +74,18 @@ public partial class OverviewWindow : InAppDialog
         }
     }
 
-    // Drawn straight into the bitmap's pixels at the screen's scale.
+    // Drawn straight into the bitmap's pixels at the screen's scale: the window's space for up to seven tiers, longer along
+    // the tiers for a deeper tree, which then scrolls.
     private void Redraw()
     {
         redrawPosted = false;
-        var size = Canvas.Bounds.Size;
-        if (root == null || closed || size.Width < 10 || size.Height < 10)
+        var viewport = Canvas.Bounds.Size;
+        if (root == null || closed || viewport.Width < 10 || viewport.Height < 10)
         {
             return;
         }
+        var drawn = OverviewDrawing.CanvasSize(root, layout, new SKSize((float)viewport.Width, (float)viewport.Height));
+        var size = new Size(drawn.Width, drawn.Height);
         var scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         var pixels = new PixelSize((int)Math.Ceiling(size.Width * scale), (int)Math.Ceiling(size.Height * scale));
         var bitmap = new WriteableBitmap(pixels, new Vector(96 * scale, 96 * scale), PixelFormat.Bgra8888, AlphaFormat.Premul);
@@ -91,6 +97,8 @@ public partial class OverviewWindow : InAppDialog
             OverviewDrawing.Draw(surface.Canvas, root, layout, SKRect.Create((float)size.Width, (float)size.Height));
         }
         var old = Drawing.Source as IDisposable;
+        Drawing.Width = size.Width;
+        Drawing.Height = size.Height;
         Drawing.Source = bitmap;
         old?.Dispose();
     }

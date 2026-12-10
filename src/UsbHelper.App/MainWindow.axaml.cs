@@ -344,14 +344,29 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         {
             var screenshot = Screenshot();
             var options = new ExportOptions(viewModel);
-            var save = await new ExportWindow { DataContext = options }.ShowDialog<bool?>(this);
+            var action = await new ExportWindow { DataContext = options }.ShowDialog<ExportAction?>(this);
             options.Close();
-            if (save != true)
+            if (action == null)
             {
                 return;
             }
             var now = DateTime.Now;
             var name = viewModel.SaveFileName(options.Parts, now);
+            if (action == ExportAction.Open)
+            {
+                // One part, opened at once in its app: written to a folder of the app's own under the temporary folder.
+                var folder = Path.Combine(Path.GetTempPath(), "USB-Helper export");
+                Directory.CreateDirectory(folder);
+                var path = Path.Combine(folder, name);
+                await using (var temporary = File.Create(path))
+                {
+                    viewModel.Export(temporary, options.Parts, screenshot, now);
+                }
+                ExportResult.Text = await Launcher.LaunchFileInfoAsync(new FileInfo(path))
+                    ? string.Format(CultureInfo.CurrentCulture, Strings.ExportSetupOpened, name)
+                    : string.Format(CultureInfo.CurrentCulture, Strings.ExportSetupOpenFailed, path);
+                return;
+            }
             var extension = Path.GetExtension(name)[1..];
             var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {

@@ -2461,6 +2461,24 @@ public class MainViewModelTests
         Assert.Equal(UsbHelper.App.Overview.OverviewLayoutKind.Pyramid, viewModel.Settings.OverviewLayout);
     }
 
+    // Open is enabled only with exactly one part ticked: that one file opens in its app from a temporary folder.
+    [Fact]
+    public void OpenNeedsExactlyOnePart()
+    {
+        var (viewModel, _) = PdfViewModel();
+        viewModel.Load(Desk, monitors: []);
+        var options = new ExportOptions(viewModel);
+
+        Assert.False(options.CanOpen); // Nothing ticked.
+        options.IncludeLog = true;
+        Assert.True(options.CanOpen);
+        options.IncludeTree = true;
+        Assert.False(options.CanOpen); // Two parts make a zip: Save only.
+        Assert.True(options.CanSave);
+        options.IncludeLog = false;
+        Assert.True(options.CanOpen);
+    }
+
     [Fact]
     public void ThePdfIsAvailableWhenUnlockedWithTheTree()
     {
