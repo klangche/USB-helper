@@ -1,5 +1,6 @@
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor;
+using UsbHelper.App.Overview;
 using UsbHelper.App.Report;
 using UsbHelper.App.ViewModels;
 using UsbHelper.Core.Detection;
@@ -242,7 +243,7 @@ public class ReportPdfTests
     public void Without_logo_and_company_the_header_text_starts_at_the_left_margin()
     {
         using var document = PdfDocument.Open(Pdf(ReportSamples.NoBranding()));
-        var title = document.GetPage(1).GetWords().First(word => word.Text == "USB");
+        var title = document.GetPage(1).GetWords().First(word => word.Text == "The");
 
         Assert.Equal(18 / 25.4 * 72, title.BoundingBox.Left, 0);
     }
@@ -256,7 +257,7 @@ public class ReportPdfTests
             var all = string.Join("\n", PageTexts(Pdf(model)));
 
             Assert.DoesNotContain("sign-off", all, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("USB setup report\n", all);
+            Assert.Contains("The USB Report\n", all);
             Assert.DoesNotContain("Installed / checked by", all);
             Assert.DoesNotContain("Accepted by", all);
             Assert.DoesNotContain("Signature", all);
@@ -276,6 +277,33 @@ public class ReportPdfTests
             Assert.True(at >= 0, $"No {heading.Trim()} after the sections before it in:\n{all}");
         }
         Assert.True(all.IndexOf("\nUSB tree\n", StringComparison.Ordinal) < all.IndexOf("\nResults\n", StringComparison.Ordinal));
+    }
+
+    // Owner 2026-12-10: page 1 has the summary and the tree, the results start a new page, and the overview is the last page.
+    [Fact]
+    public void The_results_start_a_new_page_and_the_overview_is_last()
+    {
+        var root = new OverviewNode("Host", 1, OverviewNodeKind.Computer, null,
+            [new OverviewNode("Dock", 2, OverviewNodeKind.Hub, StatusLabel.WithinLimits, [])]);
+        var pages = PageTexts(Pdf(ReportSamples.Full(null) with { Overview = root }));
+
+        Assert.Contains("\nSummary\n", pages[0]);
+        Assert.Contains("\nUSB tree\n", pages[0]);
+        Assert.DoesNotContain("\nResults\n", pages[0]);
+        Assert.StartsWith("Results\n", pages[1]);
+        Assert.StartsWith("Visual overview\n", pages[^1]);
+        Assert.All(pages.Take(pages.Count - 1), page => Assert.DoesNotContain("Visual overview\n", page));
+    }
+
+    // With a logo, "The USB Report" is at the left margin and the logo against the right one.
+    [Fact]
+    public void The_title_is_left_and_the_logo_right()
+    {
+        using var document = PdfDocument.Open(Pdf(ReportSamples.Full(ReportSamples.WritePngLogo(512))));
+        var page = document.GetPage(1);
+
+        Assert.Equal(18 / 25.4 * 72, page.GetWords().First(word => word.Text == "The").BoundingBox.Left, 0);
+        Assert.Equal(page.Width - 18 / 25.4 * 72, Assert.Single(page.GetImages()).BoundingBox.Right, 0);
     }
 
     // #247: the database fields and files the findings name are written for people: the check name and "Hardware database".
@@ -441,7 +469,7 @@ public class ReportPdfTests
     {
         using var document = PdfDocument.Open(Pdf(ReportSamples.Full(null)));
 
-        Assert.Equal($"USB setup report - {ReportSamples.Room}", document.Information.Title);
+        Assert.Equal($"The USB Report - {ReportSamples.Room}", document.Information.Title);
         Assert.Equal(ReportSamples.Company, document.Information.Author);
         Assert.Equal("USB-helper 0.9.0-beta.3", document.Information.Creator);
     }
@@ -451,7 +479,7 @@ public class ReportPdfTests
     {
         using var document = PdfDocument.Open(Pdf(ReportSamples.NoRoom(null)));
 
-        Assert.Equal("USB setup report - Dell Inc. Latitude 7450", document.Information.Title);
+        Assert.Equal("The USB Report - Dell Inc. Latitude 7450", document.Information.Title);
     }
 
     [Theory]

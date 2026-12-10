@@ -111,6 +111,28 @@ public sealed class Guide(string id, string name, bool selectable, ProfileValue 
         $"{Name} · {File[(File.LastIndexOf('/') + 1)..]}" + (SignedOff is { } signOff ? $" · {signOff}" : "");
 
     /// <summary>
+    /// The version for the report's header (owner 2026-12-10): the file and who signed it off, without the philosophy's
+    /// name or the date, which the file name holds, and without the company repeated at the start of the signer:
+    /// "usb-helper-2026-12-08.yaml · (owner) (USB-Helper)", "ochno-2026-11-24.yaml · Johan Niininen (Ochno)".
+    /// </summary>
+    public string ReportLine
+    {
+        get
+        {
+            var file = File[(File.LastIndexOf('/') + 1)..];
+            if (SignedOff is not { } signOff)
+            {
+                return file;
+            }
+            var by = signOff.Company is { Length: > 0 } company && signOff.By.StartsWith(company + " ", StringComparison.Ordinal)
+                ? signOff.By[company.Length..].Trim()
+                : signOff.By;
+            var who = string.Join(", ", new[] { signOff.Role, signOff.Company }.OfType<string>());
+            return $"{file} · {by}" + (who.Length > 0 ? $" ({who})" : "");
+        }
+    }
+
+    /// <summary>
     /// The version in use, for the log (#389), for example
     /// "Ochno: using guides/ochno-2026-11-24.yaml (signed off 2026-11-24 by Johan Niininen (Ochno)); 1 older version kept:
     /// guides/ochno-2026-11-19.yaml".

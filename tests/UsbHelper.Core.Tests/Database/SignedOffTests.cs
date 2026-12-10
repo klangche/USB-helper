@@ -79,6 +79,20 @@ public class SignedOffTests
             ochno.VersionLine);
     }
 
+    // Owner 2026-12-10: the report names the file and the signer, not the philosophy's name or the date again, and not the
+    // company twice when the signer starts with it.
+    [Fact]
+    public void TheReportLineIsTheFileAndTheSigner()
+    {
+        var ochno = HardwareDatabase.LoadV4(Files(("guides/ochno-2026-11-24.yaml", Ochno("2026-11-24")))).Guides["ochno"];
+        var owner = HardwareDatabase.LoadV4(Files(("guides/ochno-2026-11-24.yaml",
+            Ochno("2026-11-24").Replace("by: Johan Niininen", "by: Ochno (owner)", StringComparison.Ordinal)
+                .Replace("  role: Product manager\n", "", StringComparison.Ordinal)))).Guides["ochno"];
+
+        Assert.Equal("ochno-2026-11-24.yaml · Johan Niininen (Product manager, Ochno)", ochno.ReportLine);
+        Assert.Equal("ochno-2026-11-24.yaml · (owner) (Ochno)", owner.ReportLine);
+    }
+
     // The id is the part before the date, so a remembered choice "ochno" still selects Ochno.
     [Fact]
     public void TheIdIsTheNameBeforeTheDate()
