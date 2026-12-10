@@ -110,7 +110,7 @@ public static class ReportPdf
 
     internal const float HeadingHeight = 22;
 
-    // The visual overview (#695) after the tree: about 80 points a tier (Circles as tall as the page is wide), at most a page, on a new page when it does not
+    // The visual overview (#695) after the tree: about 80 points a tier, always 7 tiers (Circles as tall as the page is wide), at most a page, on a new page when it does not
     // fit. The drawing takes the font lock itself; pages are drawn under the lock on this thread, and the lock is re-entrant.
     private static void Overview(ReportLayout layout, ReportModel model)
     {
@@ -118,7 +118,7 @@ public static class ReportPdf
         {
             return;
         }
-        var wanted = model.OverviewLayout == OverviewLayoutKind.Circles ? ReportLayout.Width + 16 : root.DeepestTier * 80 + 30;
+        var wanted = model.OverviewLayout == OverviewLayoutKind.Circles ? ReportLayout.Width + 16 : OverviewNode.ShownTiers * 80 + 30;
         var height = Math.Min(wanted, ReportLayout.Bottom - ReportLayout.Top - HeadingHeight - 0.5f);
         Heading(layout, Strings.OverviewTitle, height);
         layout.Place(height, (canvas, top) =>

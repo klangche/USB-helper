@@ -10,7 +10,10 @@ using UsbHelper.App.Overview;
 
 namespace UsbHelper.App;
 
-/// <summary>The visual overview (#694): the USB tree by tier in one of four layouts, redrawn at the window's size.</summary>
+/// <summary>
+/// The visual overview (#694): the USB tree by tier in one of four layouts, redrawn at the window's size, always seven
+/// tiers so every tree is drawn at one scale; deeper boxes go in the "Tier 7+" death zone (#735). A click beside it closes it.
+/// </summary>
 public partial class OverviewWindow : InAppDialog
 {
     private readonly OverviewNode? root;

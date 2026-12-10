@@ -1930,6 +1930,18 @@ This version keeps running.</value>
   <data name="ExportSave" xml:space="preserve">
     <value>Save...</value>
   </data>
+  <data name="ExportOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="ExportOpenTip" xml:space="preserve">
+    <value>Opens the file in its app without saving it: it is written to a temporary folder.</value>
+  </data>
+  <data name="ExportSetupOpened" xml:space="preserve">
+    <value>Opened {0}.</value>
+  </data>
+  <data name="ExportSetupOpenFailed" xml:space="preserve">
+    <value>No app opened {0}.</value>
+  </data>
   <data name="WizardChoiceBothBuses" xml:space="preserve">
     <value>USB 2 and USB 3</value>
   </data>
@@ -2046,6 +2058,12 @@ This version keeps running.</value>
   </data>
   <data name="OverviewTier" xml:space="preserve">
     <value>Tier {0}</value>
+  </data>
+  <data name="OverviewTierPlus" xml:space="preserve">
+    <value>Tier {0}+</value>
+  </data>
+  <data name="OverviewDeathZone" xml:space="preserve">
+    <value>Death zone</value>
   </data>
   <data name="OverviewBuiltInHub" xml:space="preserve">
     <value>Built-in hub</value>

@@ -3,6 +3,7 @@ using SkiaSharp;
 using UsbHelper.App.Report;
 using UsbHelper.App.Resources;
 using UsbHelper.App.ViewModels;
+using UsbHelper.Core.Diagnostics;
 
 namespace UsbHelper.App.Overview;
 
@@ -23,12 +24,19 @@ public static class OverviewDrawing
     private static readonly SKColor CardBorder = SKColor.Parse("#D5DAE1");
     private static readonly SKColor Trunk = SKColor.Parse(StatusColors.Trunk);
     private static readonly TextStyle TierLabel = new(ReportFace.SemiBold, 8, ReportPdf.Muted, 0.6f);
+    // A philosophy's maximum tier (orange) and the tiers past it (red): a light tint of the status colours for the band,
+    // the full colour for its name.
+    internal static readonly SKColor AtMaxFill = SKColor.Parse("#FFE0B2");
+    internal static readonly SKColor OverMaxFill = SKColor.Parse("#FFCDD2");
+    private static readonly TextStyle TierLabelAtMax = new(ReportFace.SemiBold, 8, SKColor.Parse(StatusColors.Hex(ConnectionStatus.Orange)), 0.6f);
+    private static readonly TextStyle TierLabelOverMax = new(ReportFace.SemiBold, 8, SKColor.Parse(StatusColors.Hex(ConnectionStatus.Red)), 0.6f);
     private static readonly TextStyle CardText = new(ReportFace.Medium, 8.5f, ReportPdf.Ink);
     private static readonly TextStyle ComputerText = new(ReportFace.SemiBold, 9, SKColors.White);
     private static readonly TextStyle BuiltInText = new(ReportFace.Regular, 8.5f, ReportPdf.Muted, Oblique: true);
 
-    /// <summary>"Tier 3": the label of a tier's band or ring.</summary>
-    public static string TierName(int tier) => string.Format(CultureInfo.CurrentCulture, Strings.OverviewTier, tier);
+    /// <summary>"Tier 3": the label of a tier's band or ring; the last band is "Tier 7+", which groups every tier past it.</summary>
+    public static string TierName(int tier) => string.Format(CultureInfo.CurrentCulture,
+        tier >= OverviewNode.ShownTiers ? Strings.OverviewTierPlus : Strings.OverviewTier, Math.Min(tier, OverviewNode.ShownTiers));
 
     /// <summary>Draws <paramref name="root"/> in <paramref name="kind"/> filling <paramref name="bounds"/>, on a white background.</summary>
     public static void Draw(SKCanvas canvas, OverviewNode root, OverviewLayoutKind kind, SKRect bounds)
@@ -51,30 +59,29 @@ public static class OverviewDrawing
     public const float MaxZoom = 2.5f;
 
     /// <summary>
-    /// How much larger than its own size <paramref name="root"/> is drawn in <paramref name="size"/>: as much as the space
-    /// allows, from 1 (a large tree, drawn at its own size as before) up to <see cref="MaxZoom"/>. Its own size is about
-    /// what its cards need at full width: a place per leaf (or per box on the widest tier in the pyramid), a band per tier.
+    /// How much larger than its own size the overview is drawn in <paramref name="size"/>: as much as the space allows
+    /// along its tiers, from 1 up to <see cref="MaxZoom"/>. Its own size is a band of 56 points a tier (48 a ring in
+    /// Circles, 150 a column left to right) for <see cref="OverviewNode.ShownTiers"/> tiers, so every tree is drawn at the
+    /// same scale, whatever its depth or width.
     /// </summary>
     internal static float Zoom(OverviewNode root, OverviewLayoutKind kind, SKSize size)
     {
-        var tiers = root.DeepestTier;
-        var leaves = Math.Max(1, root.All().Count(node => node.Children.Count == 0));
-        var widest = root.All().GroupBy(node => node.Tier).Max(row => row.Count());
+        const int tiers = OverviewNode.ShownTiers;
         var note = root.All().Any(node => node.Kind == OverviewNodeKind.BuiltInHub) ? 16 : 0;
-        var (width, height) = kind switch
+        var circle = (((2 * tiers) + 1) * 48f) + 16;
+        var zoom = kind switch
         {
-            OverviewLayoutKind.LeftToRight => ((tiers * 150f) + 16, (leaves * 36f) + 60 + note),
-            OverviewLayoutKind.Pyramid => (LabelRoom + 16 + (widest * 120f), (tiers * 56f) + 16 + note),
-            OverviewLayoutKind.Circles => (((2 * tiers) + 1) * 48f + 16, (((2 * tiers) + 1) * 48f) + 16 + note),
-            _ => (LabelRoom + 16 + (leaves * 120f), (tiers * 56f) + 16 + note),
+            OverviewLayoutKind.LeftToRight => size.Width / ((tiers * 150f) + 16),
+            OverviewLayoutKind.Circles => Math.Min(size.Width / circle, size.Height / (circle + note)),
+            _ => size.Height / ((tiers * 56f) + 16 + note),
         };
-        return Math.Clamp(Math.Min(size.Width / width, size.Height / height), 1, MaxZoom);
+        return Math.Clamp(zoom, 1, MaxZoom);
     }
 
     // The drawing at its own size in bounds; Draw scales it.
     private static void DrawAt(SKCanvas canvas, OverviewNode root, OverviewLayoutKind kind, SKRect bounds)
     {
-        var tiers = root.DeepestTier;
+        const int tiers = OverviewNode.ShownTiers;
         // The note gets a strip of its own at the bottom, so no card covers it.
         var note = root.All().Any(node => node.Kind == OverviewNodeKind.BuiltInHub);
         if (note)
@@ -85,7 +92,7 @@ public static class OverviewDrawing
         var area = Area(bounds, kind);
         var points = OverviewLayout.Place(root, kind, area);
         var cardWidth = CardWidth(root, kind, area, points);
-        Tiers(canvas, kind, bounds, area, tiers);
+        Tiers(canvas, kind, bounds, area, tiers, root.MaxTier, root.DeepestTier > tiers);
         foreach (var parent in root.All())
         {
             foreach (var child in parent.Children)
@@ -118,7 +125,7 @@ public static class OverviewDrawing
         {
             return cardWidth;
         }
-        var chord = Chord(area, node.Tier, tiers);
+        var chord = Chord(area, Math.Min(node.Tier, tiers), tiers);
         var wanted = Math.Max(Style(node).Measure(node.Name) + (node.Status == null ? 20 : 28), MinCardWidth);
         return Math.Min(Math.Min(cardWidth, wanted), chord);
     }
@@ -159,7 +166,7 @@ public static class OverviewDrawing
     {
         if (kind is OverviewLayoutKind.LeftToRight)
         {
-            return Math.Clamp(area.Width / Math.Max(1, root.DeepestTier) - 16, MinCardWidth, MaxCardWidth);
+            return Math.Clamp(area.Width / OverviewNode.ShownTiers - 16, MinCardWidth, MaxCardWidth);
         }
         // Neighbours on a tier: in order along the row, or round the ring for Circles.
         Func<SKPoint, float> order = kind == OverviewLayoutKind.Circles ? point => MathF.Atan2(point.Y - area.MidY, point.X - area.MidX) : point => point.X;
@@ -172,32 +179,69 @@ public static class OverviewDrawing
         return Math.Clamp(gap - 10, MinCardWidth, MaxCardWidth);
     }
 
-    // The tiers: alternate bands with their names, straight for the tree and pyramid layouts, ring-shaped for Circles.
-    private static void Tiers(SKCanvas canvas, OverviewLayoutKind kind, SKRect bounds, SKRect area, int tiers)
+    /// <summary>
+    /// The colour of tier <paramref name="tier"/>'s band: orange at the philosophy's maximum, red past it, else
+    /// <paramref name="plain"/>.
+    /// </summary>
+    internal static SKColor BandColor(int tier, long? maxTier, SKColor plain) =>
+        maxTier is not { } max ? plain : tier == max ? AtMaxFill : tier > max ? OverMaxFill : plain;
+
+    // The tier's name in the colour of its limit: orange at the maximum, red past it.
+    private static TextStyle LabelStyle(int tier, long? maxTier) =>
+        maxTier is not { } max ? TierLabel : tier == max ? TierLabelAtMax : tier > max ? TierLabelOverMax : TierLabel;
+
+    // The tiers: alternate bands with their names, straight for the tree and pyramid layouts, ring-shaped for Circles. With a
+    // philosophy's maximum tier, that tier's band is orange and every band past it red, whether it holds a box or not.
+    // With boxes past tier 7, the last band is the death zone: red with fine hatching, named so.
+    private static void Tiers(SKCanvas canvas, OverviewLayoutKind kind, SKRect bounds, SKRect area, int tiers, long? maxTier, bool deathZone)
     {
-        using var fill = new SKPaint { Color = BandFill, IsAntialias = true };
         for (var tier = 1; tier <= tiers; tier++)
         {
+            var zone = deathZone && tier == tiers;
+            var limited = zone || (maxTier is { } max && tier >= max);
+            using var fill = new SKPaint { Color = zone ? OverMaxFill : BandColor(tier, maxTier, BandFill), IsAntialias = true };
+            var label = zone ? TierLabelOverMax : LabelStyle(tier, maxTier);
+            var name = (zone ? $"{TierName(tier)} · {Strings.OverviewDeathZone}" : TierName(tier)).ToUpperInvariant();
             switch (kind)
             {
                 case OverviewLayoutKind.LeftToRight:
                     {
                         var width = area.Width / tiers;
                         var left = area.Left + (tier - 1) * width;
-                        if (tier % 2 == 1)
+                        var rect = SKRect.Create(left + 2, bounds.Top + 2, width - 4, bounds.Height - 4);
+                        if (tier % 2 == 1 || limited)
                         {
-                            canvas.DrawRoundRect(SKRect.Create(left + 2, bounds.Top + 2, width - 4, bounds.Height - 4), 8, 8, fill);
+                            canvas.DrawRoundRect(rect, 8, 8, fill);
                         }
-                        TierLabel.Draw(canvas, TierName(tier).ToUpperInvariant(), left + width / 2, bounds.Top + 16, Align.Center);
+                        if (zone)
+                        {
+                            Hatch(canvas, rect);
+                        }
+                        label.Draw(canvas, name, left + width / 2, bounds.Top + 16, Align.Center);
                         break;
                     }
                 case OverviewLayoutKind.Circles:
                     {
                         // From the outside in, so each band covers the inner part of the one outside it.
                         var outer = tiers + 1 - tier;
+                        var outerZone = deathZone && outer == tiers;
                         var edge = OverviewLayout.RingEdge(area, outer, tiers);
-                        using var band = new SKPaint { Color = outer % 2 == 1 ? BandFill : Background, IsAntialias = true };
+                        using var band = new SKPaint
+                        {
+                            Color = outerZone ? OverMaxFill : BandColor(outer, maxTier, outer % 2 == 1 ? BandFill : Background),
+                            IsAntialias = true,
+                        };
                         canvas.DrawCircle(area.MidX, area.MidY, edge, band);
+                        if (outerZone)
+                        {
+                            // Hatched only in the ring itself: the bands inside are drawn over it next.
+                            canvas.Save();
+                            using var disc = new SKPath();
+                            disc.AddCircle(area.MidX, area.MidY, edge);
+                            canvas.ClipPath(disc, antialias: true);
+                            Hatch(canvas, SKRect.Create(area.MidX - edge, area.MidY - edge, edge * 2, edge * 2));
+                            canvas.Restore();
+                        }
                         using var dash = SKPathEffect.CreateDash([3, 3], 0);
                         using var ring = new SKPaint
                         {
@@ -211,22 +255,59 @@ public static class OverviewDrawing
                         // The name inside the top of the band, outside its boxes' ring: clear of them while the band is at
                         // least 44 points wide (the window's is for up to six tiers); in a narrower band a box at the very top
                         // can touch it.
-                        TierLabel.Draw(canvas, TierName(outer).ToUpperInvariant(), area.MidX, area.MidY - edge + 11, Align.Center);
+                        (outerZone ? TierLabelOverMax : LabelStyle(outer, maxTier)).Draw(canvas,
+                            (outerZone ? $"{TierName(outer)} · {Strings.OverviewDeathZone}" : TierName(outer)).ToUpperInvariant(),
+                            area.MidX, area.MidY - edge + 11, Align.Center);
                         break;
                     }
                 default:
                     {
                         var height = area.Height / tiers;
                         var top = area.Top + (tier - 1) * height;
-                        if (tier % 2 == 1)
+                        var rect = SKRect.Create(bounds.Left + 2, top + 1, bounds.Width - 4, height - 2);
+                        if (tier % 2 == 1 || limited)
                         {
-                            canvas.DrawRoundRect(SKRect.Create(bounds.Left + 2, top + 1, bounds.Width - 4, height - 2), 8, 8, fill);
+                            canvas.DrawRoundRect(rect, 8, 8, fill);
                         }
-                        TierLabel.Draw(canvas, TierName(tier).ToUpperInvariant(), bounds.Left + 12, top + height / 2 + TierLabel.CapHalf);
+                        if (zone)
+                        {
+                            Hatch(canvas, rect);
+                        }
+                        // The death zone's name goes on two lines in the narrow room beside the band.
+                        if (zone)
+                        {
+                            label.Draw(canvas, TierName(tier).ToUpperInvariant(), bounds.Left + 12, top + height / 2 - 2);
+                            label.Draw(canvas, Strings.OverviewDeathZone.ToUpperInvariant(), bounds.Left + 12, top + height / 2 + 8);
+                        }
+                        else
+                        {
+                            label.Draw(canvas, name, bounds.Left + 12, top + height / 2 + label.CapHalf);
+                        }
                         break;
                     }
             }
         }
+    }
+
+    // Fine diagonal lines in the death zone's red over its band, inside its rounded corners.
+    private static void Hatch(SKCanvas canvas, SKRect rect)
+    {
+        canvas.Save();
+        using var clip = new SKPath();
+        clip.AddRoundRect(rect, 8, 8);
+        canvas.ClipPath(clip, antialias: true);
+        using var line = new SKPaint
+        {
+            Color = SKColor.Parse(StatusColors.Hex(ConnectionStatus.Red)).WithAlpha(40),
+            IsAntialias = true,
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = 1,
+        };
+        for (var x = rect.Left - rect.Height; x < rect.Right; x += 7)
+        {
+            canvas.DrawLine(x, rect.Bottom, x + rect.Height, rect.Top, line);
+        }
+        canvas.Restore();
     }
 
     // A line from the parent to the child: an S-curve along the tiers, in Circles round the ring inside the child's band.

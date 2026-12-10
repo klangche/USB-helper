@@ -1,8 +1,12 @@
 using Avalonia.Interactivity;
+using UsbHelper.App.ViewModels;
 
 namespace UsbHelper.App;
 
-/// <summary>The export popup. The dialog result is true to save the ticked parts, null to cancel.</summary>
+/// <summary>
+/// The export popup. The dialog result is <see cref="ExportAction.Save"/> to save the ticked parts,
+/// <see cref="ExportAction.Open"/> to open the one ticked part, null to cancel.
+/// </summary>
 public partial class ExportWindow : InAppDialog
 {
     public ExportWindow()
@@ -10,7 +14,9 @@ public partial class ExportWindow : InAppDialog
         InitializeComponent();
     }
 
-    private void SaveClick(object? sender, RoutedEventArgs e) => Close(true);
+    private void SaveClick(object? sender, RoutedEventArgs e) => Close(ExportAction.Save);
+
+    private void OpenClick(object? sender, RoutedEventArgs e) => Close(ExportAction.Open);
 
     private void CancelClick(object? sender, RoutedEventArgs e) => Close(null);
 }
