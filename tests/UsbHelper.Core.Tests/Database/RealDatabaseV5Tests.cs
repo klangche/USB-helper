@@ -82,7 +82,7 @@ public class RealDatabaseV5Tests
 
         Assert.Equal(status, report.Connections["DEVICE"]);
         Assert.Equal(hubs > 5, report.Findings.Any(finding => finding.SubjectId == "DEVICE"
-            && finding.Message.StartsWith("USB-IF: tiers 8 exceeds the USB maximum 7", StringComparison.Ordinal)));
+            && finding.Message.StartsWith("USB-IF: Tier 8, USB limit 7", StringComparison.Ordinal)));
     }
 
     // #658: an M-series Mac's own hub is a hardware fact, so it counts towards USB's maximum also under a philosophy that
@@ -95,6 +95,21 @@ public class RealDatabaseV5Tests
             externalDisplays: 0, guide: null, measured: false);
 
         Assert.Equal(ConnectionStatus.Purple, report.Connections["DEVICE"]);
+    }
+
+    // #742: a headset behind three hubs on a ticked M-series Mac is on tier 6, its own hub included. It is over both
+    // USB-Helper's limit for every device (5) and for audio (4); one finding is told, with the stricter limit, in plain
+    // words, and it says where the tier the tree does not show comes from.
+    [Fact]
+    public void AnAudioDeviceOverTwoLimitsGetsOneFindingWithTheStricterLimit()
+    {
+        var db = DatabaseFormats.Read(5, Files());
+        var headset = Device("HEADSET") with { DeviceKind = UsbDeviceKind.Audio };
+        var report = DiagnosticEvaluator.Evaluate([Controller("C1", Hub("ROOT", Behind(3, headset)))], db.Platforms["macos-apple-silicon"], [],
+            externalDisplays: 0, guide: db.Guides["usb-helper"], measured: false);
+
+        var finding = Assert.Single(report.Findings, finding => finding.SubjectId == "HEADSET");
+        Assert.Equal("USB-Helper: Tier 6, recommended limit 4. The computer's own hub adds 1.", finding.Message);
     }
 
     // #664: the expected results of the data live with the data, in v5/.checks.yaml on the database branch, so a change to

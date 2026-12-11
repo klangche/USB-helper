@@ -158,7 +158,7 @@ internal static class RuleJudge
         }
         var atLeast = computerHub.Count == null ? "at least " : "";
         return new Finding(FactKind.PredictedRisk, node.Id, node.Name, string.Create(CultureInfo.InvariantCulture,
-            $"USB-IF: tiers {atLeast}{actual} exceeds the USB maximum {max} (usb.max_tiers, {limit.File}: USB 2.0 specification, section 4.1.1)."))
+            $"USB-IF: Tier {atLeast}{actual}, USB limit {max} (usb.max_tiers, {limit.File}: USB 2.0 specification, section 4.1.1)."))
         { CountParts = parts };
     }
 
@@ -180,48 +180,76 @@ internal static class RuleJudge
     public static string NotDefinedText(Guide guide) =>
         $"OS and/or chip is not defined in the {guide.Name} philosophy. Stability is not judged on this philosophy.";
 
-    /// <summary>The node's status by every matching rule, and a finding for each limit it exceeds.</summary>
+    /// <summary>
+    /// The node's status by every matching rule, and one finding for the strictest limit it exceeds (#742): a device that
+    /// matches two rules of the same measure (every device and audio) is told once, with the lower limit.
+    /// </summary>
     public static ConnectionStatus Judge(
         Guide guide, ResolvedProfile profile, UsbNode node, UsbBus? bus, DevicePath path, List<Finding> findings, bool measured)
     {
         var status = ConnectionStatus.Green;
-        var overMax = new List<Finding>();
-        var overRecommended = new List<Finding>();
+        var overMax = new List<(string Measure, long Limit, Finding Finding)>();
+        var overRecommended = new List<(string Measure, long Limit, Finding Finding)>();
         foreach (var rule in Matching(guide, profile, node, bus))
         {
             var measure = guide.MeasureDefinitions[rule.Measure];
             var parts = Parts(measure, guide, profile, path, bus, measured);
             var actual = parts.Sum(part => part.Count ?? 0);
             var open = parts.Any(part => part.Count == null);
-            var atLeast = open ? "at least " : "";
             var quote = rule.Quote == null ? "" : $" \"{rule.Quote}\"";
             var source = rule.Source != null && guide.SourceDefinitions.GetValueOrDefault(rule.Source) is { } found
                 ? $" ({found.Title ?? found.Id}{(found.Version == null ? "" : $", {found.Version}")})" : "";
             if (rule.Max is { } max && actual > max)
             {
-                overMax.Add(new Finding(FactKind.PredictedRisk, node.Id, node.Name, string.Create(CultureInfo.InvariantCulture,
-                    $"{guide.Name}: {rule.Measure} {atLeast}{actual} exceeds the maximum {max}.{quote}{source}"))
-                { CountParts = parts });
+                overMax.Add((rule.Measure, max, new Finding(FactKind.PredictedRisk, node.Id, node.Name,
+                    $"{guide.Name}: {Over(rule.Measure, actual, open, parts, $"limit {max}")}{quote}{source}")
+                { CountParts = parts }));
             }
             else if (rule.Recommended is { } recommended && actual > recommended)
             {
-                overRecommended.Add(new Finding(FactKind.PredictedRisk, node.Id, node.Name, string.Create(CultureInfo.InvariantCulture,
-                    $"{guide.Name}: {rule.Measure} {atLeast}{actual} exceeds the recommended {recommended}.{quote}{source}"))
-                { CountParts = parts });
+                overRecommended.Add((rule.Measure, recommended, new Finding(FactKind.PredictedRisk, node.Id, node.Name,
+                    $"{guide.Name}: {Over(rule.Measure, actual, open, parts, $"recommended limit {recommended}")}{quote}{source}")
+                { CountParts = parts }));
             }
             else if (open && (rule.Max ?? rule.Recommended) != null)
             {
                 status = Max(status, ConnectionStatus.Grey);
             }
         }
-        // Two rules with the same limit (a camera with audio: cameras and audio) give one warning, not two (#528).
+        // Per measure only the strictest limit is told (#528, #742): a camera with audio, or an audio device under the
+        // limit for every device and the stricter one for audio, gives one warning, not two.
+        static IEnumerable<Finding> Strictest(List<(string Measure, long Limit, Finding Finding)> over) =>
+            over.GroupBy(each => each.Measure).Select(group => group.MinBy(each => each.Limit).Finding);
         if (overMax.Count > 0)
         {
-            findings.AddRange(overMax.DistinctBy(finding => finding.Message));
+            findings.AddRange(Strictest(overMax));
             return ConnectionStatus.Purple;
         }
-        findings.AddRange(overRecommended.DistinctBy(finding => finding.Message));
+        findings.AddRange(Strictest(overRecommended));
         return overRecommended.Count > 0 ? Max(status, ConnectionStatus.Orange) : status;
+    }
+
+    /// <summary>
+    /// "Tier 6, recommended limit 5." in plain words (#742), the count as the measure names it. When the computer's own
+    /// hubs come from the database (a ticked system, not this computer), they are named, since the tree shows this
+    /// computer's tiers and the count would otherwise look one off.
+    /// </summary>
+    internal static string Over(string measure, int actual, bool open, IReadOnlyList<CountPart> parts, string limit)
+    {
+        var name = measure switch
+        {
+            "tiers" => "Tier",
+            "chain" => "Hub chain",
+            "room" => "Hubs in the room",
+            "routers" => "USB4 routers",
+            _ => measure.Length == 0 ? measure : char.ToUpperInvariant(measure[0]) + measure[1..],
+        };
+        var atLeast = open ? "at least " : "";
+        var hubs = parts.FirstOrDefault(part => part.Element == PathElements.ComputerHub) is { Count: > 0 and var count } computerHub
+            && !computerHub.Origin.StartsWith("detected", StringComparison.Ordinal)
+            ? count == 1 ? " The computer's own hub adds 1." : $" The computer's own hubs add {count}."
+            : "";
+        return string.Create(CultureInfo.InvariantCulture, $"{name} {atLeast}{actual}, {limit}.{hubs}");
     }
 
     private static ConnectionStatus Max(ConnectionStatus a, ConnectionStatus b) => a > b ? a : b;

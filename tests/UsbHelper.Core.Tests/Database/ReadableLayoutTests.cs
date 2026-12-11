@@ -246,7 +246,7 @@ public partial class ReadableLayoutTests
 
         Assert.Equal(ConnectionStatus.Purple, report.Connections["USB2DEV"]);
         Assert.Equal(ConnectionStatus.Green, report.Connections["USB3DEV"]);
-        Assert.Contains(report.Findings, finding => finding.SubjectId == "USB2DEV" && finding.Message.StartsWith("Room: chain 3 exceeds the maximum 2.", StringComparison.Ordinal));
+        Assert.Contains(report.Findings, finding => finding.SubjectId == "USB2DEV" && finding.Message.StartsWith("Room: Hub chain 3, limit 2.", StringComparison.Ordinal));
     }
 
     [Fact]

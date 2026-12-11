@@ -135,8 +135,8 @@ public class CalmerWindowTests
         Assert.Contains("measured", line.Systems, StringComparison.Ordinal);
         Assert.Equal(StatusColors.Hex(Core.Diagnostics.ConnectionStatus.Purple), line.Color);
         Assert.Equal(line.Issues.Count, line.Issues.Select(issue => issue.Key).Distinct().Count());
-        Assert.Contains(line.Issues, issue => issue.Text.Contains("maximum", StringComparison.Ordinal));
-        Assert.Contains(line.Issues, issue => issue.Text.Contains("recommended", StringComparison.Ordinal));
+        Assert.Contains(line.Issues, issue => issue.Text.Contains(", limit ", StringComparison.Ordinal));
+        Assert.Contains(line.Issues, issue => issue.Text.Contains("recommended limit", StringComparison.Ordinal));
     }
 
     // The philosophy's details are built once per guide, and again when another guide is picked (#406).
