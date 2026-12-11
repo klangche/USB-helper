@@ -302,15 +302,15 @@ public class V4Tests
     }
 
     // on: windows/intel applies on Windows Intel only. Windows AMD's computer_hubs is unknown, so its chain is open. The
-    // bus is not reported here, so the USB 2 rule applies as well: the strictest result wins.
+    // bus is not reported here, so the USB 2 rule applies as well: the strictest result wins, and only it is told (#742).
     [Fact]
     public void AnOnRuleAppliesOnItsPlatformAndChipOnly()
     {
         Assert.Equal(ConnectionStatus.Purple, Evaluate("windows-intel", Chain(1, Device("KEYBOARD"))).Connections["KEYBOARD"]);
         Assert.Equal(ConnectionStatus.Grey, Evaluate("windows-amd", Chain(1, Device("KEYBOARD"))).Connections["KEYBOARD"]);
         var over = Evaluate("windows-amd", Chain(6, Device("KEYBOARD")));
-        var finding = Assert.Single(over.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.Contains(", limit 5.", StringComparison.Ordinal));
-        Assert.StartsWith("Room: Hub chain at least 6, limit 5.", finding.Message, StringComparison.Ordinal);
+        var finding = Assert.Single(over.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.Contains(", limit 2.", StringComparison.Ordinal));
+        Assert.StartsWith("Room: Hub chain at least 6, limit 2. \"two on USB 2\"", finding.Message, StringComparison.Ordinal);
         Assert.Equal(new CountPart(PathElements.ComputerHub, null, "platforms/windows.yaml amd: unknown"), finding.CountParts[0]);
     }
 
@@ -323,8 +323,8 @@ public class V4Tests
 
         var report = DiagnosticEvaluator.Evaluate(Chain(6, Device("KEYBOARD")), db.Platforms["macos-apple-silicon"], [], externalDisplays: 0, guide: db.Guides["room"]);
 
-        var finding = Assert.Single(report.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.Contains(", limit 5.", StringComparison.Ordinal));
-        Assert.StartsWith("Room: Hub chain 7, limit 5.", finding.Message, StringComparison.Ordinal);
+        var finding = Assert.Single(report.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.Contains(", limit 2.", StringComparison.Ordinal));
+        Assert.StartsWith("Room: Hub chain 7, limit 2. The computer's own hub adds 1. \"two on USB 2\"", finding.Message, StringComparison.Ordinal);
         Assert.Equal(new CountPart(PathElements.ComputerHub, 1, "platforms/macos.yaml apple-silicon"), finding.CountParts[0]);
     }
 
@@ -644,8 +644,8 @@ public class V4Tests
 
         var report = DiagnosticEvaluator.Evaluate(Chain(5, Device("KEYBOARD")), db.Platforms["windows-amd"], [], externalDisplays: 0, guide: db.Guides["room"]);
 
-        var finding = Assert.Single(report.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.Contains(", limit 5.", StringComparison.Ordinal));
-        Assert.StartsWith("Room: Hub chain 6, limit 5.", finding.Message, StringComparison.Ordinal);
+        var finding = Assert.Single(report.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.Contains(", limit 2.", StringComparison.Ordinal));
+        Assert.StartsWith("Room: Hub chain 6, limit 2. The computer's own hub adds 1. \"two on USB 2\"", finding.Message, StringComparison.Ordinal);
         Assert.Equal(new CountPart(PathElements.ComputerHub, 1, "guides/room-2026-01-01.yaml:12 when unknown"), finding.CountParts[0]);
     }
 
