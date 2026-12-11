@@ -143,15 +143,10 @@ updates at start and can update an installed `.msi` and the macOS app by itself.
 
 ## License
 
-[MIT](LICENSE) © Linus Klang
+**Source Available, All Rights Reserved. Copyright © 2026 Linus Klang.**
 
-<sub>The app icon is the "usb" icon from [Font Awesome Free](https://fontawesome.com)
-by Fonticons, Inc., licensed under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-([Font Awesome Free license](https://fontawesome.com/license/free)). Changed:
-square view box and drawn white. USB is a trademark of its owner; the icon
-stands for USB connections, and no endorsement is implied.
-Device names come from the public ID lists [`usb.ids`](http://www.linux-usb.org/usb-ids.html)
-(the Linux USB ID repository, maintained by Stephen J. Gowdy) and
-[`pci.ids`](https://pci-ids.ucw.cz/) (the PCI ID Project), used under the
-3-clause BSD license.</sub>
+**USB-helper is publicly available for source code inspection, transparency and technical review. It is not open source. No permission is granted to reuse, modify, redistribute or incorporate this code into other projects without prior written permission. See [LICENSE](LICENSE) for details.**
+
+**The app icon uses the "usb" icon from [Font Awesome Free](https://fontawesome.com) by Fonticons, Inc., licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([Font Awesome Free license](https://fontawesome.com/license/free)). Modified with a square view box and white drawing. USB is a trademark of its owner. No endorsement is implied.**
+
+**Device names come from the public ID lists [`usb.ids`](http://www.linux-usb.org/usb-ids.html) (the Linux USB ID repository, maintained by Stephen J. Gowdy) and [`pci.ids`](https://pci-ids.ucw.cz/) (the PCI ID Project), used under the 3-clause BSD license.**
