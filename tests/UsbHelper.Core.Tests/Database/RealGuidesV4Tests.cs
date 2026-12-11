@@ -34,7 +34,7 @@ public class RealGuidesV4Tests
         // Windows Intel has no hub of its own (or, in an older database, an unknown count): the chain is (at least) 5, within its limit, and the room is 5, over 4.
         var windows = Evaluate(Db.Platforms["windows-intel"], "ochno", 5);
         Assert.Equal(ConnectionStatus.Purple, windows.Connections["KEYBOARD"]);
-        Assert.Contains(windows.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.StartsWith("Ochno: room 5 exceeds the maximum 4.", StringComparison.Ordinal));
+        Assert.Contains(windows.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.StartsWith("Ochno: Hubs in the room 5, limit 4.", StringComparison.Ordinal));
         Assert.DoesNotContain(windows.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.StartsWith("Ochno: chain", StringComparison.Ordinal));
     }
 
@@ -51,7 +51,7 @@ public class RealGuidesV4Tests
     {
         Assert.Equal(ConnectionStatus.Green, Status(Db.Platforms["macos-a-series"], "crestron", 4));
         var over = Evaluate(Db.Platforms["macos-a-series"], "crestron", 5);
-        Assert.Contains(over.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.StartsWith("Crestron: tiers 8 exceeds the maximum 7.", StringComparison.Ordinal));
+        Assert.Contains(over.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.StartsWith("Crestron: Tier 8, limit 7.", StringComparison.Ordinal));
     }
 
     // A camera on tier 5 is over PureLink's recommendation, not its maximum; there is no camera rule. The chip's own hub
@@ -75,7 +75,7 @@ public class RealGuidesV4Tests
         var webcam = Device("WEBCAM") with { DeviceKind = UsbDeviceKind.CameraAndAudio };
         var result = Evaluate(Db.Platforms["macos-apple-silicon"], "usb-helper", 1, webcam);
         Assert.Single(result.Findings, finding => finding.SubjectId == "WEBCAM"
-            && finding.Message.StartsWith("USB-Helper: tiers 4 exceeds the recommended 3.", StringComparison.Ordinal));
+            && finding.Message.StartsWith("USB-Helper: Tier 4, recommended limit 3.", StringComparison.Ordinal));
     }
 
     // An active cable with a length (#331): Crestron's first 5 m (USB 2) or 3 m (USB 3) are free, then a tier per 5 m or 3 m.
@@ -94,7 +94,7 @@ public class RealGuidesV4Tests
         Assert.Equal(tiers > 0, over != null);
         if (over != null)
         {
-            Assert.StartsWith($"Crestron: tiers {7 + tiers} exceeds the maximum 7.", over.Message, StringComparison.Ordinal);
+            Assert.StartsWith($"Crestron: Tier {7 + tiers}, limit 7.", over.Message, StringComparison.Ordinal);
             Assert.Contains(over.CountParts, part => part.Element == PathElements.CableLength && part.Count == tiers);
         }
     }

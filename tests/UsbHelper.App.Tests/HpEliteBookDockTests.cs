@@ -100,7 +100,7 @@ public class HpEliteBookDockTests
             option.IsChecked = option.Profile.Id is "windows-intel" || option.Profile.Platform == OtherLinux;
         }
 
-        Assert.Contains(window.Findings, finding => finding.Message.Contains("exceeds the maximum 2", StringComparison.Ordinal));
+        Assert.Contains(window.Findings, finding => finding.Message.Contains(", limit 2", StringComparison.Ordinal));
     }
 
     // With nothing ticked the grey line keeps its first meaning.

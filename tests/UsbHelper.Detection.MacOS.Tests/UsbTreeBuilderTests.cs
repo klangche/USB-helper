@@ -570,7 +570,7 @@ public class UsbTreeBuilderTests
         var purelink = DiagnosticEvaluator.EvaluateAll(tree, [db.Platforms["macos-apple-silicon"]], [], externalDisplays: 0, guide: db.Guides["purelink"],
             thisComputer: db.Platforms["macos-apple-silicon"]);
         Assert.Contains(purelink.ThisComputer!.Report.Findings, finding => finding.SubjectId == wpp20
-            && finding.Message.StartsWith("PureLink: tiers 5 exceeds the recommended 4.", StringComparison.Ordinal));
+            && finding.Message.StartsWith("PureLink: Tier 5, recommended limit 4.", StringComparison.Ordinal));
         Assert.Equal(purelink.ThisComputer.Report.Connections[wpp20], purelink.Profiles.Single().Report.Connections[wpp20]);
     }
 
