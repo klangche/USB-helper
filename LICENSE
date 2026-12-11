@@ -1,21 +1,33 @@
-MIT License
+Copyright (c) 2026 Linus Klang. All rights reserved.
 
-Copyright (c) 2026 Linus Klang
+USB-helper is proprietary software made publicly available for source code inspection, transparency, technical review and educational purposes.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This project is source-available and is not distributed under an open source license.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+PERMITTED USES
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+- Viewing, reading and inspecting the source code.
+- Reviewing the implementation for technical, educational or security purposes.
+- Referencing the project in reviews, articles, discussions and technical documentation.
+- Forking the repository within the permissions expressly granted by GitHub's Terms of Service.
+
+RESTRICTED USES
+
+Except for the permitted uses above, no permission is granted to:
+
+- Copy, reuse or incorporate the source code into other projects.
+- Modify, adapt or create derivative works based on the source code.
+- Redistribute, republish, sublicense or commercially distribute the software or derivative works.
+- Create or distribute competing products or alternative versions based on the source code.
+- Use the project name, logo, branding or identity in a way that implies official affiliation, endorsement or ownership.
+- Remove or alter copyright notices or claim ownership of the original source code.
+
+Any use beyond the permissions expressly granted in this notice requires prior written permission from the copyright holder.
+
+THIRD-PARTY COMPONENTS
+
+This notice applies only to original USB-helper code and materials owned by the copyright holder. Third-party components, dependencies, libraries, icons and external data retain their respective copyrights and licenses. Their respective license terms continue to apply.
+
+DISCLAIMER
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
