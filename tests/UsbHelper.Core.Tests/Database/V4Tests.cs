@@ -257,8 +257,8 @@ public class V4Tests
         var within = Evaluate("macos-apple-silicon", tree, new Dictionary<string, CableMark> { ["HUB3|port1"] = CableMark.OfHubs(1) });
         var over = Evaluate("macos-apple-silicon", tree, new Dictionary<string, CableMark> { ["HUB3|port1"] = CableMark.OfHubs(2) });
 
-        Assert.DoesNotContain(within.Findings, finding => finding.Message.StartsWith("Room: room", StringComparison.Ordinal));
-        var room = Assert.Single(over.Findings, finding => finding.Message.StartsWith("Room: room", StringComparison.Ordinal));
+        Assert.DoesNotContain(within.Findings, finding => finding.Message.StartsWith("Room: Hubs in the room", StringComparison.Ordinal));
+        var room = Assert.Single(over.Findings, finding => finding.Message.StartsWith("Room: Hubs in the room", StringComparison.Ordinal));
         Assert.Equal("Room: Hubs in the room 5, limit 4. \"at most four hubs in the room\" (Room guide, 1.0)", room.Message);
         Assert.Equal([new CountPart(PathElements.Hub, 3, "detected: HUB1, HUB2, HUB3"), new CountPart(PathElements.MarkedHub, 2, "your mark on Port 1 of HUB3")], room.CountParts);
     }
@@ -285,7 +285,8 @@ public class V4Tests
         Assert.Equal(ConnectionStatus.Green, Evaluate("macos-apple-silicon", Chain(1, Device("KEYBOARD"))).Connections["KEYBOARD"]);
     }
 
-    // A webcam with a microphone is a camera and an audio device: both rules apply, and the stricter (audio) wins.
+    // A webcam with a microphone is a camera and an audio device: both rules apply, and the stricter (audio) wins. Over
+    // both, only the stricter is told (#742).
     [Fact]
     public void AWebcamWithAMicrophoneIsJudgedAsBoth()
     {
@@ -296,8 +297,8 @@ public class V4Tests
         Assert.Equal(ConnectionStatus.Purple, report.Connections["WEBCAM"]);
         Assert.Contains(report.Findings, finding => finding.SubjectId == "WEBCAM" && finding.Message.Contains("\"audio on one hub\"", StringComparison.Ordinal));
         Assert.DoesNotContain(report.Findings, finding => finding.SubjectId == "WEBCAM" && finding.Message.Contains("\"cameras on three hubs\"", StringComparison.Ordinal));
-        Assert.Contains(Evaluate("macos-apple-silicon", Chain(3, webcam)).Findings,
-            finding => finding.SubjectId == "WEBCAM" && finding.Message.Contains("\"cameras on three hubs\"", StringComparison.Ordinal));
+        var overBoth = Evaluate("macos-apple-silicon", Chain(3, webcam)).Findings.Where(finding => finding.SubjectId == "WEBCAM").ToList();
+        Assert.Contains("\"audio on one hub\"", Assert.Single(overBoth).Message, StringComparison.Ordinal);
     }
 
     // on: windows/intel applies on Windows Intel only. Windows AMD's computer_hubs is unknown, so its chain is open. The
@@ -308,7 +309,7 @@ public class V4Tests
         Assert.Equal(ConnectionStatus.Purple, Evaluate("windows-intel", Chain(1, Device("KEYBOARD"))).Connections["KEYBOARD"]);
         Assert.Equal(ConnectionStatus.Grey, Evaluate("windows-amd", Chain(1, Device("KEYBOARD"))).Connections["KEYBOARD"]);
         var over = Evaluate("windows-amd", Chain(6, Device("KEYBOARD")));
-        var finding = Assert.Single(over.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.Contains("the maximum 5.", StringComparison.Ordinal));
+        var finding = Assert.Single(over.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.Contains(", limit 5.", StringComparison.Ordinal));
         Assert.StartsWith("Room: Hub chain at least 6, limit 5.", finding.Message, StringComparison.Ordinal);
         Assert.Equal(new CountPart(PathElements.ComputerHub, null, "platforms/windows.yaml amd: unknown"), finding.CountParts[0]);
     }
@@ -322,7 +323,7 @@ public class V4Tests
 
         var report = DiagnosticEvaluator.Evaluate(Chain(6, Device("KEYBOARD")), db.Platforms["macos-apple-silicon"], [], externalDisplays: 0, guide: db.Guides["room"]);
 
-        var finding = Assert.Single(report.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.Contains("the maximum 5.", StringComparison.Ordinal));
+        var finding = Assert.Single(report.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.Contains(", limit 5.", StringComparison.Ordinal));
         Assert.StartsWith("Room: Hub chain 7, limit 5.", finding.Message, StringComparison.Ordinal);
         Assert.Equal(new CountPart(PathElements.ComputerHub, 1, "platforms/macos.yaml apple-silicon"), finding.CountParts[0]);
     }
@@ -643,7 +644,7 @@ public class V4Tests
 
         var report = DiagnosticEvaluator.Evaluate(Chain(5, Device("KEYBOARD")), db.Platforms["windows-amd"], [], externalDisplays: 0, guide: db.Guides["room"]);
 
-        var finding = Assert.Single(report.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.Contains("the maximum 5.", StringComparison.Ordinal));
+        var finding = Assert.Single(report.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.Contains(", limit 5.", StringComparison.Ordinal));
         Assert.StartsWith("Room: Hub chain 6, limit 5.", finding.Message, StringComparison.Ordinal);
         Assert.Equal(new CountPart(PathElements.ComputerHub, 1, "guides/room-2026-01-01.yaml:12 when unknown"), finding.CountParts[0]);
     }

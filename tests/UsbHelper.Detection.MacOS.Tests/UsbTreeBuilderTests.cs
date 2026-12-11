@@ -549,7 +549,7 @@ public class UsbTreeBuilderTests
         var tree = UsbTreeBuilder.Build(DockControllers, MacThunderbolt.Parse(DockThunderbolt));
         var wpp20 = Find(tree, "WPP20").Id;
         IReadOnlyList<UsbHelper.Core.Topology.CountPart> PartsOf(DiagnosticReport report, string measure) => report.Findings
-            .Single(finding => finding.SubjectId == wpp20 && finding.Message.StartsWith($"Routers test: {measure}", StringComparison.Ordinal)).CountParts;
+            .Single(finding => finding.SubjectId == wpp20 && finding.Message.StartsWith($"Routers test: {(measure == "tiers" ? "Tier" : "Hub chain")} ", StringComparison.Ordinal)).CountParts;
 
         // Ubuntu on ARM has no hub value in the database.
         var all = DiagnosticEvaluator.EvaluateAll(tree, [LinuxArm(db)], [], externalDisplays: 0, guide: db.Guides["routers-test"],
