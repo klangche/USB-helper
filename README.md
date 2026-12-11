@@ -143,15 +143,39 @@ updates at start and can update an installed `.msi` and the macOS app by itself.
 
 ## License
 
-[MIT](LICENSE) © Linus Klang
+## Source Code Availability & Usage
 
-<sub>The app icon is the "usb" icon from [Font Awesome Free](https://fontawesome.com)
-by Fonticons, Inc., licensed under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-([Font Awesome Free license](https://fontawesome.com/license/free)). Changed:
-square view box and drawn white. USB is a trademark of its owner; the icon
-stands for USB connections, and no endorsement is implied.
-Device names come from the public ID lists [`usb.ids`](http://www.linux-usb.org/usb-ids.html)
-(the Linux USB ID repository, maintained by Stephen J. Gowdy) and
-[`pci.ids`](https://pci-ids.ucw.cz/) (the PCI ID Project), used under the
-3-clause BSD license.</sub>
+USB-helper is publicly available for transparency, source code inspection, technical review and educational purposes.
+
+The repository is provided so developers, hardware manufacturers, AV integrators and the wider technical community can inspect and understand how USB-helper works.
+
+**This project is source-available, not open source.**
+
+### You may:
+- View, read and inspect the source code.
+- Review the implementation for technical, educational or security purposes.
+- Reference the project when discussing, reviewing or reporting on USB-helper.
+- Fork the repository within the permissions granted by GitHub's Terms of Service.
+
+### You may not:
+- Copy, reuse or incorporate the source code into other projects.
+- Modify or create derivative works based on the source code.
+- Redistribute, republish or sublicense the source code outside the permissions granted by GitHub.
+- Create, publish or distribute competing products or alternative versions based on this code.
+- Use the project name, logo, branding or identity in a way that implies official affiliation, endorsement or ownership.
+- Remove or alter copyright notices or attribution.
+- Claim authorship or ownership of the original USB-helper code.
+
+All rights are reserved by the respective copyright holders. Any use beyond the permissions explicitly stated above requires prior written permission.
+
+See the [LICENSE](LICENSE) file for the full terms.
+
+For licensing or commercial inquiries, please contact the project owner.
+
+---
+
+**Copyright © 2026 Linus Klang. All rights reserved.**
+
+**The app icon uses the "usb" icon from [Font Awesome Free](https://fontawesome.com) by Fonticons, Inc., licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([Font Awesome Free license](https://fontawesome.com/license/free)). Modified with a square view box and white drawing. USB is a trademark of its owner. No endorsement is implied.**
+
+**Device names come from the public ID lists [`usb.ids`](http://www.linux-usb.org/usb-ids.html) (the Linux USB ID repository, maintained by Stephen J. Gowdy) and [`pci.ids`](https://pci-ids.ucw.cz/) (the PCI ID Project), used under the 3-clause BSD license.**
