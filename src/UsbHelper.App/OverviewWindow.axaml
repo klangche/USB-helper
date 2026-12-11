@@ -3,10 +3,10 @@
         xmlns:app="using:UsbHelper.App"
         xmlns:res="using:UsbHelper.App.Resources"
         x:Class="UsbHelper.App.OverviewWindow"
-        Width="1000" Height="680"
+        Width="1000" Height="680" ClosesOnClickOutside="True"
         Title="{x:Static res:Strings.OverviewTitle}">
 
-  <!-- #694: the USB tree drawn by tier; the buttons switch the layout. The drawing is the one the PDF and export use. -->
+  <!-- #694: the USB tree drawn by tier, always seven bands, the last "Tier 7+" (#735); the buttons switch the layout. The drawing is the one the PDF and export use. -->
   <DockPanel Margin="12">
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,10">
       <ToggleButton x:Name="Circles" Content="{x:Static res:Strings.OverviewCircles}" Click="LayoutClick" />

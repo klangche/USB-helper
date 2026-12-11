@@ -10,7 +10,10 @@ using UsbHelper.App.Overview;
 
 namespace UsbHelper.App;
 
-/// <summary>The visual overview (#694): the USB tree by tier in one of four layouts, redrawn at the window's size.</summary>
+/// <summary>
+/// The visual overview (#694): the USB tree by tier in one of four layouts, redrawn at the window's size, always seven
+/// tiers so every tree is drawn at one scale; deeper boxes go in the "Tier 7+" death zone (#735). A click beside it closes it.
+/// </summary>
 public partial class OverviewWindow : InAppDialog
 {
     private readonly OverviewNode? root;
@@ -71,7 +74,8 @@ public partial class OverviewWindow : InAppDialog
         }
     }
 
-    // Drawn straight into the bitmap's pixels at the screen's scale.
+    // Drawn straight into the bitmap's pixels at the screen's scale. The bitmap stays at 96 dpi, so its size is its pixels and
+    // the image scales it into the canvas: one tagged with the screen's dpi showed only its top left corner on a scaled screen.
     private void Redraw()
     {
         redrawPosted = false;
@@ -82,7 +86,7 @@ public partial class OverviewWindow : InAppDialog
         }
         var scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         var pixels = new PixelSize((int)Math.Ceiling(size.Width * scale), (int)Math.Ceiling(size.Height * scale));
-        var bitmap = new WriteableBitmap(pixels, new Vector(96 * scale, 96 * scale), PixelFormat.Bgra8888, AlphaFormat.Premul);
+        var bitmap = new WriteableBitmap(pixels, new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
         using (var buffer = bitmap.Lock())
         {
             var info = new SKImageInfo(pixels.Width, pixels.Height, SKColorType.Bgra8888, SKAlphaType.Premul);

@@ -122,9 +122,9 @@ public class OverviewTests
         foreach (var node in root.All())
         {
             var distance = SKPoint.Distance(points[node], new SKPoint(200, 200));
-            Assert.Equal(OverviewLayout.Ring(area, node.Tier, root.DeepestTier), distance, 2);
-            Assert.InRange(distance, node.Tier == 1 ? 0 : OverviewLayout.RingEdge(area, node.Tier - 1, root.DeepestTier) + 11,
-                OverviewLayout.RingEdge(area, node.Tier, root.DeepestTier) - 11);
+            Assert.Equal(OverviewLayout.Ring(area, node.Tier, OverviewNode.ShownTiers), distance, 2);
+            Assert.InRange(distance, node.Tier == 1 ? 0 : OverviewLayout.RingEdge(area, node.Tier - 1, OverviewNode.ShownTiers) + 11,
+                OverviewLayout.RingEdge(area, node.Tier, OverviewNode.ShownTiers) - 11);
         }
     }
 
@@ -152,10 +152,10 @@ public class OverviewTests
         var area = SKRect.Create(width, height);
         foreach (var node in root.All().Where(node => node.Kind != OverviewNodeKind.Computer))
         {
-            var box = OverviewDrawing.BoxWidth(node, OverviewLayoutKind.Circles, area, root.DeepestTier, 168);
-            var ring = OverviewLayout.Ring(area, node.Tier, root.DeepestTier);
+            var box = OverviewDrawing.BoxWidth(node, OverviewLayoutKind.Circles, area, OverviewNode.ShownTiers, 168);
+            var ring = OverviewLayout.Ring(area, node.Tier, OverviewNode.ShownTiers);
             var corner = MathF.Sqrt(((ring + 11) * (ring + 11)) + (box * box / 4));
-            Assert.True(corner <= OverviewLayout.RingEdge(area, node.Tier, root.DeepestTier), $"{node.Name}: {corner}");
+            Assert.True(corner <= OverviewLayout.RingEdge(area, node.Tier, OverviewNode.ShownTiers), $"{node.Name}: {corner}");
         }
     }
 
@@ -166,12 +166,96 @@ public class OverviewTests
     [InlineData(OverviewLayoutKind.LeftToRight)]
     [InlineData(OverviewLayoutKind.TopToBottom)]
     [InlineData(OverviewLayoutKind.Pyramid)]
-    public void ASmallTreeIsDrawnLargerToFillTheWindow(OverviewLayoutKind kind)
+    public void ATreeIsDrawnLargerToFillTheWindowButNotPastMaxZoom(OverviewLayoutKind kind)
     {
         var small = Overview();
 
-        Assert.True(OverviewDrawing.Zoom(small, kind, new SKSize(976, 600)) > 1.3f);
+        Assert.True(OverviewDrawing.Zoom(small, kind, new SKSize(1400, 900)) > 1.2f);
         Assert.Equal(1, OverviewDrawing.Zoom(small, kind, new SKSize(200, 150)));
         Assert.True(OverviewDrawing.Zoom(small, kind, new SKSize(5000, 5000)) <= OverviewDrawing.MaxZoom);
+    }
+
+    // A chain of boxes, the computer on tier 1 and one box a tier down to the deepest.
+    private static OverviewNode Chain(int deepest, long? maxTier = null)
+    {
+        OverviewNode? below = null;
+        for (var tier = deepest; tier >= 2; tier--)
+        {
+            below = new OverviewNode($"Box {tier}", tier, OverviewNodeKind.Hub, StatusLabel.WithinLimits, below == null ? [] : [below]);
+        }
+        return new OverviewNode("Host", 1, OverviewNodeKind.Computer, null, below == null ? [] : [below]) { MaxTier = maxTier };
+    }
+
+    // The overview always shows seven tiers: a tree of two tiers, one of seven and one of ten are drawn at the same scale,
+    // whatever the layout.
+    [Theory]
+    [InlineData(OverviewLayoutKind.Circles)]
+    [InlineData(OverviewLayoutKind.LeftToRight)]
+    [InlineData(OverviewLayoutKind.TopToBottom)]
+    [InlineData(OverviewLayoutKind.Pyramid)]
+    public void EveryTreeIsDrawnAtOneScale(OverviewLayoutKind kind)
+    {
+        var size = new SKSize(976, 600);
+        var zoom = OverviewDrawing.Zoom(Overview(), kind, size);
+
+        Assert.Equal(zoom, OverviewDrawing.Zoom(Chain(7), kind, size));
+        Assert.Equal(zoom, OverviewDrawing.Zoom(Chain(10), kind, size));
+        // The computer sits in the same place whatever the depth.
+        var area = SKRect.Create(size.Width, size.Height);
+        Assert.Equal(OverviewLayout.Place(Overview(), kind, area).Single(pair => pair.Key.Tier == 1).Value,
+            OverviewLayout.Place(Chain(10), kind, area).Single(pair => pair.Key.Tier == 1).Value);
+    }
+
+    // Past tier 6 every box goes in the last band, "Tier 7+", the death zone: a row each, in order, spread across it.
+    [Fact]
+    public void BoxesPastTierSixGoInTheDeathZone()
+    {
+        var root = Chain(10);
+        var area = SKRect.Create(400, 700); // Seven bands of 100.
+        var rows = OverviewLayout.Place(root, OverviewLayoutKind.TopToBottom, area).OrderBy(pair => pair.Key.Tier).Select(pair => pair.Value.Y).ToList();
+
+        Assert.Equal(new float[] { 50, 150, 250, 350, 450, 550 }, rows.Take(6).Select(y => MathF.Round(y)));
+        Assert.All(rows.Skip(6), y => Assert.InRange(y, 610, 690));
+        Assert.Equal(rows.Skip(6).Order(), rows.Skip(6));
+        Assert.Equal(7, OverviewLayout.Along(7, 7)); // Tier 7 alone: the middle of its band.
+        Assert.Equal(("Tier 6", "Tier 7+", "Tier 7+"), (OverviewDrawing.TierName(6), OverviewDrawing.TierName(7), OverviewDrawing.TierName(10)));
+
+        var circles = SKRect.Create(600, 600);
+        foreach (var point in OverviewLayout.Place(root, OverviewLayoutKind.Circles, circles).Where(pair => pair.Key.Tier >= 7).Select(pair => pair.Value))
+        {
+            Assert.InRange(SKPoint.Distance(point, new SKPoint(300, 300)), OverviewLayout.RingEdge(circles, 6, 7), OverviewLayout.RingEdge(circles, 7, 7));
+        }
+    }
+
+    // The death zone is red with no philosophy selected: past tier 7 is past what USB allows.
+    [Fact]
+    public void TheDeathZoneIsRed()
+    {
+        using var bitmap = SKBitmap.Decode(OverviewDrawing.Png(Chain(9), OverviewLayoutKind.TopToBottom, 600, 400, 1));
+        var zone = bitmap.GetPixel(6, (int)(4 + (6.5f * 56)));
+
+        Assert.True(zone.Red > zone.Green + 20, zone.ToString());
+        Assert.Equal(SKColors.White, bitmap.GetPixel(6, (int)(4 + (5.5f * 56)))); // Tier 6, as before.
+    }
+
+    // A philosophy with a maximum tier, such as audio's max tier 4: that tier is orange, every tier past it red, the
+    // others as before.
+    [Fact]
+    public void TheMaxTierIsOrangeAndEveryTierPastItRed()
+    {
+        Assert.Equal(OverviewDrawing.AtMaxFill, OverviewDrawing.BandColor(4, 4, SKColors.White));
+        Assert.Equal(OverviewDrawing.OverMaxFill, OverviewDrawing.BandColor(5, 4, SKColors.White));
+        Assert.Equal(OverviewDrawing.OverMaxFill, OverviewDrawing.BandColor(7, 4, SKColors.White));
+        Assert.Equal(SKColors.White, OverviewDrawing.BandColor(3, 4, SKColors.White));
+        Assert.Equal(SKColors.White, OverviewDrawing.BandColor(5, null, SKColors.White));
+
+        // Drawn top to bottom in 600 by 400: seven bands of 56 points from 4 down, read beside the tier names.
+        using var bitmap = SKBitmap.Decode(OverviewDrawing.Png(Chain(3, maxTier: 4), OverviewLayoutKind.TopToBottom, 600, 400, 1));
+        SKColor Band(int tier) => bitmap.GetPixel(6, (int)(4 + ((tier - 0.5f) * 56)));
+        Assert.Equal(SKColors.White, Band(2));
+        Assert.Equal(OverviewDrawing.AtMaxFill, Band(4));
+        Assert.Equal(OverviewDrawing.OverMaxFill, Band(5));
+        Assert.Equal(OverviewDrawing.OverMaxFill, Band(6)); // Red even where no box reaches.
+        Assert.Equal(OverviewDrawing.OverMaxFill, Band(7));
     }
 }

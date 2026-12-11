@@ -49,6 +49,12 @@ public class InAppDialog : UserControl
     /// <summary>Whether the dialog scrolls when the main window is too low for it (#636); off for dialogs that scroll inside.</summary>
     public bool Scrolls { get; set; }
 
+    /// <summary>
+    /// Whether a click outside the dialog closes it, like its close button: on the dimmed layer of a modal one. Off by
+    /// default, so a dialog with work in it (the wizard, settings) is not lost to a stray click.
+    /// </summary>
+    public bool ClosesOnClickOutside { get; set; }
+
     public string? Title
     {
         get => GetValue(TitleProperty);
@@ -229,14 +235,17 @@ public class InAppDialog : UserControl
             Child = body = new DockPanel { Children = { bar, Scrolls ? new ScrollViewer { Content = this } : this } },
         };
         card.Bind(Border.BackgroundProperty, card.GetResourceObservable("SystemControlBackgroundAltHighBrush"));
-        var panel = new Panel
+        var dim = new Border { Background = modal ? new SolidColorBrush(Color.FromArgb(0x60, 0, 0, 0)) : null };
+        if (modal && ClosesOnClickOutside)
         {
-            Children =
+            // The card takes its own clicks, so only a click beside it reaches the dimmed layer.
+            dim.PointerPressed += (_, e) =>
             {
-                new Border { Background = modal ? new SolidColorBrush(Color.FromArgb(0x60, 0, 0, 0)) : null },
-                card,
-            },
-        };
+                e.Handled = true;
+                TryClose(null, isProgrammatic: false);
+            };
+        }
+        var panel = new Panel { Children = { dim, card } };
         // The main window is blocked while a dialog with this class is open (MainWindow.BlockUnderModal).
         if (modal)
         {

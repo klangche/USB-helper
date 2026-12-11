@@ -17,6 +17,13 @@ public enum ExportParts
     All = Setup | Tree | Screenshot | Log | Pdf | Overview,
 }
 
+/// <summary>What the export popup was closed with: save the ticked parts, or open the one ticked part.</summary>
+public enum ExportAction
+{
+    Save,
+    Open,
+}
+
 /// <summary>
 /// The export popup: the room or system name and the ticked parts. The PDF is ticked at first when it can be made, and
 /// the visual overview when the setting says so (#695); one part is saved as that file alone, several as a zip.
@@ -94,6 +101,9 @@ public sealed class ExportOptions : ObservableObject
 
     public bool CanSave => Hint == null;
 
+    /// <summary>Open is shown when exactly one part is ticked and it can be saved: that one file opens in its app.</summary>
+    public bool CanOpen => CanSave && System.Numerics.BitOperations.PopCount((uint)parts) == 1;
+
     /// <summary>The file name the save dialog will suggest.</summary>
     public string FileName => string.Format(CultureInfo.CurrentCulture, Strings.ExportFileName, main.SaveFileName(parts, DateTime.Now));
 
@@ -115,6 +125,7 @@ public sealed class ExportOptions : ObservableObject
     {
         OnPropertyChanged(nameof(Hint));
         OnPropertyChanged(nameof(CanSave));
+        OnPropertyChanged(nameof(CanOpen));
         OnPropertyChanged(nameof(FileName));
     }
 }

@@ -1488,7 +1488,25 @@ public sealed class MainViewModel : ObservableObject
     public OverviewNode Overview()
     {
         var paths = TopologyCounts.Paths(tree, marks);
-        return OverviewNode.Build(Roots[0], Strings.OverviewHost, id => paths.TryGetValue(id, out var path) ? path.ComputerHubs.Count : 0);
+        return OverviewNode.Build(Roots[0], Strings.OverviewHost, id => paths.TryGetValue(id, out var path) ? path.ComputerHubs.Count : 0, OverviewMaxTier());
+    }
+
+    /// <summary>
+    /// The selected philosophy's maximum tier, for the overview's orange and red tiers: the lowest max of its rules that
+    /// count tiers, a device rule such as audio's included, on this computer's platform (else the first ticked system's);
+    /// in an older philosophy its <c>tiers.max</c>. Null when none is selected or it states none.
+    /// </summary>
+    internal long? OverviewMaxTier()
+    {
+        var profile = ThisComputerProfile ?? Checked.Select(option => option.Profile).FirstOrDefault();
+        if (Guide is not { Format: >= 4 } guide)
+        {
+            return GuideLimits.OnBus(profile, Guide, null, "tiers.max").Value;
+        }
+        return guide.Rules
+            .Where(rule => rule.Max != null && (profile == null || rule.AppliesOn(profile.Platform, profile.Chip)))
+            .Where(rule => guide.MeasureDefinitions.TryGetValue(rule.Measure, out var measure) && LimitMarks.Unit(measure) == LimitUnit.Tiers)
+            .Min(rule => rule.Max);
     }
 
     /// <summary>File > Show log: opens the log window, which left the top bar for the export popup.</summary>
@@ -1641,7 +1659,7 @@ public sealed class MainViewModel : ObservableObject
             ComputerProfile = ThisComputerProfile is { } judgedWith ? $"{judgedWith.Id} ({judgedWith.Files[^1]})" : null,
             LicensedTo = Entitlements.LicensedTo,
             Database = DatabaseMarker,
-            Philosophy = guide is { Format: >= 4 } used ? used.VersionHover : guide?.Name,
+            Philosophy = guide is { Format: >= 4 } used ? used.ReportLine : guide?.Name,
         };
     }
 
