@@ -19,6 +19,10 @@ public static class OverviewDrawing
     private const float CardHeight = 22;
     private const float MaxCardWidth = 168;
     private const float MinCardWidth = 54;
+    // Top to bottom: the space between two boxes of a tier, a name's next line, and the most lines a name wraps to.
+    private const float CardGap = 8;
+    private const float LineStep = 9.5f;
+    private const int MaxLines = 3;
     private static readonly SKColor Background = SKColors.White;
     private static readonly SKColor BandFill = SKColor.Parse("#F3F5F8");
     private static readonly SKColor CardBorder = SKColor.Parse("#D5DAE1");
@@ -38,15 +42,18 @@ public static class OverviewDrawing
     public static string TierName(int tier) => string.Format(CultureInfo.CurrentCulture,
         tier >= OverviewNode.ShownTiers ? Strings.OverviewTierPlus : Strings.OverviewTier, Math.Min(tier, OverviewNode.ShownTiers));
 
-    /// <summary>Draws <paramref name="root"/> in <paramref name="kind"/> filling <paramref name="bounds"/>, on a white background.</summary>
-    public static void Draw(SKCanvas canvas, OverviewNode root, OverviewLayoutKind kind, SKRect bounds)
+    /// <summary>
+    /// Draws <paramref name="root"/> in <paramref name="kind"/> filling <paramref name="bounds"/>, on a white background, at
+    /// <paramref name="fixedZoom"/> when given (the PDF's is fixed and small), else at <see cref="Zoom"/>.
+    /// </summary>
+    public static void Draw(SKCanvas canvas, OverviewNode root, OverviewLayoutKind kind, SKRect bounds, float? fixedZoom = null)
     {
         lock (ReportPdf.Gate) // The Inter faces are shared with the PDF (see ReportPdf).
         {
             using var background = new SKPaint { Color = Background };
             canvas.DrawRect(bounds, background);
             // A small tree is drawn larger, cards, names and all, so it fills the space instead of sitting small in it.
-            var zoom = Zoom(root, kind, bounds.Size);
+            var zoom = fixedZoom ?? Zoom(root, kind, bounds.Size);
             canvas.Save();
             canvas.Translate(bounds.Left, bounds.Top);
             canvas.Scale(zoom);
@@ -90,8 +97,17 @@ public static class OverviewDrawing
             bounds = bounds with { Bottom = bounds.Bottom - 16 };
         }
         var area = Area(bounds, kind);
-        var points = OverviewLayout.Place(root, kind, area);
-        var cardWidth = CardWidth(root, kind, area, points);
+        // Top to bottom: each box as wide as its name needs, the names wrapped onto up to three lines when the row is
+        // too narrow for them on one; when even that is too wide, every box is narrowed alike and the names are cut.
+        var (lines, widths) = kind == OverviewLayoutKind.TopToBottom ? Fitted(root, area.Width) : (1, null);
+        var squeeze = 1f;
+        if (widths != null)
+        {
+            OverviewLayout.Packed(root, node => widths[node] + CardGap, out var total);
+            squeeze = Math.Min(1, area.Width / total);
+        }
+        var points = OverviewLayout.Place(root, kind, area, widths == null ? null : node => widths[node] + CardGap);
+        var cardWidth = widths == null ? CardWidth(root, kind, area, points) : 0;
         Tiers(canvas, kind, bounds, area, tiers, root.MaxTier, root.DeepestTier > tiers);
         foreach (var parent in root.All())
         {
@@ -110,7 +126,8 @@ public static class OverviewDrawing
             canvas.RotateDegrees(turn, points[node].X, points[node].Y);
             // The computer's box stays inside the tier 1 disc in Circles.
             var widest = kind == OverviewLayoutKind.Circles && node.Kind == OverviewNodeKind.Computer ? Chord(area, 1, tiers) : float.MaxValue;
-            Card(canvas, node, points[node], BoxWidth(node, kind, area, tiers, cardWidth), widest);
+            var width = widths == null ? BoxWidth(node, kind, area, tiers, cardWidth) : widths[node] * squeeze;
+            Card(canvas, node, points[node], width, widest, lines);
             canvas.Restore();
         }
     }
@@ -126,8 +143,53 @@ public static class OverviewDrawing
             return cardWidth;
         }
         var chord = Chord(area, Math.Min(node.Tier, tiers), tiers);
-        var wanted = Math.Max(Style(node).Measure(node.Name) + (node.Status == null ? 20 : 28), MinCardWidth);
+        var wanted = Math.Max(Style(node).Measure(node.Name) + Padding(node), MinCardWidth);
         return Math.Min(Math.Min(cardWidth, wanted), chord);
+    }
+
+    // The fewest lines, one to three, at which every name fits its box and the boxes fit side by side in
+    // <paramref name="room"/>, with each box's width at that many lines; three when nothing fits.
+    private static (int Lines, Dictionary<OverviewNode, float> Widths) Fitted(OverviewNode root, float room)
+    {
+        Dictionary<OverviewNode, float> widths = [];
+        for (var lines = 1; lines <= MaxLines; lines++)
+        {
+            widths = root.All().ToDictionary(node => node, node => Wanted(node, lines));
+            OverviewLayout.Packed(root, node => widths[node] + CardGap, out var total);
+            if (total <= room)
+            {
+                return (lines, widths);
+            }
+        }
+        return (MaxLines, widths);
+    }
+
+    // How wide a box must be for its name on at most <paramref name="lines"/> lines (the computer's on one).
+    internal static float Wanted(OverviewNode node, int lines)
+    {
+        var style = Style(node);
+        if (node.Kind == OverviewNodeKind.Computer)
+        {
+            return Math.Clamp(style.Measure(node.Name) + 24, MinCardWidth, MaxCardWidth + 40);
+        }
+        var text = TextWidth(style, node.Name, lines);
+        return Math.Clamp(text + Padding(node), MinCardWidth, MaxCardWidth);
+    }
+
+    // The room a box takes besides its name: the margins, and the status dot.
+    private static float Padding(OverviewNode node) => node.Status == null ? 20 : 28;
+
+    // The narrowest width at which <paramref name="text"/> wraps at spaces onto at most <paramref name="lines"/> lines.
+    private static float TextWidth(TextStyle style, string text, int lines)
+    {
+        var low = text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(style.Measure).DefaultIfEmpty(0).Max();
+        var high = style.Measure(text);
+        for (var i = 0; i < 12 && high - low > 0.5f; i++)
+        {
+            var middle = (low + high) / 2;
+            (style.Wrap(text, middle).Count <= lines ? ref high : ref low) = middle;
+        }
+        return style.Wrap(text, high).Max(style.Measure);
     }
 
     // The widest straight box that stays inside its tier's band in Circles: its outer corners reach the band's edge.
@@ -190,7 +252,7 @@ public static class OverviewDrawing
     private static TextStyle LabelStyle(int tier, long? maxTier) =>
         maxTier is not { } max ? TierLabel : tier == max ? TierLabelAtMax : tier > max ? TierLabelOverMax : TierLabel;
 
-    // The tiers: alternate bands with their names, straight for the tree and pyramid layouts, ring-shaped for Circles. With a
+    // The tiers: alternate bands with their names, straight for the tree layouts, ring-shaped for Circles. With a
     // philosophy's maximum tier, that tier's band is orange and every band past it red, whether it holds a box or not.
     // With boxes past tier 7, the last band is the death zone: red with fine hatching, named so.
     private static void Tiers(SKCanvas canvas, OverviewLayoutKind kind, SKRect bounds, SKRect area, int tiers, long? maxTier, bool deathZone)
@@ -365,14 +427,21 @@ public static class OverviewDrawing
     }
 
     // A rounded card: the computer filled dark, its own hubs dashed and quiet, hubs and devices white with a status dot.
-    private static void Card(SKCanvas canvas, OverviewNode node, SKPoint centre, float width, float widest = float.MaxValue)
+    // The name wraps onto up to <paramref name="maxLines"/> lines, the card as tall as they need; what is left is cut.
+    private static void Card(SKCanvas canvas, OverviewNode node, SKPoint centre, float width, float widest = float.MaxValue, int maxLines = 1)
     {
         var style = Style(node);
         if (node.Kind == OverviewNodeKind.Computer)
         {
             width = Math.Min(Math.Clamp(style.Measure(node.Name) + 24, width, MaxCardWidth + 40), widest);
+            maxLines = 1;
         }
-        var rect = SKRect.Create(centre.X - width / 2, centre.Y - CardHeight / 2, width, CardHeight);
+        var left = centre.X - width / 2;
+        var textLeft = left + (node.Status == null ? 9 : 18);
+        var room = left + width - 7 - textLeft;
+        var lines = Lines(style, node.Name, room, maxLines);
+        var height = CardHeight + (lines.Count - 1) * LineStep;
+        var rect = SKRect.Create(left, centre.Y - height / 2, width, height);
         using var blur = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2);
         using var shadow = new SKPaint { Color = new SKColor(0, 0, 0, 22), IsAntialias = true, MaskFilter = blur };
         canvas.DrawRoundRect(rect with { Top = rect.Top + 1.5f, Bottom = rect.Bottom + 1.5f }, 7, 7, shadow);
@@ -391,21 +460,32 @@ public static class OverviewDrawing
             };
             canvas.DrawRoundRect(rect, 7, 7, border);
         }
-        var textLeft = rect.Left + 9;
         if (node.Status is { } status)
         {
             ReportPdf.Dot(canvas, rect.Left + 10, centre.Y, 3.2f, ReportPdf.Color(status));
-            textLeft = rect.Left + 18;
         }
-        var text = style.Fit(node.Name, rect.Right - 7 - textLeft);
-        if (node.Status == null)
+        var baseline = centre.Y + style.CapHalf - (lines.Count - 1) * LineStep / 2;
+        foreach (var line in lines)
         {
-            style.Draw(canvas, text, centre.X, centre.Y + style.CapHalf, Align.Center);
+            if (node.Status == null)
+            {
+                style.Draw(canvas, line, centre.X, baseline, Align.Center);
+            }
+            else
+            {
+                style.Draw(canvas, line, textLeft, baseline);
+            }
+            baseline += LineStep;
         }
-        else
-        {
-            style.Draw(canvas, text, textLeft, centre.Y + style.CapHalf);
-        }
+    }
+
+    // The name in lines no wider than <paramref name="room"/>, at most <paramref name="maxLines"/>: the last one takes the
+    // rest, cut with an ellipsis when it does not fit, as is a single word too long for a line.
+    internal static IReadOnlyList<string> Lines(TextStyle style, string name, float room, int maxLines)
+    {
+        IReadOnlyList<string> wrapped = maxLines == 1 ? [name] : style.Wrap(name, room);
+        var lines = wrapped.Take(maxLines - 1).Append(string.Join(' ', wrapped.Skip(maxLines - 1))).Where(line => line.Length > 0).DefaultIfEmpty("");
+        return [.. lines.Select(line => style.Fit(line, room))];
     }
 
     /// <summary>The overview as a PNG of <paramref name="width"/> by <paramref name="height"/> points, at <paramref name="scale"/> pixels a point.</summary>

@@ -440,6 +440,30 @@ public class ReportPdfTests
         Assert.DoesNotContain("…", all);
     }
 
+    // Owner 2026-12-11: a name too long for its row wraps onto the next line instead of being cut, and the status word
+    // keeps its own column, so "Above recommendation" never runs into the tier.
+    [Fact]
+    public void A_long_name_wraps_and_the_status_word_stays_clear_of_the_tier()
+    {
+        const string name = "Poly Voyager Focus 2 Series (047F:0162, USB 2, 12 Mbps) on a long cable";
+        var model = ReportSamples.Full(null);
+        var jabra = model.Tree.First(row => row.Text == "Jabra Speak2 75");
+        var tree = model.Tree.Select(row => row == jabra
+            ? row with { Text = name, Status = StatusLabel.AboveRecommendation, Tier = "Tier 5, 3 hubs in front" }
+            : row).ToList();
+        using var document = PdfDocument.Open(Pdf(model with { Tree = tree }));
+        var page = document.GetPage(1);
+        var all = string.Join(" ", ContentOrderTextExtractor.GetText(page).Split((char[])['\n', '\r', ' '], StringSplitOptions.RemoveEmptyEntries));
+
+        Assert.Contains(name, all);
+        Assert.DoesNotContain("…", all);
+        var words = page.GetWords().ToList();
+        var line = words.Single(word => word.Text == "5,").BoundingBox.Bottom;
+        var front = words.Single(word => word.Text == "front" && Math.Abs(word.BoundingBox.Bottom - line) < 1).BoundingBox;
+        var above = words.Single(word => word.Text == "Above" && Math.Abs(word.BoundingBox.Bottom - line) < 1).BoundingBox;
+        Assert.True(front.Right + 6 < above.Left, $"{front.Right} {above.Left}");
+    }
+
     // #247: only a tree that does not fit at 70% continues, at 70%, and a row is never split.
     [Fact]
     public void A_very_long_tree_continues_at_70_percent_without_splitting_a_row()

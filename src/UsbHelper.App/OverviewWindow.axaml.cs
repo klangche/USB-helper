@@ -58,7 +58,7 @@ public partial class OverviewWindow : InAppDialog
     // Only the layout shown is pressed in.
     private void Checked()
     {
-        foreach (var button in new ToggleButton[] { Circles, LeftToRight, TopToBottom, Pyramid })
+        foreach (var button in new ToggleButton[] { Circles, LeftToRight, TopToBottom })
         {
             button.IsChecked = button.Name == layout.ToString();
         }
