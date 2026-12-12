@@ -13,12 +13,12 @@
     <Product>USB-helper</Product>
     <Company>klangche</Company>
     <Authors>klangche</Authors>
-    <Copyright>Copyright (c) 2026 Linus Klang. MIT License.</Copyright>
+    <Copyright>Copyright (c) 2026 Linus Klang. MPL-2.0.</Copyright>
     <Description>USB-helper: live USB tree and BYOD/BYOM checks. https://github.com/klangche/USB-helper</Description>
     <RepositoryUrl>https://github.com/klangche/USB-helper</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageProjectUrl>https://github.com/klangche/USB-helper</PackageProjectUrl>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageLicenseExpression>MPL-2.0</PackageLicenseExpression>
   </PropertyGroup>
 
 </Project>

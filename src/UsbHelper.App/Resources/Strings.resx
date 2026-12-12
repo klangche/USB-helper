@@ -570,7 +570,7 @@ This version keeps running.</value>
     <value>Database: built in</value>
   </data>
   <data name="AboutLicense" xml:space="preserve">
-    <value>MIT License. Copyright (c) 2026 Linus Klang.</value>
+    <value>Mozilla Public License 2.0 (MPL-2.0). Copyright (c) 2026 Linus Klang.</value>
   </data>
   <data name="AboutIconAttribution" xml:space="preserve">
     <value>The app icon is the "usb" icon from Font Awesome Free by Fonticons, Inc., licensed under CC BY 4.0. Changed: square view box and drawn white. USB is a trademark of its owner; the icon stands for USB connections, and no endorsement is implied. Device names come from the public ID lists usb.ids (the Linux USB ID repository, maintained by Stephen J. Gowdy) and pci.ids (the PCI ID Project), used under the 3-clause BSD license.</value>
