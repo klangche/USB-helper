@@ -15,7 +15,7 @@ and checks a BYOD/BYOM setup (bring your own device / monitor) against that comp
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey)](#platforms)
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![Last commit](https://img.shields.io/github/last-commit/klangche/USB-helper/dev?label=last%20commit)](https://github.com/klangche/USB-helper/commits/dev)
-[![License: MIT](https://img.shields.io/github/license/klangche/USB-helper?color=blue)](LICENSE)
+[![License: MPL-2.0](https://img.shields.io/github/license/klangche/USB-helper?color=blue)](LICENSE)
 
 [Download](https://github.com/klangche/USB-helper/releases/latest) ·
 [Documentation](docs/usage.md) ·
@@ -143,38 +143,13 @@ updates at start and can update an installed `.msi` and the macOS app by itself.
 
 ## License
 
-## Source Code Availability & Usage
+USB-helper is licensed under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/) (MPL-2.0). See the [LICENSE](LICENSE) file for the full terms.
 
-USB-helper is publicly available for transparency, source code inspection, technical review and educational purposes.
-
-The repository is provided so developers, hardware manufacturers, AV integrators and the wider technical community can inspect and understand how USB-helper works.
-
-**This project is source-available, not open source.**
-
-### You may:
-- View, read and inspect the source code.
-- Review the implementation for technical, educational or security purposes.
-- Reference the project when discussing, reviewing or reporting on USB-helper.
-- Fork the repository within the permissions granted by GitHub's Terms of Service.
-
-### You may not:
-- Copy, reuse or incorporate the source code into other projects.
-- Modify or create derivative works based on the source code.
-- Redistribute, republish or sublicense the source code outside the permissions granted by GitHub.
-- Create, publish or distribute competing products or alternative versions based on this code.
-- Use the project name, logo, branding or identity in a way that implies official affiliation, endorsement or ownership.
-- Remove or alter copyright notices or attribution.
-- Claim authorship or ownership of the original USB-helper code.
-
-All rights are reserved by the respective copyright holders. Any use beyond the permissions explicitly stated above requires prior written permission.
-
-See the [LICENSE](LICENSE) file for the full terms.
-
-For licensing or commercial inquiries, please contact the project owner.
+In short: you may use, copy, modify and distribute the code, also in commercial and closed products. Files you change that are covered by the MPL must stay under the MPL and their source must be made available. The license gives no rights to the USB-helper name, logo or branding.
 
 ---
 
-**Copyright © 2026 Linus Klang. All rights reserved.**
+**Copyright © 2026 Linus Klang. Licensed under MPL-2.0.**
 
 **The app icon uses the "usb" icon from [Font Awesome Free](https://fontawesome.com) by Fonticons, Inc., licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([Font Awesome Free license](https://fontawesome.com/license/free)). Modified with a square view box and white drawing. USB is a trademark of its owner. No endorsement is implied.**
 
