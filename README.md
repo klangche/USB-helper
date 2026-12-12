@@ -145,7 +145,7 @@ updates at start and can update an installed `.msi` and the macOS app by itself.
 
 USB-helper is licensed under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/) (MPL-2.0). See the [LICENSE](LICENSE) file for the full terms.
 
-In short: you may use, copy, modify and distribute the code, also in commercial and closed products. Files you change that are covered by the MPL must stay under the MPL and their source must be made available. The license gives no rights to the USB-helper name, logo or branding.
+In short: you may use, copy, modify and distribute the code, also in commercial and closed products. If you distribute changed MPL-covered files, they must stay under the MPL and their source must be made available. The license gives no rights to the USB-helper name, logo or branding.
 
 ---
 
