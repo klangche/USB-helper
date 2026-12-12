@@ -600,7 +600,6 @@
                its own hubs and deepest tier; one combined line when no bus is reported. Not shown when nothing is connected. -->
           <StackPanel IsVisible="{Binding HasBusCounts}" Spacing="2" Margin="0,8,0,0">
             <TextBlock Text="{x:Static res:Strings.CountsTable}" FontWeight="Bold" />
-            <TextBlock Text="{Binding StatusScope}" TextWrapping="Wrap" />
             <TextBlock Text="{Binding BusCountsHubs}" ToolTip.Tip="{x:Static res:Strings.CountsPerBusTip}" TextWrapping="Wrap" />
             <TextBlock Text="{Binding BusCountsDevices}" TextWrapping="Wrap" />
             <Grid ColumnDefinitions="3*,2*,3*" Opacity="0.7">

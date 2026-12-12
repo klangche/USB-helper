@@ -151,7 +151,7 @@ public sealed class SettingsViewModel : ObservableObject
 
     /// <summary>The layouts in the settings window's list, in <see cref="OverviewLayoutKind"/> order.</summary>
     public static IReadOnlyList<string> OverviewLayouts { get; } =
-        [Strings.OverviewCircles, Strings.OverviewLeftToRight, Strings.OverviewTopToBottom, Strings.OverviewPyramid];
+        [Strings.OverviewCircles, Strings.OverviewLeftToRight, Strings.OverviewTopToBottom];
 
     /// <summary><see cref="OverviewLayout"/> as its place in <see cref="OverviewLayouts"/>, for the settings window.</summary>
     public int OverviewLayoutIndex

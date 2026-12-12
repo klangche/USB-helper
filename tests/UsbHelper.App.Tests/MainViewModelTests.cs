@@ -2457,8 +2457,10 @@ public class MainViewModelTests
         viewModel.Settings.OverviewInExport = true;
         Assert.Equal(ExportParts.Overview, new ExportOptions(viewModel).Parts);
         Assert.Equal(UsbHelper.App.Overview.OverviewLayoutKind.TopToBottom, viewModel.Settings.OverviewLayout);
-        viewModel.Settings.OverviewLayoutIndex = 3;
-        Assert.Equal(UsbHelper.App.Overview.OverviewLayoutKind.Pyramid, viewModel.Settings.OverviewLayout);
+        viewModel.Settings.OverviewLayoutIndex = 0;
+        Assert.Equal(UsbHelper.App.Overview.OverviewLayoutKind.Circles, viewModel.Settings.OverviewLayout);
+        viewModel.Settings.OverviewLayoutIndex = 3; // Pyramid was removed (owner 2026-12-11): no fourth layout.
+        Assert.Equal(UsbHelper.App.Overview.OverviewLayoutKind.Circles, viewModel.Settings.OverviewLayout);
     }
 
     // Open is enabled only with exactly one part ticked: that one file opens in its app from a temporary folder.

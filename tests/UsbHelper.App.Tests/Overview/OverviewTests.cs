@@ -89,6 +89,35 @@ public class OverviewTests
         Assert.Equal(points[Named(root, "HUB")].X, points[Named(root, "KEYBOARD")].X); // A parent over its only child.
     }
 
+    // Owner 2026-12-11: top to bottom, every box as wide as its name needs, packed so no two boxes of a tier overlap,
+    // a short branch beside a deeper one instead of in a column of its own.
+    [Fact]
+    public void PackedBoxesNeverOverlapOnATier()
+    {
+        static OverviewNode Box(string name, int tier, params OverviewNode[] children) =>
+            new(name, tier, children.Length > 0 ? OverviewNodeKind.Hub : OverviewNodeKind.Device, StatusLabel.WithinLimits, children);
+        var root = new OverviewNode("Host", 1, OverviewNodeKind.Computer, null,
+        [
+            Box("Hub", 2, Box("Hub", 3, Box("USB 10/100/1000 LAN", 4)), Box("Receiver", 3), Box("Hub", 3, Box("Poly Voyager Focus 2 Series", 4))),
+            Box("Fingerprint", 2), Box("Integrated Camera", 2),
+        ]);
+        float Width(OverviewNode node) => (node.Name.Length * 6) + 8;
+
+        var centres = OverviewLayout.Packed(root, Width, out var total);
+
+        foreach (var tier in root.All().GroupBy(node => node.Tier))
+        {
+            var row = tier.OrderBy(node => centres[node]).ToList();
+            foreach (var (a, b) in row.Zip(row.Skip(1)))
+            {
+                Assert.True(centres[b] - centres[a] >= (Width(a) + Width(b)) / 2 - 0.01f, $"{a.Name} and {b.Name} overlap");
+            }
+        }
+        Assert.All(root.All(), node => Assert.InRange(centres[node], (Width(node) / 2) - 0.01f, total - (Width(node) / 2) + 0.01f));
+        // Narrower than every leaf side by side: the tier-2 devices sit beside the hub's branch, not past its widest leaf.
+        Assert.True(total < root.All().Where(node => node.Children.Count == 0).Sum(Width));
+    }
+
     [Fact]
     public void LeftToRightPutsATierInAColumn()
     {
@@ -97,18 +126,6 @@ public class OverviewTests
 
         Assert.Equal(points[Named(root, "HUB")].X, points[Named(root, "CAMERA")].X);
         Assert.True(points[Named(root, "KEYBOARD")].X > points[Named(root, "HUB")].X);
-    }
-
-    [Fact]
-    public void ThePyramidCentresEveryTier()
-    {
-        var root = Overview();
-        var points = OverviewLayout.Place(root, OverviewLayoutKind.Pyramid, SKRect.Create(400, 400));
-
-        foreach (var tier in root.All().GroupBy(node => node.Tier))
-        {
-            Assert.Equal(200, tier.Average(node => points[node].X), 3);
-        }
     }
 
     [Fact]
@@ -132,7 +149,6 @@ public class OverviewTests
     [InlineData(OverviewLayoutKind.Circles)]
     [InlineData(OverviewLayoutKind.LeftToRight)]
     [InlineData(OverviewLayoutKind.TopToBottom)]
-    [InlineData(OverviewLayoutKind.Pyramid)]
     public void EveryLayoutDraws(OverviewLayoutKind kind)
     {
         var png = OverviewDrawing.Png(Overview(tierLimit: 6), kind, 600, 400, 1);
@@ -165,7 +181,6 @@ public class OverviewTests
     [InlineData(OverviewLayoutKind.Circles)]
     [InlineData(OverviewLayoutKind.LeftToRight)]
     [InlineData(OverviewLayoutKind.TopToBottom)]
-    [InlineData(OverviewLayoutKind.Pyramid)]
     public void ATreeIsDrawnLargerToFillTheWindowButNotPastMaxZoom(OverviewLayoutKind kind)
     {
         var small = Overview();
@@ -192,7 +207,6 @@ public class OverviewTests
     [InlineData(OverviewLayoutKind.Circles)]
     [InlineData(OverviewLayoutKind.LeftToRight)]
     [InlineData(OverviewLayoutKind.TopToBottom)]
-    [InlineData(OverviewLayoutKind.Pyramid)]
     public void EveryTreeIsDrawnAtOneScale(OverviewLayoutKind kind)
     {
         var size = new SKSize(976, 600);

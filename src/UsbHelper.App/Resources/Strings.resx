@@ -2081,9 +2081,6 @@ This version keeps running.</value>
   <data name="OverviewTopToBottom" xml:space="preserve">
     <value>Top to bottom</value>
   </data>
-  <data name="OverviewPyramid" xml:space="preserve">
-    <value>Pyramid</value>
-  </data>
   <data name="OverviewBuiltInNote" xml:space="preserve">
     <value>Tiers here count the hubs inside the computer; the tree's rows do not</value>
   </data>

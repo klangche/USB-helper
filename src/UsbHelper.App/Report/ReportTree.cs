@@ -1,13 +1,15 @@
 using SkiaSharp;
 using UsbHelper.App.Resources;
 using UsbHelper.App.ViewModels;
+using UsbHelper.Core.Diagnostics;
 
 namespace UsbHelper.App.Report;
 
 /// <summary>
 /// The USB tree in the report: vector connector lines, a status mark and word per row, and the badges and notes
 /// <see cref="TreeText"/> writes, and at the right the kind badge and the tier as in the window. Notes that do not fit
-/// after the name and the limit markings go on lines of their own under the row, wrapped, never cut. The tree
+/// after the name and the limit markings go on lines of their own under the row, wrapped, never cut; a name too long for
+/// its row wraps onto the lines under it too, and the status word's column is as wide as the widest word. The tree
 /// starts on a new page when it does not fit the rest of the current one (#247); a tree taller than a page is scaled
 /// down to fit one page, to 70% at the least. Only a tree that does not fit at 70% continues on the next pages, after a
 /// small "USB tree (continued)" heading; a row is never split.
@@ -18,7 +20,7 @@ internal static class ReportTree
     private const float NoteLine = 10;
     private const float Step = 12;
     private const float Mark = 2.6f;
-    private const float StatusWidth = 92;
+    private static float? statusWidth;
     private const float MinScale = 0.7f;
     private static readonly SKColor Connector = SKColor.Parse(StatusColors.Trunk);
     private static readonly SKColor Badge = SKColor.Parse("#9A9A9A");
@@ -52,9 +54,14 @@ internal static class ReportTree
         }
     }
 
-    // The notes after the name, and the lines under the row: the notes that do not fit after it and the limit markings,
-    // wrapped, never cut.
-    private sealed record RowText(string Notes, IReadOnlyList<string> Below);
+    // The status word's column: the widest word and a gap, so "Above recommendation" never runs into the tier. Measured
+    // once, under the report's font lock.
+    private static float StatusWidth => statusWidth ??=
+        Enum.GetValues<StatusLabel>().Max(label => ReportPdf.Table.Measure(ReportPdf.Capitalized(StatusColors.Word(label)))) + 10;
+
+    // The name's lines (more than one only when it does not fit its row), the notes after the name, and the lines under
+    // the row: the notes that do not fit after it and the limit markings, wrapped, never cut.
+    private sealed record RowText(IReadOnlyList<string> Name, string Notes, IReadOnlyList<string> Below);
 
     // The right edge of the tree before it is scaled by <paramref name="scale"/>.
     private static float Right(float scale) => ReportLayout.Left + ReportLayout.Width / scale;
@@ -62,15 +69,20 @@ internal static class ReportTree
     // The tree's height on the page at <paramref name="scale"/>.
     private static float Height(IReadOnlyList<ReportRow> rows, float scale) => rows.Sum(row => RowHeight(Lines(row, Right(scale)))) * scale;
 
-    private static float RowHeight(RowText text) => Row + text.Below.Count * NoteLine;
+    private static float RowHeight(RowText text) => Row + (text.Name.Count - 1 + text.Below.Count) * NoteLine;
 
     private static RowText Lines(ReportRow row, float right)
     {
+        // The name wraps at spaces in the room left of the tier; a single word longer than that is cut.
+        var room = NameEnd(row, right) - TextX(row) - BadgesWidth(row);
+        IReadOnlyList<string> name = Name(row).Measure(row.Text) <= room
+            ? [row.Text]
+            : [.. Name(row).Wrap(row.Text, room).Select(line => Name(row).Fit(line, room))];
         var notes = string.Join(" · ", row.Notes);
         var inline = notes.Length == 0
-            || TextX(row) + Name(row).Measure(row.Text) + BadgesWidth(row) + 8 + Note.Measure(notes) <= NameEnd(row, right);
+            || (name.Count == 1 && TextX(row) + Name(row).Measure(row.Text) + BadgesWidth(row) + 8 + Note.Measure(notes) <= NameEnd(row, right));
         IEnumerable<string> below = inline ? row.Limits : [notes, .. row.Limits];
-        return new(inline ? notes : "", [.. below.SelectMany(line => Note.Wrap(line, right - TextX(row)))]);
+        return new(name, inline ? notes : "", [.. below.SelectMany(line => Note.Wrap(line, right - TextX(row)))]);
     }
 
     // The centre of a row's mark at tree level <paramref name="level"/>.
@@ -127,8 +139,11 @@ internal static class ReportTree
 
         var baseline = middle + ReportPdf.Table.CapHalf;
         var textX = TextX(row);
-        var name = Name(row).Fit(row.Text, NameEnd(row, right) - textX - BadgesWidth(row));
-        textX += Name(row).Draw(canvas, name, textX, baseline);
+        textX += Name(row).Draw(canvas, text.Name[0], textX, baseline);
+        for (var i = 1; i < text.Name.Count; i++)
+        {
+            Name(row).Draw(canvas, text.Name[i], TextX(row), baseline + i * NoteLine);
+        }
         foreach (var badge in Badges(row))
         {
             textX += 5;
@@ -144,7 +159,7 @@ internal static class ReportTree
         }
         for (var i = 0; i < text.Below.Count; i++)
         {
-            Note.Draw(canvas, text.Below[i], TextX(row), baseline + (i + 1) * NoteLine);
+            Note.Draw(canvas, text.Below[i], TextX(row), baseline + (text.Name.Count + i) * NoteLine);
         }
 
         // The kind badge, filled grey as in the window, and the tier, left of the status word.
