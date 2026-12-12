@@ -360,7 +360,7 @@ public class MenuTests
     {
         var about = new AboutViewModel();
         Assert.Equal("USB-helper", about.Name);
-        Assert.Contains("MIT", about.License);
+        Assert.Contains("MPL-2.0", about.License);
         Assert.Contains("Font Awesome", about.IconAttribution);
         Assert.Contains("CC BY 4.0", about.IconAttribution);
         Assert.Contains("There is no USB 2.1", about.Quirks);
