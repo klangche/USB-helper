@@ -33,7 +33,7 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="sources:SourceEntry">
                 <StackPanel Orientation="Horizontal" Spacing="3">
-                  <Border IsVisible="{Binding IsPdf}" Background="#B03A2E" CornerRadius="2" Padding="3,0" VerticalAlignment="Center">
+                  <Border IsVisible="{Binding IsPdf}" Background="{DynamicResource AppBadgeDanger}" CornerRadius="2" Padding="3,0" VerticalAlignment="Center">
                     <TextBlock Text="{x:Static res:Strings.PdfMark}" Foreground="White" FontSize="8" FontWeight="SemiBold" />
                   </Border>
                   <HyperlinkButton Content="{Binding Name}" ToolTip.Tip="{Binding Tip}" Padding="0" VerticalAlignment="Center" Click="OpenSource" />
@@ -77,13 +77,13 @@
 
     <!-- The top bar: the buttons from the left, the company branding (#229) in what is left at the right end. -->
     <!-- #432: the one-time offer to convert an old custom.yaml in the philosophy wizard. -->
-    <Border DockPanel.Dock="Top" IsVisible="{Binding ShowsConversionOffer}" Background="#FFF4CE" Padding="12,8">
+    <Border DockPanel.Dock="Top" IsVisible="{Binding ShowsConversionOffer}" Background="{DynamicResource AppNoticeBackground}" Padding="12,8">
       <DockPanel HorizontalSpacing="8">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
           <Button Content="{x:Static res:Strings.ConversionConvert}" Command="{Binding ConvertCustomCommand}" />
           <Button Content="{x:Static res:Strings.ConversionNotNow}" Command="{Binding NotNowCommand}" />
         </StackPanel>
-        <TextBlock Text="{x:Static res:Strings.ConversionOffer}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="#3D3D3D" />
+        <TextBlock Text="{x:Static res:Strings.ConversionOffer}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource AppNoticeText}" />
       </DockPanel>
     </Border>
     <DockPanel DockPanel.Dock="Top" HorizontalSpacing="8" Margin="12">
@@ -102,7 +102,7 @@
                         <!-- The ProAV mark (#299): guides for ProAV rooms; a general-purpose guide such as USB Standard has none.
                              It sits next to the name; the ⓘ comes after it.
                              #397: a one-line hover only; the details are behind the ⓘ. -->
-                        <Border IsVisible="{Binding IsProAv}" Background="#8A8A8A" CornerRadius="2" Padding="3,0" VerticalAlignment="Center"
+                        <Border IsVisible="{Binding IsProAv}" Background="{DynamicResource AppBadgeNeutral}" CornerRadius="2" Padding="3,0" VerticalAlignment="Center"
                                 ToolTip.Tip="{x:Static res:Strings.ProAvTip}">
                           <TextBlock Text="{x:Static res:Strings.ProAvMark}" Foreground="White" FontSize="8" FontWeight="SemiBold" />
                         </Border>
@@ -268,7 +268,7 @@
       <DockPanel Grid.Column="0">
         <TextBlock DockPanel.Dock="Top" Text="{Binding LoadingStage}" IsVisible="{Binding IsLoading}" Margin="0,0,0,8" />
         <TextBlock DockPanel.Dock="Top" Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}"
-                   TextWrapping="Wrap" Margin="0,0,0,8" Foreground="#C62828" />
+                   TextWrapping="Wrap" Margin="0,0,0,8" Foreground="{DynamicResource AppDanger}" />
         <!-- Tree style B (#43): drawn lines instead of indentation. Only the controllers can be collapsed (#142): a
              controller's chevron (#91), a double-click or the arrow keys hide or show its tree. Everything else stays open. -->
         <!-- Active cables and extenders the operating system does not show (#76, #90): click the "+" on the line to a hub
@@ -311,7 +311,7 @@
               <Setter Property="Focusable" Value="False" />
               <Setter Property="Template">
                 <ControlTemplate>
-                  <Border Name="box" Background="Transparent" BorderBrush="#9E9E9E" BorderThickness="1" CornerRadius="3">
+                  <Border Name="box" Background="Transparent" BorderBrush="{DynamicResource AppBorderStrong}" BorderThickness="1" CornerRadius="3">
                     <Path Name="chevron" Data="M0,0 L3,3 L0,6" Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}"
                           StrokeThickness="1.5" HorizontalAlignment="Center" VerticalAlignment="Center" />
                   </Border>
@@ -409,7 +409,7 @@
                 <!-- A hub's or device's depth at the right (#264): "Tier 4, 2 hubs in front" (#307), after a small grey badge
                      with a camera's or audio device's kind, as the ProAV mark; hovering the badge says why it is judged more strictly. -->
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" Margin="8,0" VerticalAlignment="Center">
-                  <Border IsVisible="{Binding KindBadge, Converter={x:Static ObjectConverters.IsNotNull}}" Background="#8A8A8A"
+                  <Border IsVisible="{Binding KindBadge, Converter={x:Static ObjectConverters.IsNotNull}}" Background="{DynamicResource AppBadgeNeutral}"
                           CornerRadius="2" Padding="3,0" VerticalAlignment="Center" ToolTip.Tip="{Binding KindTip}">
                     <TextBlock Text="{Binding KindBadge}" Foreground="White" FontSize="8" FontWeight="SemiBold" />
                   </Border>
@@ -419,7 +419,7 @@
                   <ToggleButton Classes="expander" IsVisible="{Binding CanExpand}" IsChecked="{Binding IsExpanded, Mode=TwoWay}"
                                 ToolTip.Tip="{x:Static res:Strings.ExpandTip}" AutomationProperties.Name="{x:Static res:Strings.ExpandTip}" />
                   <!-- The number of the port this hub or device is on. -->
-                  <Border Background="#339E9E9E" CornerRadius="3" Padding="4,0" MinWidth="16" VerticalAlignment="Center"
+                  <Border Background="{DynamicResource AppBadgeSubtle}" CornerRadius="3" Padding="4,0" MinWidth="16" VerticalAlignment="Center"
                           IsVisible="{Binding PortNumber, Converter={x:Static ObjectConverters.IsNotNull}}"
                           PointerEntered="PortBoxEntered" PointerExited="PortBoxExited">
                     <!-- #266: hovering the port shows its connector and the lines in use, and highlights its path. -->
@@ -481,8 +481,8 @@
                   <!-- The triangle at the text's size, "MST" smaller, in the warning's orange; hovering the row explains it. -->
                   <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center"
                               IsVisible="{Binding WarningBadge, Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <TextBlock Text="⚠" Foreground="#EF6C00" VerticalAlignment="Center" />
-                    <TextBlock Text="{x:Static res:Strings.NoMstShort}" FontSize="10" FontWeight="SemiBold" Foreground="#EF6C00"
+                    <TextBlock Text="⚠" Foreground="{DynamicResource AppWarning}" VerticalAlignment="Center" />
+                    <TextBlock Text="{x:Static res:Strings.NoMstShort}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource AppWarning}"
                                VerticalAlignment="Center" />
                   </StackPanel>
                   <!-- No result word on the row: the status dot before the name shows it, and the row's hover says it. -->
@@ -514,7 +514,7 @@
         <StackPanel Spacing="10" Margin="8,0,18,0">
 
           <StackPanel IsVisible="{Binding HasDatabaseErrors}" Spacing="4">
-            <TextBlock Text="{x:Static res:Strings.DatabaseErrors}" FontWeight="Bold" TextWrapping="Wrap" Foreground="#C62828" />
+            <TextBlock Text="{x:Static res:Strings.DatabaseErrors}" FontWeight="Bold" TextWrapping="Wrap" Foreground="{DynamicResource AppDanger}" />
             <ItemsControl ItemsSource="{Binding DatabaseErrors}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="x:String">

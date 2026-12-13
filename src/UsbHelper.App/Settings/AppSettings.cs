@@ -32,8 +32,8 @@ public sealed record AppSettings
     /// <summary>The export popup ticks the visual overview (overview.png) at first (#695).</summary>
     public bool OverviewInExport { get; set; }
 
-    /// <summary>The test look (#751); only honoured while <see cref="Licensing.DesignTester"/> allows it.</summary>
-    public bool NewDesign { get; set; }
+    /// <summary>The look (#756), an <see cref="Themes.AppTheme"/> id; the default for an unknown id.</summary>
+    public string Theme { get; set; } = Themes.AppTheme.DefaultId;
 
     /// <summary>Platform profile ids checked when the app closed; kept only while <see cref="RememberCheckedProfiles"/> is on.</summary>
     public IReadOnlyList<string> CheckedOperatingSystems { get; set; } = [];

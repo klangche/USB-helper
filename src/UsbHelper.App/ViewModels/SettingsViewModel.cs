@@ -3,6 +3,7 @@ using UsbHelper.App.Licensing;
 using UsbHelper.App.Overview;
 using UsbHelper.App.Resources;
 using UsbHelper.App.Settings;
+using UsbHelper.App.Themes;
 using UsbHelper.Core.Diagnostics;
 
 namespace UsbHelper.App.ViewModels;
@@ -70,8 +71,10 @@ public sealed class SettingsViewModel : ObservableObject
             }
             OnPropertyChanged(nameof(BetasUnlocked));
             OnPropertyChanged(nameof(BetasOffered));
-            OnPropertyChanged(nameof(NewDesignAvailable));
-            OnPropertyChanged(nameof(NewDesignOn));
+            OnPropertyChanged(nameof(ThemesOffered));
+            OnPropertyChanged(nameof(ThemeNames));
+            OnPropertyChanged(nameof(ThemeIndex));
+            OnPropertyChanged(nameof(ActiveTheme));
         };
     }
 
@@ -175,16 +178,28 @@ public sealed class SettingsViewModel : ObservableObject
         set => Change(current with { OverviewInPdf = value }, Strings.SettingsOverviewInPdf, OnOff(value));
     }
 
-    /// <summary>The switch is offered only to the licence that tests the new design (#751).</summary>
-    public bool NewDesignAvailable => DesignTester.Allows(entitlements?.LicensedTo);
+    private IReadOnlyList<AppTheme> OfferedThemes => AppTheme.Offered(DesignTester.Allows(entitlements?.LicensedTo));
 
-    /// <summary>The new design is on: chosen, and still allowed by the licence.</summary>
-    public bool NewDesignOn => NewDesignAvailable && current.NewDesign;
+    /// <summary>The theme in use (#755): the saved one while this licence may use it, else the default.</summary>
+    public AppTheme ActiveTheme => AppTheme.Resolve(current.Theme, DesignTester.Allows(entitlements?.LicensedTo));
 
-    public bool NewDesign
+    /// <summary>The names in the settings window's theme list.</summary>
+    public IReadOnlyList<string> ThemeNames => [.. OfferedThemes.Select(theme => theme.Name)];
+
+    /// <summary>More than the default to choose from: the theme list is shown only then.</summary>
+    public bool ThemesOffered => OfferedThemes.Count > 1;
+
+    /// <summary><see cref="ActiveTheme"/> as its place in <see cref="ThemeNames"/>.</summary>
+    public int ThemeIndex
     {
-        get => current.NewDesign;
-        set => Change(current with { NewDesign = value }, Strings.SettingsNewDesign, OnOff(value));
+        get => Math.Max(0, OfferedThemes.ToList().FindIndex(theme => theme.Id == ActiveTheme.Id));
+        set
+        {
+            if (value >= 0 && value < OfferedThemes.Count)
+            {
+                Change(current with { Theme = OfferedThemes[value].Id }, Strings.SettingsTheme, OfferedThemes[value].Name);
+            }
+        }
     }
 
     /// <summary>The export popup ticks the visual overview at first (#695).</summary>
@@ -476,10 +491,10 @@ public sealed class SettingsViewModel : ObservableObject
         {
             OnPropertyChanged(nameof(OverviewInPdf));
         }
-        if (before.NewDesign != current.NewDesign)
+        if (before.Theme != current.Theme)
         {
-            OnPropertyChanged(nameof(NewDesign));
-            OnPropertyChanged(nameof(NewDesignOn));
+            OnPropertyChanged(nameof(ThemeIndex));
+            OnPropertyChanged(nameof(ActiveTheme));
         }
         if (before.OverviewInExport != current.OverviewInExport)
         {
@@ -499,5 +514,5 @@ public sealed class SettingsViewModel : ObservableObject
         && a.CheckedOperatingSystems.SequenceEqual(b.CheckedOperatingSystems) && a.CheckedComputers.SequenceEqual(b.CheckedComputers)
         && a.CheckedGuide == b.CheckedGuide && a.CustomConversionOffered == b.CustomConversionOffered
         && a.OverviewLayout == b.OverviewLayout && a.OverviewInPdf == b.OverviewInPdf && a.OverviewInExport == b.OverviewInExport
-        && a.NewDesign == b.NewDesign;
+        && a.Theme == b.Theme;
 }

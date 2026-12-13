@@ -6,5 +6,6 @@
 
     <Application.Styles>
         <FluentTheme />
+        <StyleInclude Source="/Themes/DefaultTheme.axaml" />
     </Application.Styles>
 </Application>

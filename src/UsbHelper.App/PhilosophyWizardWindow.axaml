@@ -11,7 +11,7 @@
   <app:InAppDialog.Styles>
     <Style Selector="TextBlock.hint">
       <Setter Property="FontSize" Value="12" />
-      <Setter Property="Foreground" Value="#6A6A6A" />
+      <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style Selector="TextBlock.label">
@@ -30,7 +30,7 @@
       <Setter Property="MinWidth" Value="220" />
     </Style>
     <Style Selector="Border.card">
-      <Setter Property="BorderBrush" Value="#D0D0D0" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AppSeparator}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="4" />
       <Setter Property="Padding" Value="8" />
@@ -45,7 +45,7 @@
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="vm:WizardQuestion">
           <Grid ColumnDefinitions="Auto,*,20">
-            <TextBlock Grid.Column="0" Text="{Binding Number}" Margin="0,0,8,0" Foreground="#6A6A6A" />
+            <TextBlock Grid.Column="0" Text="{Binding Number}" Margin="0,0,8,0" Foreground="{DynamicResource AppTextMuted}" />
             <StackPanel Grid.Column="1">
               <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
               <TextBlock Text="{Binding Origin}" IsVisible="{Binding Origin, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Classes="hint" />
@@ -84,8 +84,8 @@
         <StackPanel Spacing="8">
           <TextBlock Text="{Binding Current.Title}" FontSize="16" TextWrapping="Wrap" />
           <!-- #432: why an old value was not carried over as it was. -->
-          <Border IsVisible="{Binding HasCurrentNote}" Background="#FFF4CE" CornerRadius="4" Padding="8">
-            <TextBlock Text="{Binding CurrentNote}" TextWrapping="Wrap" Foreground="#3D3D3D" />
+          <Border IsVisible="{Binding HasCurrentNote}" Background="{DynamicResource AppNoticeBackground}" CornerRadius="4" Padding="8">
+            <TextBlock Text="{Binding CurrentNote}" TextWrapping="Wrap" Foreground="{DynamicResource AppNoticeText}" />
           </Border>
 
           <!-- 1. Type and name -->
@@ -337,7 +337,7 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:WizardProblem">
                   <Button Command="{Binding Go}" Background="Transparent" Padding="0" HorizontalAlignment="Left">
-                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Foreground="#B3261E" />
+                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Foreground="{DynamicResource AppDanger}" />
                   </Button>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>

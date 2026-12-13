@@ -1,0 +1,39 @@
+<!-- #756: the semantic colours of the app, one name per meaning, each for light and dark. Always loaded first, so every view
+     can use them with DynamicResource. A theme (see AppThemes) is one more Styles file loaded after this one that
+     overrides some of these names and may add control styles; a company theme (later) does the same from its own file.
+     Views never use a hex colour for a meaning that is listed here. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="AppDanger" Color="#C62828" />
+          <SolidColorBrush x:Key="AppWarning" Color="#EF6C00" />
+          <SolidColorBrush x:Key="AppBadgeDanger" Color="#B03A2E" />
+          <SolidColorBrush x:Key="AppBadgeNeutral" Color="#8A8A8A" />
+          <SolidColorBrush x:Key="AppBadgeSubtle" Color="#339E9E9E" />
+          <SolidColorBrush x:Key="AppNoticeBackground" Color="#FFF4CE" />
+          <SolidColorBrush x:Key="AppNoticeText" Color="#3D3D3D" />
+          <SolidColorBrush x:Key="AppTextMuted" Color="#6A6A6A" />
+          <SolidColorBrush x:Key="AppBorderStrong" Color="#9E9E9E" />
+          <SolidColorBrush x:Key="AppSeparator" Color="#D0D0D0" />
+          <SolidColorBrush x:Key="AppSurface" Color="#FFFFFF" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="AppDanger" Color="#FF8A80" />
+          <SolidColorBrush x:Key="AppWarning" Color="#FFB74D" />
+          <SolidColorBrush x:Key="AppBadgeDanger" Color="#B03A2E" />
+          <SolidColorBrush x:Key="AppBadgeNeutral" Color="#6E6E6E" />
+          <SolidColorBrush x:Key="AppBadgeSubtle" Color="#339E9E9E" />
+          <SolidColorBrush x:Key="AppNoticeBackground" Color="#4A4021" />
+          <SolidColorBrush x:Key="AppNoticeText" Color="#F2E8C4" />
+          <SolidColorBrush x:Key="AppTextMuted" Color="#A0A0A0" />
+          <SolidColorBrush x:Key="AppBorderStrong" Color="#7A7A7A" />
+          <SolidColorBrush x:Key="AppSeparator" Color="#444444" />
+          <SolidColorBrush x:Key="AppSurface" Color="#202020" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Styles.Resources>
+</Styles>
