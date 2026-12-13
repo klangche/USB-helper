@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "product": "Controlroom",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "config": {
     "schema_version": 1,
     "profile": "all",
@@ -21,9 +21,11 @@
   },
   "files": {
     ".claude/agents/code-reviewer.md": "d13841d7d24987d5c1ea09350f5875cf158e65f121eebf47e6480c5a3708bf5e",
+    ".claude/skills/apple-design/SKILL.md": "7a00727e8571b4f182fde58d2533a073a61ba4582dfc7ab96bd1ef61efcc2862",
     ".claude/skills/debugging/SKILL.md": "1147b8c5c4bec6182602528f3bad8e808daae7529cbb174a77010500e37393cf",
-    ".claude/skills/handoff/SKILL.md": "b7fed1b7f5591c108bf47a9603352c65e8b6bdb17fb5962459bf2d3da63e46b4",
+    ".claude/skills/handoff/SKILL.md": "32f7e0217d5144101211ff3b89f08f19562d16e7996c27afa57748ac30841eea",
     ".claude/skills/laconic/SKILL.md": "03aa71da1323cc9ff296b913af980dac7b644f1d9e1bbef4099669e2a846f0f0",
+    ".claude/skills/markitdown/SKILL.md": "e5e6cb240885b5d67a48748ceb0a7fb7ca703150b5125bf195ed572266eacff2",
     ".claude/skills/planning/SKILL.md": "5c901331a2b27cf5b3be6ec79c0d8d1611bf014193230f2f823e7257e8334ead",
     ".claude/skills/ponytail/SKILL.md": "c25d8f66b05d3d5ec0797049cbb0c91f7e77f42365dbc5fe3e5570fb1db5baea",
     ".claude/skills/review-pr/SKILL.md": "edd257397a880a92803fdd5d196f67f55d709469abe50ab7e816c68f298e668d",
@@ -45,11 +47,11 @@
     ".controlroom/philosophies/work/instructions.md": "4b7b70e46251868347ea56e43bd756e4c35c06e24c77ad7a3814ccac0d1c919c",
     ".controlroom/philosophies/writing/instructions.md": "539f68f77ee89d297d39ce8b850ccb2655ec9f4a38e86cff767eafba2dccc6a1",
     ".github/ISSUE_TEMPLATE/plan.yml": "9db09a38cff7e48e8d447faac045960d611509e6465c24a7470c66e374a32b22",
-    ".github/copilot-instructions.md": "5df9fdc4412e8c1857b57df7c1dad8f86bea1ae32d9341aefc6ec9359a882407",
+    ".github/copilot-instructions.md": "b0acd79002208895286fa5d078343d6b7ed5fba1bbaeeb10406b34ee35e99597",
     ".github/pull_request_template.md": "80d629ec3d754acf510908b53f8510f939c420cb296c2432ba9ac972aaf418f8",
     ".github/workflows/labels.yml": "f061921554e816e9107c9dec93c6611e5a8d062cbd00a7459d0050a8befe2052",
     "AGENTS.md": "6aa57b6ddf68541dca5dd75654a5cd4abd2efd4e720c754083854ddc25a11ae6",
-    "CLAUDE.md": "4bb980df9df60716247e0162e66073b7d16c52167d81c87da7adbea347ddc5ee",
-    "GEMINI.md": "3a4b393c8edd2fac5c4630a382d68fc947456c65b94a46c051d18d238b23bb0a"
+    "CLAUDE.md": "20ec493b9da4cc2fc65e22469d456b283949f8cd999d00cec9de1a94501a0e30",
+    "GEMINI.md": "1fad3a475bc805db40579fef315ce137f65e7bb349279096faaf8a076579317d"
   }
 }

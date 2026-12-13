@@ -8,6 +8,8 @@ Claude Code specifics. Keep under 40 lines.
 - Skills live in `.claude/skills/<name>/SKILL.md`. The `description`
   frontmatter decides when they trigger; only the description stays in
   context until they do. Do not paste skill bodies here.
+- Before reading a PDF, Office file, HTML or other non-text document,
+  convert it with the `markitdown` skill. UI work follows `apple-design`.
 - Subagents live in `.claude/agents/`. Use `code-reviewer` for review so
   review and build never share one context.
 - Optional for humans: `/plugin install superpowers@claude-plugins-official`
