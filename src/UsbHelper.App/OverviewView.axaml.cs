@@ -35,12 +35,25 @@ public partial class OverviewView : UserControl
             }
         };
         ActualThemeVariantChanged += (_, _) => PostRedraw();
+        // #756: choosing another theme swaps a Styles file of the application, which is no theme variant change.
+        void ThemeSwapped(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => PostRedraw();
         DetachedFromVisualTree += (_, _) =>
         {
             (Drawing.Source as IDisposable)?.Dispose();
             Drawing.Source = null;
+            if (Application.Current is { } detached)
+            {
+                detached.Styles.CollectionChanged -= ThemeSwapped;
+            }
         };
-        AttachedToVisualTree += (_, _) => PostRedraw();
+        AttachedToVisualTree += (_, _) =>
+        {
+            if (Application.Current is { } attached)
+            {
+                attached.Styles.CollectionChanged += ThemeSwapped;
+            }
+            PostRedraw();
+        };
     }
 
     /// <summary>Shows <paramref name="root"/>; the first time in <paramref name="kind"/>, the layout the settings pick, after that in the one the buttons here chose.</summary>
@@ -89,7 +102,7 @@ public partial class OverviewView : UserControl
     }
 
     // The surface, the text and the accent of the theme in use, as the drawing's palette (#755). The surface is the app's
-    // named colour AppSurface (#756) once that theme system is in, else the system's page background.
+    // named colour AppSurface (#756), which a theme overrides, else the system's page background.
     private OverviewPalette Palette()
     {
         SKColor? Of(string key) =>
