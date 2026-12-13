@@ -1,0 +1,78 @@
+<!-- #751: the test design, in Apple's Human Interface Guidelines style tuned for a professional tool (Controlroom
+     apple-design): neutral surfaces, one blue accent, 13 pt body, compact controls, no icons, semantic light and dark
+     colours. Added to the application's styles only while the switch in Settings is on, so it replaces nothing in the file. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <Color x:Key="SystemAccentColor">#007AFF</Color>
+          <Color x:Key="SystemAccentColorLight1">#0A84FF</Color>
+          <Color x:Key="SystemAccentColorDark1">#0062CC</Color>
+          <Color x:Key="SystemAltHighColor">#FFFFFF</Color>
+          <SolidColorBrush x:Key="SystemControlBackgroundAltHighBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="SystemControlPageBackgroundAltHighBrush" Color="#F5F5F7" />
+          <SolidColorBrush x:Key="SystemControlPageBackgroundChromeLowBrush" Color="#F5F5F7" />
+          <SolidColorBrush x:Key="SystemControlPageBackgroundBaseLowBrush" Color="#F5F5F7" />
+          <SolidColorBrush x:Key="SystemControlPageBackgroundBaseHighBrush" Color="#F5F5F7" />
+          <SolidColorBrush x:Key="SystemControlBackgroundChromeMediumLowBrush" Color="#ECECEE" />
+          <SolidColorBrush x:Key="SystemControlForegroundBaseHighBrush" Color="#1D1D1F" />
+          <SolidColorBrush x:Key="NewDesignSurface" Color="#F5F5F7" />
+          <SolidColorBrush x:Key="NewDesignSeparator" Color="#D2D2D7" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <Color x:Key="SystemAccentColor">#0A84FF</Color>
+          <Color x:Key="SystemAccentColorLight1">#409CFF</Color>
+          <Color x:Key="SystemAccentColorDark1">#0A84FF</Color>
+          <SolidColorBrush x:Key="SystemControlPageBackgroundAltHighBrush" Color="#1E1E1E" />
+          <SolidColorBrush x:Key="SystemControlPageBackgroundChromeLowBrush" Color="#1E1E1E" />
+          <SolidColorBrush x:Key="SystemControlPageBackgroundBaseLowBrush" Color="#1E1E1E" />
+          <SolidColorBrush x:Key="SystemControlBackgroundChromeMediumLowBrush" Color="#2C2C2E" />
+          <SolidColorBrush x:Key="SystemControlForegroundBaseHighBrush" Color="#F5F5F7" />
+          <SolidColorBrush x:Key="NewDesignSurface" Color="#1E1E1E" />
+          <SolidColorBrush x:Key="NewDesignSeparator" Color="#3A3A3C" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <!-- Type: system font, 13 pt body (desktop minimum comfortable), hierarchy by weight. -->
+  <Style Selector="Window">
+    <Setter Property="FontFamily" Value="SF Pro Text, Segoe UI Variable Text, Segoe UI, Inter, sans-serif" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Background" Value="{DynamicResource NewDesignSurface}" />
+  </Style>
+  <Style Selector="TextBlock">
+    <Setter Property="LineHeight" Value="18" />
+  </Style>
+
+  <!-- Controls: compact (28 pt targets), 6 pt radius, accent only for the default action and selection. -->
+  <Style Selector="Button">
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Padding" Value="12,3" />
+    <Setter Property="FontWeight" Value="Normal" />
+  </Style>
+  <Style Selector="Button:default">
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBox">
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="MinHeight" Value="28" />
+  </Style>
+  <Style Selector="ComboBox">
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="MinHeight" Value="28" />
+  </Style>
+  <Style Selector="CheckBox">
+    <Setter Property="MinHeight" Value="28" />
+  </Style>
+  <Style Selector="ListBoxItem, TreeViewItem">
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="MinHeight" Value="24" />
+  </Style>
+  <Style Selector="MenuItem">
+    <Setter Property="CornerRadius" Value="4" />
+  </Style>
+</Styles>

@@ -70,6 +70,8 @@ public sealed class SettingsViewModel : ObservableObject
             }
             OnPropertyChanged(nameof(BetasUnlocked));
             OnPropertyChanged(nameof(BetasOffered));
+            OnPropertyChanged(nameof(NewDesignAvailable));
+            OnPropertyChanged(nameof(NewDesignOn));
         };
     }
 
@@ -171,6 +173,18 @@ public sealed class SettingsViewModel : ObservableObject
     {
         get => current.OverviewInPdf;
         set => Change(current with { OverviewInPdf = value }, Strings.SettingsOverviewInPdf, OnOff(value));
+    }
+
+    /// <summary>The switch is offered only to the licence that tests the new design (#751).</summary>
+    public bool NewDesignAvailable => DesignTester.Allows(entitlements?.LicensedTo);
+
+    /// <summary>The new design is on: chosen, and still allowed by the licence.</summary>
+    public bool NewDesignOn => NewDesignAvailable && current.NewDesign;
+
+    public bool NewDesign
+    {
+        get => current.NewDesign;
+        set => Change(current with { NewDesign = value }, Strings.SettingsNewDesign, OnOff(value));
     }
 
     /// <summary>The export popup ticks the visual overview at first (#695).</summary>
@@ -462,6 +476,11 @@ public sealed class SettingsViewModel : ObservableObject
         {
             OnPropertyChanged(nameof(OverviewInPdf));
         }
+        if (before.NewDesign != current.NewDesign)
+        {
+            OnPropertyChanged(nameof(NewDesign));
+            OnPropertyChanged(nameof(NewDesignOn));
+        }
         if (before.OverviewInExport != current.OverviewInExport)
         {
             OnPropertyChanged(nameof(OverviewInExport));
@@ -479,5 +498,6 @@ public sealed class SettingsViewModel : ObservableObject
         && a.LicenceEmail == b.LicenceEmail && a.LicenceCode == b.LicenceCode && a.StoreProOwned == b.StoreProOwned
         && a.CheckedOperatingSystems.SequenceEqual(b.CheckedOperatingSystems) && a.CheckedComputers.SequenceEqual(b.CheckedComputers)
         && a.CheckedGuide == b.CheckedGuide && a.CustomConversionOffered == b.CustomConversionOffered
-        && a.OverviewLayout == b.OverviewLayout && a.OverviewInPdf == b.OverviewInPdf && a.OverviewInExport == b.OverviewInExport;
+        && a.OverviewLayout == b.OverviewLayout && a.OverviewInPdf == b.OverviewInPdf && a.OverviewInExport == b.OverviewInExport
+        && a.NewDesign == b.NewDesign;
 }

@@ -38,6 +38,7 @@ public partial class App : Application
                 RequestedThemeVariant = screenshot.Theme;
             }
             var viewModel = Start(desktop);
+            FollowNewDesign(viewModel.Settings);
             var window = new MainWindow { DataContext = viewModel };
             desktop.MainWindow = window;
             if (screenshot != null)
@@ -53,6 +54,36 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    // #751: the test design is one extra style file, in the application's styles only while the switch is on.
+    private void FollowNewDesign(SettingsViewModel settings)
+    {
+        Avalonia.Styling.IStyle? added = null;
+        void Apply()
+        {
+            if (settings.NewDesignOn && added == null)
+            {
+                added = new Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://UsbHelper.App/"))
+                {
+                    Source = new Uri("avares://UsbHelper.App/Styles/NewDesign.axaml"),
+                };
+                Styles.Add(added);
+            }
+            else if (!settings.NewDesignOn && added != null)
+            {
+                Styles.Remove(added);
+                added = null;
+            }
+        }
+        settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsViewModel.NewDesignOn))
+            {
+                Apply();
+            }
+        };
+        Apply();
     }
 
     // Startup (#86): the window shows at once; the database, the USB tree and the displays are read after it, off the UI
