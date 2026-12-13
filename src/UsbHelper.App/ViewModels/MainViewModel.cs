@@ -1599,6 +1599,9 @@ public sealed class MainViewModel : ObservableObject
         return room.Length == 0 ? $"usb-helper_{stamp}.{extension}" : $"usb-helper_{room}_{stamp}.{extension}";
     }
 
+    /// <summary>Reads diagnostics.json for the zip (set by the app; null in tests, so none is made).</summary>
+    public Func<string>? ReadDiagnostics { get; set; }
+
     /// <summary>
     /// Writes the ticked <paramref name="parts"/> to <paramref name="output"/>: one part as that file alone, several as a zip
     /// of setup.json, tree.txt, screenshot.png, overview.png, log.txt and report.pdf (#135, #232, #695). The PDF only when <see cref="PdfTip"/>
@@ -1646,6 +1649,11 @@ public sealed class MainViewModel : ObservableObject
         if (parts.HasFlag(ExportParts.Log))
         {
             files.Add(("log.txt", Encoding.UTF8.GetBytes(log.Export())));
+        }
+        // The raw USB4, port and problem-code data of this computer, in every zip (not when one file is saved alone).
+        if (!single && ReadDiagnostics != null)
+        {
+            files.Add(("diagnostics.json", Encoding.UTF8.GetBytes(ReadDiagnostics())));
         }
         if (report != null)
         {

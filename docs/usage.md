@@ -322,6 +322,16 @@ when none is entered). The parts:
 - `tree.txt`: the tree as text, as File > Copy tree as text gives it.
 - `screenshot.png`: the main window as shown.
 - `log.txt`: the log.
+- `diagnostics.json` (zip only): the raw data of this computer from read-only
+  system commands (no administrator rights), in named `sections` (`system`,
+  `usb`, `thunderbolt`, `power`, `drivers`, `displays`, `audio_video`, `events`,
+  and on a Mac `storage`) under a `schema_version`. A reader ignores sections
+  it does not know, so new ones never break an old export. Left out: serial
+  numbers, hardware and provisioning ids, the computer's name, and user names
+  in folder paths. Device names and the system log's messages are kept, as
+  they are what a diagnosis needs. A command that fails is listed with its
+  error. It lets the developers check features such as USB4 link speed and
+  fault reasons from one export.
 - `report.pdf`: the PDF report (see below), only when unlocked (see
   [Unlock](#unlock)) and a room name is entered. If the PDF cannot be made, a zip still holds the other
   files and the log says why.

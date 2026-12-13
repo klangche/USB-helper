@@ -1,0 +1,185 @@
+using System.Diagnostics;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace UsbHelper.App.Platform;
+
+/// <summary>One read-only system command whose output goes into diagnostics.json, under <paramref name="Section"/>.</summary>
+public sealed record DumpCommand(string Section, string Name, string File, params string[] Arguments);
+
+/// <summary>
+/// diagnostics.json in the full setup export (#761): the raw data of this computer, grouped in named sections, so features
+/// can be built and checked from one export on Windows and macOS without running commands by hand (USB4 link speed,
+/// fault reasons, system log events, power, drivers, displays, audio and video). Read-only commands, no administrator
+/// rights. Layout: <c>schema_version</c>, <c>os</c>, and <c>sections</c>, an object of section name to a list of
+/// <c>{name, output}</c> or <c>{name, error}</c>. A reader ignores sections it does not know and treats a missing one as
+/// absent, so a new section never breaks an old export or an old reader; <c>schema_version</c> rises only when this
+/// layout itself changes. Left out: serial numbers, hardware and provisioning ids, the computer's name, user names and
+/// user folders. A command that fails is listed with its error, never left out silently.
+/// </summary>
+public static partial class DiagnosticsDump
+{
+    /// <summary>The layout version (see the summary).</summary>
+    public const int SchemaVersion = 1;
+
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>The commands of the operating system this runs on; none on an unsupported one.</summary>
+    public static IReadOnlyList<DumpCommand> Commands() =>
+        OperatingSystem.IsMacOS() ? MacCommands : OperatingSystem.IsWindows() ? WindowsCommands : [];
+
+    private static DumpCommand Mac(string section, string name, string file, params string[] arguments) => new(section, name, file, arguments);
+
+    private static DumpCommand Profiler(string section, string dataType) =>
+        new(section, "system_profiler " + dataType, "/usr/sbin/system_profiler", "-json", dataType);
+
+    private static DumpCommand Ioreg(string section, string className) =>
+        new(section, "ioreg " + className, "/usr/sbin/ioreg", "-l", "-w0", "-r", "-c", className);
+
+    private static readonly DumpCommand[] MacCommands =
+    [
+        Mac("system", "sw_vers", "/usr/bin/sw_vers"),
+        Mac("system", "kernel", "/usr/bin/uname", "-sr"),
+        Profiler("system", "SPHardwareDataType"),
+        Profiler("usb", "SPUSBDataType"),
+        Ioreg("usb", "IOUSBHostDevice"),
+        Ioreg("usb", "IOUSBHostPort"),
+        Ioreg("usb", "AppleUSBHostController"),
+        Profiler("thunderbolt", "SPThunderboltDataType"),
+        Ioreg("thunderbolt", "IOThunderboltPort"),
+        Ioreg("thunderbolt", "IOThunderboltSwitch"),
+        Profiler("power", "SPPowerDataType"),
+        Mac("power", "pmset ac and battery", "/usr/bin/pmset", "-g", "batt"),
+        Mac("drivers", "system extensions", "/usr/bin/systemextensionsctl", "list"),
+        Profiler("displays", "SPDisplaysDataType"),
+        Profiler("audio_video", "SPAudioDataType"),
+        Profiler("audio_video", "SPCameraDataType"),
+        Profiler("storage", "SPNVMeDataType"),
+        Mac("events", "log show, usb and overcurrent, last 10 minutes", "/usr/bin/log", "show", "--last", "10m", "--style", "compact",
+            "--predicate", "subsystem CONTAINS \"usb\" OR eventMessage CONTAINS[c] \"overcurrent\" OR eventMessage CONTAINS[c] \"enumerat\""),
+    ];
+
+    private static DumpCommand Windows(string section, string name, string script) =>
+        new(section, name, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script);
+
+    private const string UsbDevices = "Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -like 'USB*' }";
+
+    private static readonly DumpCommand[] WindowsCommands =
+    [
+        Windows("system", "operating system and firmware",
+            "Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,BuildNumber,OSArchitecture | ConvertTo-Json; "
+            + "Get-CimInstance Win32_BIOS | Select-Object Manufacturer,SMBIOSBIOSVersion,ReleaseDate | ConvertTo-Json; "
+            + "Get-CimInstance Win32_ComputerSystem | Select-Object Manufacturer,Model,SystemType | ConvertTo-Json"),
+        Windows("usb", "USB devices, status and problem code", UsbDevices + " | Select-Object Class,FriendlyName,InstanceId,Status,Problem | ConvertTo-Json"),
+        Windows("usb", "USB device properties",
+            UsbDevices + " | ForEach-Object { $id = $_.InstanceId; Get-PnpDeviceProperty -InstanceId $id | Select-Object @{n='InstanceId';e={$id}},KeyName,Data } | ConvertTo-Json -Depth 3"),
+        Windows("thunderbolt", "USB4 router properties (lane speed 20, lane width 21)",
+            "Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -like 'USB4*' } | ForEach-Object { $id = $_.InstanceId; Get-PnpDeviceProperty -InstanceId $id | Select-Object @{n='InstanceId';e={$id}},KeyName,Data } | ConvertTo-Json -Depth 3"),
+        Windows("drivers", "USB drivers",
+            "Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceID -like 'USB*' } | Select-Object DeviceName,DriverVersion,DriverProviderName,DriverDate,InfName | ConvertTo-Json"),
+        Windows("power", "USB power settings and battery", "powercfg /query SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3; Get-CimInstance Win32_Battery | Select-Object Name,BatteryStatus,EstimatedChargeRemaining | ConvertTo-Json"),
+        Windows("displays", "monitors and video controllers",
+            "Get-PnpDevice -PresentOnly -Class Monitor | Select-Object FriendlyName,InstanceId,Status | ConvertTo-Json; Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion,CurrentHorizontalResolution,CurrentVerticalResolution,CurrentRefreshRate | ConvertTo-Json"),
+        Windows("audio_video", "audio, camera and media devices",
+            "Get-PnpDevice -PresentOnly | Where-Object { $_.Class -in 'AudioEndpoint','Camera','Image','MEDIA' } | Select-Object Class,FriendlyName,InstanceId,Status,Problem | ConvertTo-Json"),
+        Windows("events", "System log, USB, disk and plug and play, last 24 hours",
+            "Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddDays(-1)} -MaxEvents 2000 -ErrorAction SilentlyContinue | Where-Object { $_.ProviderName -match 'USB|disk|storahci|stornvme|Kernel-PnP|Kernel-Power|UserPnp' } | Select-Object -First 200 TimeCreated,Id,ProviderName,LevelDisplayName,Message | ConvertTo-Json"),
+    ];
+
+    /// <summary>Runs <paramref name="commands"/> with <paramref name="run"/> (it throws when a command failed) and writes the JSON.</summary>
+    public static string Write(IReadOnlyList<DumpCommand> commands, Func<DumpCommand, string> run)
+    {
+        using var stream = new MemoryStream();
+        using (var json = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+        {
+            json.WriteStartObject();
+            json.WriteNumber("schema_version", SchemaVersion);
+            json.WriteString("os", System.Runtime.InteropServices.RuntimeInformation.OSDescription);
+            json.WriteStartObject("sections");
+            foreach (var section in commands.GroupBy(command => command.Section))
+            {
+                json.WriteStartArray(section.Key);
+                foreach (var command in section)
+                {
+                    json.WriteStartObject();
+                    json.WriteString("name", command.Name);
+                    try
+                    {
+                        json.WriteString("output", Redact(run(command)));
+                    }
+                    catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or IOException)
+                    {
+                        json.WriteString("error", e.Message);
+                    }
+                    json.WriteEndObject();
+                }
+                json.WriteEndArray();
+            }
+            json.WriteEndObject();
+            json.WriteEndObject();
+        }
+        return Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    /// <summary>This computer's dump: every command of <see cref="Commands"/>, run for real.</summary>
+    public static string Read()
+    {
+        // In parallel: the slowest command (the system log) sets the time, not the sum.
+        var commands = Commands();
+        var results = commands.Select(command => Task.Run(() =>
+        {
+            try
+            {
+                return (Output: Run(command), Error: (Exception?)null);
+            }
+            catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or IOException)
+            {
+                return (Output: "", Error: e);
+            }
+        })).ToArray();
+        return Write(commands, command =>
+        {
+            var result = results[Array.IndexOf(commands.ToArray(), command)].Result;
+            return result.Error == null ? result.Output : throw new InvalidOperationException(result.Error.Message);
+        });
+    }
+
+    /// <summary>Serial numbers, hardware ids and user names in folder paths out: a serial property's value, and the serial part of a Windows USB instance id.</summary>
+    public static string Redact(string text) =>
+        UserFolder().Replace(Ids().Replace(InstanceSerial().Replace(Serial().Replace(text, "$1\"<removed>\""), "$1<removed>"), "$1\"<removed>\""), "$1<user>");
+
+    // Hardware and provisioning ids ("platform_UUID", "Hardware UUID", "provisioning_UDID").
+    [GeneratedRegex(@"((?:platform_UUID|hardware[ _]UUID|provisioning_UDID|Provisioning UDID)[^=:\n]*[""']?\s*[=:]\s*)""[^""\n]*""", RegexOptions.IgnoreCase)]
+    private static partial Regex Ids();
+
+    // The user's name in a folder path: C:\Users\name, /Users/name, JSON-escaped or not.
+    [GeneratedRegex(@"((?:[A-Za-z]:\\{1,2}Users\\{1,2}|/Users/))[^\s""\\/]+", RegexOptions.IgnoreCase)]
+    private static partial Regex UserFolder();
+
+    // "Serial Number" = "..."  /  "kUSBSerialNumberString" = "..."  /  "USB Serial Number": "..."
+    [GeneratedRegex(@"((?:serial[ _]?number|kUSBSerialNumberString)[^=:\n]*[""']?\s*[=:]\s*)""[^""\n]*""", RegexOptions.IgnoreCase)]
+    private static partial Regex Serial();
+
+    // USB\VID_046D&PID_C077\<serial or port id>: the last segment of a device (not interface) instance id.
+    [GeneratedRegex(@"(USB\\VID_[0-9A-F]{4}&PID_[0-9A-F]{4}\\)[^\s""\\]+", RegexOptions.IgnoreCase)]
+    private static partial Regex InstanceSerial();
+
+    private static string Run(DumpCommand command)
+    {
+        var info = new ProcessStartInfo(command.File) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        foreach (var argument in command.Arguments)
+        {
+            info.ArgumentList.Add(argument);
+        }
+        using var process = Process.Start(info) ?? throw new InvalidOperationException($"{command.File} did not start.");
+        var output = process.StandardOutput.ReadToEndAsync();
+        process.StandardError.ReadToEndAsync();
+        if (!process.WaitForExit(Timeout))
+        {
+            process.Kill();
+            throw new InvalidOperationException($"{command.Name} timed out.");
+        }
+        return output.Result;
+    }
+}
