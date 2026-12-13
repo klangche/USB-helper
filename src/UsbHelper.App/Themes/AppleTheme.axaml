@@ -17,8 +17,8 @@
           <SolidColorBrush x:Key="SystemControlPageBackgroundBaseHighBrush" Color="#F5F5F7" />
           <SolidColorBrush x:Key="SystemControlBackgroundChromeMediumLowBrush" Color="#ECECEE" />
           <SolidColorBrush x:Key="SystemControlForegroundBaseHighBrush" Color="#1D1D1F" />
-          <SolidColorBrush x:Key="AppleSurface" Color="#F5F5F7" />
-          <SolidColorBrush x:Key="AppleSeparator" Color="#D2D2D7" />
+          <SolidColorBrush x:Key="AppSurface" Color="#F5F5F7" />
+          <SolidColorBrush x:Key="AppSeparator" Color="#D2D2D7" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
           <Color x:Key="SystemAccentColor">#0A84FF</Color>
@@ -29,8 +29,8 @@
           <SolidColorBrush x:Key="SystemControlPageBackgroundBaseLowBrush" Color="#1E1E1E" />
           <SolidColorBrush x:Key="SystemControlBackgroundChromeMediumLowBrush" Color="#2C2C2E" />
           <SolidColorBrush x:Key="SystemControlForegroundBaseHighBrush" Color="#F5F5F7" />
-          <SolidColorBrush x:Key="AppleSurface" Color="#1E1E1E" />
-          <SolidColorBrush x:Key="AppleSeparator" Color="#3A3A3C" />
+          <SolidColorBrush x:Key="AppSurface" Color="#1E1E1E" />
+          <SolidColorBrush x:Key="AppSeparator" Color="#3A3A3C" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
     </ResourceDictionary>
@@ -40,7 +40,7 @@
   <Style Selector="Window">
     <Setter Property="FontFamily" Value="SF Pro Text, Segoe UI Variable Text, Segoe UI, Inter, sans-serif" />
     <Setter Property="FontSize" Value="13" />
-    <Setter Property="Background" Value="{DynamicResource AppleSurface}" />
+    <Setter Property="Background" Value="{DynamicResource AppSurface}" />
   </Style>
   <Style Selector="TextBlock">
     <Setter Property="LineHeight" Value="18" />
