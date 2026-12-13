@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="using:UsbHelper.App.Resources"
+             x:Class="UsbHelper.App.OverviewView">
+
+  <!-- #694, #755: the USB tree drawn by tier, in the tree's place; always seven bands, the last "Tier 7+" (#735). The buttons
+       switch the layout. The drawing is the one the PDF and export use, in the theme's colours. -->
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,8">
+      <ToggleButton x:Name="Circles" Content="{x:Static res:Strings.OverviewCircles}" Click="LayoutClick" />
+      <ToggleButton x:Name="LeftToRight" Content="{x:Static res:Strings.OverviewLeftToRight}" Click="LayoutClick" />
+      <ToggleButton x:Name="TopToBottom" Content="{x:Static res:Strings.OverviewTopToBottom}" Click="LayoutClick" />
+    </StackPanel>
+    <!-- The warnings of the boxes drawn with an orange mark: the philosophy's limits reached or passed, and MST. -->
+    <ScrollViewer DockPanel.Dock="Bottom" MaxHeight="96" Margin="0,8,0,0" IsVisible="{Binding #Warnings.ItemCount}">
+      <ItemsControl x:Name="Warnings">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+    <Border x:Name="Canvas" CornerRadius="8" ClipToBounds="True">
+      <Image x:Name="Drawing" Stretch="Uniform" />
+    </Border>
+  </DockPanel>
+</UserControl>

@@ -23,6 +23,5 @@ public class LargeDialogTests
     [InlineData("PdfViewerWindow.axaml")]
     [InlineData("CustomGuideWindow.axaml")]
     [InlineData("PhilosophyWizardWindow.axaml")]
-    [InlineData("OverviewWindow.axaml")]
     public void TheWindowIsDrawnInsideTheMainWindow(string file) => Assert.Equal("InAppDialog", Xaml(file).Name.LocalName);
 }

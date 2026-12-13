@@ -103,6 +103,11 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                     {
                         ShowBrandingLogo(viewModel);
                     }
+                    if (e.PropertyName is nameof(MainViewModel.OverviewVersion) or nameof(MainViewModel.OverviewShown) && viewModel.OverviewShown)
+                    {
+                        // #755: the overview in the tree's place, drawn from the tree as it is now.
+                        OverviewPanel.Show(viewModel.Overview(), viewModel.Settings.OverviewLayout);
+                    }
                     if (e.PropertyName == nameof(MainViewModel.SessionOffer) && viewModel.SessionOffer is { } offer)
                     {
                         ShowSessionOffer(viewModel, offer);
@@ -464,15 +469,6 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     void IMainWindowActions.OpenLink(Uri url) => _ = Launcher.LaunchUriAsync(url);
 
     void IMainWindowActions.ShowProfile(string yaml) => _ = new ProfileWindow { Yaml = yaml }.ShowDialog(this);
-
-    void IMainWindowActions.ShowOverview()
-    {
-        if (DataContext is MainViewModel viewModel && viewModel.Roots.Count > 0)
-        {
-            // #695: it opens in the layout the settings pick for the PDF and export; the buttons there change only the window.
-            _ = new OverviewWindow(viewModel.Overview(), viewModel.Settings.OverviewLayout).ShowDialog(this);
-        }
-    }
 
     // One Tests window at a time (#715): a second click brings the open one to the front.
     void IMainWindowActions.ShowTests()

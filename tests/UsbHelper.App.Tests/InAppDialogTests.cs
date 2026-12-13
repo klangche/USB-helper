@@ -30,6 +30,5 @@ public class InAppDialogTests
     // A click beside the export popup or the visual overview closes it, like its close button.
     [Theory]
     [InlineData("ExportWindow.axaml")]
-    [InlineData("OverviewWindow.axaml")]
     public void AClickOutsideClosesTheDialog(string file) => Assert.Equal("True", (string?)Xaml(file).Attribute("ClosesOnClickOutside"));
 }

@@ -2063,8 +2063,11 @@ This version keeps running.</value>
   <data name="TestsChartTip" xml:space="preserve">
     <value>Last 60 seconds: read in blue, write in orange, the link's signalling rate as the dashed line.</value>
   </data>
+  <data name="ViewTree" xml:space="preserve">
+    <value>Tree</value>
+  </data>
   <data name="OverviewButton" xml:space="preserve">
-    <value>Visual overview</value>
+    <value>Overview</value>
   </data>
   <data name="OverviewButtonTip" xml:space="preserve">
     <value>The USB tree drawn by tier, with the computer's own hubs as their own tiers</value>

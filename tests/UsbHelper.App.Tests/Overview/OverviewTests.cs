@@ -272,4 +272,54 @@ public class OverviewTests
         Assert.Equal(OverviewDrawing.OverMaxFill, Band(6)); // Red even where no box reaches.
         Assert.Equal(OverviewDrawing.OverMaxFill, Band(7));
     }
+
+    private static byte[] Render(OverviewNode root, OverviewPalette? palette)
+    {
+        using var bitmap = new SKBitmap(600, 400);
+        using (var canvas = new SKCanvas(bitmap))
+        {
+            OverviewDrawing.Draw(canvas, root, OverviewLayoutKind.TopToBottom, SKRect.Create(600, 400), colours: palette);
+        }
+        return bitmap.Bytes;
+    }
+
+    private static OverviewNode Computer(params OverviewNode[] children) => new("Host", 1, OverviewNodeKind.Computer, null, children);
+
+    private static OverviewNode Camera(UsbDeviceKind? media, params string[] warnings) =>
+        new("Camera", 2, OverviewNodeKind.Device, null, [])
+        {
+            Media = media,
+            Warnings = warnings,
+        };
+
+    // #755: the audio, camera or multimedia icon and the warning mark are drawn on the box, and only there.
+    [Theory]
+    [InlineData(UsbDeviceKind.Camera)]
+    [InlineData(UsbDeviceKind.Audio)]
+    [InlineData(UsbDeviceKind.CameraAndAudio)]
+    public void AMediaDeviceAndAWarningAreDrawn(UsbDeviceKind media)
+    {
+        var plain = Render(Computer(Camera(null)), null);
+
+        Assert.NotEqual(plain, Render(Computer(Camera(media)), null));
+        Assert.NotEqual(plain, Render(Computer(Camera(null, "Reached the limit")), null));
+        Assert.NotEqual(Render(Computer(Camera(media)), null), Render(Computer(Camera(media, "Reached the limit")), null));
+    }
+
+    // #755: the window draws in the theme's colours: a dark theme gives a dark overview, the PDF's stays on white.
+    [Fact]
+    public void ADarkThemeGivesADarkOverview()
+    {
+        var dark = OverviewPalette.FromTheme(new SKColor(0x1E, 0x1E, 0x1E), new SKColor(0xF5, 0xF5, 0xF7), new SKColor(0x0A, 0x84, 0xFF));
+        using var bitmap = SKBitmap.Decode(OverviewDrawing.Png(Chain(3), OverviewLayoutKind.TopToBottom, 600, 400, 1));
+        using var themed = new SKBitmap(600, 400);
+        using (var canvas = new SKCanvas(themed))
+        {
+            OverviewDrawing.Draw(canvas, Chain(3), OverviewLayoutKind.TopToBottom, SKRect.Create(600, 400), colours: dark);
+        }
+
+        Assert.Equal(SKColors.White, bitmap.GetPixel(6, 4 + (int)(5.5f * 56)));
+        Assert.Equal(new SKColor(0x1E, 0x1E, 0x1E), themed.GetPixel(6, 4 + (int)(5.5f * 56)));
+        Assert.True(OverviewPalette.FromTheme(SKColors.White, SKColors.Black, SKColors.Blue).Shadow < dark.Shadow);
+    }
 }
