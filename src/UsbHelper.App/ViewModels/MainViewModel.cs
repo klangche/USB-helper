@@ -848,7 +848,7 @@ public sealed class MainViewModel : ObservableObject
                 ? string.Format(CultureInfo.CurrentCulture, Strings.CompareSetupIdentical, fileName)
                 : string.Format(CultureInfo.CurrentCulture, Strings.CompareSetupDiffers, fileName, differences.Count, string.Join('\n', differences));
         }
-        catch (Exception e) when (e is System.Text.Json.JsonException or NotSupportedException)
+        catch (Exception e) when (e is System.Text.Json.JsonException or NotSupportedException or ArgumentException or InvalidOperationException or KeyNotFoundException)
         {
             return e.Message;
         }
