@@ -10,8 +10,6 @@
           <Color x:Key="SystemAccentColor">#007AFF</Color>
           <Color x:Key="SystemAccentColorLight1">#0A84FF</Color>
           <Color x:Key="SystemAccentColorDark1">#0062CC</Color>
-          <Color x:Key="SystemAltHighColor">#FFFFFF</Color>
-          <SolidColorBrush x:Key="SystemControlBackgroundAltHighBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="SystemControlPageBackgroundAltHighBrush" Color="#F5F5F7" />
           <SolidColorBrush x:Key="SystemControlPageBackgroundChromeLowBrush" Color="#F5F5F7" />
           <SolidColorBrush x:Key="SystemControlPageBackgroundBaseLowBrush" Color="#F5F5F7" />
