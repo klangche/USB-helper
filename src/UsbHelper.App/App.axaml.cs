@@ -135,6 +135,7 @@ public partial class App : Application
         settings.AppUpdates = kind != UpdateKind.Store;
         var viewModel = new MainViewModel(platform.ReadIdentity(), platform.ReadMonitors, log, settings)
         {
+            ReadDiagnostics = DiagnosticsDump.Read,
             Update = kind == UpdateKind.Store ? null : new UpdateViewModel(http, AppVersion.Current, kind, kind == UpdateKind.MacOs ? MacOsUpdateFolder : UpdateFolder,
                 file => Install(file, bundle, desktop), page => OpenPage(page, desktop, log), log, UpdateCheckTimeout, settings, cannotInstall, lastFailure),
         };
