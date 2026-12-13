@@ -55,15 +55,22 @@ public static class OverviewDrawing
         lock (ReportPdf.Gate) // The Inter faces are shared with the PDF (see ReportPdf).
         {
             palette = colours ?? OverviewPalette.Light;
-            using var background = new SKPaint { Color = Background };
-            canvas.DrawRect(bounds, background);
-            // A small tree is drawn larger, cards, names and all, so it fills the space instead of sitting small in it.
-            var zoom = fixedZoom ?? Zoom(root, kind, bounds.Size);
-            canvas.Save();
-            canvas.Translate(bounds.Left, bounds.Top);
-            canvas.Scale(zoom);
-            DrawAt(canvas, root, kind, SKRect.Create(bounds.Width / zoom, bounds.Height / zoom));
-            canvas.Restore();
+            try
+            {
+                using var background = new SKPaint { Color = Background };
+                canvas.DrawRect(bounds, background);
+                // A small tree is drawn larger, cards, names and all, so it fills the space instead of sitting small in it.
+                var zoom = fixedZoom ?? Zoom(root, kind, bounds.Size);
+                canvas.Save();
+                canvas.Translate(bounds.Left, bounds.Top);
+                canvas.Scale(zoom);
+                DrawAt(canvas, root, kind, SKRect.Create(bounds.Width / zoom, bounds.Height / zoom));
+                canvas.Restore();
+            }
+            finally
+            {
+                palette = OverviewPalette.Light; // Helpers used outside a drawing, and the tests, see the light one.
+            }
         }
     }
 

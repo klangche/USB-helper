@@ -428,8 +428,8 @@ public sealed class MainViewModel : ObservableObject
             Window?.CopyText(TreeWithHeader());
         }, () => Roots.Count > 0);
         ExportSetupCommand = new RelayCommand(() => Window?.ExportSetup(), () => Roots.Count > 0);
-        ShowOverviewCommand = new RelayCommand(() => ShowsOverview = true, () => Roots.Count > 0);
-        ShowTreeCommand = new RelayCommand(() => ShowsOverview = false);
+        ShowOverviewCommand = new RelayCommand(() => Switch(true), () => Roots.Count > 0);
+        ShowTreeCommand = new RelayCommand(() => Switch(false));
         ShowLogCommand = new RelayCommand(() => Window?.ShowLog());
         ShowTestsCommand = new RelayCommand(() => Window?.ShowTests());
         RefreshCommand = new RelayCommand(() => Window?.ConfirmRefresh(), () => !IsLoading);
@@ -1510,21 +1510,15 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>The Tree side of the switch (#755).</summary>
     public RelayCommand ShowTreeCommand { get; }
 
-    /// <summary>The switch is on Overview (#755); the view shows it only while there is a tree to draw, see <see cref="OverviewShown"/>.</summary>
-    public bool ShowsOverview
-    {
-        get => showsOverview;
-        private set
-        {
-            if (SetField(ref showsOverview, value))
-            {
-                OnPropertyChanged(nameof(OverviewShown));
-                OnPropertyChanged(nameof(TreeShown));
-            }
-        }
-    }
-
     private bool showsOverview;
+
+    // Notifies even when nothing changed, so a click on the side already chosen puts its check back (#755).
+    private void Switch(bool overview)
+    {
+        showsOverview = overview;
+        OnPropertyChanged(nameof(OverviewShown));
+        OnPropertyChanged(nameof(TreeShown));
+    }
 
     /// <summary>The window shows the overview in the tree's place.</summary>
     public bool OverviewShown => showsOverview && Roots.Count > 0;

@@ -12,7 +12,7 @@
       <ToggleButton x:Name="TopToBottom" Content="{x:Static res:Strings.OverviewTopToBottom}" Click="LayoutClick" />
     </StackPanel>
     <!-- The warnings of the boxes drawn with an orange mark: the philosophy's limits reached or passed, and MST. -->
-    <ScrollViewer DockPanel.Dock="Bottom" MaxHeight="96" Margin="0,8,0,0" IsVisible="{Binding #Warnings.ItemCount}">
+    <ScrollViewer x:Name="WarningsBox" DockPanel.Dock="Bottom" MaxHeight="96" Margin="0,8,0,0" IsVisible="False">
       <ItemsControl x:Name="Warnings">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="x:String">

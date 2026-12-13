@@ -52,7 +52,9 @@ public partial class OverviewView : UserControl
             layout = kind;
             started = true;
         }
-        Warnings.ItemsSource = root.All().SelectMany(node => node.Warnings.Select(warning => $"⚠ {node.Name}: {warning}")).ToList();
+        var warnings = root.All().SelectMany(node => node.Warnings.Select(warning => $"⚠ {node.Name}: {warning}")).ToList();
+        Warnings.ItemsSource = warnings;
+        WarningsBox.IsVisible = warnings.Count > 0;
         Checked();
         PostRedraw();
     }
@@ -87,7 +89,7 @@ public partial class OverviewView : UserControl
     }
 
     // The surface, the text and the accent of the theme in use, as the drawing's palette (#755). The surface is the app's
-    // named colour AppSurface (#756) where it exists, else the system's page background.
+    // named colour AppSurface (#756) once that theme system is in, else the system's page background.
     private OverviewPalette Palette()
     {
         SKColor? Of(string key) =>
