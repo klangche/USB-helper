@@ -9,6 +9,7 @@ using UsbHelper.App.Licensing;
 using UsbHelper.App.Platform;
 using UsbHelper.App.Resources;
 using UsbHelper.App.Settings;
+using UsbHelper.App.Themes;
 using UsbHelper.App.Update;
 using UsbHelper.App.ViewModels;
 using UsbHelper.Core.Database;
@@ -38,7 +39,7 @@ public partial class App : Application
                 RequestedThemeVariant = screenshot.Theme;
             }
             var viewModel = Start(desktop);
-            FollowNewDesign(viewModel.Settings);
+            FollowTheme(viewModel.Settings);
             var window = new MainWindow { DataContext = viewModel };
             desktop.MainWindow = window;
             if (screenshot != null)
@@ -56,31 +57,35 @@ public partial class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    // #751: the test design is one extra style file, in the application's styles only while the switch is on.
-    private void FollowNewDesign(SettingsViewModel settings)
+    // #756: the chosen theme is one Styles file after DefaultTheme.axaml; it is swapped live when the choice or the licence changes.
+    private void FollowTheme(SettingsViewModel settings)
     {
         Avalonia.Styling.IStyle? added = null;
+        AppTheme? shown = null;
         void Apply()
         {
-            if (settings.NewDesignOn && added == null)
+            var theme = settings.ActiveTheme;
+            if (theme == shown)
             {
-                added = new Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://UsbHelper.App/"))
-                {
-                    Source = new Uri("avares://UsbHelper.App/Styles/NewDesign.axaml"),
-                };
-                Styles.Add(added);
+                return;
             }
-            else if (!settings.NewDesignOn && added != null)
+            if (added != null)
             {
                 Styles.Remove(added);
                 added = null;
             }
+            if (theme.Create != null)
+            {
+                added = theme.Create();
+                Styles.Add(added);
+            }
+            shown = theme;
         }
         settings.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(SettingsViewModel.NewDesignOn))
+            if (e.PropertyName == nameof(SettingsViewModel.ActiveTheme))
             {
-                Apply();
+                Dispatcher.UIThread.Post(Apply);
             }
         };
         Apply();

@@ -1,4 +1,5 @@
 using UsbHelper.App.Licensing;
+using UsbHelper.App.Themes;
 using UsbHelper.App.ViewModels;
 
 namespace UsbHelper.App.Tests.Licensing;
@@ -14,11 +15,20 @@ public sealed class DesignTesterTests
     public void OtherLicencesAreRefused(string? email) => Assert.False(DesignTester.Allows(email));
 
     [Fact]
-    public void ALockedSettingsModelOffersNoSwitch()
+    public void ALockedSettingsModelOffersOnlyTheDefaultTheme()
     {
-        var settings = new SettingsViewModel { NewDesign = true };
+        var settings = new SettingsViewModel { ThemeIndex = 0 };
 
-        Assert.False(settings.NewDesignAvailable);
-        Assert.False(settings.NewDesignOn);
+        Assert.False(settings.ThemesOffered);
+        Assert.Equal(["Default"], settings.ThemeNames);
+        Assert.Equal(AppTheme.Default, settings.ActiveTheme);
+    }
+
+    [Fact]
+    public void ARestrictedThemeFallsBackToTheDefaultUnlessAllowed()
+    {
+        Assert.Equal(AppTheme.Default, AppTheme.Resolve("apple", allowRestricted: false));
+        Assert.Equal(AppTheme.Apple, AppTheme.Resolve("apple", allowRestricted: true));
+        Assert.Equal(AppTheme.Default, AppTheme.Resolve("unknown", allowRestricted: true));
     }
 }

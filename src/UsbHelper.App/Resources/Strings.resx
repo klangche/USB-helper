@@ -2109,8 +2109,8 @@ This version keeps running.</value>
   <data name="SettingsOverviewInExport" xml:space="preserve">
     <value>Tick the visual overview in the export</value>
   </data>
-  <data name="SettingsNewDesign" xml:space="preserve">
-    <value>New design (test)</value>
+  <data name="SettingsTheme" xml:space="preserve">
+    <value>Theme</value>
   </data>
   <data name="ExportPartOverview" xml:space="preserve">
     <value>Visual overview (PNG)</value>

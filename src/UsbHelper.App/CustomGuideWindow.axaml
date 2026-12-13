@@ -23,7 +23,7 @@
         <ItemsControl ItemsSource="{Binding Errors}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="x:String">
-              <SelectableTextBlock Text="{Binding}" FontFamily="monospace" TextWrapping="Wrap" Foreground="#C62828" />
+              <SelectableTextBlock Text="{Binding}" FontFamily="monospace" TextWrapping="Wrap" Foreground="{DynamicResource AppDanger}" />
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
