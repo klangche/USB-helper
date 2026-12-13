@@ -86,18 +86,19 @@ public partial class OverviewView : UserControl
         }
     }
 
-    // The page background, the text and the accent of the theme in use, as the drawing's palette (#755).
+    // The surface, the text and the accent of the theme in use, as the drawing's palette (#755). The surface is the app's
+    // named colour AppSurface (#756) where it exists, else the system's page background.
     private OverviewPalette Palette()
     {
-        SKColor Of(string key, SKColor fallback) =>
-            this.TryFindResource(key, ActualThemeVariant, out var value) && value is ISolidColorBrush brush
-                ? new SKColor(brush.Color.R, brush.Color.G, brush.Color.B)
-                : this.TryFindResource(key, ActualThemeVariant, out var plain) && plain is Color color ? new SKColor(color.R, color.G, color.B) : fallback;
+        SKColor? Of(string key) =>
+            this.TryFindResource(key, ActualThemeVariant, out var value)
+                ? value switch { ISolidColorBrush brush => new SKColor(brush.Color.R, brush.Color.G, brush.Color.B), Color color => new SKColor(color.R, color.G, color.B), _ => null }
+                : null;
         var dark = ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark;
         return OverviewPalette.FromTheme(
-            Of("SystemControlPageBackgroundAltHighBrush", dark ? SKColors.Black : SKColors.White),
-            Of("SystemControlForegroundBaseHighBrush", dark ? SKColors.White : SKColors.Black),
-            Of("SystemAccentColor", OverviewPalette.Light.Accent));
+            Of("AppSurface") ?? Of("SystemControlPageBackgroundAltHighBrush") ?? (dark ? SKColors.Black : SKColors.White),
+            Of("SystemControlForegroundBaseHighBrush") ?? (dark ? SKColors.White : SKColors.Black),
+            Of("SystemAccentColor") ?? OverviewPalette.Light.Accent);
     }
 
     // Drawn straight into the bitmap's pixels at the screen's scale. The bitmap stays at 96 dpi, so its size is its pixels and
