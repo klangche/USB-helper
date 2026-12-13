@@ -307,6 +307,41 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
   (`Type:`, `Summary:`, `Breaking:`). Release notes are built from pull
   request titles and these fragments; release automation removes them.
 
+# Pull request rules
+
+- Every pull request targets the integration branch named in `## Project`
+  (`Integration branch:`). If none is set, target `main`. The integration
+  branch merges to the release branch (`Release branch:`, default `main`)
+  at release. Never hard-code a branch name; read it from `## Project`.
+- Open it ready, never draft, and only after the mandatory checks are green.
+- Rebase on the integration branch and resolve conflicts before handoff. One change per pull
+  request. Bump the version and add a fragment. State what was tested and
+  what was not. With several open pull requests, state the merge order.
+- Without git (AI chat): keep numbered versions with a changelog line and
+  never overwrite the previous one, so a rollback is always possible.
+- The agent does the work (default branch = integration branch, protection on
+  integration and release branch requiring CI); the owner only approves. If impossible, guide and
+  verify through the API.
+
+# Release stop
+
+- `Release after features: N` in `## Project` (default 5; 0 = off). Skipped
+  when the integration and release branch are the same.
+- Before opening a feature pull request (title `Added:`), run
+  `python scripts/controlroom.py release-check` (or count the `Type: Added`
+  fragments in `changes/` that are on the integration branch but not on the
+  release branch). At or over N: do not start the feature. Stop, tell the
+  owner, and propose a release pull request (integration to release, with
+  its merge order) for the owner to approve.
+- `Fixed:`, `Changed:` and `Security:` pull requests are never blocked.
+
+# Branch settings on update
+
+- An update never edits `## Project`. If it has no `Integration branch:`,
+  behaviour stays as today (`main`) until the owner approves the proposed
+  `Integration branch: dev`, `Release branch: main`, `Release after features: 5`
+  (`update --adopt-branches` writes them). New installs get these values.
+
 # Selected philosophies
 
 # Engineering philosophy
@@ -376,6 +411,10 @@ Use for investigation, comparisons, fact-finding, evaluation, and decision suppo
 - End with a practical conclusion or next step when a decision is requested.
 
 ## Project
+
+- Integration branch: dev
+- Release branch: main
+- Release after features: 5
 
 Filled in by the setup pull request. Changed only by the owner.
 
