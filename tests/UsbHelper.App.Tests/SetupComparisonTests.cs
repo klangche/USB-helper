@@ -18,7 +18,8 @@ public class SetupComparisonTests
     private static SetupFile MacOf(SetupFile room) => room with
     {
         Computer = new ComputerIdentity("Apple Inc.", "Mac15,6", "Apple M3 Pro", "macos-apple-silicon"),
-    } with { HostOs = "macOS 27.2.0" };
+    } with
+    { HostOs = "macOS 27.2.0" };
 
     private static HardwareDatabase Database()
     {
