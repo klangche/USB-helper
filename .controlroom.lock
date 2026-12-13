@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "product": "Controlroom",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "config": {
     "schema_version": 1,
     "profile": "all",
@@ -47,11 +47,10 @@
     ".controlroom/philosophies/work/instructions.md": "4b7b70e46251868347ea56e43bd756e4c35c06e24c77ad7a3814ccac0d1c919c",
     ".controlroom/philosophies/writing/instructions.md": "539f68f77ee89d297d39ce8b850ccb2655ec9f4a38e86cff767eafba2dccc6a1",
     ".github/ISSUE_TEMPLATE/plan.yml": "9db09a38cff7e48e8d447faac045960d611509e6465c24a7470c66e374a32b22",
-    ".github/copilot-instructions.md": "b0acd79002208895286fa5d078343d6b7ed5fba1bbaeeb10406b34ee35e99597",
-    ".github/pull_request_template.md": "21b6a3a43dc5a8a87f488c2a33b336395b2bd3b569d145ab59af7aa3221f3392",
+    ".github/copilot-instructions.md": "9a5b2d213de325650fc44bd8ab2a37aad14b2873af2c8374cb64ff82be5a1443",
+    ".github/pull_request_template.md": "90d4928dfde5f30d1f0e7a260739d2df8976a4a182ee8ae3e1fd3c0e0672dc68",
     ".github/workflows/labels.yml": "f061921554e816e9107c9dec93c6611e5a8d062cbd00a7459d0050a8befe2052",
-    "AGENTS.md": "aaeb2cd166b8ed597744177e58403d989f03d6bc332fba70b3c0b16a2f80c0ad",
-    "CLAUDE.md": "a0256fcb5a8f32b9f215f0b8699f9dacbff9d05a04c436b5cd112b2e36f59733",
+    "AGENTS.md": "1a7224c61b92979e28fbf479ae02010c27a12d647ead6a3eaadcd833bbfe3866",
     "GEMINI.md": "1fad3a475bc805db40579fef315ce137f65e7bb349279096faaf8a076579317d"
   }
 }
