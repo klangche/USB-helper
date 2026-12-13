@@ -103,6 +103,9 @@
     <StackPanel Spacing="4">
       <Button Content="{x:Static res:Strings.TestPhilosophyButton}" Click="TestPhilosophy" />
       <SelectableTextBlock x:Name="TestPhilosophyResult" TextWrapping="Wrap" FontFamily="monospace" FontSize="12" />
+      <!-- #523: another machine's setup.json, judged for every system and philosophy against this computer. -->
+      <Button Content="{x:Static res:Strings.CompareSetupButton}" Click="CompareSetup" />
+      <SelectableTextBlock x:Name="CompareSetupResult" TextWrapping="Wrap" FontFamily="monospace" FontSize="12" />
     </StackPanel>
 
     <TextBlock Text="{x:Static res:Strings.SettingsSavedAt}" TextWrapping="Wrap" Opacity="0.7" />

@@ -829,6 +829,31 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Settings → Compare with a setup file... (#523): this computer's setup against <paramref name="json"/>, another
+    /// machine's setup.json, every philosophy and system. "Identical", or each difference with its reason.
+    /// </summary>
+    public string CompareSetupFile(string fileName, string json)
+    {
+        if (database == null)
+        {
+            return Strings.CompareSetupNoDatabase;
+        }
+        try
+        {
+            var other = SetupFile.FromJson(json);
+            var differences = SetupComparison.Differences(database, Setup(DateOnly.FromDateTime(DateTime.Now), AppVersion.Current), Strings.CompareSetupThis, other, fileName);
+            log.Add($"Setup compared with {fileName}: {(differences.Count == 0 ? "identical" : $"{differences.Count} difference(s)")}");
+            return differences.Count == 0
+                ? string.Format(CultureInfo.CurrentCulture, Strings.CompareSetupIdentical, fileName)
+                : string.Format(CultureInfo.CurrentCulture, Strings.CompareSetupDiffers, fileName, differences.Count, string.Join('\n', differences));
+        }
+        catch (Exception e) when (e is System.Text.Json.JsonException or NotSupportedException or ArgumentException or InvalidOperationException or KeyNotFoundException)
+        {
+            return e.Message;
+        }
+    }
+
     /// <summary>The Custom entry's Wizard... link (#402, #432): the philosophy wizard, on the draft kept from last time.</summary>
     public RelayCommand OpenPhilosophyWizardCommand => field ??= new RelayCommand(OpenPhilosophyWizard);
 
@@ -1659,6 +1684,7 @@ public sealed class MainViewModel : ObservableObject
             ComputerProfile = ThisComputerProfile is { } judgedWith ? $"{judgedWith.Id} ({judgedWith.Files[^1]})" : null,
             LicensedTo = Entitlements.LicensedTo,
             Database = DatabaseMarker,
+            HostOs = OperatingSystemName(),
             Philosophy = guide is { Format: >= 4 } used ? used.ReportLine : guide?.Name,
         };
     }
