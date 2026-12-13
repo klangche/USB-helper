@@ -50,6 +50,9 @@ public partial class SettingsWindow : InAppDialog
     /// <summary>Reads a philosophy file by name and text and says what it is or what is wrong (#376).</summary>
     public Func<string, string, string>? TestPhilosophyFile { get; init; }
 
+    /// <summary>Compares this computer's setup with another's (#523): the file's name and text to the result.</summary>
+    public Func<string, string, string>? CompareSetupFile { get; init; }
+
     private void LogoChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(SettingsViewModel.LogoPreview))
@@ -99,6 +102,30 @@ public partial class SettingsWindow : InAppDialog
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             TestPhilosophyResult.Text = error.Message;
+        }
+    }
+
+    // Compare with a setup file... (#523): pick another machine's setup.json and show how the ratings differ.
+    private async void CompareSetup(object? sender, RoutedEventArgs e)
+    {
+        var files = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = Strings.CompareSetupButton,
+            FileTypeFilter = [new FilePickerFileType("JSON") { Patterns = ["*.json"] }],
+        });
+        if (files.Count == 0 || CompareSetupFile == null)
+        {
+            return;
+        }
+        try
+        {
+            await using var stream = await files[0].OpenReadAsync();
+            using var reader = new StreamReader(stream);
+            CompareSetupResult.Text = CompareSetupFile(files[0].Name, await reader.ReadToEndAsync());
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            CompareSetupResult.Text = error.Message;
         }
     }
 

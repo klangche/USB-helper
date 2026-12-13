@@ -256,7 +256,10 @@ public class SetupExportTests
     {
         var files = Export(KnownSetup());
 
-        Assert.Equal(Golden("golden-setup.json"), Normalize(Text(files["setup.json"])));
+        // #523: the host system is the machine running the test, so it is checked apart and left out of the comparison.
+        var setup = Normalize(Text(files["setup.json"]));
+        Assert.False(string.IsNullOrWhiteSpace(SetupFile.FromJson(setup).HostOs));
+        Assert.Equal(Golden("golden-setup.json"), System.Text.RegularExpressions.Regex.Replace(setup, @"\n  ""host_os"": "".*"",", ""));
         Assert.Equal(Golden("golden-tree.txt"), Normalize(Text(files["tree.txt"])));
     }
 

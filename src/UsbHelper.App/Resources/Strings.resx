@@ -1903,6 +1903,22 @@ This version keeps running.</value>
   <data name="TestPhilosophyNoDatabase" xml:space="preserve">
     <value>The hardware database is not loaded, so the file cannot be tested.</value>
   </data>
+  <data name="CompareSetupButton" xml:space="preserve">
+    <value>Compare with a setup file...</value>
+  </data>
+  <data name="CompareSetupThis" xml:space="preserve">
+    <value>this computer</value>
+  </data>
+  <data name="CompareSetupIdentical" xml:space="preserve">
+    <value>Identical: this computer and {0} give the same rating for every system under every philosophy.</value>
+  </data>
+  <data name="CompareSetupDiffers" xml:space="preserve">
+    <value>{0} differs from this computer in {1} place(s):
+{2}</value>
+  </data>
+  <data name="CompareSetupNoDatabase" xml:space="preserve">
+    <value>The hardware database is not loaded, so the setups cannot be compared.</value>
+  </data>
   <data name="MenuShowLog" xml:space="preserve">
     <value>Show lo_g</value>
   </data>
