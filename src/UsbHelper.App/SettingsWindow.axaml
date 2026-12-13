@@ -18,6 +18,9 @@
     <!-- #621: general troubleshooting; the philosophy menu's "This computer, measured" is the same setting. -->
     <CheckBox Content="{x:Static res:Strings.SettingsIgnoreThisComputer}" IsChecked="{Binding IgnoreThisComputer}" />
 
+    <!-- #751: a test look, offered only to one licence. -->
+    <CheckBox Content="{x:Static res:Strings.SettingsNewDesign}" IsChecked="{Binding NewDesign}" IsVisible="{Binding NewDesignAvailable}" />
+
     <!-- #695: the visual overview's layout, for the window, the PDF and the export, and whether those include it. -->
     <TextBlock Text="{x:Static res:Strings.OverviewTitle}" FontWeight="SemiBold" Margin="0,6,0,0" />
     <StackPanel Orientation="Horizontal" Spacing="8">
