@@ -428,7 +428,8 @@ public sealed class MainViewModel : ObservableObject
             Window?.CopyText(TreeWithHeader());
         }, () => Roots.Count > 0);
         ExportSetupCommand = new RelayCommand(() => Window?.ExportSetup(), () => Roots.Count > 0);
-        ShowOverviewCommand = new RelayCommand(() => Window?.ShowOverview(), () => Roots.Count > 0);
+        ShowOverviewCommand = new RelayCommand(() => Switch(true), () => Roots.Count > 0);
+        ShowTreeCommand = new RelayCommand(() => Switch(false));
         ShowLogCommand = new RelayCommand(() => Window?.ShowLog());
         ShowTestsCommand = new RelayCommand(() => Window?.ShowTests());
         RefreshCommand = new RelayCommand(() => Window?.ConfirmRefresh(), () => !IsLoading);
@@ -1503,8 +1504,29 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>File > Export full setup (#135).</summary>
     public RelayCommand ExportSetupCommand { get; }
 
-    /// <summary>The Visual overview button (#694): opens the USB tree drawn by tier.</summary>
+    /// <summary>The Overview side of the Tree | Overview switch (#694, #755): the USB tree drawn by tier, in the tree's place.</summary>
     public RelayCommand ShowOverviewCommand { get; }
+
+    /// <summary>The Tree side of the switch (#755).</summary>
+    public RelayCommand ShowTreeCommand { get; }
+
+    private bool showsOverview;
+
+    // Notifies even when nothing changed, so a click on the side already chosen puts its check back (#755).
+    private void Switch(bool overview)
+    {
+        showsOverview = overview;
+        OnPropertyChanged(nameof(OverviewShown));
+        OnPropertyChanged(nameof(TreeShown));
+    }
+
+    /// <summary>The window shows the overview in the tree's place.</summary>
+    public bool OverviewShown => showsOverview && Roots.Count > 0;
+
+    public bool TreeShown => !OverviewShown;
+
+    /// <summary>Raised whenever the results change, so the overview redraws (#755).</summary>
+    public int OverviewVersion { get; private set; }
 
     /// <summary>
     /// The visual overview (#694) of the tree as the window shows it: this computer on tier 1, its own hubs (measured, or
@@ -2153,6 +2175,8 @@ public sealed class MainViewModel : ObservableObject
         CopyTreeCommand.Refresh();
         ExportSetupCommand.Refresh();
         ShowOverviewCommand.Refresh();
+        OnPropertyChanged(nameof(OverviewShown));
+        OnPropertyChanged(nameof(TreeShown));
         OnPropertyChanged(nameof(PdfTip));
     }
 
@@ -2306,6 +2330,8 @@ public sealed class MainViewModel : ObservableObject
             };
         }
         OnPropertyChanged(nameof(OverallText));
+        OverviewVersion++;
+        OnPropertyChanged(nameof(OverviewVersion));
         OnPropertyChanged(nameof(OverallColor));
 
         StatusRows.Clear();
