@@ -283,17 +283,18 @@ public class UsbTreeBuilderTests
     }
 
     [Theory]
-    [InlineData(2, "The device failed enumeration.")]
-    [InlineData(3, "The port reports a general failure.")]
-    [InlineData(4, "The device caused an overcurrent condition.")]
-    [InlineData(5, "Not enough power for the device.")]
-    [InlineData(7, "Hubs are nested too deeply.")]
-    [InlineData(42, "Unknown connection status 42.")]
-    public void ConnectionErrorIsReportedOnThePort(int status, string problem)
+    [InlineData(2, "The device was not recognized: it failed to enumerate.", FaultReason.NotRecognized)]
+    [InlineData(3, "The port reports a general failure.", null)]
+    [InlineData(4, "The device drew too much current: the port cut its power (overcurrent).", FaultReason.Overcurrent)]
+    [InlineData(5, "Not enough power for the device.", null)]
+    [InlineData(7, "Hubs are nested too deeply.", null)]
+    [InlineData(42, "Unknown connection status 42.", null)]
+    public void ConnectionErrorIsReportedOnThePort(int status, string problem, FaultReason? reason)
     {
         var port = BuildSingle(new RawPort(1, status, false, 0, 0, null, null)).Children[0].Children[0];
 
         Assert.Equal(problem, port.Problem);
+        Assert.Equal(reason, port.FaultReason);
         var device = Assert.Single(port.Children);
         Assert.Equal(RootHubNode.InstanceId + "|port1|device", device.Id);
         Assert.Equal("Unknown USB device", device.Name);
@@ -314,14 +315,15 @@ public class UsbTreeBuilderTests
     }
 
     [Theory]
-    [InlineData(43, "Windows stopped this device because it reported problems (code 43).")]
-    [InlineData(28, "The drivers for this device are not installed (code 28).")]
-    [InlineData(31, "Windows reports a problem with this device (code 31).")]
-    public void DeviceProblemCodeIsReportedOnTheDevice(int code, string problem)
+    [InlineData(43, "The device was not recognized: it failed to enumerate.", FaultReason.NotRecognized)]
+    [InlineData(28, "The drivers for this device are not installed (code 28).", null)]
+    [InlineData(31, "Windows reports a problem with this device (code 31).", null)]
+    public void DeviceProblemCodeIsReportedOnTheDevice(int code, string problem, FaultReason? reason)
     {
         var device = BuildSingle(DevicePort(1, new RawDevNode(@"USB\VID_1234&PID_5678\1", "Broken", code))).Children[0].Children[0].Children[0];
 
         Assert.Equal(problem, device.Problem);
+        Assert.Equal(reason, device.FaultReason);
     }
 
     [Fact]
