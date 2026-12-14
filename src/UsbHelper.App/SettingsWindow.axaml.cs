@@ -67,6 +67,7 @@ public partial class SettingsWindow : InAppDialog
         LicenceButton.Content = unlock?.FeaturesUnlocked == true ? Strings.LicenceOpen : Strings.UnlockOpen;
         LicenceText.Text = unlock?.UnlockedText;
         LicenceButton.IsEnabled = unlock != null;
+        LicenceButton.IsVisible = unlock?.StoreOwned != true; // Bought in the Store: nothing to open.
     }
 
     /// <summary>Reads a philosophy file by name and text and says what it is or what is wrong (#376).</summary>

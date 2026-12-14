@@ -41,6 +41,10 @@ public sealed class StoreProTests
         Assert.Equal(Strings.UnlockedByStore, model.UnlockedText);
         Assert.Equal(Strings.UnlockedByStore, model.Message);
         Assert.Null(entitlements.LicensedTo); // the Store gives no email
+        Assert.Equal("Purchased from the Microsoft Store", model.Message);
+        Assert.True(model.StoreOwned);
+        Assert.False(model.ShowsCodeEntry); // no email, code or Unlock; Remove shows only for a code
+        Assert.False(model.IsUnlocked);
     }
 
     [Theory]
