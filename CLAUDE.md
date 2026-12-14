@@ -19,6 +19,6 @@ Claude Code specifics. Keep under 40 lines.
   bonus, not a requirement. The full Ponytail plugin adds hooks: `/plugin marketplace add DietrichGebert/ponytail`.
 - Version check and the install philosophy question (`AGENTS.md`
   Commands, `INSTALL.md`): ask with `AskUserQuestion`.
-- Branches, pull requests and labels follow `AGENTS.md` §6 exactly.
+- Branches, pull requests and labels follow `AGENTS.md` §6 exactly; PRs target the integration branch named in `## Project` (`Integration branch:`); if none is set, target `main`.
   Label every issue and pull request on creation. Never merge, never
-  push to `main`/`dev`.
+  push to `main`.
