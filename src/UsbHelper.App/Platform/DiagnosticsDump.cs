@@ -25,10 +25,10 @@ public static partial class DiagnosticsDump
 
     // Per command, counted from its start. A slow computer (security software scanning each PowerShell start, hundreds of
     // USB devices) needs far more than 30 seconds for the property queries.
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(120);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(90);
 
     // At most this many commands at a time: nine PowerShell starts at once starve each other, and every one timed out.
-    private const int AtOnce = 3;
+    private const int AtOnce = 5;
 
     /// <summary>The commands of the operating system this runs on; none on an unsupported one.</summary>
     public static IReadOnlyList<DumpCommand> Commands() =>
@@ -78,18 +78,18 @@ public static partial class DiagnosticsDump
             + "Get-CimInstance Win32_ComputerSystem | Select-Object Manufacturer,Model,SystemType | ConvertTo-Json"),
         Windows("usb", "USB devices, status and problem code", UsbDevices + " | Select-Object Class,FriendlyName,InstanceId,Status,Problem | ConvertTo-Json"),
         Windows("usb", "USB device properties",
-            UsbDevices + " | ForEach-Object { $id = $_.InstanceId; Get-PnpDeviceProperty -InstanceId $id | Select-Object @{n='InstanceId';e={$id}},KeyName,Data } | ConvertTo-Json -Depth 3"),
+            "$ids = @(" + UsbDevices + ").InstanceId; if ($ids) { Get-PnpDeviceProperty -InstanceId $ids | Select-Object InstanceId,KeyName,Data | ConvertTo-Json -Depth 3 }"),
         Windows("thunderbolt", "USB4 router properties (lane speed 20, lane width 21)",
-            "Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -like 'USB4*' } | ForEach-Object { $id = $_.InstanceId; Get-PnpDeviceProperty -InstanceId $id | Select-Object @{n='InstanceId';e={$id}},KeyName,Data } | ConvertTo-Json -Depth 3"),
+            "$ids = @(Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -like 'USB4*' }).InstanceId; if ($ids) { Get-PnpDeviceProperty -InstanceId $ids | Select-Object InstanceId,KeyName,Data | ConvertTo-Json -Depth 3 }"),
         Windows("drivers", "USB drivers",
-            "Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceID -like 'USB*' } | Select-Object DeviceName,DriverVersion,DriverProviderName,DriverDate,InfName | ConvertTo-Json"),
+            "Get-CimInstance Win32_PnPSignedDriver -Filter \"DeviceID LIKE 'USB%'\" | Select-Object DeviceName,DriverVersion,DriverProviderName,DriverDate,InfName | ConvertTo-Json"),
         Windows("power", "USB power settings and battery", "powercfg /query SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3; Get-CimInstance Win32_Battery | Select-Object Name,BatteryStatus,EstimatedChargeRemaining | ConvertTo-Json"),
         Windows("displays", "monitors and video controllers",
             "Get-PnpDevice -PresentOnly -Class Monitor | Select-Object FriendlyName,InstanceId,Status | ConvertTo-Json; Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion,CurrentHorizontalResolution,CurrentVerticalResolution,CurrentRefreshRate | ConvertTo-Json"),
         Windows("audio_video", "audio, camera and media devices",
-            "Get-PnpDevice -PresentOnly | Where-Object { $_.Class -in 'AudioEndpoint','Camera','Image','MEDIA' } | Select-Object Class,FriendlyName,InstanceId,Status,Problem | ConvertTo-Json"),
+            "Get-PnpDevice -PresentOnly -Class AudioEndpoint,Camera,Image,MEDIA | Select-Object Class,FriendlyName,InstanceId,Status,Problem | ConvertTo-Json"),
         Windows("events", "System log, USB, disk and plug and play, last 24 hours",
-            "Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddDays(-1)} -MaxEvents 2000 -ErrorAction SilentlyContinue | Where-Object { $_.ProviderName -match 'USB|disk|storahci|stornvme|Kernel-PnP|Kernel-Power|UserPnp' } | Select-Object -First 200 TimeCreated,Id,ProviderName,LevelDisplayName,Message | ConvertTo-Json"),
+            "Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddDays(-1); ProviderName='*USB*','disk','storahci','stornvme','*Kernel-PnP*','*Kernel-Power*','*UserPnp*'} -MaxEvents 200 -ErrorAction SilentlyContinue | Select-Object TimeCreated,Id,ProviderName,LevelDisplayName,Message | ConvertTo-Json"),
     ];
 
     /// <summary>Runs <paramref name="commands"/> with <paramref name="run"/> (it throws when a command failed) and writes the JSON.</summary>

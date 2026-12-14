@@ -25,7 +25,7 @@ public enum ExportAction
 }
 
 /// <summary>
-/// The export popup: the room or system name and the ticked parts. The PDF is ticked at first when it can be made, and
+/// The export popup: the optional room or system name and the ticked parts. The PDF is ticked at first when it can be made, and
 /// the visual overview when the setting says so (#695); one part is saved as that file alone, several as a zip.
 /// </summary>
 public sealed class ExportOptions : ObservableObject
@@ -93,11 +93,25 @@ public sealed class ExportOptions : ObservableObject
 
     public ExportParts Parts => parts;
 
-    /// <summary>Why Save is disabled; null when it is enabled. A PDF needs a room name (#232).</summary>
-    public string? Hint =>
-        parts == ExportParts.None ? Strings.ExportNothingTicked
-        : IncludePdf && string.IsNullOrWhiteSpace(Name) ? Strings.ExportPdfNeedsRoom
-        : null;
+    /// <summary>Why Save is disabled; null when it is enabled. A name is optional, also for the PDF: the file then has the date and time.</summary>
+    public string? Hint => parts == ExportParts.None ? Strings.ExportNothingTicked : null;
+
+    /// <summary>"Export all": every part ticked, the PDF too when it can be made.</summary>
+    public void TickAll()
+    {
+        foreach (var part in new[] { ExportParts.Pdf, ExportParts.Log, ExportParts.Setup, ExportParts.Tree, ExportParts.Screenshot, ExportParts.Overview })
+        {
+            Set(part, true, part switch
+            {
+                ExportParts.Pdf => nameof(IncludePdf),
+                ExportParts.Log => nameof(IncludeLog),
+                ExportParts.Setup => nameof(IncludeSetup),
+                ExportParts.Tree => nameof(IncludeTree),
+                ExportParts.Screenshot => nameof(IncludeScreenshot),
+                _ => nameof(IncludeOverview),
+            });
+        }
+    }
 
     public bool CanSave => Hint == null;
 

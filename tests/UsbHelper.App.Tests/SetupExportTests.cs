@@ -181,9 +181,9 @@ public class SetupExportTests
     {
         var viewModel = NewViewModel();
 
-        Assert.Equal("usb-helper_2026-11-03_18-02-41.zip", viewModel.SaveFileName(ExportParts.All, new DateTime(2026, 11, 3, 18, 2, 41)));
+        Assert.Equal("usb-helper_2026-11-03_18.02.zip", viewModel.SaveFileName(ExportParts.All, new DateTime(2026, 11, 3, 18, 2, 41)));
         viewModel.RoomName = "   ";
-        Assert.Equal("usb-helper_2026-11-03_18-02-41.zip", viewModel.SaveFileName(ExportParts.All, new DateTime(2026, 11, 3, 18, 2, 41)));
+        Assert.Equal("usb-helper_2026-11-03_18.02.zip", viewModel.SaveFileName(ExportParts.All, new DateTime(2026, 11, 3, 18, 2, 41)));
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public class SetupExportTests
         var viewModel = NewViewModel();
         viewModel.RoomName = " Room 4.12 ";
 
-        Assert.Equal("usb-helper_Room 4.12_2026-11-03_09-05-07.zip", viewModel.SaveFileName(ExportParts.All, new DateTime(2026, 11, 3, 9, 5, 7)));
+        Assert.Equal("Room 4.12_2026-11-03_09.05.zip", viewModel.SaveFileName(ExportParts.All, new DateTime(2026, 11, 3, 9, 5, 7)));
     }
 
     [Fact]
@@ -201,7 +201,7 @@ public class SetupExportTests
         var viewModel = NewViewModel();
         viewModel.RoomName = "B2/Lab:3*?\"<>|\t";
 
-        Assert.Equal("usb-helper_B2-Lab-3-------_2026-11-03_09-05-07.zip", viewModel.SaveFileName(ExportParts.All, new DateTime(2026, 11, 3, 9, 5, 7)));
+        Assert.Equal("B2-Lab-3-------_2026-11-03_09.05.zip", viewModel.SaveFileName(ExportParts.All, new DateTime(2026, 11, 3, 9, 5, 7)));
     }
 
     [Fact]

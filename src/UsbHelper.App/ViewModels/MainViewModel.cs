@@ -1582,7 +1582,7 @@ public sealed class MainViewModel : ObservableObject
     private string roomName = "";
 
     /// <summary>
-    /// <c>usb-helper_&lt;room or system name&gt;_YYYY-MM-DD_HH-mm-ss.zip</c>, or without the name when none is entered (#186);
+    /// <c>&lt;room or system name&gt;_YYYY-MM-DD_HH.mm.zip</c>, or <c>usb-helper_YYYY-MM-DD_HH.mm.zip</c> when no name is entered (#186);
     /// one part alone keeps its own extension instead of a zip. The save dialog lets the user change it. Characters a file
     /// name cannot hold become <c>-</c>.
     /// </summary>
@@ -1599,8 +1599,8 @@ public sealed class MainViewModel : ObservableObject
     {
         var invalid = Path.GetInvalidFileNameChars().Concat(['\\', '/', ':', '*', '?', '"', '<', '>', '|']).ToHashSet();
         var room = new string(RoomName.Select(c => invalid.Contains(c) || char.IsControl(c) ? '-' : c).ToArray()).Trim();
-        var stamp = time.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture);
-        return room.Length == 0 ? $"usb-helper_{stamp}.{extension}" : $"usb-helper_{room}_{stamp}.{extension}";
+        var stamp = time.ToString("yyyy-MM-dd_HH.mm", CultureInfo.InvariantCulture);
+        return $"{(room.Length == 0 ? "usb-helper" : room)}_{stamp}.{extension}";
     }
 
     /// <summary>Reads diagnostics.json for the zip (set by the app; null in tests, so none is made).</summary>
@@ -1608,10 +1608,11 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>
     /// Writes the ticked <paramref name="parts"/> to <paramref name="output"/>: one part as that file alone, several as a zip
-    /// of setup.json, tree.txt, screenshot.png, overview.png, log.txt and report.pdf (#135, #232, #695). The PDF only when <see cref="PdfTip"/>
+    /// of setup.json, tree.txt, screenshot.png, overview.png, log.txt and report.pdf (#135, #232, #695). The caller opens its file only
+    /// after this has finished, so a file is never half written or locked while it is made. The PDF only when <see cref="PdfTip"/>
     /// allows it. A zip never fails because of the PDF: without it, the other files are still written.
     /// </summary>
-    public void Export(Stream output, ExportParts parts, byte[] screenshot, DateTime created, string? appVersion = null)
+    public void Export(Stream output, ExportParts parts, byte[] screenshot, DateTime created, string? appVersion = null, Func<string>? diagnostics = null)
     {
         var version = appVersion ?? AppVersion.Current;
         if (PdfTip != null)
@@ -1655,9 +1656,10 @@ public sealed class MainViewModel : ObservableObject
             files.Add(("log.txt", Encoding.UTF8.GetBytes(log.Export())));
         }
         // The raw USB4, port and problem-code data of this computer, in every zip (not when one file is saved alone).
-        if (!single && ReadDiagnostics != null)
+        // diagnostics: already read in the background while the person chose the name and place (the read is the slow part).
+        if (!single && (diagnostics ?? ReadDiagnostics) is { } readDiagnostics)
         {
-            files.Add(("diagnostics.json", Encoding.UTF8.GetBytes(ReadDiagnostics())));
+            files.Add(("diagnostics.json", Encoding.UTF8.GetBytes(readDiagnostics())));
         }
         if (report != null)
         {
