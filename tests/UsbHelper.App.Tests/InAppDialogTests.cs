@@ -25,6 +25,7 @@ public class InAppDialogTests
     [InlineData("RefreshWindow.axaml")]
     [InlineData("SessionWindow.axaml")]
     [InlineData("ExportWindow.axaml")]
+    [InlineData("OverviewWindow.axaml")]
     public void TheDialogIsDrawnInsideTheMainWindow(string file) => Assert.Equal("InAppDialog", Xaml(file).Name.LocalName);
 
     // A click beside the export popup or the visual overview closes it, like its close button.

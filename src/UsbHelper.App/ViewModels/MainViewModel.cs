@@ -423,8 +423,7 @@ public sealed class MainViewModel : ObservableObject
             Window?.CopyText(TreeWithHeader());
         }, () => Roots.Count > 0);
         ExportSetupCommand = new RelayCommand(() => Window?.ExportSetup(), () => Roots.Count > 0);
-        ShowOverviewCommand = new RelayCommand(() => Switch(true), () => Roots.Count > 0);
-        ShowTreeCommand = new RelayCommand(() => Switch(false));
+        ShowOverviewCommand = new RelayCommand(() => Window?.ShowOverview(), () => Roots.Count > 0);
         ShowLogCommand = new RelayCommand(() => Window?.ShowLog());
         ShowTestsCommand = new RelayCommand(() => Window?.ShowTests());
         RefreshCommand = new RelayCommand(() => Window?.ConfirmRefresh(), () => !IsLoading);
@@ -1506,29 +1505,8 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>File > Export full setup (#135).</summary>
     public RelayCommand ExportSetupCommand { get; }
 
-    /// <summary>The Overview side of the Tree | Overview switch (#694, #755): the USB tree drawn by tier, in the tree's place.</summary>
+    /// <summary>The Visual overview button (#694): opens the USB tree drawn by tier in a popup.</summary>
     public RelayCommand ShowOverviewCommand { get; }
-
-    /// <summary>The Tree side of the switch (#755).</summary>
-    public RelayCommand ShowTreeCommand { get; }
-
-    private bool showsOverview;
-
-    // Notifies even when nothing changed, so a click on the side already chosen puts its check back (#755).
-    private void Switch(bool overview)
-    {
-        showsOverview = overview;
-        OnPropertyChanged(nameof(OverviewShown));
-        OnPropertyChanged(nameof(TreeShown));
-    }
-
-    /// <summary>The window shows the overview in the tree's place.</summary>
-    public bool OverviewShown => showsOverview && Roots.Count > 0;
-
-    public bool TreeShown => !OverviewShown;
-
-    /// <summary>Raised whenever the results change, so the overview redraws (#755).</summary>
-    public int OverviewVersion { get; private set; }
 
     /// <summary>
     /// The visual overview (#694) of the tree as the window shows it: this computer on tier 1, its own hubs (measured, or
@@ -1603,16 +1581,13 @@ public sealed class MainViewModel : ObservableObject
         return $"{(room.Length == 0 ? "usb-helper" : room)}_{stamp}.{extension}";
     }
 
-    /// <summary>Reads diagnostics.json for the zip (set by the app; null in tests, so none is made).</summary>
-    public Func<string>? ReadDiagnostics { get; set; }
-
     /// <summary>
     /// Writes the ticked <paramref name="parts"/> to <paramref name="output"/>: one part as that file alone, several as a zip
     /// of setup.json, tree.txt, screenshot.png, overview.png, log.txt and report.pdf (#135, #232, #695). The caller opens its file only
     /// after this has finished, so a file is never half written or locked while it is made. The PDF only when <see cref="PdfTip"/>
     /// allows it. A zip never fails because of the PDF: without it, the other files are still written.
     /// </summary>
-    public void Export(Stream output, ExportParts parts, byte[] screenshot, DateTime created, string? appVersion = null, Func<string>? diagnostics = null)
+    public void Export(Stream output, ExportParts parts, byte[] screenshot, DateTime created, string? appVersion = null)
     {
         var version = appVersion ?? AppVersion.Current;
         if (PdfTip != null)
@@ -1654,12 +1629,6 @@ public sealed class MainViewModel : ObservableObject
         if (parts.HasFlag(ExportParts.Log))
         {
             files.Add(("log.txt", Encoding.UTF8.GetBytes(log.Export())));
-        }
-        // The raw USB4, port and problem-code data of this computer, in every zip (not when one file is saved alone).
-        // diagnostics: already read in the background while the person chose the name and place (the read is the slow part).
-        if (!single && (diagnostics ?? ReadDiagnostics) is { } readDiagnostics)
-        {
-            files.Add(("diagnostics.json", Encoding.UTF8.GetBytes(readDiagnostics())));
         }
         if (report != null)
         {
@@ -2189,8 +2158,6 @@ public sealed class MainViewModel : ObservableObject
         CopyTreeCommand.Refresh();
         ExportSetupCommand.Refresh();
         ShowOverviewCommand.Refresh();
-        OnPropertyChanged(nameof(OverviewShown));
-        OnPropertyChanged(nameof(TreeShown));
         OnPropertyChanged(nameof(PdfTip));
     }
 
@@ -2354,8 +2321,6 @@ public sealed class MainViewModel : ObservableObject
             };
         }
         OnPropertyChanged(nameof(OverallText));
-        OverviewVersion++;
-        OnPropertyChanged(nameof(OverviewVersion));
         OnPropertyChanged(nameof(OverallColor));
 
         StatusRows.Clear();

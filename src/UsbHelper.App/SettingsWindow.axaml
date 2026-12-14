@@ -109,6 +109,13 @@
       <SelectableTextBlock x:Name="CompareSetupResult" TextWrapping="Wrap" FontFamily="monospace" FontSize="12" />
     </StackPanel>
 
+    <!-- #761: the raw data of this computer (USB, USB4, drivers, power, displays, events) as diagnostics.json, for support and development. -->
+    <StackPanel Spacing="4">
+      <Button x:Name="DiagnosticsButton" Content="{x:Static res:Strings.SettingsDiagnosticsButton}" Click="ExportDiagnostics"
+              ToolTip.Tip="{x:Static res:Strings.SettingsDiagnosticsTip}" />
+      <TextBlock x:Name="DiagnosticsResult" TextWrapping="Wrap" Opacity="0.7" />
+    </StackPanel>
+
     <TextBlock Text="{x:Static res:Strings.SettingsSavedAt}" TextWrapping="Wrap" Opacity="0.7" />
     <SelectableTextBlock Text="{Binding FilePath}" TextWrapping="Wrap" FontFamily="monospace" Opacity="0.7" />
 
