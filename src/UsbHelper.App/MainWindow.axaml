@@ -48,7 +48,7 @@
   </Window.DataTemplates>
   <!-- Dialogs open on DialogLayer, inside this window (#634): a window of their own made the app lag (#632). -->
   <Panel>
-  <DockPanel>
+  <DockPanel x:Name="WindowContent">
 
     <!-- Menu bar (#125): Alt or an underlined access key opens it. Settings (#126) comes later. -->
     <Menu x:Name="MenuBar" DockPanel.Dock="Top">

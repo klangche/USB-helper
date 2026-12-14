@@ -210,6 +210,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     {
         var blocked = IsBlocked;
         MenuBar.IsEnabled = !blocked;
+        // The window under a modal dialog (settings, the overview, the export) is blurred, besides the dim layer; one blur of a
+        // still picture while the dialog is open, nothing otherwise.
+        WindowContent.Effect = blocked ? new Avalonia.Media.BlurEffect { Radius = 6 } : null;
         // macOS shows the menu in the system menu bar, outside the window (#178).
         foreach (var item in NativeMenu.GetMenu(this)?.Items.OfType<NativeMenuItem>() ?? Enumerable.Empty<NativeMenuItem>())
         {
