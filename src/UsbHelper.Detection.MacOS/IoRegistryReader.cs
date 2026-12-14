@@ -13,7 +13,7 @@ internal sealed class IoRegistryReader : IIoRegistryReader
 
     // Only these properties are read; a serial number or UUID is never touched.
     private static readonly string[] Keys =
-        ["locationID", "idVendor", "idProduct", "bDeviceClass", "USB Product Name", "kUSBProductString", "PortNumber", "port", "bInterfaceClass",
+        ["locationID", "idVendor", "idProduct", "bDeviceClass", "USB Product Name", "kUSBProductString", "PortNumber", "port", "bInterfaceClass", "port-status",
         // On the controller (#330): the tiers it allows, 6 on an M1 Max, which hides one hub inside the computer.
         "UsbHostControllerTierLimit"];
 
@@ -136,6 +136,18 @@ internal sealed class IoRegistryReader : IIoRegistryReader
             if (IoKit.Property(entry, key) is { } value)
             {
                 properties[key] = value;
+            }
+        }
+
+        // #596: a hub port's counters (port-statistics) say why a connected device fails; the numbers are kept by their own names.
+        if (IoKit.NumberDictionary(entry, "port-statistics") is { } statistics)
+        {
+            foreach (var name in new[] { "kPortStatOverCurrentCount", "kPortStatEnumerationFailureCount" })
+            {
+                if (statistics.TryGetValue(name, out var count))
+                {
+                    properties[name] = count;
+                }
             }
         }
 
