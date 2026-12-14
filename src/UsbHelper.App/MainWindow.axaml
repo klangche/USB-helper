@@ -227,7 +227,7 @@
            it with its aspect ratio kept. The name is
            trimmed when the window is narrow, shows in full on hover, and hides below 80 px before anything else shrinks. -->
       <Panel x:Name="Branding" HorizontalAlignment="Right" ClipToBounds="True" IsVisible="{Binding ShowsBranding}">
-        <Image x:Name="BrandingLogo" Width="96" Height="32" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"
+        <Image x:Name="BrandingLogo" Width="96" Height="32" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" HorizontalAlignment="Left" VerticalAlignment="Center"
                IsVisible="{Binding BrandingLogo, Converter={x:Static ObjectConverters.IsNotNull}}" />
         <app:HideWhenNarrow MinShownWidth="80" VerticalAlignment="Center"
                             IsVisible="{Binding BrandingName, Converter={x:Static ObjectConverters.IsNotNull}}">

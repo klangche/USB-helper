@@ -62,7 +62,7 @@
             </VisualBrush.Visual>
           </VisualBrush>
         </Border.Background>
-        <Image x:Name="LogoImage" Stretch="Uniform" />
+        <Image x:Name="LogoImage" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
       </Border>
       <StackPanel Spacing="6" VerticalAlignment="Center">
         <Button Content="{x:Static res:Strings.SettingsChooseLogo}" Click="ChooseLogo" />
@@ -87,7 +87,7 @@
             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
             <Border Width="194" Height="66" BorderBrush="Gray" BorderThickness="1" HorizontalAlignment="Left"
                     Background="{Binding Background, Converter={x:Static app:HexBrushConverter.Instance}}">
-              <Image Stretch="Uniform" Margin="4" Source="{Binding Preview, Converter={x:Static app:PngConverter.Instance}}" />
+              <Image Stretch="Uniform" Margin="4" RenderOptions.BitmapInterpolationMode="HighQuality" Source="{Binding Preview, Converter={x:Static app:PngConverter.Instance}}" />
             </Border>
             <TextBlock Text="{Binding HardToSee}" IsVisible="{Binding Offered}" TextWrapping="Wrap" Opacity="0.8" />
             <WrapPanel>
