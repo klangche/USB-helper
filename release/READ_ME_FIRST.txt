@@ -7,6 +7,10 @@ apply.) A network
 connection is used only to check for updates after USB-helper starts;
 without one, it works as normal.
 
+Smart App Control on, or no wish to unblock files? Get USB-helper from
+the Microsoft Store instead: https://apps.microsoft.com/detail/9NN2Q52KGX2H
+The Store signs and updates it. Stable releases only.
+
 1. This build is not signed, so Windows marks the download as blocked.
    Before unzipping, open PowerShell in the download folder and run:
 
