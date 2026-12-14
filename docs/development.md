@@ -106,3 +106,22 @@ the next read; a port error or device problem code that Windows sets without
 any device event (for example more than half a second after the device
 started) is seen at the next event on that hub. If a read fails, the whole tree
 is read again two seconds later, with the events of the failed read.
+
+## Publishing to the Microsoft Store
+
+Every stable release (a push to `main`) sends its MSIX to the Store from the `store` job of
+`.github/workflows/release.yml`, with `msstore publish`. The Store certifies and signs it, so it
+appears for users some time later. Betas are never sent. Without the four secrets below the job
+does nothing and says so in its summary.
+
+One-time setup in Partner Center (owner):
+
+1. Partner Center > Account settings > Tenant, and link the Azure AD tenant (an Entra ID tenant is free).
+2. Account settings > User management > Azure AD applications > Add Azure AD application: create a new
+   application and give it the Manager role. Copy the tenant id, the client id and the seller id (shown under Account settings > Organization profile > Legal info).
+3. Open that application and "Add new key": copy the client secret (shown once).
+4. GitHub repository > Settings > Secrets and variables > Actions: add `STORE_TENANT_ID`, `STORE_CLIENT_ID`,
+   `STORE_CLIENT_SECRET` and `STORE_SELLER_ID`.
+
+The Store accepts one submission in progress per app: if the last one is still in certification, the job
+fails and can be re-run when it is done.

@@ -427,3 +427,43 @@ jobs:
             gh api -X DELETE "repos/$GH_REPO/releases/$id"
             echo "Deleted release $tag (tag kept)"
           done <<< "$betas"
+
+  # Sends the stable release's MSIX to the Microsoft Store (#536, step 3): a new submission for the app, which the Store
+  # then certifies and signs. Its own job (like remove-old-betas), so a failure never marks the release as failed and it
+  # can be re-run alone. Only a push to main (a stable release) runs it, never a beta. It does nothing, and says so, until
+  # the four Partner Center secrets exist (docs/development.md, "Publishing to the Microsoft Store").
+  store:
+    needs: [version, github-release]
+    if: github.event_name == 'push' && github.ref_name == 'main' && needs.version.outputs.version != ''
+    runs-on: ubuntu-latest
+    env:
+      STORE_TENANT_ID: ${{ secrets.STORE_TENANT_ID }}
+      STORE_CLIENT_ID: ${{ secrets.STORE_CLIENT_ID }}
+      STORE_CLIENT_SECRET: ${{ secrets.STORE_CLIENT_SECRET }}
+      STORE_SELLER_ID: ${{ secrets.STORE_SELLER_ID }}
+      STORE_APP_ID: 9NN2Q52KGX2H
+    steps:
+      - name: Check the secrets
+        id: secrets
+        run: |
+          if [ -z "$STORE_TENANT_ID" ] || [ -z "$STORE_CLIENT_ID" ] || [ -z "$STORE_CLIENT_SECRET" ] || [ -z "$STORE_SELLER_ID" ]; then
+            echo "The Store secrets are not set: nothing is sent to the Store." >> "$GITHUB_STEP_SUMMARY"
+            echo "set=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "set=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.secrets.outputs.set == 'true'
+        uses: actions/download-artifact@v7
+        with:
+          name: msix
+
+      - if: steps.secrets.outputs.set == 'true'
+        uses: microsoft/setup-msstore-cli@v1
+
+      - name: Submit to the Store
+        if: steps.secrets.outputs.set == 'true'
+        run: |
+          msstore reconfigure --tenantId "$STORE_TENANT_ID" --clientId "$STORE_CLIENT_ID" --clientSecret "$STORE_CLIENT_SECRET" --sellerId "$STORE_SELLER_ID"
+          msstore publish ./*.msix --id "$STORE_APP_ID"
+          echo "Submitted $(ls ./*.msix) to the Store (app $STORE_APP_ID) for certification." >> "$GITHUB_STEP_SUMMARY"
