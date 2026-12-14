@@ -1440,7 +1440,9 @@ public class MainViewModelTests
     public void ThisComputerCanBeLeftOutSoTheResultsAreGeneral()
     {
         var viewModel = OnWindowsAmd("windows-amd");
-        Assert.True(viewModel.IncludeThisComputer);
+        Assert.False(viewModel.IncludeThisComputer); // Off at every start, on every platform.
+        Assert.Null(viewModel.ThisComputerRow);
+        viewModel.IncludeThisComputer = true;
         Assert.NotNull(viewModel.ThisComputerRow);
 
         viewModel.IncludeThisComputer = false;

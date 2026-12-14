@@ -42,7 +42,10 @@ public class SetupExportTests
 
     private static MainViewModel NewViewModel(EventLog? log = null) =>
         new(DatabaseFolder.Load("Dell Inc.", "Latitude 7450", status: "verified"), [],
-            new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: "os-p"), Monitors, log);
+            new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: "os-p"), Monitors, log)
+        {
+            IncludeThisComputer = true, // Off at every start.
+        };
 
     // The known fake setup as the user left it: the computer profile checked, the dock's cable marked and a room entered.
     private static MainViewModel KnownSetup(EventLog? log = null)
@@ -60,6 +63,7 @@ public class SetupExportTests
     {
         var viewModel = new MainViewModel(DatabaseFolder.Load("Dell Inc.", "Latitude 7450", status: "verified"), [], setup.Computer,
             () => setup.Displays);
+        viewModel.IncludeThisComputer = true; // Off at every start.
         viewModel.RoomName = setup.RoomName ?? "";
         viewModel.Load(setup.Controllers);
         foreach (var option in viewModel.OperatingSystems.Concat(viewModel.Computers))
@@ -113,6 +117,7 @@ public class SetupExportTests
         Assert.Equal(UnlockResult.Unlocked, entitlements.Unlock(TestEmail, TestCode));
         var viewModel = new MainViewModel(DatabaseFolder.Load("Dell Inc.", "Latitude 7450", status: "verified"), [],
             new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: "os-p"), Monitors, log, settings, entitlements);
+        viewModel.IncludeThisComputer = true; // Off at every start.
         viewModel.RoomName = room;
         viewModel.Load(Desk());
         return viewModel;
@@ -223,6 +228,7 @@ public class SetupExportTests
     public void SetupJsonHoldsTheMachineName()
     {
         var viewModel = new MainViewModel(null, [], new ComputerIdentity("Dell Inc.", "Latitude 7450", MachineName: "DESK-5CG1234XYZ"), Monitors);
+        viewModel.IncludeThisComputer = true; // Off at every start.
         viewModel.Load(Desk());
 
         var json = Text(Export(viewModel)["setup.json"]);

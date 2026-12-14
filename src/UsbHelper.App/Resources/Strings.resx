@@ -28,6 +28,12 @@
   <data name="NoMstTip" xml:space="preserve">
     <value>Warning: a selected operating system or chip does not natively support MST, so this display is duplicated. Use a second USB-C port or DisplayLink to extend it.</value>
   </data>
+  <data name="LimitWarningAt" xml:space="preserve">
+    <value>At limit</value>
+  </data>
+  <data name="LimitWarningOver" xml:space="preserve">
+    <value>Over limit</value>
+  </data>
   <data name="NoMstBadge" xml:space="preserve">
     <value>⚠ MST</value>
   </data>
@@ -705,9 +711,6 @@ This version keeps running.</value>
   <data name="PortOnBus" xml:space="preserve">
     <value>{0} ({1})</value>
   </data>
-  <data name="SettingsIgnoreThisComputer" xml:space="preserve">
-    <value>Ignore this computer: judge only the checked systems</value>
-  </data>
   <data name="SettingsRememberProfiles" xml:space="preserve">
     <value>Remember the checked profiles between starts</value>
   </data>
@@ -1207,7 +1210,7 @@ This version keeps running.</value>
     <value>This computer, measured</value>
   </data>
   <data name="IncludeThisComputerTip" xml:space="preserve">
-    <value>Untick to leave this computer out: only the ticked systems are judged, by the database, for troubleshooting in general.</value>
+    <value>Off: only the ticked systems are judged, by the database, for troubleshooting in general. On: this computer is measured too. Off at every start.</value>
   </data>
   <data name="ThisComputerMeasured" xml:space="preserve">
     <value>{0}, measured</value>

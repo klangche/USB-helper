@@ -827,6 +827,16 @@ public sealed class NodeViewModel : ObservableObject
     /// <summary>The selected philosophy's limit markings on this row (#371); empty for none.</summary>
     public IReadOnlyList<LimitBadge> LimitBadges { get; private set; } = [];
 
+    /// <summary>
+    /// The row's limit warning, the same the overview draws: "Over limit" when a limit of the selected philosophy is
+    /// passed here, "At limit" when one is exactly reached and none passed; null for neither.
+    /// </summary>
+    public string? LimitWarning => LimitBadges.Any(badge => badge.IsOver) ? Strings.LimitWarningOver
+        : LimitBadges.Any(badge => badge.IsWarning) ? Strings.LimitWarningAt : null;
+
+    /// <summary>True for "At limit": drawn in a milder colour than "Over limit".</summary>
+    public bool IsAtLimitOnly => LimitWarning == Strings.LimitWarningAt;
+
     /// <summary>For a hub shown with its other half (#370): the USB 2 half's id, so hovering below that half lights this row too.</summary>
     public string? OtherHalfId { get; private set; }
 
@@ -1161,6 +1171,8 @@ public sealed class NodeViewModel : ObservableObject
         {
             LimitBadges = badges;
             OnPropertyChanged(nameof(LimitBadges));
+            OnPropertyChanged(nameof(LimitWarning));
+            OnPropertyChanged(nameof(IsAtLimitOnly));
         }
         var bus = half != null ? Strings.BusBoth
             : context.Layout.Buses.TryGetValue(node.Id, out var known) ? (known == UsbBus.Usb3 ? "USB 3" : "USB 2")

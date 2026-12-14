@@ -34,6 +34,7 @@ public class HpEliteBookDockTests
             TestGuides.Replace(files, "crestron", text);
         }
         var window = new MainViewModel(Core.Database.DatabaseFormats.Read(4, files), [], setup.Computer, () => setup.Displays);
+        window.IncludeThisComputer = true; // Off at every start.
         window.Load(setup.Controllers);
         window.Guides.Single(option => option.Guide?.Id == guide).IsSelected = true;
         foreach (var option in window.OperatingSystems.Concat(window.Computers))

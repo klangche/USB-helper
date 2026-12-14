@@ -23,7 +23,12 @@ public static partial class DiagnosticsDump
     /// <summary>The layout version (see the summary).</summary>
     public const int SchemaVersion = 1;
 
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+    // Per command, counted from its start. A slow computer (security software scanning each PowerShell start, hundreds of
+    // USB devices) needs far more than 30 seconds for the property queries.
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(120);
+
+    // At most this many commands at a time: nine PowerShell starts at once starve each other, and every one timed out.
+    private const int AtOnce = 3;
 
     /// <summary>The commands of the operating system this runs on; none on an unsupported one.</summary>
     public static IReadOnlyList<DumpCommand> Commands() =>
@@ -61,7 +66,7 @@ public static partial class DiagnosticsDump
     ];
 
     private static DumpCommand Windows(string section, string name, string script) =>
-        new(section, name, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script);
+        new(section, name, "powershell.exe", "-NoProfile", "-NonInteractive", "-InputFormat", "None", "-Command", "$ProgressPreference = 'SilentlyContinue'; " + script);
 
     private const string UsbDevices = "Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -like 'USB*' }";
 
@@ -125,10 +130,12 @@ public static partial class DiagnosticsDump
     /// <summary>This computer's dump: every command of <see cref="Commands"/>, run for real.</summary>
     public static string Read()
     {
-        // In parallel: the slowest command (the system log) sets the time, not the sum.
+        // In parallel, a few at a time: the slowest commands set the time, not the sum.
         var commands = Commands();
+        using var slots = new SemaphoreSlim(AtOnce);
         var results = commands.Select(command => Task.Run(() =>
         {
+            slots.Wait();
             try
             {
                 return (Output: Run(command), Error: (Exception?)null);
@@ -136,6 +143,10 @@ public static partial class DiagnosticsDump
             catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or IOException)
             {
                 return (Output: "", Error: e);
+            }
+            finally
+            {
+                slots.Release();
             }
         })).ToArray();
         return Write(commands, command =>
@@ -167,12 +178,13 @@ public static partial class DiagnosticsDump
 
     private static string Run(DumpCommand command)
     {
-        var info = new ProcessStartInfo(command.File) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        var info = new ProcessStartInfo(command.File) { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true }; // CreateNoWindow: no console window flashes per command.
         foreach (var argument in command.Arguments)
         {
             info.ArgumentList.Add(argument);
         }
         using var process = Process.Start(info) ?? throw new InvalidOperationException($"{command.File} did not start.");
+        process.StandardInput.Close(); // Nothing to read: a command that waits for input would hang until the timeout.
         var output = process.StandardOutput.ReadToEndAsync();
         process.StandardError.ReadToEndAsync();
         if (!process.WaitForExit(Timeout))

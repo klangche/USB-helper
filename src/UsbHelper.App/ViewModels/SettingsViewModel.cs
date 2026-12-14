@@ -140,13 +140,6 @@ public sealed class SettingsViewModel : ObservableObject
             Strings.SettingsRememberProfiles, OnOff(value));
     }
 
-    /// <summary>This computer is left out of the results (#621); the main window's "This computer, measured" follows it.</summary>
-    public bool IgnoreThisComputer
-    {
-        get => current.IgnoreThisComputer;
-        set => Change(current with { IgnoreThisComputer = value }, Strings.SettingsIgnoreThisComputer, OnOff(value));
-    }
-
     /// <summary>The visual overview's layout (#695), for the window, the PDF and the export; Top to bottom when the file has another word.</summary>
     public OverviewLayoutKind OverviewLayout
     {
@@ -478,10 +471,6 @@ public sealed class SettingsViewModel : ObservableObject
         {
             OnPropertyChanged(nameof(RememberCheckedProfiles));
         }
-        if (before.IgnoreThisComputer != current.IgnoreThisComputer)
-        {
-            OnPropertyChanged(nameof(IgnoreThisComputer));
-        }
         if (before.OverviewLayout != current.OverviewLayout)
         {
             OnPropertyChanged(nameof(OverviewLayout));
@@ -509,7 +498,7 @@ public sealed class SettingsViewModel : ObservableObject
     // The lists are compared by content, so an unchanged choice writes nothing.
     private static bool Same(AppSettings a, AppSettings b) =>
         a.CheckForUpdatesAtStart == b.CheckForUpdatesAtStart && a.DownloadDatabaseUpdates == b.DownloadDatabaseUpdates && a.OfferBetas == b.OfferBetas
-        && a.RememberCheckedProfiles == b.RememberCheckedProfiles && a.IgnoreThisComputer == b.IgnoreThisComputer && a.CompanyName == b.CompanyName
+        && a.RememberCheckedProfiles == b.RememberCheckedProfiles && a.CompanyName == b.CompanyName
         && a.LicenceEmail == b.LicenceEmail && a.LicenceCode == b.LicenceCode && a.StoreProOwned == b.StoreProOwned
         && a.CheckedOperatingSystems.SequenceEqual(b.CheckedOperatingSystems) && a.CheckedComputers.SequenceEqual(b.CheckedComputers)
         && a.CheckedGuide == b.CheckedGuide && a.CustomConversionOffered == b.CustomConversionOffered
