@@ -642,6 +642,35 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// The laptop simulated (#774), or null: the connected setup is judged as if plugged into it, its built-in hubs counted
+    /// as tiers, as when this computer is measured. Off at every start.
+    /// </summary>
+    public SimulatedLaptop? SimulatedLaptop
+    {
+        get;
+        set
+        {
+            if (SetField(ref field, value))
+            {
+                OnPropertyChanged(nameof(MeasuringComputer));
+                if (Roots.Count > 0)
+                {
+                    Refresh();
+                }
+            }
+        }
+    }
+
+    /// <summary>Stops simulating a laptop (#774).</summary>
+    public RelayCommand ClearSimulatedLaptop => field ??= new RelayCommand(() => SimulatedLaptop = null);
+
+    /// <summary>The laptops to pick from, for the menu (#774).</summary>
+    public IReadOnlyList<SimulatedLaptop> SimulatedLaptops => SimulatedLaptop.All;
+
+    /// <summary>The computer's own hubs are counted: this computer is measured, or a laptop is simulated (#774).</summary>
+    private bool MeasuringComputer => IncludeThisComputer || SimulatedLaptop != null;
+
     /// <summary>The database format in use (#334), set at start: an update of this format replaces the database.</summary>
     public int DatabaseFormat { get; set; } = DatabaseFormats.Newest;
 
@@ -1234,11 +1263,11 @@ public sealed class MainViewModel : ObservableObject
     /// gives the same number, so "counted in every tier" holds.
     /// </summary>
     private string HostLine(IReadOnlyList<UsbNode> tree) =>
-        !IncludeThisComputer ? HostName
+        !MeasuringComputer ? HostName
         : tree.Where(controller => controller.HiddenHubs > 0).DistinctBy(controller => controller.TierLimit).ToList() is [var measured]
             && tree.All(controller => controller.HiddenHubs == measured.HiddenHubs)
-            ? string.Format(CultureInfo.CurrentCulture, Strings.HostBuiltInHubs, HostName, measured.HiddenHubs, measured.TierLimit)
-            : HostName;
+            ? string.Format(CultureInfo.CurrentCulture, Strings.HostBuiltInHubs, SimulatedLaptop?.Name ?? HostName, measured.HiddenHubs, measured.TierLimit)
+            : SimulatedLaptop?.Name ?? HostName;
 
     /// <summary>"MacBook Pro (16-inch, 2021), measured" (#368): this computer's result, wherever it is listed.</summary>
     private string ThisComputerLabel => string.Format(CultureInfo.CurrentCulture, Strings.ThisComputerMeasured, HostName);
@@ -1514,10 +1543,10 @@ public sealed class MainViewModel : ObservableObject
     /// </summary>
     public OverviewNode Overview()
     {
-        var paths = TopologyCounts.Paths(tree, marks);
+        var paths = TopologyCounts.Paths(Judged, marks);
         // The computer's own hubs are drawn only when this computer is measured; otherwise the systems are judged by the database.
         return OverviewNode.Build(Roots[0], Strings.OverviewHost,
-            id => IncludeThisComputer && paths.TryGetValue(id, out var path) ? path.ComputerHubs.Count : 0, OverviewMaxTier());
+            id => MeasuringComputer && paths.TryGetValue(id, out var path) ? path.ComputerHubs.Count : 0, OverviewMaxTier());
     }
 
     /// <summary>
@@ -2011,7 +2040,9 @@ public sealed class MainViewModel : ObservableObject
     }
 
     /// <summary>The tree as judged: each device kind selected by hand replaces what the system reports (#276).</summary>
-    private IReadOnlyList<UsbNode> Judged => kinds.Count == 0 ? tree : WithKinds(tree);
+    private IReadOnlyList<UsbNode> Judged => SimulatedLaptop is { } laptop ? laptop.Apply(WithKindsIfAny(tree)) : WithKindsIfAny(tree);
+
+    private IReadOnlyList<UsbNode> WithKindsIfAny(IReadOnlyList<UsbNode> nodes) => kinds.Count == 0 ? nodes : WithKinds(nodes);
 
     private IReadOnlyList<UsbNode> WithKinds(IReadOnlyList<UsbNode> nodes) =>
         [.. nodes.Select(node => (kinds.TryGetValue(node.Id, out var kind) && node.Kind == UsbNodeKind.Device
@@ -2236,7 +2267,7 @@ public sealed class MainViewModel : ObservableObject
             Connections = all.Connections,
             NoMstMonitors = all.Profiles.SelectMany(each => each.Report.NoMstMonitors).ToHashSet(),
         };
-        if (IncludeThisComputer)
+        if (MeasuringComputer)
         {
             // Measured: the computer's own hubs are tiers too, as the overview draws them, so a row says the same tier.
             var computerHubs = TopologyCounts.Paths(judged, marks);
