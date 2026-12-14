@@ -103,11 +103,6 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                     {
                         ShowBrandingLogo(viewModel);
                     }
-                    if (e.PropertyName is nameof(MainViewModel.OverviewVersion) or nameof(MainViewModel.OverviewShown) && viewModel.OverviewShown)
-                    {
-                        // #755: the overview in the tree's place, drawn from the tree as it is now.
-                        OverviewPanel.Show(viewModel.Overview(), viewModel.Settings.OverviewLayout);
-                    }
                     if (e.PropertyName == nameof(MainViewModel.SessionOffer) && viewModel.SessionOffer is { } offer)
                     {
                         ShowSessionOffer(viewModel, offer);
@@ -348,8 +343,6 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         try
         {
             var screenshot = Screenshot();
-            // The raw system data is the slow part: it is read in the background while the person chooses the parts and the place.
-            var diagnostics = viewModel.ReadDiagnostics is { } read ? Task.Run(read) : null;
             var options = new ExportOptions(viewModel);
             var action = await new ExportWindow { DataContext = options }.ShowDialog<ExportAction?>(this);
             options.Close();
@@ -366,7 +359,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 Directory.CreateDirectory(folder);
                 var path = Path.Combine(folder, name);
                 ExportResult.Text = Strings.ExportSetupWorking;
-                var made = await MakeExport(viewModel, options.Parts, screenshot, now, diagnostics);
+                var made = MakeExport(viewModel, options.Parts, screenshot, now);
                 await File.WriteAllBytesAsync(path, made);
                 ExportResult.Text = await Launcher.LaunchFileInfoAsync(new FileInfo(path))
                     ? string.Format(CultureInfo.CurrentCulture, Strings.ExportSetupOpened, name)
@@ -386,7 +379,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 return;
             }
             ExportResult.Text = Strings.ExportSetupWorking;
-            var bytes = await MakeExport(viewModel, options.Parts, screenshot, now, diagnostics);
+            var bytes = MakeExport(viewModel, options.Parts, screenshot, now);
             // Only now is the file opened and written, in one go: nothing holds it while the export is made.
             await using (var stream = await file.OpenWriteAsync())
             {
@@ -400,12 +393,11 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
     }
 
-    // The export in memory, with the diagnostics read in the background (a failed read is listed in it, never thrown).
-    private static async Task<byte[]> MakeExport(MainViewModel viewModel, ExportParts parts, byte[] screenshot, DateTime now, Task<string>? diagnostics)
+    // The export in memory: the file is opened only when it is finished.
+    private static byte[] MakeExport(MainViewModel viewModel, ExportParts parts, byte[] screenshot, DateTime now)
     {
-        var text = diagnostics == null ? null : await diagnostics;
         using var buffer = new MemoryStream();
-        viewModel.Export(buffer, parts, screenshot, now, diagnostics: text == null ? null : () => text);
+        viewModel.Export(buffer, parts, screenshot, now);
         return buffer.ToArray();
     }
 
@@ -484,6 +476,17 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     void IMainWindowActions.OpenLink(Uri url) => _ = Launcher.LaunchUriAsync(url);
 
     void IMainWindowActions.ShowProfile(string yaml) => _ = new ProfileWindow { Yaml = yaml }.ShowDialog(this);
+
+    void IMainWindowActions.ShowOverview()
+    {
+        if (DataContext is MainViewModel viewModel && viewModel.Roots.Count > 0)
+        {
+            // #695: it opens in the layout the settings pick for the PDF and export; the buttons there change only the window.
+            var window = new OverviewWindow();
+            window.View.Show(viewModel.Overview(), viewModel.Settings.OverviewLayout);
+            _ = window.ShowDialog(this);
+        }
+    }
 
     // One Tests window at a time (#715): a second click brings the open one to the front.
     void IMainWindowActions.ShowTests()

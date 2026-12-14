@@ -9,7 +9,7 @@ namespace UsbHelper.App.Platform;
 public sealed record DumpCommand(string Section, string Name, string File, params string[] Arguments);
 
 /// <summary>
-/// diagnostics.json in the full setup export (#761): the raw data of this computer, grouped in named sections, so features
+/// diagnostics.json (#761), saved from the settings window: the raw data of this computer, grouped in named sections, so features
 /// can be built and checked from one export on Windows and macOS without running commands by hand (USB4 link speed,
 /// fault reasons, system log events, power, drivers, displays, audio and video). Read-only commands, no administrator
 /// rights. Layout: <c>schema_version</c>, <c>os</c>, and <c>sections</c>, an object of section name to a list of

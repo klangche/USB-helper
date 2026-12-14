@@ -12,7 +12,7 @@ using UsbHelper.App.Overview;
 namespace UsbHelper.App;
 
 /// <summary>
-/// The visual overview (#694) in the main window's place when the switch is on Overview (#755): the USB tree by tier in
+/// The visual overview (#694), shown in the overview popup (#755): the USB tree by tier in
 /// one of three layouts, redrawn at the view's size and whenever the theme changes, always seven tiers so every tree is
 /// drawn at one scale; deeper boxes go in the "Tier 7+" death zone (#735). Its colours are the theme's, so it follows
 /// light and dark mode and the design switch.
