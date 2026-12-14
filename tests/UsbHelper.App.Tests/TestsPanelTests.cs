@@ -239,7 +239,7 @@ public class TestsPanelTests
     public void UnbuiltTestsAreListedAsComing()
     {
         Assert.All(TestsViewModel.ComingTests, name => Assert.EndsWith("(coming)", name, StringComparison.Ordinal));
-        Assert.Equal(2, TestsViewModel.ComingTests.Count);
+        Assert.Equal(1, TestsViewModel.ComingTests.Count);
     }
 
     [Fact]
