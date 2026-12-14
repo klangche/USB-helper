@@ -141,7 +141,7 @@ public sealed class TestsViewModel : ObservableObject
     public ObservableCollection<string> NotMeasured { get; } = [];
 
     /// <summary>Tests chosen by the owner that are not built yet: shown as coming, never ticked, never a result.</summary>
-    public static IReadOnlyList<string> ComingTests { get; } = [Strings.TestsSystemLogComing, Strings.TestsAvComing];
+    public static IReadOnlyList<string> ComingTests { get; } = [Strings.TestsSystemLogComing];
 
     public bool HasSpeedResults => SpeedRows.Count > 0;
 
