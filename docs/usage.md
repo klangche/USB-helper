@@ -199,8 +199,7 @@ computer. It is the same as "Ignore this computer" in Settings, which is
 kept between starts. Computer profiles are never checked
 automatically. In the top bar, the philosophy menu (its button names the picked philosophy, for example "USB-Helper philosophy" or "PureLink philosophy") holds the philosophies (guides) on top (USB-Helper,
 then PureLink, Ochno, Unisynk and any other guide file, one at a time;
-USB-Helper is picked at start and the picked one is kept through restarts and updates, and a guide that is not offered yet is greyed
-out). USB Standard is not in the menu: USB-IF's limits are the hidden hardware base under every philosophy, not a
+USB-Helper is picked at start and the picked one is kept through restarts and updates, and a guide that is pending verification is not listed). USB Standard is not in the menu: USB-IF's limits are the hidden hardware base under every philosophy, not a
 philosophy of its own; a pick of it from an older version becomes USB-Helper (#660) and, below a line, the operating systems with a tick per chip (Windows
 Intel / AMD / ARM, macOS Intel / M-series / A-series, Linux Intel / AMD /
 ARM). "Known issues" holds the computer profiles: machines with known problems or lower limits, never the default. Any mix of chips

@@ -23,7 +23,7 @@ public class ProfileMenuTests
     {
         var window = Window();
 
-        Assert.Equal(["Alpha", "Later", "Pure", "USB-Helper"], window.Guides.Select(option => option.Label));
+        Assert.Equal(["Alpha", "Pure", "USB-Helper"], window.Guides.Select(option => option.Label));
         Assert.Equal(["USB-Helper"], window.Guides.Where(option => option.IsSelected).Select(option => option.Label));
         Assert.Equal("USB-Helper", window.Guide!.Name);
         Assert.Contains("USB-Helper", window.GuideText, StringComparison.Ordinal);
@@ -71,14 +71,11 @@ public class ProfileMenuTests
     }
 
     [Fact]
-    public void AGuideThatIsNotSelectableIsGreyedAndCannotBePicked()
+    public void AGuideThatIsNotSelectableIsHiddenAndCannotBePicked()
     {
         var window = Window();
-        var later = window.Guides.Single(option => option.Label == "Later");
 
-        Assert.False(later.IsEnabled);
-        window.Guide = later.Guide;
-
+        Assert.DoesNotContain(window.Guides, option => option.Label == "Later");
         Assert.Equal("USB-Helper", window.Guide!.Name);
     }
 
