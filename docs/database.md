@@ -391,7 +391,7 @@ How to read a value:
 - Hubs on one bus: `buses.<bus>.hubs`, else `hubs`, at each level. Tiers and chain are the same on every bus.
 - USB-Helper's guide is the default (ticked at start) and the fallback, so its global limits (`buses` included) and
   every `mst` are filled in. The per-bus hubs are filled in only there, until a manufacturer gives numbers.
-- `selectable: false` lists a guide that is not offered yet.
+- `selectable: false` hides a guide from the menu until its numbers are verified (pending verification).
 - Each limit is checked on its own; nothing is worked out between hubs, tiers and chain. Above any `max` is "Exceeds
   limit" (purple), above any `recommended` "Above recommendation" (orange). Only what the guide's `count` lists is judged.
 - Each bus's hubs apply to that bus's tree. A hub on a port whose bus the operating system does not report is judged by

@@ -145,6 +145,40 @@ public class UsbTreeBuilderTests
         Assert.Equal("usb-device-01100000|port2", plugged[0].Children[0].Children[0].Children[0].Children[1].Id);
     }
 
+    // #596: a hub port that reports a connection but has no device in the registry fails now; its counters say why.
+    [Theory]
+    [InlineData(0x1301L, 1L, 0L, FaultReason.Overcurrent)]
+    [InlineData(0x1301L, 0L, 2L, FaultReason.NotRecognized)]
+    [InlineData(0x1301L, 1L, 2L, FaultReason.Overcurrent)]
+    [InlineData(0x1301L, 0L, 0L, null)]
+    [InlineData(0x1300L, 1L, 2L, null)] // not connected: nothing fails now, whatever the counters counted since start
+    public void PortFault_reads_the_counters_only_for_a_connected_port(long status, long overCurrent, long enumeration, FaultReason? expected) =>
+        Assert.Equal(expected, UsbTreeBuilder.PortFault(status, overCurrent, enumeration));
+
+    [Fact]
+    public void Connected_hub_port_without_a_device_shows_its_fault_reason_and_a_working_one_does_not()
+    {
+        var hub = Device(0x01100000, 0x2109, 0x2812, "Hub", deviceClass: 9);
+        var stick = Device(0x01120000, 1, 2, "Stick");
+        RegistryEntry Failing(long location, long over, long enumeration) =>
+            new("AppleUSB30HubPort", "port", false, new Dictionary<string, object>
+            {
+                ["locationID"] = location,
+                ["port-status"] = 0x1301L,
+                ["kPortStatOverCurrentCount"] = over,
+                ["kPortStatEnumerationFailureCount"] = enumeration,
+            }, []);
+
+        var tree = UsbTreeBuilder.Build([Controller(0x01000000, Port("hs", 1, hub), Failing(0x01110000, 1, 0), Failing(0x01120000, 0, 3), HubPort(0x01130000), stick)]);
+
+        var ports = tree[0].Children[0].Children[0].Children[0].Children;
+        Assert.Equal(FaultReason.Overcurrent, ports[0].FaultReason);
+        Assert.Equal(FaultReasons.Text(FaultReason.Overcurrent), ports[0].Problem);
+        // The stick sits on port 2, so that port works whatever its counters say.
+        Assert.Null(ports[1].FaultReason);
+        Assert.Null(ports[2].FaultReason);
+    }
+
     // #187, from the owner's capture on a MacBookPro18,2: "PortNumber" is the USB-C receptacle (1-3), the same on its
     // hs and ss entry; the place on the root hub is the locationID nibble. "port" is CFData, which the reader does not
     // decode, so the entry holds only what IoRegistryReader really returns.

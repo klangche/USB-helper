@@ -106,3 +106,10 @@ the next read; a port error or device problem code that Windows sets without
 any device event (for example more than half a second after the device
 started) is seen at the next event on that hub. If a read fails, the whole tree
 is read again two seconds later, with the events of the failed read.
+
+## Publishing to the Microsoft Store
+
+The Store submission is manual (Partner Center's API setup was judged too complicated). Every stable
+release (a push to `main`) opens an issue "Submit vX to the Microsoft Store" for the owner, from the
+`store-reminder` job of `.github/workflows/release.yml`; it links the run whose `msix` artifact is the
+package to upload under Partner Center > USB-Helper > Update > Packages. Betas never open one.

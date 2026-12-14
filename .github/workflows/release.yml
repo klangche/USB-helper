@@ -427,3 +427,28 @@ jobs:
             gh api -X DELETE "repos/$GH_REPO/releases/$id"
             echo "Deleted release $tag (tag kept)"
           done <<< "$betas"
+
+  # Reminds the owner to submit the stable release's MSIX to the Microsoft Store by hand (#536): opens an issue assigned to
+  # the owner (GitHub mails them) with the link to this run, where the `msix` artifact is. Only a push to main (a stable
+  # release) runs it, never a beta. Its own job, so a failure never marks the release as failed.
+  store-reminder:
+    needs: [version, github-release]
+    if: github.event_name == 'push' && github.ref_name == 'main' && needs.version.outputs.version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open the reminder issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          body="Release v$VERSION is out. Submit it to the Microsoft Store:
+
+          1. Download the artifact \`msix\` from the bottom of [this run]($RUN_URL).
+          2. Partner Center > USB-Helper > Update > Packages: upload it, then submit for certification.
+
+          Close this issue when the submission is sent."
+          gh api "repos/$GH_REPO/issues" -f title="Submit v$VERSION to the Microsoft Store" -f body="$body" -f 'labels[]=release' -f 'assignees[]=klangche' --jq .html_url >> "$GITHUB_STEP_SUMMARY"

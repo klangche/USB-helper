@@ -406,4 +406,29 @@ public class EventLogTests
         Assert.Equal([usb2], Texts(log));
         Assert.EndsWith(usb2 + Environment.NewLine, log.Export());
     }
+
+    // #600: system log events are logged with the system's time, the node's name, and never guessed onto a device.
+    [Fact]
+    public void SystemEventsAreLoggedByTimeWithTheMatchedDeviceOrWithout()
+    {
+        var log = NewLog();
+        var later = new DateTimeOffset(2026, 11, 2, 9, 0, 5, TimeSpan.Zero);
+        var earlier = later.AddSeconds(-5);
+
+        log.SystemEvents(Desk,
+        [
+            new SystemLogEvent(later, SystemLogEventKind.DeviceReset, "MOUSE"),
+            new SystemLogEvent(earlier, SystemLogEventKind.SurpriseRemoval, null),
+            new SystemLogEvent(later, SystemLogEventKind.RetriedIo, "GONE"),
+        ]);
+
+        Assert.Equal(
+        [
+            "System log: a device removed without eject (not matched to a device in the tree)",
+            "System log: MOUSE was reset by the system",
+            "System log: a device had an input/output operation retried (not matched to a device in the tree)",
+        ],
+        Texts(log));
+        Assert.Equal(earlier, log.Entries[0].Time);
+    }
 }

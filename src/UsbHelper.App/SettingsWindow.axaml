@@ -5,7 +5,7 @@
         xmlns:app="using:UsbHelper.App"
         x:Class="UsbHelper.App.SettingsWindow"
         x:DataType="vm:SettingsViewModel"
-        Width="460" Scrolls="True"
+        Width="640" Scrolls="True"
         Title="{x:Static res:Strings.SettingsTitle}">
 
   <!-- Each change is saved at once (#126), so there is no Save or Cancel. -->
@@ -36,7 +36,11 @@
     <TextBlock Text="{x:Static res:Strings.SettingsLockedTitle}" FontWeight="SemiBold" Margin="0,6,0,0" />
     <StackPanel x:Name="LockedFeatures" Spacing="6" IsVisible="{Binding !BrandingUnlocked}">
       <TextBlock Text="{x:Static res:Strings.SettingsLockedText}" TextWrapping="Wrap" Opacity="0.8" />
-      <Button Content="{x:Static res:Strings.UnlockOpen}" Click="OpenUnlock" />
+    </StackPanel>
+    <!-- The one place for the licence: "Unlock..." while locked, "License..." and who it is unlocked to once unlocked. -->
+    <StackPanel Orientation="Horizontal" Spacing="10">
+      <Button x:Name="LicenceButton" Click="OpenUnlock" />
+      <TextBlock x:Name="LicenceText" VerticalAlignment="Center" Opacity="0.8" />
     </StackPanel>
     <!-- Beta updates only while unlocked (#246): disabled and unticked while locked. -->
     <CheckBox Content="{x:Static res:Strings.SettingsOfferBetas}" IsChecked="{Binding BetasOffered}" IsEnabled="{Binding BetasUnlocked}"
@@ -58,7 +62,7 @@
             </VisualBrush.Visual>
           </VisualBrush>
         </Border.Background>
-        <Image x:Name="LogoImage" Stretch="Uniform" />
+        <Image x:Name="LogoImage" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
       </Border>
       <StackPanel Spacing="6" VerticalAlignment="Center">
         <Button Content="{x:Static res:Strings.SettingsChooseLogo}" Click="ChooseLogo" />
@@ -83,7 +87,7 @@
             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
             <Border Width="194" Height="66" BorderBrush="Gray" BorderThickness="1" HorizontalAlignment="Left"
                     Background="{Binding Background, Converter={x:Static app:HexBrushConverter.Instance}}">
-              <Image Stretch="Uniform" Margin="4" Source="{Binding Preview, Converter={x:Static app:PngConverter.Instance}}" />
+              <Image Stretch="Uniform" Margin="4" RenderOptions.BitmapInterpolationMode="HighQuality" Source="{Binding Preview, Converter={x:Static app:PngConverter.Instance}}" />
             </Border>
             <TextBlock Text="{Binding HardToSee}" IsVisible="{Binding Offered}" TextWrapping="Wrap" Opacity="0.8" />
             <WrapPanel>

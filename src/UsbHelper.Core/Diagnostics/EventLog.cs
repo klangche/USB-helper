@@ -81,6 +81,24 @@ public sealed class EventLog(TimeProvider? clock = null)
         Added?.Invoke(entry);
     }
 
+    /// <summary>
+    /// Logs events from the operating system's log (#600), each with the time the system gave it, oldest first. An event
+    /// whose node is not in <paramref name="tree"/> (or has none) is logged without a device. They never change a rating.
+    /// </summary>
+    public void SystemEvents(IReadOnlyList<UsbNode> tree, IEnumerable<SystemLogEvent> events)
+    {
+        foreach (var item in events.OrderBy(item => item.Time))
+        {
+            var node = item.NodeId == null ? null : UsbTree.Find(tree, item.NodeId);
+            var text = node == null
+                ? $"System log: a device {SystemLogEvent.Text(item.Kind)} (not matched to a device in the tree)"
+                : $"System log: {node.Name} {SystemLogEvent.Text(item.Kind)}";
+            var entry = new LogEntry(TimeZoneInfo.ConvertTime(item.Time, clock.LocalTimeZone), text);
+            entries.Add(entry);
+            Added?.Invoke(entry);
+        }
+    }
+
     public void DatabaseLoaded(HardwareDatabase database)
     {
         Add($"Database loaded: {database.Platforms.Count} platform profiles, {database.Computers.Count} computer profiles, {database.Guides.Count} guides");

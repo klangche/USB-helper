@@ -35,7 +35,7 @@ public sealed class UnlockViewModelTests
         model.UnlockCommand.Execute(null);
 
         Assert.True(model.IsUnlocked);
-        Assert.Equal(string.Format(Strings.UnlockedFor, TestEmail), model.Message);
+        Assert.Equal(string.Format(Strings.UnlockedFor, TestEmail), model.Message); // The popup names the full email.
 
         model.RemoveCommand.Execute(null);
 
@@ -141,7 +141,7 @@ public sealed class UnlockViewModelTests
     }
 
     [Fact]
-    public void TheTopBarNamesTheEmailOnceUnlockedByCode()
+    public void TheTopBarNamesTheNameOnceUnlockedByCode()
     {
         foreach (var free in new[] { false, true })
         {
@@ -154,7 +154,7 @@ public sealed class UnlockViewModelTests
             model.UnlockCommand.Execute(null);
 
             Assert.True(model.FeaturesUnlocked);
-            Assert.Equal("Unlocked to test@example.com", model.UnlockedText);
+            Assert.Equal("Unlocked to Test", model.UnlockedText);
             Assert.Contains(nameof(UnlockViewModel.UnlockedText), changed);
             Assert.Contains(nameof(UnlockViewModel.FeaturesUnlocked), changed);
         }

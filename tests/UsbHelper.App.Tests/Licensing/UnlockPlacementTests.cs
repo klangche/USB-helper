@@ -14,7 +14,7 @@ public sealed class UnlockPlacementTests
     private static XElement Named(XElement root, string name) => root.Descendants().Single(element => (string?)element.Attribute(Name) == name);
 
     [Fact]
-    public void TheTopBarOffersUnlockOnlyWhileLockedNextToTheBranding()
+    public void TheTopBarHasNoUnlockButtonBecauseUnlockIsInTheSettings()
     {
         var window = Xaml("MainWindow.axaml");
         var branding = Named(window, "Branding");
@@ -23,12 +23,8 @@ public sealed class UnlockPlacementTests
         Assert.Null(branding.ElementsAfterSelf().FirstOrDefault());
         Assert.Equal("Right", (string?)branding.Attribute("HorizontalAlignment"));
 
-        var button = Assert.Single(branding.ElementsBeforeSelf(Avalonia + "Button"), element => (string?)element.Attribute("Content") == "{x:Static res:Strings.UnlockOpen}");
-        Assert.Equal("Right", (string?)button.Attribute("DockPanel.Dock"));
-        Assert.Equal("{Binding UnlockCommand}", (string?)button.Attribute("Command"));
-        Assert.Equal("{Binding !Unlock.FeaturesUnlocked}", (string?)button.Attribute("IsVisible"));
-
-        // Once unlocked the top bar shows no unlock item.
+        // Unlock is in the settings: the top bar has no unlock item, locked or unlocked.
+        Assert.DoesNotContain(topBar.Descendants(Avalonia + "Button"), element => (string?)element.Attribute("Content") == "{x:Static res:Strings.UnlockOpen}");
         Assert.Empty(topBar.Descendants(Avalonia + "HyperlinkButton"));
         Assert.DoesNotContain("Unlock.UnlockedText", topBar.ToString(), StringComparison.Ordinal);
         Assert.Single(topBar.Descendants(), element => element.Name.LocalName == "HideWhenNarrow"); // the company name's
@@ -69,13 +65,13 @@ public sealed class UnlockPlacementTests
         Assert.DoesNotContain("Strings.UnlockCode", text, StringComparison.Ordinal);
         Assert.DoesNotContain("Strings.SupportTitle", text, StringComparison.Ordinal);
 
-        // One locked-features section with one Unlock button, which says it also unlocks PDF reports.
+        // One locked-features text, which says it also unlocks PDF reports, and the one licence button (Unlock or License), always there.
         Assert.Empty(settings.Descendants(Avalonia + "HyperlinkButton"));
         var locked = Named(settings, "LockedFeatures");
         Assert.Equal("{Binding !BrandingUnlocked}", (string?)locked.Attribute("IsVisible"));
         var button = Assert.Single(settings.Descendants(Avalonia + "Button"), element => (string?)element.Attribute("Click") == "OpenUnlock");
-        Assert.Same(locked, button.Parent);
-        Assert.Equal("{x:Static res:Strings.UnlockOpen}", (string?)button.Attribute("Content"));
+        Assert.Equal("LicenceButton", (string?)button.Attribute(Name));
+        Assert.Null(button.Attribute("IsVisible"));
         Assert.Contains("PDF reports", Resources.Strings.SettingsLockedText, StringComparison.Ordinal);
     }
 

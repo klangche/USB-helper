@@ -17,6 +17,8 @@ and checks a BYOD/BYOM setup (bring your own device / monitor) against that comp
 [![Last commit](https://img.shields.io/github/last-commit/klangche/USB-helper/dev?label=last%20commit)](https://github.com/klangche/USB-helper/commits/dev)
 [![License: MPL-2.0](https://img.shields.io/github/license/klangche/USB-helper?color=blue)](LICENSE)
 
+<a href="https://apps.microsoft.com/detail/9NN2Q52KGX2H"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" width="200"></a>
+
 [Download](https://github.com/klangche/USB-helper/releases/latest) ·
 [Documentation](docs/usage.md) ·
 [Hardware database](docs/database.md) ·
@@ -88,7 +90,7 @@ A code from the project owner, for one email address, unlocks:
 
 | Platform | Package | Notes |
 |---|---|---|
-| **Windows x64** | `.msi` (per user) or portable `.zip` | No administrator rights. Also runs on Windows 11 on ARM through emulation. |
+| **Windows x64** | [Microsoft Store](https://apps.microsoft.com/detail/9NN2Q52KGX2H), `.msi` (per user) or portable `.zip` | No administrator rights. Also runs on Windows 11 on ARM through emulation. |
 | **macOS** | Universal `.dmg` with every release and beta | Apple silicon and Intel. Signed ad hoc (no paid Apple developer account yet), so the first start needs [one Terminal command](#first-install-on-macos). |
 | Linux | | Planned. |
 
@@ -96,6 +98,9 @@ A code from the project owner, for one email address, unlocks:
 
 Download from the [releases page](https://github.com/klangche/USB-helper/releases):
 
+- **Windows, Microsoft Store**: [get it from the Store](https://apps.microsoft.com/detail/9NN2Q52KGX2H).
+  The Store signs the app and updates it, so it also runs with Smart App
+  Control on. Stable releases only; betas stay on GitHub.
 - **Windows**: `usb-helper-<version>-windows-x64.msi` (installs for the current
   user) or `usb-helper-<version>-windows-x64.zip` (portable; follow
   `READ_ME_FIRST.txt` in it).

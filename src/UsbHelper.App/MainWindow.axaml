@@ -48,7 +48,7 @@
   </Window.DataTemplates>
   <!-- Dialogs open on DialogLayer, inside this window (#634): a window of their own made the app lag (#632). -->
   <Panel>
-  <DockPanel>
+  <DockPanel x:Name="WindowContent">
 
     <!-- Menu bar (#125): Alt or an underlined access key opens it. Settings (#126) comes later. -->
     <Menu x:Name="MenuBar" DockPanel.Dock="Top">
@@ -213,10 +213,8 @@
       </DropDownButton>
       <TextBlock Text="{Binding DetectedComputer}" VerticalAlignment="Center" Opacity="0.7" ToolTip.Tip="{Binding DetectedComputerDetail}" />
       <!-- Right-hand group, docked from the right edge inwards, so it follows the window's right side when it grows. -->
-      <!-- The unlock popup (#238), only while locked; once unlocked the status line at the bottom says who it is unlocked to. -->
-      <!-- From the left: Export, Unlock. The room name, PDF and log are in the export popup; the log window is in the File
-           menu; Refresh is in the File menu and on F5. -->
-      <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.UnlockOpen}" Command="{Binding UnlockCommand}" IsVisible="{Binding !Unlock.FeaturesUnlocked}" />
+      <!-- Unlock is in the settings (and the Help menu); the status line at the bottom says who it is unlocked to. -->
+      <!-- The room name, PDF and log are in the export popup; the log window is in the File menu; Refresh is in the File menu and on F5. -->
       <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.Export}" Command="{Binding ExportSetupCommand}" />
       <!-- #694: the USB tree drawn by tier, in a popup, in a layout of the user's choice. -->
       <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.OverviewButton}" Command="{Binding ShowOverviewCommand}"
@@ -229,7 +227,7 @@
            it with its aspect ratio kept. The name is
            trimmed when the window is narrow, shows in full on hover, and hides below 80 px before anything else shrinks. -->
       <Panel x:Name="Branding" HorizontalAlignment="Right" ClipToBounds="True" IsVisible="{Binding ShowsBranding}">
-        <Image x:Name="BrandingLogo" Width="96" Height="32" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"
+        <Image x:Name="BrandingLogo" Width="96" Height="32" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" HorizontalAlignment="Left" VerticalAlignment="Center"
                IsVisible="{Binding BrandingLogo, Converter={x:Static ObjectConverters.IsNotNull}}" />
         <app:HideWhenNarrow MinShownWidth="80" VerticalAlignment="Center"
                             IsVisible="{Binding BrandingName, Converter={x:Static ObjectConverters.IsNotNull}}">
