@@ -99,9 +99,9 @@ public sealed class UnlockViewModel : ObservableObject
     /// <summary>True when the extra features are unlocked, by a code or by a free-unlock build: the status line shows <see cref="UnlockedText"/> instead of the top bar's Unlock button.</summary>
     public bool FeaturesUnlocked => entitlements.IsUnlocked(Feature.Pro);
 
-    /// <summary>The status line's "Unlocked to &lt;email&gt;" or "Unlocked (free beta)"; null while locked.</summary>
+    /// <summary>The status line's "Unlocked to &lt;name&gt;" (the email's name part) or "Unlocked (free beta)"; null while locked.</summary>
     public string? UnlockedText =>
-        entitlements.LicensedTo is { } licensedTo ? string.Format(CultureInfo.CurrentCulture, Strings.UnlockedFor, licensedTo)
+        entitlements.LicensedTo is { } licensedTo ? string.Format(CultureInfo.CurrentCulture, Strings.UnlockedFor, LicenceName.From(licensedTo))
         : entitlements.StorePro ? Strings.UnlockedByStore
         : FeaturesUnlocked ? Strings.UnlockFreeBeta
         : null;
@@ -168,7 +168,7 @@ public sealed class UnlockViewModel : ObservableObject
     }
 
     private string? ShownMessage() =>
-        entitlements.LicensedTo is { } licensedTo ? string.Format(CultureInfo.CurrentCulture, Strings.UnlockedFor, licensedTo)
+        entitlements.LicensedTo is { } licensedTo ? string.Format(CultureInfo.CurrentCulture, Strings.UnlockedFor, LicenceName.From(licensedTo))
         : entitlements.StorePro ? Strings.UnlockedByStore
         : entitlements.FreeUnlock ? Strings.UnlockFreeBeta
         : store != null || entitlements.CodesAvailable ? null

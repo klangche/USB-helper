@@ -819,6 +819,9 @@ This version keeps running.</value>
   <data name="UnlockCancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="LicenceOpen" xml:space="preserve">
+    <value>License...</value>
+  </data>
   <data name="UnlockOpen" xml:space="preserve">
     <value>Unlock...</value>
   </data>

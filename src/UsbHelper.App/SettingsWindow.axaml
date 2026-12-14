@@ -36,7 +36,11 @@
     <TextBlock Text="{x:Static res:Strings.SettingsLockedTitle}" FontWeight="SemiBold" Margin="0,6,0,0" />
     <StackPanel x:Name="LockedFeatures" Spacing="6" IsVisible="{Binding !BrandingUnlocked}">
       <TextBlock Text="{x:Static res:Strings.SettingsLockedText}" TextWrapping="Wrap" Opacity="0.8" />
-      <Button Content="{x:Static res:Strings.UnlockOpen}" Click="OpenUnlock" />
+    </StackPanel>
+    <!-- The one place for the licence: "Unlock..." while locked, "License..." and who it is unlocked to once unlocked. -->
+    <StackPanel Orientation="Horizontal" Spacing="10">
+      <Button x:Name="LicenceButton" Click="OpenUnlock" />
+      <TextBlock x:Name="LicenceText" VerticalAlignment="Center" Opacity="0.8" />
     </StackPanel>
     <!-- Beta updates only while unlocked (#246): disabled and unticked while locked. -->
     <CheckBox Content="{x:Static res:Strings.SettingsOfferBetas}" IsChecked="{Binding BetasOffered}" IsEnabled="{Binding BetasUnlocked}"
