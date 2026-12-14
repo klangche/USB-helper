@@ -1582,7 +1582,7 @@ public sealed class MainViewModel : ObservableObject
     private string roomName = "";
 
     /// <summary>
-    /// <c>usb-helper_&lt;room or system name&gt;_YYYY-MM-DD_HH-mm-ss.zip</c>, or without the name when none is entered (#186);
+    /// <c>&lt;room or system name&gt;_YYYY-MM-DD_HH.mm.zip</c>, or <c>usb-helper_YYYY-MM-DD_HH.mm.zip</c> when no name is entered (#186);
     /// one part alone keeps its own extension instead of a zip. The save dialog lets the user change it. Characters a file
     /// name cannot hold become <c>-</c>.
     /// </summary>
@@ -1599,8 +1599,8 @@ public sealed class MainViewModel : ObservableObject
     {
         var invalid = Path.GetInvalidFileNameChars().Concat(['\\', '/', ':', '*', '?', '"', '<', '>', '|']).ToHashSet();
         var room = new string(RoomName.Select(c => invalid.Contains(c) || char.IsControl(c) ? '-' : c).ToArray()).Trim();
-        var stamp = time.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture);
-        return room.Length == 0 ? $"usb-helper_{stamp}.{extension}" : $"usb-helper_{room}_{stamp}.{extension}";
+        var stamp = time.ToString("yyyy-MM-dd_HH.mm", CultureInfo.InvariantCulture);
+        return $"{(room.Length == 0 ? "usb-helper" : room)}_{stamp}.{extension}";
     }
 
     /// <summary>Reads diagnostics.json for the zip (set by the app; null in tests, so none is made).</summary>

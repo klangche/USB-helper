@@ -524,9 +524,6 @@ This version keeps running.</value>
   <data name="ExportPdfLocked" xml:space="preserve">
     <value>Enter a code to unlock PDF reports</value>
   </data>
-  <data name="ExportPdfNeedsRoom" xml:space="preserve">
-    <value>Enter a room name to export a PDF</value>
-  </data>
   <data name="ExportPdfNoTree" xml:space="preserve">
     <value>Wait until the USB tree is read</value>
   </data>
@@ -1948,6 +1945,9 @@ This version keeps running.</value>
   </data>
   <data name="ExportFileName" xml:space="preserve">
     <value>File: {0}</value>
+  </data>
+  <data name="ExportAll" xml:space="preserve">
+    <value>Export all</value>
   </data>
   <data name="ExportSave" xml:space="preserve">
     <value>Save...</value>

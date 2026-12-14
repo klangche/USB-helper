@@ -28,6 +28,8 @@
       <!-- Enabled with one part ticked (never hidden: the popup keeps its size): Open writes it to a temporary folder and opens it in its app, without asking where to save. -->
       <Button Content="{x:Static res:Strings.ExportOpen}" IsEnabled="{Binding CanOpen}" Click="OpenClick"
               ToolTip.Tip="{x:Static res:Strings.ExportOpenTip}" ToolTip.ShowOnDisabled="True" />
+      <!-- Ticks every part and saves at once. -->
+      <Button Content="{x:Static res:Strings.ExportAll}" Click="ExportAllClick" />
       <Button Content="{x:Static res:Strings.ExportSave}" IsDefault="True" IsEnabled="{Binding CanSave}" Click="SaveClick" />
       <Button Content="{x:Static res:Strings.RefreshCancel}" IsCancel="True" Click="CancelClick" />
     </StackPanel>

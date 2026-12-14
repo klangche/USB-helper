@@ -2504,7 +2504,7 @@ public class MainViewModelTests
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public void ThePopupTicksOnlyThePdfAndAsksForARoomName(string room)
+    public void ThePopupTicksOnlyThePdfAndTheNameIsOptional(string room)
     {
         var (viewModel, entitlements) = PdfViewModel();
         Assert.Equal(UnlockResult.Unlocked, entitlements.Unlock(TestEmail, TestCode));
@@ -2513,8 +2513,8 @@ public class MainViewModelTests
         var options = new ExportOptions(viewModel);
 
         Assert.Equal(ExportParts.Pdf, options.Parts);
-        Assert.Equal("Enter a room name to export a PDF", options.Hint);
-        Assert.False(options.CanSave);
+        Assert.Null(options.Hint);
+        Assert.True(options.CanSave);
 
         options.Name = "Room 4.12";
         Assert.True(options.CanSave);
@@ -2528,6 +2528,9 @@ public class MainViewModelTests
         options.IncludePdf = false;
         Assert.Equal(ExportParts.Log, options.Parts);
         Assert.EndsWith(".txt", options.FileName);
+
+        options.TickAll();
+        Assert.Equal(ExportParts.All, options.Parts);
     }
 
     [Fact]
@@ -2536,7 +2539,7 @@ public class MainViewModelTests
         var viewModel = NewViewModel();
         viewModel.RoomName = " Room 4/12 ";
 
-        Assert.Equal("usb-helper_Room 4-12_2026-11-13_09-05-07.pdf", viewModel.SaveFileName(ExportParts.Pdf, new DateTime(2026, 11, 13, 9, 5, 7)));
+        Assert.Equal("Room 4-12_2026-11-13_09.05.pdf", viewModel.SaveFileName(ExportParts.Pdf, new DateTime(2026, 11, 13, 9, 5, 7)));
     }
 
     [Fact]

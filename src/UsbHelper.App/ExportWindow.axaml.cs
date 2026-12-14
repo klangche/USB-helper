@@ -16,6 +16,13 @@ public partial class ExportWindow : InAppDialog
 
     private void SaveClick(object? sender, RoutedEventArgs e) => Close(ExportAction.Save);
 
+    // Ticks every part, then saves.
+    private void ExportAllClick(object? sender, RoutedEventArgs e)
+    {
+        (DataContext as ExportOptions)?.TickAll();
+        Close(ExportAction.Save);
+    }
+
     private void OpenClick(object? sender, RoutedEventArgs e) => Close(ExportAction.Open);
 
     private void CancelClick(object? sender, RoutedEventArgs e) => Close(null);
