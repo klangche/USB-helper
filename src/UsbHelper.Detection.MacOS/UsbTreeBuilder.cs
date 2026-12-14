@@ -35,10 +35,12 @@ internal static class UsbTreeBuilder
     /// (<c>@0N000000</c>). That mapping is seen on one port of one Mac so far; a controller with no bus of its number
     /// gets no reading, so its routers stay "not measured".
     /// </summary>
-    public static IReadOnlyList<UsbNode> Build(IReadOnlyList<RegistryEntry> controllers, IReadOnlyList<ThunderboltBus>? buses) =>
+    public static IReadOnlyList<UsbNode> Build(IReadOnlyList<RegistryEntry> controllers, IReadOnlyList<ThunderboltBus>? buses,
+        IReadOnlyList<ThunderboltPortLink>? links = null) =>
         [.. controllers.Select((controller, index) => (Node: Controller(controller, index), Location: controller.GetNumber("locationID")))
             .Select(each => each.Location is { } location && buses?.FirstOrDefault(bus => bus.Index == (int)((location >> 24) & 0xFF)) is { } bus
-                ? each.Node with { Usb4Routers = bus.RouterDepth, Usb4Link = bus.Devices.Count > 0 ? $"{bus.Name}: {string.Join(", ", bus.Devices)}" : bus.Name }
+                ? each.Node with { Usb4Routers = bus.RouterDepth, Usb4Link = bus.Devices.Count > 0 ? $"{bus.Name}: {string.Join(", ", bus.Devices)}" : bus.Name,
+                    Usb4Rate = MacThunderbolt.LinkRate(bus, links) }
                 : each.Node)];
 
     /// <summary>Port numbers from the nibbles of a locationID, ending at the first zero nibble.</summary>

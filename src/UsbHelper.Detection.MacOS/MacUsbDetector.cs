@@ -8,7 +8,7 @@ public sealed class MacUsbDetector : IUsbDetector
     private readonly IIoRegistryReader _reader;
 
     public MacUsbDetector() : this(OperatingSystem.IsMacOS() ? new IoRegistryReader() : throw new PlatformNotSupportedException("macOS only."),
-        readBuses: ReadBuses)
+        readBuses: ReadBuses, readLinks: OperatingSystem.IsMacOS() ? MacThunderboltPorts.Read : null)
     {
     }
 
@@ -26,19 +26,22 @@ public sealed class MacUsbDetector : IUsbDetector
     }
 
     private readonly Func<IReadOnlyList<ThunderboltBus>?>? _readBuses;
+    private readonly Func<IReadOnlyList<ThunderboltPortLink>>? _readLinks;
 
     internal static readonly TimeSpan DebounceInterval = TimeSpan.FromMilliseconds(300);
 
     private readonly IUsbNotificationSource? _notifications;
 
-    internal MacUsbDetector(IIoRegistryReader reader, IUsbNotificationSource? notifications = null, Func<IReadOnlyList<ThunderboltBus>?>? readBuses = null)
+    internal MacUsbDetector(IIoRegistryReader reader, IUsbNotificationSource? notifications = null, Func<IReadOnlyList<ThunderboltBus>?>? readBuses = null,
+        Func<IReadOnlyList<ThunderboltPortLink>>? readLinks = null)
     {
+        _readLinks = readLinks;
         _reader = reader;
         _notifications = notifications;
         _readBuses = readBuses;
     }
 
-    public IReadOnlyList<UsbNode> Enumerate() => UsbTreeBuilder.Build(_reader.ReadControllers(), _readBuses?.Invoke());
+    public IReadOnlyList<UsbNode> Enumerate() => UsbTreeBuilder.Build(_reader.ReadControllers(), _readBuses?.Invoke(), _readLinks?.Invoke());
 
     public IDisposable Watch(IReadOnlyList<UsbNode> tree, Action<IReadOnlyList<UsbChange>> onChanges, Action<bool>? onAnswering = null)
     {

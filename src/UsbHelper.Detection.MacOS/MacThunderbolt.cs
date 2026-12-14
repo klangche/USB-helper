@@ -1,4 +1,5 @@
 using System.Text.Json;
+using UsbHelper.Core.Detection;
 
 namespace UsbHelper.Detection.MacOS;
 
@@ -27,9 +28,37 @@ public sealed record ThunderboltBus(string Name, string? ReceptacleId, string? S
     private const string Usb4BusPrefix = "thunderboltusb4_bus_";
 }
 
+/// <summary>
+/// One <c>IOThunderboltPort</c> of the Mac's own Thunderbolt switch (#579), as the IORegistry gives it. <paramref name="Socket"/> is the
+/// receptacle ("Socket ID", the same number as the receptacle id of a <see cref="ThunderboltBus"/>); a port of a
+/// dock's switch has none and is not read.
+/// </summary>
+/// <param name="Speed">"Current Link Speed": the lane's generation as a code, 8 = 10 Gbps, 4 = 20, 2 = 40 (the codes of Windows' property 20).</param>
+/// <param name="Width">"Current Link Width": lanes, 1 or 2.</param>
+/// <param name="Bandwidth">"Link Bandwidth", in units of 100 Mbps: 400 is 40 Gbps.</param>
+internal sealed record ThunderboltPortLink(string Socket, long? Speed, long? Width, long? Bandwidth);
+
 /// <summary>Parses <c>system_profiler -json SPThunderboltDataType</c>. Missing keys mean unknown; serials and UIDs are never read.</summary>
 internal static class MacThunderbolt
 {
+    /// <summary>
+    /// The rate of the link between a Mac's receptacle and the one router on it (#579), from that receptacle's port with
+    /// the most bandwidth; null (never a guess) when the bus is not connected to exactly one router, no port is read, a value
+    /// is not one USB4 defines, or the three readings disagree. The Mac's idle ports also read a lane speed and width, so
+    /// nothing is read unless the bus is connected.
+    /// </summary>
+    public static Usb4LinkRate? LinkRate(ThunderboltBus bus, IReadOnlyList<ThunderboltPortLink>? links)
+    {
+        if (bus is not { Connected: true, RouterDepth: 1, Devices.Count: 1, ReceptacleId: { } receptacle } || links == null)
+        {
+            return null;
+        }
+        var link = links.Where(each => each.Socket == receptacle).MaxBy(each => each.Bandwidth ?? 0);
+        int? laneGbps = link?.Speed switch { 8 => 10, 4 => 20, 2 => 40, _ => null };
+        var rate = Usb4LinkRate.Create(laneGbps, (int?)link?.Width, asymmetric: false);
+        return rate != null && link!.Bandwidth == rate.Lanes * rate.LaneGbps * 10 ? rate : null;
+    }
+
     private const string NoDevices = "receptacle_no_devices_connected";
 
     public static IReadOnlyList<ThunderboltBus> Parse(string json)
