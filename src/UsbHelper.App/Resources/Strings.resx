@@ -536,6 +536,9 @@ This version keeps running.</value>
   <data name="ExportSetupTitle" xml:space="preserve">
     <value>Export</value>
   </data>
+  <data name="ExportSetupWorking" xml:space="preserve">
+    <value>Making the export, one moment…</value>
+  </data>
   <data name="ExportSetupSaved" xml:space="preserve">
     <value>Saved {0}.</value>
   </data>

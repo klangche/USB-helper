@@ -1608,10 +1608,11 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>
     /// Writes the ticked <paramref name="parts"/> to <paramref name="output"/>: one part as that file alone, several as a zip
-    /// of setup.json, tree.txt, screenshot.png, overview.png, log.txt and report.pdf (#135, #232, #695). The PDF only when <see cref="PdfTip"/>
+    /// of setup.json, tree.txt, screenshot.png, overview.png, log.txt and report.pdf (#135, #232, #695). The caller opens its file only
+    /// after this has finished, so a file is never half written or locked while it is made. The PDF only when <see cref="PdfTip"/>
     /// allows it. A zip never fails because of the PDF: without it, the other files are still written.
     /// </summary>
-    public void Export(Stream output, ExportParts parts, byte[] screenshot, DateTime created, string? appVersion = null)
+    public void Export(Stream output, ExportParts parts, byte[] screenshot, DateTime created, string? appVersion = null, Func<string>? diagnostics = null)
     {
         var version = appVersion ?? AppVersion.Current;
         if (PdfTip != null)
@@ -1655,9 +1656,10 @@ public sealed class MainViewModel : ObservableObject
             files.Add(("log.txt", Encoding.UTF8.GetBytes(log.Export())));
         }
         // The raw USB4, port and problem-code data of this computer, in every zip (not when one file is saved alone).
-        if (!single && ReadDiagnostics != null)
+        // diagnostics: already read in the background while the person chose the name and place (the read is the slow part).
+        if (!single && (diagnostics ?? ReadDiagnostics) is { } readDiagnostics)
         {
-            files.Add(("diagnostics.json", Encoding.UTF8.GetBytes(ReadDiagnostics())));
+            files.Add(("diagnostics.json", Encoding.UTF8.GetBytes(readDiagnostics())));
         }
         if (report != null)
         {

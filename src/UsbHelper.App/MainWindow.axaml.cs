@@ -348,6 +348,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         try
         {
             var screenshot = Screenshot();
+            // The raw system data is the slow part: it is read in the background while the person chooses the parts and the place.
+            var diagnostics = viewModel.ReadDiagnostics is { } read ? Task.Run(read) : null;
             var options = new ExportOptions(viewModel);
             var action = await new ExportWindow { DataContext = options }.ShowDialog<ExportAction?>(this);
             options.Close();
@@ -363,10 +365,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 var folder = Path.Combine(Path.GetTempPath(), "USB-Helper export");
                 Directory.CreateDirectory(folder);
                 var path = Path.Combine(folder, name);
-                await using (var temporary = File.Create(path))
-                {
-                    viewModel.Export(temporary, options.Parts, screenshot, now);
-                }
+                ExportResult.Text = Strings.ExportSetupWorking;
+                var made = await MakeExport(viewModel, options.Parts, screenshot, now, diagnostics);
+                await File.WriteAllBytesAsync(path, made);
                 ExportResult.Text = await Launcher.LaunchFileInfoAsync(new FileInfo(path))
                     ? string.Format(CultureInfo.CurrentCulture, Strings.ExportSetupOpened, name)
                     : string.Format(CultureInfo.CurrentCulture, Strings.ExportSetupOpenFailed, path);
@@ -384,14 +385,28 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             {
                 return;
             }
-            await using var stream = await file.OpenWriteAsync();
-            viewModel.Export(stream, options.Parts, screenshot, now);
+            ExportResult.Text = Strings.ExportSetupWorking;
+            var bytes = await MakeExport(viewModel, options.Parts, screenshot, now, diagnostics);
+            // Only now is the file opened and written, in one go: nothing holds it while the export is made.
+            await using (var stream = await file.OpenWriteAsync())
+            {
+                await stream.WriteAsync(bytes);
+            }
             ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ExportSetupSaved, file.Name);
         }
         catch (Exception ex)
         {
             ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ExportSetupFailed, ex.Message);
         }
+    }
+
+    // The export in memory, with the diagnostics read in the background (a failed read is listed in it, never thrown).
+    private static async Task<byte[]> MakeExport(MainViewModel viewModel, ExportParts parts, byte[] screenshot, DateTime now, Task<string>? diagnostics)
+    {
+        var text = diagnostics == null ? null : await diagnostics;
+        using var buffer = new MemoryStream();
+        viewModel.Export(buffer, parts, screenshot, now, diagnostics: text == null ? null : () => text);
+        return buffer.ToArray();
     }
 
     // Smaller screens: a window that does not fit the screen's working area, title bar included, opens maximized.
