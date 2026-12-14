@@ -40,6 +40,13 @@ sources:  # where the rules come from, each with a short name
     author: Lightware  # who wrote it
     version: 2025-10-07  # which version or date
     read: read on lightware.com on 2026-12-14  # how USB-Helper read it
+  manual:  # the short name the rules use
+    link: >  # the web page
+      https://assets.prod.pim.lightware.com/assets/File-Downloads/Guides-and-Manuals/User-Manual/USB20_Extender_series_UserManual.pdf
+    title: USB20 Extender Series – User Manual  # the document's title
+    author: Lightware  # who wrote it
+    version: v5, 2026-09-15  # which version or date
+    read: read as a PDF on 2026-12-14, section 4.5 USB Tiers  # how USB-Helper read it
   neo:  # the short name the rules use
     link: >  # the web page
       https://www.lightware.com/en/news/macbook-neo-usbc-av-design-usb-topology-challenges
@@ -78,9 +85,15 @@ notes:  # background, kept word for word
     the seven tiers and that every hub or virtual hop counts as one. The earlier file built the limit on the MacBook Neo
     article (2026-09-15), which is about one laptop and does not give the rule; it stays the source of the computer's own
     tiers and of the cable notes, which now say they are Lightware's own cables. Not found in any Lightware text read
-    so far: a recommended number below seven, and a different limit for Mac or Windows hosts. The PDFs "USB20 Extender
-    series user manual" and "USB20 Configurator application notes" on assets.prod.pim.lightware.com could not be read
-    from the build environment (host blocked) and are not used.
+    so far: a recommended number below seven, and a different limit for Mac or Windows hosts.
+  - >
+    2026-12-14 (owner): also read, as PDFs, Lightware's "USB20 Extender Series – User Manual" (v5, 2026-09-15) and the
+    "USB20 Configurator Application Notes". They confirm the limit and add: "First tier means the root hub. Tier 7 can
+    only contain devices, hubs are not allowed in tier 7." (section 4.5); "If SUI is turned off, the extender takes up
+    one USB tier. If SUI is turned on, it takes up two USB tiers. For optimal operation please make sure you do not
+    exceed the maximum tier level (generally 7)."; and in the specifications "Number of TIER to USB 2.0 layer (per
+    extender pair, single port mode) 2" and "(per extender pair, virtual hub mode) 3". These are Lightware extender
+    facts for the person who marks an extender, not rules of this philosophy.
   - >
     2026-12-08 (#680, owner): signed off by the USB-Helper owner from Lightware's published article.
     Lightware has not signed this version; their own sign-off replaces this one when they send a file.
