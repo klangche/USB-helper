@@ -110,7 +110,8 @@ internal static class UsbTreeBuilder
         var portNumbers = new SortedSet<int>();
         var unplaced = 0;
         var buses = new Dictionary<string, UsbBus?>();
-        Collect(controller.Children, devices, hubPorts, portNumbers, buses, ref unplaced);
+        var faults = new Dictionary<string, FaultReason>();
+        Collect(controller.Children, devices, hubPorts, portNumbers, buses, faults, ref unplaced);
 
         foreach (var device in devices)
         {
@@ -119,7 +120,7 @@ internal static class UsbTreeBuilder
 
         var rootHubId = id + "|roothub";
         var usbC = UsbCPorts(controller.Children);
-        var ports = portNumbers.Select(number => Port(rootHubId, [], number, devices, hubPorts, buses))
+        var ports = portNumbers.Select(number => Port(rootHubId, [], number, devices, hubPorts, buses, faults))
             .Select(port => usbC.Contains(port.PortNumber ?? 0) ? port with { UsbC = true } : port).ToList();
         // #358: a dual-role controller's one USB 2 and one USB 3 root port are the two halves of one USB-C connector.
         if (ports is [var first, var second] && first.UsbC == true && second.UsbC == true
@@ -161,7 +162,7 @@ internal static class UsbTreeBuilder
 
     private static void Collect(
         IReadOnlyList<RegistryEntry> entries, List<Placed> devices, List<IReadOnlyList<int>> hubPorts, SortedSet<int> portNumbers,
-        Dictionary<string, UsbBus?> buses, ref int unplaced)
+        Dictionary<string, UsbBus?> buses, Dictionary<string, FaultReason> faults, ref int unplaced)
     {
         foreach (var entry in entries)
         {
@@ -190,7 +191,12 @@ internal static class UsbTreeBuilder
             else if (entry.ClassName.EndsWith("HubPort", StringComparison.Ordinal) && entry.GetNumber("locationID") is { } portLocation)
             {
                 // A hub port exists whether or not something is plugged in; without it an unplugged device has no port to show.
-                hubPorts.Add(PortPath(portLocation));
+                var portPath = PortPath(portLocation);
+                hubPorts.Add(portPath);
+                if (PortFault(entry.GetNumber("port-status"), entry.GetNumber("kPortStatOverCurrentCount"), entry.GetNumber("kPortStatEnumerationFailureCount")) is { } fault)
+                {
+                    faults[PathKey(portPath)] = fault;
+                }
             }
             else if (PortNumberOf(entry) is { } number and > 0)
             {
@@ -199,25 +205,40 @@ internal static class UsbTreeBuilder
 
             // Ports below a hub on a port belong to that hub, not to the root hub.
             var below = entry.IsUsbDevice && entry.GetNumber("locationID") is { } at && PortPath(at).Count > 0 ? new SortedSet<int>() : portNumbers;
-            Collect(entry.Children, devices, hubPorts, below, buses, ref unplaced);
+            Collect(entry.Children, devices, hubPorts, below, buses, faults, ref unplaced);
         }
     }
 
     private static UsbNode Port(
         string hubId, IReadOnlyList<int> hubPath, int number, List<Placed> devices, List<IReadOnlyList<int>> hubPorts,
-        Dictionary<string, UsbBus?> buses)
+        Dictionary<string, UsbBus?> buses, Dictionary<string, FaultReason> faults)
     {
         var id = $"{hubId}|port{number}";
         var path = hubPath.Append(number).ToList();
         var occupant = devices.FirstOrDefault(d => d.Path.SequenceEqual(path));
-        return new UsbNode(id, UsbNodeKind.Port, $"Port {number}", occupant == null ? [] : [Occupant(occupant, devices, hubPorts, buses)])
+        return new UsbNode(id, UsbNodeKind.Port, $"Port {number}", occupant == null ? [] : [Occupant(occupant, devices, hubPorts, buses, faults)])
         {
             PortNumber = number,
             Bus = buses.GetValueOrDefault(PathKey(path)),
+            // #596: a reason only for a port whose device fails now (see PortFault), never for an empty or working port.
+            FaultReason = occupant == null && faults.TryGetValue(PathKey(path), out var reason) ? reason : null,
+            Problem = occupant == null && faults.TryGetValue(PathKey(path), out var shown) ? FaultReasons.Text(shown) : null,
         };
     }
 
-    private static UsbNode Occupant(Placed placed, List<Placed> devices, List<IReadOnlyList<int>> hubPorts, Dictionary<string, UsbBus?> buses)
+    /// <summary>
+    /// #596: the reason a hub port's device fails right now, or null. The port reports a connection (bit 0 of its
+    /// "port-status") yet no device is in the registry for it, and its own counters say why: an over-current event, else a
+    /// failed enumeration. The counters count since start, so they are read only for a port that fails now; Windows reports
+    /// the same two reasons from the port's present state, so one device gives one reason on both systems.
+    /// </summary>
+    internal static FaultReason? PortFault(long? status, long? overCurrentCount, long? enumerationFailureCount) =>
+        status is not { } bits || (bits & 1) == 0 ? null
+        : overCurrentCount > 0 ? FaultReason.Overcurrent
+        : enumerationFailureCount > 0 ? FaultReason.NotRecognized
+        : null;
+
+    private static UsbNode Occupant(Placed placed, List<Placed> devices, List<IReadOnlyList<int>> hubPorts, Dictionary<string, UsbBus?> buses, Dictionary<string, FaultReason> faults)
     {
         var entry = placed.Entry;
         var id = DeviceId(placed.LocationId);
@@ -233,7 +254,7 @@ internal static class UsbTreeBuilder
             var below = devices.Select(d => d.Path).Concat(hubPorts)
                 .Where(path => path.Count == placed.Path.Count + 1 && path.Take(placed.Path.Count).SequenceEqual(placed.Path));
             children = below.Select(path => path[^1]).Concat(placed.HubPorts).Distinct().Order()
-                .Select(number => Port(id, placed.Path, number, devices, hubPorts, buses)).ToList();
+                .Select(number => Port(id, placed.Path, number, devices, hubPorts, buses, faults)).ToList();
         }
 
         var node = new UsbNode(id, isHub ? UsbNodeKind.Hub : UsbNodeKind.Device, name, children)
