@@ -428,42 +428,27 @@ jobs:
             echo "Deleted release $tag (tag kept)"
           done <<< "$betas"
 
-  # Sends the stable release's MSIX to the Microsoft Store (#536, step 3): a new submission for the app, which the Store
-  # then certifies and signs. Its own job (like remove-old-betas), so a failure never marks the release as failed and it
-  # can be re-run alone. Only a push to main (a stable release) runs it, never a beta. It does nothing, and says so, until
-  # the four Partner Center secrets exist (docs/development.md, "Publishing to the Microsoft Store").
-  store:
+  # Reminds the owner to submit the stable release's MSIX to the Microsoft Store by hand (#536): opens an issue assigned to
+  # the owner (GitHub mails them) with the link to this run, where the `msix` artifact is. Only a push to main (a stable
+  # release) runs it, never a beta. Its own job, so a failure never marks the release as failed.
+  store-reminder:
     needs: [version, github-release]
     if: github.event_name == 'push' && github.ref_name == 'main' && needs.version.outputs.version != ''
     runs-on: ubuntu-latest
-    env:
-      STORE_TENANT_ID: ${{ secrets.STORE_TENANT_ID }}
-      STORE_CLIENT_ID: ${{ secrets.STORE_CLIENT_ID }}
-      STORE_CLIENT_SECRET: ${{ secrets.STORE_CLIENT_SECRET }}
-      STORE_SELLER_ID: ${{ secrets.STORE_SELLER_ID }}
-      STORE_APP_ID: 9NN2Q52KGX2H
+    permissions:
+      issues: write
     steps:
-      - name: Check the secrets
-        id: secrets
+      - name: Open the reminder issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          if [ -z "$STORE_TENANT_ID" ] || [ -z "$STORE_CLIENT_ID" ] || [ -z "$STORE_CLIENT_SECRET" ] || [ -z "$STORE_SELLER_ID" ]; then
-            echo "The Store secrets are not set: nothing is sent to the Store." >> "$GITHUB_STEP_SUMMARY"
-            echo "set=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "set=true" >> "$GITHUB_OUTPUT"
-          fi
+          body="Release v$VERSION is out. Submit it to the Microsoft Store:
 
-      - if: steps.secrets.outputs.set == 'true'
-        uses: actions/download-artifact@v7
-        with:
-          name: msix
+          1. Download the artifact \`msix\` from the bottom of [this run]($RUN_URL).
+          2. Partner Center > USB-Helper > Update > Packages: upload it, then submit for certification.
 
-      - if: steps.secrets.outputs.set == 'true'
-        uses: microsoft/setup-msstore-cli@v1
-
-      - name: Submit to the Store
-        if: steps.secrets.outputs.set == 'true'
-        run: |
-          msstore reconfigure --tenantId "$STORE_TENANT_ID" --clientId "$STORE_CLIENT_ID" --clientSecret "$STORE_CLIENT_SECRET" --sellerId "$STORE_SELLER_ID"
-          msstore publish ./*.msix --id "$STORE_APP_ID"
-          echo "Submitted $(ls ./*.msix) to the Store (app $STORE_APP_ID) for certification." >> "$GITHUB_STEP_SUMMARY"
+          Close this issue when the submission is sent."
+          gh api "repos/$GH_REPO/issues" -f title="Submit v$VERSION to the Microsoft Store" -f body="$body" -f 'labels[]=release' -f 'assignees[]=klangche' --jq .html_url >> "$GITHUB_STEP_SUMMARY"
