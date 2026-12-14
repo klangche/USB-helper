@@ -5,7 +5,7 @@
         xmlns:app="using:UsbHelper.App"
         x:Class="UsbHelper.App.SettingsWindow"
         x:DataType="vm:SettingsViewModel"
-        Width="460" Scrolls="True"
+        Width="640" Scrolls="True"
         Title="{x:Static res:Strings.SettingsTitle}">
 
   <!-- Each change is saved at once (#126), so there is no Save or Cancel. -->
