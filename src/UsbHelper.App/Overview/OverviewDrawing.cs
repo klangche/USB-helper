@@ -3,6 +3,7 @@ using SkiaSharp;
 using UsbHelper.App.Report;
 using UsbHelper.App.Resources;
 using UsbHelper.App.ViewModels;
+using UsbHelper.Core.Detection;
 using UsbHelper.Core.Diagnostics;
 
 namespace UsbHelper.App.Overview;
@@ -19,39 +20,57 @@ public static class OverviewDrawing
     private const float CardHeight = 22;
     private const float MaxCardWidth = 168;
     private const float MinCardWidth = 54;
-    private static readonly SKColor Background = SKColors.White;
-    private static readonly SKColor BandFill = SKColor.Parse("#F3F5F8");
-    private static readonly SKColor CardBorder = SKColor.Parse("#D5DAE1");
+    // Top to bottom: the space between two boxes of a tier, a name's next line, and the most lines a name wraps to.
+    private const float CardGap = 8;
+    private const float LineStep = 9.5f;
+    private const int MaxLines = 3;
+    // The colours and text styles of the drawing in progress (#755): Draw sets them under the lock it holds, from the
+    // palette it is given, so one drawing never sees another's.
+    private static OverviewPalette palette = OverviewPalette.Light;
+    private static SKColor Background => palette.Background;
+    private static SKColor BandFill => palette.Band;
+    private static SKColor CardBorder => palette.CardBorder;
     private static readonly SKColor Trunk = SKColor.Parse(StatusColors.Trunk);
-    private static readonly TextStyle TierLabel = new(ReportFace.SemiBold, 8, ReportPdf.Muted, 0.6f);
+    private static TextStyle TierLabel => new(ReportFace.SemiBold, 8, palette.Muted, 0.6f);
     // A philosophy's maximum tier (orange) and the tiers past it (red): a light tint of the status colours for the band,
     // the full colour for its name.
-    internal static readonly SKColor AtMaxFill = SKColor.Parse("#FFE0B2");
-    internal static readonly SKColor OverMaxFill = SKColor.Parse("#FFCDD2");
+    internal static readonly SKColor AtMaxFill = OverviewPalette.Light.AtMaxFill;
+    internal static readonly SKColor OverMaxFill = OverviewPalette.Light.OverMaxFill;
     private static readonly TextStyle TierLabelAtMax = new(ReportFace.SemiBold, 8, SKColor.Parse(StatusColors.Hex(ConnectionStatus.Orange)), 0.6f);
     private static readonly TextStyle TierLabelOverMax = new(ReportFace.SemiBold, 8, SKColor.Parse(StatusColors.Hex(ConnectionStatus.Red)), 0.6f);
-    private static readonly TextStyle CardText = new(ReportFace.Medium, 8.5f, ReportPdf.Ink);
+    private static TextStyle CardText => new(ReportFace.Medium, 8.5f, palette.Ink);
     private static readonly TextStyle ComputerText = new(ReportFace.SemiBold, 9, SKColors.White);
-    private static readonly TextStyle BuiltInText = new(ReportFace.Regular, 8.5f, ReportPdf.Muted, Oblique: true);
+    private static TextStyle BuiltInText => new(ReportFace.Regular, 8.5f, palette.Muted, Oblique: true);
 
     /// <summary>"Tier 3": the label of a tier's band or ring; the last band is "Tier 7+", which groups every tier past it.</summary>
     public static string TierName(int tier) => string.Format(CultureInfo.CurrentCulture,
         tier >= OverviewNode.ShownTiers ? Strings.OverviewTierPlus : Strings.OverviewTier, Math.Min(tier, OverviewNode.ShownTiers));
 
-    /// <summary>Draws <paramref name="root"/> in <paramref name="kind"/> filling <paramref name="bounds"/>, on a white background.</summary>
-    public static void Draw(SKCanvas canvas, OverviewNode root, OverviewLayoutKind kind, SKRect bounds)
+    /// <summary>
+    /// Draws <paramref name="root"/> in <paramref name="kind"/> filling <paramref name="bounds"/>, on a white background, at
+    /// <paramref name="fixedZoom"/> when given (the PDF's is fixed and small), else at <see cref="Zoom"/>, in <paramref name="colours"/> (light by default).
+    /// </summary>
+    public static void Draw(SKCanvas canvas, OverviewNode root, OverviewLayoutKind kind, SKRect bounds, float? fixedZoom = null, OverviewPalette? colours = null)
     {
         lock (ReportPdf.Gate) // The Inter faces are shared with the PDF (see ReportPdf).
         {
-            using var background = new SKPaint { Color = Background };
-            canvas.DrawRect(bounds, background);
-            // A small tree is drawn larger, cards, names and all, so it fills the space instead of sitting small in it.
-            var zoom = Zoom(root, kind, bounds.Size);
-            canvas.Save();
-            canvas.Translate(bounds.Left, bounds.Top);
-            canvas.Scale(zoom);
-            DrawAt(canvas, root, kind, SKRect.Create(bounds.Width / zoom, bounds.Height / zoom));
-            canvas.Restore();
+            palette = colours ?? OverviewPalette.Light;
+            try
+            {
+                using var background = new SKPaint { Color = Background };
+                canvas.DrawRect(bounds, background);
+                // A small tree is drawn larger, cards, names and all, so it fills the space instead of sitting small in it.
+                var zoom = fixedZoom ?? Zoom(root, kind, bounds.Size);
+                canvas.Save();
+                canvas.Translate(bounds.Left, bounds.Top);
+                canvas.Scale(zoom);
+                DrawAt(canvas, root, kind, SKRect.Create(bounds.Width / zoom, bounds.Height / zoom));
+                canvas.Restore();
+            }
+            finally
+            {
+                palette = OverviewPalette.Light; // Helpers used outside a drawing, and the tests, see the light one.
+            }
         }
     }
 
@@ -90,8 +109,17 @@ public static class OverviewDrawing
             bounds = bounds with { Bottom = bounds.Bottom - 16 };
         }
         var area = Area(bounds, kind);
-        var points = OverviewLayout.Place(root, kind, area);
-        var cardWidth = CardWidth(root, kind, area, points);
+        // Top to bottom: each box as wide as its name needs, the names wrapped onto up to three lines when the row is
+        // too narrow for them on one; when even that is too wide, every box is narrowed alike and the names are cut.
+        var (lines, widths) = kind == OverviewLayoutKind.TopToBottom ? Fitted(root, area.Width) : (1, null);
+        var squeeze = 1f;
+        if (widths != null)
+        {
+            OverviewLayout.Packed(root, node => widths[node] + CardGap, out var total);
+            squeeze = Math.Min(1, area.Width / total);
+        }
+        var points = OverviewLayout.Place(root, kind, area, widths == null ? null : node => widths[node] + CardGap);
+        var cardWidth = widths == null ? CardWidth(root, kind, area, points) : 0;
         Tiers(canvas, kind, bounds, area, tiers, root.MaxTier, root.DeepestTier > tiers);
         foreach (var parent in root.All())
         {
@@ -110,7 +138,8 @@ public static class OverviewDrawing
             canvas.RotateDegrees(turn, points[node].X, points[node].Y);
             // The computer's box stays inside the tier 1 disc in Circles.
             var widest = kind == OverviewLayoutKind.Circles && node.Kind == OverviewNodeKind.Computer ? Chord(area, 1, tiers) : float.MaxValue;
-            Card(canvas, node, points[node], BoxWidth(node, kind, area, tiers, cardWidth), widest);
+            var width = widths == null ? BoxWidth(node, kind, area, tiers, cardWidth) : widths[node] * squeeze;
+            Card(canvas, node, points[node], width, widest, lines);
             canvas.Restore();
         }
     }
@@ -126,8 +155,58 @@ public static class OverviewDrawing
             return cardWidth;
         }
         var chord = Chord(area, Math.Min(node.Tier, tiers), tiers);
-        var wanted = Math.Max(Style(node).Measure(node.Name) + (node.Status == null ? 20 : 28), MinCardWidth);
+        var wanted = Math.Max(Style(node).Measure(node.Name) + Padding(node), MinCardWidth);
         return Math.Min(Math.Min(cardWidth, wanted), chord);
+    }
+
+    // The fewest lines, one to three, at which every name fits its box and the boxes fit side by side in
+    // <paramref name="room"/>, with each box's width at that many lines; three when nothing fits.
+    private static (int Lines, Dictionary<OverviewNode, float> Widths) Fitted(OverviewNode root, float room)
+    {
+        Dictionary<OverviewNode, float> widths = [];
+        for (var lines = 1; lines <= MaxLines; lines++)
+        {
+            widths = root.All().ToDictionary(node => node, node => Wanted(node, lines));
+            OverviewLayout.Packed(root, node => widths[node] + CardGap, out var total);
+            if (total <= room)
+            {
+                return (lines, widths);
+            }
+        }
+        return (MaxLines, widths);
+    }
+
+    // How wide a box must be for its name on at most <paramref name="lines"/> lines (the computer's on one).
+    internal static float Wanted(OverviewNode node, int lines)
+    {
+        var style = Style(node);
+        if (node.Kind == OverviewNodeKind.Computer)
+        {
+            return Math.Clamp(style.Measure(node.Name) + 24, MinCardWidth, MaxCardWidth + 40);
+        }
+        var text = TextWidth(style, node.Name, lines);
+        return Math.Clamp(text + Padding(node), MinCardWidth, MaxCardWidth);
+    }
+
+    // The room a box takes besides its name: the margins, and the status dot.
+    private static float Padding(OverviewNode node) => (node.Status == null ? 20 : 28) + Marks(node);
+
+    // The room of the icons at a box's right end (#755): the camera and the speaker, then the warning.
+    private static float Marks(OverviewNode node) => (node.Media switch { UsbDeviceKind.CameraAndAudio => 2 * MarkWidth, null => 0, _ => MarkWidth }) + (node.Warnings.Count > 0 ? MarkWidth : 0);
+
+    private const float MarkWidth = 13;
+
+    // The narrowest width at which <paramref name="text"/> wraps at spaces onto at most <paramref name="lines"/> lines.
+    private static float TextWidth(TextStyle style, string text, int lines)
+    {
+        var low = text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(style.Measure).DefaultIfEmpty(0).Max();
+        var high = style.Measure(text);
+        for (var i = 0; i < 12 && high - low > 0.5f; i++)
+        {
+            var middle = (low + high) / 2;
+            (style.Wrap(text, middle).Count <= lines ? ref high : ref low) = middle;
+        }
+        return style.Wrap(text, high).Max(style.Measure);
     }
 
     // The widest straight box that stays inside its tier's band in Circles: its outer corners reach the band's edge.
@@ -184,13 +263,13 @@ public static class OverviewDrawing
     /// <paramref name="plain"/>.
     /// </summary>
     internal static SKColor BandColor(int tier, long? maxTier, SKColor plain) =>
-        maxTier is not { } max ? plain : tier == max ? AtMaxFill : tier > max ? OverMaxFill : plain;
+        maxTier is not { } max ? plain : tier == max ? palette.AtMaxFill : tier > max ? palette.OverMaxFill : plain;
 
     // The tier's name in the colour of its limit: orange at the maximum, red past it.
     private static TextStyle LabelStyle(int tier, long? maxTier) =>
         maxTier is not { } max ? TierLabel : tier == max ? TierLabelAtMax : tier > max ? TierLabelOverMax : TierLabel;
 
-    // The tiers: alternate bands with their names, straight for the tree and pyramid layouts, ring-shaped for Circles. With a
+    // The tiers: alternate bands with their names, straight for the tree layouts, ring-shaped for Circles. With a
     // philosophy's maximum tier, that tier's band is orange and every band past it red, whether it holds a box or not.
     // With boxes past tier 7, the last band is the death zone: red with fine hatching, named so.
     private static void Tiers(SKCanvas canvas, OverviewLayoutKind kind, SKRect bounds, SKRect area, int tiers, long? maxTier, bool deathZone)
@@ -199,7 +278,7 @@ public static class OverviewDrawing
         {
             var zone = deathZone && tier == tiers;
             var limited = zone || (maxTier is { } max && tier >= max);
-            using var fill = new SKPaint { Color = zone ? OverMaxFill : BandColor(tier, maxTier, BandFill), IsAntialias = true };
+            using var fill = new SKPaint { Color = zone ? palette.OverMaxFill : BandColor(tier, maxTier, BandFill), IsAntialias = true };
             var label = zone ? TierLabelOverMax : LabelStyle(tier, maxTier);
             var name = (zone ? $"{TierName(tier)} · {Strings.OverviewDeathZone}" : TierName(tier)).ToUpperInvariant();
             switch (kind)
@@ -228,7 +307,7 @@ public static class OverviewDrawing
                         var edge = OverviewLayout.RingEdge(area, outer, tiers);
                         using var band = new SKPaint
                         {
-                            Color = outerZone ? OverMaxFill : BandColor(outer, maxTier, outer % 2 == 1 ? BandFill : Background),
+                            Color = outerZone ? palette.OverMaxFill : BandColor(outer, maxTier, outer % 2 == 1 ? BandFill : Background),
                             IsAntialias = true,
                         };
                         canvas.DrawCircle(area.MidX, area.MidY, edge, band);
@@ -365,47 +444,115 @@ public static class OverviewDrawing
     }
 
     // A rounded card: the computer filled dark, its own hubs dashed and quiet, hubs and devices white with a status dot.
-    private static void Card(SKCanvas canvas, OverviewNode node, SKPoint centre, float width, float widest = float.MaxValue)
+    // The name wraps onto up to <paramref name="maxLines"/> lines, the card as tall as they need; what is left is cut.
+    private static void Card(SKCanvas canvas, OverviewNode node, SKPoint centre, float width, float widest = float.MaxValue, int maxLines = 1)
     {
         var style = Style(node);
         if (node.Kind == OverviewNodeKind.Computer)
         {
             width = Math.Min(Math.Clamp(style.Measure(node.Name) + 24, width, MaxCardWidth + 40), widest);
+            maxLines = 1;
         }
-        var rect = SKRect.Create(centre.X - width / 2, centre.Y - CardHeight / 2, width, CardHeight);
+        var left = centre.X - width / 2;
+        var textLeft = left + (node.Status == null ? 9 : 18);
+        var room = left + width - 7 - Marks(node) - textLeft;
+        var lines = Lines(style, node.Name, room, maxLines);
+        var height = CardHeight + (lines.Count - 1) * LineStep;
+        var rect = SKRect.Create(left, centre.Y - height / 2, width, height);
         using var blur = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2);
-        using var shadow = new SKPaint { Color = new SKColor(0, 0, 0, 22), IsAntialias = true, MaskFilter = blur };
+        using var shadow = new SKPaint { Color = new SKColor(0, 0, 0, palette.Shadow), IsAntialias = true, MaskFilter = blur };
         canvas.DrawRoundRect(rect with { Top = rect.Top + 1.5f, Bottom = rect.Bottom + 1.5f }, 7, 7, shadow);
-        using var fill = new SKPaint { Color = node.Kind == OverviewNodeKind.Computer ? ReportPdf.Accent : SKColors.White, IsAntialias = true };
+        using var fill = new SKPaint { Color = node.Kind == OverviewNodeKind.Computer ? palette.Accent : palette.CardFill, IsAntialias = true };
         canvas.DrawRoundRect(rect, 7, 7, fill);
         if (node.Kind != OverviewNodeKind.Computer)
         {
             using var dash = node.Kind == OverviewNodeKind.BuiltInHub ? SKPathEffect.CreateDash([3, 2], 0) : null;
             using var border = new SKPaint
             {
-                Color = node.Kind == OverviewNodeKind.Hub ? ReportPdf.Muted : CardBorder,
+                Color = node.Warnings.Count > 0 ? SKColor.Parse(StatusColors.Hex(ConnectionStatus.Orange)) : node.Kind == OverviewNodeKind.Hub ? palette.Muted : CardBorder,
                 IsAntialias = true,
                 Style = SKPaintStyle.Stroke,
-                StrokeWidth = node.Kind == OverviewNodeKind.Hub ? 1 : 0.8f,
+                StrokeWidth = node.Warnings.Count > 0 ? 1.4f : node.Kind == OverviewNodeKind.Hub ? 1 : 0.8f,
                 PathEffect = dash,
             };
             canvas.DrawRoundRect(rect, 7, 7, border);
         }
-        var textLeft = rect.Left + 9;
         if (node.Status is { } status)
         {
             ReportPdf.Dot(canvas, rect.Left + 10, centre.Y, 3.2f, ReportPdf.Color(status));
-            textLeft = rect.Left + 18;
         }
-        var text = style.Fit(node.Name, rect.Right - 7 - textLeft);
-        if (node.Status == null)
+        Icons(canvas, node, rect.Right - 7, centre.Y);
+        var baseline = centre.Y + style.CapHalf - (lines.Count - 1) * LineStep / 2;
+        foreach (var line in lines)
         {
-            style.Draw(canvas, text, centre.X, centre.Y + style.CapHalf, Align.Center);
+            if (node.Status == null)
+            {
+                style.Draw(canvas, line, centre.X, baseline, Align.Center);
+            }
+            else
+            {
+                style.Draw(canvas, line, textLeft, baseline);
+            }
+            baseline += LineStep;
         }
-        else
+    }
+
+    // The icons at a box's right end (#755), drawn right to left from <paramref name="right"/>: an orange warning triangle,
+    // then the speaker and the camera of an audio, camera or multimedia device (both), in the text's colour.
+    private static void Icons(SKCanvas canvas, OverviewNode node, float right, float y)
+    {
+        if (node.Warnings.Count > 0)
         {
-            style.Draw(canvas, text, textLeft, centre.Y + style.CapHalf);
+            right -= MarkWidth;
+            var orange = node.AtLimitOnly ? SKColor.Parse("#F2B01E") : SKColor.Parse(StatusColors.Hex(ConnectionStatus.Orange));
+            using var fill = new SKPaint { Color = orange, IsAntialias = true, StrokeJoin = SKStrokeJoin.Round, StrokeWidth = 1.4f };
+            using var triangle = new SKPath();
+            triangle.MoveTo(right + 5.5f, y - 5);
+            triangle.LineTo(right + 11, y + 4.5f);
+            triangle.LineTo(right, y + 4.5f);
+            triangle.Close();
+            canvas.DrawPath(triangle, fill);
+            using var bar = new SKPaint { Color = palette.CardFill, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.2f, StrokeCap = SKStrokeCap.Round };
+            canvas.DrawLine(right + 5.5f, y - 1.6f, right + 5.5f, y + 1.2f, bar);
+            canvas.DrawPoint(right + 5.5f, y + 3, bar);
         }
+        using var ink = new SKPaint { Color = palette.Muted, IsAntialias = true };
+        using var line = new SKPaint { Color = palette.Muted, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1, StrokeCap = SKStrokeCap.Round };
+        if (node.Media is UsbDeviceKind.Audio or UsbDeviceKind.CameraAndAudio)
+        {
+            right -= MarkWidth;
+            using var speaker = new SKPath();
+            speaker.MoveTo(right, y - 1.8f);
+            speaker.LineTo(right + 2.6f, y - 1.8f);
+            speaker.LineTo(right + 5.8f, y - 4.2f);
+            speaker.LineTo(right + 5.8f, y + 4.2f);
+            speaker.LineTo(right + 2.6f, y + 1.8f);
+            speaker.LineTo(right, y + 1.8f);
+            speaker.Close();
+            canvas.DrawPath(speaker, ink);
+            canvas.DrawArc(SKRect.Create(right + 3.4f, y - 3, 6, 6), -50, 100, false, line);
+        }
+        if (node.Media is UsbDeviceKind.Camera or UsbDeviceKind.CameraAndAudio)
+        {
+            right -= MarkWidth;
+            canvas.DrawRoundRect(SKRect.Create(right, y - 3.6f, 8, 7.2f), 1.5f, 1.5f, ink);
+            using var lens = new SKPath();
+            lens.MoveTo(right + 8.6f, y - 0.9f);
+            lens.LineTo(right + 11.4f, y - 2.8f);
+            lens.LineTo(right + 11.4f, y + 2.8f);
+            lens.LineTo(right + 8.6f, y + 0.9f);
+            lens.Close();
+            canvas.DrawPath(lens, ink);
+        }
+    }
+
+    // The name in lines no wider than <paramref name="room"/>, at most <paramref name="maxLines"/>: the last one takes the
+    // rest, cut with an ellipsis when it does not fit, as is a single word too long for a line.
+    internal static IReadOnlyList<string> Lines(TextStyle style, string name, float room, int maxLines)
+    {
+        IReadOnlyList<string> wrapped = maxLines == 1 ? [name] : style.Wrap(name, room);
+        var lines = wrapped.Take(maxLines - 1).Append(string.Join(' ', wrapped.Skip(maxLines - 1))).Where(line => line.Length > 0).DefaultIfEmpty("");
+        return [.. lines.Select(line => style.Fit(line, room))];
     }
 
     /// <summary>The overview as a PNG of <paramref name="width"/> by <paramref name="height"/> points, at <paramref name="scale"/> pixels a point.</summary>

@@ -125,6 +125,12 @@ internal static class DisplayEvaluator
         return (check, contribution);
     }
 
+    /// <summary>The displays MST drives on one chain (owner 2026-12-11); more on the same chain need DisplayLink.</summary>
+    public const int MstDisplaysPerChain = 2;
+
+    /// <summary>The warning on a DisplayPort display past <see cref="MstDisplaysPerChain"/> when MST is supported.</summary>
+    public const string MstChainMessage = "⚠ MST drives 2 displays on one chain: a third display on the same chain needs DisplayLink.";
+
     /// <summary>
     /// The "No MST" rule (owner decision in #144): when the profile says <c>displays.mst: false</c> and more than one
     /// external DisplayPort display is active (DisplayPort or DisplayPort over USB4/Thunderbolt; DisplayLink, HDMI and
@@ -160,6 +166,12 @@ internal static class DisplayEvaluator
         }
         if (supported.Value)
         {
+            // Owner 2026-12-11: MST drives two displays on one chain; more on the same chain need DisplayLink. The port a
+            // display uses is not detected, so each DisplayPort display past the second is told; it stays green.
+            foreach (var monitor in displayPort.Skip(MstDisplaysPerChain))
+            {
+                findings.Add(new Finding(FactKind.PredictedRisk, monitor.Id, monitor.Name ?? "Monitor", MstChainMessage));
+            }
             yield break;
         }
         // Owner decision 2026-11-17 (#296): a duplicated display is not unstable. Every display stays green; the

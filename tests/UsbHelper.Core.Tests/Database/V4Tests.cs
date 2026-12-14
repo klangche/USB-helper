@@ -257,9 +257,9 @@ public class V4Tests
         var within = Evaluate("macos-apple-silicon", tree, new Dictionary<string, CableMark> { ["HUB3|port1"] = CableMark.OfHubs(1) });
         var over = Evaluate("macos-apple-silicon", tree, new Dictionary<string, CableMark> { ["HUB3|port1"] = CableMark.OfHubs(2) });
 
-        Assert.DoesNotContain(within.Findings, finding => finding.Message.StartsWith("Room: room", StringComparison.Ordinal));
-        var room = Assert.Single(over.Findings, finding => finding.Message.StartsWith("Room: room", StringComparison.Ordinal));
-        Assert.Equal("Room: room 5 exceeds the maximum 4. \"at most four hubs in the room\" (Room guide, 1.0)", room.Message);
+        Assert.DoesNotContain(within.Findings, finding => finding.Message.StartsWith("Room: Hubs in the room", StringComparison.Ordinal));
+        var room = Assert.Single(over.Findings, finding => finding.Message.StartsWith("Room: Hubs in the room", StringComparison.Ordinal));
+        Assert.Equal("Room: Hubs in the room 5, limit 4. \"at most four hubs in the room\" (Room guide, 1.0)", room.Message);
         Assert.Equal([new CountPart(PathElements.Hub, 3, "detected: HUB1, HUB2, HUB3"), new CountPart(PathElements.MarkedHub, 2, "your mark on Port 1 of HUB3")], room.CountParts);
     }
 
@@ -273,7 +273,7 @@ public class V4Tests
 
         Assert.Equal(ConnectionStatus.Purple, report.Connections["USB2DEV"]);
         Assert.Equal(ConnectionStatus.Green, report.Connections["USB3DEV"]);
-        Assert.Contains(report.Findings, finding => finding.SubjectId == "USB2DEV" && finding.Message.StartsWith("Room: chain 3 exceeds the maximum 2.", StringComparison.Ordinal));
+        Assert.Contains(report.Findings, finding => finding.SubjectId == "USB2DEV" && finding.Message.StartsWith("Room: Hub chain 3, limit 2.", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -285,7 +285,8 @@ public class V4Tests
         Assert.Equal(ConnectionStatus.Green, Evaluate("macos-apple-silicon", Chain(1, Device("KEYBOARD"))).Connections["KEYBOARD"]);
     }
 
-    // A webcam with a microphone is a camera and an audio device: both rules apply, and the stricter (audio) wins.
+    // A webcam with a microphone is a camera and an audio device: both rules apply, and the stricter (audio) wins. Over
+    // both, only the stricter is told (#742).
     [Fact]
     public void AWebcamWithAMicrophoneIsJudgedAsBoth()
     {
@@ -296,20 +297,20 @@ public class V4Tests
         Assert.Equal(ConnectionStatus.Purple, report.Connections["WEBCAM"]);
         Assert.Contains(report.Findings, finding => finding.SubjectId == "WEBCAM" && finding.Message.Contains("\"audio on one hub\"", StringComparison.Ordinal));
         Assert.DoesNotContain(report.Findings, finding => finding.SubjectId == "WEBCAM" && finding.Message.Contains("\"cameras on three hubs\"", StringComparison.Ordinal));
-        Assert.Contains(Evaluate("macos-apple-silicon", Chain(3, webcam)).Findings,
-            finding => finding.SubjectId == "WEBCAM" && finding.Message.Contains("\"cameras on three hubs\"", StringComparison.Ordinal));
+        var overBoth = Evaluate("macos-apple-silicon", Chain(3, webcam)).Findings.Where(finding => finding.SubjectId == "WEBCAM").ToList();
+        Assert.Contains("\"audio on one hub\"", Assert.Single(overBoth).Message, StringComparison.Ordinal);
     }
 
     // on: windows/intel applies on Windows Intel only. Windows AMD's computer_hubs is unknown, so its chain is open. The
-    // bus is not reported here, so the USB 2 rule applies as well: the strictest result wins.
+    // bus is not reported here, so the USB 2 rule applies as well: the strictest result wins, and only it is told (#742).
     [Fact]
     public void AnOnRuleAppliesOnItsPlatformAndChipOnly()
     {
         Assert.Equal(ConnectionStatus.Purple, Evaluate("windows-intel", Chain(1, Device("KEYBOARD"))).Connections["KEYBOARD"]);
         Assert.Equal(ConnectionStatus.Grey, Evaluate("windows-amd", Chain(1, Device("KEYBOARD"))).Connections["KEYBOARD"]);
         var over = Evaluate("windows-amd", Chain(6, Device("KEYBOARD")));
-        var finding = Assert.Single(over.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.Contains("the maximum 5.", StringComparison.Ordinal));
-        Assert.StartsWith("Room: chain at least 6 exceeds the maximum 5.", finding.Message, StringComparison.Ordinal);
+        var finding = Assert.Single(over.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.Contains(", limit 2.", StringComparison.Ordinal));
+        Assert.StartsWith("Room: Hub chain at least 6, limit 2. \"two on USB 2\"", finding.Message, StringComparison.Ordinal);
         Assert.Equal(new CountPart(PathElements.ComputerHub, null, "platforms/windows.yaml amd: unknown"), finding.CountParts[0]);
     }
 
@@ -322,8 +323,8 @@ public class V4Tests
 
         var report = DiagnosticEvaluator.Evaluate(Chain(6, Device("KEYBOARD")), db.Platforms["macos-apple-silicon"], [], externalDisplays: 0, guide: db.Guides["room"]);
 
-        var finding = Assert.Single(report.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.Contains("the maximum 5.", StringComparison.Ordinal));
-        Assert.StartsWith("Room: chain 7 exceeds the maximum 5.", finding.Message, StringComparison.Ordinal);
+        var finding = Assert.Single(report.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.Contains(", limit 2.", StringComparison.Ordinal));
+        Assert.StartsWith("Room: Hub chain 7, limit 2. The computer's own hub adds 1. \"two on USB 2\"", finding.Message, StringComparison.Ordinal);
         Assert.Equal(new CountPart(PathElements.ComputerHub, 1, "platforms/macos.yaml apple-silicon"), finding.CountParts[0]);
     }
 
@@ -408,7 +409,7 @@ public class V4Tests
 
         Assert.Equal(ConnectionStatus.Grey, With(5).Connections["KEYBOARD"]);
         var over = Assert.Single(With(6).Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Kind == FactKind.PredictedRisk && !IsUsbMaximum(finding));
-        Assert.StartsWith("Routers: routers at least 6 exceeds the maximum 5.", over.Message, StringComparison.Ordinal);
+        Assert.StartsWith("Routers: USB4 routers at least 6, limit 5.", over.Message, StringComparison.Ordinal);
         Assert.Contains(new CountPart(PathElements.Usb4Router, null, "not measured yet (#267)"), over.CountParts);
     }
 
@@ -426,7 +427,7 @@ public class V4Tests
         // A dock (one router) with its two hubs: within both limits, the hubs not counted as routers or the other way.
         Assert.Equal(ConnectionStatus.Green, With(1).Connections["KEYBOARD"]);
         var over = Assert.Single(With(6).Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Kind == FactKind.PredictedRisk && !IsUsbMaximum(finding));
-        Assert.StartsWith("Routers: routers 6 exceeds the maximum 5.", over.Message, StringComparison.Ordinal);
+        Assert.StartsWith("Routers: USB4 routers 6, limit 5.", over.Message, StringComparison.Ordinal);
         Assert.Contains(new CountPart(PathElements.Usb4Router, 6, "detected: thunderboltusb4_bus_0: PS9010"), over.CountParts);
         Assert.DoesNotContain(over.CountParts, part => part.Element == PathElements.Hub);
     }
@@ -643,8 +644,8 @@ public class V4Tests
 
         var report = DiagnosticEvaluator.Evaluate(Chain(5, Device("KEYBOARD")), db.Platforms["windows-amd"], [], externalDisplays: 0, guide: db.Guides["room"]);
 
-        var finding = Assert.Single(report.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.Contains("the maximum 5.", StringComparison.Ordinal));
-        Assert.StartsWith("Room: chain 6 exceeds the maximum 5.", finding.Message, StringComparison.Ordinal);
+        var finding = Assert.Single(report.Findings, finding => finding.SubjectId == "KEYBOARD" && finding.Message.Contains(", limit 2.", StringComparison.Ordinal));
+        Assert.StartsWith("Room: Hub chain 6, limit 2. The computer's own hub adds 1. \"two on USB 2\"", finding.Message, StringComparison.Ordinal);
         Assert.Equal(new CountPart(PathElements.ComputerHub, 1, "guides/room-2026-01-01.yaml:12 when unknown"), finding.CountParts[0]);
     }
 

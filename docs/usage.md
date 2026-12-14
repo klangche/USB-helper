@@ -18,7 +18,15 @@ Bluetooth: in the computer's own container on Windows, or on a port the system
 calls internal), and, only when something cannot be placed on a port, "Other USB
 ports (not identified)", whose hover says why; it stays open while the tree follows what is plugged in. Controllers and root hubs are no
 rows: the port's hover names the controller and root hub of each half. A USB4 dock is its own row below
-its port, "USB4 dock: PS9010 (router, depth 1)", with the dock's hubs below it.
+its port, "USB4 dock: PS9010 (router, depth 1, 40 Gbps (2 × 20))", with the dock's hubs below it. The
+last part is the link rate the USB4 link runs at now (#580): lane speed times lanes ("10 Gbps (1 × 10)",
+"20 Gbps (1 × 20)", "40 Gbps (2 × 20)"). Windows reads it from the dock's USB4 router (its lane speed and width) and
+macOS from the Mac's Thunderbolt port (current link speed, width and bandwidth), no administrator rights; the same
+dock on the same port gives the same value on both. It is shown only when the system can tell: with no reading
+(an older system, a dock behind another dock, an asymmetric link) the row has no rate, never a guess. Plain USB 3
+devices stay "10 Gbps or more". The rate is a fact for the reader: it never changes a count, a tier or a rating.
+It is in `setup.json` (`usb4_rate`), `tree.txt` and the PDF tree, and "Compare with a setup file..." (Settings) names a
+difference in it.
 The two halves of a USB 3 hub are one row, "USB3.2 Hub + USB2.0 Hub (1DA0:901A,
 USB 2 + USB 3)", with the ports of both below it; it has the worse status of its
 two halves, and a mark on its line goes on both halves' lines. A dropped USB 3 hub
@@ -322,6 +330,16 @@ when none is entered). The parts:
 - `tree.txt`: the tree as text, as File > Copy tree as text gives it.
 - `screenshot.png`: the main window as shown.
 - `log.txt`: the log.
+- `diagnostics.json` (zip only): the raw data of this computer from read-only
+  system commands (no administrator rights), in named `sections` (`system`,
+  `usb`, `thunderbolt`, `power`, `drivers`, `displays`, `audio_video`, `events`,
+  and on a Mac `storage`) under a `schema_version`. A reader ignores sections
+  it does not know, so new ones never break an old export. Left out: serial
+  numbers, hardware and provisioning ids, the computer's name, and user names
+  in folder paths. Device names and the system log's messages are kept, as
+  they are what a diagnosis needs. A command that fails is listed with its
+  error. It lets the developers check features such as USB4 link speed and
+  fault reasons from one export.
 - `report.pdf`: the PDF report (see below), only when unlocked (see
   [Unlock](#unlock)) and a room name is entered. If the PDF cannot be made, a zip still holds the other
   files and the log says why.

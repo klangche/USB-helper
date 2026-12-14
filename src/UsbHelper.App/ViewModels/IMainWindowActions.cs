@@ -34,7 +34,7 @@ public interface IMainWindowActions
     /// </summary>
     void ExportSetup();
 
-    /// <summary>Opens the visual overview (#694). Nothing by default, for views without it.</summary>
+    /// <summary>Opens the visual overview (#694) in a popup. Nothing by default, for views without it.</summary>
     void ShowOverview()
     {
     }

@@ -18,10 +18,11 @@ public class OverviewTests
         new(id, UsbNodeKind.Hub, id, ports.Select((child, index) => Port(id, index + 1, child)).ToList());
 
     // Controller > root hub > port 1: a hub with a keyboard; port 2: a camera. A Mac's controller reports its tier limit.
-    private static OverviewNode Overview(int? tierLimit = null)
+    private static OverviewNode Overview(int? tierLimit = null, bool measured = true)
     {
         var root = Hub("ROOT", Hub("HUB", Device("KEYBOARD"), null), Device("CAMERA"));
         var viewModel = new MainViewModel(null, [], new ComputerIdentity("Apple Inc.", "MacBookPro18,2"), () => [], new EventLog());
+        viewModel.IncludeThisComputer = measured; // Off at every start.
         viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root]) { TierLimit = tierLimit }]);
         return viewModel.Overview();
     }
@@ -55,6 +56,16 @@ public class OverviewTests
         Assert.Equal(4, root.DeepestTier);
     }
 
+    // This computer not measured: no built-in hub is drawn or counted, on any platform.
+    [Fact]
+    public void ABuiltInHubIsLeftOutWhenThisComputerIsNotMeasured()
+    {
+        var root = Overview(tierLimit: 6, measured: false);
+
+        Assert.DoesNotContain(root.All(), node => node.Kind == OverviewNodeKind.BuiltInHub);
+        Assert.Equal(2, Named(root, "HUB").Tier);
+    }
+
     // Windows reports a hub built into the computer (on a port that is not user-connectable): it is the built-in hub's
     // tier, and the device on its external port is one deeper.
     [Fact]
@@ -65,6 +76,7 @@ public class OverviewTests
         var root = Hub("ROOT", inside);
         root = root with { Children = [root.Children[0] with { UserConnectable = false }] };
         var viewModel = new MainViewModel(null, [], new ComputerIdentity("Dell Inc.", "Latitude 7450"), () => [], new EventLog());
+        viewModel.IncludeThisComputer = true; // Off at every start.
         viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root])]);
 
         var overview = viewModel.Overview();
@@ -89,6 +101,35 @@ public class OverviewTests
         Assert.Equal(points[Named(root, "HUB")].X, points[Named(root, "KEYBOARD")].X); // A parent over its only child.
     }
 
+    // Owner 2026-12-11: top to bottom, every box as wide as its name needs, packed so no two boxes of a tier overlap,
+    // a short branch beside a deeper one instead of in a column of its own.
+    [Fact]
+    public void PackedBoxesNeverOverlapOnATier()
+    {
+        static OverviewNode Box(string name, int tier, params OverviewNode[] children) =>
+            new(name, tier, children.Length > 0 ? OverviewNodeKind.Hub : OverviewNodeKind.Device, StatusLabel.WithinLimits, children);
+        var root = new OverviewNode("Host", 1, OverviewNodeKind.Computer, null,
+        [
+            Box("Hub", 2, Box("Hub", 3, Box("USB 10/100/1000 LAN", 4)), Box("Receiver", 3), Box("Hub", 3, Box("Poly Voyager Focus 2 Series", 4))),
+            Box("Fingerprint", 2), Box("Integrated Camera", 2),
+        ]);
+        float Width(OverviewNode node) => (node.Name.Length * 6) + 8;
+
+        var centres = OverviewLayout.Packed(root, Width, out var total);
+
+        foreach (var tier in root.All().GroupBy(node => node.Tier))
+        {
+            var row = tier.OrderBy(node => centres[node]).ToList();
+            foreach (var (a, b) in row.Zip(row.Skip(1)))
+            {
+                Assert.True(centres[b] - centres[a] >= (Width(a) + Width(b)) / 2 - 0.01f, $"{a.Name} and {b.Name} overlap");
+            }
+        }
+        Assert.All(root.All(), node => Assert.InRange(centres[node], (Width(node) / 2) - 0.01f, total - (Width(node) / 2) + 0.01f));
+        // Narrower than every leaf side by side: the tier-2 devices sit beside the hub's branch, not past its widest leaf.
+        Assert.True(total < root.All().Where(node => node.Children.Count == 0).Sum(Width));
+    }
+
     [Fact]
     public void LeftToRightPutsATierInAColumn()
     {
@@ -97,18 +138,6 @@ public class OverviewTests
 
         Assert.Equal(points[Named(root, "HUB")].X, points[Named(root, "CAMERA")].X);
         Assert.True(points[Named(root, "KEYBOARD")].X > points[Named(root, "HUB")].X);
-    }
-
-    [Fact]
-    public void ThePyramidCentresEveryTier()
-    {
-        var root = Overview();
-        var points = OverviewLayout.Place(root, OverviewLayoutKind.Pyramid, SKRect.Create(400, 400));
-
-        foreach (var tier in root.All().GroupBy(node => node.Tier))
-        {
-            Assert.Equal(200, tier.Average(node => points[node].X), 3);
-        }
     }
 
     [Fact]
@@ -132,7 +161,6 @@ public class OverviewTests
     [InlineData(OverviewLayoutKind.Circles)]
     [InlineData(OverviewLayoutKind.LeftToRight)]
     [InlineData(OverviewLayoutKind.TopToBottom)]
-    [InlineData(OverviewLayoutKind.Pyramid)]
     public void EveryLayoutDraws(OverviewLayoutKind kind)
     {
         var png = OverviewDrawing.Png(Overview(tierLimit: 6), kind, 600, 400, 1);
@@ -165,7 +193,6 @@ public class OverviewTests
     [InlineData(OverviewLayoutKind.Circles)]
     [InlineData(OverviewLayoutKind.LeftToRight)]
     [InlineData(OverviewLayoutKind.TopToBottom)]
-    [InlineData(OverviewLayoutKind.Pyramid)]
     public void ATreeIsDrawnLargerToFillTheWindowButNotPastMaxZoom(OverviewLayoutKind kind)
     {
         var small = Overview();
@@ -192,7 +219,6 @@ public class OverviewTests
     [InlineData(OverviewLayoutKind.Circles)]
     [InlineData(OverviewLayoutKind.LeftToRight)]
     [InlineData(OverviewLayoutKind.TopToBottom)]
-    [InlineData(OverviewLayoutKind.Pyramid)]
     public void EveryTreeIsDrawnAtOneScale(OverviewLayoutKind kind)
     {
         var size = new SKSize(976, 600);
@@ -257,5 +283,55 @@ public class OverviewTests
         Assert.Equal(OverviewDrawing.OverMaxFill, Band(5));
         Assert.Equal(OverviewDrawing.OverMaxFill, Band(6)); // Red even where no box reaches.
         Assert.Equal(OverviewDrawing.OverMaxFill, Band(7));
+    }
+
+    private static byte[] Render(OverviewNode root, OverviewPalette? palette)
+    {
+        using var bitmap = new SKBitmap(600, 400);
+        using (var canvas = new SKCanvas(bitmap))
+        {
+            OverviewDrawing.Draw(canvas, root, OverviewLayoutKind.TopToBottom, SKRect.Create(600, 400), colours: palette);
+        }
+        return bitmap.Bytes;
+    }
+
+    private static OverviewNode Computer(params OverviewNode[] children) => new("Host", 1, OverviewNodeKind.Computer, null, children);
+
+    private static OverviewNode Camera(UsbDeviceKind? media, params string[] warnings) =>
+        new("Camera", 2, OverviewNodeKind.Device, null, [])
+        {
+            Media = media,
+            Warnings = warnings,
+        };
+
+    // #755: the audio, camera or multimedia icon and the warning mark are drawn on the box, and only there.
+    [Theory]
+    [InlineData(UsbDeviceKind.Camera)]
+    [InlineData(UsbDeviceKind.Audio)]
+    [InlineData(UsbDeviceKind.CameraAndAudio)]
+    public void AMediaDeviceAndAWarningAreDrawn(UsbDeviceKind media)
+    {
+        var plain = Render(Computer(Camera(null)), null);
+
+        Assert.NotEqual(plain, Render(Computer(Camera(media)), null));
+        Assert.NotEqual(plain, Render(Computer(Camera(null, "Reached the limit")), null));
+        Assert.NotEqual(Render(Computer(Camera(media)), null), Render(Computer(Camera(media, "Reached the limit")), null));
+    }
+
+    // #755: the window draws in the theme's colours: a dark theme gives a dark overview, the PDF's stays on white.
+    [Fact]
+    public void ADarkThemeGivesADarkOverview()
+    {
+        var dark = OverviewPalette.FromTheme(new SKColor(0x1E, 0x1E, 0x1E), new SKColor(0xF5, 0xF5, 0xF7), new SKColor(0x0A, 0x84, 0xFF));
+        using var bitmap = SKBitmap.Decode(OverviewDrawing.Png(Chain(3), OverviewLayoutKind.TopToBottom, 600, 400, 1));
+        using var themed = new SKBitmap(600, 400);
+        using (var canvas = new SKCanvas(themed))
+        {
+            OverviewDrawing.Draw(canvas, Chain(3), OverviewLayoutKind.TopToBottom, SKRect.Create(600, 400), colours: dark);
+        }
+
+        Assert.Equal(SKColors.White, bitmap.GetPixel(6, 4 + (int)(5.5f * 56)));
+        Assert.Equal(new SKColor(0x1E, 0x1E, 0x1E), themed.GetPixel(6, 4 + (int)(5.5f * 56)));
+        Assert.True(OverviewPalette.FromTheme(SKColors.White, SKColors.Black, SKColors.Blue).Shadow < dark.Shadow);
     }
 }

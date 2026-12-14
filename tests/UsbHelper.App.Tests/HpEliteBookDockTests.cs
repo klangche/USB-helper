@@ -34,6 +34,7 @@ public class HpEliteBookDockTests
             TestGuides.Replace(files, "crestron", text);
         }
         var window = new MainViewModel(Core.Database.DatabaseFormats.Read(4, files), [], setup.Computer, () => setup.Displays);
+        window.IncludeThisComputer = true; // Off at every start.
         window.Load(setup.Controllers);
         window.Guides.Single(option => option.Guide?.Id == guide).IsSelected = true;
         foreach (var option in window.OperatingSystems.Concat(window.Computers))
@@ -100,7 +101,7 @@ public class HpEliteBookDockTests
             option.IsChecked = option.Profile.Id is "windows-intel" || option.Profile.Platform == OtherLinux;
         }
 
-        Assert.Contains(window.Findings, finding => finding.Message.Contains("exceeds the maximum 2", StringComparison.Ordinal));
+        Assert.Contains(window.Findings, finding => finding.Message.Contains(", limit 2", StringComparison.Ordinal));
     }
 
     // With nothing ticked the grey line keeps its first meaning.

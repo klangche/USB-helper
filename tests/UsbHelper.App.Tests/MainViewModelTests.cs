@@ -1440,7 +1440,9 @@ public class MainViewModelTests
     public void ThisComputerCanBeLeftOutSoTheResultsAreGeneral()
     {
         var viewModel = OnWindowsAmd("windows-amd");
-        Assert.True(viewModel.IncludeThisComputer);
+        Assert.False(viewModel.IncludeThisComputer); // Off at every start, on every platform.
+        Assert.Null(viewModel.ThisComputerRow);
+        viewModel.IncludeThisComputer = true;
         Assert.NotNull(viewModel.ThisComputerRow);
 
         viewModel.IncludeThisComputer = false;
@@ -2457,8 +2459,10 @@ public class MainViewModelTests
         viewModel.Settings.OverviewInExport = true;
         Assert.Equal(ExportParts.Overview, new ExportOptions(viewModel).Parts);
         Assert.Equal(UsbHelper.App.Overview.OverviewLayoutKind.TopToBottom, viewModel.Settings.OverviewLayout);
-        viewModel.Settings.OverviewLayoutIndex = 3;
-        Assert.Equal(UsbHelper.App.Overview.OverviewLayoutKind.Pyramid, viewModel.Settings.OverviewLayout);
+        viewModel.Settings.OverviewLayoutIndex = 0;
+        Assert.Equal(UsbHelper.App.Overview.OverviewLayoutKind.Circles, viewModel.Settings.OverviewLayout);
+        viewModel.Settings.OverviewLayoutIndex = 3; // Pyramid was removed (owner 2026-12-11): no fourth layout.
+        Assert.Equal(UsbHelper.App.Overview.OverviewLayoutKind.Circles, viewModel.Settings.OverviewLayout);
     }
 
     // Open is enabled only with exactly one part ticked: that one file opens in its app from a temporary folder.
@@ -2500,7 +2504,7 @@ public class MainViewModelTests
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public void ThePopupTicksOnlyThePdfAndAsksForARoomName(string room)
+    public void ThePopupTicksOnlyThePdfAndTheNameIsOptional(string room)
     {
         var (viewModel, entitlements) = PdfViewModel();
         Assert.Equal(UnlockResult.Unlocked, entitlements.Unlock(TestEmail, TestCode));
@@ -2509,8 +2513,8 @@ public class MainViewModelTests
         var options = new ExportOptions(viewModel);
 
         Assert.Equal(ExportParts.Pdf, options.Parts);
-        Assert.Equal("Enter a room name to export a PDF", options.Hint);
-        Assert.False(options.CanSave);
+        Assert.Null(options.Hint);
+        Assert.True(options.CanSave);
 
         options.Name = "Room 4.12";
         Assert.True(options.CanSave);
@@ -2524,6 +2528,9 @@ public class MainViewModelTests
         options.IncludePdf = false;
         Assert.Equal(ExportParts.Log, options.Parts);
         Assert.EndsWith(".txt", options.FileName);
+
+        options.TickAll();
+        Assert.Equal(ExportParts.All, options.Parts);
     }
 
     [Fact]
@@ -2532,7 +2539,7 @@ public class MainViewModelTests
         var viewModel = NewViewModel();
         viewModel.RoomName = " Room 4/12 ";
 
-        Assert.Equal("usb-helper_Room 4-12_2026-11-13_09-05-07.pdf", viewModel.SaveFileName(ExportParts.Pdf, new DateTime(2026, 11, 13, 9, 5, 7)));
+        Assert.Equal("Room 4-12_2026-11-13_09.05.pdf", viewModel.SaveFileName(ExportParts.Pdf, new DateTime(2026, 11, 13, 9, 5, 7)));
     }
 
     [Fact]

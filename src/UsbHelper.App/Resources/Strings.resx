@@ -28,6 +28,12 @@
   <data name="NoMstTip" xml:space="preserve">
     <value>Warning: a selected operating system or chip does not natively support MST, so this display is duplicated. Use a second USB-C port or DisplayLink to extend it.</value>
   </data>
+  <data name="LimitWarningAt" xml:space="preserve">
+    <value>At limit</value>
+  </data>
+  <data name="LimitWarningOver" xml:space="preserve">
+    <value>Over limit</value>
+  </data>
   <data name="NoMstBadge" xml:space="preserve">
     <value>⚠ MST</value>
   </data>
@@ -518,9 +524,6 @@ This version keeps running.</value>
   <data name="ExportPdfLocked" xml:space="preserve">
     <value>Enter a code to unlock PDF reports</value>
   </data>
-  <data name="ExportPdfNeedsRoom" xml:space="preserve">
-    <value>Enter a room name to export a PDF</value>
-  </data>
   <data name="ExportPdfNoTree" xml:space="preserve">
     <value>Wait until the USB tree is read</value>
   </data>
@@ -529,6 +532,18 @@ This version keeps running.</value>
   </data>
   <data name="ExportSetupTitle" xml:space="preserve">
     <value>Export</value>
+  </data>
+  <data name="ExportSetupWorking" xml:space="preserve">
+    <value>Making the export, one moment…</value>
+  </data>
+  <data name="SettingsDiagnosticsButton" xml:space="preserve">
+    <value>Export diagnostics…</value>
+  </data>
+  <data name="SettingsDiagnosticsTip" xml:space="preserve">
+    <value>Saves diagnostics.json: this computer's USB, USB4, driver, power, display and event data, without serial numbers or user names. For support and development. It can take a minute.</value>
+  </data>
+  <data name="SettingsDiagnosticsWorking" xml:space="preserve">
+    <value>Reading this computer, one moment…</value>
   </data>
   <data name="ExportSetupSaved" xml:space="preserve">
     <value>Saved {0}.</value>
@@ -704,9 +719,6 @@ This version keeps running.</value>
   </data>
   <data name="PortOnBus" xml:space="preserve">
     <value>{0} ({1})</value>
-  </data>
-  <data name="SettingsIgnoreThisComputer" xml:space="preserve">
-    <value>Ignore this computer: judge only the checked systems</value>
   </data>
   <data name="SettingsRememberProfiles" xml:space="preserve">
     <value>Remember the checked profiles between starts</value>
@@ -1089,6 +1101,9 @@ This version keeps running.</value>
   <data name="NodeUsb4Dock" xml:space="preserve">
     <value>USB4 dock: {0} (router, depth {1})</value>
   </data>
+  <data name="NodeUsb4DockRate" xml:space="preserve">
+    <value>USB4 dock: {0} (router, depth {1}, {2})</value>
+  </data>
   <data name="NodeUsb4Router" xml:space="preserve">
     <value>USB4 router (depth {0})</value>
   </data>
@@ -1207,7 +1222,19 @@ This version keeps running.</value>
     <value>This computer, measured</value>
   </data>
   <data name="IncludeThisComputerTip" xml:space="preserve">
-    <value>Untick to leave this computer out: only the ticked systems are judged, by the database, for troubleshooting in general.</value>
+    <value>Off: only the ticked systems are judged, by the database, for troubleshooting in general. On: this computer is measured too. Off at every start.</value>
+  </data>
+  <data name="SimulateLaptop" xml:space="preserve">
+    <value>Simulate laptop</value>
+  </data>
+  <data name="SimulateLaptopNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="SimulateLaptopTip" xml:space="preserve">
+    <value>Judge the connected setup as if it were plugged into this laptop: the hubs inside it count as tiers. Off at every start.</value>
+  </data>
+  <data name="SimulateLaptopOff" xml:space="preserve">
+    <value>Stop simulating</value>
   </data>
   <data name="ThisComputerMeasured" xml:space="preserve">
     <value>{0}, measured</value>
@@ -1903,6 +1930,22 @@ This version keeps running.</value>
   <data name="TestPhilosophyNoDatabase" xml:space="preserve">
     <value>The hardware database is not loaded, so the file cannot be tested.</value>
   </data>
+  <data name="CompareSetupButton" xml:space="preserve">
+    <value>Compare with a setup file...</value>
+  </data>
+  <data name="CompareSetupThis" xml:space="preserve">
+    <value>this computer</value>
+  </data>
+  <data name="CompareSetupIdentical" xml:space="preserve">
+    <value>Identical: this computer and {0} give the same rating for every system under every philosophy.</value>
+  </data>
+  <data name="CompareSetupDiffers" xml:space="preserve">
+    <value>{0} differs from this computer in {1} place(s):
+{2}</value>
+  </data>
+  <data name="CompareSetupNoDatabase" xml:space="preserve">
+    <value>The hardware database is not loaded, so the setups cannot be compared.</value>
+  </data>
   <data name="MenuShowLog" xml:space="preserve">
     <value>Show lo_g</value>
   </data>
@@ -1926,6 +1969,9 @@ This version keeps running.</value>
   </data>
   <data name="ExportFileName" xml:space="preserve">
     <value>File: {0}</value>
+  </data>
+  <data name="ExportAll" xml:space="preserve">
+    <value>Export all</value>
   </data>
   <data name="ExportSave" xml:space="preserve">
     <value>Save...</value>
@@ -2048,7 +2094,7 @@ This version keeps running.</value>
     <value>Last 60 seconds: read in blue, write in orange, the link's signalling rate as the dashed line.</value>
   </data>
   <data name="OverviewButton" xml:space="preserve">
-    <value>Visual overview</value>
+    <value>Overview</value>
   </data>
   <data name="OverviewButtonTip" xml:space="preserve">
     <value>The USB tree drawn by tier, with the computer's own hubs as their own tiers</value>
@@ -2081,9 +2127,6 @@ This version keeps running.</value>
   <data name="OverviewTopToBottom" xml:space="preserve">
     <value>Top to bottom</value>
   </data>
-  <data name="OverviewPyramid" xml:space="preserve">
-    <value>Pyramid</value>
-  </data>
   <data name="OverviewBuiltInNote" xml:space="preserve">
     <value>Tiers here count the hubs inside the computer; the tree's rows do not</value>
   </data>
@@ -2095,6 +2138,9 @@ This version keeps running.</value>
   </data>
   <data name="SettingsOverviewInExport" xml:space="preserve">
     <value>Tick the visual overview in the export</value>
+  </data>
+  <data name="SettingsTheme" xml:space="preserve">
+    <value>Theme</value>
   </data>
   <data name="ExportPartOverview" xml:space="preserve">
     <value>Visual overview (PNG)</value>

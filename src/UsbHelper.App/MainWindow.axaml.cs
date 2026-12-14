@@ -255,7 +255,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     {
         if (DataContext is MainViewModel viewModel)
         {
-            _ = new SettingsWindow { DataContext = viewModel.Settings, Unlock = viewModel.Unlock, TestPhilosophyFile = viewModel.TestPhilosophyFile }.ShowDialog(this);
+            _ = new SettingsWindow { DataContext = viewModel.Settings, Unlock = viewModel.Unlock, TestPhilosophyFile = viewModel.TestPhilosophyFile, CompareSetupFile = viewModel.CompareSetupFile }.ShowDialog(this);
         }
     }
 
@@ -358,10 +358,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 var folder = Path.Combine(Path.GetTempPath(), "USB-Helper export");
                 Directory.CreateDirectory(folder);
                 var path = Path.Combine(folder, name);
-                await using (var temporary = File.Create(path))
-                {
-                    viewModel.Export(temporary, options.Parts, screenshot, now);
-                }
+                ExportResult.Text = Strings.ExportSetupWorking;
+                var made = MakeExport(viewModel, options.Parts, screenshot, now);
+                await File.WriteAllBytesAsync(path, made);
                 ExportResult.Text = await Launcher.LaunchFileInfoAsync(new FileInfo(path))
                     ? string.Format(CultureInfo.CurrentCulture, Strings.ExportSetupOpened, name)
                     : string.Format(CultureInfo.CurrentCulture, Strings.ExportSetupOpenFailed, path);
@@ -379,14 +378,27 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             {
                 return;
             }
-            await using var stream = await file.OpenWriteAsync();
-            viewModel.Export(stream, options.Parts, screenshot, now);
+            ExportResult.Text = Strings.ExportSetupWorking;
+            var bytes = MakeExport(viewModel, options.Parts, screenshot, now);
+            // Only now is the file opened and written, in one go: nothing holds it while the export is made.
+            await using (var stream = await file.OpenWriteAsync())
+            {
+                await stream.WriteAsync(bytes);
+            }
             ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ExportSetupSaved, file.Name);
         }
         catch (Exception ex)
         {
             ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ExportSetupFailed, ex.Message);
         }
+    }
+
+    // The export in memory: the file is opened only when it is finished.
+    private static byte[] MakeExport(MainViewModel viewModel, ExportParts parts, byte[] screenshot, DateTime now)
+    {
+        using var buffer = new MemoryStream();
+        viewModel.Export(buffer, parts, screenshot, now);
+        return buffer.ToArray();
     }
 
     // Smaller screens: a window that does not fit the screen's working area, title bar included, opens maximized.
@@ -470,7 +482,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         if (DataContext is MainViewModel viewModel && viewModel.Roots.Count > 0)
         {
             // #695: it opens in the layout the settings pick for the PDF and export; the buttons there change only the window.
-            _ = new OverviewWindow(viewModel.Overview(), viewModel.Settings.OverviewLayout).ShowDialog(this);
+            var window = new OverviewWindow();
+            window.View.Show(viewModel.Overview(), viewModel.Settings.OverviewLayout);
+            _ = window.ShowDialog(this);
         }
     }
 

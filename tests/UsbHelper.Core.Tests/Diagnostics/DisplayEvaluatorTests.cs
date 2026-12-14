@@ -78,6 +78,23 @@ public class DisplayEvaluatorTests
         Assert.Equal("R", finding.SubjectId);
     }
 
+    // Owner 2026-12-11: MST drives 2 displays on one chain; a third on the same chain needs DisplayLink. Which port a
+    // display uses is not detected, so every DisplayPort display past the second gets the warning; it stays green.
+    [Fact]
+    public void WithMstAThirdDisplayPortDisplayIsToldItNeedsDisplayLink()
+    {
+        DisplayMonitor third = new("T", "LS27A600N", MonitorOutput.DisplayPort);
+
+        var report = Evaluate(Profile(maxExternal: "4", displays: "  mst: true"), Left, Right, third);
+
+        Assert.Equal(ConnectionStatus.Green, report.Overall);
+        Assert.False(report.NoMst);
+        var finding = Assert.Single(report.Findings, finding => finding.Message == DisplayEvaluator.MstChainMessage);
+        Assert.Equal((FactKind.PredictedRisk, "T"), (finding.Kind, finding.SubjectId));
+        Assert.DoesNotContain(Evaluate(Profile(maxExternal: "4", displays: "  mst: true"), Left, Right).Findings,
+            finding => finding.Message == DisplayEvaluator.MstChainMessage);
+    }
+
     [Fact]
     public void UnknownMstGivesNoMstFindingOnlyAnUnknown()
     {

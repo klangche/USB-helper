@@ -29,7 +29,6 @@ public sealed class SettingsFileTests : IDisposable
         Assert.True(settings.DownloadDatabaseUpdates);
         Assert.True(settings.OfferBetas);
         Assert.False(settings.RememberCheckedProfiles);
-        Assert.False(settings.IgnoreThisComputer);
         Assert.Empty(settings.CheckedOperatingSystems);
         Assert.Empty(settings.CheckedComputers);
         Assert.Equal("", settings.CompanyName);
@@ -48,7 +47,6 @@ public sealed class SettingsFileTests : IDisposable
             CheckForUpdatesAtStart = false,
             OfferBetas = false,
             RememberCheckedProfiles = true,
-            IgnoreThisComputer = true,
             CheckedOperatingSystems = ["windows-amd"],
             CheckedComputers = ["lenovo-21k5", "dell-xps"],
             CompanyName = "Acme AB",
@@ -63,7 +61,6 @@ public sealed class SettingsFileTests : IDisposable
         Assert.False(loaded.CheckForUpdatesAtStart);
         Assert.False(loaded.OfferBetas);
         Assert.True(loaded.RememberCheckedProfiles);
-        Assert.True(loaded.IgnoreThisComputer);
         Assert.Equal(["windows-amd"], loaded.CheckedOperatingSystems);
         Assert.Equal(["lenovo-21k5", "dell-xps"], loaded.CheckedComputers);
         Assert.Equal("Acme AB", loaded.CompanyName);

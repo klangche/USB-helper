@@ -72,6 +72,13 @@ public sealed record SetupFile(
     [JsonPropertyOrder(-1)]
     public string? ComputerProfile { get; init; }
 
+    /// <summary>
+    /// The operating system the setup was recorded on, with its version (#523), for example "macOS 27.2.0" or "Windows
+    /// 10.0.26100", so a difference between two files can be traced to the system that reported it; null in older files.
+    /// </summary>
+    [JsonPropertyOrder(-1)]
+    public string? HostOs { get; init; }
+
     private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,

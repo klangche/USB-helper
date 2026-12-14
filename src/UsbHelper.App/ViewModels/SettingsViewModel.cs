@@ -3,6 +3,7 @@ using UsbHelper.App.Licensing;
 using UsbHelper.App.Overview;
 using UsbHelper.App.Resources;
 using UsbHelper.App.Settings;
+using UsbHelper.App.Themes;
 using UsbHelper.Core.Diagnostics;
 
 namespace UsbHelper.App.ViewModels;
@@ -70,6 +71,10 @@ public sealed class SettingsViewModel : ObservableObject
             }
             OnPropertyChanged(nameof(BetasUnlocked));
             OnPropertyChanged(nameof(BetasOffered));
+            OnPropertyChanged(nameof(ThemesOffered));
+            OnPropertyChanged(nameof(ThemeNames));
+            OnPropertyChanged(nameof(ThemeIndex));
+            OnPropertyChanged(nameof(ActiveTheme));
         };
     }
 
@@ -135,13 +140,6 @@ public sealed class SettingsViewModel : ObservableObject
             Strings.SettingsRememberProfiles, OnOff(value));
     }
 
-    /// <summary>This computer is left out of the results (#621); the main window's "This computer, measured" follows it.</summary>
-    public bool IgnoreThisComputer
-    {
-        get => current.IgnoreThisComputer;
-        set => Change(current with { IgnoreThisComputer = value }, Strings.SettingsIgnoreThisComputer, OnOff(value));
-    }
-
     /// <summary>The visual overview's layout (#695), for the window, the PDF and the export; Top to bottom when the file has another word.</summary>
     public OverviewLayoutKind OverviewLayout
     {
@@ -151,7 +149,7 @@ public sealed class SettingsViewModel : ObservableObject
 
     /// <summary>The layouts in the settings window's list, in <see cref="OverviewLayoutKind"/> order.</summary>
     public static IReadOnlyList<string> OverviewLayouts { get; } =
-        [Strings.OverviewCircles, Strings.OverviewLeftToRight, Strings.OverviewTopToBottom, Strings.OverviewPyramid];
+        [Strings.OverviewCircles, Strings.OverviewLeftToRight, Strings.OverviewTopToBottom];
 
     /// <summary><see cref="OverviewLayout"/> as its place in <see cref="OverviewLayouts"/>, for the settings window.</summary>
     public int OverviewLayoutIndex
@@ -171,6 +169,30 @@ public sealed class SettingsViewModel : ObservableObject
     {
         get => current.OverviewInPdf;
         set => Change(current with { OverviewInPdf = value }, Strings.SettingsOverviewInPdf, OnOff(value));
+    }
+
+    private IReadOnlyList<AppTheme> OfferedThemes => AppTheme.Offered(DesignTester.Allows(entitlements?.LicensedTo));
+
+    /// <summary>The theme in use (#755): the saved one while this licence may use it, else the default.</summary>
+    public AppTheme ActiveTheme => AppTheme.Resolve(current.Theme, DesignTester.Allows(entitlements?.LicensedTo));
+
+    /// <summary>The names in the settings window's theme list.</summary>
+    public IReadOnlyList<string> ThemeNames => [.. OfferedThemes.Select(theme => theme.Name)];
+
+    /// <summary>More than the default to choose from: the theme list is shown only then.</summary>
+    public bool ThemesOffered => OfferedThemes.Count > 1;
+
+    /// <summary><see cref="ActiveTheme"/> as its place in <see cref="ThemeNames"/>.</summary>
+    public int ThemeIndex
+    {
+        get => Math.Max(0, OfferedThemes.ToList().FindIndex(theme => theme.Id == ActiveTheme.Id));
+        set
+        {
+            if (value >= 0 && value < OfferedThemes.Count)
+            {
+                Change(current with { Theme = OfferedThemes[value].Id }, Strings.SettingsTheme, OfferedThemes[value].Name);
+            }
+        }
     }
 
     /// <summary>The export popup ticks the visual overview at first (#695).</summary>
@@ -449,10 +471,6 @@ public sealed class SettingsViewModel : ObservableObject
         {
             OnPropertyChanged(nameof(RememberCheckedProfiles));
         }
-        if (before.IgnoreThisComputer != current.IgnoreThisComputer)
-        {
-            OnPropertyChanged(nameof(IgnoreThisComputer));
-        }
         if (before.OverviewLayout != current.OverviewLayout)
         {
             OnPropertyChanged(nameof(OverviewLayout));
@@ -461,6 +479,11 @@ public sealed class SettingsViewModel : ObservableObject
         if (before.OverviewInPdf != current.OverviewInPdf)
         {
             OnPropertyChanged(nameof(OverviewInPdf));
+        }
+        if (before.Theme != current.Theme)
+        {
+            OnPropertyChanged(nameof(ThemeIndex));
+            OnPropertyChanged(nameof(ActiveTheme));
         }
         if (before.OverviewInExport != current.OverviewInExport)
         {
@@ -475,9 +498,10 @@ public sealed class SettingsViewModel : ObservableObject
     // The lists are compared by content, so an unchanged choice writes nothing.
     private static bool Same(AppSettings a, AppSettings b) =>
         a.CheckForUpdatesAtStart == b.CheckForUpdatesAtStart && a.DownloadDatabaseUpdates == b.DownloadDatabaseUpdates && a.OfferBetas == b.OfferBetas
-        && a.RememberCheckedProfiles == b.RememberCheckedProfiles && a.IgnoreThisComputer == b.IgnoreThisComputer && a.CompanyName == b.CompanyName
+        && a.RememberCheckedProfiles == b.RememberCheckedProfiles && a.CompanyName == b.CompanyName
         && a.LicenceEmail == b.LicenceEmail && a.LicenceCode == b.LicenceCode && a.StoreProOwned == b.StoreProOwned
         && a.CheckedOperatingSystems.SequenceEqual(b.CheckedOperatingSystems) && a.CheckedComputers.SequenceEqual(b.CheckedComputers)
         && a.CheckedGuide == b.CheckedGuide && a.CustomConversionOffered == b.CustomConversionOffered
-        && a.OverviewLayout == b.OverviewLayout && a.OverviewInPdf == b.OverviewInPdf && a.OverviewInExport == b.OverviewInExport;
+        && a.OverviewLayout == b.OverviewLayout && a.OverviewInPdf == b.OverviewInPdf && a.OverviewInExport == b.OverviewInExport
+        && a.Theme == b.Theme;
 }

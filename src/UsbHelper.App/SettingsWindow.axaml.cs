@@ -50,6 +50,9 @@ public partial class SettingsWindow : InAppDialog
     /// <summary>Reads a philosophy file by name and text and says what it is or what is wrong (#376).</summary>
     public Func<string, string, string>? TestPhilosophyFile { get; init; }
 
+    /// <summary>Compares this computer's setup with another's (#523): the file's name and text to the result.</summary>
+    public Func<string, string, string>? CompareSetupFile { get; init; }
+
     private void LogoChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(SettingsViewModel.LogoPreview))
@@ -99,6 +102,64 @@ public partial class SettingsWindow : InAppDialog
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             TestPhilosophyResult.Text = error.Message;
+        }
+    }
+
+    // Compare with a setup file... (#523): pick another machine's setup.json and show how the ratings differ.
+    private async void CompareSetup(object? sender, RoutedEventArgs e)
+    {
+        var files = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = Strings.CompareSetupButton,
+            FileTypeFilter = [new FilePickerFileType("JSON") { Patterns = ["*.json"] }],
+        });
+        if (files.Count == 0 || CompareSetupFile == null)
+        {
+            return;
+        }
+        try
+        {
+            await using var stream = await files[0].OpenReadAsync();
+            using var reader = new StreamReader(stream);
+            CompareSetupResult.Text = CompareSetupFile(files[0].Name, await reader.ReadToEndAsync());
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            CompareSetupResult.Text = error.Message;
+        }
+    }
+
+    // Export diagnostics (#761): the place is asked first, then the data is read in the background (it takes a while), and the
+    // file is written only when it is complete.
+    private async void ExportDiagnostics(object? sender, RoutedEventArgs e)
+    {
+        var file = await TopLevel.GetTopLevel(this)!.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = Strings.SettingsDiagnosticsButton,
+            SuggestedFileName = $"diagnostics_{DateTime.Now:yyyy-MM-dd_HH.mm}.json",
+            DefaultExtension = "json",
+            FileTypeChoices = [new FilePickerFileType("JSON") { Patterns = ["*.json"] }],
+        });
+        if (file == null)
+        {
+            return;
+        }
+        DiagnosticsButton.IsEnabled = false;
+        DiagnosticsResult.Text = Strings.SettingsDiagnosticsWorking;
+        try
+        {
+            var text = await Task.Run(Platform.DiagnosticsDump.Read);
+            await using var stream = await file.OpenWriteAsync();
+            await stream.WriteAsync(System.Text.Encoding.UTF8.GetBytes(text));
+            DiagnosticsResult.Text = string.Format(System.Globalization.CultureInfo.CurrentCulture, Strings.ExportSetupSaved, file.Name);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            DiagnosticsResult.Text = string.Format(System.Globalization.CultureInfo.CurrentCulture, Strings.ExportSetupFailed, error.Message);
+        }
+        finally
+        {
+            DiagnosticsButton.IsEnabled = true;
         }
     }
 

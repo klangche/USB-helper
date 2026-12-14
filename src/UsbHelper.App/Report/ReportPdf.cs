@@ -112,20 +112,25 @@ public static class ReportPdf
 
     internal const float HeadingHeight = 22;
 
-    // The visual overview (#695) on the last page of its own: about 80 points a tier, always 7 tiers (Circles as tall as
-    // the page is wide), at most a page. The drawing takes the font lock itself; pages are drawn under the lock on this thread, and the lock is re-entrant.
+    // The overview's scale in the PDF (owner 2026-12-11: it was too bulky): its cards and names a little smaller than the
+    // report's text, never zoomed up to fill the page.
+    internal const float OverviewZoom = 0.8f;
+
+    // The visual overview (#695) on the last page of its own: 56 points a tier at OverviewZoom, always 7 tiers (Circles as
+    // tall as the page is wide), at most a page. The drawing takes the font lock itself; pages are drawn under the lock on
+    // this thread, and the lock is re-entrant.
     private static void Overview(ReportLayout layout, ReportModel model)
     {
         if (model.Overview is not { } root)
         {
             return;
         }
-        var wanted = model.OverviewLayout == OverviewLayoutKind.Circles ? ReportLayout.Width + 16 : OverviewNode.ShownTiers * 80 + 30;
+        var wanted = model.OverviewLayout == OverviewLayoutKind.Circles ? ReportLayout.Width + 16 : ((OverviewNode.ShownTiers * 56) + 32) * OverviewZoom;
         var height = Math.Min(wanted, ReportLayout.Bottom - ReportLayout.Top - HeadingHeight - 0.5f);
         layout.NewPage();
         Heading(layout, Strings.OverviewTitle, height);
         layout.Place(height, (canvas, top) =>
-            OverviewDrawing.Draw(canvas, root, model.OverviewLayout, SKRect.Create(ReportLayout.Left, top, ReportLayout.Width, height)));
+            OverviewDrawing.Draw(canvas, root, model.OverviewLayout, SKRect.Create(ReportLayout.Left, top, ReportLayout.Width, height), OverviewZoom));
     }
 
     // A section heading, kept with the first <paramref name="next"/> points of its content, at most what a page holds

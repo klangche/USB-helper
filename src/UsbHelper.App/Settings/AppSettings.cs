@@ -20,9 +20,6 @@ public sealed record AppSettings
     /// <summary>The checked profiles are kept for the next start.</summary>
     public bool RememberCheckedProfiles { get; set; }
 
-    /// <summary>This computer is left out of the results (#621): only the ticked systems are judged, by the database.</summary>
-    public bool IgnoreThisComputer { get; set; }
-
     /// <summary>The visual overview's layout (#695), an <see cref="Overview.OverviewLayoutKind"/> name, for the window, the PDF and the export.</summary>
     public string OverviewLayout { get; set; } = nameof(Overview.OverviewLayoutKind.TopToBottom);
 
@@ -31,6 +28,9 @@ public sealed record AppSettings
 
     /// <summary>The export popup ticks the visual overview (overview.png) at first (#695).</summary>
     public bool OverviewInExport { get; set; }
+
+    /// <summary>The look (#756), an <see cref="Themes.AppTheme"/> id; the default for an unknown id.</summary>
+    public string Theme { get; set; } = Themes.AppTheme.DefaultId;
 
     /// <summary>Platform profile ids checked when the app closed; kept only while <see cref="RememberCheckedProfiles"/> is on.</summary>
     public IReadOnlyList<string> CheckedOperatingSystems { get; set; } = [];

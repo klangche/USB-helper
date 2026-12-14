@@ -9,7 +9,7 @@ namespace UsbHelper.App.ViewModels;
 /// A limit marking of a row (#371): "Ochno: max 5 hubs · 2 more fit behind", written after the row in Copy tree as text
 /// and the PDF report. Since #399 the window's rows show their status only.
 /// </summary>
-public sealed record LimitBadge(string Text)
+public sealed record LimitBadge(string Text, bool IsWarning = false, bool IsOver = false)
 {
     /// <param name="withBus">Name the bus of the row's half: the two halves of a hub shown as one have different markings.</param>
     public static LimitBadge Of(LimitMark mark, bool withBus = false)
@@ -36,7 +36,9 @@ public sealed record LimitBadge(string Text)
             LimitPlace.RoomInFront => string.Format(CultureInfo.CurrentCulture, Strings.LimitMarkRoomInFront, mark.Room),
             _ => string.Format(CultureInfo.CurrentCulture, Strings.LimitMarkRoom, mark.Room),
         };
-        return new LimitBadge($"{label} · {place}");
+        // A warning (#755): the row is at its limit or past it; "room left" is only information.
+        // At the limit (Reached) and over it (Passed) are different warnings.
+        return new LimitBadge($"{label} · {place}", mark.Place is LimitPlace.Reached or LimitPlace.Passed, mark.Place == LimitPlace.Passed);
     }
 
     private static string? BusText(UsbBus? bus) => bus switch { UsbBus.Usb2 => Strings.GuideLineUsb2, UsbBus.Usb3 => Strings.GuideLineUsb3, _ => null };

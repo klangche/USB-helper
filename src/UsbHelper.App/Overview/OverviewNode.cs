@@ -1,4 +1,5 @@
 using UsbHelper.App.ViewModels;
+using UsbHelper.Core.Detection;
 using UsbHelper.Core.Diagnostics;
 
 namespace UsbHelper.App.Overview;
@@ -53,6 +54,18 @@ public sealed class OverviewNode(string name, int tier, OverviewNodeKind kind, S
     /// </summary>
     public long? MaxTier { get; init; }
 
+    /// <summary>A camera, audio or camera-and-audio device (#755): drawn with its icon. Null for every other box.</summary>
+    public UsbDeviceKind? Media { get; init; }
+
+    /// <summary>
+    /// The warnings of this box (#755): the selected philosophy's limits it has reached or passed, and a display
+    /// duplicated for lack of MST. A box with one is drawn with an orange mark.
+    /// </summary>
+    public IReadOnlyList<string> Warnings { get; init; } = [];
+
+    /// <summary>The warnings are only "at limit" (reached, not passed): drawn in amber, not orange.</summary>
+    public bool AtLimitOnly { get; init; }
+
     /// <summary>
     /// The overview of the tree under <paramref name="host"/>: the computer on tier 1, then its own hubs, then each
     /// counted hub and device on its tier.
@@ -86,7 +99,13 @@ public sealed class OverviewNode(string name, int tier, OverviewNodeKind kind, S
                     target = onComputer[inside];
                 }
                 var below = new List<OverviewNode>();
-                target.Add(new OverviewNode(child.Text, tier + inside, child.IsDevice ? OverviewNodeKind.Device : OverviewNodeKind.Hub, child.Label, below));
+                target.Add(new OverviewNode(child.Text, tier, child.IsDevice ? OverviewNodeKind.Device : OverviewNodeKind.Hub, child.Label, below)
+                {
+                    Media = child.DeviceKind is UsbDeviceKind.Camera or UsbDeviceKind.Audio or UsbDeviceKind.CameraAndAudio ? child.DeviceKind : null,
+                    AtLimitOnly = child.IsAtLimitOnly && child.WarningBadge == null,
+                    Warnings = [.. child.LimitBadges.Where(badge => badge.IsWarning).Select(badge => badge.Text),
+                        .. child.WarningBadge == null ? [] : (string[])[Resources.Strings.NoMstTip]],
+                });
                 Collect(child, below, inside);
             }
         }

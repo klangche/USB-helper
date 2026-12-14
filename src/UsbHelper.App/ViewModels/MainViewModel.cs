@@ -378,11 +378,6 @@ public sealed class MainViewModel : ObservableObject
             {
                 KeepCheckedProfiles(); // Turned on: keep what is checked now.
             }
-            if (e.PropertyName == nameof(SettingsViewModel.IgnoreThisComputer))
-            {
-                OnPropertyChanged(nameof(IncludeThisComputer));
-                Refresh();
-            }
             if (e.PropertyName is nameof(SettingsViewModel.Branding) or nameof(SettingsViewModel.CompanyName) or nameof(SettingsViewModel.LogoPreview))
             {
                 OnPropertyChanged(nameof(ShowsBranding));
@@ -631,15 +626,50 @@ public sealed class MainViewModel : ObservableObject
     private static readonly string[] AlwaysChecked = ["windows-intel", "windows-amd"];
 
     /// <summary>
-    /// This computer, judged with what it measures, is one of the systems; off leaves it out so only the ticked systems
-    /// are judged, as database values: general troubleshooting, not this computer's. Kept as the "Ignore this computer"
-    /// setting (#621), so the settings window and the menu show the same.
+    /// This computer, judged with what it measures, is one of the systems. Off at every start, on every platform: only
+    /// the ticked systems are judged, as database values (general troubleshooting), and the computer's own hubs are not
+    /// counted, drawn or named. This menu tick is the only place to turn it on; it is not kept between starts.
     /// </summary>
     public bool IncludeThisComputer
     {
-        get => !Settings.IgnoreThisComputer;
-        set => Settings.IgnoreThisComputer = !value;
+        get;
+        set
+        {
+            if (SetField(ref field, value) && Roots.Count > 0)
+            {
+                Refresh();
+            }
+        }
     }
+
+    /// <summary>
+    /// The laptop simulated (#774), or null: the connected setup is judged as if plugged into it, its built-in hubs counted
+    /// as tiers, as when this computer is measured. Off at every start.
+    /// </summary>
+    public SimulatedLaptop? SimulatedLaptop
+    {
+        get;
+        set
+        {
+            if (SetField(ref field, value))
+            {
+                OnPropertyChanged(nameof(MeasuringComputer));
+                if (Roots.Count > 0)
+                {
+                    Refresh();
+                }
+            }
+        }
+    }
+
+    /// <summary>Stops simulating a laptop (#774).</summary>
+    public RelayCommand ClearSimulatedLaptop => field ??= new RelayCommand(() => SimulatedLaptop = null);
+
+    /// <summary>The laptops to pick from, for the menu (#774).</summary>
+    public IReadOnlyList<SimulatedLaptop> SimulatedLaptops => SimulatedLaptop.All;
+
+    /// <summary>The computer's own hubs are counted: this computer is measured, or a laptop is simulated (#774).</summary>
+    private bool MeasuringComputer => IncludeThisComputer || SimulatedLaptop != null;
 
     /// <summary>The database format in use (#334), set at start: an update of this format replaces the database.</summary>
     public int DatabaseFormat { get; set; } = DatabaseFormats.Newest;
@@ -826,6 +856,31 @@ public sealed class MainViewModel : ObservableObject
         {
             log.Add($"Philosophy file tested: {fileName} has {e.Errors.Count} problem(s)");
             return string.Format(CultureInfo.CurrentCulture, Strings.TestPhilosophyProblems, fileName, e.Errors.Count, string.Join('\n', e.Errors));
+        }
+    }
+
+    /// <summary>
+    /// Settings → Compare with a setup file... (#523): this computer's setup against <paramref name="json"/>, another
+    /// machine's setup.json, every philosophy and system. "Identical", or each difference with its reason.
+    /// </summary>
+    public string CompareSetupFile(string fileName, string json)
+    {
+        if (database == null)
+        {
+            return Strings.CompareSetupNoDatabase;
+        }
+        try
+        {
+            var other = SetupFile.FromJson(json);
+            var differences = SetupComparison.Differences(database, Setup(DateOnly.FromDateTime(DateTime.Now), AppVersion.Current), Strings.CompareSetupThis, other, fileName);
+            log.Add($"Setup compared with {fileName}: {(differences.Count == 0 ? "identical" : $"{differences.Count} difference(s)")}");
+            return differences.Count == 0
+                ? string.Format(CultureInfo.CurrentCulture, Strings.CompareSetupIdentical, fileName)
+                : string.Format(CultureInfo.CurrentCulture, Strings.CompareSetupDiffers, fileName, differences.Count, string.Join('\n', differences));
+        }
+        catch (Exception e) when (e is System.Text.Json.JsonException or NotSupportedException or ArgumentException or InvalidOperationException or KeyNotFoundException)
+        {
+            return e.Message;
         }
     }
 
@@ -1208,10 +1263,11 @@ public sealed class MainViewModel : ObservableObject
     /// gives the same number, so "counted in every tier" holds.
     /// </summary>
     private string HostLine(IReadOnlyList<UsbNode> tree) =>
-        tree.Where(controller => controller.HiddenHubs > 0).DistinctBy(controller => controller.TierLimit).ToList() is [var measured]
+        !MeasuringComputer ? HostName
+        : tree.Where(controller => controller.HiddenHubs > 0).DistinctBy(controller => controller.TierLimit).ToList() is [var measured]
             && tree.All(controller => controller.HiddenHubs == measured.HiddenHubs)
-            ? string.Format(CultureInfo.CurrentCulture, Strings.HostBuiltInHubs, HostName, measured.HiddenHubs, measured.TierLimit)
-            : HostName;
+            ? string.Format(CultureInfo.CurrentCulture, Strings.HostBuiltInHubs, SimulatedLaptop?.Name ?? HostName, measured.HiddenHubs, measured.TierLimit)
+            : SimulatedLaptop?.Name ?? HostName;
 
     /// <summary>"MacBook Pro (16-inch, 2021), measured" (#368): this computer's result, wherever it is listed.</summary>
     private string ThisComputerLabel => string.Format(CultureInfo.CurrentCulture, Strings.ThisComputerMeasured, HostName);
@@ -1478,7 +1534,7 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>File > Export full setup (#135).</summary>
     public RelayCommand ExportSetupCommand { get; }
 
-    /// <summary>The Visual overview button (#694): opens the USB tree drawn by tier.</summary>
+    /// <summary>The Visual overview button (#694): opens the USB tree drawn by tier in a popup.</summary>
     public RelayCommand ShowOverviewCommand { get; }
 
     /// <summary>
@@ -1487,8 +1543,10 @@ public sealed class MainViewModel : ObservableObject
     /// </summary>
     public OverviewNode Overview()
     {
-        var paths = TopologyCounts.Paths(tree, marks);
-        return OverviewNode.Build(Roots[0], Strings.OverviewHost, id => paths.TryGetValue(id, out var path) ? path.ComputerHubs.Count : 0, OverviewMaxTier());
+        var paths = TopologyCounts.Paths(Judged, marks);
+        // The computer's own hubs are drawn only when this computer is measured; otherwise the systems are judged by the database.
+        return OverviewNode.Build(Roots[0], Strings.OverviewHost,
+            id => MeasuringComputer && paths.TryGetValue(id, out var path) ? path.ComputerHubs.Count : 0, OverviewMaxTier());
     }
 
     /// <summary>
@@ -1531,7 +1589,7 @@ public sealed class MainViewModel : ObservableObject
     private string roomName = "";
 
     /// <summary>
-    /// <c>usb-helper_&lt;room or system name&gt;_YYYY-MM-DD_HH-mm-ss.zip</c>, or without the name when none is entered (#186);
+    /// <c>&lt;room or system name&gt;_YYYY-MM-DD_HH.mm.zip</c>, or <c>usb-helper_YYYY-MM-DD_HH.mm.zip</c> when no name is entered (#186);
     /// one part alone keeps its own extension instead of a zip. The save dialog lets the user change it. Characters a file
     /// name cannot hold become <c>-</c>.
     /// </summary>
@@ -1548,13 +1606,14 @@ public sealed class MainViewModel : ObservableObject
     {
         var invalid = Path.GetInvalidFileNameChars().Concat(['\\', '/', ':', '*', '?', '"', '<', '>', '|']).ToHashSet();
         var room = new string(RoomName.Select(c => invalid.Contains(c) || char.IsControl(c) ? '-' : c).ToArray()).Trim();
-        var stamp = time.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture);
-        return room.Length == 0 ? $"usb-helper_{stamp}.{extension}" : $"usb-helper_{room}_{stamp}.{extension}";
+        var stamp = time.ToString("yyyy-MM-dd_HH.mm", CultureInfo.InvariantCulture);
+        return $"{(room.Length == 0 ? "usb-helper" : room)}_{stamp}.{extension}";
     }
 
     /// <summary>
     /// Writes the ticked <paramref name="parts"/> to <paramref name="output"/>: one part as that file alone, several as a zip
-    /// of setup.json, tree.txt, screenshot.png, overview.png, log.txt and report.pdf (#135, #232, #695). The PDF only when <see cref="PdfTip"/>
+    /// of setup.json, tree.txt, screenshot.png, overview.png, log.txt and report.pdf (#135, #232, #695). The caller opens its file only
+    /// after this has finished, so a file is never half written or locked while it is made. The PDF only when <see cref="PdfTip"/>
     /// allows it. A zip never fails because of the PDF: without it, the other files are still written.
     /// </summary>
     public void Export(Stream output, ExportParts parts, byte[] screenshot, DateTime created, string? appVersion = null)
@@ -1659,6 +1718,7 @@ public sealed class MainViewModel : ObservableObject
             ComputerProfile = ThisComputerProfile is { } judgedWith ? $"{judgedWith.Id} ({judgedWith.Files[^1]})" : null,
             LicensedTo = Entitlements.LicensedTo,
             Database = DatabaseMarker,
+            HostOs = OperatingSystemName(),
             Philosophy = guide is { Format: >= 4 } used ? used.ReportLine : guide?.Name,
         };
     }
@@ -1980,7 +2040,9 @@ public sealed class MainViewModel : ObservableObject
     }
 
     /// <summary>The tree as judged: each device kind selected by hand replaces what the system reports (#276).</summary>
-    private IReadOnlyList<UsbNode> Judged => kinds.Count == 0 ? tree : WithKinds(tree);
+    private IReadOnlyList<UsbNode> Judged => SimulatedLaptop is { } laptop ? laptop.Apply(WithKindsIfAny(tree)) : WithKindsIfAny(tree);
+
+    private IReadOnlyList<UsbNode> WithKindsIfAny(IReadOnlyList<UsbNode> nodes) => kinds.Count == 0 ? nodes : WithKinds(nodes);
 
     private IReadOnlyList<UsbNode> WithKinds(IReadOnlyList<UsbNode> nodes) =>
         [.. nodes.Select(node => (kinds.TryGetValue(node.Id, out var kind) && node.Kind == UsbNodeKind.Device
@@ -2205,6 +2267,16 @@ public sealed class MainViewModel : ObservableObject
             Connections = all.Connections,
             NoMstMonitors = all.Profiles.SelectMany(each => each.Report.NoMstMonitors).ToHashSet(),
         };
+        if (MeasuringComputer)
+        {
+            // Measured: the computer's own hubs are tiers too, as the overview draws them, so a row says the same tier.
+            var computerHubs = TopologyCounts.Paths(judged, marks);
+            lines = lines with
+            {
+                Depths = lines.Depths.ToDictionary(entry => entry.Key,
+                    entry => entry.Value with { Tier = entry.Value.Tier + (computerHubs.TryGetValue(entry.Key, out var path) ? path.ComputerHubs.Count : 0) }),
+            };
+        }
 
         // Owner decision in #68, since #399 only for which ports are open: at start, and when it is gone, the controller with the most connected hubs and devices (built-in hubs not counted) is selected; on a
         // tie the first.

@@ -42,7 +42,10 @@ public class SetupExportTests
 
     private static MainViewModel NewViewModel(EventLog? log = null) =>
         new(DatabaseFolder.Load("Dell Inc.", "Latitude 7450", status: "verified"), [],
-            new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: "os-p"), Monitors, log);
+            new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: "os-p"), Monitors, log)
+        {
+            IncludeThisComputer = true, // Off at every start.
+        };
 
     // The known fake setup as the user left it: the computer profile checked, the dock's cable marked and a room entered.
     private static MainViewModel KnownSetup(EventLog? log = null)
@@ -60,6 +63,7 @@ public class SetupExportTests
     {
         var viewModel = new MainViewModel(DatabaseFolder.Load("Dell Inc.", "Latitude 7450", status: "verified"), [], setup.Computer,
             () => setup.Displays);
+        viewModel.IncludeThisComputer = true; // Off at every start.
         viewModel.RoomName = setup.RoomName ?? "";
         viewModel.Load(setup.Controllers);
         foreach (var option in viewModel.OperatingSystems.Concat(viewModel.Computers))
@@ -113,6 +117,7 @@ public class SetupExportTests
         Assert.Equal(UnlockResult.Unlocked, entitlements.Unlock(TestEmail, TestCode));
         var viewModel = new MainViewModel(DatabaseFolder.Load("Dell Inc.", "Latitude 7450", status: "verified"), [],
             new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: "os-p"), Monitors, log, settings, entitlements);
+        viewModel.IncludeThisComputer = true; // Off at every start.
         viewModel.RoomName = room;
         viewModel.Load(Desk());
         return viewModel;
@@ -176,9 +181,9 @@ public class SetupExportTests
     {
         var viewModel = NewViewModel();
 
-        Assert.Equal("usb-helper_2026-11-03_18-02-41.zip", viewModel.SaveFileName(ExportParts.All, new DateTime(2026, 11, 3, 18, 2, 41)));
+        Assert.Equal("usb-helper_2026-11-03_18.02.zip", viewModel.SaveFileName(ExportParts.All, new DateTime(2026, 11, 3, 18, 2, 41)));
         viewModel.RoomName = "   ";
-        Assert.Equal("usb-helper_2026-11-03_18-02-41.zip", viewModel.SaveFileName(ExportParts.All, new DateTime(2026, 11, 3, 18, 2, 41)));
+        Assert.Equal("usb-helper_2026-11-03_18.02.zip", viewModel.SaveFileName(ExportParts.All, new DateTime(2026, 11, 3, 18, 2, 41)));
     }
 
     [Fact]
@@ -187,7 +192,7 @@ public class SetupExportTests
         var viewModel = NewViewModel();
         viewModel.RoomName = " Room 4.12 ";
 
-        Assert.Equal("usb-helper_Room 4.12_2026-11-03_09-05-07.zip", viewModel.SaveFileName(ExportParts.All, new DateTime(2026, 11, 3, 9, 5, 7)));
+        Assert.Equal("Room 4.12_2026-11-03_09.05.zip", viewModel.SaveFileName(ExportParts.All, new DateTime(2026, 11, 3, 9, 5, 7)));
     }
 
     [Fact]
@@ -196,7 +201,7 @@ public class SetupExportTests
         var viewModel = NewViewModel();
         viewModel.RoomName = "B2/Lab:3*?\"<>|\t";
 
-        Assert.Equal("usb-helper_B2-Lab-3-------_2026-11-03_09-05-07.zip", viewModel.SaveFileName(ExportParts.All, new DateTime(2026, 11, 3, 9, 5, 7)));
+        Assert.Equal("B2-Lab-3-------_2026-11-03_09.05.zip", viewModel.SaveFileName(ExportParts.All, new DateTime(2026, 11, 3, 9, 5, 7)));
     }
 
     [Fact]
@@ -223,6 +228,7 @@ public class SetupExportTests
     public void SetupJsonHoldsTheMachineName()
     {
         var viewModel = new MainViewModel(null, [], new ComputerIdentity("Dell Inc.", "Latitude 7450", MachineName: "DESK-5CG1234XYZ"), Monitors);
+        viewModel.IncludeThisComputer = true; // Off at every start.
         viewModel.Load(Desk());
 
         var json = Text(Export(viewModel)["setup.json"]);
@@ -256,7 +262,10 @@ public class SetupExportTests
     {
         var files = Export(KnownSetup());
 
-        Assert.Equal(Golden("golden-setup.json"), Normalize(Text(files["setup.json"])));
+        // #523: the host system is the machine running the test, so it is checked apart and left out of the comparison.
+        var setup = Normalize(Text(files["setup.json"]));
+        Assert.False(string.IsNullOrWhiteSpace(SetupFile.FromJson(setup).HostOs));
+        Assert.Equal(Golden("golden-setup.json"), System.Text.RegularExpressions.Regex.Replace(setup, @"\n  ""host_os"": "".*"",", ""));
         Assert.Equal(Golden("golden-tree.txt"), Normalize(Text(files["tree.txt"])));
     }
 

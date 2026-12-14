@@ -321,6 +321,7 @@ public class ReportPdfTests
             computerFile: "Dell XPS (1)", platformFile: "win (1)");
         var viewModel = new MainViewModel(database, [],
             new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: "os-p"), () => [new DisplayMonitor("DELL", "DELL U2723QE", MonitorOutput.Hdmi)]);
+        viewModel.IncludeThisComputer = true; // Off at every start.
         viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [Hub("ROOT", Hub("DOCK", Device("KEYBOARD")))])]);
         viewModel.Computers.Single().IsChecked = true;
         var model = viewModel.Report(new DateTime(2026, 11, 13, 9, 30, 0), null, null, "0.9.0");
@@ -438,6 +439,30 @@ public class ReportPdfTests
         Assert.Contains(ReportSamples.JabraLimit, all);
         Assert.Contains("USB-Helper: tiers max 7 tiers · 3 more fit behind", all);
         Assert.DoesNotContain("…", all);
+    }
+
+    // Owner 2026-12-11: a name too long for its row wraps onto the next line instead of being cut, and the status word
+    // keeps its own column, so "Above recommendation" never runs into the tier.
+    [Fact]
+    public void A_long_name_wraps_and_the_status_word_stays_clear_of_the_tier()
+    {
+        const string name = "Poly Voyager Focus 2 Series (047F:0162, USB 2, 12 Mbps) on a long cable";
+        var model = ReportSamples.Full(null);
+        var jabra = model.Tree.First(row => row.Text == "Jabra Speak2 75");
+        var tree = model.Tree.Select(row => row == jabra
+            ? row with { Text = name, Status = StatusLabel.AboveRecommendation, Tier = "Tier 5, 3 hubs in front" }
+            : row).ToList();
+        using var document = PdfDocument.Open(Pdf(model with { Tree = tree }));
+        var page = document.GetPage(1);
+        var all = string.Join(" ", ContentOrderTextExtractor.GetText(page).Split((char[])['\n', '\r', ' '], StringSplitOptions.RemoveEmptyEntries));
+
+        Assert.Contains(name, all);
+        Assert.DoesNotContain("…", all);
+        var words = page.GetWords().ToList();
+        var line = words.Single(word => word.Text == "5,").BoundingBox.Bottom;
+        var front = words.Single(word => word.Text == "front" && Math.Abs(word.BoundingBox.Bottom - line) < 1).BoundingBox;
+        var above = words.Single(word => word.Text == "Above" && Math.Abs(word.BoundingBox.Bottom - line) < 1).BoundingBox;
+        Assert.True(front.Right + 6 < above.Left, $"{front.Right} {above.Left}");
     }
 
     // #247: only a tree that does not fit at 70% continues, at 70%, and a row is never split.
@@ -568,6 +593,7 @@ public class ReportPdfTests
         var viewModel = new MainViewModel(DatabaseFolder.Load("Dell Inc.", "Latitude 7450", status: "verified"), [],
             new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: "os-p", MachineName: "ASSET-0042"),
             () => [new DisplayMonitor("DELL", "DELL U2723QE", MonitorOutput.Hdmi)]);
+        viewModel.IncludeThisComputer = true; // Off at every start.
         viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root])]);
         viewModel.Computers.Single().IsChecked = true;
         viewModel.RoomName = "  Room 1  ";

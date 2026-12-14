@@ -309,8 +309,8 @@ public static class DiagnosticEvaluator
                     // philosophy's own tiers maximum already says it.
                     if (profile != null && RuleJudge.OverUsbMaximum(profile, node, bus, paths[node.Id], measured) is { } overUsb)
                     {
-                        if (!findings.Any(finding => finding.SubjectId == node.Id && finding.Message.Contains(": tiers ", StringComparison.Ordinal)
-                            && finding.Message.Contains("exceeds the maximum", StringComparison.Ordinal)))
+                        if (!findings.Any(finding => finding.SubjectId == node.Id && finding.Message.Contains(": Tier ", StringComparison.Ordinal)
+                            && finding.Message.Contains(", limit ", StringComparison.Ordinal)))
                         {
                             findings.Add(overUsb);
                         }

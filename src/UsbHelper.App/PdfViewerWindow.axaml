@@ -15,7 +15,7 @@
       <Button Content="{x:Static res:Strings.PdfSaveCopy}" Click="SaveCopy" />
     </StackPanel>
     <!-- "This source has changed since the guide was written", when the fingerprint differs. -->
-    <Border x:Name="NoticeBar" DockPanel.Dock="Top" IsVisible="False" Background="#FFF4CE" Padding="8">
+    <Border x:Name="NoticeBar" DockPanel.Dock="Top" IsVisible="False" Background="{DynamicResource AppNoticeBackground}" Padding="8">
       <TextBlock x:Name="NoticeText" Foreground="Black" TextWrapping="Wrap" />
     </Border>
     <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Auto">
