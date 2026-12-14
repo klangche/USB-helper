@@ -1092,6 +1092,9 @@ This version keeps running.</value>
   <data name="NodeUsb4Dock" xml:space="preserve">
     <value>USB4 dock: {0} (router, depth {1})</value>
   </data>
+  <data name="NodeUsb4DockRate" xml:space="preserve">
+    <value>USB4 dock: {0} (router, depth {1}, {2})</value>
+  </data>
   <data name="NodeUsb4Router" xml:space="preserve">
     <value>USB4 router (depth {0})</value>
   </data>

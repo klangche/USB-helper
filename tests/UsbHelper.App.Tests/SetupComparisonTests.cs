@@ -50,6 +50,19 @@ public class SetupComparisonTests
     }
 
     [Fact]
+    public void ADifferentUsb4LinkIsNamed()
+    {
+        var pc = Pc();
+        var dock = pc with { Controllers = [.. pc.Controllers.Select(controller => controller with { Usb4Routers = 1, Usb4Rate = new Usb4LinkRate(20, 2, false) })] };
+        var slower = dock with { Controllers = [.. dock.Controllers.Select(controller => controller with { Usb4Rate = new Usb4LinkRate(10, 1, false) })] };
+
+        Assert.DoesNotContain(SetupComparison.Differences(Database(), dock, "PC", MacOf(dock), "Mac"), each => each.StartsWith("USB4 link", StringComparison.Ordinal));
+        var line = Assert.Single(SetupComparison.Differences(Database(), dock, "PC", slower, "Mac"), each => each.StartsWith("USB4 link", StringComparison.Ordinal));
+        Assert.Contains("40 Gbps (2 × 20)", line, StringComparison.Ordinal);
+        Assert.Contains("10 Gbps (1 × 10)", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TheHostSystemIsInTheSetupFile()
     {
         var read = SetupFile.FromJson(MacOf(Pc()).ToJson());

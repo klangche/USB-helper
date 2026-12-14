@@ -1018,7 +1018,9 @@ public sealed class NodeViewModel : ObservableObject
             }
             holder = routerItem;
             holder.Text = router.Names is { } names
-                ? string.Format(CultureInfo.CurrentCulture, Strings.NodeUsb4Dock, names, router.Depth)
+                ? router.Rate is { } rate
+                    ? string.Format(CultureInfo.CurrentCulture, Strings.NodeUsb4DockRate, names, router.Depth, rate.Label)
+                    : string.Format(CultureInfo.CurrentCulture, Strings.NodeUsb4Dock, names, router.Depth)
                 : string.Format(CultureInfo.CurrentCulture, Strings.NodeUsb4Router, router.Depth);
             holder.IsLast = true;
             holder.groupPortIds = groupPortIds; // Lit with its port (#266).

@@ -34,8 +34,20 @@ public static class SetupComparison
             }
         }
         lines.AddRange(right.Keys.Where(key => !left.ContainsKey(key)).Select(key => $"{key}: only judged for {secondName}"));
+        // #580: the USB4 link of a dock is a fact both systems read; the same room must give the same link.
+        var firstLinks = Links(first);
+        var secondLinks = Links(second);
+        if (!firstLinks.SequenceEqual(secondLinks))
+        {
+            lines.Add($"USB4 link: {firstName} reads {Describe(firstLinks)}; {secondName} reads {Describe(secondLinks)}");
+        }
         return lines;
     }
+
+    // The links of every controller, in order; a controller without one reads "not read".
+    private static List<string?> Links(SetupFile setup) => [.. setup.Controllers.Where(controller => controller.Usb4Routers > 0).Select(controller => controller.Usb4Rate?.Label)];
+
+    private static string Describe(List<string?> links) => links.Count == 0 ? "no USB4 dock" : string.Join(", ", links.Select(link => link ?? "no rate"));
 
     private static string Reasons(StatusRow row) => row.Details.Count == 0 ? "" : $" ({string.Join(" ", row.Details)})";
 
