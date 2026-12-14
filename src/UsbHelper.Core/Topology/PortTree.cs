@@ -21,7 +21,8 @@ public enum PortGroupKind
 /// </summary>
 /// <param name="Names">The routers as the system names them, e.g. "PS9010"; null when it gives no names.</param>
 /// <param name="Depth">The deepest router's depth from the computer's host router: a dock is 1, a dock behind it 2.</param>
-public sealed record PortRouter(string Id, string? Names, int Depth);
+/// <param name="Rate">The rate of the link to the router (#580), a fact only; null when a system cannot read it.</param>
+public sealed record PortRouter(string Id, string? Names, int Depth, Usb4LinkRate? Rate = null);
 
 /// <summary>A row at the top of the tree by port (#370), with the ports whose hubs and devices go under it.</summary>
 /// <param name="Nodes">
@@ -325,7 +326,8 @@ public sealed record PortTree(IReadOnlyList<PortGroup> Groups, IReadOnlyDictiona
         controller.Usb4Link?.IndexOf(": ", StringComparison.Ordinal) is >= 0 and var at
             ? System.Text.RegularExpressions.Regex.Replace(controller.Usb4Link[(at + 2)..], @"[^,]+, [^,–]+ – ", "")
             : null,
-        controller.Usb4Routers ?? 0);
+        controller.Usb4Routers ?? 0,
+        controller.Usb4Rate);
 
     // The two halves of one USB 3 hub: both hubs, and in the same container when the system gives both one (#267).
     private static bool SameHub(UsbNode usb3, UsbNode usb2) =>

@@ -190,6 +190,21 @@ public class TreeByPortTests
         }
     }
 
+    // #580: the link rate of the dock, read the same on both systems, is on the router's row; without a reading the row is as before.
+    [Fact]
+    public void TheRouterRowShowsTheLinkRateWhenBothSystemsReadIt()
+    {
+        var rate = new Usb4LinkRate(20, 2, false);
+        foreach (var tree in new[] { MacDock(), AsusDock() })
+        {
+            var host = Loaded([.. tree.Select(controller => controller with { Usb4Rate = rate })]).Roots[0];
+            Assert.Equal("USB4 dock: PS9010 (router, depth 1, 40 Gbps (2 × 20))", host.Rows[0].Rows.Single().Text);
+        }
+        // And in the tree text, so tree.txt and the PDF carry it.
+        Assert.Contains(PortRows(Loaded([.. MacDock().Select(controller => controller with { Usb4Rate = rate })])),
+            line => line.EndsWith("USB4 dock: PS9010 (router, depth 1, 40 Gbps (2 × 20))", StringComparison.Ordinal));
+    }
+
     // The webcam, fingerprint reader and Bluetooth of the Asus: in the computer's own container, on internal ports.
     [Fact]
     public void TheDevicesInsideThePcAreBuiltIntoTheComputer()
