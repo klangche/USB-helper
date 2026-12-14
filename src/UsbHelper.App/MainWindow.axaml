@@ -213,10 +213,8 @@
       </DropDownButton>
       <TextBlock Text="{Binding DetectedComputer}" VerticalAlignment="Center" Opacity="0.7" ToolTip.Tip="{Binding DetectedComputerDetail}" />
       <!-- Right-hand group, docked from the right edge inwards, so it follows the window's right side when it grows. -->
-      <!-- The unlock popup (#238), only while locked; once unlocked the status line at the bottom says who it is unlocked to. -->
-      <!-- From the left: Export, Unlock. The room name, PDF and log are in the export popup; the log window is in the File
-           menu; Refresh is in the File menu and on F5. -->
-      <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.UnlockOpen}" Command="{Binding UnlockCommand}" IsVisible="{Binding !Unlock.FeaturesUnlocked}" />
+      <!-- Unlock is in the settings (and the Help menu); the status line at the bottom says who it is unlocked to. -->
+      <!-- The room name, PDF and log are in the export popup; the log window is in the File menu; Refresh is in the File menu and on F5. -->
       <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.Export}" Command="{Binding ExportSetupCommand}" />
       <!-- #694: the USB tree drawn by tier, in a popup, in a layout of the user's choice. -->
       <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.OverviewButton}" Command="{Binding ShowOverviewCommand}"

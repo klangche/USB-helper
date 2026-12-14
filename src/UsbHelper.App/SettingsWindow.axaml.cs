@@ -44,8 +44,30 @@ public partial class SettingsWindow : InAppDialog
 
     private SettingsViewModel Settings => (SettingsViewModel)DataContext!;
 
-    /// <summary>The main window's unlock popup content (#238), for the locked branding's link.</summary>
-    public UnlockViewModel? Unlock { get; init; }
+    /// <summary>The main window's unlock popup content (#238), for the licence button.</summary>
+    public UnlockViewModel? Unlock
+    {
+        get => unlock;
+        init
+        {
+            unlock = value;
+            if (value != null)
+            {
+                value.PropertyChanged += (_, _) => ShowLicence();
+            }
+            ShowLicence();
+        }
+    }
+
+    private readonly UnlockViewModel? unlock;
+
+    // The button says Unlock or License, and the text beside it who it is unlocked to.
+    private void ShowLicence()
+    {
+        LicenceButton.Content = unlock?.FeaturesUnlocked == true ? Strings.LicenceOpen : Strings.UnlockOpen;
+        LicenceText.Text = unlock?.UnlockedText;
+        LicenceButton.IsEnabled = unlock != null;
+    }
 
     /// <summary>Reads a philosophy file by name and text and says what it is or what is wrong (#376).</summary>
     public Func<string, string, string>? TestPhilosophyFile { get; init; }
