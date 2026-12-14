@@ -1215,6 +1215,18 @@ This version keeps running.</value>
   <data name="IncludeThisComputerTip" xml:space="preserve">
     <value>Off: only the ticked systems are judged, by the database, for troubleshooting in general. On: this computer is measured too. Off at every start.</value>
   </data>
+  <data name="SimulateLaptop" xml:space="preserve">
+    <value>Simulate laptop</value>
+  </data>
+  <data name="SimulateLaptopNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="SimulateLaptopTip" xml:space="preserve">
+    <value>Judge the connected setup as if it were plugged into this laptop: the hubs inside it count as tiers. Off at every start.</value>
+  </data>
+  <data name="SimulateLaptopOff" xml:space="preserve">
+    <value>Stop simulating</value>
+  </data>
   <data name="ThisComputerMeasured" xml:space="preserve">
     <value>{0}, measured</value>
   </data>

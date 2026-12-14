@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:app="using:UsbHelper.App"
         xmlns:vm="using:UsbHelper.App.ViewModels"
+        xmlns:topology="using:UsbHelper.Core.Topology"
         xmlns:sources="using:UsbHelper.App.Sources"
         xmlns:res="using:UsbHelper.App.Resources"
         x:Class="UsbHelper.App.MainWindow"
@@ -130,6 +131,20 @@
                 <!-- This computer is judged with what it measures; untick for general troubleshooting by the ticked systems only. -->
                 <CheckBox Content="{x:Static res:Strings.IncludeThisComputer}" IsChecked="{Binding IncludeThisComputer}"
                           ToolTip.Tip="{x:Static res:Strings.IncludeThisComputerTip}" />
+                <!-- Simulate a laptop (#774): its built-in hubs are counted as tiers, as when this computer is measured. -->
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Text="{x:Static res:Strings.SimulateLaptop}" VerticalAlignment="Center" />
+                  <ComboBox ItemsSource="{Binding SimulatedLaptops}" SelectedItem="{Binding SimulatedLaptop}"
+                            PlaceholderText="{x:Static res:Strings.SimulateLaptopNone}" MinWidth="260"
+                            ToolTip.Tip="{x:Static res:Strings.SimulateLaptopTip}">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="topology:SimulatedLaptop">
+                        <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Source}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <Button Content="✕" Command="{Binding ClearSimulatedLaptop}" Padding="6,0" ToolTip.Tip="{x:Static res:Strings.SimulateLaptopOff}" />
+                </StackPanel>
                 <ItemsControl ItemsSource="{Binding PlatformGroups}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:PlatformGroup">
