@@ -56,6 +56,33 @@ public class OverviewTests
         Assert.Equal(4, root.DeepestTier);
     }
 
+    // The tree row and the overview box say the same tier for every hub and device, whether or not this computer is
+    // measured, and with or without a Mac's hidden hub: one count everywhere.
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(6, true)]
+    [InlineData(6, false)]
+    [InlineData(7, true)]
+    public void TheTreeAndTheOverviewSayTheSameTier(int? tierLimit, bool measured)
+    {
+        var root = Hub("ROOT", Hub("HUB", Device("KEYBOARD"), null), Device("CAMERA"));
+        var viewModel = new MainViewModel(null, [], new ComputerIdentity("Apple Inc.", "MacBookPro18,2"), () => [], new EventLog());
+        viewModel.IncludeThisComputer = measured;
+        viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root]) { TierLimit = tierLimit }]);
+
+        var overview = viewModel.Overview();
+
+        foreach (var name in new[] { "HUB", "KEYBOARD", "CAMERA" })
+        {
+            var row = Rows(viewModel.Roots[0]).Single(item => item.Id == name);
+            Assert.Equal(row.Tier, Named(overview, name).Tier);
+            Assert.EndsWith($"Tier {row.Tier}", row.TierText!.Split(',')[0]);
+        }
+    }
+
+    private static IEnumerable<NodeViewModel> Rows(NodeViewModel item) =>
+        item.WrittenChildren.SelectMany(child => new[] { child.Item }.Concat(Rows(child.Item)));
+
     // This computer not measured: no built-in hub is drawn or counted, on any platform.
     [Fact]
     public void ABuiltInHubIsLeftOutWhenThisComputerIsNotMeasured()

@@ -2314,7 +2314,16 @@ public sealed class MainViewModel : ObservableObject
         var layout = PortTree.Build(judged, ports.Pairs, missing);
         otherHalves = layout.OtherHalves;
         // #371: where the selected philosophy's limits fall, with this computer's measured counts, else the first ticked system's.
-        var limits = LimitMarks.Of(judged, Guide, thisComputer ?? profiles.FirstOrDefault(), measured: thisComputer != null, marks);
+        // Every ticked system has its own count, so a row is at or over its limit when any of them says so, not only the first
+        // one ticked: the order of the ticks never decides the warning. Of one limit the system with the highest count speaks.
+        IReadOnlyDictionary<string, IReadOnlyList<LimitMark>> limits = thisComputer != null
+            ? LimitMarks.Of(judged, Guide, thisComputer, measured: true, marks)
+            : profiles.Count == 0 ? LimitMarks.Of(judged, Guide, null, measured: false, marks)
+            : profiles.Select(profile => LimitMarks.Of(judged, Guide, profile, measured: false, marks))
+                .SelectMany(each => each).GroupBy(each => each.Key)
+                .ToDictionary(group => group.Key, group => (IReadOnlyList<LimitMark>)[.. group.SelectMany(each => each.Value)
+                    .GroupBy(mark => (mark.Measure, mark.Level, mark.Bus, Devices: string.Join('+', mark.Devices)))
+                    .Select(same => same.MaxBy(mark => mark.Count)!)]);
         if (Roots.Count == 0)
         {
             Roots.Add(NodeViewModel.Host(HostLine(judged), judged, layout, lines, marks, Mark, ResetMarks, placement, limits, Guide));
