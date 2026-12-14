@@ -2193,9 +2193,6 @@ This version keeps running.</value>
   <data name="TestsSystemLogComing" xml:space="preserve">
     <value>System log events (coming)</value>
   </data>
-  <data name="TestsAvComing" xml:space="preserve">
-    <value>AV test: audio and video (coming)</value>
-  </data>
   <data name="TestsSpeedUnavailable" xml:space="preserve">
     <value>Speed: this system gives no traffic counters, so nothing is measured.</value>
   </data>
