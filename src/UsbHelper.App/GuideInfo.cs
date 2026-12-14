@@ -47,6 +47,7 @@ public sealed class GuideInfo
         {
             GuideLine.For(guide, platforms),
             guide.VersionHover,
+            guide.Selectable ? "" : Strings.GuidePendingVerification,
             titles.Count == 0 ? "" : string.Format(CultureInfo.CurrentCulture, Strings.GuideInfoSource, string.Join("; ", titles)),
         }.Where(line => line.Length > 0));
         var lines = new List<GuideInfoLine>();

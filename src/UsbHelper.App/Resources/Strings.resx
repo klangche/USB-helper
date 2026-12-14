@@ -1424,6 +1424,9 @@ This version keeps running.</value>
   <data name="GuideInfoSource" xml:space="preserve">
     <value>Source: {0}</value>
   </data>
+  <data name="GuidePendingVerification" xml:space="preserve">
+    <value>Pending verification: not offered until its numbers are checked against a published source.</value>
+  </data>
   <data name="GuideInfoCableModel" xml:space="preserve">
     <value>{0}, {1} m</value>
   </data>

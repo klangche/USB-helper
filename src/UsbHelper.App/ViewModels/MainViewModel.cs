@@ -98,7 +98,7 @@ public sealed class PlatformGroup : ObservableObject
 }
 
 /// <summary>
-/// A guide in the profile menu (#286): one at a time. A guide with <c>selectable: false</c> is shown greyed out.
+/// A guide in the profile menu (#286): one at a time. A guide with <c>selectable: false</c> is not listed (pending verification).
 /// Custom (#300) is the last one: its guide is null until a valid custom.yaml is saved, and it has Wizard... and Edit raw file... links.
 /// </summary>
 public sealed class GuideOption(Guide? guide, RelayCommand? edit = null, RelayCommand? editFile = null) : ObservableObject
@@ -726,8 +726,9 @@ public sealed class MainViewModel : ObservableObject
             : Settings.CheckedGuide is { } id && loaded?.Guides.GetValueOrDefault(id) is { Selectable: true, Id: not Guide.BaseId } kept ? kept
             : loaded?.DefaultGuide;
         // General-purpose guides first, then the ProAV ones, each by name (owner 2026-11-17); Custom always last. The
-        // hardware base is not a philosophy: it is hidden, and judges every system whatever is picked (#660).
-        foreach (var each in (loaded?.Guides.Values ?? []).Where(each => each.Id != Guide.BaseId).OrderBy(each => each.ProAv ? 1 : 0)
+        // hardware base is not a philosophy: it is hidden, and judges every system whatever is picked (#660). A guide with
+        // selectable: false is hidden too, until its numbers are verified.
+        foreach (var each in (loaded?.Guides.Values ?? []).Where(each => each.Id != Guide.BaseId && each.Selectable).OrderBy(each => each.ProAv ? 1 : 0)
             .ThenBy(each => each.Name, StringComparer.CurrentCultureIgnoreCase))
         {
             AddGuideOption(new GuideOption(each) { IsSelected = each == picked, Platforms = loaded?.Platforms });
