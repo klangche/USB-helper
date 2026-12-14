@@ -378,11 +378,6 @@ public sealed class MainViewModel : ObservableObject
             {
                 KeepCheckedProfiles(); // Turned on: keep what is checked now.
             }
-            if (e.PropertyName == nameof(SettingsViewModel.IgnoreThisComputer))
-            {
-                OnPropertyChanged(nameof(IncludeThisComputer));
-                Refresh();
-            }
             if (e.PropertyName is nameof(SettingsViewModel.Branding) or nameof(SettingsViewModel.CompanyName) or nameof(SettingsViewModel.LogoPreview))
             {
                 OnPropertyChanged(nameof(ShowsBranding));
@@ -632,14 +627,20 @@ public sealed class MainViewModel : ObservableObject
     private static readonly string[] AlwaysChecked = ["windows-intel", "windows-amd"];
 
     /// <summary>
-    /// This computer, judged with what it measures, is one of the systems; off leaves it out so only the ticked systems
-    /// are judged, as database values: general troubleshooting, not this computer's. Kept as the "Ignore this computer"
-    /// setting (#621), so the settings window and the menu show the same.
+    /// This computer, judged with what it measures, is one of the systems. Off at every start, on every platform: only
+    /// the ticked systems are judged, as database values (general troubleshooting), and the computer's own hubs are not
+    /// counted, drawn or named. This menu tick is the only place to turn it on; it is not kept between starts.
     /// </summary>
     public bool IncludeThisComputer
     {
-        get => !Settings.IgnoreThisComputer;
-        set => Settings.IgnoreThisComputer = !value;
+        get;
+        set
+        {
+            if (SetField(ref field, value) && Roots.Count > 0)
+            {
+                Refresh();
+            }
+        }
     }
 
     /// <summary>The database format in use (#334), set at start: an update of this format replaces the database.</summary>
@@ -1234,7 +1235,8 @@ public sealed class MainViewModel : ObservableObject
     /// gives the same number, so "counted in every tier" holds.
     /// </summary>
     private string HostLine(IReadOnlyList<UsbNode> tree) =>
-        tree.Where(controller => controller.HiddenHubs > 0).DistinctBy(controller => controller.TierLimit).ToList() is [var measured]
+        !IncludeThisComputer ? HostName
+        : tree.Where(controller => controller.HiddenHubs > 0).DistinctBy(controller => controller.TierLimit).ToList() is [var measured]
             && tree.All(controller => controller.HiddenHubs == measured.HiddenHubs)
             ? string.Format(CultureInfo.CurrentCulture, Strings.HostBuiltInHubs, HostName, measured.HiddenHubs, measured.TierLimit)
             : HostName;
@@ -1535,7 +1537,9 @@ public sealed class MainViewModel : ObservableObject
     public OverviewNode Overview()
     {
         var paths = TopologyCounts.Paths(tree, marks);
-        return OverviewNode.Build(Roots[0], Strings.OverviewHost, id => paths.TryGetValue(id, out var path) ? path.ComputerHubs.Count : 0, OverviewMaxTier());
+        // The computer's own hubs are drawn only when this computer is measured; otherwise the systems are judged by the database.
+        return OverviewNode.Build(Roots[0], Strings.OverviewHost,
+            id => IncludeThisComputer && paths.TryGetValue(id, out var path) ? path.ComputerHubs.Count : 0, OverviewMaxTier());
     }
 
     /// <summary>

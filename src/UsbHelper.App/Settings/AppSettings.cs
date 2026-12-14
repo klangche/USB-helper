@@ -20,9 +20,6 @@ public sealed record AppSettings
     /// <summary>The checked profiles are kept for the next start.</summary>
     public bool RememberCheckedProfiles { get; set; }
 
-    /// <summary>This computer is left out of the results (#621): only the ticked systems are judged, by the database.</summary>
-    public bool IgnoreThisComputer { get; set; }
-
     /// <summary>The visual overview's layout (#695), an <see cref="Overview.OverviewLayoutKind"/> name, for the window, the PDF and the export.</summary>
     public string OverviewLayout { get; set; } = nameof(Overview.OverviewLayoutKind.TopToBottom);
 

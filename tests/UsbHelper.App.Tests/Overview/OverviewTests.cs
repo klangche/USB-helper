@@ -18,10 +18,11 @@ public class OverviewTests
         new(id, UsbNodeKind.Hub, id, ports.Select((child, index) => Port(id, index + 1, child)).ToList());
 
     // Controller > root hub > port 1: a hub with a keyboard; port 2: a camera. A Mac's controller reports its tier limit.
-    private static OverviewNode Overview(int? tierLimit = null)
+    private static OverviewNode Overview(int? tierLimit = null, bool measured = true)
     {
         var root = Hub("ROOT", Hub("HUB", Device("KEYBOARD"), null), Device("CAMERA"));
         var viewModel = new MainViewModel(null, [], new ComputerIdentity("Apple Inc.", "MacBookPro18,2"), () => [], new EventLog());
+        viewModel.IncludeThisComputer = measured; // Off at every start.
         viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root]) { TierLimit = tierLimit }]);
         return viewModel.Overview();
     }
@@ -55,6 +56,16 @@ public class OverviewTests
         Assert.Equal(4, root.DeepestTier);
     }
 
+    // This computer not measured: no built-in hub is drawn or counted, on any platform.
+    [Fact]
+    public void ABuiltInHubIsLeftOutWhenThisComputerIsNotMeasured()
+    {
+        var root = Overview(tierLimit: 6, measured: false);
+
+        Assert.DoesNotContain(root.All(), node => node.Kind == OverviewNodeKind.BuiltInHub);
+        Assert.Equal(2, Named(root, "HUB").Tier);
+    }
+
     // Windows reports a hub built into the computer (on a port that is not user-connectable): it is the built-in hub's
     // tier, and the device on its external port is one deeper.
     [Fact]
@@ -65,6 +76,7 @@ public class OverviewTests
         var root = Hub("ROOT", inside);
         root = root with { Children = [root.Children[0] with { UserConnectable = false }] };
         var viewModel = new MainViewModel(null, [], new ComputerIdentity("Dell Inc.", "Latitude 7450"), () => [], new EventLog());
+        viewModel.IncludeThisComputer = true; // Off at every start.
         viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root])]);
 
         var overview = viewModel.Overview();

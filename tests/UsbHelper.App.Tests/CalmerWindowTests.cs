@@ -30,6 +30,7 @@ public class CalmerWindowTests
     private static MainViewModel Window(IReadOnlyList<UsbNode>? tree = null)
     {
         var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: "windows-intel"), () => Monitors);
+        window.IncludeThisComputer = true; // Off at every start.
         foreach (var option in window.OperatingSystems)
         {
             option.IsChecked = option.Profile.Id is "windows-intel" or "macos-apple-silicon" or "windows-amd" || option.Profile.Id == LinuxIntel;
@@ -63,6 +64,7 @@ public class CalmerWindowTests
     public void TheComputersLineUsesTheMeasuredTierLimit()
     {
         var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: "macos-apple-silicon"), () => Monitors);
+        window.IncludeThisComputer = true; // Off at every start.
         window.Load([Desk[0] with { TierLimit = 6 }]);
 
         Assert.Contains("built-in hubs: 1 (measured: tier limit 6)", window.Roots[0].Text, StringComparison.Ordinal);
@@ -73,6 +75,7 @@ public class CalmerWindowTests
     public void ControllersThatDisagreeNameNoHiddenHubs()
     {
         var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: "macos-apple-silicon"), () => Monitors);
+        window.IncludeThisComputer = true; // Off at every start.
         window.Load([Desk[0] with { TierLimit = 6 }, Controller("C2", Hub("ROOT2", new UsbNode("D2", UsbNodeKind.Device, "D2", []), local: null)) with { TierLimit = 7 }]);
 
         Assert.Equal(window.HostName, window.Roots[0].Text);
@@ -85,6 +88,7 @@ public class CalmerWindowTests
     public void WithoutAMeasurementTheComputersLineIsItsName(string platform)
     {
         var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: platform), () => Monitors);
+        window.IncludeThisComputer = true; // Off at every start.
         window.Load(Desk);
 
         Assert.Equal(window.HostName, window.Roots[0].Text);

@@ -167,7 +167,7 @@ public static partial class DiagnosticsDump
 
     private static string Run(DumpCommand command)
     {
-        var info = new ProcessStartInfo(command.File) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        var info = new ProcessStartInfo(command.File) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true }; // CreateNoWindow: no console window flashes per command.
         foreach (var argument in command.Arguments)
         {
             info.ArgumentList.Add(argument);

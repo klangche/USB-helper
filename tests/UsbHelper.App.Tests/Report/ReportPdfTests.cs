@@ -321,6 +321,7 @@ public class ReportPdfTests
             computerFile: "Dell XPS (1)", platformFile: "win (1)");
         var viewModel = new MainViewModel(database, [],
             new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: "os-p"), () => [new DisplayMonitor("DELL", "DELL U2723QE", MonitorOutput.Hdmi)]);
+        viewModel.IncludeThisComputer = true; // Off at every start.
         viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [Hub("ROOT", Hub("DOCK", Device("KEYBOARD")))])]);
         viewModel.Computers.Single().IsChecked = true;
         var model = viewModel.Report(new DateTime(2026, 11, 13, 9, 30, 0), null, null, "0.9.0");
@@ -592,6 +593,7 @@ public class ReportPdfTests
         var viewModel = new MainViewModel(DatabaseFolder.Load("Dell Inc.", "Latitude 7450", status: "verified"), [],
             new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: "os-p", MachineName: "ASSET-0042"),
             () => [new DisplayMonitor("DELL", "DELL U2723QE", MonitorOutput.Hdmi)]);
+        viewModel.IncludeThisComputer = true; // Off at every start.
         viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root])]);
         viewModel.Computers.Single().IsChecked = true;
         viewModel.RoomName = "  Room 1  ";
