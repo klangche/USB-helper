@@ -73,6 +73,7 @@ internal static class UsbTreeBuilder
                 ? $"{HubName.ToInstanceId(hubName).ToUpperInvariant()}|port{number}"
                 : null,
             Problem = port.Error == null ? ConnectionProblem(port.ConnectionStatus) : $"Could not read the port: {port.Error}",
+            FaultReason = port.Error == null ? ConnectionReason(port.ConnectionStatus) : null,
         };
     }
 
@@ -84,6 +85,7 @@ internal static class UsbTreeBuilder
             [])
         {
             Problem = DeviceProblem(port.Device?.ProblemCode),
+            FaultReason = DeviceReason(port.Device?.ProblemCode),
             ContainerId = port.Device?.ContainerId,
             PhysicalLocation = port.Device?.PhysicalLocation,
             InLocalMachine = port.Device?.InLocalMachine,
@@ -98,12 +100,23 @@ internal static class UsbTreeBuilder
         return named is { NoBusReportedName: false } ? withIds : DeviceNames.FromList(withIds);
     }
 
+    // The reasons both systems can tell (#595): a failed enumeration and an overcurrent port.
+    private static FaultReason? ConnectionReason(int status) => status switch
+    {
+        2 => FaultReason.NotRecognized,
+        4 => FaultReason.Overcurrent,
+        _ => null,
+    };
+
+    // Problem code 43: the device reported a problem, which for a USB device is a failed descriptor request.
+    private static FaultReason? DeviceReason(int? code) => code == 43 ? FaultReason.NotRecognized : null;
+
     private static string? ConnectionProblem(int status) => status switch
     {
         0 or 1 => null, // no device, device connected
-        2 => "The device failed enumeration.",
+        2 => FaultReasons.Text(FaultReason.NotRecognized),
         3 => "The port reports a general failure.",
-        4 => "The device caused an overcurrent condition.",
+        4 => FaultReasons.Text(FaultReason.Overcurrent),
         5 => "Not enough power for the device.",
         6 => "Windows reports not enough bandwidth for the device.",
         7 => "Hubs are nested too deeply.",
@@ -118,7 +131,7 @@ internal static class UsbTreeBuilder
         10 => "Windows cannot start this device (code 10).",
         22 => "The device is disabled (code 22).",
         28 => "The drivers for this device are not installed (code 28).",
-        43 => "Windows stopped this device because it reported problems (code 43).",
+        43 => FaultReasons.Text(FaultReason.NotRecognized),
         _ => $"Windows reports a problem with this device (code {code}).",
     };
 }

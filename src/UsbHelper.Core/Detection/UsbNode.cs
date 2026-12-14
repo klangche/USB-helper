@@ -108,6 +108,9 @@ public sealed record UsbNode(string Id, UsbNodeKind Kind, string Name, IReadOnly
     /// <summary>A problem the operating system reports for this element, or null when it reports none.</summary>
     public string? Problem { get; init; }
 
+    /// <summary>The reason behind <see cref="Problem"/> when both systems can tell it (#595), else null; the text is <see cref="FaultReasons.Text"/>.</summary>
+    public FaultReason? FaultReason { get; init; }
+
     /// <summary>
     /// For a hub or device: the physical location Windows gives its connector (DEVPKEY_Device_PhysicalDeviceLocation, the
     /// ACPI <c>_PLD</c> buffer) as hex, or null. Both halves of one USB-C port have the same one (#342, the owner's Asus on #354).
