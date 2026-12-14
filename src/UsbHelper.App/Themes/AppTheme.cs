@@ -6,8 +6,11 @@ namespace UsbHelper.App.Themes;
 /// </summary>
 /// <param name="Create">Makes the theme's Styles; null for the default look, which is DefaultTheme.axaml alone.</param>
 /// <param name="Restricted">Offered only to the licence that tests designs (<see cref="Licensing.DesignTester"/>).</param>
-public sealed record AppTheme(string Id, string Name, Func<Avalonia.Styling.IStyle>? Create, bool Restricted)
+public sealed record AppTheme(string Id, string Name, Func<Avalonia.Styling.IStyle>? Create, bool Restricted, ThemeLayout? LayoutOverride = null)
 {
+    /// <summary>Where the main window's areas sit (#776); the default layout unless the theme moves them.</summary>
+    public ThemeLayout Layout => LayoutOverride ?? ThemeLayout.Default;
+
     public const string DefaultId = "default";
 
     public static AppTheme Default { get; } = new(DefaultId, "Default", null, false);

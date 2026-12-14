@@ -86,7 +86,7 @@
         <TextBlock Text="{x:Static res:Strings.ConversionOffer}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource AppNoticeText}" />
       </DockPanel>
     </Border>
-    <DockPanel DockPanel.Dock="Top" HorizontalSpacing="8" Margin="12">
+    <DockPanel x:Name="ActionArea" DockPanel.Dock="Top" HorizontalSpacing="8" Margin="12">
       <!-- The profile menu (#286): the guides on top, one at a time; below the line a tick per chip, any mix. -->
       <DropDownButton Content="{Binding ProfileMenuText}">
         <DropDownButton.Flyout>

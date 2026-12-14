@@ -29,6 +29,15 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     internal Panel Dialogs => DialogLayer;
     private UpdateWindow? updateWindow;
 
+    /// <summary>Docks the menu, button row and status strips where the theme's layout says (#776).</summary>
+    internal void ApplyLayout(Themes.ThemeLayout layout)
+    {
+        DockPanel.SetDock(MenuBar, layout.Menu);
+        DockPanel.SetDock(ActionArea, layout.Actions);
+        DockPanel.SetDock(UnlockStatus, layout.Status);
+        DockPanel.SetDock(AlivenessBar, layout.Status);
+    }
+
     public MainWindow()
     {
         InitializeComponent();
@@ -97,6 +106,14 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 viewModel.Window = this;
                 viewModel.Theme = ThemeOf(ActualThemeVariant);
                 ShowBrandingLogo(viewModel);
+                ApplyLayout(viewModel.Settings.ActiveTheme.Layout);
+                viewModel.Settings.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(SettingsViewModel.ActiveTheme))
+                    {
+                        ApplyLayout(viewModel.Settings.ActiveTheme.Layout);
+                    }
+                };
                 viewModel.PropertyChanged += (_, e) =>
                 {
                     if (e.PropertyName == nameof(MainViewModel.BrandingLogo))
