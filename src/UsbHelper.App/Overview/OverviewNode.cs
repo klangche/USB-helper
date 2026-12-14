@@ -99,7 +99,7 @@ public sealed class OverviewNode(string name, int tier, OverviewNodeKind kind, S
                     target = onComputer[inside];
                 }
                 var below = new List<OverviewNode>();
-                target.Add(new OverviewNode(child.Text, tier + inside, child.IsDevice ? OverviewNodeKind.Device : OverviewNodeKind.Hub, child.Label, below)
+                target.Add(new OverviewNode(child.Text, tier, child.IsDevice ? OverviewNodeKind.Device : OverviewNodeKind.Hub, child.Label, below)
                 {
                     Media = child.DeviceKind is UsbDeviceKind.Camera or UsbDeviceKind.Audio or UsbDeviceKind.CameraAndAudio ? child.DeviceKind : null,
                     AtLimitOnly = child.IsAtLimitOnly && child.WarningBadge == null,

@@ -2267,6 +2267,16 @@ public sealed class MainViewModel : ObservableObject
             Connections = all.Connections,
             NoMstMonitors = all.Profiles.SelectMany(each => each.Report.NoMstMonitors).ToHashSet(),
         };
+        if (IncludeThisComputer)
+        {
+            // Measured: the computer's own hubs are tiers too, as the overview draws them, so a row says the same tier.
+            var computerHubs = TopologyCounts.Paths(judged, marks);
+            lines = lines with
+            {
+                Depths = lines.Depths.ToDictionary(entry => entry.Key,
+                    entry => entry.Value with { Tier = entry.Value.Tier + (computerHubs.TryGetValue(entry.Key, out var path) ? path.ComputerHubs.Count : 0) }),
+            };
+        }
 
         // Owner decision in #68, since #399 only for which ports are open: at start, and when it is gone, the controller with the most connected hubs and devices (built-in hubs not counted) is selected; on a
         // tie the first.
