@@ -175,8 +175,9 @@ public sealed class UnlockViewModel : ObservableObject
         OnPropertyChanged(nameof(CanGetStorePro));
     }
 
+    // The popup names the full email (the status line shows the name only).
     private string? ShownMessage() =>
-        entitlements.LicensedTo is { } licensedTo ? string.Format(CultureInfo.CurrentCulture, Strings.UnlockedFor, LicenceName.From(licensedTo))
+        entitlements.LicensedTo is { } licensedTo ? string.Format(CultureInfo.CurrentCulture, Strings.UnlockedFor, licensedTo)
         : entitlements.StorePro ? Strings.UnlockedByStore
         : entitlements.FreeUnlock ? Strings.UnlockFreeBeta
         : store != null || entitlements.CodesAvailable ? null

@@ -35,7 +35,7 @@ public sealed class UnlockViewModelTests
         model.UnlockCommand.Execute(null);
 
         Assert.True(model.IsUnlocked);
-        Assert.Equal(string.Format(Strings.UnlockedFor, "Test"), model.Message); // The name, not the address.
+        Assert.Equal(string.Format(Strings.UnlockedFor, TestEmail), model.Message); // The popup names the full email.
 
         model.RemoveCommand.Execute(null);
 
@@ -88,7 +88,7 @@ public sealed class UnlockViewModelTests
 
         Assert.Equal(1, closed);
         Assert.True(model.IsUnlocked);
-        Assert.Equal("Unlocked to Test", model.Message);
+        Assert.Equal("Unlocked to test@example.com", model.Message);
     }
 
     [Fact]
