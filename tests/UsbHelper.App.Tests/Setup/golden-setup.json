@@ -1,7 +1,7 @@
 {
   "format_version": 1,
   "room_name": "Room 4.12",
-  "database": "Database v5",
+  "database": "Database v6",
   "philosophy": "USB-Helper",
   "computer_profile": "y98inr (computers/c.yaml)",
   "app_version": "0.6.0-test",
@@ -135,11 +135,6 @@
           "kind": "detected_fact",
           "subject": "This computer",
           "message": "1 external displays are active (DisplayLink and wireless displays not counted)."
-        },
-        {
-          "kind": "unknown",
-          "subject": "This computer",
-          "message": "displays.max_external is unknown."
         },
         {
           "kind": "detected_fact",

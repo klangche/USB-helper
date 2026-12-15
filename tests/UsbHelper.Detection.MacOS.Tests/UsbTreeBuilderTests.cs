@@ -251,6 +251,17 @@ public class UsbTreeBuilderTests
     }
 
     [Fact]
+    public void The_M4_USB_3_root_port_class_is_USB_3()
+    {
+        var tree = UsbTreeBuilder.Build(
+        [
+            Controller(0, RootPort("AppleUSB20XHCIARMPort", 1, 0x00100000), RootPort("AppleUSB30XHCIARMPort", 1, 0x00200000)),
+        ]);
+
+        Assert.Equal([UsbBus.Usb2, UsbBus.Usb3], tree[0].Children[0].Children.Select(port => port.Bus));
+    }
+
+    [Fact]
     public void Ids_are_the_same_on_repeated_reads()
     {
         RegistryEntry[] Snapshot() => [Controller(0x01000000, Port("hs", 1, Device(0x01100000, 1, 2, "A")))];

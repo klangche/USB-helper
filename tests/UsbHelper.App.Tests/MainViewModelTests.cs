@@ -2559,7 +2559,7 @@ public class MainViewModelTests
 
         var report = viewModel.Report(new DateTime(2026, 11, 24, 12, 0, 0), null, null, "0.11.0");
 
-        Assert.Equal("Database v5", report.Database);
+        Assert.Equal("Database v6", report.Database);
         Assert.Equal(viewModel.Guide?.Name, report.Philosophy);
     }
 
