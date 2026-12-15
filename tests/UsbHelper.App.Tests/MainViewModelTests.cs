@@ -1911,6 +1911,24 @@ public class MainViewModelTests
             log.Entries.Select(entry => entry.Text));
     }
 
+    // #828: the host has a second trunk for the Displays line; the USB rows draw it as a guide column, the group's elbow leaves the host itself.
+    [Fact]
+    public void TheDisplaysLineIsASecondTrunkFromTheHost()
+    {
+        var tree = new UsbNode("C1", UsbNodeKind.Controller, "Controller", [Hub("ROOT", Device("MOUSE"))]);
+        var viewModel = new MainViewModel(null, [], new ComputerIdentity(null, null), () => [Panel]);
+
+        viewModel.Load([tree]);
+
+        var host = Item(viewModel, NodeViewModel.HostId);
+        var displays = DisplaysGroup(viewModel)!;
+        Assert.NotNull(host.DisplayTrunkColor);
+        Assert.Empty(displays.Guides);
+        Assert.True(displays.IsLastRow);
+        Assert.All(host.Rows.Where(row => row != displays), row => Assert.Equal([host.DisplayTrunkColor], row.Guides));
+        Assert.True(host.Rows.Where(row => row != displays).Last().IsLastRow);
+    }
+
     [Fact]
     public void WhenEveryMonitorIsLinkedTheyAreStillInTheDisplaysGroup()
     {
