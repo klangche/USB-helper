@@ -1,4 +1,5 @@
 schema_version: 6
+schema_minor: 0
 
 # Facts from the USB specification. They hold for every computer.
 usb:
