@@ -498,15 +498,12 @@
                     <TextBlock Text="{x:Static res:Strings.NoMstShort}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource AppWarning}"
                                VerticalAlignment="Center" />
                   </StackPanel>
-                  <!-- The philosophy's limit, the same warning the overview draws: "Over limit" (passed), or "At limit" (reached, not passed) in amber. -->
+                  <!-- The philosophy's limit, the same warning the overview draws: "Over limit" (passed). -->
                   <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center"
                               IsVisible="{Binding LimitWarning, Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <TextBlock Text="⚠" Foreground="{DynamicResource AppWarning}" VerticalAlignment="Center" IsVisible="{Binding !IsAtLimitOnly}" />
-                    <TextBlock Text="⚠" Foreground="{DynamicResource AppAtLimit}" VerticalAlignment="Center" IsVisible="{Binding IsAtLimitOnly}" />
+                    <TextBlock Text="⚠" Foreground="{DynamicResource AppWarning}" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding LimitWarning}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource AppWarning}"
-                               VerticalAlignment="Center" IsVisible="{Binding !IsAtLimitOnly}" />
-                    <TextBlock Text="{Binding LimitWarning}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource AppAtLimit}"
-                               VerticalAlignment="Center" IsVisible="{Binding IsAtLimitOnly}" />
+                               VerticalAlignment="Center" />
                   </StackPanel>
                   <!-- No result word on the row: the status dot before the name shows it, and the row's hover says it. -->
                   <TextBlock Text="{Binding DisplayNote}" IsVisible="{Binding HasDisplayBelow}" />
