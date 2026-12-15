@@ -16,6 +16,10 @@ public static class Submissions
     public static Uri Philosophy(string name, string? from, string version) => Form("philosophy.yml", $"Philosophy: {name}",
         ("name", name), ("from", from), ("version", version));
 
+    /// <summary>.github/ISSUE_TEMPLATE/report.yml, with its title, type, model, platform and version fields filled in.</summary>
+    public static Uri Report(ReportKind kind, string title, string? model, string? platform, string version) =>
+        Form("report.yml", $"{ReportOptions.Label(kind)}: {title}".Trim(), ("type", ReportOptions.Slug(kind)), ("model", model), ("platform", platform), ("version", version));
+
     private static Uri Form(string template, string title, params (string Field, string? Value)[] fields)
     {
         var query = new List<string> { $"template={template}", $"title={Uri.EscapeDataString(title.Trim())}" };

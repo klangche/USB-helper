@@ -1,0 +1,29 @@
+<app:InAppDialog xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:UsbHelper.App"
+        xmlns:res="using:UsbHelper.App.Resources"
+        xmlns:vm="using:UsbHelper.App.ViewModels"
+        x:Class="UsbHelper.App.ReportWindow"
+        x:DataType="vm:ReportOptions"
+        Width="460" ClosesOnClickOutside="False"
+        Title="{x:Static res:Strings.ReportTitle}">
+
+  <!-- Report this machine and Submit bug or request: the type of issue, a title and notes. The zip is saved by the window, then the GitHub form opens. -->
+  <StackPanel Margin="16" Spacing="10">
+    <TextBlock Text="{x:Static res:Strings.ReportKindLabel}" />
+    <ComboBox SelectedIndex="{Binding KindIndex}" HorizontalAlignment="Stretch">
+      <ComboBoxItem Content="{x:Static res:Strings.ReportKindMachine}" />
+      <ComboBoxItem Content="{x:Static res:Strings.ReportKindWrong}" />
+      <ComboBoxItem Content="{x:Static res:Strings.ReportKindPhilosophy}" />
+      <ComboBoxItem Content="{x:Static res:Strings.ReportKindBug}" />
+      <ComboBoxItem Content="{x:Static res:Strings.ReportKindFeature}" />
+    </ComboBox>
+    <TextBox Text="{Binding Title}" PlaceholderText="{x:Static res:Strings.ReportTitleHint}" />
+    <TextBox Text="{Binding Notes}" PlaceholderText="{x:Static res:Strings.ReportNotesHint}" AcceptsReturn="True" TextWrapping="Wrap" Height="120" />
+    <TextBlock Text="{x:Static res:Strings.ReportIncludes}" TextWrapping="Wrap" Opacity="0.7" />
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button Content="{x:Static res:Strings.ReportSave}" IsDefault="True" IsEnabled="{Binding CanSave}" Click="SaveClick" />
+      <Button Content="{x:Static res:Strings.RefreshCancel}" IsCancel="True" Click="CancelClick" />
+    </StackPanel>
+  </StackPanel>
+</app:InAppDialog>

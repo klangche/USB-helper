@@ -2235,4 +2235,49 @@ This version keeps running.</value>
   <data name="TestsReconnectsUnavailable" xml:space="preserve">
     <value>Reconnects: USB changes cannot be followed on this system, so nothing is counted.</value>
   </data>
+  <data name="ReportTitle" xml:space="preserve">
+    <value>Report to the project</value>
+  </data>
+  <data name="ReportKindLabel" xml:space="preserve">
+    <value>What is this about?</value>
+  </data>
+  <data name="ReportKindMachine" xml:space="preserve">
+    <value>A machine to add or fix</value>
+  </data>
+  <data name="ReportKindWrong" xml:space="preserve">
+    <value>A wrong limit or result</value>
+  </data>
+  <data name="ReportKindPhilosophy" xml:space="preserve">
+    <value>A philosophy or the core</value>
+  </data>
+  <data name="ReportKindBug" xml:space="preserve">
+    <value>A bug</value>
+  </data>
+  <data name="ReportKindFeature" xml:space="preserve">
+    <value>A feature request</value>
+  </data>
+  <data name="ReportTitleHint" xml:space="preserve">
+    <value>One line: what happened or what you want</value>
+  </data>
+  <data name="ReportNotesHint" xml:space="preserve">
+    <value>Details (optional): what you expected, what you saw, steps to repeat</value>
+  </data>
+  <data name="ReportIncludes" xml:space="preserve">
+    <value>The zip holds report.json (the type, your text, versions, this computer's model and chip, the profile), setup.json, tree.txt, a screenshot and the log. Serial numbers are left out. Look through it before you attach it. It is sent nowhere by the app.</value>
+  </data>
+  <data name="ReportSave" xml:space="preserve">
+    <value>Save zip and open GitHub</value>
+  </data>
+  <data name="ReportSaveTitle" xml:space="preserve">
+    <value>Save the report</value>
+  </data>
+  <data name="ReportSaved" xml:space="preserve">
+    <value>Saved {0}. Attach it to the GitHub issue that opened.</value>
+  </data>
+  <data name="ReportFailed" xml:space="preserve">
+    <value>The report could not be saved: {0}</value>
+  </data>
+  <data name="MenuSubmitBug" xml:space="preserve">
+    <value>Submit _bug or request...</value>
+  </data>
 </root>

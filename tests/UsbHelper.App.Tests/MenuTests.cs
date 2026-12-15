@@ -100,26 +100,41 @@ public class MenuTests
         Assert.Equal("{Binding ExportProfileCommand}", (string?)MenuItem(window, "MenuExportProfile").Attribute("Command"));
     }
 
-    // #487: "Report this machine" puts the profile on the clipboard, opens the Computer profile form with the model,
-    // platform and version filled in, and shows the profile in a popup; only when the computer reports its model.
+    // "Report this machine" and "Submit bug or request" open the report popup with their type preselected.
     [Fact]
-    public void ReportingThisMachineCopiesItsProfileOpensTheFormAndShowsIt()
+    public void TheReportCommandsOpenTheReportPopupWithTheirType()
     {
         var window = new LinkWindow();
         var viewModel = Loaded(new ComputerIdentity("LENOVO", "21K5", "Intel Core i7", "windows-intel", "PC-ROOM-12"), window);
 
         Assert.True(viewModel.ExportProfileCommand.CanExecute(null));
         viewModel.ExportProfileCommand.Execute(null);
+        viewModel.SubmitBugCommand.Execute(null);
 
-        var copied = Assert.Single(window.Copied);
-        Assert.Equal(copied, Assert.Single(window.Shown));
-        Assert.Contains("21K5", copied, StringComparison.Ordinal);
-        var url = Assert.Single(window.Opened).AbsoluteUri;
-        Assert.StartsWith("https://github.com/klangche/USB-helper/issues/new?template=computer.yml&title=Computer%3A%20LENOVO%2021K5", url, StringComparison.Ordinal);
-        Assert.Contains("&model=LENOVO%2021K5&platform=windows-intel%2C%20Intel%20Core%20i7&version=", url, StringComparison.Ordinal);
-        Assert.DoesNotContain("PC-ROOM-12", url, StringComparison.Ordinal); // never the machine's name
-        Assert.Contains("&version=", url, StringComparison.Ordinal);
+        Assert.Equal([ReportKind.NewMachine, ReportKind.Bug], window.Reports);
         Assert.False(Loaded(new ComputerIdentity(null, "21K5"), new FakeWindow()).ExportProfileCommand.CanExecute(null));
+    }
+
+    // The report zip holds report.json with the type and no machine name, next to the setup, tree, screenshot and log.
+    [Fact]
+    public void TheReportZipHoldsTheEvidenceAndTheFormIsPrefilled()
+    {
+        var viewModel = Loaded(new ComputerIdentity("LENOVO", "21K5", "Intel Core i7", "windows-intel", "PC-ROOM-12"), new LinkWindow());
+        using var buffer = new MemoryStream();
+        viewModel.WriteReportZip(buffer, ReportKind.WrongResult, "Limit too low", "notes here", [1, 2, 3], new DateTime(2026, 12, 15, 12, 0, 0));
+
+        buffer.Position = 0;
+        using var zip = new System.IO.Compression.ZipArchive(buffer);
+        Assert.Equal(["setup.json", "tree.txt", "screenshot.png", "log.txt", "report.json"], zip.Entries.Select(entry => entry.FullName).ToArray());
+        using var json = System.Text.Json.JsonDocument.Parse(new StreamReader(zip.GetEntry("report.json")!.Open()).ReadToEnd());
+        Assert.Equal("wrong-result", json.RootElement.GetProperty("type").GetString());
+        Assert.Equal("Limit too low", json.RootElement.GetProperty("title").GetString());
+        Assert.Equal("21K5", json.RootElement.GetProperty("computer").GetProperty("model").GetString());
+        Assert.DoesNotContain("PC-ROOM-12", json.RootElement.GetRawText(), StringComparison.Ordinal);
+
+        var url = viewModel.ReportLink(ReportKind.Bug, "Crash").AbsoluteUri;
+        Assert.StartsWith("https://github.com/klangche/USB-helper/issues/new?template=report.yml&title=", url, StringComparison.Ordinal);
+        Assert.Contains("&type=bug&model=LENOVO%2021K5&platform=windows-intel%2C%20Intel%20Core%20i7&version=", url, StringComparison.Ordinal);
     }
 
     // Records what was copied and which links were opened (#487).
@@ -131,11 +146,11 @@ public class MenuTests
 
         public void CopyText(string text) => Copied.Add(text);
 
-        public List<string> Shown { get; } = [];
+        public List<ReportKind> Reports { get; } = [];
 
         public void OpenLink(Uri url) => Opened.Add(url);
 
-        public void ShowProfile(string yaml) => Shown.Add(yaml);
+        public void ShowReport(ReportKind kind) => Reports.Add(kind);
 
         public void ExportLog() { }
 
@@ -236,7 +251,7 @@ public class MenuTests
         var top = menu.Items.OfType<NativeMenuItem>().ToList();
         Assert.Equal(["File", MacNativeMenu.HelpTitle], top.Select(item => item.Header));
         List<string> Headers(int index) => top[index].Menu!.Items.OfType<NativeMenuItem>().Select(item => item.Header!).ToList();
-        Assert.Equal(["Refresh...", "-", "Report this machine...", "Export log...", "Export...", "Show log", "-", "Copy tree as text", "-", "Settings..."], Headers(0));
+        Assert.Equal(["Refresh...", "-", "Report this machine...", "Submit bug or request...", "Export log...", "Export...", "Show log", "-", "Copy tree as text", "-", "Settings..."], Headers(0));
         Assert.Equal(["Check for updates", "-", "Unlock...", "About USB-helper"], Headers(1));
         // #238: Help > Unlock... opens the unlock popup.
         var unlock = top[1].Menu!.Items.OfType<NativeMenuItem>().Single(item => item.Header == "Unlock...");
@@ -292,7 +307,7 @@ public class MenuTests
         var top = menu.Elements(Avalonia + "MenuItem").Select(Key).ToList();
         // No Edit menu, as on macOS (#179): "Copy tree as text" was its only item, so it sits in File.
         Assert.Equal(["MenuFile", "MenuHelp"], top);
-        Assert.Equal(["MenuRefresh", "MenuExportProfile", "MenuExportLog", "MenuExportSetup", "MenuShowLog", "MenuCopyTree", "MenuSettings", "MenuExit"], Items(menu, "MenuFile"));
+        Assert.Equal(["MenuRefresh", "MenuExportProfile", "MenuSubmitBug", "MenuExportLog", "MenuExportSetup", "MenuShowLog", "MenuCopyTree", "MenuSettings", "MenuExit"], Items(menu, "MenuFile"));
         Assert.Equal("{Binding CopyTreeCommand}", (string?)MenuItem(MainWindowXaml(), "MenuCopyTree").Attribute("Command"));
         Assert.Equal(["MenuCheckForUpdates", "MenuUnlock", "MenuAbout"], Items(menu, "MenuHelp"));
         Assert.Equal("{Binding UnlockCommand}", (string?)MenuItem(MainWindowXaml(), "MenuUnlock").Attribute("Command"));
