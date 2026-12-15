@@ -62,7 +62,7 @@ jobs:
   # Runs with whichever screenshots exist, so a Mac runner that never starts does not hide the Windows one.
   publish:
     needs: shoot
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.shoot.result != 'skipped' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
