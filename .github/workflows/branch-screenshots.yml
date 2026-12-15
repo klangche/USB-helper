@@ -59,8 +59,10 @@ jobs:
           path: ${{ matrix.file }}
 
   # Only this job writes: the screenshots branch (never main or dev) and the pull request comment.
+  # Runs with whichever screenshots exist, so a Mac runner that never starts does not hide the Windows one.
   publish:
     needs: shoot
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -84,7 +86,7 @@ jobs:
         run: |
           if [ -n "$PR" ]; then dest="pr/$PR"; else dest="$BRANCH"; fi
           [ "$dest" = main ] || [ "$dest" = dev ] || [ -n "$PR" ] || { echo "Only main, dev and pull requests."; exit 0; }
-          release/screenshots-branch.sh "$dest" shots/windows-dark.png shots/macos-light.png
+          release/screenshots-branch.sh "$dest" shots/*.png
 
       - name: Comment on the pull request
         if: github.event_name == 'pull_request'
