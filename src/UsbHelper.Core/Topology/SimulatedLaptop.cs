@@ -11,14 +11,14 @@ namespace UsbHelper.Core.Topology;
 /// <param name="Source">Where the number comes from, for the hover.</param>
 public sealed record SimulatedLaptop(string Name, int BuiltInHubs, string Source)
 {
-    /// <summary>The laptops to pick from. Only numbers the database or an export backs; more are added as they are measured.</summary>
+    /// <summary>The laptops to pick from. Each says in its name and hover whether it is measured or a database value (#818); more are added as they are measured.</summary>
     public static IReadOnlyList<SimulatedLaptop> All { get; } =
     [
-        new("ASUS ExpertBook B5402 (Windows, Intel)", 0, "Measured: Windows lists no hub inside it"),
-        new("Windows laptop, Intel or AMD", 0, "Database: windows intel and amd"),
-        new("MacBook, Apple silicon (M1 and later)", 1, "Database: M-series 1; an M1 Max reports tier limit 6"),
-        new("Windows on ARM laptop", 1, "Database: the worst case, some have a hub and Windows does not say"),
-        new("MacBook, Intel", 0, "Database: macos intel"),
+        new("ASUS ExpertBook B5402 (Windows, Intel, measured)", 0, "Measured on this laptop: Windows lists no hub inside it. Only the hub count is applied, not its ports, displays or USB4."),
+        new("Windows laptop, Intel or AMD (database value)", 0, "Database value for windows intel and amd, not measured on a specific laptop. Only the hub count is applied."),
+        new("MacBook, Apple silicon (M-series, database value)", 1, "Database value for every M-series Mac: 1 hub (Ochno, Lightware), tier limit 6 measured on an M1 Max only. Not measured on an M1 Pro. Only the hub count is applied."),
+        new("Windows on ARM laptop (database value)", 1, "Database value, the worst case: some have a hub and Windows does not say. Not measured."),
+        new("MacBook, Intel (database value)", 0, "Database value for macos intel, an owner assumption. Not measured."),
     ];
 
     /// <summary>
