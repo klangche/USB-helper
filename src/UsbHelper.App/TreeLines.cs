@@ -49,11 +49,23 @@ public sealed class TreeLines : Decorator
     /// <summary>The item's own trunk, from its dot down.</summary>
     public static readonly StyledProperty<string?> TrunkProperty = AvaloniaProperty.Register<TreeLines, string?>(nameof(Trunk));
 
+    /// <summary>
+    /// The host's second trunk (#828): when the host has displays, its row has two dots side by side, the first with the
+    /// trunk of the Displays line, in this colour, the second with the USB trunk. Null for every other item.
+    /// </summary>
+    public static readonly StyledProperty<string?> SecondTrunkProperty = AvaloniaProperty.Register<TreeLines, string?>(nameof(SecondTrunk));
+
     static TreeLines()
     {
-        AffectsMeasure<TreeLines>(GuidesProperty, HasLineProperty);
+        AffectsMeasure<TreeLines>(GuidesProperty, HasLineProperty, SecondTrunkProperty);
         AffectsRender<TreeLines>(GuidesProperty, HasLineProperty, IsLastProperty, HasChildrenProperty, HasStatusProperty, IsDashedProperty, ElbowBrushProperty,
-            TrunkAboveProperty, TrunkBelowProperty, TrunkProperty);
+            TrunkAboveProperty, TrunkBelowProperty, TrunkProperty, SecondTrunkProperty);
+    }
+
+    public string? SecondTrunk
+    {
+        get => GetValue(SecondTrunkProperty);
+        set => SetValue(SecondTrunkProperty, value);
     }
 
     public IReadOnlyList<string?>? Guides
@@ -117,7 +129,7 @@ public sealed class TreeLines : Decorator
     }
 
     // Guides, elbow (only with a line), node.
-    private int Columns => (HasLine ? (Guides?.Count ?? 0) + 1 : 0) + 1;
+    private int Columns => (HasLine ? (Guides?.Count ?? 0) + 1 : 0) + 1 + (SecondTrunk == null ? 0 : 1);
 
     protected override Size MeasureOverride(Size availableSize)
     {
@@ -175,6 +187,15 @@ public sealed class TreeLines : Decorator
                 draw.EndFigure(false);
             }
             context.DrawGeometry(null, statusPen, curve);
+            column++;
+        }
+
+        if (SecondTrunk != null)
+        {
+            // The Displays line leaves the host on its own, beside the USB trunk (#828).
+            var second = Center(column);
+            context.DrawLine(TrunkPen(SecondTrunk), new Point(second, middle), new Point(second, height));
+            context.DrawEllipse(TrunkPen(SecondTrunk).Brush, null, new Point(second, middle), DotRadius, DotRadius);
             column++;
         }
 

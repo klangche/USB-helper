@@ -38,6 +38,7 @@ public sealed class NodeViewModel : ObservableObject
     private ConnectionStatus? pathStatus;
     private string trunkAboveColor = StatusColors.Trunk;
     private string? trunkBelowColor;
+    private string? displayTrunkColor;
     private string trunkColor = StatusColors.Trunk;
     private CountsText? counts;
     private string? portType;
@@ -601,6 +602,16 @@ public sealed class NodeViewModel : ObservableObject
         private set => SetField(ref trunkColor, value);
     }
 
+    /// <summary>
+    /// On the host, the colour of the Displays line's trunk, which leaves the host beside the USB trunk (#828); null
+    /// when there is no Displays group and on every other item.
+    /// </summary>
+    public string? DisplayTrunkColor
+    {
+        get => displayTrunkColor;
+        private set => SetField(ref displayTrunkColor, value);
+    }
+
     /// <summary>False for the host, the top of the tree.</summary>
     public bool HasLine { get; }
 
@@ -1049,17 +1060,26 @@ public sealed class NodeViewModel : ObservableObject
             : null;
 
     // Top down, once every item knows its path status: the trunk colours and the guide columns of the window's rows.
+    // On the host the Displays line is a trunk of its own (#828): the USB rows draw it as a guide column left of their
+    // elbow, their trunk covers the USB rows only, and the Displays group's elbow leaves the host at the first column.
     private void PaintChildren(IReadOnlyList<string?> childLines)
     {
-        TrunkColor = Color(Worst(Rows.Select(child => child.PathStatus)));
+        var onHost = Id == HostId;
+        var usb = onHost ? Rows.Where(row => row.Id != DisplaysId).ToList() : [.. Rows];
+        var displays = onHost ? Rows.FirstOrDefault(row => row.Id == DisplaysId) : null;
+        TrunkColor = Color(Worst(usb.Select(child => child.PathStatus)));
+        DisplayTrunkColor = displays == null ? null : Color(displays.PathStatus);
         for (var i = 0; i < Rows.Count; i++)
         {
             var child = Rows[i];
-            child.Guides = childLines;
-            child.IsLastRow = i == Rows.Count - 1;
-            child.TrunkAboveColor = Color(Worst(Rows.Skip(i).Select(item => item.PathStatus)));
-            child.TrunkBelowColor = i < Rows.Count - 1 ? Color(Worst(Rows.Skip(i + 1).Select(item => item.PathStatus))) : null;
-            child.PaintChildren([.. childLines, child.TrunkBelowColor]);
+            var isDisplays = child == displays;
+            var at = usb.IndexOf(child);
+            IReadOnlyList<string?> lines = displays != null && !isDisplays ? [DisplayTrunkColor] : childLines;
+            child.Guides = lines;
+            child.IsLastRow = isDisplays || at == usb.Count - 1;
+            child.TrunkAboveColor = isDisplays ? Color(child.PathStatus) : Color(Worst(usb.Skip(at).Select(item => item.PathStatus)));
+            child.TrunkBelowColor = !isDisplays && at < usb.Count - 1 ? Color(Worst(usb.Skip(at + 1).Select(item => item.PathStatus))) : null;
+            child.PaintChildren([.. lines, child.TrunkBelowColor]);
         }
     }
 
