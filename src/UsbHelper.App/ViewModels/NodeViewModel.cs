@@ -867,12 +867,14 @@ public sealed class NodeViewModel : ObservableObject
         Text = name;
         IsLast = true;
         SetCounts(TreeCounts(controllers, marks));
-        // A monitor linked to a USB node is shown under it (#143); the others are in the Displays group. A DisplayLink
-        // monitor stays under its USB device (#92): while one is connected, indirect monitors are not listed again.
-        // Windows does not say which indirect monitor hangs off which adapter.
+        // Every monitor is on the Displays line from the host, none under a hub or port (#820): a monitor connects to a
+        // video output of the computer, not through the USB tree. A DisplayLink monitor stays under its USB device (#92):
+        // while one is connected, indirect monitors are not listed again. Windows does not say which indirect monitor
+        // hangs off which adapter.
+        IReadOnlyList<DisplayMonitor> all = [.. monitors.Unlinked, .. monitors.Linked.Values.SelectMany(list => list)];
         var listed = controllers.Any(HasDisplayLink)
-            ? [.. monitors.Unlinked.Where(monitor => monitor.Output != MonitorOutput.Indirect)]
-            : monitors.Unlinked;
+            ? [.. all.Where(monitor => monitor.Output != MonitorOutput.Indirect)]
+            : all;
         var group = Children.FirstOrDefault(item => item.Id == DisplaysId);
         if (group != null && listed.Count == 0)
         {
@@ -884,7 +886,7 @@ public sealed class NodeViewModel : ObservableObject
             group = new NodeViewModel(DisplaysId, portId: null, isDisconnected: false, hasLine: true, mark, resetAll);
             Children.Add(group);
         }
-        UpdateGroups(layout, report, marks, new Context(monitors.Linked, layout, limits ?? new Dictionary<string, IReadOnlyList<LimitMark>>(), guide, controllers), group);
+        UpdateGroups(layout, report, marks, new Context(new Dictionary<string, IReadOnlyList<DisplayMonitor>>(), layout, limits ?? new Dictionary<string, IReadOnlyList<LimitMark>>(), guide, controllers), group);
         if (group != null)
         {
             group.Text = Strings.DisplaysGroup;

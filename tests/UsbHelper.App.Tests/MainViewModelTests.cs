@@ -1891,9 +1891,9 @@ public class MainViewModelTests
         Assert.Equal(string.Format(CultureInfo.CurrentCulture, Strings.StatusFor, viewModel.HostName), viewModel.StatusScope);
     }
 
-    // #143: a monitor in the same Windows container as a USB node is shown under that node, not in the Displays group.
+    // #820: a monitor in the same Windows container as a USB node is still on the Displays line, never under the node.
     [Fact]
-    public void ALinkedMonitorIsShownUnderItsUsbNode()
+    public void ALinkedMonitorIsShownInTheDisplaysGroupNotUnderItsUsbNode()
     {
         var container = new Guid("6f1d2a6e-0000-4000-8000-000000000001");
         var monitorHub = Hub("MONITOR-HUB", Device("CAM")) with { ContainerId = container };
@@ -1905,17 +1905,14 @@ public class MainViewModelTests
         viewModel.Load([tree]);
 
         var hub = Item(viewModel, "MONITOR-HUB");
-        Assert.Equal(["MONITOR-HUB|port1", "display|SAMSUNG"], hub.Children.Select(item => item.Id));
-        Assert.Equal("LS27A600U (DisplayPort)", hub.Children[1].Text);
-        Assert.True(hub.Children[1].IsLast);
-        Assert.False(hub.Children[0].IsLast);
-        Assert.Equal(["Monitor (built-in)"], DisplaysGroup(viewModel)!.Children.Select(item => item.Text));
+        Assert.Equal(["MONITOR-HUB|port1"], hub.Children.Select(item => item.Id));
+        Assert.Equal(["Monitor (built-in)", "LS27A600U (DisplayPort)"], DisplaysGroup(viewModel)!.Children.Select(item => item.Text));
         Assert.Contains("Display under a USB device: LS27A600U (DisplayPort) under MONITOR-HUB (same Windows container)",
             log.Entries.Select(entry => entry.Text));
     }
 
     [Fact]
-    public void WhenEveryMonitorIsLinkedThereIsNoDisplaysGroup()
+    public void WhenEveryMonitorIsLinkedTheyAreStillInTheDisplaysGroup()
     {
         var container = new Guid("6f1d2a6e-0000-4000-8000-000000000001");
         var tree = new UsbNode("C1", UsbNodeKind.Controller, "Controller", [Hub("ROOT", Hub("MONITOR-HUB", (UsbNode?)null) with { ContainerId = container })]);
@@ -1924,13 +1921,13 @@ public class MainViewModelTests
 
         viewModel.Load([tree]);
 
-        Assert.Null(DisplaysGroup(viewModel));
-        Assert.True(Item(viewModel, "display|SAMSUNG").IsLast);
+        Assert.Equal(["display|SAMSUNG"], DisplaysGroup(viewModel)!.Children.Select(item => item.Id));
+        Assert.Empty(Item(viewModel, "MONITOR-HUB").Children);
 
         monitors = [];
         viewModel.DisplaysChanged();
 
-        Assert.Empty(Item(viewModel, "MONITOR-HUB").Children);
+        Assert.Null(DisplaysGroup(viewModel));
     }
 
     // Owner decisions in #144 and #296: with a Mac-like profile (no MST) checked, the second DisplayPort monitor is
