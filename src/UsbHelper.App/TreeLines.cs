@@ -184,7 +184,7 @@ public sealed class TreeLines : Decorator
                 }
                 column++;
             }
-            var elbow = Center(column);
+            var elbow = Center(column) + (column == 0 && DisplayGuide ? DisplayShift : 0);
             // The parent's trunk down to the curve, and on past this row unless this is the last child.
             context.DrawLine(TrunkPen(TrunkAbove), new Point(elbow, 0), new Point(elbow, middle - Radius));
             if (!IsLast)

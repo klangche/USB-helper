@@ -1086,7 +1086,7 @@ public sealed class NodeViewModel : ObservableObject
             var at = usb.IndexOf(child);
             IReadOnlyList<string?> lines = displays != null && !isDisplays ? [DisplayTrunkColor] : childLines;
             child.Guides = lines;
-            child.HasDisplayGuide = displayGuide && !isDisplays;
+            child.HasDisplayGuide = displayGuide;
             child.IsLastRow = isDisplays || at == usb.Count - 1;
             child.TrunkAboveColor = isDisplays ? Color(child.PathStatus) : Color(Worst(usb.Skip(at).Select(item => item.PathStatus)));
             child.TrunkBelowColor = !isDisplays && at < usb.Count - 1 ? Color(Worst(usb.Skip(at + 1).Select(item => item.PathStatus))) : null;
