@@ -103,6 +103,13 @@ internal static class ProfileSchema
         ["chips.*.displays.mst"] = FieldType.Boolean,
     });
 
+    /// <summary>v6 platform files: v4's, and <c>displays.max_external</c> for the operating system and per chip.</summary>
+    public static readonly IReadOnlyDictionary<string, FieldType> PlatformFieldsV6 = With(PlatformFieldsV4.ToDictionary(), new()
+    {
+        ["displays.max_external"] = FieldType.Integer,
+        ["chips.*.displays.max_external"] = FieldType.Integer,
+    });
+
     /// <summary>v4 computer files (#327): <c>computer_hubs</c> instead of <c>built_in_hub_levels</c>.</summary>
     public static readonly IReadOnlyDictionary<string, FieldType> ComputerFieldsV4 = V4(ComputerFields, "");
 

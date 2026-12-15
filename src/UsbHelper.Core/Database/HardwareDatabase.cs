@@ -105,6 +105,13 @@ public sealed class HardwareDatabase
     /// <exception cref="DatabaseException">The database has one or more problems; all are listed.</exception>
     public static HardwareDatabase LoadV5(IReadOnlyDictionary<string, string> files) => Load(files, 5);
 
+    /// <summary>
+    /// Loads and validates a v6 database: read as v5, with <c>displays.max_external</c> in the platform files, for the
+    /// operating system and per chip. A new folder, because a v5 app refuses a field it does not know.
+    /// </summary>
+    /// <exception cref="DatabaseException">The database has one or more problems; all are listed.</exception>
+    public static HardwareDatabase LoadV6(IReadOnlyDictionary<string, string> files) => Load(files, 6);
+
     private static HardwareDatabase Load(IReadOnlyDictionary<string, string> files, int format)
     {
         var errors = new List<DatabaseError>();
@@ -159,7 +166,7 @@ public sealed class HardwareDatabase
             {
                 continue;
             }
-            ProfileSchema.Validate(root, format >= 4 ? ProfileSchema.PlatformFieldsV4 : ProfileSchema.PlatformFields, errors);
+            ProfileSchema.Validate(root, format >= 6 ? ProfileSchema.PlatformFieldsV6 : format >= 4 ? ProfileSchema.PlatformFieldsV4 : ProfileSchema.PlatformFields, errors);
             var name = RequiredText(root, "name", errors);
             var chipList = root.Fields.GetValueOrDefault("chips");
             if (chipList is not { Kind: ValueKind.Mapping, Fields.Count: > 0 })

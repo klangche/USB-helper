@@ -14,6 +14,7 @@ public static class DatabaseFormats
         [3] = HardwareDatabase.Load,
         [4] = HardwareDatabase.LoadV4,
         [5] = HardwareDatabase.LoadV5,
+        [6] = HardwareDatabase.LoadV6,
     };
 
     /// <summary>The formats this app reads, oldest first.</summary>
