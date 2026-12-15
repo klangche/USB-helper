@@ -1,0 +1,75 @@
+# =============================================================================
+# Lightware  –  Manufacturer guide, format v5 (#680)
+# =============================================================================
+# Lightware counts tiers: the USB specification's maximum of seven. A computer
+# uses some tiers itself (M-series MacBooks two, the MacBook Neo three); docks,
+# extenders, hubs and active cables each add more. Lightware's passive USB-C
+# cables add no tier, their Active Optical Cable adds one. No separate rule for
+# cameras or audio.
+# Setups: this computer uses what it measures; a ticked system uses its
+# computer file, else its chip value; marked hubs and active cables add tiers.
+# =============================================================================
+# How to edit
+#   Every key has a short comment saying what it means. Indent with spaces.
+#   In a limit: empty or left out = not stated, a number = the limit,
+#   none = deliberately no limit.
+#   Long text goes in a block: a line ending in '>', then the text indented
+#   below it, with no quotes or escapes.
+
+name: Lightware  # the name in the menu
+selectable: true  # true: it can be picked in the menu
+proav: 1  # 1: ProAV, marked in the menu · 0: general purpose
+link: https://www.lightware.com/en/news/macbook-neo-usbc-av-design-usb-topology-challenges  # the philosophy's own page
+operating systems: windows, macos  # what it covers: a platform or platform/chip; left out = all
+
+signed off:  # who approves this version; the file name ends with the same date
+  by: USB-Helper (owner)  # who approves it
+  company: USB-Helper  # the company that approves it
+  date: 2026-12-08  # YYYY-MM-DD
+
+basis:  # the words the philosophy is built on
+  source: neo  # which source below
+  quote: >  # its words, copied exactly
+    Each element adds to the tier count, risking device detection and system stability if not managed properly.
+
+sources:  # where the rules come from, each with a short name
+  neo:  # the short name the rules use
+    link: >  # the web page
+      https://www.lightware.com/en/news/macbook-neo-usbc-av-design-usb-topology-challenges
+    title: "MacBook Neo USB-C: Navigating Hidden USB Topology Challenges in AV Design"  # the document's title
+    author: Lightware  # who wrote it
+    version: 2026-09-15  # which version or date
+    read: read on lightware.com on 2026-12-08  # how USB-Helper read it
+
+counts: tiers  # chain = hubs in front of a device · tiers = USB tiers · room = only the room's hubs
+
+computer_hubs:  # the hubs inside the computer
+  use: measured, computer, chip  # measured = this computer, computer = its file, chip = its chip's file
+  if unknown: at least  # at least = the count is a minimum · measured = what this computer measures · a number = assume that many
+
+limits:  # the numbers, for every device unless a scope below says otherwise
+  tiers:  # what 'tiers' may reach
+    max: 7  # a fault above this
+    source: neo  # which source above
+    quote: >  # its words, copied exactly
+      the MacBook Neo uses three tiers by itself, out of the USB specification's maximum of seven
+
+cables:  # notes on cable lengths and approved cable models; they never change a result
+  notes:  # shown beside a cable of that type
+    - type: passive  # the cable type: passive, active_copper, active_optical or usb4
+      text: Lightware passive USB-C cables (3, 4, 5 m) add virtually no tiers  # the note shown beside the cable
+      source: neo  # which source above
+      quote: Our passive USB-C cables (3m, 4m, 5m) add virtually no tiers  # its words, copied exactly
+    - type: active_optical  # the cable type: passive, active_copper, active_optical or usb4
+      text: Lightware's Active Optical Cable adds one tier  # the note shown beside the cable
+      source: neo  # which source above
+      quote: Active Optical Cable (AOC) adds only one tier  # its words, copied exactly
+
+notes:  # background, kept word for word
+  - >
+    2026-12-08 (#680, owner): signed off by the USB-Helper owner from Lightware's published article.
+    Lightware has not signed this version; their own sign-off replaces this one when they send a file.
+  - >
+    Quotes (Lightware, 2026-09-15): "Apple's M-series MacBooks typically consume two USB tiers internally,
+    but the MacBook Neo uses three tiers by itself"; these are hardware facts already in the platform
+    and computer files, not rules of this philosophy.
