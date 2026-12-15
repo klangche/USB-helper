@@ -21,11 +21,11 @@ for attempt in 1 2 3 4 5; do
   fi
   if [ "$remove" = 1 ]; then
     [ -d "$work/$dest" ] || exit 0
-    git -C "$work" rm -rq -- "$dest"
+    git -C "$work" rm -rq --sparse -- "$dest"
   else
     mkdir -p "$work/$dest"
     cp "$@" "$work/$dest/"
-    git -C "$work" add -- "$dest"
+    git -C "$work" add --sparse -- "$dest"
   fi
   if git -C "$work" diff --cached --quiet; then echo "No change."; exit 0; fi
   git -C "$work" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
