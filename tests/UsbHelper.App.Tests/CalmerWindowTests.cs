@@ -99,18 +99,14 @@ public class CalmerWindowTests
     {
         var window = Window();
 
-        Assert.Equal(["Not within limits on:", "No MST on:", "Not enough evidence on:"], window.OutcomeRows.Select(row => row.Title));
+        Assert.Equal(["Not within limits on:", "No MST on:", "Within limits on:"], window.OutcomeRows.Select(row => row.Title));
         Assert.Equal(Label(window, "macos-apple-silicon"), window.OutcomeRows[0].Systems); // Also no MST: the worse line only.
         Assert.Equal(Label(window, LinuxIntel), window.OutcomeRows[1].Systems);
-        var quiet = window.OutcomeRows[2];
-        Assert.True(quiet.IsQuiet);
-        Assert.Equal("○", quiet.Mark);
+        // An unknown display limit is not said (owner, 2026-12-15), so both Windows systems are within limits.
+        Assert.Contains(Label(window, "windows-intel"), window.OutcomeRows[2].Systems, StringComparison.Ordinal);
+        Assert.Contains(Label(window, "windows-amd"), window.OutcomeRows[2].Systems, StringComparison.Ordinal);
+        Assert.False(window.OutcomeRows[2].IsQuiet);
         Assert.Equal("●", window.OutcomeRows[0].Mark);
-        Assert.Empty(quiet.Issues);
-        Assert.Equal(3, quiet.Hint!.Split('\n').Length);
-        Assert.Contains(Label(window, "windows-intel"), quiet.Systems, StringComparison.Ordinal); // #538: named, not counted.
-        Assert.DoesNotContain(Label(window, LinuxIntel), quiet.Hint, StringComparison.Ordinal);
-        Assert.Contains($"{Label(window, "windows-intel")}: ", quiet.Hint, StringComparison.Ordinal);
     }
 
     // The duplicated display is said once, on its own line, never among the other issues.
@@ -200,6 +196,5 @@ public class CalmerWindowTests
         Assert.NotEmpty(loose.Unknowns);
         Assert.Contains("Not known: ", loose.RowTip, StringComparison.Ordinal);
         Assert.DoesNotContain(window.OutcomeRows.SelectMany(row => row.Issues), issue => loose.Unknowns.Contains(issue.Text));
-        Assert.Contains("displays.max_external is unknown.", Flat(window.Roots[0]).First(row => row.Id == NodeViewModel.HostId).Unknowns);
     }
 }

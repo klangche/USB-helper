@@ -137,11 +137,6 @@
           "message": "1 external displays are active (DisplayLink and wireless displays not counted)."
         },
         {
-          "kind": "unknown",
-          "subject": "This computer",
-          "message": "displays.max_external is unknown."
-        },
-        {
           "kind": "detected_fact",
           "subject": "DL",
           "message": "DisplayLink adapter: its displays use the DisplayLink driver, not the computer's own video outputs."
