@@ -21,7 +21,7 @@ public class InAppDialogTests
     [Theory]
     [InlineData("UpdateWindow.axaml")]
     [InlineData("AboutWindow.axaml")]
-    [InlineData("ProfileWindow.axaml")]
+    [InlineData("ReportWindow.axaml")]
     [InlineData("RefreshWindow.axaml")]
     [InlineData("SessionWindow.axaml")]
     [InlineData("ExportWindow.axaml")]

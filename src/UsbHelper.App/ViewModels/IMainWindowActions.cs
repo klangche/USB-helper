@@ -63,8 +63,8 @@ public interface IMainWindowActions
     {
     }
 
-    /// <summary>Shows this computer's profile in a popup with Copy and Close. Nothing by default, for views without it.</summary>
-    void ShowProfile(string yaml)
+    /// <summary>Opens the report popup (type, title, notes), saves the report zip and opens the GitHub form. Nothing by default, for views without it.</summary>
+    void ShowReport(ReportKind kind)
     {
     }
 }

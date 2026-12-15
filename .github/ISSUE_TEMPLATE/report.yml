@@ -1,0 +1,48 @@
+name: Report (machine, wrong result, philosophy, bug, feature)
+description: Evidence from File > Report this machine or File > Submit bug or request
+title: "Report: <what happened>"
+labels: [report]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Thank you! USB-helper saved a zip (report.json, setup.json, tree.txt, screenshot, log) and opened this form.
+        Drag the zip into the box below. Look through it first: it has device and monitor names and the log, and no serial numbers.
+  - type: input
+    id: type
+    attributes:
+      label: Type
+      description: machine, wrong-result, philosophy, bug or feature
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Manufacturer and model
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system and chip
+  - type: input
+    id: version
+    attributes:
+      label: USB-helper version
+  - type: textarea
+    id: zip
+    attributes:
+      label: The report zip
+      description: Drag the saved zip here.
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources (optional)
+      description: Links to the manufacturer's specifications or measurements, if this is about a limit or a philosophy.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I looked through the zip and it holds nothing I do not want to share.
+          required: true

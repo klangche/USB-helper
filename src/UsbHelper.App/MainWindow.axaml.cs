@@ -478,7 +478,47 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
     void IMainWindowActions.OpenLink(Uri url) => _ = Launcher.LaunchUriAsync(url);
 
-    void IMainWindowActions.ShowProfile(string yaml) => _ = new ProfileWindow { Yaml = yaml }.ShowDialog(this);
+    // The report popup (type, title, notes). The screenshot is taken first, so it shows the window as it was. Then the zip is
+    // saved where the user chooses and the GitHub form opens; the user attaches the zip by hand. Nothing is sent by the app.
+    async void IMainWindowActions.ShowReport(ReportKind kind)
+    {
+        if (DataContext is not MainViewModel viewModel)
+        {
+            return;
+        }
+        try
+        {
+            var screenshot = Screenshot();
+            var options = new ReportOptions(kind);
+            if (!await new ReportWindow { DataContext = options }.ShowDialog<bool>(this))
+            {
+                return;
+            }
+            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = Strings.ReportSaveTitle,
+                SuggestedFileName = ReportOptions.FileName(DateTime.Now),
+                DefaultExtension = "zip",
+                FileTypeChoices = [new FilePickerFileType("ZIP") { Patterns = ["*.zip"] }],
+            });
+            if (file == null)
+            {
+                return;
+            }
+            using var buffer = new MemoryStream();
+            viewModel.WriteReportZip(buffer, options.Kind, options.Title, options.Notes, screenshot, DateTime.Now);
+            await using (var stream = await file.OpenWriteAsync())
+            {
+                await stream.WriteAsync(buffer.ToArray());
+            }
+            ((IMainWindowActions)this).OpenLink(viewModel.ReportLink(options.Kind, options.Title));
+            ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ReportSaved, file.Name);
+        }
+        catch (Exception ex)
+        {
+            ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ReportFailed, ex.Message);
+        }
+    }
 
     void IMainWindowActions.ShowOverview()
     {
