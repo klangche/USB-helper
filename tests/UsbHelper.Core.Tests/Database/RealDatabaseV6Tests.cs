@@ -34,4 +34,24 @@ public class RealDatabaseV6Tests
 
         Assert.Throws<DatabaseException>(() => DatabaseFormats.Read(5, files));
     }
+
+    // Owner, 2026-12-15: from v6 on, an addition is a minor version (schema_minor in base.yaml), not a new folder.
+    [Fact]
+    public void AFileOfANewerMinorMayHaveFieldsThisAppDoesNotKnow()
+    {
+        var files = Files();
+        files["base.yaml"] = files["base.yaml"].Replace("schema_minor: 0", "schema_minor: 1");
+        files["platforms/macos.yaml"] = files["platforms/macos.yaml"].Replace("name: macOS", "name: macOS\nfuture_field: 3");
+
+        DatabaseFormats.Read(6, files);
+    }
+
+    [Fact]
+    public void AnUnknownFieldIsStillAnErrorInTheMinorThisAppKnows()
+    {
+        var files = Files();
+        files["platforms/macos.yaml"] = files["platforms/macos.yaml"].Replace("name: macOS", "name: macOS\nfuture_field: 3");
+
+        Assert.Throws<DatabaseException>(() => DatabaseFormats.Read(6, files));
+    }
 }
