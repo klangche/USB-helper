@@ -11,12 +11,12 @@ internal static class UsbTreeBuilder
 {
     private const int HubClass = 9;
 
-    // #194: the bus of a port entry, by its exact class name from the owner's captures (Apple silicon only; Intel Macs are
+    // #194: the bus of a port entry, by its exact class name from the owner's captures (M1 and M4 so far; AppleUSB30XHCIARMPort is the M4's USB 3 root port, capture 2026-12-15; Intel Macs are
     // out of scope). A class not listed gives an unknown bus, never a guess.
     private static UsbBus? BusOf(RegistryEntry entry) => entry.ClassName switch
     {
         "AppleUSB20XHCIARMPort" or "AppleUSB20HubPort" => UsbBus.Usb2,
-        "AppleT8103USB30XHCIPort" or "AppleUSB30HubPort" => UsbBus.Usb3,
+        "AppleT8103USB30XHCIPort" or "AppleUSB30XHCIARMPort" or "AppleUSB30HubPort" => UsbBus.Usb3,
         _ => null,
     };
 

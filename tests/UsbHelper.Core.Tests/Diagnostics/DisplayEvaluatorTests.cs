@@ -179,6 +179,16 @@ public class DisplayEvaluatorTests
     }
 
     [Fact]
+    public void UnknownDisplayLimitOfASimulatedSystemIsNotAFinding()
+    {
+        var profile = Profile(maxExternal: "null");
+        var report = DiagnosticEvaluator.Evaluate(Desk, profile, [], 1, guide: Guides[profile], measured: false);
+
+        Assert.DoesNotContain(report.Findings, finding => finding.Message.StartsWith("displays.max_external is unknown"));
+        Assert.Equal(ConnectionStatus.Green, report.Overall);
+    }
+
+    [Fact]
     public void TooManyDisplaysOnAnUnverifiedLimitHasABriefWithoutUnverified()
     {
         var report = Evaluate(Desk, Profile(status: "unverified"), 3);

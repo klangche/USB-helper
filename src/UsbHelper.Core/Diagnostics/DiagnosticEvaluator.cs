@@ -421,7 +421,7 @@ public static class DiagnosticEvaluator
                 verified ? (string)exception.Scalar! : $"{exception.Scalar} (unverified, {exception.File})"));
         }
 
-        var (displays, displayContribution) = DisplayEvaluator.Evaluate(tree, profile, externalDisplays, computer, findings);
+        var (displays, displayContribution) = DisplayEvaluator.Evaluate(tree, profile, externalDisplays, computer, findings, measured);
         var noMst = new HashSet<string>();
         foreach (var (monitor, status) in DisplayEvaluator.Mst(profile, monitors ?? [], computer, findings, guide))
         {

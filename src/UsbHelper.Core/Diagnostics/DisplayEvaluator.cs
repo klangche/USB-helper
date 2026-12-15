@@ -25,7 +25,7 @@ internal static class DisplayEvaluator
     /// findings only (owner decision in #39).
     /// </summary>
     public static (DisplayCheck Check, ConnectionStatus Contribution) Evaluate(
-        IReadOnlyList<UsbNode> tree, ResolvedProfile? profile, int? externalDisplays, string computer, List<Finding> findings)
+        IReadOnlyList<UsbNode> tree, ResolvedProfile? profile, int? externalDisplays, string computer, List<Finding> findings, bool measured = true)
     {
         var contribution = ConnectionStatus.Green;
         var maxValue = profile?.Find("displays.max_external");
@@ -53,7 +53,12 @@ internal static class DisplayEvaluator
             var source = maxValue == null ? "" : $" ({maxValue.File})";
             if (max == null)
             {
-                findings.Add(new Finding(FactKind.Unknown, DiagnosticEvaluator.ComputerId, computer, $"displays.max_external is unknown{source}."));
+                // The displays are plugged into this computer, so a missing limit is only evidence missing for this computer
+                // (owner, 2026-12-15): a system judged by database values, such as Windows AMD on a Mac, never owned them.
+                if (measured)
+                {
+                    findings.Add(new Finding(FactKind.Unknown, DiagnosticEvaluator.ComputerId, computer, $"displays.max_external is unknown{source}."));
+                }
             }
             else
             {
