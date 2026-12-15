@@ -250,15 +250,31 @@ public class UsbTreeBuilderTests
         Assert.Equal([null, UsbBus.Usb2], tree[0].Children[0].Children.Select(port => port.Bus));
     }
 
-    [Fact]
-    public void The_M4_USB_3_root_port_class_is_USB_3()
+    // Apple puts the USB version in the class name; a later chip's prefix must not need a new release.
+    [Theory]
+    [InlineData("AppleUSB30XHCIARMPort", UsbBus.Usb3)] // M4, capture 2026-12-15
+    [InlineData("AppleT8103USB30XHCIPort", UsbBus.Usb3)] // M1
+    [InlineData("AppleT8132USB30XHCIPort", UsbBus.Usb3)] // a later chip's prefix
+    [InlineData("AppleUSB20XHCIARMPort", UsbBus.Usb2)]
+    [InlineData("AppleT9999USB20XHCIPort", UsbBus.Usb2)]
+    public void The_USB_version_in_a_root_port_class_decides_its_bus(string className, UsbBus bus)
     {
-        var tree = UsbTreeBuilder.Build(
-        [
-            Controller(0, RootPort("AppleUSB20XHCIARMPort", 1, 0x00100000), RootPort("AppleUSB30XHCIARMPort", 1, 0x00200000)),
-        ]);
+        var tree = UsbTreeBuilder.Build([Controller(0, RootPort(className, 1, 0x00100000))]);
 
-        Assert.Equal([UsbBus.Usb2, UsbBus.Usb3], tree[0].Children[0].Children.Select(port => port.Bus));
+        Assert.Equal([bus], tree[0].Children[0].Children.Select(port => port.Bus));
+    }
+
+    [Theory]
+    [InlineData("IOService:/AppleARMPE/Port-USB-C@1/USB3", UsbBus.Usb3)]
+    [InlineData("IOService:/AppleARMPE/Port-USB-C@1/USB2", UsbBus.Usb2)]
+    public void A_root_port_of_a_new_class_has_the_bus_its_transport_state_names(string state, UsbBus bus)
+    {
+        var port = new RegistryEntry("AppleFutureXHCIPort", "port", false,
+            new Dictionary<string, object> { ["PortNumber"] = 1L, ["locationID"] = 0x00100000L, ["UsbTransportState"] = state }, []);
+
+        var tree = UsbTreeBuilder.Build([Controller(0, port)]);
+
+        Assert.Equal([bus], tree[0].Children[0].Children.Select(port => port.Bus));
     }
 
     [Fact]

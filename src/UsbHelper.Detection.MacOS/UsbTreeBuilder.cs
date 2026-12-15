@@ -11,14 +11,18 @@ internal static class UsbTreeBuilder
 {
     private const int HubClass = 9;
 
-    // #194: the bus of a port entry, by its exact class name from the owner's captures (M1 and M4 so far; AppleUSB30XHCIARMPort is the M4's USB 3 root port, capture 2026-12-15; Intel Macs are
-    // out of scope). A class not listed gives an unknown bus, never a guess.
-    private static UsbBus? BusOf(RegistryEntry entry) => entry.ClassName switch
-    {
-        "AppleUSB20XHCIARMPort" or "AppleUSB20HubPort" => UsbBus.Usb2,
-        "AppleT8103USB30XHCIPort" or "AppleUSB30XHCIARMPort" or "AppleUSB30HubPort" => UsbBus.Usb3,
-        _ => null,
-    };
+    // #194: the bus of a port entry. Apple names the classes by the USB version in them (AppleUSB20XHCIARMPort,
+    // AppleT8103USB30XHCIPort on the M1, AppleUSB30XHCIARMPort on the M4), so the version in the name decides, which also
+    // covers a later chip's prefix; else the root port's transport state, whose path ends in /USB2 or /USB3 (M4 capture,
+    // 2026-12-15). Any other port class (a USB40 one, say) has an unknown bus, never a guess.
+    private static UsbBus? BusOf(RegistryEntry entry) =>
+        PortClass.Match(entry.ClassName) is { Success: true } match ? (match.Groups[1].Value == "2" ? UsbBus.Usb2 : UsbBus.Usb3)
+        : entry.ClassName.EndsWith("Port", StringComparison.Ordinal) && entry.GetString("UsbTransportState") is { } state
+            ? state.EndsWith("/USB3", StringComparison.Ordinal) ? UsbBus.Usb3 : state.EndsWith("/USB2", StringComparison.Ordinal) ? UsbBus.Usb2 : null
+        : null;
+
+    private static readonly System.Text.RegularExpressions.Regex PortClass = new(
+        @"^Apple(?:T\d+)?USB([23])0(?:XHCI(?:ARM)?|Hub)Port$", System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     /// <summary>The node id of a hub or device by its locationID; the throughput reader names devices the same way (#586).</summary>
     internal static string DeviceId(long locationId) => $"usb-device-{locationId:x8}";
