@@ -10,7 +10,6 @@
         <ResourceDictionary x:Key="Light">
           <SolidColorBrush x:Key="AppDanger" Color="#C62828" />
           <SolidColorBrush x:Key="AppWarning" Color="#EF6C00" />
-          <SolidColorBrush x:Key="AppAtLimit" Color="#B88700" />
           <SolidColorBrush x:Key="AppBadgeDanger" Color="#B03A2E" />
           <SolidColorBrush x:Key="AppBadgeNeutral" Color="#8A8A8A" />
           <SolidColorBrush x:Key="AppBadgeSubtle" Color="#339E9E9E" />
@@ -24,7 +23,6 @@
         <ResourceDictionary x:Key="Dark">
           <SolidColorBrush x:Key="AppDanger" Color="#FF8A80" />
           <SolidColorBrush x:Key="AppWarning" Color="#FFB74D" />
-          <SolidColorBrush x:Key="AppAtLimit" Color="#F2D06B" />
           <SolidColorBrush x:Key="AppBadgeDanger" Color="#B03A2E" />
           <SolidColorBrush x:Key="AppBadgeNeutral" Color="#6E6E6E" />
           <SolidColorBrush x:Key="AppBadgeSubtle" Color="#339E9E9E" />

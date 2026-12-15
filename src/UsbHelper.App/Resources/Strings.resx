@@ -28,9 +28,6 @@
   <data name="NoMstTip" xml:space="preserve">
     <value>Warning: a selected operating system or chip does not natively support MST, so this display is duplicated. Use a second USB-C port or DisplayLink to extend it.</value>
   </data>
-  <data name="LimitWarningAt" xml:space="preserve">
-    <value>At limit</value>
-  </data>
   <data name="LimitWarningOver" xml:space="preserve">
     <value>Over limit</value>
   </data>

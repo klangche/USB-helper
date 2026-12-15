@@ -63,9 +63,6 @@ public sealed class OverviewNode(string name, int tier, OverviewNodeKind kind, S
     /// </summary>
     public IReadOnlyList<string> Warnings { get; init; } = [];
 
-    /// <summary>The warnings are only "at limit" (reached, not passed): drawn in amber, not orange.</summary>
-    public bool AtLimitOnly { get; init; }
-
     /// <summary>
     /// The overview of the tree under <paramref name="host"/>: the computer on tier 1, then its own hubs, then each
     /// counted hub and device on its tier.
@@ -102,7 +99,6 @@ public sealed class OverviewNode(string name, int tier, OverviewNodeKind kind, S
                 target.Add(new OverviewNode(child.Text, tier, child.IsDevice ? OverviewNodeKind.Device : OverviewNodeKind.Hub, child.Label, below)
                 {
                     Media = child.DeviceKind is UsbDeviceKind.Camera or UsbDeviceKind.Audio or UsbDeviceKind.CameraAndAudio ? child.DeviceKind : null,
-                    AtLimitOnly = child.IsAtLimitOnly && child.WarningBadge == null,
                     Warnings = [.. child.LimitBadges.Where(badge => badge.IsWarning).Select(badge => badge.Text),
                         .. child.WarningBadge == null ? [] : (string[])[Resources.Strings.NoMstTip]],
                 });
