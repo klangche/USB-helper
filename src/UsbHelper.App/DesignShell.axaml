@@ -15,8 +15,6 @@
         <TextBlock Text="ACTIONS" FontSize="11" Opacity="0.7" Margin="8,14,0,2" />
         <Button Content="Refresh" Command="{Binding RefreshCommand}" HorizontalAlignment="Stretch" />
         <Button Content="Export" Command="{Binding ExportSetupCommand}" HorizontalAlignment="Stretch" />
-        <Button Content="Settings" Command="{Binding SettingsCommand}" HorizontalAlignment="Stretch" />
-        <Button Content="About" Command="{Binding AboutCommand}" HorizontalAlignment="Stretch" />
       </StackPanel>
     </Border>
 
@@ -110,6 +108,12 @@
       </TabItem>
       <TabItem Header="Log" FontSize="14">
         <app:LogView DataContext="{Binding Log}" />
+      </TabItem>
+      <TabItem Header="Settings" FontSize="14">
+        <ScrollViewer><ContentControl x:Name="SettingsHost" HorizontalAlignment="Left" /></ScrollViewer>
+      </TabItem>
+      <TabItem Header="About" FontSize="14">
+        <ContentControl x:Name="AboutHost" HorizontalAlignment="Left" />
       </TabItem>
     </TabControl>
   </DockPanel>
