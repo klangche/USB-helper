@@ -12,6 +12,7 @@ public partial class DesignShell : UserControl
     public DesignShell()
     {
         InitializeComponent();
+        StatusBadge.IsVisible = false;
         blink.Tick += (_, _) => TreeDot.Opacity = TreeDot.Opacity > 0.5 ? 0.2 : 1;
         MenuBar.IsVisible = !OperatingSystem.IsMacOS();
         Nav.AddHandler(PointerPressedEvent, NavPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
@@ -120,6 +121,8 @@ public partial class DesignShell : UserControl
     // The overview is drawn from the current tree each time its tab opens.
     private void TabChanged(object? sender, SelectionChangedEventArgs e)
     {
+        // The Results panel on the Tree tab already says it; the badge is for the other tabs.
+        StatusBadge.IsVisible = Tabs.SelectedIndex != 0;
         if (e.Source == Tabs && Tabs.SelectedIndex == 0)
         {
             StopBlinking();
