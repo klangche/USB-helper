@@ -41,7 +41,134 @@ public sealed class TestsViewModel : ObservableObject
         history = new ThroughputHistory(this.clock);
         StartCommand = new RelayCommand(Start, () => !running && (speed || reconnectsTicked));
         StopCommand = new RelayCommand(Stop, () => running);
+        RunSpeedTestCommand = new RelayCommand(() => _ = RunSpeedTest(), () => !testRunning && SelectedDrive != null);
+        CancelSpeedTestCommand = new RelayCommand(() => testCancel?.Cancel(), () => testRunning);
     }
+
+    private CancellationTokenSource? testCancel;
+    private bool testRunning;
+    private TestDrive? selectedDrive;
+    private SpeedTestResult? testResult;
+    private string testStatus = "";
+
+    public ObservableCollection<TestDrive> TestDrives { get; } = [];
+
+    public RelayCommand RunSpeedTestCommand { get; }
+
+    public RelayCommand CancelSpeedTestCommand { get; }
+
+    public TestDrive? SelectedDrive
+    {
+        get => selectedDrive;
+        set
+        {
+            if (SetField(ref selectedDrive, value))
+            {
+                RunSpeedTestCommand.Refresh();
+            }
+        }
+    }
+
+    public bool IsTestRunning => testRunning;
+
+    public bool HasTestDrives => TestDrives.Count > 0;
+
+    public bool HasNoTestDrives => TestDrives.Count == 0;
+
+    /// <summary>"Writing the big file…", the result's verdict, or why it could not run; empty before the first test.</summary>
+    public string TestStatus
+    {
+        get => testStatus;
+        private set => SetField(ref testStatus, value);
+    }
+
+    public bool HasTestResult => testResult != null;
+
+    public string TestWriteText => testResult == null ? "" : Rate(testResult.WriteBytesPerSecond);
+
+    public string TestReadText => testResult == null ? "" : Rate(testResult.ReadBytesPerSecond);
+
+    public string TestSmallText => testResult == null ? "" : Rate(testResult.SmallBytesPerSecond);
+
+    /// <summary>Looks for drives again; the Test speed picker calls it when the window opens and on its Refresh button.</summary>
+    public void RefreshDrives()
+    {
+        var keep = SelectedDrive?.Path;
+        TestDrives.Clear();
+        foreach (var drive in DriveLister())
+        {
+            TestDrives.Add(drive);
+        }
+        SelectedDrive = TestDrives.FirstOrDefault(drive => drive.Path == keep) ?? TestDrives.FirstOrDefault();
+        OnPropertyChanged(nameof(HasTestDrives));
+        OnPropertyChanged(nameof(HasNoTestDrives));
+    }
+
+    /// <summary>Runs the Speed test on the chosen drive (#848): about 20 seconds, off the UI thread, cancellable.</summary>
+    public async Task RunSpeedTest()
+    {
+        if (testRunning || SelectedDrive is not { } drive)
+        {
+            return;
+        }
+        testResult = null;
+        testRunning = true;
+        testCancel = new CancellationTokenSource();
+        NotifyTest();
+        TestStatus = Strings.TestSpeedWriting;
+        Note(string.Format(CultureInfo.CurrentCulture, Strings.TestSpeedLogStart, drive.Name));
+        try
+        {
+            var token = testCancel.Token;
+            var result = await Task.Run(() => SpeedTestRunner(drive.Path, drive.FreeBytes, part => TestStatus = part switch
+            {
+                0 => Strings.TestSpeedWriting,
+                1 => Strings.TestSpeedReading,
+                _ => Strings.TestSpeedSmall,
+            }, token), token);
+            testResult = result;
+            TestStatus = DiskSpeedTest.Verdict(result) switch
+            {
+                SpeedVerdict.Slow => Strings.TestSpeedVerdictSlow,
+                SpeedVerdict.Moderate => Strings.TestSpeedVerdictModerate,
+                _ => Strings.TestSpeedVerdictFast,
+            };
+            Note(string.Format(CultureInfo.CurrentCulture, Strings.TestSpeedLogDone, drive.Name, TestWriteText, TestReadText, TestSmallText));
+        }
+        catch (OperationCanceledException)
+        {
+            TestStatus = Strings.TestSpeedCancelled;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            TestStatus = string.Format(CultureInfo.CurrentCulture, Strings.TestSpeedFailed, exception.Message);
+            Note(TestStatus);
+        }
+        finally
+        {
+            testRunning = false;
+            testCancel.Dispose();
+            testCancel = null;
+            NotifyTest();
+        }
+    }
+
+    private void NotifyTest()
+    {
+        RunSpeedTestCommand.Refresh();
+        CancelSpeedTestCommand.Refresh();
+        OnPropertyChanged(nameof(IsTestRunning));
+        OnPropertyChanged(nameof(HasTestResult));
+        OnPropertyChanged(nameof(TestWriteText));
+        OnPropertyChanged(nameof(TestReadText));
+        OnPropertyChanged(nameof(TestSmallText));
+    }
+
+    /// <summary>The drives the Speed test offers (#848); set by the app, empty means none.</summary>
+    public Func<IReadOnlyList<TestDrive>> DriveLister { get; set; } = DiskSpeedTest.Drives;
+
+    /// <summary>Runs the Speed test on a drive (path, free bytes, which part is running); replaced in tests.</summary>
+    public Func<string, long, Action<int>, CancellationToken, SpeedTestResult> SpeedTestRunner { get; set; } = DiskSpeedTest.Run;
 
     /// <summary>Reads the counters; null where the system has none, and Speed then shows nothing.</summary>
     public IThroughputReader? Reader { get; set; }

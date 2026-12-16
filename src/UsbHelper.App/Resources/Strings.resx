@@ -2043,7 +2043,7 @@ This version keeps running.</value>
     <value>Tests</value>
   </data>
   <data name="TestsSpeed" xml:space="preserve">
-    <value>Speed: read and write of drives and network adapters (watch only)</value>
+    <value>Live speed: read and write of drives and network adapters (watch only)</value>
   </data>
   <data name="TestsSpeedTip" xml:space="preserve">
     <value>Shows the traffic that is already happening, about once a second. It never reads from or writes to a drive itself: copy a file to see it.</value>
@@ -2279,5 +2279,56 @@ This version keeps running.</value>
   </data>
   <data name="MenuSubmitBug" xml:space="preserve">
     <value>Submit _bug or request...</value>
+  </data>
+  <data name="TestSpeedHeading" xml:space="preserve">
+    <value>Test speed</value>
+  </data>
+  <data name="TestSpeedButton" xml:space="preserve">
+    <value>Test speed (about 20 s)</value>
+  </data>
+  <data name="TestSpeedCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="TestSpeedNoDrives" xml:space="preserve">
+    <value>No drive to test. Plug one in; it is listed here when the window opens.</value>
+  </data>
+  <data name="TestSpeedWriting" xml:space="preserve">
+    <value>Writing a big file…</value>
+  </data>
+  <data name="TestSpeedReading" xml:space="preserve">
+    <value>Reading it back…</value>
+  </data>
+  <data name="TestSpeedSmall" xml:space="preserve">
+    <value>Writing and reading small files…</value>
+  </data>
+  <data name="TestSpeedWrite" xml:space="preserve">
+    <value>Big file, write</value>
+  </data>
+  <data name="TestSpeedRead" xml:space="preserve">
+    <value>Big file, read</value>
+  </data>
+  <data name="TestSpeedSmallLabel" xml:space="preserve">
+    <value>Small files</value>
+  </data>
+  <data name="TestSpeedVerdictSlow" xml:space="preserve">
+    <value>Slow: typical of a USB 2 connection or a slow drive. Large copies take a while.</value>
+  </data>
+  <data name="TestSpeedVerdictModerate" xml:space="preserve">
+    <value>Moderate: fine for documents and photos; large video files take a while.</value>
+  </data>
+  <data name="TestSpeedVerdictFast" xml:space="preserve">
+    <value>Fast: good for large files and video.</value>
+  </data>
+  <data name="TestSpeedCancelled" xml:space="preserve">
+    <value>Cancelled. The test files are removed.</value>
+  </data>
+  <data name="TestSpeedFailed" xml:space="preserve">
+    <value>The test could not run: {0}</value>
+  </data>
+  <data name="TestSpeedLogStart" xml:space="preserve">
+    <value>Speed test started on {0}</value>
+  </data>
+  <data name="TestSpeedLogDone" xml:space="preserve">
+    <value>Speed test on {0}: big write {1}, big read {2}, small files {3}</value>
   </data>
 </root>
