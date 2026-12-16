@@ -9,21 +9,30 @@ namespace UsbHelper.App;
 /// </summary>
 public partial class ExportWindow : InAppDialog
 {
+    /// <summary>Raised when a button was pressed, with the choice (null for Cancel); the new design's Export tab listens, as it is not shown as a dialog.</summary>
+    public event Action<ExportAction?>? Chosen;
+
     public ExportWindow()
     {
         InitializeComponent();
     }
 
-    private void SaveClick(object? sender, RoutedEventArgs e) => Close(ExportAction.Save);
+    private void SaveClick(object? sender, RoutedEventArgs e) => Choose(ExportAction.Save);
 
     // Ticks every part, then saves.
     private void ExportAllClick(object? sender, RoutedEventArgs e)
     {
         (DataContext as ExportOptions)?.TickAll();
-        Close(ExportAction.Save);
+        Choose(ExportAction.Save);
     }
 
-    private void OpenClick(object? sender, RoutedEventArgs e) => Close(ExportAction.Open);
+    private void OpenClick(object? sender, RoutedEventArgs e) => Choose(ExportAction.Open);
 
-    private void CancelClick(object? sender, RoutedEventArgs e) => Close(null);
+    private void CancelClick(object? sender, RoutedEventArgs e) => Choose(null);
+
+    private void Choose(ExportAction? action)
+    {
+        Chosen?.Invoke(action);
+        Close(action);
+    }
 }
