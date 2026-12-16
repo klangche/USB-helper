@@ -54,7 +54,7 @@
               Background="Transparent" BorderThickness="0" Padding="12,6" MinHeight="32" Click="RefreshPulse">
         <DockPanel>
           <TextBlock x:Name="RefreshKeys" DockPanel.Dock="Right" FontSize="13" Opacity="0.7" VerticalAlignment="Center" />
-          <TextBlock x:Name="RefreshLabel" Text="Refresh">
+          <TextBlock x:Name="RefreshLabel" Text="↻ Refresh">
             <TextBlock.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.2" /></Transitions></TextBlock.Transitions>
           </TextBlock>
         </DockPanel>
