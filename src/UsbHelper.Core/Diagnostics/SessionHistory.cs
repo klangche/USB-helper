@@ -82,7 +82,7 @@ public sealed class SessionHistory(TimeProvider? clock = null)
             .Select(device => device with { At = reconnected[device.Node.Id] })];
 
     /// <summary>
-    /// The setup moved to another of the computer's ports (#342): what came back is neither missing nor reconnected; what
+    /// The setup moved to another of the computer's ports (#342): what came back is neither missing nor reconnected (except back into the same port, which stays reconnected); what
     /// did not come back stays missing. Call after <see cref="Record"/> of the tree after the move.
     /// </summary>
     public void ApplyMove(SetupMove move)
@@ -93,8 +93,13 @@ public sealed class SessionHistory(TimeProvider? clock = null)
             {
                 Clear(before);
             }
-            reconnected.Remove(after);
-            gone.Remove(after);
+            // Back into the very same port is a drop that returned, such as a flaky cable or a jittery hub: that stays
+            // "reconnected" until it is cleared by hand. Only a move to another port forgets it.
+            if (move.From.Id != move.To.Id)
+            {
+                reconnected.Remove(after);
+                gone.Remove(after);
+            }
         }
     }
 
