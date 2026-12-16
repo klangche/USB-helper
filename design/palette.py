@@ -81,10 +81,20 @@ def render_png(colors, path, r):
     return True
 
 
+MOTION = {
+    "hover_intent_ms": 50,      # submenu: the item under the pointer takes over after this delay
+    "triangle_points": 5,       # submenu safe zone: always five points
+    "response_ms": 400,         # Doherty threshold: respond within this, else show progress
+    "micro_ms": 200,            # confirm pulse, crossfade, expand
+    "target_min_px": 32,        # Fitts: smallest pointer target
+    "menu_max_items": 7,        # Hick: items per group before grouping
+}
+
+
 def generate(a):
     colors = palette(a.colors, a.hue)
     rad = radii(a.radius)
-    tokens = {"colors": colors, "radius": rad, "golden": {"hue_step": round(GOLDEN_ANGLE, 3), "share_ratio": round(INV, 3)}}
+    tokens = {"colors": colors, "radius": rad, "golden": {"hue_step": round(GOLDEN_ANGLE, 3), "share_ratio": round(INV, 3)}, "motion": MOTION}
     if a.status == "fixed":
         tokens["status"] = [{"role": r, "hex": h} for r, h in STATUS]
     (HERE / "tokens.json").write_text(json.dumps(tokens, indent=2) + "\n")
@@ -120,6 +130,11 @@ def check(_):
             errs.append(f"status {x['role']} contrast on surface below 3:1")
     if len(c) not in (4, 6, 8):
         errs.append(f"palette has {len(c)} colors, expected 4, 6 or 8")
+    m = t.get("motion", {})
+    if m.get("hover_intent_ms") != 50 or m.get("triangle_points") != 5:
+        errs.append("motion: submenu hover intent must be 50 ms with a five-point triangle")
+    if m.get("micro_ms", 0) >= m.get("response_ms", 0):
+        errs.append("motion: micro_ms must be below response_ms")
     print("\n".join(errs) or "design check ok")
     return 1 if errs else 0
 
