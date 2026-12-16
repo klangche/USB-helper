@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:UsbHelper.App"
+             xmlns:vm="using:UsbHelper.App.ViewModels"
+             xmlns:res="using:UsbHelper.App.Resources"
+             x:Class="UsbHelper.App.LogView"
+             x:DataType="vm:LogViewModel">
+  <DockPanel Margin="12">
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+      <Button Content="{x:Static res:Strings.LogExport}" Click="ExportLog" />
+      <TextBlock x:Name="ExportResult" VerticalAlignment="Center" TextWrapping="Wrap" />
+    </StackPanel>
+    <!-- Every entry with its time, newest at the bottom; the view follows new entries. -->
+    <app:ContinuousLog x:Name="Entries" Lines="{Binding Lines}" />
+  </DockPanel>
+</UserControl>

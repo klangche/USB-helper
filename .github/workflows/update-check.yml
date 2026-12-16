@@ -1,0 +1,58 @@
+# Installed by Controlroom. Zero-token update check: no AI is used. Compares
+# the installed Controlroom version and rule files with Controlroom main and
+# keeps one rolling issue `Controlroom update available`. Flags minor and
+# major versions and changed rules or philosophy text; ignores other patch
+# releases. The agent only acts when the owner says `update controlroom` (any case, with or without space or hyphen).
+name: update-check
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  pull_request:
+    types: [opened, reopened]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: update-check
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: gate
+        run: |
+          [ -f .controlroom.lock ] || exit 0
+          release=$(sed -n 's/^- Release branch: *//p' AGENTS.md | head -1); release=${release:-main}
+          integration=$(sed -n 's/^- Integration branch: *//p' AGENTS.md | head -1); integration=${integration:-$release}
+          # On pull requests only release pull requests count; with one branch for both, every merge is a release, so the weekly run is enough.
+          if [ "${{ github.event_name }}" = pull_request ] && { [ "${{ github.base_ref }}" != "$release" ] || [ "$integration" = "$release" ]; }; then exit 0; fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: klangche/Control-Room
+          ref: main
+          path: .controlroom-upstream
+      - if: steps.gate.outputs.run == 'true'
+        name: Update the rolling issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          code=0
+          python3 .controlroom-upstream/scripts/controlroom.py check-update . .controlroom-upstream > report.md || code=$?
+          [ "$code" = 0 ] || [ "$code" = 10 ] || exit "$code"
+          issue=$(gh issue list --label controlroom-update --state open --json number --jq '.[0].number // empty')
+          if [ "$code" = 0 ]; then
+            [ -z "$issue" ] || gh issue close "$issue" --comment "Controlroom is up to date, or only patch releases wait. Closing."
+            exit 0
+          fi
+          gh label create controlroom-update --color c5def5 --description "Rolling issue: a newer Controlroom is available" 2>/dev/null || true
+          if [ -z "$issue" ]; then
+            gh issue create --label controlroom-update --label documentation --title "Controlroom update available" --body-file report.md
+          elif [ "$(gh issue view "$issue" --json body --jq .body)" != "$(cat report.md)" ]; then
+            gh issue edit "$issue" --body-file report.md
+          fi

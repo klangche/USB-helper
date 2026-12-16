@@ -12,9 +12,12 @@ public sealed record AppTheme(string Id, string Name, Func<Avalonia.Styling.ISty
 
     public static AppTheme Default { get; } = new(DefaultId, "Default", null, false);
 
-    public static AppTheme Apple { get; } = new("apple", "Apple (test)", () => new AppleTheme(), true);
+    /// <summary>The new design (side track): a separate shell (<see cref="DesignShell"/>) over the same view model, in the default colours.</summary>
+    public const string DesignId = "design";
 
-    public static IReadOnlyList<AppTheme> All { get; } = [Default, Apple];
+    public static AppTheme Design { get; } = new(DesignId, "New design (test)", null, true);
+
+    public static IReadOnlyList<AppTheme> All { get; } = [Default, Design];
 
     /// <summary>The themes <paramref name="allowRestricted"/> may choose from, the default first.</summary>
     public static IReadOnlyList<AppTheme> Offered(bool allowRestricted) => [.. All.Where(theme => allowRestricted || !theme.Restricted)];

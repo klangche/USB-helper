@@ -27,8 +27,8 @@ public sealed class DesignTesterTests
     [Fact]
     public void ARestrictedThemeFallsBackToTheDefaultUnlessAllowed()
     {
-        Assert.Equal(AppTheme.Default, AppTheme.Resolve("apple", allowRestricted: false));
-        Assert.Equal(AppTheme.Apple, AppTheme.Resolve("apple", allowRestricted: true));
+        Assert.Equal(AppTheme.Default, AppTheme.Resolve("design", allowRestricted: false));
+        Assert.Equal(AppTheme.Design, AppTheme.Resolve("design", allowRestricted: true));
         Assert.Equal(AppTheme.Default, AppTheme.Resolve("unknown", allowRestricted: true));
     }
 }

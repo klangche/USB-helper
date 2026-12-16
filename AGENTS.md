@@ -54,16 +54,16 @@ Controlroom README):
 **Version check** (once per session, before the first task; skip when
 there is no `.controlroom.lock`): read its `version` field. Fetch line 1
 (`# version X.Y.Z`) of
-https://raw.githubusercontent.com/klangche/Controlroom/main/MANIFEST.txt.
+https://raw.githubusercontent.com/klangche/Control-Room/main/MANIFEST.txt.
 Newer there: ask the owner once, as a question with choices, "Controlroom
 <old> -> <new> is available. Update now?" Same major: recommend it.
 New major: recommend reading `VERSIONS.md` in Controlroom first, because
 it may need owner action. Yes: run Update. No, or the fetch fails: carry
 on, do not ask again this session.
 
-**Update** (owner types `update controlroom`, or the legacy
+**Update** (owner types `update controlroom` in any case, with or without space or hyphen (`Update Control-Room`, `update control room`), or the legacy
 `update repo-starter`): follow the Update prompt in the Controlroom
-README (https://github.com/klangche/Controlroom). It keeps the
+README (https://github.com/klangche/Control-Room). It keeps the
 philosophy selection, overwrites the manifest files, restores the
 "## Project" section unchanged, creates the missing labels as in Setup
 step 3, and refreshes `.controlroom.lock`. A repo-starter install
@@ -282,6 +282,11 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
 - Once the owner has decided, proceed without repeatedly reopening the decision.
 - Never invent files, results, approvals, tests, sources, or execution.
 - A completion claim requires evidence from a check. Otherwise state exactly what remains unverified.
+- Everything shown to a user (screens, reports, exports, data files, docs)
+  must be true and agree with every other place that shows it. Each fact in
+  a data file has a source that can be checked (a spec, a vendor page, a
+  measurement). A fact without a verified source is removed or hidden, never
+  shown as if it were known. "Unknown" is shown as unknown, not guessed.
 
 # Change control
 
@@ -304,7 +309,15 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
 # Controlroom additions to section 6
 
 - Every non-release pull request adds one fragment `changes/<issue>-<slug>.md`
-  (`Type:`, `Summary:`, `Breaking:`). Release notes are built from pull
+  (`Type:`, `Summary:`, `Breaking:`, optional `Bump: major|minor|patch`).
+  Never edit the version in a pull request: the `version` workflow sets it
+  after merge from the new fragments (default `Breaking: yes` = major,
+  `Type: Added` = minor, else patch), commits `Version X.Y.Z`, tags
+  `vX.Y.Z`, or opens a `Version X.Y.Z` pull request where the branch is
+  protected. The version file is named in `.controlroom/version.json`
+  (`{"file": "VERSION"}`; empty = off). Rollback: revert the version commit.
+  Without git, each new numbered version carries its own version number.
+  Release notes are built from pull
   request titles and these fragments; release automation removes them.
 
 # Pull request rules
@@ -315,27 +328,94 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
   at release. Never hard-code a branch name; read it from `## Project`.
 - Open it ready, never draft, and only after the mandatory checks are green.
 - Rebase on the integration branch and resolve conflicts before handoff. One change per pull
-  request. Bump the version and add a fragment. State what was tested and
+  request. Add a fragment (never edit the version). State what was tested and
   what was not. With several open pull requests, state the merge order.
+- Merge order is enforced: write `after #N` (or `depends on #N`) in the body
+  for every pull request that must merge first. The `merge-order` check
+  fails until each one is merged and is re-run when it merges. It is a
+  required check, listed in the owner steps issue.
+- A CI job that never got a runner is re-run automatically, up to 3 times
+  (`retry-no-runner`, watched workflows in `.controlroom/ci.json`, default
+  `["CI"]`). A real failure is never re-run.
+- Steps only a person can do after a release are listed in
+  `.controlroom/release-steps.json` (`{"steps": [{"title": "...", "url": "..."}]}`,
+  edited by the owner; `## Project` stays untouched). Merging the release
+  opens one issue with a direct link for each (`release-steps`).
+- Head branches are deleted automatically after merge: a repository setting
+  (`https://github.com/OWNER/REPO/settings`, Pull Requests, "Automatically
+  delete head branches"). The owner steps issue lists it as a checkbox with
+  this link. Never delete `main`, `dev` or the release branch.
 - Testable before merge: if the change is an app or anything the owner
   should try, CI runs on `pull_request` and uploads the build as an artifact
-  (or a preview link). The pull request body starts with a `Testa här`
+  (or a preview link). The pull request body starts with a `Test here`
   section linking it (the Actions run's artifacts or the preview). Update it
   when CI finishes; mark ready only after that. If no artifact can be made,
   say why at the top and explain how to test. The owner must never have to
   merge just to test.
-- Screenshots: a pull request with a graphical change includes screenshots of
-  the changed views. Default: the `pr-screenshots` workflow (Playwright, set
-  up via `.controlroom/screenshots.json`) runs on `pull_request`, uploads
-  them as artifacts and comments the link next to `Testa här`. When CI cannot
-  run (AI chat without git), the agent takes screenshots itself and shows
-  them with the version. If neither works, say why in the body.
+- Unsigned installer artifacts (`.msix`, `.msi`, `.exe`, `.dmg`, `.pkg` and
+  similar) can be flagged by Chrome Safe Browsing ("contains malware",
+  "suspicious site") even when clean: new, rarely downloaded, unsigned files
+  score low, and GitHub serves Actions artifacts as `<name>.zip` from a blob
+  host.
+  1. Triage first. Did the build script, manifest, dependencies or
+     third-party actions change since the last clean release? Is the size
+     about the same as the previous one? Any unexpected binaries or scripts
+     inside? If anything differs, stop and treat it as real. Write the
+     triage in the pull request.
+  2. Never tell humans to download installer artifacts in a browser. The
+     `Test here` section (and any reminder or doc) gives
+     `gh run download <run-id> -R <owner>/<repo> -n <artifact-name>` plus the
+     SHA-256 instead of a link. The CLI is not subject to Safe Browsing.
+     Other artifacts keep the browser link.
+  3. Prefer a signed package when the project has a certificate. Unsigned is
+     acceptable only when the store signs it.
+  4. CI prints the SHA-256 of every artifact in the run summary
+     (`sha256sum` into `$GITHUB_STEP_SUMMARY`).
+  5. If a browser warns anyway: verify the hash, use Keep in Chrome's
+     download list, and report the false positive at
+     https://safebrowsing.google.com/safebrowsing/report_error/ and
+     https://www.microsoft.com/wdsi/filesubmission.
+  6. Never rename, password-zip or obfuscate the file to dodge the warning.
+     It looks like malware and does not fix the cause.
+- Screenshots: a pull request with a graphical change shows the changed
+  views next to the integration branch's, as set by `type` in
+  `.controlroom/screenshots.json` (`app`, `web`, `url`, `cli`, `none`,
+  `custom`). The `pr-screenshots` workflow stores them on a `screenshots`
+  branch and comments once, updated in place. The PR body says which type, or
+  why none. A project with no visual output sets `none`. When CI cannot run
+  (AI chat without git), the agent takes screenshots itself and shows them
+  with the version.
 - Without git (AI chat): keep numbered versions with a changelog line and
   never overwrite the previous one, so a rollback is always possible. Show
   the test link or file first, together with the version.
-- The agent does the work (default branch = integration branch, protection on
-  integration and release branch requiring CI); the owner only approves. If impossible, guide and
-  verify through the API.
+- The agent does the work (default branch = release branch, all pull requests
+  target the integration branch, protection on integration and release branch
+  requiring CI); the owner only approves. If impossible, guide and verify
+  through the API.
+- Setup step 3 above is amended: create the integration branch if it is
+  missing, but the default branch stays the release branch (`main`). The
+  default branch is what visitors, clones and the README reach; the
+  integration branch is where work and betas happen.
+- GitHub closes "Closes #N" issues only on a merge to the default branch. The
+  `close-issues` workflow closes them on a merge to the integration branch.
+- The `pr-target` workflow fails a pull request to the release branch unless
+  it comes from the integration branch (the release) or is named `hotfix/...`.
+  If it fails, change the base to the integration branch.
+- Owner-only steps (repository settings, protection, default branch, secrets)
+  always become one issue (label `documentation`), and the pull request links
+  it. The issue is a foolproof guide, in English. Every step has: a direct
+  link to the exact settings page; numbered clicks, each naming the button or
+  field as it is written on screen; the exact text to type and the exact
+  option to pick; what NOT to tick; and how to see that it worked. Before
+  opening it, the agent checks through the API what is already done and marks
+  those steps "done (checked)". What it cannot check is marked "could not be
+  checked". The issue ends with "Done when ...". Never write only "go to
+  Settings". `python scripts/controlroom.py update` prints the guide with
+  `OWNER/REPO`, branch names and check names filled in from the repository.
+  When the owner says the steps are done, the agent runs
+  `python scripts/controlroom.py owner-steps` (exit 0 = every checkable step is
+  done), updates each step's state in the issue, and closes the issue when
+  all checkable steps pass; a step that cannot be checked is asked once.
 
 # Release stop
 
@@ -355,15 +435,15 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
   two tasks are in progress at a time (the work-in-progress limit).
 - A new idea or feature request while the limit is reached is not started.
   Park it in the idea bank, tell the owner in one line, and carry on.
-- Idea bank: with git, GitHub issues labelled `idé`. Without git, the file
+- Idea bank: with git, GitHub issues labelled `idea`. Without git, the file
   `IDEABANK.md`. Each idea records its date and the pull request or version
   it came from. Duplicates are merged automatically.
 - Go through the idea bank at each release (with the release stop) and when a
   task finishes, never continuously. Then merge duplicates, suggest combining
   related ideas, and suggest turning ideas into issues.
 - When an idea competes with work in progress, ask with two clickable
-  options: "Avsluta pågående (rekommenderas)" and "Prioritera idén". The
-  recommended option is always marked "(rekommenderas)".
+  options: "Finish current work (recommended)" and "Prioritize the idea". The
+  recommended option is always marked "(recommended)".
 
 # MCP integrations (Code Mode)
 
@@ -387,6 +467,67 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
   behaviour stays as today (`main`) until the owner approves the proposed
   `Integration branch: dev`, `Release branch: main`, `Release after features: 5`
   (`update --adopt-branches` writes them). New installs get these values.
+- When `update` prints "Owner action needed" (the default branch is still the
+  integration branch while the release branch differs), open that issue as
+  printed, with its direct links, and link it in the update pull request.
+
+# Post-merge update
+
+- A pull request that needs a follow-up carries the label `follow-up` or the
+  ticked box "Needs follow-up". When it merges, the `post-merge` workflow
+  adds one line to the single open issue `Post-merge updates` (it opens it
+  if none is open). Merging the release pull request closes that issue; when
+  the integration and release branch are the same there is no release pull
+  request, so the agent closes the issue after handling it. Without git, do
+  the same check right after the owner approves a version.
+- The agent checks whether the merge makes rules, memory notes, the
+  `MANIFEST.txt` list or docs out of date, and fixes them in one follow-up
+  pull request per release titled `Post-merge: ...` (a new numbered version without
+  git). If nothing is out of date, comment why and close the issue.
+- Updates are never made directly on the integration or release branch. The
+  follow-up has a `changes/` fragment (the version follows after merge), so it is traceable
+  and rolls back by reverting it.
+- Rules the owner decided are changed only after the owner agrees. The agent
+  records what was decided, it does not invent rules.
+- The follow-up never triggers another follow-up.
+
+# Update check
+
+- The `update-check` workflow uses no AI and no tokens. Weekly, and when a
+  release pull request opens, it compares the installed Controlroom with
+  Controlroom `main` and keeps one rolling issue `Controlroom update
+  available`. It flags minor and major versions and changed rules or
+  philosophy text, and ignores other patch releases. Without git, compare the
+  installed version with the latest once per release.
+- Never update on your own. When the owner says `update controlroom` (also `update control room`, `update Control-Room`, `update ControlRoom`: ignore case, spaces and hyphens), run the
+  update and close the issue in that pull request.
+
+# Commit credit
+
+- Credit goes to whoever actually orchestrates the work: the person who asked
+  for it and drives it in this session. That person is the git author of the
+  agent's commits (`git commit --author "Name <id+login@users.noreply.github.com>"`);
+  the agent is credited with a trailer `Co-authored-by: <agent name and noreply address>`.
+  Never credit someone who did not request or drive the work.
+- Take the orchestrator from the session (the requester's login, shown in the
+  session context or `gh api user`). `Owner:` in `## Project` is only the
+  fallback when the session names no one.
+- GitHub counts a commit for a person when their email or noreply address is
+  the author or in a `Co-authored-by` line. Use the noreply address
+  (`<id>+<login>@users.noreply.github.com`), never a private email, unless
+  they say otherwise.
+- Do not rewrite history to change credit on existing commits; apply the rule
+  to new commits only.
+- Without git: each version's changelog line names the orchestrator as author
+  and the AI as co-author.
+
+# Code
+
+- A data format that other code or people read (database, config, export)
+  has a version `MAJOR.MINOR`. An addition that old readers can ignore is
+  a minor version (6.1 -> 6.2). A removal, rename or change of meaning is a
+  major version (6.x -> 7.0) in a new folder, with a migration. Do not make
+  a new major for an addition.
 
 # Selected philosophies
 

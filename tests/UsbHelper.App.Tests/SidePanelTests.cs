@@ -12,7 +12,7 @@ public sealed class SidePanelTests
     [InlineData("{Binding Findings}", "{x:Static res:Strings.Findings}")]
     public void EachListHasItsHeadingRightAboveIt(string list, string heading)
     {
-        var items = Xaml("MainWindow.axaml").Descendants(Avalonia + "ItemsControl").Single(element => (string?)element.Attribute("ItemsSource") == list);
+        var items = Xaml("ResultsArea.axaml").Descendants(Avalonia + "ItemsControl").Single(element => (string?)element.Attribute("ItemsSource") == list);
 
         var above = items.ElementsBeforeSelf().Last();
         Assert.Equal(Avalonia + "TextBlock", above.Name);

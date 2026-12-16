@@ -1,0 +1,188 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:UsbHelper.App"
+             xmlns:vm="using:UsbHelper.App.ViewModels"
+             xmlns:res="using:UsbHelper.App.Resources"
+             x:Class="UsbHelper.App.DesignShell"
+             x:DataType="vm:MainViewModel">
+  <!-- The new design (side track): a sidebar, an always-visible header and the live line around the same tree and the same
+       view model. The sidebar list picks the tab. Same on Windows and Mac. -->
+  <UserControl.Styles>
+    <!-- Sidebar tabs, System Settings style: a calm list, a rounded accent pill on the selected tab. Local to this shell. -->
+    <Style Selector="ListBox.nav">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="Margin" Value="0,2" />
+      <Setter Property="FontSize" Value="14" />
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="#007AFF" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem:selected:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#007AFF" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <!-- The tab strip is replaced by the sidebar list. -->
+    <Style Selector="TabControl#Tabs /template/ ItemsPresenter#PART_ItemsPresenter">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <!-- The camera / audio / multimedia mark in the tree: a small round icon chip in this design. -->
+    <Style Selector="Border.kind">
+      <Setter Property="Width" Value="18" />
+      <Setter Property="Height" Value="18" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.kind > TextBlock">
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Border DockPanel.Dock="Left" Width="190" Padding="10,14" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,0,1,0">
+      <StackPanel Spacing="2">
+        <TextBlock Text="USB Helper" FontSize="16" FontWeight="SemiBold" Margin="12,0,0,12" />
+        <ListBox Classes="nav" SelectedIndex="{Binding #Tabs.SelectedIndex, Mode=TwoWay}">
+          <ListBoxItem Content="Tree" />
+          <ListBoxItem Content="Overview" />
+          <ListBoxItem Content="Tests" />
+          <ListBoxItem Content="Log" />
+          <ListBoxItem Content="Settings" />
+          <ListBoxItem Content="About" />
+        </ListBox>
+        <Border Height="1" Margin="8,12" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+        <Button Command="{Binding RefreshCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+          <DockPanel>
+            <TextBlock x:Name="RefreshKeys" DockPanel.Dock="Right" FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
+            <TextBlock Text="Refresh" />
+          </DockPanel>
+        </Button>
+        <Border Height="1" Margin="8,8" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+        <Button Content="Export" Command="{Binding ExportSetupCommand}" HorizontalAlignment="Stretch" />
+      </StackPanel>
+    </Border>
+
+    <!-- File and Help in the window on Windows; on macOS they are in the native menu bar only (hidden here, so they do not appear twice). -->
+    <Menu x:Name="MenuBar" DockPanel.Dock="Top">
+      <MenuItem Header="{x:Static res:Strings.MenuFile}">
+        <MenuItem Header="{x:Static res:Strings.MenuRefresh}" Command="{Binding RefreshCommand}" InputGesture="F5" />
+        <MenuItem Header="{x:Static res:Strings.MenuSettings}" Command="{Binding SettingsCommand}" />
+        <MenuItem Header="{x:Static res:Strings.MenuExit}" Command="{Binding ExitCommand}" />
+      </MenuItem>
+      <MenuItem Header="{x:Static res:Strings.MenuHelp}">
+        <MenuItem Header="{x:Static res:Strings.MenuCheckForUpdates}" Command="{Binding Update.CheckNow}" />
+        <MenuItem Header="{Binding Unlock.MenuText}" Command="{Binding UnlockCommand}" />
+        <MenuItem Header="{x:Static res:Strings.MenuAbout}" Command="{Binding AboutCommand}" />
+      </MenuItem>
+    </Menu>
+
+    <!-- The live line: proves the data is live and analysed. -->
+    <Border DockPanel.Dock="Bottom" Padding="12,2" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,1,0,0">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Left" Text="{Binding Aliveness.StatusText}" FontSize="13" Opacity="0.8" VerticalAlignment="Center" Margin="0,0,12,0" />
+        <TextBlock DockPanel.Dock="Right" Text="{Binding Aliveness.LastEventText}" FontSize="13" Opacity="0.8" VerticalAlignment="Center" Margin="12,0,0,0" />
+        <app:AlivenessStrip Height="40" Trace="{Binding Aliveness.Trace}" />
+      </DockPanel>
+    </Border>
+
+    <!-- The header: what the result is judged by, always in view. -->
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="16,12,16,8">
+      <DropDownButton Content="{Binding ProfileMenuText}" FontSize="14">
+        <DropDownButton.Flyout>
+          <Flyout>
+            <ItemsControl ItemsSource="{Binding Guides}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:GuideOption">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <RadioButton GroupName="DesignGuides" IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsEnabled}" Content="{Binding Label}" />
+                    <!-- The ProAV mark (#299) and the ⓘ with the philosophy's details (#397), as in the classic selector. -->
+                    <Border IsVisible="{Binding IsProAv}" Background="{DynamicResource AppBadgeNeutral}" CornerRadius="2" Padding="3,0" VerticalAlignment="Center"
+                            ToolTip.Tip="{x:Static res:Strings.ProAvTip}">
+                      <TextBlock Text="{x:Static res:Strings.ProAvMark}" Foreground="White" FontSize="8" FontWeight="SemiBold" />
+                    </Border>
+                    <Button Content="ⓘ" IsVisible="{Binding HasInfo}" Padding="2,0" Background="Transparent" BorderThickness="0"
+                            VerticalAlignment="Center" ToolTip.Tip="{Binding Detail}" AutomationProperties.Name="{x:Static res:Strings.GuideInfoButtonTip}"
+                            AutomationProperties.HelpText="{Binding Detail}">
+                      <Button.Flyout>
+                        <Flyout Placement="RightEdgeAlignedTop">
+                          <ContentControl Content="{Binding Info}" />
+                        </Flyout>
+                      </Button.Flyout>
+                    </Button>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Flyout>
+        </DropDownButton.Flyout>
+      </DropDownButton>
+      <DropDownButton Content="Systems" FontSize="14">
+        <DropDownButton.Flyout>
+          <Flyout>
+            <ItemsControl ItemsSource="{Binding PlatformGroups}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PlatformGroup">
+                  <StackPanel Orientation="Horizontal" Spacing="12">
+                    <TextBlock Text="{Binding Name}" Width="120" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <ItemsControl ItemsSource="{Binding Chips}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <StackPanel Orientation="Horizontal" Spacing="12" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ProfileOption">
+                          <CheckBox Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Flyout>
+        </DropDownButton.Flyout>
+      </DropDownButton>
+      <CheckBox Content="{x:Static res:Strings.IncludeThisComputer}" IsChecked="{Binding IncludeThisComputer}" FontSize="14" VerticalAlignment="Center" />
+      <TextBlock Text="{Binding DetectedComputer}" FontSize="13" Opacity="0.8" VerticalAlignment="Center" />
+    </StackPanel>
+
+    <!-- Tabs, not windows or popups; the results always sit beside the tree. -->
+    <TabControl x:Name="Tabs" Margin="16,0,16,12" SelectionChanged="TabChanged">
+      <TabItem Header="Tree" FontSize="14">
+        <Grid ColumnDefinitions="3*,6,2*">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Text="{Binding LoadingStage}" IsVisible="{Binding IsLoading}" Margin="0,0,0,8" />
+            <TextBlock DockPanel.Dock="Top" Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <app:TreeArea />
+          </DockPanel>
+          <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+          <app:ResultsArea Grid.Column="2" />
+        </Grid>
+      </TabItem>
+      <TabItem Header="Overview" FontSize="14">
+        <app:OverviewView x:Name="OverviewHost" Margin="0,8,0,0" />
+      </TabItem>
+      <TabItem Header="Tests" FontSize="14">
+        <app:TestsView DataContext="{Binding Tests}" />
+      </TabItem>
+      <TabItem Header="Log" FontSize="14">
+        <app:LogView DataContext="{Binding Log}" />
+      </TabItem>
+      <TabItem Header="Settings" FontSize="14">
+        <ScrollViewer><ContentControl x:Name="SettingsHost" HorizontalAlignment="Left" /></ScrollViewer>
+      </TabItem>
+      <TabItem Header="About" FontSize="14">
+        <ContentControl x:Name="AboutHost" HorizontalAlignment="Left" />
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>
