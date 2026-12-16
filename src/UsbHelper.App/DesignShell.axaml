@@ -9,11 +9,11 @@
        view model. The sidebar list picks the tab. Same on Windows and Mac. -->
   <UserControl.Resources>
     <!-- This design's sizes for the kind mark in the tree (a small round icon chip) and the Results banner (smaller, quieter). -->
-    <CornerRadius x:Key="KindChipRadius">10</CornerRadius>
+    <CornerRadius x:Key="KindChipRadius">8</CornerRadius>
     <Thickness x:Key="KindChipPadding">0</Thickness>
-    <x:Double x:Key="KindChipMinWidth">20</x:Double>
-    <x:Double x:Key="KindChipHeight">20</x:Double>
-    <x:Double x:Key="KindChipFontSize">11</x:Double>
+    <x:Double x:Key="KindChipMinWidth">16</x:Double>
+    <x:Double x:Key="KindChipHeight">16</x:Double>
+    <x:Double x:Key="KindChipFontSize">9</x:Double>
     <CornerRadius x:Key="BannerRadius">10</CornerRadius>
     <Thickness x:Key="BannerPadding">8,3</Thickness>
     <x:Double x:Key="BannerFontSize">12</x:Double>
