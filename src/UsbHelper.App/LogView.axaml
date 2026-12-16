@@ -11,14 +11,6 @@
       <TextBlock x:Name="ExportResult" VerticalAlignment="Center" TextWrapping="Wrap" />
     </StackPanel>
     <!-- Every entry with its time, newest at the bottom; the view follows new entries. -->
-    <ScrollViewer x:Name="Entries">
-      <ItemsControl ItemsSource="{Binding Lines}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="x:String">
-            <SelectableTextBlock Text="{Binding}" FontFamily="monospace" TextWrapping="Wrap" />
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-    </ScrollViewer>
+    <app:ContinuousLog x:Name="Entries" Lines="{Binding Lines}" />
   </DockPanel>
 </UserControl>
