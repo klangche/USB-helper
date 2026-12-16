@@ -612,6 +612,15 @@ public sealed class NodeViewModel : ObservableObject
         private set => SetField(ref displayTrunkColor, value);
     }
 
+    /// <summary>The first guide column of this row is the host's Displays trunk (drawn closer to the USB trunk).</summary>
+    public bool HasDisplayGuide
+    {
+        get => hasDisplayGuide;
+        private set => SetField(ref hasDisplayGuide, value);
+    }
+
+    private bool hasDisplayGuide;
+
     /// <summary>False for the host, the top of the tree.</summary>
     public bool HasLine { get; }
 
@@ -1064,6 +1073,7 @@ public sealed class NodeViewModel : ObservableObject
     // elbow, their trunk covers the USB rows only, and the Displays group's elbow leaves the host at the first column.
     private void PaintChildren(IReadOnlyList<string?> childLines)
     {
+        var displayGuide = Id == HostId ? Rows.Any(row => row.Id == DisplaysId) : HasDisplayGuide;
         var onHost = Id == HostId;
         var usb = onHost ? Rows.Where(row => row.Id != DisplaysId).ToList() : [.. Rows];
         var displays = onHost ? Rows.FirstOrDefault(row => row.Id == DisplaysId) : null;
@@ -1076,6 +1086,7 @@ public sealed class NodeViewModel : ObservableObject
             var at = usb.IndexOf(child);
             IReadOnlyList<string?> lines = displays != null && !isDisplays ? [DisplayTrunkColor] : childLines;
             child.Guides = lines;
+            child.HasDisplayGuide = displayGuide;
             child.IsLastRow = isDisplays || at == usb.Count - 1;
             child.TrunkAboveColor = isDisplays ? Color(child.PathStatus) : Color(Worst(usb.Skip(at).Select(item => item.PathStatus)));
             child.TrunkBelowColor = !isDisplays && at < usb.Count - 1 ? Color(Worst(usb.Skip(at + 1).Select(item => item.PathStatus))) : null;

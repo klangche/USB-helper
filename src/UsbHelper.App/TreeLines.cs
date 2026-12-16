@@ -53,11 +53,24 @@ public sealed class TreeLines : Decorator
     /// The host's second trunk (#828): when the host has displays, its row has two dots side by side, the first with the
     /// trunk of the Displays line, in this colour, the second with the USB trunk. Null for every other item.
     /// </summary>
+    /// <summary>The first guide column is the host's Displays trunk: it is drawn closer to the USB trunk.</summary>
+    public static readonly StyledProperty<bool> DisplayGuideProperty = AvaloniaProperty.Register<TreeLines, bool>(nameof(DisplayGuide));
+
+    public bool DisplayGuide
+    {
+        get => GetValue(DisplayGuideProperty);
+        set => SetValue(DisplayGuideProperty, value);
+    }
+
+    /// <summary>How far the Displays trunk is moved toward the USB trunk, so the two lines sit close.</summary>
+    private const double DisplayShift = 10;
+
     public static readonly StyledProperty<string?> SecondTrunkProperty = AvaloniaProperty.Register<TreeLines, string?>(nameof(SecondTrunk));
 
     static TreeLines()
     {
         AffectsMeasure<TreeLines>(GuidesProperty, HasLineProperty, SecondTrunkProperty);
+        AffectsRender<TreeLines>(DisplayGuideProperty);
         AffectsRender<TreeLines>(GuidesProperty, HasLineProperty, IsLastProperty, HasChildrenProperty, HasStatusProperty, IsDashedProperty, ElbowBrushProperty,
             TrunkAboveProperty, TrunkBelowProperty, TrunkProperty, SecondTrunkProperty);
     }
@@ -166,12 +179,12 @@ public sealed class TreeLines : Decorator
             {
                 if (trunk != null)
                 {
-                    var x = Center(column);
+                    var x = Center(column) + (column == 0 && DisplayGuide ? DisplayShift : 0);
                     context.DrawLine(TrunkPen(trunk), new Point(x, 0), new Point(x, height));
                 }
                 column++;
             }
-            var elbow = Center(column);
+            var elbow = Center(column) + (column == 0 && DisplayGuide ? DisplayShift : 0);
             // The parent's trunk down to the curve, and on past this row unless this is the last child.
             context.DrawLine(TrunkPen(TrunkAbove), new Point(elbow, 0), new Point(elbow, middle - Radius));
             if (!IsLast)
@@ -193,7 +206,7 @@ public sealed class TreeLines : Decorator
         if (SecondTrunk != null)
         {
             // The Displays line leaves the host on its own, beside the USB trunk (#828).
-            var second = Center(column);
+            var second = Center(column) + DisplayShift;
             context.DrawLine(TrunkPen(SecondTrunk), new Point(second, middle), new Point(second, height));
             context.DrawEllipse(TrunkPen(SecondTrunk).Brush, null, new Point(second, middle), DotRadius, DotRadius);
             column++;

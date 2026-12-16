@@ -7,7 +7,7 @@
         xmlns:res="using:UsbHelper.App.Resources"
         x:Class="UsbHelper.App.MainWindow"
         x:DataType="vm:MainViewModel"
-        Width="1100" Height="700" MinWidth="640" MinHeight="400" WindowStartupLocation="CenterScreen"
+        Width="1320" Height="700" MinWidth="640" MinHeight="400" WindowStartupLocation="CenterScreen"
         Title="{x:Static res:Strings.WindowTitle}">
 
   <!-- F5 refreshes from anywhere in the window; the Refresh button left the top bar (owner order 2026-11-17). -->
@@ -277,7 +277,7 @@
       </DockPanel>
     </Border>
 
-    <Grid ColumnDefinitions="3*,6,2*" Margin="12,0,12,12">
+    <Grid ColumnDefinitions="4*,6,2*" Margin="12,0,12,12">
 
       <DockPanel Grid.Column="0">
         <TextBlock DockPanel.Dock="Top" Text="{Binding LoadingStage}" IsVisible="{Binding IsLoading}" Margin="0,0,0,8" />
@@ -370,7 +370,7 @@
             <TreeDataTemplate x:DataType="vm:NodeViewModel" ItemsSource="{Binding Rows}">
               <DockPanel Height="24" ToolTip.Tip="{Binding RowTip}"
                          Background="{Binding RowTint, Converter={x:Static app:HexBrushConverter.Instance}}">
-                <app:TreeLines DockPanel.Dock="Left" Guides="{Binding Guides}" HasLine="{Binding HasLine}" IsLast="{Binding IsLastRow}"
+                <app:TreeLines DockPanel.Dock="Left" Guides="{Binding Guides}" DisplayGuide="{Binding HasDisplayGuide}" HasLine="{Binding HasLine}" IsLast="{Binding IsLastRow}"
                                HasChildren="{Binding ShowsChildren}" HasStatus="{Binding HasStatus}" IsDashed="{Binding IsUserMarked}"
                                TrunkAbove="{Binding TrunkAboveColor}" TrunkBelow="{Binding TrunkBelowColor}" Trunk="{Binding TrunkColor}" SecondTrunk="{Binding DisplayTrunkColor}"
                                ElbowBrush="{Binding ElbowColor, Converter={x:Static app:HexBrushConverter.Instance}}">
