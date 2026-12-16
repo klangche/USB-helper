@@ -39,7 +39,7 @@ public static partial class MacCameraReader
                         .Select(range => SendDouble(range, Selector("maxFrameRate"))).DefaultIfEmpty(0).Max();
                     modes.Add(new CameraMode(size.Width, size.Height, fps));
                 }
-                cameras.Add(new CameraDevice(name, CameraDevice.Summarize(modes)));
+                cameras.Add(new CameraDevice(name, CameraDevice.Summarize(modes), Text(Send(device, Selector("uniqueID")))));
             }
             return cameras;
         }

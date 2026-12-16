@@ -8,7 +8,7 @@ public sealed record CameraMode(int Width, int Height, double MaxFps)
 }
 
 /// <summary>A camera the system lists, with what it says it can do. Read without opening the camera (#872).</summary>
-public sealed record CameraDevice(string Name, IReadOnlyList<CameraMode> Modes)
+public sealed record CameraDevice(string Name, IReadOnlyList<CameraMode> Modes, string? Id = null)
 {
     public override string ToString() => Name;
 

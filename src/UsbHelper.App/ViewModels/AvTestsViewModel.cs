@@ -16,34 +16,47 @@ public sealed class AvTestsViewModel : ObservableObject
     /// <summary>How long the microphone records.</summary>
     public const double MicrophoneSeconds = 5;
 
+    /// <summary>How long the steady tone of a measurement lasts.</summary>
+    public const double MeasureSeconds = 5;
+
     /// <summary>How long the speaker plays.</summary>
     public const double SpeakerSeconds = 3;
 
     private readonly Func<(IReadOnlyList<AudioDevice> Inputs, IReadOnlyList<AudioDevice> Outputs)> list;
-    private readonly Func<AudioDevice, double, CancellationToken, Task<MicrophoneResult>> record;
-    private readonly Func<AudioDevice, double, CancellationToken, Task> play;
+    private readonly Func<AudioDevice, double, CancellationToken, Task<AudioRecording>> record;
+    private readonly Func<AudioDevice, float[]?, double, CancellationToken, Task> play;
     private readonly Func<Task<IReadOnlyList<CameraDevice>>> listCameras;
     private bool camera;
     private CameraDevice? chosenCamera;
+    private CameraMode? chosenMode;
+    private bool allModes;
+    private readonly Func<CameraDevice, CameraMode?, double, CancellationToken, Task<CameraMeasurement>> measureCamera;
     private string cameraText = "";
     private bool microphone;
     private bool speaker;
+    private SpeakerSource source;
+    private readonly Func<AudioDevice, AudioDevice, double, CancellationToken, Task<AudioResult>> measure;
+    private float[]? lastRecording;
     private AudioDevice? input;
     private AudioDevice? output;
     private string microphoneText = "";
     private string speakerText = "";
 
     public AvTestsViewModel()
-        : this(AudioDevices.List, AudioDevices.RecordAsync, AudioDevices.PlayToneAsync, CameraDevices.ListAsync)
+        : this(AudioDevices.List, AudioDevices.RecordAsync, AudioDevices.PlayAsync, CameraDevices.ListAsync)
     {
     }
 
     public AvTestsViewModel(
         Func<(IReadOnlyList<AudioDevice> Inputs, IReadOnlyList<AudioDevice> Outputs)> list,
-        Func<AudioDevice, double, CancellationToken, Task<MicrophoneResult>> record,
-        Func<AudioDevice, double, CancellationToken, Task> play,
-        Func<Task<IReadOnlyList<CameraDevice>>>? listCameras = null)
+        Func<AudioDevice, double, CancellationToken, Task<AudioRecording>> record,
+        Func<AudioDevice, float[]?, double, CancellationToken, Task> play,
+        Func<Task<IReadOnlyList<CameraDevice>>>? listCameras = null,
+        Func<AudioDevice, AudioDevice, double, CancellationToken, Task<AudioResult>>? measure = null,
+        Func<CameraDevice, CameraMode?, double, CancellationToken, Task<CameraMeasurement>>? measureCamera = null)
     {
+        this.measureCamera = measureCamera ?? CameraDevices.MeasureAsync;
+        this.measure = measure ?? AudioDevices.MeasureAsync;
         this.listCameras = listCameras ?? (() => Task.FromResult<IReadOnlyList<CameraDevice>>([]));
         this.list = list;
         this.record = record;
@@ -74,8 +87,39 @@ public sealed class AvTestsViewModel : ObservableObject
     public CameraDevice? ChosenCamera
     {
         get => chosenCamera;
-        set => SetField(ref chosenCamera, value);
+        set
+        {
+            if (SetField(ref chosenCamera, value))
+            {
+                CameraModes.Clear();
+                foreach (var mode in value?.Modes ?? [])
+                {
+                    CameraModes.Add(mode);
+                }
+                ChosenMode = CameraModes.FirstOrDefault();
+            }
+        }
     }
+
+    /// <summary>The sizes the chosen camera lists, biggest first.</summary>
+    public ObservableCollection<CameraMode> CameraModes { get; } = [];
+
+    /// <summary>The size to test; the biggest by default.</summary>
+    public CameraMode? ChosenMode
+    {
+        get => chosenMode;
+        set => SetField(ref chosenMode, value);
+    }
+
+    /// <summary>Test every size the camera lists, one after the other, instead of only the chosen one.</summary>
+    public bool AllModes
+    {
+        get => allModes;
+        set => SetField(ref allModes, value);
+    }
+
+    /// <summary>How long the camera is watched at each size.</summary>
+    public const double CameraSeconds = 5;
 
     /// <summary>The camera's sizes and frame rates, or why there are none; empty before a run.</summary>
     public string CameraText
@@ -115,6 +159,46 @@ public sealed class AvTestsViewModel : ObservableObject
                 Changed?.Invoke();
             }
         }
+    }
+
+    /// <summary>What the speaker plays: false (the default) is the microphone's recording played back, true the test tone (#876).</summary>
+    public bool PlayTone
+    {
+        get => source == SpeakerSource.Tone;
+        set => Choose(SpeakerSource.Tone, value);
+    }
+
+    /// <summary>The speaker plays back a recording: the default.</summary>
+    public bool PlayRecording
+    {
+        get => source == SpeakerSource.Record;
+        set => Choose(SpeakerSource.Record, value);
+    }
+
+    /// <summary>The speaker plays the test signal while the microphone records it, and the two are compared (#876).</summary>
+    public bool PlayMeasure
+    {
+        get => source == SpeakerSource.Measure;
+        set => Choose(SpeakerSource.Measure, value);
+    }
+
+    private void Choose(SpeakerSource chosen, bool on)
+    {
+        if (on && source != chosen)
+        {
+            source = chosen;
+            OnPropertyChanged(nameof(PlayTone));
+            OnPropertyChanged(nameof(PlayRecording));
+            OnPropertyChanged(nameof(PlayMeasure));
+        }
+    }
+
+    /// <summary>What the speaker plays (#876).</summary>
+    private enum SpeakerSource
+    {
+        Record,
+        Tone,
+        Measure,
     }
 
     public AudioDevice? Input
@@ -206,8 +290,9 @@ public sealed class AvTestsViewModel : ObservableObject
         if (camera)
         {
             await RefreshCamerasAsync();
-            RunCamera(note);
+            await RunCamera(note, cancel);
         }
+        lastRecording = null;
         if (microphone)
         {
             await RunMicrophone(note, cancel);
@@ -218,11 +303,47 @@ public sealed class AvTestsViewModel : ObservableObject
         }
     }
 
-    private void RunCamera(Action<string> note)
+    private async Task RunCamera(Action<string> note, CancellationToken cancel)
     {
-        CameraText = ChosenCamera is { } device ? DescribeCamera(device) : Strings.TestsNoCamera;
-        note(CameraText);
+        if (ChosenCamera is not { } device)
+        {
+            CameraText = Strings.TestsNoCamera;
+            note(CameraText);
+            return;
+        }
+        // What the camera says it can do first, then what it does at each size tested.
+        var lines = new List<string> { DescribeCamera(device) };
+        CameraText = lines[0];
+        note(lines[0]);
+        var modes = allModes ? [.. device.Modes] : chosenMode == null ? new List<CameraMode>() : [chosenMode];
+        if (modes.Count == 0)
+        {
+            modes.Add(null!);
+        }
+        foreach (var mode in modes)
+        {
+            note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogCameraOpen, device.Name, mode?.ToString() ?? ""));
+            try
+            {
+                lines.Add(DescribeMeasurement(device, await measureCamera(device, mode, CameraSeconds, cancel)));
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                lines.Add(string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraFailed, device.Name, ex.Message));
+            }
+            CameraText = string.Join('\n', lines);
+            note(lines[^1]);
+        }
     }
+
+    /// <summary>"BRIO: 1920×1080, 29.8 fps over 5.0 s, 0 dropped frames, longest gap 41 ms."</summary>
+    public static string DescribeMeasurement(CameraDevice device, CameraMeasurement result) => result.HasFrames
+        ? string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraMeasured, device.Name, result.Width, result.Height, result.Fps, result.Seconds, result.Dropped, result.WorstGapMs)
+        : string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraNoFrames, device.Name);
 
     /// <summary>"BRIO: 3840×2160 up to 30 fps, 1920×1080 up to 60 fps."</summary>
     public static string DescribeCamera(CameraDevice device) => device.Modes.Count == 0
@@ -240,8 +361,9 @@ public sealed class AvTestsViewModel : ObservableObject
         note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogRecording, device.Name));
         try
         {
-            var result = await record(device, MicrophoneSeconds, cancel);
-            MicrophoneText = Describe(device, result);
+            var recording = await record(device, MicrophoneSeconds, cancel);
+            lastRecording = recording.Samples;
+            MicrophoneText = Describe(device, recording.Result);
             note(MicrophoneText);
         }
         catch (OperationCanceledException)
@@ -254,6 +376,76 @@ public sealed class AvTestsViewModel : ObservableObject
         }
     }
 
+    private async Task RunMeasure(AudioDevice output, Action<string> note, CancellationToken cancel)
+    {
+        if (Input is not { } device)
+        {
+            SpeakerText = Strings.TestsNoMicrophone;
+            note(SpeakerText);
+            return;
+        }
+        note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogMeasuring, output.Name, device.Name));
+        try
+        {
+            SpeakerText = DescribeMeasure(output, device, await measure(device, output, MeasureSeconds, cancel));
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            SpeakerText = string.Format(CultureInfo.CurrentCulture, Strings.TestsAudioFailed, output.Name, ex.Message);
+        }
+        note(SpeakerText);
+    }
+
+    /// <summary>"Speaker to Mic: level −3.1 dB, delay 21.4 ms, drift 2 ppm, distortion −62 dB, 0 dropouts, 0 clicks."</summary>
+    public static string DescribeMeasure(AudioDevice output, AudioDevice input, AudioResult result)
+    {
+        if (!result.SignalFound)
+        {
+            return string.Format(CultureInfo.CurrentCulture, Strings.TestsMeasureNotFound, output.Name, input.Name);
+        }
+        return string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.TestsMeasureResult,
+            output.Name,
+            input.Name,
+            result.LevelDb ?? 0,
+            result.Delay?.TotalMilliseconds ?? 0,
+            result.DriftPpm ?? 0,
+            result.ThdPlusNoiseDb ?? 0,
+            result.Count(AudioHiccupKind.Dropout),
+            result.Count(AudioHiccupKind.Click),
+            result.Count(AudioHiccupKind.LevelDrop),
+            result.WeakBands.Count);
+    }
+
+    // The microphone is not ticked, but the speaker plays back a recording: record a few seconds from the chosen input first.
+    private async Task RecordForPlayback(Action<string> note, CancellationToken cancel)
+    {
+        if (Input is not { } device)
+        {
+            SpeakerText = Strings.TestsNoMicrophone;
+            note(SpeakerText);
+            return;
+        }
+        note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogRecording, device.Name));
+        try
+        {
+            lastRecording = (await record(device, MicrophoneSeconds, cancel)).Samples;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            SpeakerText = string.Format(CultureInfo.CurrentCulture, Strings.TestsAudioFailed, device.Name, ex.Message);
+            note(SpeakerText);
+        }
+    }
+
     private async Task RunSpeaker(Action<string> note, CancellationToken cancel)
     {
         if (Output is not { } device)
@@ -262,11 +454,27 @@ public sealed class AvTestsViewModel : ObservableObject
             note(SpeakerText);
             return;
         }
+        if (source == SpeakerSource.Measure)
+        {
+            await RunMeasure(device, note, cancel);
+            return;
+        }
+        if (source == SpeakerSource.Record && lastRecording == null)
+        {
+            // Record is the default: with no microphone test in this run, record first so there is something to play back.
+            await RecordForPlayback(note, cancel);
+            if (lastRecording == null)
+            {
+                return;
+            }
+        }
         note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogPlaying, device.Name));
         try
         {
-            await play(device, SpeakerSeconds, cancel);
-            SpeakerText = string.Format(CultureInfo.CurrentCulture, Strings.TestsSpeakerPlayed, device.Name, TestTone.Frequency, SpeakerSeconds);
+            await play(device, source == SpeakerSource.Tone ? null : lastRecording, SpeakerSeconds, cancel);
+            SpeakerText = source == SpeakerSource.Tone
+                ? string.Format(CultureInfo.CurrentCulture, Strings.TestsSpeakerPlayed, device.Name, TestTone.Frequency, SpeakerSeconds)
+                : string.Format(CultureInfo.CurrentCulture, Strings.TestsSpeakerPlayedBack, device.Name);
             note(SpeakerText);
         }
         catch (OperationCanceledException)
