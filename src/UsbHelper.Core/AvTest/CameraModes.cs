@@ -12,6 +12,19 @@ public sealed record CameraDevice(string Name, IReadOnlyList<CameraMode> Modes, 
 {
     public override string ToString() => Name;
 
+    /// <summary>The sizes most cameras and calls use: 640×480, 1280×720, 1920×1080 and 3840×2160.</summary>
+    public static readonly IReadOnlyList<(int Width, int Height)> CommonSizes = [(640, 480), (1280, 720), (1920, 1080), (3840, 2160)];
+
+    /// <summary>The common sizes this camera lists; all its sizes when it lists none of them.</summary>
+    public IReadOnlyList<CameraMode> CommonModes
+    {
+        get
+        {
+            var common = Modes.Where(mode => CommonSizes.Contains((mode.Width, mode.Height))).ToList();
+            return common.Count > 0 ? common : Modes;
+        }
+    }
+
     /// <summary>Each size once with its highest frame rate, biggest picture first.</summary>
     public static IReadOnlyList<CameraMode> Summarize(IEnumerable<CameraMode> modes) =>
         [.. modes.Where(mode => mode.Width > 0 && mode.Height > 0)

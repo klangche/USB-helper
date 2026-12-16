@@ -25,15 +25,16 @@ public static partial class MacCameraMeter
     private static int width;
     private static int height;
     private static IntPtr counterClass;
+    private static Action<CameraPreview>? previewSink;
+    private static long lastPreview;
 
     /// <summary>Counts frames for <paramref name="seconds"/>; <paramref name="id"/> is the camera's unique ID, <paramref name="size"/> an optional picture size.</summary>
-    public static async Task<CameraMeasurement> MeasureAsync(string id, (int Width, int Height)? size, double seconds, CancellationToken cancel)
+    public static async Task<CameraMeasurement> MeasureAsync(
+        string id, (int Width, int Height)? size, double seconds, Action<CameraPreview>? preview, CancellationToken cancel)
     {
         NativeLibrary.Load(AvFoundation);
-        var video = Send(GetClass("NSString"), Selector("stringWithUTF8String:"), "vide");
-        // 0 not asked yet (the session start asks), 3 allowed; 1 restricted and 2 denied cannot be fixed here.
-        var status = (long)Send(GetClass("AVCaptureDevice"), Selector("authorizationStatusForMediaType:"), video);
-        if (status is 1 or 2)
+        // macOS's own prompt, once; a refusal is a plain message, not a crash.
+        if (!await MacPermissions.RequestAsync(MacPermissions.Camera))
         {
             throw new InvalidOperationException("the camera is not allowed (System Settings, Privacy and Security, Camera)");
         }
@@ -63,6 +64,11 @@ public static partial class MacCameraMeter
         var output = Send(Send(GetClass("AVCaptureVideoDataOutput"), Selector("alloc")), Selector("init"));
         var counter = Send(Send(CounterClass(), Selector("alloc")), Selector("init"));
         var queue = dispatch_queue_create("usb-helper.camera", IntPtr.Zero);
+        // 32-bit BGRA pictures, every camera can give them, so the preview needs no conversion.
+        var settings = Send(GetClass("NSDictionary"), Selector("dictionaryWithObject:forKey:"),
+            Send(GetClass("NSNumber"), Selector("numberWithInt:"), (nuint)BgraFormat),
+            Send(GetClass("NSString"), Selector("stringWithUTF8String:"), "PixelFormatType"));
+        Send(output, Selector("setVideoSettings:"), settings);
         Send(output, Selector("setSampleBufferDelegate:queue:"), counter, queue);
         if (!Yes(Send(session, Selector("canAddOutput:"), output)))
         {
@@ -75,6 +81,8 @@ public static partial class MacCameraMeter
             width = 0;
             height = 0;
             Clock.Restart();
+            previewSink = preview;
+            lastPreview = 0;
         }
         Send(session, Selector("startRunning"));
         try
@@ -84,6 +92,10 @@ public static partial class MacCameraMeter
         finally
         {
             Send(session, Selector("stopRunning"));
+            lock (RunLock)
+            {
+                previewSink = null;
+            }
         }
         lock (RunLock)
         {
@@ -138,7 +150,70 @@ public static partial class MacCameraMeter
             width = (int)(packed & 0xFFFFFFFF);
             height = (int)(packed >> 32);
         }
+        PreviewOf(sampleBuffer);
     }
+
+    // About ten pictures a second, shrunk, to a sink that shows them.
+    private static unsafe void PreviewOf(IntPtr sampleBuffer)
+    {
+        Action<CameraPreview>? sink;
+        lock (RunLock)
+        {
+            sink = previewSink;
+            var now = Clock.ElapsedMilliseconds;
+            if (sink == null || now - lastPreview < 100)
+            {
+                return;
+            }
+            lastPreview = now;
+        }
+        var image = CMSampleBufferGetImageBuffer(sampleBuffer);
+        if (image == IntPtr.Zero || CVPixelBufferLockBaseAddress(image, 1) != 0)
+        {
+            return;
+        }
+        try
+        {
+            var pixelsWide = (int)CVPixelBufferGetWidth(image);
+            var pixelsHigh = (int)CVPixelBufferGetHeight(image);
+            var rowBytes = (int)CVPixelBufferGetBytesPerRow(image);
+            var baseAddress = CVPixelBufferGetBaseAddress(image);
+            if (baseAddress != IntPtr.Zero)
+            {
+                sink(CameraPreview.Shrink(new ReadOnlySpan<byte>((void*)baseAddress, rowBytes * pixelsHigh), pixelsWide, pixelsHigh, rowBytes));
+            }
+        }
+        finally
+        {
+            CVPixelBufferUnlockBaseAddress(image, 1);
+        }
+    }
+
+    // 'BGRA', kCVPixelFormatType_32BGRA.
+    private const int BgraFormat = 0x42475241;
+
+    private const string CoreVideo = "/System/Library/Frameworks/CoreVideo.framework/CoreVideo";
+
+    [LibraryImport(CoreMedia)]
+    private static partial IntPtr CMSampleBufferGetImageBuffer(IntPtr sampleBuffer);
+
+    [LibraryImport(CoreVideo)]
+    private static partial int CVPixelBufferLockBaseAddress(IntPtr buffer, ulong flags);
+
+    [LibraryImport(CoreVideo)]
+    private static partial int CVPixelBufferUnlockBaseAddress(IntPtr buffer, ulong flags);
+
+    [LibraryImport(CoreVideo)]
+    private static partial IntPtr CVPixelBufferGetBaseAddress(IntPtr buffer);
+
+    [LibraryImport(CoreVideo)]
+    private static partial nuint CVPixelBufferGetBytesPerRow(IntPtr buffer);
+
+    [LibraryImport(CoreVideo)]
+    private static partial nuint CVPixelBufferGetWidth(IntPtr buffer);
+
+    [LibraryImport(CoreVideo)]
+    private static partial nuint CVPixelBufferGetHeight(IntPtr buffer);
 
     [LibraryImport(CoreMedia)]
     private static partial IntPtr CMSampleBufferGetFormatDescription(IntPtr sampleBuffer);
