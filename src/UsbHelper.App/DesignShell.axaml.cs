@@ -122,6 +122,10 @@ public partial class DesignShell : UserControl
     private void TabChanged(object? sender, SelectionChangedEventArgs e)
     {
         // The Results panel on the Tree tab already says it; the badge is for the other tabs.
+        if (e.Source != Tabs)
+        {
+            return;
+        }
         StatusBadge.IsVisible = Tabs.SelectedIndex != 0;
         if (e.Source == Tabs && Tabs.SelectedIndex == 0)
         {
