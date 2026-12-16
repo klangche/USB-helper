@@ -1,4 +1,4 @@
-## Testa här
+## Test here
 Link to the CI artifacts or preview, or why none exists and how to test. Update when CI finishes.
 
 Screenshots (graphical changes): link, or why none.

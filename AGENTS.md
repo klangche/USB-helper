@@ -319,7 +319,7 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
   what was not. With several open pull requests, state the merge order.
 - Testable before merge: if the change is an app or anything the owner
   should try, CI runs on `pull_request` and uploads the build as an artifact
-  (or a preview link). The pull request body starts with a `Testa här`
+  (or a preview link). The pull request body starts with a `Test here`
   section linking it (the Actions run's artifacts or the preview). Update it
   when CI finishes; mark ready only after that. If no artifact can be made,
   say why at the top and explain how to test. The owner must never have to
@@ -327,7 +327,7 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
 - Screenshots: a pull request with a graphical change includes screenshots of
   the changed views. Default: the `pr-screenshots` workflow (Playwright, set
   up via `.controlroom/screenshots.json`) runs on `pull_request`, uploads
-  them as artifacts and comments the link next to `Testa här`. When CI cannot
+  them as artifacts and comments the link next to `Test here`. When CI cannot
   run (AI chat without git), the agent takes screenshots itself and shows
   them with the version. If neither works, say why in the body.
 - Without git (AI chat): keep numbered versions with a changelog line and
@@ -355,15 +355,15 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
   two tasks are in progress at a time (the work-in-progress limit).
 - A new idea or feature request while the limit is reached is not started.
   Park it in the idea bank, tell the owner in one line, and carry on.
-- Idea bank: with git, GitHub issues labelled `idé`. Without git, the file
+- Idea bank: with git, GitHub issues labelled `idea`. Without git, the file
   `IDEABANK.md`. Each idea records its date and the pull request or version
   it came from. Duplicates are merged automatically.
 - Go through the idea bank at each release (with the release stop) and when a
   task finishes, never continuously. Then merge duplicates, suggest combining
   related ideas, and suggest turning ideas into issues.
 - When an idea competes with work in progress, ask with two clickable
-  options: "Avsluta pågående (rekommenderas)" and "Prioritera idén". The
-  recommended option is always marked "(rekommenderas)".
+  options: "Finish current work (recommended)" and "Prioritize the idea". The
+  recommended option is always marked "(recommended)".
 
 # MCP integrations (Code Mode)
 
@@ -387,6 +387,22 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
   behaviour stays as today (`main`) until the owner approves the proposed
   `Integration branch: dev`, `Release branch: main`, `Release after features: 5`
   (`update --adopt-branches` writes them). New installs get these values.
+
+# Post-merge update
+
+- After a pull request merges, the `post-merge` workflow opens an issue
+  `Post-merge update: #N`. Without git, do the same check right after the
+  owner approves a version.
+- The agent checks whether the merge makes rules, memory notes, the
+  `MANIFEST.txt` list or docs out of date, and fixes them in one follow-up
+  pull request titled `Post-merge: ...` (a new numbered version without
+  git). If nothing is out of date, comment why and close the issue.
+- Updates are never made directly on the integration or release branch. The
+  follow-up has a version bump and a `changes/` fragment, so it is traceable
+  and rolls back by reverting it.
+- Rules the owner decided are changed only after the owner agrees. The agent
+  records what was decided, it does not invent rules.
+- The follow-up never triggers another follow-up.
 
 # Selected philosophies
 

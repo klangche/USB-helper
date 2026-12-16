@@ -1,0 +1,24 @@
+# Controlroom: after a pull request merges, open one follow-up issue so the
+# agent updates rules, memory and docs through a normal pull request.
+# Never edits files or pushes; the follow-up goes through the usual review.
+name: post-merge
+on:
+  pull_request:
+    types: [closed]
+permissions:
+  issues: write
+jobs:
+  follow-up:
+    if: github.event.pull_request.merged == true && !startsWith(github.event.pull_request.title, 'Post-merge:')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open follow-up issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          gh issue create --label documentation \
+            --title "Post-merge update: #${PR}" \
+            --body "Pull request #${PR} (${TITLE}) merged. The agent checks whether rules, memory and docs need to change because of it. If yes: one pull request titled \`Post-merge: ...\` with a version bump and a \`changes/\` fragment. If no: comment why and close this issue. Rollback is reverting that pull request."
