@@ -37,8 +37,8 @@ many hubs, how deep the tiers, and how many displays.
 
 <table>
   <tr>
-    <td width="50%"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/windows-dark.png" alt="USB-helper on Windows in dark mode"></td>
-    <td width="50%"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/macos-light.png" alt="USB-helper on macOS in light mode"></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows-dark.png" alt="USB-helper on Windows in dark mode"></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/macos-light.png" alt="USB-helper on macOS in light mode"></td>
   </tr>
   <tr>
     <td align="center">Windows, dark mode</td>
@@ -46,8 +46,8 @@ many hubs, how deep the tiers, and how many displays.
   </tr>
 </table>
 
-The app follows the system's dark or light mode. Screenshots from the latest
-stable release.
+The app follows the system's dark or light mode. The screenshots are taken by CI
+from the latest `dev`, so they show the app as it is being built.
 
 ## Features
 
