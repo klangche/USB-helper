@@ -302,6 +302,41 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             {
                 return;
             }
+            await RunExport(viewModel, options, action.Value, screenshot);
+        }
+        catch (Exception ex)
+        {
+            ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ExportSetupFailed, ex.Message);
+        }
+    }
+
+    // The export in memory: the file is opened only when it is finished.
+    private static byte[] MakeExport(MainViewModel viewModel, ExportParts parts, byte[] screenshot, DateTime now)
+    {
+        using var buffer = new MemoryStream();
+        viewModel.Export(buffer, parts, screenshot, now);
+        return buffer.ToArray();
+    }
+
+    // Smaller screens: a window that does not fit the screen's working area, title bar included, opens maximized.
+    private void FitToScreen()
+    {
+        if (Screens.ScreenFromWindow(this) is not { } screen)
+        {
+            return;
+        }
+        var frame = FrameSize ?? ClientSize;
+        if (frame.Width * screen.Scaling > screen.WorkingArea.Width || frame.Height * screen.Scaling > screen.WorkingArea.Height)
+        {
+            WindowState = WindowState.Maximized;
+        }
+    }
+
+    /// <summary>Makes the export the user chose and saves or opens it; shown in the export result line. For the Export popup and the new design's Export tab.</summary>
+    internal async Task RunExport(MainViewModel viewModel, ExportOptions options, ExportAction action, byte[] screenshot)
+    {
+        try
+        {
             var now = DateTime.Now;
             var name = viewModel.SaveFileName(options.Parts, now);
             if (action == ExportAction.Open)
@@ -338,6 +373,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 await stream.WriteAsync(bytes);
             }
             ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ExportSetupSaved, file.Name);
+
         }
         catch (Exception ex)
         {
@@ -345,27 +381,11 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
     }
 
-    // The export in memory: the file is opened only when it is finished.
-    private static byte[] MakeExport(MainViewModel viewModel, ExportParts parts, byte[] screenshot, DateTime now)
-    {
-        using var buffer = new MemoryStream();
-        viewModel.Export(buffer, parts, screenshot, now);
-        return buffer.ToArray();
-    }
+    /// <summary>The export result line's text, for the new design, which shows it in its Export tab.</summary>
+    internal string? ExportResultText => ExportResult.Text;
 
-    // Smaller screens: a window that does not fit the screen's working area, title bar included, opens maximized.
-    private void FitToScreen()
-    {
-        if (Screens.ScreenFromWindow(this) is not { } screen)
-        {
-            return;
-        }
-        var frame = FrameSize ?? ClientSize;
-        if (frame.Width * screen.Scaling > screen.WorkingArea.Width || frame.Height * screen.Scaling > screen.WorkingArea.Height)
-        {
-            WindowState = WindowState.Maximized;
-        }
-    }
+    /// <summary>The window as drawn now, as PNG, for an export.</summary>
+    internal byte[] TakeScreenshot() => Screenshot();
 
     // The window's content as drawn, at the screen's scale, as PNG; an open log or PDF is not part of it, as it was not when
     // those were windows of their own (#637).
