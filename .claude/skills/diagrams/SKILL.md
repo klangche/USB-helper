@@ -25,7 +25,7 @@ owner needs those: `npx skills add cathrynlavery/diagram-design`.
    - Every node and arrow has a label; arrows do not cross where a reorder
      avoids it; at most about 9 nodes per diagram (split otherwise).
    - Text sits inside its box; nothing overlaps.
-   - No icons or emojis; labels and shape carry the meaning (`apple-design`).
+   - No emojis; labels and shape carry the meaning, icons only where they add meaning (`apple-design`).
 5. Render it (Playwright screenshot) and look at the image. Attach the
    screenshot to the pull request when the diagram is part of the change.
 

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "product": "Controlroom",
-  "version": "3.35.1",
+  "version": "3.35.2",
   "config": {
     "schema_version": 1,
     "profile": "all",
@@ -22,10 +22,10 @@
   },
   "files": {
     ".claude/agents/code-reviewer.md": "d13841d7d24987d5c1ea09350f5875cf158e65f121eebf47e6480c5a3708bf5e",
-    ".claude/skills/apple-design/SKILL.md": "7a00727e8571b4f182fde58d2533a073a61ba4582dfc7ab96bd1ef61efcc2862",
+    ".claude/skills/apple-design/SKILL.md": "5afaf32ca30348f52452cadf8898ac47fb0b2d4ba7f2d562d71304ea05afc3cd",
     ".claude/skills/debugging/SKILL.md": "1147b8c5c4bec6182602528f3bad8e808daae7529cbb174a77010500e37393cf",
     ".claude/skills/design-system/SKILL.md": "08139dc7f5022adb4857dcac700baf4fff4e69cb76312a431eb5950c46cacf9a",
-    ".claude/skills/diagrams/SKILL.md": "9a58f3e2343a8ccb3aaed78e3ef4b313c30e9f1831417d277ddab5744cbc78d2",
+    ".claude/skills/diagrams/SKILL.md": "91f3aefdadf710834bb51f5a55207c7ec7d889f1048f9845816045bd2a8889fa",
     ".claude/skills/grill-me/SKILL.md": "6225d915ec32a320353563613fda7a64be24263eedc3920b900bf2744e2ffef4",
     ".claude/skills/handoff/SKILL.md": "32f7e0217d5144101211ff3b89f08f19562d16e7996c27afa57748ac30841eea",
     ".claude/skills/icm-architect/SKILL.md": "6de57dc3c64603bf9919a9d036f2e4e0a8b3e5721ce01c7dc45cc30097473577",
@@ -70,7 +70,7 @@
     "AGENTS.md": "03408a58109f03e5bbe3f17d3273146c5a3b326ba4653eeefdb544f23a9ba8aa",
     "CLAUDE.md": "c6c387e69e77b54792a53f1d057e257e13a1d197682126c5fe8a4baa8c4ee29b",
     "GEMINI.md": "1fad3a475bc805db40579fef315ce137f65e7bb349279096faaf8a076579317d",
-    "design/PHILOSOPHY.md": "e233a20190808601a4abd0d3649a598f36f68f44e1a29b9a5017a74253e30c8d",
+    "design/PHILOSOPHY.md": "29b252d4a0dd379ed37813d89871bb87b78a9c42cd9c16af199fa23c82177fe1",
     "design/palette.py": "f48f6ecb6dccbc744e4d7e4980a4e64140edfc323d9aa62bbefc794920cda003",
     "scripts/controlroom.py": "fc10950ca89e9596d189239808b948e34b30e8bb2a92976f17aa6c866e7716ac",
     "scripts/screenshots-branch.sh": "b25667ef5dac0673be65c01d826f6f97ae7d632c5be998418aa73b7e5f9a0a5d",
