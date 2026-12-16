@@ -84,6 +84,9 @@
           </TreeView.Styles>
           <TreeView.ItemTemplate>
             <TreeDataTemplate x:DataType="vm:NodeViewModel" ItemsSource="{Binding Rows}">
+              <StackPanel>
+              <!-- The computer's label on its own line above the two dots (the Displays and USB lines). -->
+              <TextBlock Text="{Binding RowText}" IsVisible="{Binding IsHost}" FontWeight="SemiBold" Margin="8,2,0,0" />
               <DockPanel Height="24" ToolTip.Tip="{Binding RowTip}"
                          Background="{Binding RowTint, Converter={x:Static app:HexBrushConverter.Instance}}">
                 <app:TreeLines DockPanel.Dock="Left" Guides="{Binding Guides}" DisplayGuide="{Binding HasDisplayGuide}" HasLine="{Binding HasLine}" IsLast="{Binding IsLastRow}"
@@ -202,7 +205,7 @@
                            AutomationProperties.Name="{Binding StatusWord}"
                            Fill="{Binding LineColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
                   <!-- A collapsed item's name is bold (#100). -->
-                  <TextBlock Text="{Binding RowText}" Classes.collapsed="{Binding IsCollapsed}" />
+                  <TextBlock Text="{Binding RowText}" IsVisible="{Binding !IsHost}" Classes.collapsed="{Binding IsCollapsed}" />
                   <!-- A port Windows reports as USB-C (#114). -->
                   <Border BorderThickness="1" CornerRadius="3" Padding="4,0" VerticalAlignment="Center"
                           IsVisible="{Binding PortBadge, Converter={x:Static ObjectConverters.IsNotNull}}"
@@ -242,6 +245,7 @@
                   </StackPanel>
                 </StackPanel>
               </DockPanel>
+              </StackPanel>
             </TreeDataTemplate>
           </TreeView.ItemTemplate>
         </TreeView>

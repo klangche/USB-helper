@@ -502,6 +502,9 @@ public sealed class NodeViewModel : ObservableObject
     }
 
     /// <summary>The name on the window's row: "HOST" for the computer at the top, so a long model name takes no room; <see cref="Text"/> otherwise.</summary>
+    /// <summary>The computer at the top: its "HOST" label sits on a line of its own above the two dots (owner 2026-12-16).</summary>
+    public bool IsHost => Id == HostId;
+
     public string RowText => Id == HostId ? Strings.HostRow : Text;
 
     /// <summary>Status of the line to this hub or device; null for controllers, root hubs and ports.</summary>
