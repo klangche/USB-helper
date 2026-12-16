@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:app="using:UsbHelper.App"
              xmlns:vm="using:UsbHelper.App.ViewModels"
+             xmlns:topology="using:UsbHelper.Core.Topology"
              xmlns:res="using:UsbHelper.App.Resources"
              x:Class="UsbHelper.App.DesignShell"
              x:DataType="vm:MainViewModel">
@@ -82,6 +83,13 @@
     <Menu x:Name="MenuBar" DockPanel.Dock="Top">
       <MenuItem Header="{x:Static res:Strings.MenuFile}">
         <MenuItem Header="{x:Static res:Strings.MenuRefresh}" Command="{Binding RefreshCommand}" InputGesture="F5" />
+        <Separator />
+        <MenuItem Header="{x:Static res:Strings.MenuExportProfile}" Command="{Binding ExportProfileCommand}" />
+        <MenuItem Header="{x:Static res:Strings.MenuSubmitBug}" Command="{Binding SubmitBugCommand}" />
+        <MenuItem Header="{x:Static res:Strings.MenuExportLog}" Command="{Binding ExportLogCommand}" />
+        <MenuItem Header="{x:Static res:Strings.MenuExportSetup}" Command="{Binding ExportSetupCommand}" />
+        <MenuItem Header="{x:Static res:Strings.MenuCopyTree}" Command="{Binding CopyTreeCommand}" />
+        <Separator />
         <MenuItem Header="{x:Static res:Strings.MenuSettings}" Command="{Binding SettingsCommand}" />
         <MenuItem Header="{x:Static res:Strings.MenuExit}" Command="{Binding ExitCommand}" />
       </MenuItem>
@@ -126,6 +134,10 @@
                         </Flyout>
                       </Button.Flyout>
                     </Button>
+                    <Button Content="{x:Static res:Strings.CustomGuideEdit}" Command="{Binding EditCommand}"
+                            IsVisible="{Binding IsCustom}" Padding="6,0" FontSize="12" VerticalAlignment="Center" />
+                    <Button Content="{x:Static res:Strings.CustomGuideEditFile}" Command="{Binding EditFileCommand}"
+                            IsVisible="{Binding IsCustom}" Padding="6,0" FontSize="12" VerticalAlignment="Center" />
                   </StackPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -136,6 +148,21 @@
       <DropDownButton Content="Systems" FontSize="14">
         <DropDownButton.Flyout>
           <Flyout>
+            <StackPanel Spacing="8">
+                <!-- Simulate a laptop (#774): its built-in hubs are counted as tiers, as when this computer is measured. -->
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Text="{x:Static res:Strings.SimulateLaptop}" VerticalAlignment="Center" />
+                  <ComboBox ItemsSource="{Binding SimulatedLaptops}" SelectedItem="{Binding SimulatedLaptop}"
+                            PlaceholderText="{x:Static res:Strings.SimulateLaptopNone}" MinWidth="260"
+                            ToolTip.Tip="{x:Static res:Strings.SimulateLaptopTip}">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="topology:SimulatedLaptop">
+                        <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Source}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <Button Content="✕" Command="{Binding ClearSimulatedLaptop}" Padding="6,0" ToolTip.Tip="{x:Static res:Strings.SimulateLaptopOff}" />
+                </StackPanel>
             <ItemsControl ItemsSource="{Binding PlatformGroups}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:PlatformGroup">
@@ -157,6 +184,29 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            </StackPanel>
+          </Flyout>
+        </DropDownButton.Flyout>
+      </DropDownButton>
+      <DropDownButton Content="{x:Static res:Strings.Computers}">
+        <DropDownButton.Flyout>
+          <!-- A click outside also reaches what is under it, so the other menu opens in one click (#295). -->
+          <Flyout Placement="BottomEdgeAlignedLeft" OverlayDismissEventPassThrough="True">
+            <!-- Reporting this computer sits on top of the list (#189): the profile on the clipboard, the project's form in
+                 the browser (#487) and a popup showing the profile. -->
+            <StackPanel Spacing="4">
+              <Button Content="{x:Static res:Strings.ExportProfile}" Command="{Binding ExportProfileCommand}" HorizontalAlignment="Stretch" />
+              <Separator />
+              <ScrollViewer MaxHeight="480">
+                <ItemsControl ItemsSource="{Binding Computers}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ProfileOption">
+                      <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </StackPanel>
           </Flyout>
         </DropDownButton.Flyout>
       </DropDownButton>
