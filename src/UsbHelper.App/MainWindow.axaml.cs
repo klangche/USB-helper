@@ -541,6 +541,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
         if (DataContext is MainViewModel viewModel)
         {
+            viewModel.Tests.RefreshDrives();
             testsWindow = new TestsWindow(viewModel.Tests);
             testsWindow.Closed += (_, _) => testsWindow = null;
             testsWindow.Show(this);
