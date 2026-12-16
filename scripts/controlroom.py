@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Controlroom reference installer: install, update, uninstall, validate, parity, package."""
-import argparse, contextlib, hashlib, io, json, re, shutil, subprocess, sys, tempfile, zipfile
+import argparse, os, time, contextlib, hashlib, io, json, re, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -107,7 +107,7 @@ def choose():
     return cfg
 
 
-CREDIT = "<!-- controlroom-credit -->\nBuilt with [Controlroom](https://github.com/klangche/Controlroom).\n"
+CREDIT = "<!-- controlroom-credit -->\nBuilt with [Control Room](https://github.com/klangche/Control-Room).\n"
 
 
 def ask_credit():
@@ -125,11 +125,16 @@ def apply_credit(target, config):
         if "<!-- controlroom-credit -->" not in text: readme.write_text(text.rstrip("\n") + "\n\n" + CREDIT, encoding="utf-8")
 
 
+OLD_CREDIT = "<!-- controlroom-credit -->\nBuilt with [Controlroom](https://github.com/klangche/Controlroom).\n"
+
+
 def remove_credit(target):
     readme = Path(target) / "README.md"
     if readme.is_file():
         text = readme.read_text(encoding="utf-8")
-        if CREDIT in text: readme.write_text(text.replace("\n" + CREDIT, "").replace(CREDIT, ""), encoding="utf-8")
+        for c in (CREDIT, OLD_CREDIT):
+            if c in text: text = text.replace("\n" + c, "").replace(c, "")
+        readme.write_text(text, encoding="utf-8")
 
 
 def generate_agents(config, project=None):
@@ -177,8 +182,9 @@ def is_v1(target, old):
         above_project(c.read_text(encoding="utf-8")).strip() == above_project(a.read_text(encoding="utf-8")).strip()
 
 
-SEEDS = {".controlroom/ci.json": '{"retry_workflows": ["CI"]}\n',
-         ".controlroom/release-steps.json": '{"steps": []}\n'}
+SEEDS = {".controlroom/ci.json": '{"retry_workflows": ["CI", "Branch screenshots"]}\n',
+         ".controlroom/release-steps.json": '{"steps": []}\n',
+         ".controlroom/version.json": '{"file": ""}\n'}
 
 
 def install(target, config, adopt=False):
@@ -224,8 +230,9 @@ def install(target, config, adopt=False):
     for rel, data in plan.items():
         dst = target / rel; dst.parent.mkdir(parents=True, exist_ok=True); dst.write_bytes(data)
     # Owner-edited starter files: written only when missing, never owned by the lock.
+    seeded = []
     for rel, data in SEEDS.items():
-        if not (target / rel).exists(): (target / rel).parent.mkdir(parents=True, exist_ok=True); (target / rel).write_text(data, encoding="utf-8")
+        if not (target / rel).exists(): (target / rel).parent.mkdir(parents=True, exist_ok=True); (target / rel).write_text(data, encoding="utf-8"); seeded.append(rel)
     # Files the old lock owned that are no longer installed (e.g. a deselected philosophy): delete if unchanged.
     stale = [rel for rel, h in old.items() if rel not in plan and rel not in conflicts and (target / rel).exists() and sha(target / rel) == h]
     for rel in stale: (target / rel).unlink()
@@ -245,37 +252,174 @@ def install(target, config, adopt=False):
             if names: print(f"- {label} ({len(names)}): " + ", ".join(names))
         print("Release notes: the `changes/` fragments in the Controlroom checkout you updated from.")
     elif old_version: print(f"Already on {VERSION}: nothing changed in the installed files." if not (added or updated) else f"Same version {VERSION}; refreshed: " + ", ".join(added + updated))
+    if old_version and ".controlroom/version.json" in seeded:
+        print("Migration (3.28.0): pull requests no longer edit the version; the `version` workflow sets it after merge from `changes/` fragments (optional `Bump:` line). "
+              "Ask the owner which file holds the project's version (for example VERSION or package.json) and put its path in `.controlroom/version.json` as {\"file\": \"<path>\"}; empty keeps it off. Drop manual version bumps from open pull requests.")
+    screenshots_migration(target, old_version)
     if legacy: print("Migrated from repo-starter: .repo-starter.lock renamed to .repo-starter.lock.migrated")
     if v1: print("Migrated from repo-starter v1: CLAUDE.md copy of the canon replaced.")
     if moved: print("Moved pre-existing rules under '## Project' in AGENTS.md; quote them in the pull request.")
     if stale: print("Removed files no longer installed:\n- " + "\n- ".join(stale))
     if conflicts: print("Preserved local files requiring manual review:\n- " + "\n- ".join(conflicts))
-    mig = default_branch_issue(target, project_section((target / "AGENTS.md").read_text(encoding="utf-8")) or "") if old_version else None
-    if mig: print(f"Owner action needed. Open an issue (label documentation) and link it in the update pull request.\nTitle: {mig[0]}\n{mig[1]}")
+    mig = owner_steps_issue(target, project_section((target / "AGENTS.md").read_text(encoding="utf-8")) or "") if old_version else None
+    if mig: print(f"Owner action needed. Open an issue (label documentation, a click-by-click guide in English) and link it in the update pull request.\nTitle: {mig[0]}\n{mig[1]}")
     return conflicts
 
 
-def default_branch_issue(target, project):
-    """Owner steps for 'main is the default branch'. Needed when Release differs from Integration and the repo's
-    default branch is the integration branch. Prints the issue (title + body with direct links) for the agent to open."""
-    integration = setting(project, "Integration branch", ""); release = setting(project, "Release branch", "main")
-    if not integration or integration == release: return None
+def screenshots_migration(target, old_version):
+    """Update only: no .controlroom/screenshots.json yet. Ask once; write custom (own flow, untouched) or none only on a yes."""
+    f = Path(target) / ".controlroom/screenshots.json"
+    if not old_version or f.exists(): return
+    wf = Path(target) / ".github/workflows"
+    own = sorted(w.name for w in wf.glob("*.y*ml") if "screenshot" in w.name.lower() and f".github/workflows/{w.name}" not in MANIFEST) if wf.is_dir() else []
+    if own:
+        print(f"This repository has its own screenshot flow ({', '.join(own)}). Controlroom will not touch it. Set type custom so Controlroom says so honestly?")
+        kind, raw = "custom", ask("Write {\"type\": \"custom\"}? [Y/n] ").strip().lower()
+        yes = raw in ("y", "yes")
+    else:
+        print("No screenshots.json. Does this project have no visual output at all (no web page, app window or CLI worth showing)?")
+        kind, raw = "none", ask("Write {\"type\": \"none\"}? [y/N] ").strip().lower()
+        yes = raw in ("y", "yes")
+    if yes:
+        f.parent.mkdir(parents=True, exist_ok=True); f.write_text(json.dumps({"type": kind}) + "\n", encoding="utf-8")
+        print(f"Wrote .controlroom/screenshots.json: type {kind}.")
+    elif not raw:
+        print(f"Unanswered (no terminal): ask the owner once, then write .controlroom/screenshots.json with type {kind}, or set type app, web, url or cli (see README).")
+    else: print("Left unset: set a type in .controlroom/screenshots.json when ready (app, web, url, cli, none or custom).")
+
+
+STEP_NOTE = {"open": "open", "done": "done, checked", "unknown": "could not be checked"}
+
+
+def gh_api(path):
+    """Read-only GitHub API call through gh. Returns parsed JSON, or None when it cannot be read."""
     try:
-        url = subprocess.run(["git", "-C", str(target), "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
+        r = subprocess.run(["gh", "api", path], capture_output=True, text=True)
+        return json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else None
+    except (OSError, ValueError): return None
+
+
+def ruleset_missing(rs, branches, checks):
+    """What a ruleset still lacks to protect `branches` as the guide describes. Empty list = complete."""
+    miss = []
+    if rs.get("enforcement") != "active": miss.append("Enforcement status is not Active")
+    inc = (rs.get("conditions") or {}).get("ref_name", {}).get("include", [])
+    for b in branches:
+        if not any(i in ("~ALL", f"refs/heads/{b}") or (b == "~DEFAULT_BRANCH") for i in inc): miss.append(f"target `{b}` is not listed")
+    rules = {r.get("type"): r for r in rs.get("rules", [])}
+    for t, label in (("deletion", "Restrict deletions"), ("non_fast_forward", "Block force pushes"), ("pull_request", "Require a pull request before merging"), ("required_status_checks", "Require status checks to pass")):
+        if t not in rules: miss.append(f"`{label}` is not ticked")
+    have = {c.get("context") for c in (rules.get("required_status_checks", {}).get("parameters") or {}).get("required_status_checks", [])}
+    for c in checks:
+        if c not in have: miss.append(f"check `{c}` is not listed")
+    if not any(b.get("actor_type") == "RepositoryRole" and b.get("actor_id") == 5 and b.get("bypass_mode") == "always" for b in rs.get("bypass_actors", [])):
+        miss.append("Repository admin is not on the bypass list (Always allow)")
+    return miss
+
+
+def required_checks(repo, branches, target, api):
+    """Check names, read from the repo itself: existing branch protection and rulesets first, else the installed workflows' job names."""
+    names = []
+    for b in branches:
+        p = api(f"repos/{repo}/branches/{b}/protection")
+        names += ((p or {}).get("required_status_checks") or {}).get("contexts", [])
+    for rs in api(f"repos/{repo}/rulesets") or []:
+        d = api(f"repos/{repo}/rulesets/{rs.get('id')}") or {}
+        for r in d.get("rules", []):
+            names += [c.get("context") for c in (r.get("parameters") or {}).get("required_status_checks", [])]
+    if not names:
+        for wf in ("ci", "merge-order", "pr-target"):
+            f = target / ".github/workflows" / f"{wf}.yml"
+            if f.exists():
+                m = re.search(r"^jobs:\s*\n\s{2}([\w-]+):", f.read_text(encoding="utf-8"), re.M)
+                if m: names.append(m.group(1))
+    return list(dict.fromkeys(n for n in names if n))
+
+
+def owner_steps_issue(target, project, api=gh_api, repo=None):
+    """Owner steps as a click-by-click guide. Each step's state comes from the GitHub API (done, checked / open /
+    could not be checked). Returns (title, body) for the agent to open, or None when there is nothing to do or no remote."""
+    release = setting(project, "Release branch", "main"); integration = setting(project, "Integration branch", "") or release
+    if repo is None:
+        try:
+            url = subprocess.run(["git", "-C", str(target), "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
+        except OSError: return None
         m = re.search(r"github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?$", url)
         if not m: return None
         repo = m.group(1)
-        default = subprocess.run(["gh", "api", f"repos/{repo}", "--jq", ".default_branch"], capture_output=True, text=True).stdout.strip()
-    except OSError: return None
-    if default != integration: return None
-    base = f"https://github.com/{repo}/settings"
-    return ("Make main the default branch", f"""`{release}` is what visitors and clones reach; `{integration}` is where work happens. Only the owner can do these steps (labels: documentation).
-
-- [ ] Make `{release}` the default branch: {base}/branches (Default branch, switch icon, choose `{release}`).
-- [ ] Protect `{release}` and `{integration}` and require the CI checks: {base}/rules
-- [ ] Check that Actions can create issues and comments: {base}/actions (Workflow permissions: read and write).
-- [ ] Re-point open pull requests that target `{release}`: each pull request page, Edit, base `{integration}`.
-""")
+    info = api(f"repos/{repo}")
+    if not info: return None
+    base = f"https://github.com/{repo}/settings"; branches = list(dict.fromkeys([release, integration]))
+    checks = required_checks(repo, branches, Path(target), api); steps = []
+    # 1. Default branch
+    if integration != release:
+        st = "done" if info.get("default_branch") == release else "open"
+        steps.append(("Make `%s` the default branch" % release, st, f"""1. Open {base}/branches
+2. Under **Default branch** click the switch icon (two arrows) next to `{info.get('default_branch')}`.
+3. In the list pick `{release}`, then click **Update**.
+4. Click **I understand, update the default branch.** in the confirmation box.
+Result: the **Default branch** section shows `{release}`."""))
+    # 2. Ruleset
+    name = "protect-" + "-".join(branches)
+    sets = [api(f"repos/{repo}/rulesets/{r.get('id')}") for r in (api(f"repos/{repo}/rulesets") or [])]
+    sets = [s for s in sets if s]; best = None
+    if api(f"repos/{repo}/rulesets") is None: st = "unknown"
+    elif any(not ruleset_missing(s, branches, checks) for s in sets): st = "done"
+    else:
+        st = "open"; named = [s for s in sets if s.get("name") == name]
+        best = ruleset_missing(named[0], branches, checks) if named else None
+    pat = "".join(f"""   - Click **Add target**, then **Include by pattern**. Type `{b}` and click **Add Inclusion pattern**.\n""" for b in branches)
+    chk = "\n".join(f"   - Click **Add checks**, type `{c}`, pick it from the list." for c in checks) or "   - Click **Add checks** and pick each check shown for a pull request."
+    note = f"\nStill missing in the existing ruleset: " + "; ".join(best) + "." if best else ""
+    steps.append((f"Protect {' and '.join('`%s`' % b for b in branches)} (one ruleset)", st, f"""1. Open {base}/rules
+2. Click **New ruleset**, then **New branch ruleset**.
+3. In **Ruleset Name** type `{name}`.
+4. Set **Enforcement status** to **Active**.
+5. Under **Bypass list** click **Add bypass**, tick **Repository admin** (role), set **Bypass mode** to **Always allow**, and click **Add selected**. (This lets the owner merge when a check is stuck.)
+6. Under **Target branches**:
+{pat}   All of {', '.join('`%s`' % b for b in branches)} must now be listed.
+7. Under **Rules** tick exactly these, nothing else:
+   - **Restrict deletions**
+   - **Block force pushes**
+   - **Require a pull request before merging** (leave its sub-options at their defaults; set **Required approvals** to `0` if the owner works alone)
+   - **Require status checks to pass**
+8. Inside **Require status checks to pass**:
+{chk}
+   - {len(checks)} check(s) must be listed. Leave **Require branches to be up to date before merging** unticked (ticked, every pull request must be rebased after every merge).
+   - Tick **Do not require status checks on creation** (so new branches can be created).
+9. Do **not** tick: **Restrict creations**, **Restrict updates**, **Require linear history** (releases are merged with a merge commit, so linear history would block them), **Require signed commits**, **Require deployments to succeed**, **Require code scanning results**, **Automatically request Copilot code review**.
+10. Scroll to the bottom and click **Create** (or **Save changes** when editing).
+Result: the ruleset list shows `{name}`, status **Active**, applies to {len(branches)} branch(es).
+If a ruleset with this name already exists: open it and check each point above instead of creating a new one. Add what is missing.{note}"""))
+    # 3. Delete head branches
+    st = "unknown" if "delete_branch_on_merge" not in info else "done" if info["delete_branch_on_merge"] else "open"
+    steps.append(("Delete head branches after merge", st, f"""1. Open {base}
+2. Scroll to the section **Pull Requests**.
+3. Tick **Automatically delete head branches**. (It saves by itself.)
+Result: the box stays ticked after you reload the page."""))
+    # 4. Actions can write (the API does not show it to this token)
+    steps.append(("Let Actions write", "unknown", f"""1. Open {base}/actions
+2. Scroll to **Workflow permissions**.
+3. Select **Read and write permissions**.
+4. Click **Save** under that section.
+Result: after reload, **Read and write permissions** is still selected."""))
+    # 5. Open pull requests with the wrong base
+    if integration != release:
+        prs = api(f"repos/{repo}/pulls?state=open&base={release}&per_page=100")
+        wrong = [p for p in prs or [] if p.get("head", {}).get("ref") != integration and not p.get("head", {}).get("ref", "").startswith("hotfix/")]
+        st = "unknown" if prs is None else "open" if wrong else "done"
+        which = ", ".join(f"#{p['number']}" for p in wrong) or "each pull request that targets `%s`" % release
+        steps.append((f"Re-point open pull requests to `{integration}`", st, f"""1. Open each pull request: {which}.
+2. Click **Edit** next to the title.
+3. Open the **base** drop-down (it shows `{release}`) and pick `{integration}`.
+4. Click **Change base** in the confirmation box.
+Result: the pull request header reads `into {integration}`."""))
+    if all(s[1] == "done" for s in steps): return None
+    out = [f"Only the owner can do these steps (label: documentation). Each state was read through the GitHub API when this issue was opened: **done, checked**, **open**, or **could not be checked**. Skip steps marked done, checked.\n"]
+    for i, (what, st, body) in enumerate(steps, 1): out.append(f"## {i}. {what} ({STEP_NOTE[st]})\n{body}\n")
+    todo = [str(i) for i, s in enumerate(steps, 1) if s[1] != "done"]
+    out.append(f"Done when steps {', '.join(todo)} show the Result described, and the agent's API check reports every step it can check as done.")
+    return ("Controlroom owner steps", "\n".join(out) + "\n")
 
 
 def prune(target, removed):
@@ -468,6 +612,97 @@ def release_stop_test():
         (t / "AGENTS.md").write_text("## Project\n\n- Release after features: 0\n"); assert release_check(t) == 0, "unset branch must not stop"
 
 
+SEMVER = re.compile(r"\d+\.\d+\.\d+")
+
+
+def version_file(target):
+    """Version file of a repository: `.controlroom/version.json` {"file": ...}, else MANIFEST.txt (Controlroom itself). None = automatic versioning is off."""
+    target = Path(target); cfg = target / ".controlroom/version.json"
+    if cfg.is_file():
+        name = json.loads(cfg.read_text(encoding="utf-8")).get("file", "")
+        return (target / name) if name else None
+    return target / "MANIFEST.txt" if (target / "MANIFEST.txt").is_file() else None
+
+
+def read_version(vf):
+    """The first semver on the first line that mentions 'version' (else line 1), or in a JSON "version" key."""
+    lines = vf.read_text(encoding="utf-8").splitlines()
+    for l in [l for l in lines if "version" in l.lower()] + lines[:1]:
+        m = SEMVER.search(l)
+        if m: return m.group(0)
+    raise SystemExit(f"No MAJOR.MINOR.PATCH version found in {vf}.")
+
+
+def fragment_bump(text):
+    """`Bump:` wins; else Breaking: yes = major, Type: Added = minor, anything else = patch."""
+    m = re.search(r"^Bump:\s*(major|minor|patch)\s*$", text, re.M | re.I)
+    if m: return m.group(1).lower()
+    if re.search(r"^Breaking:\s*yes\s*$", text, re.M | re.I): return "major"
+    return "minor" if re.search(r"^Type:\s*Added\s*$", text, re.M | re.I) else "patch"
+
+
+def version_bump(target, write=True):
+    """Zero-token versioning. New fragments since the commit that set the current version decide the bump (highest wins).
+    Writes the version file and prints the new version, or prints nothing when no fragment is new. Pull requests never edit the version."""
+    target = Path(target); vf = version_file(target)
+    if vf is None: print("Automatic versioning is off (no version file configured in .controlroom/version.json)."); return 0
+    git = lambda *a: subprocess.run(["git", "-C", str(target), *a], capture_output=True, text=True)
+    cur = read_version(vf); rel = vf.relative_to(target.resolve() if vf.is_absolute() else target).as_posix()
+    base = git("log", "-1", "--format=%H", f"-S{cur}", "--", rel).stdout.strip()
+    if not base: raise SystemExit(f"No commit found that set version {cur} in {rel}. Fetch the full history (fetch-depth: 0).")
+    names = git("diff", "--name-only", "--diff-filter=A", base, "HEAD", "--", "changes/").stdout.split()
+    names = [n for n in names if n != "changes/README.md" and n.endswith(".md")]
+    if not names: print(f"No new change fragments since {cur}."); return 0
+    order = {"patch": 0, "minor": 1, "major": 2}
+    kind = max((fragment_bump(git("show", f"HEAD:{n}").stdout) for n in names), key=order.get)
+    a, b, c = map(int, cur.split("."))
+    new = {"major": f"{a + 1}.0.0", "minor": f"{a}.{b + 1}.0", "patch": f"{a}.{b}.{c + 1}"}[kind]
+    if write:
+        lines = vf.read_text(encoding="utf-8").splitlines(keepends=True)
+        i = next((i for i, l in enumerate(lines) if "version" in l.lower() and cur in l), 0)
+        lines[i] = lines[i].replace(cur, new, 1); vf.write_text("".join(lines), encoding="utf-8")
+    print(f"{new}\n{kind} bump from {cur}: " + ", ".join(names), file=sys.stderr); print(new); return 0
+
+
+def version_check(base, root=None):
+    """0 = the pull request leaves the version alone (the workflow sets it after merge)."""
+    root = Path(root or ROOT); vf = version_file(root)
+    if vf is None: return 0
+    rel = vf.relative_to(root).as_posix()
+    old = subprocess.run(["git", "-C", str(root), "show", f"{base}:{rel}"], capture_output=True, text=True)
+    if old.returncode: print("Version check skipped: no version file on the base branch."); return 0
+    tmp = Path(tempfile.mkdtemp()) / "v"; tmp.write_text(old.stdout, encoding="utf-8")
+    if read_version(tmp) == read_version(vf): print("Version check passed."); return 0
+    print(f"VERSION CHECK FAILED: this pull request edits the version in {rel}. Remove that change and add a changes/ fragment (optional line `Bump: major|minor|patch`); the version is set automatically after merge.")
+    return 1
+
+
+def version_bump_test():
+    with tempfile.TemporaryDirectory() as d:
+        t = Path(d)
+        g = lambda *a: subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)
+        g("init", "-q", "-b", "main"); (t / "MANIFEST.txt").write_text("# version 1.2.3\nfile\n"); (t / "changes").mkdir(); (t / "changes/README.md").write_text("x")
+        g("add", "."); g("commit", "-qm", "base")
+        def run(write=False):
+            with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()) as out:
+                version_bump(t, write)
+            return out.getvalue().strip()
+        assert run() == "" or "No new" in run(), "no fragment: no bump"
+        assert fragment_bump("Bump: patch\nType: Added\n") == "patch" and fragment_bump("Type: Added\n") == "minor"
+        assert fragment_bump("Type: Fixed\nBreaking: yes\n") == "major" and fragment_bump("Type: Fixed\n") == "patch"
+        for n, text, want in [("a", "Type: Fixed\n", "1.2.4"), ("b", "Type: Added\n", "1.3.0"), ("c", "Type: Fixed\nBreaking: yes\n", "2.0.0")]:
+            (t / f"changes/{n}.md").write_text(text); g("add", "."); g("commit", "-qm", n)
+            assert run().splitlines()[-1] == want, f"bump after {n} should be {want}"
+        assert read_version(t / "MANIFEST.txt") == "1.2.3", "dry run must not write"
+        run(True); assert read_version(t / "MANIFEST.txt") == "2.0.0"; g("add", "."); g("commit", "-qm", "Version 2.0.0")
+        assert "No new" in run(), "released fragments must not count again"
+        (t / "changes/e.md").write_text("Type: Fixed\nBump: minor\n"); g("add", "."); g("commit", "-qm", "e")
+        assert run().splitlines()[-1] == "2.1.0", "Bump: line wins"
+        (t / "MANIFEST.txt").write_text("# version 9.9.9\nfile\n")
+        assert version_check("HEAD", t) == 1, "a pull request must not edit the version"
+        g("checkout", "--", "."); assert version_check("HEAD", t) == 0
+
+
 def english_only_check():
     """Fail if any tracked text file contains Swedish letters or common Swedish words."""
     letters = re.compile("[\u00e5\u00e4\u00f6\u00c5\u00c4\u00d6]")
@@ -530,8 +765,95 @@ def readme_selftest():
     assert not missing, f"README.md does not mention: {missing}"
 
 
+def screenshots_selftest():
+    """The plan per type, and the store branch helper against a local remote (races, cap, history)."""
+    with tempfile.TemporaryDirectory() as d:
+        t = Path(d); script = ROOT / "scripts/screenshots.py"
+        def run(cfg, **env):
+            (t / ".controlroom").mkdir(exist_ok=True); (t / "AGENTS.md").write_text("## Project\n\n- Integration branch: dev\n- Release branch: main\n")
+            if cfg is None: (t / ".controlroom/screenshots.json").unlink(missing_ok=True)
+            else: (t / ".controlroom/screenshots.json").write_text(json.dumps(cfg))
+            e = {"PATH": os.environ["PATH"], "EVENT_NAME": "pull_request", "PR_NUMBER": "7", "BASE_REF": "dev", "REF_NAME": "x", **env}
+            r = subprocess.run([sys.executable, "-I", str(script), "plan"], cwd=t, env=e, capture_output=True, text=True)
+            return r.returncode, dict(l.split("=", 1) for l in r.stdout.splitlines() if "=" in l)
+        assert run(None)[1]["mode"] == "skip", "no file must skip"
+        for typ in ("none", "custom"): assert run({"type": typ})[1]["mode"] == "skip", typ
+        assert run({"type": "bogus"})[0] != 0, "unknown type must fail"
+        app = {"type": "app", "targets": [{"name": "Windows dark", "os": "windows-latest", "run": "x"}, {"name": "mac", "os": "macos", "run": "y"}]}
+        rc, o = run(app); m = json.loads(o["matrix"])
+        assert o["mode"] == "pr" and o["base"] == "dev" and [x["os"] for x in m] == ["windows-latest", "macos-latest"] and m[0]["name"] == "windows-dark", o
+        assert run(app, IS_FORK="true")[1]["mode"] == "skip", "fork PR must skip"
+        assert run(app, PR_ACTION="closed")[1]["mode"] == "cleanup", "closed PR must clean up"
+        assert run(app, EVENT_NAME="push", REF_NAME="feature")[1]["mode"] == "skip", "non-baseline push must skip"
+        assert run(app, EVENT_NAME="push", REF_NAME="main")[1]["mode"] == "baseline", "release branch push is a baseline"
+        legacy = {"install": "i", "start": "s", "url": "http://localhost:1", "paths": ["/a"]}
+        assert run(legacy)[1]["type"] == "web", "legacy config must read as web"
+        assert run({"type": "url", "url_template": "https://p-{pr}.x"})[1]["url"] == "https://p-7.x"
+        assert run({"type": "url", "url_template": "https://p-{pr}.x"}, EVENT_NAME="push", REF_NAME="dev")[1]["mode"] == "skip", "url without baseline_url has no baseline"
+        subprocess.run(["git", "init", "-q", "-b", "main", str(t)], check=True); g = lambda *a: subprocess.run(["git", "-C", str(t), "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)
+        (t / "docs.md").write_text("a"); g("add", "."); g("commit", "-qm", "1"); a = g("rev-parse", "HEAD").stdout.decode().strip()
+        (t / "docs.md").write_text("b"); g("add", "."); g("commit", "-qm", "2"); b = g("rev-parse", "HEAD").stdout.decode().strip()
+        gated = dict(app, only_if_changed=["src/**"]); ev = {"BASE_SHA": a, "HEAD_SHA": b}
+        assert run(gated, **ev)[1]["mode"] == "skip", "docs-only change must skip"
+        (t / "src").mkdir(); (t / "src/x.cs").write_text("c"); g("add", "."); g("commit", "-qm", "3"); c = g("rev-parse", "HEAD").stdout.decode().strip()
+        assert run(gated, BASE_SHA=a, HEAD_SHA=c)[1]["mode"] == "pr", "src change must run"
+        # Comment: unchanged and changed shots.
+        (t / "n").mkdir(); (t / "o").mkdir()
+        for f, new, old in (("same.png", b"1", b"1"), ("diff.png", b"2", b"3")): (t / "n" / f).write_bytes(new); (t / "o" / f).write_bytes(old)
+        (t / "n/new.png").write_bytes(b"4"); (t / "n/cli.txt").write_text("hi")
+        text = subprocess.run([sys.executable, "-I", str(script), "comment", "n", "o", "abcdef123", "dev", "http://run", "http://pr", "http://base"], cwd=t, capture_output=True, text=True).stdout
+        assert "unchanged" in text and "http://base/diff.png" in text and "no baseline yet" in text and "Screenshots of abcdef1" in text and "```text" in text, text
+        # Store branch helper against a local bare remote.
+        sh = ROOT / "scripts/screenshots-branch.sh"; bare = t / "remote.git"
+        subprocess.run(["git", "init", "-q", "--bare", str(bare)], check=True)
+        env = {**os.environ, "SCREENSHOTS_REMOTE": str(bare), "STORE_BRANCH": "screenshots", "KEEP_PRS": "2"}
+        bash = lambda *a: subprocess.run(["bash", str(sh), *a], cwd=t, env=env, capture_output=True, text=True)
+        assert bash("put", "empty", "pr/1").returncode != 0, "publishing nothing must fail"
+        for n in (1, 2, 3):
+            (t / f"s{n}").mkdir(); (t / f"s{n}/a.png").write_bytes(bytes([n])); time.sleep(1.1)
+            r = bash("put", f"s{n}", f"pr/{n}"); assert r.returncode == 0, r.stderr
+        r = bash("put", "s1", "main"); assert r.returncode == 0, r.stderr
+        tree = subprocess.run(["git", "--git-dir", str(bare), "ls-tree", "-r", "--name-only", "screenshots"], capture_output=True, text=True).stdout.split()
+        assert tree == ["main/a.png", "pr/2/a.png", "pr/3/a.png"], f"cap on PR folders broken: {tree}"
+        assert bash("remove", "pr/2").returncode == 0
+        bash("fetch", "got"); assert (t / "got/main/a.png").is_file() and not (t / "got/pr/2").exists(), "fetch/remove broken"
+        (t / "h").mkdir()
+        for n in range(102): (t / "h/a.png").write_bytes(bytes([n])); assert bash("put", "h", "main").returncode == 0
+        n = subprocess.run(["git", "--git-dir", str(bare), "rev-list", "--count", "screenshots"], capture_output=True, text=True).stdout.strip()
+        assert int(n) < 100, f"history cap broken: {n} commits"
+
+
+def owner_steps_test():
+    proj = "## Project\n- Integration branch: dev\n- Release branch: main\n"
+    rs = {"id": 1, "name": "protect-main-dev", "enforcement": "active", "conditions": {"ref_name": {"include": ["refs/heads/main", "refs/heads/dev"]}},
+          "bypass_actors": [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}],
+          "rules": [{"type": t} for t in ("deletion", "non_fast_forward", "pull_request")] +
+                   [{"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": "build"}, {"context": "guard"}]}}]}
+    def fake(info, ruleset, prs=()):
+        def api(path):
+            if path == "repos/o/r": return info
+            if path == "repos/o/r/rulesets": return [{"id": 1}] if ruleset else []
+            if path == "repos/o/r/rulesets/1": return ruleset
+            if path.startswith("repos/o/r/pulls"): return list(prs)
+            return None
+        return api
+    todo = owner_steps_issue(Path("."), proj, fake({"default_branch": "dev", "delete_branch_on_merge": False}, None), "o/r")[1]
+    assert "## 1. Make `main` the default branch (open)" in todo and "**New ruleset**" in todo and "`protect-main-dev`" in todo, "guide steps missing"
+    assert "## 4. Let Actions write (could not be checked)" in todo and "\nDone when steps 1, 2, 3, 4" in todo, "state or end line wrong"
+    assert "Automatically delete head branches" in todo
+    full = owner_steps_issue(Path("."), proj, fake({"default_branch": "main", "delete_branch_on_merge": True}, rs), "o/r")[1]
+    assert "(done, checked)" in full.split("## 2.")[1].split("##")[0] and "## 1. Make `main` the default branch (done, checked)" in full, "done state not detected"
+    assert "Done when steps 4 show" in full, "only the unchecked step should remain"
+    part = dict(rs, conditions={"ref_name": {"include": ["refs/heads/main"]}})
+    gap = owner_steps_issue(Path("."), proj, fake({"default_branch": "main", "delete_branch_on_merge": True}, part), "o/r")[1]
+    assert "target `dev` is not listed" in gap, "missing second target not reported"
+    assert owner_steps_issue(Path("."), proj, lambda p: None, "o/r") is None, "no API access must mean no issue"
+
+
 def self_test():
+    owner_steps_test()
     english_only_check()
+    screenshots_selftest()
     readme_selftest()
     missing = [rel for rel in MANIFEST if not (ROOT / rel).is_file()]
     assert not missing, f"MANIFEST paths missing from Controlroom: {missing}"
@@ -555,6 +877,14 @@ def self_test():
         install(t, cfg)
         assert project_section((t / "AGENTS.md").read_text(encoding="utf-8")) == "## Project\n\n- Goal: kept\n"
         assert "Build" in (t / ".controlroom/ci.json").read_text(encoding="utf-8"), "owner-edited ci.json overwritten"
+        sf = t / ".controlroom/screenshots.json"; assert not sf.exists(), "no terminal must not write screenshots.json"
+        global ask; real_ask = ask
+        try:
+            ask = lambda prompt: "y"; install(t, cfg); assert json.loads(sf.read_text())["type"] == "none", "no own flow + yes must write none"
+            sf.unlink(); (t / ".github/workflows/my-screenshots.yml").write_text("name: mine\n"); install(t, cfg)
+            assert json.loads(sf.read_text())["type"] == "custom" and (t / ".github/workflows/my-screenshots.yml").read_text() == "name: mine\n", "own flow must become custom and stay untouched"
+            sf.write_text('{"type": "web"}'); install(t, cfg); assert json.loads(sf.read_text())["type"] == "web", "existing file must be left alone"
+        finally: ask = real_ask; sf.unlink(missing_ok=True); (t / ".github/workflows/my-screenshots.yml").unlink(missing_ok=True)
         # Branch settings: an update keeps the owner's value, proposes one when unset, adopts only on approval.
         old = (t / "AGENTS.md").read_text(encoding="utf-8")
         (t / "AGENTS.md").write_text(old.replace("- Goal: kept\n", "- Goal: kept\n- Integration branch: develop\n"), encoding="utf-8")
@@ -567,7 +897,8 @@ def self_test():
         assert setting(project_section((t / "AGENTS.md").read_text(encoding="utf-8")), "Integration branch", "") == "dev"
         (t / "AGENTS.md").write_text(old, encoding="utf-8")
         release_stop_test()
-        assert default_branch_issue(t, "## Project\n- Integration branch: dev\n- Release branch: main\n") is None, "no remote must mean no issue"
+        version_bump_test()
+        assert owner_steps_issue(t, "## Project\n- Integration branch: dev\n- Release branch: main\n") is None, "no remote must mean no issue"
         (t / ".controlroom/core/00-language.md").write_text("owner edit\n", encoding="utf-8")
         install(t, dict(cfg, philosophies=["engineering"]))
         assert (t / ".controlroom/core/00-language.md").read_text() == "owner edit\n", "edited .controlroom file overwritten"
@@ -601,11 +932,14 @@ def main():
     g.add_argument("--yes", dest="keep_agents", action="store_false", default=None, help="owner said: delete AGENTS.md")
     g.add_argument("--keep-agents", dest="keep_agents", action="store_true", help="owner said: keep AGENTS.md")
     p = sub.add_parser("release-check", help="release stop: exit 3 when too many Added changes wait for release"); p.add_argument("target", nargs="?", default=".")
+    p = sub.add_parser("owner-steps", help="verify the owner steps through the API: prints the guide with fresh states, or says all checkable steps are done"); p.add_argument("target", nargs="?", default=".")
     p = sub.add_parser("validate"); p.add_argument("target")
     p = sub.add_parser("parity", help="check Controlroom covers a repo-starter checkout"); p.add_argument("repo_starter")
     p = sub.add_parser("check-update", help="zero-token check against a Controlroom checkout; exit 10 when an update is worth flagging"); p.add_argument("target"); p.add_argument("upstream")
     p = sub.add_parser("package"); p.add_argument("--output", required=True)
     p = sub.add_parser("readme-check", help="fail when rules/features changed without a README.md update"); p.add_argument("base", nargs="?", default="origin/main")
+    p = sub.add_parser("version-bump", help="compute and write the next version from new changes/ fragments (used by the version workflow)"); p.add_argument("target", nargs="?", default="."); p.add_argument("--dry-run", action="store_true")
+    p = sub.add_parser("version-check", help="fail when a pull request edits the version itself"); p.add_argument("base", nargs="?", default="origin/main")
     sub.add_parser("self-test")
     sub.add_parser("version")
     a = ap.parse_args()
@@ -623,7 +957,12 @@ def main():
         install(a.target, cfg, a.adopt_branches)
     elif a.cmd == "uninstall": uninstall(a.target, a.keep_agents)
     elif a.cmd == "release-check": raise SystemExit(release_check(a.target))
+    elif a.cmd == "owner-steps":
+        t = Path(a.target); r = owner_steps_issue(t, project_section((t / "AGENTS.md").read_text(encoding="utf-8")) or "")
+        print(f"{r[0]}\n{r[1]}" if r else "Every step that can be checked is done (or there is no GitHub remote or API access)."); raise SystemExit(0 if not r else 4)
     elif a.cmd == "validate": raise SystemExit(validate(a.target))
+    elif a.cmd == "version-bump": raise SystemExit(version_bump(a.target, not a.dry_run))
+    elif a.cmd == "version-check": raise SystemExit(version_check(a.base))
     elif a.cmd == "readme-check": raise SystemExit(readme_check(a.base))
     elif a.cmd == "parity": raise SystemExit(parity(a.repo_starter))
     elif a.cmd == "check-update":

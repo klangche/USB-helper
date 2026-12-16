@@ -2,7 +2,7 @@
 # the installed Controlroom version and rule files with Controlroom main and
 # keeps one rolling issue `Controlroom update available`. Flags minor and
 # major versions and changed rules or philosophy text; ignores other patch
-# releases. The agent only acts when the owner says `update controlroom`.
+# releases. The agent only acts when the owner says `update controlroom` (any case, with or without space or hyphen).
 name: update-check
 on:
   schedule:
@@ -33,7 +33,7 @@ jobs:
       - if: steps.gate.outputs.run == 'true'
         uses: actions/checkout@v4
         with:
-          repository: klangche/Controlroom
+          repository: klangche/Control-Room
           ref: main
           path: .controlroom-upstream
       - if: steps.gate.outputs.run == 'true'

@@ -9,4 +9,20 @@ Owner rules come first. Where this file and `AGENTS.md` differ, `AGENTS.md` wins
 5. Contrast: ink on surface at least 4.5:1 (checked by `palette.py check`).
 6. Every design decision gets one line in `design/DECISIONS.md` with date and reason.
 
-Regenerate with `python design/palette.py generate --colors 6`; verify with `python design/palette.py check`.
+## Design layer (a new look for any project)
+
+Use when the owner wants to try a whole new look without touching the engine or data. Applies to a desktop app, web page or CLI.
+
+7. Own branch `design`, a side track. Never merged to the integration branch without the owner's ok.
+8. Separate UI layer: own windows or pages and layout over the same engine, view models and data. Behavior never forks; every command stays reachable.
+9. An owner-only switch (licence or email) selects the layer. The default look stays untouched.
+10. Mockup first: a plan and a mockup image using the project's real content (never invented data) are approved by the owner before building.
+11. Important state is always visible (selected rules, scope, mode, warning count) in a fixed header. Details, warnings and secondary views open as popups.
+12. Where the app watches something, an always-visible live indicator bound to real data proves it is live.
+13. Brand colors are set by the theme (`tokens.json` `colors`). Status colors (ok, warning, error, info, unknown) are fixed, never themed, and match the app's real status set. Add them with `palette.py generate --status fixed`.
+14. Identical on every OS: same window, layout and menu items in the same order. Add only what the OS requires (macOS: app menu with About, Settings, Quit, plus Edit and Window).
+15. Readability minimums: body text at least 14 pt, secondary text at least 13 pt, ink on surface at least 4.5:1, checked in light and dark.
+16. Screenshots only where the source has a UI. UI presence is decided by `type` in `.controlroom/screenshots.json` (none = no UI); a CLI or library gets none unless it renders from another kind of source.
+17. English only, all text.
+
+Regenerate with `python design/palette.py generate --colors 6 [--status fixed]`; verify with `python design/palette.py check`.

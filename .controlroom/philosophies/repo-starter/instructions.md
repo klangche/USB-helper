@@ -46,16 +46,16 @@ Controlroom README):
 **Version check** (once per session, before the first task; skip when
 there is no `.controlroom.lock`): read its `version` field. Fetch line 1
 (`# version X.Y.Z`) of
-https://raw.githubusercontent.com/klangche/Controlroom/main/MANIFEST.txt.
+https://raw.githubusercontent.com/klangche/Control-Room/main/MANIFEST.txt.
 Newer there: ask the owner once, as a question with choices, "Controlroom
 <old> -> <new> is available. Update now?" Same major: recommend it.
 New major: recommend reading `VERSIONS.md` in Controlroom first, because
 it may need owner action. Yes: run Update. No, or the fetch fails: carry
 on, do not ask again this session.
 
-**Update** (owner types `update controlroom`, or the legacy
+**Update** (owner types `update controlroom` in any case, with or without space or hyphen (`Update Control-Room`, `update control room`), or the legacy
 `update repo-starter`): follow the Update prompt in the Controlroom
-README (https://github.com/klangche/Controlroom). It keeps the
+README (https://github.com/klangche/Control-Room). It keeps the
 philosophy selection, overwrites the manifest files, restores the
 "## Project" section unchanged, creates the missing labels as in Setup
 step 3, and refreshes `.controlroom.lock`. A repo-starter install

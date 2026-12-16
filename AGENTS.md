@@ -54,16 +54,16 @@ Controlroom README):
 **Version check** (once per session, before the first task; skip when
 there is no `.controlroom.lock`): read its `version` field. Fetch line 1
 (`# version X.Y.Z`) of
-https://raw.githubusercontent.com/klangche/Controlroom/main/MANIFEST.txt.
+https://raw.githubusercontent.com/klangche/Control-Room/main/MANIFEST.txt.
 Newer there: ask the owner once, as a question with choices, "Controlroom
 <old> -> <new> is available. Update now?" Same major: recommend it.
 New major: recommend reading `VERSIONS.md` in Controlroom first, because
 it may need owner action. Yes: run Update. No, or the fetch fails: carry
 on, do not ask again this session.
 
-**Update** (owner types `update controlroom`, or the legacy
+**Update** (owner types `update controlroom` in any case, with or without space or hyphen (`Update Control-Room`, `update control room`), or the legacy
 `update repo-starter`): follow the Update prompt in the Controlroom
-README (https://github.com/klangche/Controlroom). It keeps the
+README (https://github.com/klangche/Control-Room). It keeps the
 philosophy selection, overwrites the manifest files, restores the
 "## Project" section unchanged, creates the missing labels as in Setup
 step 3, and refreshes `.controlroom.lock`. A repo-starter install
@@ -309,7 +309,15 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
 # Controlroom additions to section 6
 
 - Every non-release pull request adds one fragment `changes/<issue>-<slug>.md`
-  (`Type:`, `Summary:`, `Breaking:`). Release notes are built from pull
+  (`Type:`, `Summary:`, `Breaking:`, optional `Bump: major|minor|patch`).
+  Never edit the version in a pull request: the `version` workflow sets it
+  after merge from the new fragments (default `Breaking: yes` = major,
+  `Type: Added` = minor, else patch), commits `Version X.Y.Z`, tags
+  `vX.Y.Z`, or opens a `Version X.Y.Z` pull request where the branch is
+  protected. The version file is named in `.controlroom/version.json`
+  (`{"file": "VERSION"}`; empty = off). Rollback: revert the version commit.
+  Without git, each new numbered version carries its own version number.
+  Release notes are built from pull
   request titles and these fragments; release automation removes them.
 
 # Pull request rules
@@ -320,7 +328,7 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
   at release. Never hard-code a branch name; read it from `## Project`.
 - Open it ready, never draft, and only after the mandatory checks are green.
 - Rebase on the integration branch and resolve conflicts before handoff. One change per pull
-  request. Bump the version and add a fragment. State what was tested and
+  request. Add a fragment (never edit the version). State what was tested and
   what was not. With several open pull requests, state the merge order.
 - Merge order is enforced: write `after #N` (or `depends on #N`) in the body
   for every pull request that must merge first. The `merge-order` check
@@ -344,12 +352,14 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
   when CI finishes; mark ready only after that. If no artifact can be made,
   say why at the top and explain how to test. The owner must never have to
   merge just to test.
-- Screenshots: a pull request with a graphical change includes screenshots of
-  the changed views. Default: the `pr-screenshots` workflow (Playwright, set
-  up via `.controlroom/screenshots.json`) runs on `pull_request`, uploads
-  them as artifacts and comments the link next to `Test here`. When CI cannot
-  run (AI chat without git), the agent takes screenshots itself and shows
-  them with the version. If neither works, say why in the body.
+- Screenshots: a pull request with a graphical change shows the changed
+  views next to the integration branch's, as set by `type` in
+  `.controlroom/screenshots.json` (`app`, `web`, `url`, `cli`, `none`,
+  `custom`). The `pr-screenshots` workflow stores them on a `screenshots`
+  branch and comments once, updated in place. The PR body says which type, or
+  why none. A project with no visual output sets `none`. When CI cannot run
+  (AI chat without git), the agent takes screenshots itself and shows them
+  with the version.
 - Without git (AI chat): keep numbered versions with a changelog line and
   never overwrite the previous one, so a rollback is always possible. Show
   the test link or file first, together with the version.
@@ -367,10 +377,20 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
   it comes from the integration branch (the release) or is named `hotfix/...`.
   If it fails, change the base to the integration branch.
 - Owner-only steps (repository settings, protection, default branch, secrets)
-  always become one issue (label `documentation`) with a checklist and a
-  direct link to the exact settings page (`https://github.com/OWNER/REPO/settings/...`),
-  and the pull request links that issue. Never say "go to Settings" without
-  the link. Verify the result afterwards through the API.
+  always become one issue (label `documentation`), and the pull request links
+  it. The issue is a foolproof guide, in English. Every step has: a direct
+  link to the exact settings page; numbered clicks, each naming the button or
+  field as it is written on screen; the exact text to type and the exact
+  option to pick; what NOT to tick; and how to see that it worked. Before
+  opening it, the agent checks through the API what is already done and marks
+  those steps "done (checked)". What it cannot check is marked "could not be
+  checked". The issue ends with "Done when ...". Never write only "go to
+  Settings". `python scripts/controlroom.py update` prints the guide with
+  `OWNER/REPO`, branch names and check names filled in from the repository.
+  When the owner says the steps are done, the agent runs
+  `python scripts/controlroom.py owner-steps` (exit 0 = every checkable step is
+  done), updates each step's state in the issue, and closes the issue when
+  all checkable steps pass; a step that cannot be checked is asked once.
 
 # Release stop
 
@@ -440,7 +460,7 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
   pull request per release titled `Post-merge: ...` (a new numbered version without
   git). If nothing is out of date, comment why and close the issue.
 - Updates are never made directly on the integration or release branch. The
-  follow-up has a version bump and a `changes/` fragment, so it is traceable
+  follow-up has a `changes/` fragment (the version follows after merge), so it is traceable
   and rolls back by reverting it.
 - Rules the owner decided are changed only after the owner agrees. The agent
   records what was decided, it does not invent rules.
@@ -454,7 +474,7 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
   available`. It flags minor and major versions and changed rules or
   philosophy text, and ignores other patch releases. Without git, compare the
   installed version with the latest once per release.
-- Never update on your own. When the owner says `update controlroom`, run the
+- Never update on your own. When the owner says `update controlroom` (also `update control room`, `update Control-Room`, `update ControlRoom`: ignore case, spaces and hyphens), run the
   update and close the issue in that pull request.
 
 # Commit credit
