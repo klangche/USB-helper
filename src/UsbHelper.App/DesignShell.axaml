@@ -100,11 +100,6 @@
 
     <!-- The header: what the result is judged by, always in view. -->
     <DockPanel DockPanel.Dock="Top" Margin="16,12,16,8">
-    <!-- Always in view, top right: the overall result in its colour, one short word. -->
-    <Border DockPanel.Dock="Right" CornerRadius="10" Padding="12,4" VerticalAlignment="Center" Margin="12,0,0,0"
-            Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}">
-      <TextBlock Text="{Binding OverallWord}" Foreground="White" FontWeight="SemiBold" FontSize="13" />
-    </Border>
     <StackPanel Orientation="Horizontal" Spacing="12">
       <DropDownButton Content="{Binding ProfileMenuText}" FontSize="14">
         <DropDownButton.Flyout>
@@ -164,6 +159,12 @@
       </DropDownButton>
       <CheckBox Content="{x:Static res:Strings.IncludeThisComputer}" IsChecked="{Binding IncludeThisComputer}" FontSize="14" VerticalAlignment="Center" />
       <TextBlock Text="{Binding DetectedComputer}" FontSize="13" Opacity="0.8" VerticalAlignment="Center" />
+    <!-- Always in view, next to the computer model: the overall result in its colour, one short word. -->
+    <Border CornerRadius="10" Padding="12,4" VerticalAlignment="Center" Margin="0"
+            Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}">
+      <TextBlock Text="{Binding OverallWord}" Foreground="White" FontWeight="SemiBold" FontSize="13" />
+    </Border>
+
     </StackPanel>
     </DockPanel>
 
