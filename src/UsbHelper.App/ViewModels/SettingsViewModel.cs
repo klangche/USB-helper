@@ -174,7 +174,16 @@ public sealed class SettingsViewModel : ObservableObject
     private IReadOnlyList<AppTheme> OfferedThemes => AppTheme.Offered(DesignTester.Allows(entitlements?.LicensedTo));
 
     /// <summary>The theme in use (#755): the saved one while this licence may use it, else the default.</summary>
-    public AppTheme ActiveTheme => AppTheme.Resolve(current.Theme, DesignTester.Allows(entitlements?.LicensedTo));
+    public AppTheme ActiveTheme => forceDesign ? AppTheme.Design : AppTheme.Resolve(current.Theme, DesignTester.Allows(entitlements?.LicensedTo));
+
+    private bool forceDesign;
+
+    /// <summary>Shows the new design whatever the saved theme or licence; only the CI screenshots (<c>--design</c>) set it.</summary>
+    public void ForceDesign()
+    {
+        forceDesign = true;
+        OnPropertyChanged(nameof(ActiveTheme));
+    }
 
     /// <summary>The names in the settings window's theme list.</summary>
     public IReadOnlyList<string> ThemeNames => [.. OfferedThemes.Select(theme => theme.Name)];

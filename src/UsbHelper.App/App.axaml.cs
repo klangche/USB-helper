@@ -39,6 +39,10 @@ public partial class App : Application
                 RequestedThemeVariant = screenshot.Theme;
             }
             var viewModel = Start(desktop);
+            if (screenshot is { Design: true })
+            {
+                viewModel.Settings.ForceDesign();
+            }
             FollowTheme(viewModel.Settings);
             var window = new MainWindow { DataContext = viewModel };
             desktop.MainWindow = window;

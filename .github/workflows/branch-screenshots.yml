@@ -31,6 +31,11 @@ jobs:
           - os: macos-latest
             file: macos-light.png
             theme: light
+          # The new design (V2): Windows only, to spare the Mac runner.
+          - os: windows-latest
+            file: windows-v2-dark.png
+            theme: dark
+            args: --design
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -50,12 +55,12 @@ jobs:
         shell: bash
         timeout-minutes: 5
         run: |
-          dotnet src/UsbHelper.App/bin/Release/net10.0/UsbHelper.dll --screenshot "$PWD/${{ matrix.file }}" --theme ${{ matrix.theme }}
+          dotnet src/UsbHelper.App/bin/Release/net10.0/UsbHelper.dll --screenshot "$PWD/${{ matrix.file }}" --theme ${{ matrix.theme }} ${{ matrix.args }}
           test -s "${{ matrix.file }}"
 
       - uses: actions/upload-artifact@v7
         with:
-          name: screenshot-${{ matrix.theme }}
+          name: screenshot-${{ matrix.file }}
           path: ${{ matrix.file }}
 
   # Only this job writes: the screenshots branch (never main or dev) and the pull request comment.
@@ -107,6 +112,7 @@ jobs:
           |---|---|
           | <img src="$raw/pr/$PR/windows-dark.png?v=$v" alt="Windows, dark"> | <img src="$raw/$BASE/windows-dark.png?v=$(date +%s)" alt="Windows, dark, $BASE"> |
           | <img src="$raw/pr/$PR/macos-light.png?v=$v" alt="macOS, light"> | <img src="$raw/$BASE/macos-light.png?v=$(date +%s)" alt="macOS, light, $BASE"> |
+          | <img src="$raw/pr/$PR/windows-v2-dark.png?v=$v" alt="Windows, new design V2"> | <img src="$raw/$BASE/windows-v2-dark.png?v=$(date +%s)" alt="Windows, V2, $BASE"> |
 
           The runners are VMs, so the tree shows their own few USB devices.
           MD
