@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "product": "Controlroom",
-  "version": "3.12.0",
+  "version": "3.24.0",
   "config": {
     "schema_version": 1,
     "profile": "all",
@@ -34,7 +34,7 @@
     ".controlroom/config.json": "b0397cc443dd40877212515deba36ba188d93d4fca8b638a2740dc19b984c4c1",
     ".controlroom/core/00-language.md": "9cf7c85e4a6c992e7461595503bd7f27e0ed7cdeb34d8d21602ed69b708ffbeb",
     ".controlroom/core/05-base.md": "6f8d0b074a8e9910cbabf7b3ea532b50bb1dabc1cb9bf956d487787f710c9227",
-    ".controlroom/core/10-integrity.md": "be533ea2326c4b4c13d8aa9db9eaef3670a05e9fdae0875779e84d9f2fbd85c9",
+    ".controlroom/core/10-integrity.md": "1a776661c5fed3553b92c273b454448d33399374c849577038400bc256a6b04c",
     ".controlroom/core/20-change-control.md": "54fbfd6541b681f47c4a9656fb09618d9f33b05fba6dbafb6a54f3c666a7b148",
     ".controlroom/core/30-context.md": "cba8840a4fcad5744d3e0eb9a50af38197da135b3e52fc183a29ac7acf31acce",
     ".controlroom/core/conventions.md": "12a1abfe5454d1b26b9fb1424d2c52bd1a9599bfd9bc5d8426bb14be13d51944",
@@ -49,15 +49,21 @@
     ".controlroom/philosophies/writing/instructions.md": "539f68f77ee89d297d39ce8b850ccb2655ec9f4a38e86cff767eafba2dccc6a1",
     ".github/ISSUE_TEMPLATE/plan.yml": "9db09a38cff7e48e8d447faac045960d611509e6465c24a7470c66e374a32b22",
     ".github/copilot-instructions.md": "9a5b2d213de325650fc44bd8ab2a37aad14b2873af2c8374cb64ff82be5a1443",
-    ".github/pull_request_template.md": "a98bec6a0f68507f873441aeeddf8fac68eb8ba33dff5d553870fbf15c18e2c0",
+    ".github/pull_request_template.md": "9ec9fb2d63448a5c92690ec284dced899c5e4f7689d0fab31acd35fec3087e02",
+    ".github/workflows/close-issues.yml": "eca792f2f10084a07556388b51ce67d88c5d5db0d57d0659f7b82864e8807a86",
     ".github/workflows/labels.yml": "f061921554e816e9107c9dec93c6611e5a8d062cbd00a7459d0050a8befe2052",
-    ".github/workflows/post-merge.yml": "bb9733dc135b2444bc5099442e724ca7722989df10ade1c364a826a0eba057bd",
+    ".github/workflows/merge-order-recheck.yml": "0caa1c3f89e551b2c0581ad0544ca60475237d4952c9740ecd2df7f31ddb20e9",
+    ".github/workflows/merge-order.yml": "59e00d0868a82e133ec73a7042ca65288c715604371a6abf94abb642ec8fffec",
+    ".github/workflows/post-merge.yml": "203d828b694fa78665869000c247e2b5b8e38673fb4a7542507adff63a22c790",
     ".github/workflows/pr-screenshots.yml": "84db6c554a7b74b9c787894e3e23e128095ecdafa291c15e59e4c717055a001e",
-    "AGENTS.md": "e99af828a29ed0e98713688fa8d1c458e38bdb6bb04adf863b028177e9c2ea25",
+    ".github/workflows/pr-target.yml": "e86f13da6bf1140892c7fa3f23787211d2476adb86c66bd9e9516d99306759b9",
+    ".github/workflows/release-steps.yml": "0ed4e47d625bf7a1ef46b006c17a33a7e784b3ec80049e1cba9f06575eec0970",
+    ".github/workflows/update-check.yml": "87cc5b54a7aa7f5f7ddf47e15ef220189e21c857e434e8786c9e511599b3a4ae",
+    "AGENTS.md": "5d55dc584ed807e32c41ec738f781215a95870a5cb2bcdf9159a3342ad7adc6d",
     "CLAUDE.md": "c6c387e69e77b54792a53f1d057e257e13a1d197682126c5fe8a4baa8c4ee29b",
     "GEMINI.md": "1fad3a475bc805db40579fef315ce137f65e7bb349279096faaf8a076579317d",
     "design/PHILOSOPHY.md": "56fc18c698c87fc0e7f76ba865e0c34cb90a6a7588478dd0e97903f78098910f",
     "design/palette.py": "64ae638f19fb328bbca4046a2a97bd8ac94796996dbe58a07eda1b43c03c3c1b",
-    "scripts/controlroom.py": "0c64d85e550aea767910733b531000ad3a65f99748a2a693b6bb805598514724"
+    "scripts/controlroom.py": "721f35fe39455d13e8c9085e1cf657659b4eb255bae0832fcf2f39a110ef6b7b"
   }
 }

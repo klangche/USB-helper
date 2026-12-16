@@ -1,0 +1,24 @@
+# Controlroom: fails while a pull request names another pull request that has
+# not merged yet (`after #N` or `depends on #N` in the body). Re-checked by
+# merge-order-recheck.yml when the base pull request merges.
+name: merge-order
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+permissions:
+  pull-requests: read
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          deps=$(printf '%s' "$BODY" | grep -oiE '(after|depends on) #[0-9]+' | grep -oE '[0-9]+' | sort -u || true)
+          bad=""
+          for n in $deps; do
+            [ "$(gh pr view "$n" --json state --jq .state)" = "MERGED" ] || bad="$bad #$n"
+          done
+          [ -z "$bad" ] || { echo "Merge these first:$bad"; exit 1; }

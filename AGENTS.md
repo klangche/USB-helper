@@ -282,6 +282,11 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
 - Once the owner has decided, proceed without repeatedly reopening the decision.
 - Never invent files, results, approvals, tests, sources, or execution.
 - A completion claim requires evidence from a check. Otherwise state exactly what remains unverified.
+- Everything shown to a user (screens, reports, exports, data files, docs)
+  must be true and agree with every other place that shows it. Each fact in
+  a data file has a source that can be checked (a spec, a vendor page, a
+  measurement). A fact without a verified source is removed or hidden, never
+  shown as if it were known. "Unknown" is shown as unknown, not guessed.
 
 # Change control
 
@@ -317,6 +322,21 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
 - Rebase on the integration branch and resolve conflicts before handoff. One change per pull
   request. Bump the version and add a fragment. State what was tested and
   what was not. With several open pull requests, state the merge order.
+- Merge order is enforced: write `after #N` (or `depends on #N`) in the body
+  for every pull request that must merge first. The `merge-order` check
+  fails until each one is merged and is re-run when it merges. It is a
+  required check, listed in the owner steps issue.
+- A CI job that never got a runner is re-run automatically, up to 3 times
+  (`retry-no-runner`, watched workflows in `.controlroom/ci.json`, default
+  `["CI"]`). A real failure is never re-run.
+- Steps only a person can do after a release are listed in
+  `.controlroom/release-steps.json` (`{"steps": [{"title": "...", "url": "..."}]}`,
+  edited by the owner; `## Project` stays untouched). Merging the release
+  opens one issue with a direct link for each (`release-steps`).
+- Head branches are deleted automatically after merge: a repository setting
+  (`https://github.com/OWNER/REPO/settings`, Pull Requests, "Automatically
+  delete head branches"). The owner steps issue lists it as a checkbox with
+  this link. Never delete `main`, `dev` or the release branch.
 - Testable before merge: if the change is an app or anything the owner
   should try, CI runs on `pull_request` and uploads the build as an artifact
   (or a preview link). The pull request body starts with a `Test here`
@@ -333,9 +353,24 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
 - Without git (AI chat): keep numbered versions with a changelog line and
   never overwrite the previous one, so a rollback is always possible. Show
   the test link or file first, together with the version.
-- The agent does the work (default branch = integration branch, protection on
-  integration and release branch requiring CI); the owner only approves. If impossible, guide and
-  verify through the API.
+- The agent does the work (default branch = release branch, all pull requests
+  target the integration branch, protection on integration and release branch
+  requiring CI); the owner only approves. If impossible, guide and verify
+  through the API.
+- Setup step 3 above is amended: create the integration branch if it is
+  missing, but the default branch stays the release branch (`main`). The
+  default branch is what visitors, clones and the README reach; the
+  integration branch is where work and betas happen.
+- GitHub closes "Closes #N" issues only on a merge to the default branch. The
+  `close-issues` workflow closes them on a merge to the integration branch.
+- The `pr-target` workflow fails a pull request to the release branch unless
+  it comes from the integration branch (the release) or is named `hotfix/...`.
+  If it fails, change the base to the integration branch.
+- Owner-only steps (repository settings, protection, default branch, secrets)
+  always become one issue (label `documentation`) with a checklist and a
+  direct link to the exact settings page (`https://github.com/OWNER/REPO/settings/...`),
+  and the pull request links that issue. Never say "go to Settings" without
+  the link. Verify the result afterwards through the API.
 
 # Release stop
 
@@ -387,15 +422,22 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
   behaviour stays as today (`main`) until the owner approves the proposed
   `Integration branch: dev`, `Release branch: main`, `Release after features: 5`
   (`update --adopt-branches` writes them). New installs get these values.
+- When `update` prints "Owner action needed" (the default branch is still the
+  integration branch while the release branch differs), open that issue as
+  printed, with its direct links, and link it in the update pull request.
 
 # Post-merge update
 
-- After a pull request merges, the `post-merge` workflow opens an issue
-  `Post-merge update: #N`. Without git, do the same check right after the
-  owner approves a version.
+- A pull request that needs a follow-up carries the label `follow-up` or the
+  ticked box "Needs follow-up". When it merges, the `post-merge` workflow
+  adds one line to the single open issue `Post-merge updates` (it opens it
+  if none is open). Merging the release pull request closes that issue; when
+  the integration and release branch are the same there is no release pull
+  request, so the agent closes the issue after handling it. Without git, do
+  the same check right after the owner approves a version.
 - The agent checks whether the merge makes rules, memory notes, the
   `MANIFEST.txt` list or docs out of date, and fixes them in one follow-up
-  pull request titled `Post-merge: ...` (a new numbered version without
+  pull request per release titled `Post-merge: ...` (a new numbered version without
   git). If nothing is out of date, comment why and close the issue.
 - Updates are never made directly on the integration or release branch. The
   follow-up has a version bump and a `changes/` fragment, so it is traceable
@@ -403,6 +445,44 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
 - Rules the owner decided are changed only after the owner agrees. The agent
   records what was decided, it does not invent rules.
 - The follow-up never triggers another follow-up.
+
+# Update check
+
+- The `update-check` workflow uses no AI and no tokens. Weekly, and when a
+  release pull request opens, it compares the installed Controlroom with
+  Controlroom `main` and keeps one rolling issue `Controlroom update
+  available`. It flags minor and major versions and changed rules or
+  philosophy text, and ignores other patch releases. Without git, compare the
+  installed version with the latest once per release.
+- Never update on your own. When the owner says `update controlroom`, run the
+  update and close the issue in that pull request.
+
+# Commit credit
+
+- Credit goes to whoever actually orchestrates the work: the person who asked
+  for it and drives it in this session. That person is the git author of the
+  agent's commits (`git commit --author "Name <id+login@users.noreply.github.com>"`);
+  the agent is credited with a trailer `Co-authored-by: <agent name and noreply address>`.
+  Never credit someone who did not request or drive the work.
+- Take the orchestrator from the session (the requester's login, shown in the
+  session context or `gh api user`). `Owner:` in `## Project` is only the
+  fallback when the session names no one.
+- GitHub counts a commit for a person when their email or noreply address is
+  the author or in a `Co-authored-by` line. Use the noreply address
+  (`<id>+<login>@users.noreply.github.com`), never a private email, unless
+  they say otherwise.
+- Do not rewrite history to change credit on existing commits; apply the rule
+  to new commits only.
+- Without git: each version's changelog line names the orchestrator as author
+  and the AI as co-author.
+
+# Code
+
+- A data format that other code or people read (database, config, export)
+  has a version `MAJOR.MINOR`. An addition that old readers can ignore is
+  a minor version (6.1 -> 6.2). A removal, rename or change of meaning is a
+  major version (6.x -> 7.0) in a new folder, with a migration. Do not make
+  a new major for an addition.
 
 # Selected philosophies
 

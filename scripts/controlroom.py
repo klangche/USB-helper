@@ -100,8 +100,36 @@ def choose():
         try: chosen = [PHILOSOPHIES[int(x.strip()) - 1] for x in raw.split(",")]
         except (ValueError, IndexError): raise SystemExit("Invalid selection")
         chosen = list(dict.fromkeys(chosen)); profile = "custom"
-    return {"schema_version": 1, "profile": profile, "philosophies": chosen, "language": "en",
-            "workflow": {"development_branch": "dev", "release_branch": "main", "require_independent_review": True}}
+    cfg = {"schema_version": 1, "profile": profile, "philosophies": chosen, "language": "en",
+           "workflow": {"development_branch": "dev", "release_branch": "main", "require_independent_review": True}}
+    credit = ask_credit()
+    if credit is not None: cfg["credit_line"] = credit
+    return cfg
+
+
+CREDIT = "<!-- controlroom-credit -->\nBuilt with [Controlroom](https://github.com/klangche/Controlroom).\n"
+
+
+def ask_credit():
+    """Ask once whether a one-line credit may go in README.md. True/False, or None when unanswered (no terminal)."""
+    print("May a small line near the bottom of README.md say this project uses Controlroom? Recommended: yes. No is fine and is remembered.")
+    raw = ask("Add the credit line? [Y/n] ").strip().lower()
+    return None if not raw else raw in ("y", "yes")
+
+
+def apply_credit(target, config):
+    """Add the credit line to README.md only when the owner said yes. Never creates a README."""
+    readme = Path(target) / "README.md"
+    if config.get("credit_line") is True and readme.is_file():
+        text = readme.read_text(encoding="utf-8")
+        if "<!-- controlroom-credit -->" not in text: readme.write_text(text.rstrip("\n") + "\n\n" + CREDIT, encoding="utf-8")
+
+
+def remove_credit(target):
+    readme = Path(target) / "README.md"
+    if readme.is_file():
+        text = readme.read_text(encoding="utf-8")
+        if CREDIT in text: readme.write_text(text.replace("\n" + CREDIT, "").replace(CREDIT, ""), encoding="utf-8")
 
 
 def generate_agents(config, project=None):
@@ -149,6 +177,10 @@ def is_v1(target, old):
         above_project(c.read_text(encoding="utf-8")).strip() == above_project(a.read_text(encoding="utf-8")).strip()
 
 
+SEEDS = {".controlroom/ci.json": '{"retry_workflows": ["CI"]}\n',
+         ".controlroom/release-steps.json": '{"steps": []}\n'}
+
+
 def install(target, config, adopt=False):
     if not MANIFEST: raise SystemExit("This is an installed copy of the script. Run install and update from a Controlroom checkout.")
     target = Path(target).resolve(); target.mkdir(parents=True, exist_ok=True)
@@ -191,6 +223,9 @@ def install(target, config, adopt=False):
     for rel in conflicts: del plan[rel]
     for rel, data in plan.items():
         dst = target / rel; dst.parent.mkdir(parents=True, exist_ok=True); dst.write_bytes(data)
+    # Owner-edited starter files: written only when missing, never owned by the lock.
+    for rel, data in SEEDS.items():
+        if not (target / rel).exists(): (target / rel).parent.mkdir(parents=True, exist_ok=True); (target / rel).write_text(data, encoding="utf-8")
     # Files the old lock owned that are no longer installed (e.g. a deselected philosophy): delete if unchanged.
     stale = [rel for rel, h in old.items() if rel not in plan and rel not in conflicts and (target / rel).exists() and sha(target / rel) == h]
     for rel in stale: (target / rel).unlink()
@@ -201,6 +236,7 @@ def install(target, config, adopt=False):
     lp = target / ".controlroom.lock"; old_version = json.loads(lp.read_text(encoding="utf-8")).get("version") if lp.exists() else None
     added = [r for r in lock["files"] if r not in old]; updated = [r for r, h in lock["files"].items() if r in old and old[r] != h]
     (target / ".controlroom.lock").write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
+    apply_credit(target, config)
     if legacy: (target / ".repo-starter.lock").rename(target / ".repo-starter.lock.migrated")
     print(f"Controlroom {VERSION}: installed {len(plan)} files. Philosophies: {', '.join(config['philosophies']) or 'core only'}")
     if old_version and old_version != VERSION:
@@ -214,7 +250,32 @@ def install(target, config, adopt=False):
     if moved: print("Moved pre-existing rules under '## Project' in AGENTS.md; quote them in the pull request.")
     if stale: print("Removed files no longer installed:\n- " + "\n- ".join(stale))
     if conflicts: print("Preserved local files requiring manual review:\n- " + "\n- ".join(conflicts))
+    mig = default_branch_issue(target, project_section((target / "AGENTS.md").read_text(encoding="utf-8")) or "") if old_version else None
+    if mig: print(f"Owner action needed. Open an issue (label documentation) and link it in the update pull request.\nTitle: {mig[0]}\n{mig[1]}")
     return conflicts
+
+
+def default_branch_issue(target, project):
+    """Owner steps for 'main is the default branch'. Needed when Release differs from Integration and the repo's
+    default branch is the integration branch. Prints the issue (title + body with direct links) for the agent to open."""
+    integration = setting(project, "Integration branch", ""); release = setting(project, "Release branch", "main")
+    if not integration or integration == release: return None
+    try:
+        url = subprocess.run(["git", "-C", str(target), "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
+        m = re.search(r"github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?$", url)
+        if not m: return None
+        repo = m.group(1)
+        default = subprocess.run(["gh", "api", f"repos/{repo}", "--jq", ".default_branch"], capture_output=True, text=True).stdout.strip()
+    except OSError: return None
+    if default != integration: return None
+    base = f"https://github.com/{repo}/settings"
+    return ("Make main the default branch", f"""`{release}` is what visitors and clones reach; `{integration}` is where work happens. Only the owner can do these steps (labels: documentation).
+
+- [ ] Make `{release}` the default branch: {base}/branches (Default branch, switch icon, choose `{release}`).
+- [ ] Protect `{release}` and `{integration}` and require the CI checks: {base}/rules
+- [ ] Check that Actions can create issues and comments: {base}/actions (Workflow permissions: read and write).
+- [ ] Re-point open pull requests that target `{release}`: each pull request page, Edit, base `{integration}`.
+""")
 
 
 def prune(target, removed):
@@ -240,6 +301,7 @@ def uninstall(target, keep_agents=None):
         if sha(p) != expected or (rel == "AGENTS.md" and keep_agents): kept.append(rel); continue
         p.unlink(); removed.append(rel)
     folders = prune(target, removed)
+    remove_credit(target)
     lp.unlink()
     print(f"Removed {len(removed)} unchanged files. Kept {len(kept)} files. Removed {len(folders)} empty folders.")
     if kept: print("Kept (changed or declined):\n- " + "\n- ".join(kept))
@@ -348,6 +410,39 @@ def parity(rs):
     print(f"Parity passed: Controlroom {VERSION} covers repo-starter {version}."); return 0
 
 
+def check_update(target, upstream):
+    """Zero-token update check (no AI). Returns (flagged, markdown report).
+    Flags a newer minor/major version, or changed rule files (core, selected philosophies,
+    the workflow text in AGENTS.md, design/PHILOSOPHY.md). Patch-only changes are ignored."""
+    target, upstream = Path(target), Path(upstream)
+    lp = target / ".controlroom.lock"
+    if not lp.exists() or not (upstream / "MANIFEST.txt").is_file(): return False, ""
+    lock = json.loads(lp.read_text(encoding="utf-8")); files = lock.get("files", {})
+    have = str(lock.get("version", "0.0.0")); new, _ = manifest(upstream)
+    key = lambda v: [int(x) for x in re.findall(r"\d+", v)[:3]] + [0, 0, 0]
+    a, b = key(have)[:3], key(new)[:3]
+    kind = "major" if b[0] > a[0] else "minor" if b[:2] > a[:2] else "patch" if b > a else ""
+    if not kind: return False, ""
+    changed = []
+    cfg = lock.get("config", {}).get("philosophies", [])
+    for folder in ("core", "philosophies"):
+        for src in sorted((upstream / folder).rglob("*.md")):
+            if folder == "philosophies" and src.parent.name not in ["repo-starter"] + cfg: continue
+            rel = (Path(".controlroom") / src.relative_to(upstream)).as_posix()
+            if files.get(rel) != sha(src): changed.append(rel)
+    ph = "design/PHILOSOPHY.md"
+    if (upstream / ph).is_file() and ph in files and files[ph] != sha(upstream / ph): changed.append(ph)
+    agents, wf = target / "AGENTS.md", upstream / "templates/AGENTS.workflow.md"
+    if agents.is_file() and wf.is_file() and wf.read_text(encoding="utf-8").strip() not in agents.read_text(encoding="utf-8"):
+        changed.append("AGENTS.md (workflow rules)")
+    if kind == "patch" and not changed: return False, ""
+    lines = [f"Controlroom {new} is available (installed: {have}, {kind} update).", ""]
+    if changed: lines += ["Rules or philosophy text changed:"] + [f"- `{c}`" for c in changed] + [""]
+    lines += ["To update, tell your AI: `update controlroom`. Until then nothing changes and no tokens are used.",
+              "", "_Posted by the `update-check` workflow (no AI). It keeps this one issue current._"]
+    return True, "\n".join(lines) + "\n"
+
+
 def package(output):
     out = Path(output); out.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
@@ -388,8 +483,56 @@ def english_only_check():
     assert not bad, "Non-English text found (Controlroom is English-only): " + ", ".join(bad)
 
 
+def update_check_test(t):
+    """check-update: silent when current, silent for patch-only, flags minor and rule changes."""
+    with tempfile.TemporaryDirectory() as d:
+        up = Path(d)
+        for rel in ("MANIFEST.txt", "templates/AGENTS.workflow.md", "design/PHILOSOPHY.md"):
+            (up / rel).parent.mkdir(parents=True, exist_ok=True); shutil.copy2(ROOT / rel, up / rel)
+        for folder in ("core", "philosophies"): shutil.copytree(ROOT / folder, up / folder)
+        assert check_update(t, up) == (False, ""), "same version must not be flagged"
+        man = (up / "MANIFEST.txt").read_text(encoding="utf-8"); x, y, z = VERSION.split(".")
+        def bump(v): (up / "MANIFEST.txt").write_text(man.replace(f"# version {VERSION}", f"# version {v}", 1), encoding="utf-8")
+        bump(f"{x}.{y}.{int(z) + 1}")
+        assert check_update(t, up)[0] is False, "patch-only must not be flagged"
+        (up / "core/00-language.md").write_text("new rule\n", encoding="utf-8")
+        flagged, report = check_update(t, up)
+        assert flagged and ".controlroom/core/00-language.md" in report, "changed rule file must be flagged"
+        shutil.copy2(ROOT / "core/00-language.md", up / "core/00-language.md")
+        bump(f"{x}.{int(y) + 1}.0")
+        flagged, report = check_update(t, up)
+        assert flagged and "minor update" in report and "update controlroom" in report
+
+WATCHED = ("AGENTS.md", "MANIFEST.txt", "core/", "philosophies/", "contexts/", "templates/", ".claude/", ".github/workflows/", "scripts/controlroom.py")
+
+
+def readme_check(base):
+    """0 = README is current enough: no watched file changed, README.md changed too, or a new fragment says 'README: unchanged'."""
+    git = lambda *a: subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True, text=True)
+    d = git("diff", "--name-only", "--diff-filter=ACDMR", f"{base}...HEAD")
+    if d.returncode: raise SystemExit(f"git could not diff against {base}: {d.stderr.strip()}")
+    files = d.stdout.split()
+    hit = [f for f in files if f.startswith(WATCHED) or f in WATCHED]
+    if not hit or "README.md" in files: print("README check passed."); return 0
+    frags = [f for f in files if f.startswith("changes/") and f != "changes/README.md" and (ROOT / f).is_file()]
+    if any(re.search(r"^README:\s*unchanged\s*$", (ROOT / f).read_text(encoding="utf-8"), re.M) for f in frags):
+        print("README check passed: fragment says README: unchanged."); return 0
+    print("README CHECK FAILED: rules or features changed but README.md did not.\nChanged: " + ", ".join(hit[:8]) +
+          "\nUpdate README.md, or add the line 'README: unchanged' to this pull request's changes/ fragment.")
+    return 1
+
+
+def readme_selftest():
+    text = (ROOT / "README.md").read_text(encoding="utf-8").lower() if (ROOT / "README.md").is_file() else ""
+    assert text, "README.md is missing"
+    assert "README.md" not in MANIFEST, "README.md must not be installed into target repositories"
+    missing = [n for n in PHILOSOPHIES + ["repo-starter"] if n not in text]
+    assert not missing, f"README.md does not mention: {missing}"
+
+
 def self_test():
     english_only_check()
+    readme_selftest()
     missing = [rel for rel in MANIFEST if not (ROOT / rel).is_file()]
     assert not missing, f"MANIFEST paths missing from Controlroom: {missing}"
     cfg = {"schema_version": 1, "profile": "test", "philosophies": ["engineering", "work"], "language": "en"}
@@ -400,7 +543,10 @@ def self_test():
         agents = (t / "AGENTS.md").read_text(encoding="utf-8")
         assert "> Use tabs." in project_section(agents), "pre-existing CLAUDE.md rules were not moved under Project"
         assert validate(t) == 0
+        update_check_test(t)
         assert (t / "scripts/controlroom.py").is_file(), "update must install scripts/controlroom.py"
+        assert (t / ".controlroom/ci.json").is_file(), "ci.json seed missing"
+        (t / ".controlroom/ci.json").write_text('{"retry_workflows": ["Build"]}\n', encoding="utf-8")
         for cmd in ("version", "validate", "release-check"):
             r = subprocess.run([sys.executable, str(t / "scripts/controlroom.py"), cmd, str(t)] if cmd != "version" else [sys.executable, str(t / "scripts/controlroom.py"), cmd], capture_output=True, text=True)
             assert r.returncode == 0, f"installed script cannot run {cmd}: {r.stderr}"
@@ -408,6 +554,7 @@ def self_test():
         assert validate(t) == 0, "filling Project must not count as a change"
         install(t, cfg)
         assert project_section((t / "AGENTS.md").read_text(encoding="utf-8")) == "## Project\n\n- Goal: kept\n"
+        assert "Build" in (t / ".controlroom/ci.json").read_text(encoding="utf-8"), "owner-edited ci.json overwritten"
         # Branch settings: an update keeps the owner's value, proposes one when unset, adopts only on approval.
         old = (t / "AGENTS.md").read_text(encoding="utf-8")
         (t / "AGENTS.md").write_text(old.replace("- Goal: kept\n", "- Goal: kept\n- Integration branch: develop\n"), encoding="utf-8")
@@ -420,12 +567,21 @@ def self_test():
         assert setting(project_section((t / "AGENTS.md").read_text(encoding="utf-8")), "Integration branch", "") == "dev"
         (t / "AGENTS.md").write_text(old, encoding="utf-8")
         release_stop_test()
+        assert default_branch_issue(t, "## Project\n- Integration branch: dev\n- Release branch: main\n") is None, "no remote must mean no issue"
         (t / ".controlroom/core/00-language.md").write_text("owner edit\n", encoding="utf-8")
         install(t, dict(cfg, philosophies=["engineering"]))
         assert (t / ".controlroom/core/00-language.md").read_text() == "owner edit\n", "edited .controlroom file overwritten"
         assert not (t / ".controlroom/philosophies/work").exists(), "deselected philosophy left behind"
         (t / ".controlroom/core/00-language.md").write_bytes((ROOT / "core/00-language.md").read_bytes())
         sys.stdin = open("/dev/null") if Path("/dev/null").exists() else sys.stdin
+        (t / "README.md").write_text("# Demo\n", encoding="utf-8")
+        install(t, dict(cfg, credit_line=False)); assert "Controlroom" not in (t / "README.md").read_text(encoding="utf-8"), "credit added after no"
+        install(t, dict(cfg, credit_line=True)); install(t, dict(cfg, credit_line=True))
+        assert (t / "README.md").read_text(encoding="utf-8").count("controlroom-credit") == 1, "credit line missing or duplicated"
+        uninstall(t, keep_agents=True)
+        assert (t / "README.md").read_text(encoding="utf-8") == "# Demo\n", "credit line not removed on uninstall"
+        (t / ".controlroom.lock").write_text("{}", encoding="utf-8")
+        install(t, cfg)
         uninstall(t)
         assert (t / "AGENTS.md").exists(), "no terminal must mean keep AGENTS.md"
         (t / ".controlroom.lock").write_text("{}", encoding="utf-8")
@@ -447,7 +603,9 @@ def main():
     p = sub.add_parser("release-check", help="release stop: exit 3 when too many Added changes wait for release"); p.add_argument("target", nargs="?", default=".")
     p = sub.add_parser("validate"); p.add_argument("target")
     p = sub.add_parser("parity", help="check Controlroom covers a repo-starter checkout"); p.add_argument("repo_starter")
+    p = sub.add_parser("check-update", help="zero-token check against a Controlroom checkout; exit 10 when an update is worth flagging"); p.add_argument("target"); p.add_argument("upstream")
     p = sub.add_parser("package"); p.add_argument("--output", required=True)
+    p = sub.add_parser("readme-check", help="fail when rules/features changed without a README.md update"); p.add_argument("base", nargs="?", default="origin/main")
     sub.add_parser("self-test")
     sub.add_parser("version")
     a = ap.parse_args()
@@ -460,12 +618,16 @@ def main():
             cfg = load_config(a.config)
         elif a.cmd == "update" and (Path(a.target) / ".controlroom/config.json").exists():
             cfg = load_config(Path(a.target) / ".controlroom/config.json"); print("Keeping the existing Controlroom philosophy selection.")
+            if "credit_line" not in cfg and (credit := ask_credit()) is not None: cfg["credit_line"] = credit
         else: cfg = choose()
         install(a.target, cfg, a.adopt_branches)
     elif a.cmd == "uninstall": uninstall(a.target, a.keep_agents)
     elif a.cmd == "release-check": raise SystemExit(release_check(a.target))
     elif a.cmd == "validate": raise SystemExit(validate(a.target))
+    elif a.cmd == "readme-check": raise SystemExit(readme_check(a.base))
     elif a.cmd == "parity": raise SystemExit(parity(a.repo_starter))
+    elif a.cmd == "check-update":
+        flagged, report = check_update(a.target, a.upstream); print(report, end=""); raise SystemExit(10 if flagged else 0)
     elif a.cmd == "package": package(a.output)
     elif a.cmd == "self-test": self_test()
     elif a.cmd == "version": print(VERSION)

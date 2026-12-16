@@ -1,0 +1,31 @@
+# Controlroom: a pull request to the release branch must be the release pull
+# request (from the integration branch) or a hotfix. Stops mistakes when the
+# GitHub UI proposes the default branch. Never edits files or pushes.
+name: pr-target
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+permissions:
+  contents: read
+jobs:
+  target:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+      - name: Check the target branch
+        env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+          HEAD: ${{ github.event.pull_request.head.ref }}
+        run: |
+          release=$(sed -n 's/^- Release branch: *//p' AGENTS.md | head -1)
+          release=${release:-main}
+          integration=$(sed -n 's/^- Integration branch: *//p' AGENTS.md | head -1)
+          integration=${integration:-$release}
+          # Same branch for both, or not aimed at the release branch: nothing to guard.
+          [ "$integration" != "$release" ] && [ "$BASE" = "$release" ] || exit 0
+          [ "$HEAD" = "$integration" ] && exit 0
+          case "$HEAD" in hotfix/*) exit 0;; esac
+          echo "::error::Target the integration branch ($integration). Only $integration -> $release (release) or hotfix/... may target $release. Edit the pull request and change its base."
+          exit 1
