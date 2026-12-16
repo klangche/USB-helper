@@ -27,6 +27,9 @@
                        IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
           <RadioButton GroupName="SpeakerSource" Content="{x:Static res:Strings.TestsSourceTone}" IsChecked="{Binding PlayTone}"
                        IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
+          <RadioButton GroupName="SpeakerSource" Content="{x:Static res:Strings.TestsSourceMeasure}" IsChecked="{Binding PlayMeasure}"
+                       ToolTip.Tip="{x:Static res:Strings.TestsSourceMeasureTip}"
+                       IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
         </StackPanel>
       </StackPanel>
       <!-- Chosen but not built yet: shown so nothing is hidden, never ticked, never a result. -->

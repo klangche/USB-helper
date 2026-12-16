@@ -112,4 +112,17 @@ public class AvTestsViewModelTests
         var modes = CameraDevice.Summarize([new CameraMode(640, 480, 30), new CameraMode(1920, 1080, 30), new CameraMode(1920, 1080, 60), new CameraMode(0, 0, 5)]);
         Assert.Equal([new CameraMode(1920, 1080, 60), new CameraMode(640, 480, 30)], modes);
     }
+
+    [Fact]
+    public async Task Measure_compares_the_signal_and_reports_a_missing_one()
+    {
+        var vm = new AvTestsViewModel(() => ([Mic], [Speaker]), (_, s, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
+            (_, _, _, _) => Task.CompletedTask, null, (_, _, _, _) => Task.FromResult(AudioResult.NotFound));
+        vm.Refresh();
+        vm.Speaker = true;
+        vm.PlayMeasure = true;
+        Assert.False(vm.PlayRecording);
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.Contains("not found", vm.SpeakerText);
+    }
 }
