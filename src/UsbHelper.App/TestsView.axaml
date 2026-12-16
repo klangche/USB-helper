@@ -21,6 +21,13 @@
         <ComboBox ItemsSource="{Binding Inputs}" SelectedItem="{Binding Input}" HorizontalAlignment="Stretch" Margin="24,0,0,0" />
         <CheckBox Content="{x:Static res:Strings.TestsSpeaker}" IsChecked="{Binding Speaker}" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
         <ComboBox ItemsSource="{Binding Outputs}" SelectedItem="{Binding Output}" HorizontalAlignment="Stretch" Margin="24,0,0,0" />
+        <!-- #876: what the speaker plays; Record (the microphone's recording played back) is the default. -->
+        <StackPanel Orientation="Horizontal" Spacing="12" Margin="24,0,0,0">
+          <RadioButton GroupName="SpeakerSource" Content="{x:Static res:Strings.TestsSourceRecord}" IsChecked="{Binding PlayRecording}"
+                       IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
+          <RadioButton GroupName="SpeakerSource" Content="{x:Static res:Strings.TestsSourceTone}" IsChecked="{Binding PlayTone}"
+                       IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
+        </StackPanel>
       </StackPanel>
       <!-- Chosen but not built yet: shown so nothing is hidden, never ticked, never a result. -->
       <TextBlock Text="{x:Static res:Strings.TestsComingHeading}" FontWeight="SemiBold" Margin="0,6,0,0" Opacity="0.7" />

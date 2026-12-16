@@ -2391,4 +2391,13 @@ This version keeps running.</value>
   <data name="TestsCameraNoModes" xml:space="preserve">
     <value>{0}: the system lists this camera but gives no sizes.</value>
   </data>
+  <data name="TestsSourceRecord" xml:space="preserve">
+    <value>Record</value>
+  </data>
+  <data name="TestsSourceTone" xml:space="preserve">
+    <value>Test tone</value>
+  </data>
+  <data name="TestsSpeakerPlayedBack" xml:space="preserve">
+    <value>{0}: played back the recording. Listen: it should sound like what the microphone heard, with no gaps or crackle.</value>
+  </data>
 </root>

@@ -9,14 +9,14 @@ public class AvTestsViewModelTests
     private static readonly AudioDevice Mic = new("USB Mic", true, default);
     private static readonly AudioDevice Speaker = new("USB Speaker", true, default);
 
-    private static AvTestsViewModel Make(List<string>? played = null, Func<AudioDevice, double, CancellationToken, Task<MicrophoneResult>>? record = null)
+    private static AvTestsViewModel Make(List<string>? played = null, Func<AudioDevice, double, CancellationToken, Task<AudioRecording>>? record = null)
     {
         var vm = new AvTestsViewModel(
             () => ([Mic], [Speaker]),
-            record ?? ((_, seconds, _) => Task.FromResult(new MicrophoneResult(seconds, -6, -20, 0, 0))),
-            (device, _, _) =>
+            record ?? ((_, seconds, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(seconds, -6, -20, 0, 0), [0.1f]))),
+            (device, samples, _, _) =>
             {
-                played?.Add(device.Name);
+                played?.Add(samples == null ? device.Name : $"{device.Name} recording");
                 return Task.CompletedTask;
             });
         vm.Refresh();
@@ -46,14 +46,38 @@ public class AvTestsViewModelTests
     }
 
     [Fact]
-    public async Task The_speaker_plays_on_the_chosen_output()
+    public async Task The_speaker_plays_the_test_tone_on_the_chosen_output()
+    {
+        var played = new List<string>();
+        var vm = Make(played);
+        vm.Speaker = true;
+        vm.PlayTone = true;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.Equal(["USB Speaker"], played);
+        Assert.True(vm.ShowsSpeaker);
+    }
+
+    [Fact]
+    public async Task Record_is_the_default_and_plays_back_what_the_microphone_heard()
+    {
+        var played = new List<string>();
+        var vm = Make(played);
+        Assert.True(vm.PlayRecording);
+        vm.Microphone = true;
+        vm.Speaker = true;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.Equal(["USB Speaker recording"], played);
+    }
+
+    [Fact]
+    public async Task Record_with_only_the_speaker_ticked_records_first()
     {
         var played = new List<string>();
         var vm = Make(played);
         vm.Speaker = true;
         await vm.RunAsync(_ => { }, CancellationToken.None);
-        Assert.Equal(["USB Speaker"], played);
-        Assert.True(vm.ShowsSpeaker);
+        Assert.Equal(["USB Speaker recording"], played);
+        Assert.False(vm.ShowsMicrophone);
     }
 
     [Fact]
@@ -76,7 +100,7 @@ public class AvTestsViewModelTests
     public async Task The_camera_test_lists_sizes_without_opening_anything()
     {
         var camera = new CameraDevice("BRIO", [new CameraMode(1920, 1080, 60), new CameraMode(1280, 720, 30)]);
-        var vm = new AvTestsViewModel(() => ([], []), (_, s, _) => Task.FromResult(new MicrophoneResult(s, -6, -20, 0, 0)), (_, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]));
+        var vm = new AvTestsViewModel(() => ([], []), (_, s, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [0.1f])), (_, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]));
         vm.Camera = true;
         await vm.RunAsync(_ => { }, CancellationToken.None);
         Assert.Equal("BRIO: 1920×1080 up to 60 fps, 1280×720 up to 30 fps.", vm.CameraText);

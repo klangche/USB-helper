@@ -13,6 +13,9 @@ public sealed record AudioDevice(string Name, bool IsDefault, DeviceInfo Info)
     public override string ToString() => IsDefault ? $"{Name} (default)" : Name;
 }
 
+/// <summary>A microphone recording: what it measured and the samples, so the speaker can play them back (#876).</summary>
+public sealed record AudioRecording(MicrophoneResult Result, float[] Samples);
+
 /// <summary>
 /// Lists, records from and plays on audio devices with SoundFlow (miniaudio: WASAPI on Windows, Core Audio on macOS),
 /// the one library for both systems chosen in #605 (#872). Each call opens and closes its own engine, so a device that
@@ -40,8 +43,8 @@ public static class AudioDevices
         }
     }
 
-    /// <summary>Records <paramref name="seconds"/> from the input and measures it.</summary>
-    public static async Task<MicrophoneResult> RecordAsync(AudioDevice input, double seconds, CancellationToken cancel)
+    /// <summary>Records <paramref name="seconds"/> from the input and measures it; the samples are kept for playback.</summary>
+    public static async Task<AudioRecording> RecordAsync(AudioDevice input, double seconds, CancellationToken cancel)
     {
         using var engine = new MiniAudioEngine();
         engine.UpdateAudioDevicesInfo();
@@ -68,17 +71,18 @@ public static class AudioDevices
         }
         lock (recorded)
         {
-            return MicrophoneAnalysis.Analyze([.. recorded], SampleRate);
+            float[] samples = [.. recorded];
+            return new AudioRecording(MicrophoneAnalysis.Analyze(samples, SampleRate), samples);
         }
     }
 
-    /// <summary>Plays the test tone (<see cref="TestTone"/>) on the output for <paramref name="seconds"/>.</summary>
-    public static async Task PlayToneAsync(AudioDevice output, double seconds, CancellationToken cancel)
+    /// <summary>Plays the recording on the output, or with none the test tone (<see cref="TestTone"/>) for <paramref name="seconds"/>.</summary>
+    public static async Task PlayAsync(AudioDevice output, float[]? recording, double seconds, CancellationToken cancel)
     {
         using var engine = new MiniAudioEngine();
         engine.UpdateAudioDevicesInfo();
         using var playback = engine.InitializePlaybackDevice(output.Info, Format, new MiniAudioDeviceConfig { PeriodSizeInMilliseconds = 10 });
-        using var player = new TonePlayer(engine, Format, new TestTone(SampleRate, seconds).Samples());
+        using var player = new TonePlayer(engine, Format, recording ?? new TestTone(SampleRate, seconds).Samples());
         playback.MasterMixer.AddComponent(player);
         playback.Start();
         try
