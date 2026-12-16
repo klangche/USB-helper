@@ -127,6 +127,7 @@ public partial class DesignShell : UserControl
             return;
         }
         StatusBadge.IsVisible = Tabs.SelectedIndex != 0;
+        Judging.IsVisible = Tabs.SelectedIndex <= 1;
         if (e.Source == Tabs && Tabs.SelectedIndex == 0)
         {
             StopBlinking();

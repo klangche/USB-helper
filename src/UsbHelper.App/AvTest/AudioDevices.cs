@@ -44,21 +44,26 @@ public static class AudioDevices
     }
 
     /// <summary>Records <paramref name="seconds"/> from the input and measures it; the samples are kept for playback.</summary>
-    public static async Task<AudioRecording> RecordAsync(AudioDevice input, double seconds, CancellationToken cancel)
+    public static async Task<AudioRecording> RecordAsync(AudioDevice input, double seconds, Action<double>? level, CancellationToken cancel)
     {
+        await AllowMicrophone();
         using var engine = new MiniAudioEngine();
         engine.UpdateAudioDevicesInfo();
         var recorded = new List<float>((int)(seconds * SampleRate));
         using var capture = engine.InitializeCaptureDevice(input.Info, Format, new MiniAudioDeviceConfig { PeriodSizeInMilliseconds = 10 });
         capture.OnAudioProcessed += (samples, _) =>
         {
+            var peak = 0f;
             lock (recorded)
             {
                 foreach (var sample in samples)
                 {
                     recorded.Add(sample);
+                    peak = Math.Max(peak, Math.Abs(sample));
                 }
             }
+            // The live meter: the loudest sample of this buffer, in dBFS.
+            level?.Invoke(peak <= 0 ? double.NegativeInfinity : 20 * Math.Log10(peak));
         };
         capture.Start();
         try
@@ -105,6 +110,7 @@ public static class AudioDevices
     /// </summary>
     public static async Task<AudioResult> MeasureAsync(AudioDevice input, AudioDevice output, double seconds, CancellationToken cancel)
     {
+        await AllowMicrophone();
         using var engine = new MiniAudioEngine();
         engine.UpdateAudioDevicesInfo();
         var tone = new TestTone(SampleRate, seconds);
@@ -144,6 +150,15 @@ public static class AudioDevices
         lock (recorded)
         {
             return AudioAnalysis.Analyze(tone, [.. recorded]);
+        }
+    }
+
+    // macOS shows its own prompt the first time (the text is in Info.plist); a refusal is a plain message.
+    private static async Task AllowMicrophone()
+    {
+        if (OperatingSystem.IsMacOS() && !await UsbHelper.Detection.MacOS.MacPermissions.RequestAsync(UsbHelper.Detection.MacOS.MacPermissions.Microphone))
+        {
+            throw new InvalidOperationException("the microphone is not allowed (System Settings, Privacy and Security, Microphone)");
         }
     }
 

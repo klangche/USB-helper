@@ -23,14 +23,17 @@ public sealed class AvTestsViewModel : ObservableObject
     public const double SpeakerSeconds = 3;
 
     private readonly Func<(IReadOnlyList<AudioDevice> Inputs, IReadOnlyList<AudioDevice> Outputs)> list;
-    private readonly Func<AudioDevice, double, CancellationToken, Task<AudioRecording>> record;
+    private readonly Func<AudioDevice, double, Action<double>?, CancellationToken, Task<AudioRecording>> record;
     private readonly Func<AudioDevice, float[]?, double, CancellationToken, Task> play;
     private readonly Func<Task<IReadOnlyList<CameraDevice>>> listCameras;
     private bool camera;
     private CameraDevice? chosenCamera;
     private CameraMode? chosenMode;
     private bool allModes;
-    private readonly Func<CameraDevice, CameraMode?, double, CancellationToken, Task<CameraMeasurement>> measureCamera;
+    private bool otherSizes;
+    private double micLevel;
+    private Avalonia.Media.Imaging.WriteableBitmap? preview;
+    private readonly Func<CameraDevice, CameraMode?, double, Action<CameraPreview>?, CancellationToken, Task<CameraMeasurement>> measureCamera;
     private string cameraText = "";
     private bool microphone;
     private bool speaker;
@@ -49,11 +52,11 @@ public sealed class AvTestsViewModel : ObservableObject
 
     public AvTestsViewModel(
         Func<(IReadOnlyList<AudioDevice> Inputs, IReadOnlyList<AudioDevice> Outputs)> list,
-        Func<AudioDevice, double, CancellationToken, Task<AudioRecording>> record,
+        Func<AudioDevice, double, Action<double>?, CancellationToken, Task<AudioRecording>> record,
         Func<AudioDevice, float[]?, double, CancellationToken, Task> play,
         Func<Task<IReadOnlyList<CameraDevice>>>? listCameras = null,
         Func<AudioDevice, AudioDevice, double, CancellationToken, Task<AudioResult>>? measure = null,
-        Func<CameraDevice, CameraMode?, double, CancellationToken, Task<CameraMeasurement>>? measureCamera = null)
+        Func<CameraDevice, CameraMode?, double, Action<CameraPreview>?, CancellationToken, Task<CameraMeasurement>>? measureCamera = null)
     {
         this.measureCamera = measureCamera ?? CameraDevices.MeasureAsync;
         this.measure = measure ?? AudioDevices.MeasureAsync;
@@ -91,13 +94,87 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref chosenCamera, value))
             {
-                CameraModes.Clear();
-                foreach (var mode in value?.Modes ?? [])
-                {
-                    CameraModes.Add(mode);
-                }
-                ChosenMode = CameraModes.FirstOrDefault();
+                FillModes();
             }
+        }
+    }
+
+    /// <summary>Also list the sizes that are not among the common ones (640×480, 720p, 1080p, 4K) (#885).</summary>
+    public bool OtherSizes
+    {
+        get => otherSizes;
+        set
+        {
+            if (SetField(ref otherSizes, value))
+            {
+                FillModes();
+            }
+        }
+    }
+
+    private void FillModes()
+    {
+        CameraModes.Clear();
+        foreach (var mode in chosenCamera == null ? [] : otherSizes ? chosenCamera.Modes : chosenCamera.CommonModes)
+        {
+            CameraModes.Add(mode);
+        }
+        ChosenMode = CameraModes.FirstOrDefault();
+    }
+
+    /// <summary>The microphone's loudest level in the last buffer, 0 to 1 on a scale from −60 to 0 dBFS; drawn as a bar (#885).</summary>
+    public double MicLevel
+    {
+        get => micLevel;
+        private set => SetField(ref micLevel, value);
+    }
+
+    /// <summary>The camera's latest picture; null before the first one.</summary>
+    public Avalonia.Media.Imaging.WriteableBitmap? Preview
+    {
+        get => preview;
+        private set
+        {
+            if (SetField(ref preview, value))
+            {
+                OnPropertyChanged(nameof(ShowsPreview));
+            }
+        }
+    }
+
+    public bool ShowsPreview => preview != null;
+
+    // The audio and camera callbacks run on their own threads; the window is changed on its own.
+    private void ShowLevel(double db) =>
+        OnUi(() => MicLevel = double.IsNegativeInfinity(db) ? 0 : Math.Clamp((db + 60) / 60, 0, 1));
+
+    private void ShowPreview(CameraPreview picture) => OnUi(() =>
+    {
+        if (preview == null || preview.PixelSize.Width != picture.Width || preview.PixelSize.Height != picture.Height)
+        {
+            Preview = new Avalonia.Media.Imaging.WriteableBitmap(
+                new Avalonia.PixelSize(picture.Width, picture.Height), new Avalonia.Vector(96, 96),
+                Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Opaque);
+        }
+        using var buffer = preview!.Lock();
+        for (var y = 0; y < picture.Height; y++)
+        {
+            System.Runtime.InteropServices.Marshal.Copy(picture.Bgra, y * picture.Width * 4, buffer.Address + (y * buffer.RowBytes), picture.Width * 4);
+        }
+        OnPropertyChanged(nameof(Preview));
+    });
+
+    private SynchronizationContext? ui;
+
+    private void OnUi(Action action)
+    {
+        if (ui == null || SynchronizationContext.Current == ui)
+        {
+            action();
+        }
+        else
+        {
+            ui.Post(_ => action(), null);
         }
     }
 
@@ -283,9 +360,11 @@ public sealed class AvTestsViewModel : ObservableObject
     /// <summary>Runs the ticked tests one after the other; each line it would log goes to <paramref name="note"/>.</summary>
     public async Task RunAsync(Action<string> note, CancellationToken cancel)
     {
+        ui = SynchronizationContext.Current;
         CameraText = "";
         MicrophoneText = "";
         SpeakerText = "";
+        MicLevel = 0;
         Refresh();
         if (camera)
         {
@@ -315,7 +394,7 @@ public sealed class AvTestsViewModel : ObservableObject
         var lines = new List<string> { DescribeCamera(device) };
         CameraText = lines[0];
         note(lines[0]);
-        var modes = allModes ? [.. device.Modes] : chosenMode == null ? new List<CameraMode>() : [chosenMode];
+        var modes = allModes ? [.. otherSizes ? device.Modes : device.CommonModes] : chosenMode == null ? new List<CameraMode>() : [chosenMode];
         if (modes.Count == 0)
         {
             modes.Add(null!);
@@ -325,7 +404,7 @@ public sealed class AvTestsViewModel : ObservableObject
             note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogCameraOpen, device.Name, mode?.ToString() ?? ""));
             try
             {
-                lines.Add(DescribeMeasurement(device, await measureCamera(device, mode, CameraSeconds, cancel)));
+                lines.Add(DescribeMeasurement(device, await measureCamera(device, mode, CameraSeconds, ShowPreview, cancel)));
             }
             catch (OperationCanceledException)
             {
@@ -361,7 +440,7 @@ public sealed class AvTestsViewModel : ObservableObject
         note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogRecording, device.Name));
         try
         {
-            var recording = await record(device, MicrophoneSeconds, cancel);
+            var recording = await record(device, MicrophoneSeconds, ShowLevel, cancel);
             lastRecording = recording.Samples;
             MicrophoneText = Describe(device, recording.Result);
             note(MicrophoneText);
@@ -434,7 +513,7 @@ public sealed class AvTestsViewModel : ObservableObject
         note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogRecording, device.Name));
         try
         {
-            lastRecording = (await record(device, MicrophoneSeconds, cancel)).Samples;
+            lastRecording = (await record(device, MicrophoneSeconds, ShowLevel, cancel)).Samples;
         }
         catch (OperationCanceledException)
         {

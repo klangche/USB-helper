@@ -36,17 +36,17 @@ public static class CameraDevices
     /// Opens the camera, at <paramref name="mode"/> when given, and counts its frames for <paramref name="seconds"/> (#876).
     /// Nothing is shown or saved. Throws with a plain reason when the camera cannot be opened (in use, no permission).
     /// </summary>
-    public static async Task<CameraMeasurement> MeasureAsync(CameraDevice camera, CameraMode? mode, double seconds, CancellationToken cancel)
+    public static async Task<CameraMeasurement> MeasureAsync(CameraDevice camera, CameraMode? mode, double seconds, Action<CameraPreview>? preview, CancellationToken cancel)
     {
 #if WINDOWS
         if (OperatingSystem.IsWindows())
         {
-            return await WindowsCameras.MeasureAsync(camera, mode, seconds, cancel);
+            return await WindowsCameras.MeasureAsync(camera, mode, seconds, preview, cancel);
         }
 #endif
         if (OperatingSystem.IsMacOS())
         {
-            return await MacCameraMeter.MeasureAsync(camera, mode, seconds, cancel);
+            return await MacCameraMeter.MeasureAsync(camera, mode, seconds, preview, cancel);
         }
         throw new PlatformNotSupportedException();
     }
@@ -83,7 +83,7 @@ internal static class WindowsCameras
         return cameras;
     }
 
-    public static async Task<CameraMeasurement> MeasureAsync(CameraDevice camera, CameraMode? mode, double seconds, CancellationToken cancel)
+    public static async Task<CameraMeasurement> MeasureAsync(CameraDevice camera, CameraMode? mode, double seconds, Action<CameraPreview>? preview, CancellationToken cancel)
     {
         var groups = await Windows.Media.Capture.Frames.MediaFrameSourceGroup.FindAllAsync();
         var group = groups.FirstOrDefault(found => found.SourceInfos.Any(info => info.DeviceInformation?.Id == camera.Id))
@@ -113,6 +113,7 @@ internal static class WindowsCameras
         var height = 0;
         var clock = System.Diagnostics.Stopwatch.StartNew();
         using var reader = await capture.CreateFrameReaderAsync(source);
+        var lastPreview = TimeSpan.Zero;
         reader.FrameArrived += (sender, _) =>
         {
             using var frame = sender.TryAcquireLatestFrame();
@@ -123,6 +124,15 @@ internal static class WindowsCameras
                     times.Add(clock.Elapsed.TotalSeconds);
                     width = (int)video.VideoFormat.Width;
                     height = (int)video.VideoFormat.Height;
+                }
+                // About ten pictures a second, shrunk, to the window.
+                if (preview != null && video.SoftwareBitmap is { } bitmap && clock.Elapsed - lastPreview > TimeSpan.FromMilliseconds(100))
+                {
+                    lastPreview = clock.Elapsed;
+                    using var converted = Windows.Graphics.Imaging.SoftwareBitmap.Convert(bitmap, Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, Windows.Graphics.Imaging.BitmapAlphaMode.Ignore);
+                    var pixels = new byte[converted.PixelWidth * converted.PixelHeight * 4];
+                    converted.CopyToBuffer(System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsBuffer(pixels));
+                    preview(CameraPreview.Shrink(pixels, converted.PixelWidth, converted.PixelHeight, converted.PixelWidth * 4));
                 }
             }
         };
@@ -150,10 +160,11 @@ internal static class WindowsCameras
 [System.Runtime.Versioning.SupportedOSPlatform("macos")]
 internal static class MacCameraMeter
 {
-    public static Task<CameraMeasurement> MeasureAsync(CameraDevice camera, CameraMode? mode, double seconds, CancellationToken cancel) =>
+    public static Task<CameraMeasurement> MeasureAsync(CameraDevice camera, CameraMode? mode, double seconds, Action<CameraPreview>? preview, CancellationToken cancel) =>
         UsbHelper.Detection.MacOS.MacCameraMeter.MeasureAsync(
             camera.Id ?? throw new InvalidOperationException("the camera was not found"),
             mode == null ? null : (mode.Width, mode.Height),
             seconds,
+            preview,
             cancel);
 }
