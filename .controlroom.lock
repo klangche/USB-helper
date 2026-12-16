@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "product": "Controlroom",
-  "version": "3.34.0",
+  "version": "3.35.1",
   "config": {
     "schema_version": 1,
     "profile": "all",
@@ -67,10 +67,10 @@
     ".github/workflows/release-steps.yml": "0ed4e47d625bf7a1ef46b006c17a33a7e784b3ec80049e1cba9f06575eec0970",
     ".github/workflows/update-check.yml": "ebbcacf867b2a1bc1b5e53d48381418daf4d8815f67c0c3a91bf2df4c002fc77",
     ".github/workflows/version.yml": "c85499e825cbe710100f8376490746a8def0d1d65f0d8a28dfd19717929681d4",
-    "AGENTS.md": "5f38f917e7f63b4199b1daf0bdf81b921ac10a7f2b2dfe410c4118ed9e4cc17a",
+    "AGENTS.md": "03408a58109f03e5bbe3f17d3273146c5a3b326ba4653eeefdb544f23a9ba8aa",
     "CLAUDE.md": "c6c387e69e77b54792a53f1d057e257e13a1d197682126c5fe8a4baa8c4ee29b",
     "GEMINI.md": "1fad3a475bc805db40579fef315ce137f65e7bb349279096faaf8a076579317d",
-    "design/PHILOSOPHY.md": "e73d2d9c455b4234b04de7d6b3e2c66a3769aa688d3e373020238be5d76ed92e",
+    "design/PHILOSOPHY.md": "e233a20190808601a4abd0d3649a598f36f68f44e1a29b9a5017a74253e30c8d",
     "design/palette.py": "f48f6ecb6dccbc744e4d7e4980a4e64140edfc323d9aa62bbefc794920cda003",
     "scripts/controlroom.py": "fc10950ca89e9596d189239808b948e34b30e8bb2a92976f17aa6c866e7716ac",
     "scripts/screenshots-branch.sh": "b25667ef5dac0673be65c01d826f6f97ae7d632c5be998418aa73b7e5f9a0a5d",

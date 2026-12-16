@@ -29,7 +29,7 @@ Regenerate with `python design/palette.py generate --colors 6 [--status fixed]`;
 
 ## Motion and interaction
 
-Values live in `tokens.json` under `motion`; `palette.py check` enforces the submenu values. Source: owner-approved review of two UX videos, 2026-12-16.
+Values live in `tokens.json` under `motion`; `palette.py check` enforces the submenu values. Source: owner decision, 2026-12-16.
 
 18. Submenus use one method only: a five-point safe triangle (pointer, the submenu's near corners and far corners) plus a 50 ms hover intent. No other delays, no diagonal-only variants. The item under the pointer takes over after 50 ms; a pointer moving inside the triangle keeps the open submenu. Cards or popups over the menu are exempt from the triangle.
 19. Confirm with a pulse: one short pulse on the control that was used (for example a saved button), never a toast alone.
