@@ -51,7 +51,14 @@
       <StackPanel Spacing="2">
         <TextBlock Text="USB Helper" FontSize="16" FontWeight="SemiBold" Margin="12,0,0,12" />
         <ListBox Classes="nav" SelectedIndex="{Binding #Tabs.SelectedIndex, Mode=TwoWay}">
-          <ListBoxItem Content="Tree" />
+          <ListBoxItem>
+            <DockPanel>
+              <!-- The overall status colour; it blinks when the result got worse while another tab is open. -->
+              <Ellipse x:Name="TreeDot" DockPanel.Dock="Right" Width="10" Height="10" VerticalAlignment="Center"
+                       Fill="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
+              <TextBlock Text="Tree" />
+            </DockPanel>
+          </ListBoxItem>
           <ListBoxItem Content="Overview" />
           <ListBoxItem Content="Tests" />
           <ListBoxItem Content="Log" />
@@ -92,7 +99,13 @@
     </Border>
 
     <!-- The header: what the result is judged by, always in view. -->
-    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="16,12,16,8">
+    <DockPanel DockPanel.Dock="Top" Margin="16,12,16,8">
+    <!-- Always in view, top right: the overall result in its colour, one short word. -->
+    <Border DockPanel.Dock="Right" CornerRadius="10" Padding="12,4" VerticalAlignment="Center" Margin="12,0,0,0"
+            Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}">
+      <TextBlock Text="{Binding OverallWord}" Foreground="White" FontWeight="SemiBold" FontSize="13" />
+    </Border>
+    <StackPanel Orientation="Horizontal" Spacing="12">
       <DropDownButton Content="{Binding ProfileMenuText}" FontSize="14">
         <DropDownButton.Flyout>
           <Flyout>
@@ -152,6 +165,7 @@
       <CheckBox Content="{x:Static res:Strings.IncludeThisComputer}" IsChecked="{Binding IncludeThisComputer}" FontSize="14" VerticalAlignment="Center" />
       <TextBlock Text="{Binding DetectedComputer}" FontSize="13" Opacity="0.8" VerticalAlignment="Center" />
     </StackPanel>
+    </DockPanel>
 
     <!-- Tabs, not windows or popups; the results always sit beside the tree. -->
     <TabControl x:Name="Tabs" Margin="16,0,16,12" SelectionChanged="TabChanged">
