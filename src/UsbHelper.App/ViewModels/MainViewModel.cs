@@ -384,6 +384,10 @@ public sealed class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(BrandingName));
                 OnPropertyChanged(nameof(BrandingLogo)); // Also when a new logo replaced the old one under the same path.
             }
+            if (e.PropertyName == nameof(SettingsViewModel.ActiveTheme))
+            {
+                OnPropertyChanged(nameof(UsesDesign));
+            }
             if (e.PropertyName == nameof(SettingsViewModel.CompanyName))
             {
                 LogCompanyAndLicence();
@@ -1362,6 +1366,9 @@ public sealed class MainViewModel : ObservableObject
         name.EndsWith(" philosophy", StringComparison.OrdinalIgnoreCase) ? name[..^" philosophy".Length] : name;
 
     /// <summary>The profile menu's button (#625, #628): always "&lt;name&gt; philosophy" for the picked guide; "Philosophy" before one is picked.</summary>
+    /// <summary>The new design is chosen (owner-only test): the window shows <see cref="DesignShell"/> instead of the classic layout.</summary>
+    public bool UsesDesign => Settings.ActiveTheme.Id == Themes.AppTheme.DesignId;
+
     public string ProfileMenuText => guide is null
         ? Strings.ProfileMenu
         : string.Format(CultureInfo.CurrentCulture, Strings.ProfileMenuFor, GuideName);

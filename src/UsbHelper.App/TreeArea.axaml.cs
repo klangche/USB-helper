@@ -1,0 +1,107 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.VisualTree;
+using UsbHelper.App.Resources;
+using UsbHelper.App.ViewModels;
+
+namespace UsbHelper.App;
+
+/// <summary>The USB tree with its drawn lines, cable marks and kind menu, shared by every window that shows the tree.</summary>
+public partial class TreeArea : UserControl
+{
+    public TreeArea()
+    {
+        InitializeComponent();
+        // Before the tree item, which would otherwise take Enter to expand or collapse.
+        Tree.AddHandler(KeyDownEvent, OpenCableMarkByKey, RoutingStrategies.Tunnel);
+        // #276: a device row's kind menu, by right-click and by Shift+F10 or the menu key.
+        Tree.AddHandler(ContextRequestedEvent, OpenKindMenu, RoutingStrategies.Bubble);
+        // Only controllers collapse (#142).
+        Tree.AddHandler(TreeViewItem.CollapsedEvent, KeepOpen);
+    }
+
+    // #276: the kind menu of the device row the request came from; built each time, so only device rows have one.
+    private void OpenKindMenu(object? sender, ContextRequestedEventArgs e)
+    {
+        if (e.Source is not Control { DataContext: NodeViewModel { IsDevice: true } item } source || DataContext is not MainViewModel viewModel)
+        {
+            return;
+        }
+        MenuItem Choice(string header, UsbHelper.Core.Detection.UsbDeviceKind? kind, bool enabled = true)
+        {
+            var choice = new MenuItem { Header = header, IsEnabled = enabled };
+            choice.Click += (_, _) => viewModel.SelectKind(item.Id, kind);
+            return choice;
+        }
+        var menu = new ContextMenu
+        {
+            ItemsSource = new object[]
+            {
+                new MenuItem { Header = Strings.KindMenu, IsEnabled = false },
+                Choice(Strings.KindMenuCamera, UsbHelper.Core.Detection.UsbDeviceKind.Camera),
+                Choice(Strings.KindMenuAudio, UsbHelper.Core.Detection.UsbDeviceKind.Audio),
+                Choice(Strings.KindMenuBoth, UsbHelper.Core.Detection.UsbDeviceKind.CameraAndAudio),
+                Choice(Strings.KindMenuNeither, UsbHelper.Core.Detection.UsbDeviceKind.Neither),
+                Choice(Strings.KindMenuRemove, null, item.KindByUser),
+            },
+        };
+        menu.Open(source);
+        e.Handled = true;
+    }
+
+    // #266: hovering a port box shows its connector and highlights the path to it; leaving clears the highlight.
+    private void PortBoxEntered(object? sender, PointerEventArgs e)
+    {
+        if (sender is Control { DataContext: NodeViewModel item } && DataContext is MainViewModel viewModel)
+        {
+            viewModel.HoverPort(item);
+        }
+    }
+
+    private void PortBoxExited(object? sender, PointerEventArgs e) => (DataContext as MainViewModel)?.HoverPort(null);
+
+    private static void KeepOpen(object? sender, RoutedEventArgs e)
+    {
+        if (e.Source is TreeViewItem { DataContext: NodeViewModel node } item && !node.CanExpand)
+        {
+            item.SetCurrentValue(TreeViewItem.IsExpandedProperty, true);
+        }
+    }
+
+    // The context menu key (or a right-click) on a tree item opens the mark of its line, the same as clicking its "+".
+    private void OpenCableMark(object? sender, ContextRequestedEventArgs e) => e.Handled = ShowCableMark(e.Source);
+
+    // Enter on the selected tree item does the same when its line can be marked: the "+" buttons are not in the Tab
+    // order of the tree. Items without a markable line keep Enter for expanding and collapsing.
+    private void OpenCableMarkByKey(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None)
+        {
+            e.Handled = ShowCableMark(e.Source);
+        }
+    }
+
+    // A click on a line's mark badge opens the same menu as its "+".
+    // Left button only: a right-click opens it through ContextRequested, once.
+    private void OpenCableMarkByBadge(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(null).Properties.IsLeftButtonPressed)
+        {
+            e.Handled = ShowCableMark(e.Source);
+        }
+    }
+
+    private static bool ShowCableMark(object? source)
+    {
+        var item = (source as Visual)?.FindAncestorOfType<TreeViewItem>(includeSelf: true);
+        if (item?.DataContext is NodeViewModel { CanMark: true } node
+            && item.GetVisualDescendants().OfType<Button>().FirstOrDefault(button => button.Name == "CableMark" && button.DataContext == node) is { } plus)
+        {
+            plus.Flyout?.ShowAt(plus);
+            return true;
+        }
+        return false;
+    }
+}
