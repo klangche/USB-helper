@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using UsbHelper.App.ViewModels;
 
 namespace UsbHelper.App;
@@ -10,6 +11,10 @@ public partial class DesignShell : UserControl
     {
         InitializeComponent();
         MenuBar.IsVisible = !OperatingSystem.IsMacOS();
+        // Refresh: F5 is bound by the main window; this adds Cmd+R on macOS and Ctrl+R on Windows (shown on the button).
+        var refreshKey = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+        RefreshKeys.Text = OperatingSystem.IsMacOS() ? "F5 · ⌘R" : "F5 · Ctrl+R";
+        KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.R, refreshKey), Command = new RelayCommand(() => (DataContext as MainViewModel)?.RefreshCommand.Execute(null)) });
         // Settings and About are the existing dialogs' content, shown in a tab instead of over the window.
         DataContextChanged += (_, _) =>
         {
