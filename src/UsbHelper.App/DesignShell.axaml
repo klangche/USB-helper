@@ -16,7 +16,7 @@
     <x:Double x:Key="KindChipFontSize">9</x:Double>
     <CornerRadius x:Key="BannerRadius">10</CornerRadius>
     <Thickness x:Key="BannerPadding">8,3</Thickness>
-    <x:Double x:Key="BannerFontSize">12</x:Double>
+    <x:Double x:Key="BannerFontSize">13</x:Double>
   </UserControl.Resources>
   <UserControl.Styles>
     <!-- Sidebar tabs, System Settings style: a calm list, a rounded accent pill on the selected tab. Local to this shell. -->
@@ -29,7 +29,8 @@
       <Setter Property="CornerRadius" Value="8" />
       <Setter Property="Padding" Value="12,8" />
       <Setter Property="Margin" Value="0,2" />
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="MinHeight" Value="32" />
     </Style>
     <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter">
       <Setter Property="Background" Value="#007AFF" />
@@ -50,10 +51,12 @@
       <DockPanel>
       <!-- Refresh: just the text and its keys, at the bottom. -->
       <Button DockPanel.Dock="Bottom" Command="{Binding RefreshCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-              Background="Transparent" BorderThickness="0" Padding="12,6">
+              Background="Transparent" BorderThickness="0" Padding="12,6" MinHeight="32" Click="RefreshPulse">
         <DockPanel>
-          <TextBlock x:Name="RefreshKeys" DockPanel.Dock="Right" FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
-          <TextBlock Text="↻ Refresh" />
+          <TextBlock x:Name="RefreshKeys" DockPanel.Dock="Right" FontSize="13" Opacity="0.7" VerticalAlignment="Center" />
+          <TextBlock x:Name="RefreshLabel" Text="Refresh">
+            <TextBlock.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.2" /></Transitions></TextBlock.Transitions>
+          </TextBlock>
         </DockPanel>
       </Button>
       <StackPanel Spacing="2">

@@ -119,6 +119,19 @@ public partial class DesignShell : UserControl
     }
 
     // The overview is drawn from the current tree each time its tab opens.
+    // Confirm with one short pulse on the control that was used (Controlroom rule 19, at most micro_ms).
+    private void RefreshPulse(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        RefreshLabel.Opacity = 0.3;
+        var reset = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        reset.Tick += (_, _) =>
+        {
+            reset.Stop();
+            RefreshLabel.Opacity = 1;
+        };
+        reset.Start();
+    }
+
     private void TabChanged(object? sender, SelectionChangedEventArgs e)
     {
         // The Results panel on the Tree tab already says it; the badge is for the other tabs.
