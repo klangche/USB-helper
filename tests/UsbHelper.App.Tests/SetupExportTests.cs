@@ -257,6 +257,20 @@ public class SetupExportTests
         Assert.Equal(Golden("golden-tree.txt"), Normalize(TreeText.Render(viewModel.Roots[0], setup.CompanyName, setup.RoomName, setup.LicensedTo)));
     }
 
+    // #826: a real MacBook Pro M1 Max setup from "Report this machine", without the company, licence and machine name.
+    [Fact]
+    public void ARealMacSetupLoadsAsATestCase()
+    {
+        var setup = SetupFile.FromJson(Golden("macbook-pro-m1-max/setup.json"));
+
+        var viewModel = LoadSetup(setup);
+
+        Assert.Equal("MacBookPro18,2", setup.Computer.Model);
+        // The test's database names the computer and judges the devices, so only the tree below it is compared, without the verdicts.
+        static string Below(string tree) => string.Join("\n", Normalize(tree).Split('\n').Skip(1).Select(line => line.Split(" - ")[0]));
+        Assert.Equal(Below(Golden("macbook-pro-m1-max/tree.txt")), Below(TreeText.Render(viewModel.Roots[0])));
+    }
+
     [Fact]
     public void AnExportOfTheKnownSetupMatchesTheGoldenFiles()
     {
