@@ -24,6 +24,9 @@ public sealed class LogViewModel
     /// <summary>Called with each user action here, for the log and the aliveness strip (#714); set by the main view model.</summary>
     public Action<string>? Did { get; set; }
 
+    /// <summary>Empties the log, as a refresh that clears it does; the entries are logged again as they happen.</summary>
+    public void Clear() => log.Clear();
+
     /// <summary>The log was written to a file: from the menu, the log window or the session popup alike (#714).</summary>
     public void Saved() => Did?.Invoke(Strings.DidSavedLog);
 

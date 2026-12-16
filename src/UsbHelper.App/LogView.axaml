@@ -8,6 +8,7 @@
   <DockPanel Margin="12">
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
       <Button Content="{x:Static res:Strings.LogExport}" Click="ExportLog" />
+      <Button Content="{x:Static res:Strings.Clear}" Click="ClearLog" />
       <TextBlock x:Name="ExportResult" VerticalAlignment="Center" TextWrapping="Wrap" />
     </StackPanel>
     <!-- Every entry with its time, newest at the bottom; the view follows new entries. -->
