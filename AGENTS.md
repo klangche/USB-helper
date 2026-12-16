@@ -324,6 +324,12 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
   when CI finishes; mark ready only after that. If no artifact can be made,
   say why at the top and explain how to test. The owner must never have to
   merge just to test.
+- Screenshots: a pull request with a graphical change includes screenshots of
+  the changed views. Default: the `pr-screenshots` workflow (Playwright, set
+  up via `.controlroom/screenshots.json`) runs on `pull_request`, uploads
+  them as artifacts and comments the link next to `Testa här`. When CI cannot
+  run (AI chat without git), the agent takes screenshots itself and shows
+  them with the version. If neither works, say why in the body.
 - Without git (AI chat): keep numbered versions with a changelog line and
   never overwrite the previous one, so a rollback is always possible. Show
   the test link or file first, together with the version.
@@ -358,6 +364,22 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
 - When an idea competes with work in progress, ask with two clickable
   options: "Avsluta pågående (rekommenderas)" and "Prioritera idén". The
   recommended option is always marked "(rekommenderas)".
+
+# MCP integrations (Code Mode)
+
+- Token efficiency is a requirement. A new MCP integration uses Cloudflare
+  Code Mode by default: the agent writes code against a TypeScript API
+  generated from the MCP tools and runs it in a sandbox, so tool
+  definitions and intermediate results stay out of the context. The MCP
+  server stays underneath; only the way the agent calls it changes.
+  Package: `@cloudflare/codemode` (experimental, check Cloudflare's docs
+  before use).
+- Exception: for 1-3 simple tools plain MCP calls are fine. The pull
+  request says why.
+- The pull request states roughly how many tokens are saved (tool
+  definition tokens before vs after, plus a typical call chain), and how it
+  was estimated.
+- Never give the sandboxed code credentials; the connector holds them.
 
 # Branch settings on update
 

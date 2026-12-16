@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "product": "Controlroom",
-  "version": "3.7.0",
+  "version": "3.10.0",
   "config": {
     "schema_version": 1,
     "profile": "all",
@@ -23,6 +23,7 @@
     ".claude/agents/code-reviewer.md": "d13841d7d24987d5c1ea09350f5875cf158e65f121eebf47e6480c5a3708bf5e",
     ".claude/skills/apple-design/SKILL.md": "7a00727e8571b4f182fde58d2533a073a61ba4582dfc7ab96bd1ef61efcc2862",
     ".claude/skills/debugging/SKILL.md": "1147b8c5c4bec6182602528f3bad8e808daae7529cbb174a77010500e37393cf",
+    ".claude/skills/design-system/SKILL.md": "aa16e4ac946211d464d91718a591e271c04e062a0fbc05b2f9984c8515d0c553",
     ".claude/skills/handoff/SKILL.md": "32f7e0217d5144101211ff3b89f08f19562d16e7996c27afa57748ac30841eea",
     ".claude/skills/laconic/SKILL.md": "03aa71da1323cc9ff296b913af980dac7b644f1d9e1bbef4099669e2a846f0f0",
     ".claude/skills/markitdown/SKILL.md": "e5e6cb240885b5d67a48748ceb0a7fb7ca703150b5125bf195ed572266eacff2",
@@ -48,10 +49,13 @@
     ".controlroom/philosophies/writing/instructions.md": "539f68f77ee89d297d39ce8b850ccb2655ec9f4a38e86cff767eafba2dccc6a1",
     ".github/ISSUE_TEMPLATE/plan.yml": "9db09a38cff7e48e8d447faac045960d611509e6465c24a7470c66e374a32b22",
     ".github/copilot-instructions.md": "9a5b2d213de325650fc44bd8ab2a37aad14b2873af2c8374cb64ff82be5a1443",
-    ".github/pull_request_template.md": "993ad583e7aa5926d9490952a5cafbc0d207fa82eb56408a4c09df660167de21",
+    ".github/pull_request_template.md": "dcfb1d64dc6d7b1dfd9ffeca4ffcac8090362dec92a226b51b39adc2ff314317",
     ".github/workflows/labels.yml": "f061921554e816e9107c9dec93c6611e5a8d062cbd00a7459d0050a8befe2052",
-    "AGENTS.md": "d10ed43c05efdd03e1242b8f617ec9e74b318d1b04a534df8b06e24b63f065d9",
+    ".github/workflows/pr-screenshots.yml": "d0d69725bf34762ac7dd50c19033c7aef2a9e899be7127fcb0fed9f0eb3fc84c",
+    "AGENTS.md": "43c114aa0c9e57fd9fdd261a081fd69baabc4e6ded85a65f292f012086b79b4b",
     "CLAUDE.md": "c6c387e69e77b54792a53f1d057e257e13a1d197682126c5fe8a4baa8c4ee29b",
-    "GEMINI.md": "1fad3a475bc805db40579fef315ce137f65e7bb349279096faaf8a076579317d"
+    "GEMINI.md": "1fad3a475bc805db40579fef315ce137f65e7bb349279096faaf8a076579317d",
+    "design/PHILOSOPHY.md": "56fc18c698c87fc0e7f76ba865e0c34cb90a6a7588478dd0e97903f78098910f",
+    "design/palette.py": "64ae638f19fb328bbca4046a2a97bd8ac94796996dbe58a07eda1b43c03c3c1b"
   }
 }
