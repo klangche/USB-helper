@@ -1,0 +1,115 @@
+using SoundFlow.Abstracts;
+using SoundFlow.Backends.MiniAudio;
+using SoundFlow.Backends.MiniAudio.Devices;
+using SoundFlow.Enums;
+using SoundFlow.Structs;
+using UsbHelper.Core.AvTest;
+
+namespace UsbHelper.App.AvTest;
+
+/// <summary>An input or output the picker offers (#872).</summary>
+public sealed record AudioDevice(string Name, bool IsDefault, DeviceInfo Info)
+{
+    public override string ToString() => IsDefault ? $"{Name} (default)" : Name;
+}
+
+/// <summary>
+/// Lists, records from and plays on audio devices with SoundFlow (miniaudio: WASAPI on Windows, Core Audio on macOS),
+/// the one library for both systems chosen in #605 (#872). Each call opens and closes its own engine, so a device that
+/// was unplugged never leaves a stale list.
+/// </summary>
+public static class AudioDevices
+{
+    /// <summary>The sample rate of both tests.</summary>
+    public const int SampleRate = 48000;
+
+    private static readonly AudioFormat Format = new() { Format = SampleFormat.F32, Channels = 1, SampleRate = SampleRate };
+
+    /// <summary>The inputs and outputs the system has now; empty lists where the audio system cannot be opened.</summary>
+    public static (IReadOnlyList<AudioDevice> Inputs, IReadOnlyList<AudioDevice> Outputs) List()
+    {
+        try
+        {
+            using var engine = new MiniAudioEngine();
+            engine.UpdateAudioDevicesInfo();
+            return ([.. engine.CaptureDevices.Select(Wrap)], [.. engine.PlaybackDevices.Select(Wrap)]);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return ([], []);
+        }
+    }
+
+    /// <summary>Records <paramref name="seconds"/> from the input and measures it.</summary>
+    public static async Task<MicrophoneResult> RecordAsync(AudioDevice input, double seconds, CancellationToken cancel)
+    {
+        using var engine = new MiniAudioEngine();
+        engine.UpdateAudioDevicesInfo();
+        var recorded = new List<float>((int)(seconds * SampleRate));
+        using var capture = engine.InitializeCaptureDevice(input.Info, Format, new MiniAudioDeviceConfig { PeriodSizeInMilliseconds = 10 });
+        capture.OnAudioProcessed += (samples, _) =>
+        {
+            lock (recorded)
+            {
+                foreach (var sample in samples)
+                {
+                    recorded.Add(sample);
+                }
+            }
+        };
+        capture.Start();
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(seconds), cancel);
+        }
+        finally
+        {
+            capture.Stop();
+        }
+        lock (recorded)
+        {
+            return MicrophoneAnalysis.Analyze([.. recorded], SampleRate);
+        }
+    }
+
+    /// <summary>Plays the test tone (<see cref="TestTone"/>) on the output for <paramref name="seconds"/>.</summary>
+    public static async Task PlayToneAsync(AudioDevice output, double seconds, CancellationToken cancel)
+    {
+        using var engine = new MiniAudioEngine();
+        engine.UpdateAudioDevicesInfo();
+        using var playback = engine.InitializePlaybackDevice(output.Info, Format, new MiniAudioDeviceConfig { PeriodSizeInMilliseconds = 10 });
+        using var player = new TonePlayer(engine, Format, new TestTone(SampleRate, seconds).Samples());
+        playback.MasterMixer.AddComponent(player);
+        playback.Start();
+        try
+        {
+            while (!player.Done)
+            {
+                await Task.Delay(50, cancel);
+            }
+        }
+        finally
+        {
+            playback.Stop();
+        }
+    }
+
+    private static AudioDevice Wrap(DeviceInfo info) => new(info.Name, info.IsDefault, info);
+
+    /// <summary>Plays the test signal once, the same on every channel; silence after it.</summary>
+    private sealed class TonePlayer(AudioEngine engine, AudioFormat format, float[] samples) : SoundComponent(engine, format)
+    {
+        private int next;
+
+        public bool Done => Volatile.Read(ref next) >= samples.Length;
+
+        protected override void GenerateAudio(Span<float> buffer, int channels)
+        {
+            for (var frame = 0; frame < buffer.Length / channels; frame++)
+            {
+                var value = next < samples.Length ? samples[next++] : 0f;
+                buffer.Slice(frame * channels, channels).Fill(value);
+            }
+        }
+    }
+}
