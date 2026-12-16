@@ -32,6 +32,18 @@
     <Style Selector="TabControl#Tabs /template/ ItemsPresenter#PART_ItemsPresenter">
       <Setter Property="IsVisible" Value="False" />
     </Style>
+    <!-- The camera / audio / multimedia mark in the tree: a small round icon chip in this design. -->
+    <Style Selector="Border.kind">
+      <Setter Property="Width" Value="18" />
+      <Setter Property="Height" Value="18" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.kind > TextBlock">
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
   </UserControl.Styles>
   <DockPanel>
     <Border DockPanel.Dock="Left" Width="190" Padding="10,14" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}"
@@ -89,7 +101,23 @@
             <ItemsControl ItemsSource="{Binding Guides}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:GuideOption">
-                  <RadioButton GroupName="DesignGuides" IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsEnabled}" Content="{Binding Label}" />
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <RadioButton GroupName="DesignGuides" IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsEnabled}" Content="{Binding Label}" />
+                    <!-- The ProAV mark (#299) and the ⓘ with the philosophy's details (#397), as in the classic selector. -->
+                    <Border IsVisible="{Binding IsProAv}" Background="{DynamicResource AppBadgeNeutral}" CornerRadius="2" Padding="3,0" VerticalAlignment="Center"
+                            ToolTip.Tip="{x:Static res:Strings.ProAvTip}">
+                      <TextBlock Text="{x:Static res:Strings.ProAvMark}" Foreground="White" FontSize="8" FontWeight="SemiBold" />
+                    </Border>
+                    <Button Content="ⓘ" IsVisible="{Binding HasInfo}" Padding="2,0" Background="Transparent" BorderThickness="0"
+                            VerticalAlignment="Center" ToolTip.Tip="{Binding Detail}" AutomationProperties.Name="{x:Static res:Strings.GuideInfoButtonTip}"
+                            AutomationProperties.HelpText="{Binding Detail}">
+                      <Button.Flyout>
+                        <Flyout Placement="RightEdgeAlignedTop">
+                          <ContentControl Content="{Binding Info}" />
+                        </Flyout>
+                      </Button.Flyout>
+                    </Button>
+                  </StackPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
