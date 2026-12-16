@@ -1,7 +1,7 @@
 ## Test here
 Link to the CI artifacts or preview, or why none exists and how to test. Update when CI finishes.
 
-Screenshots (graphical changes): link, or why none.
+Screenshots (graphical changes, only where the source has a UI per `type` in `.controlroom/screenshots.json`): link, or why none.
 
 Closes #
 
@@ -17,7 +17,7 @@ Target: the integration branch from `## Project`. Write `after #N` for every PR 
 ## Checklist
 - [ ] Targets the integration branch, rebased, no conflicts
 - [ ] Mandatory checks green
-- [ ] Version bumped and `changes/` fragment added
+- [ ] `changes/` fragment added (declares the bump; the version is set after merge, never edited here)
 - [ ] One change only
 - [ ] Needs follow-up (rules, memory notes, MANIFEST or docs may be out of date)
 
