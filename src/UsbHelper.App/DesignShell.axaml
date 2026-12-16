@@ -47,6 +47,15 @@
   <DockPanel>
     <Border DockPanel.Dock="Left" Width="160" Padding="8,12" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}"
             BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,0,1,0">
+      <DockPanel>
+      <!-- Refresh: just the text and its keys, at the bottom. -->
+      <Button DockPanel.Dock="Bottom" Command="{Binding RefreshCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+              Background="Transparent" BorderThickness="0" Padding="12,6">
+        <DockPanel>
+          <TextBlock x:Name="RefreshKeys" DockPanel.Dock="Right" FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
+          <TextBlock Text="↻ Refresh" />
+        </DockPanel>
+      </Button>
       <StackPanel Spacing="2">
         <TextBlock Text="USB Helper" FontSize="16" FontWeight="SemiBold" Margin="12,0,0,12" />
         <ListBox x:Name="Nav" Classes="nav" SelectedIndex="{Binding #Tabs.SelectedIndex, Mode=TwoWay}">
@@ -65,14 +74,8 @@
           <ListBoxItem Content="Settings" />
           <ListBoxItem Content="About" />
         </ListBox>
-        <Border Height="1" Margin="8,12" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" />
-        <Button Command="{Binding RefreshCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-          <DockPanel>
-            <TextBlock x:Name="RefreshKeys" DockPanel.Dock="Right" FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
-            <TextBlock Text="Refresh" />
-          </DockPanel>
-        </Button>
       </StackPanel>
+      </DockPanel>
     </Border>
 
     <!-- File and Help in the window on Windows; on macOS they are in the native menu bar only (hidden here, so they do not appear twice). -->
@@ -99,6 +102,8 @@
     <!-- The header: what the result is judged by, always in view. -->
     <DockPanel DockPanel.Dock="Top" Margin="16,12,16,8">
     <StackPanel Orientation="Horizontal" Spacing="12">
+      <!-- The philosophy, systems and "judge this computer" only matter for the Tree and Overview tabs. -->
+      <StackPanel x:Name="Judging" Orientation="Horizontal" Spacing="12">
       <DropDownButton Content="{Binding ProfileMenuText}" FontSize="14">
         <DropDownButton.Flyout>
           <Flyout>
@@ -156,6 +161,7 @@
         </DropDownButton.Flyout>
       </DropDownButton>
       <CheckBox Content="{x:Static res:Strings.IncludeThisComputer}" IsChecked="{Binding IncludeThisComputer}" FontSize="14" VerticalAlignment="Center" />
+      </StackPanel>
       <TextBlock Text="{Binding DetectedComputer}" FontSize="13" Opacity="0.8" VerticalAlignment="Center" />
     <!-- Always in view, next to the computer model: the overall result in its colour, one short word. -->
     <Border x:Name="StatusBadge" CornerRadius="10" Padding="10,3" VerticalAlignment="Center" Margin="0"
@@ -183,7 +189,7 @@
         <app:OverviewView x:Name="OverviewHost" Margin="0,8,0,0" />
       </TabItem>
       <TabItem Header="Tests" FontSize="14">
-        <app:TestsView DataContext="{Binding Tests}" />
+        <app:TestsView DataContext="{Binding Tests}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
       </TabItem>
       <TabItem Header="Log" FontSize="14">
         <app:LogView DataContext="{Binding Log}" />
@@ -215,7 +221,7 @@
         </ScrollViewer>
       </TabItem>
       <TabItem Header="About" FontSize="14">
-        <ContentControl x:Name="AboutHost" HorizontalAlignment="Left" />
+        <ContentControl x:Name="AboutHost" HorizontalAlignment="Center" VerticalAlignment="Center" />
       </TabItem>
     </TabControl>
   </DockPanel>
