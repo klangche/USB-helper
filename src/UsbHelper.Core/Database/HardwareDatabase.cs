@@ -105,13 +105,33 @@ public sealed class HardwareDatabase
     /// <exception cref="DatabaseException">The database has one or more problems; all are listed.</exception>
     public static HardwareDatabase LoadV5(IReadOnlyDictionary<string, string> files) => Load(files, 5);
 
+    /// <summary>
+    /// Loads and validates a v6 database: read as v5, with <c>displays.max_external</c> in the platform files, for the
+    /// operating system and per chip. A new folder, because a v5 app refuses a field it does not know.
+    /// </summary>
+    /// <exception cref="DatabaseException">The database has one or more problems; all are listed.</exception>
+    public static HardwareDatabase LoadV6(IReadOnlyDictionary<string, string> files) => Load(files, 6);
+
+    /// <summary>
+    /// The minor version of format 6 this app knows (<c>schema_minor</c> in base.yaml, 0 when absent). A file of a newer
+    /// minor only adds fields: this app ignores those it does not know in base, platform and computer files, so an
+    /// addition needs no new folder.
+    /// </summary>
+    public const int KnownMinor = 0;
+
+    private static int Minor(IReadOnlyDictionary<string, string> files) =>
+        files.TryGetValue(BaseFile, out var yaml)
+        && System.Text.RegularExpressions.Regex.Match(yaml, @"^schema_minor:\s*(\d+)", System.Text.RegularExpressions.RegexOptions.Multiline) is { Success: true } match
+            ? int.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
+
     private static HardwareDatabase Load(IReadOnlyDictionary<string, string> files, int format)
     {
         var errors = new List<DatabaseError>();
-        var usb = ReadBase(files, format, errors);
+        var newerMinor = format >= 6 && Minor(files) > KnownMinor;
+        var usb = ReadBase(files, format, errors, newerMinor);
         var chips = new Dictionary<string, List<string>>();
-        var platforms = ReadPlatforms(files, usb, format, chips, errors);
-        var computers = ReadComputers(files, platforms, format, errors);
+        var platforms = ReadPlatforms(files, usb, format, chips, errors, newerMinor);
+        var computers = ReadComputers(files, platforms, format, errors, newerMinor);
         var guides = ReadGuides(files, usb, format, chips, errors);
         foreach (var file in files.Keys.Where(file => !IsRead(file)).Order(StringComparer.Ordinal))
         {
@@ -148,7 +168,7 @@ public sealed class HardwareDatabase
 
     // chips: every platform file's chip keys, also of a file with errors, for the guides' shape.
     private static Dictionary<string, ResolvedProfile> ReadPlatforms(
-        IReadOnlyDictionary<string, string> files, ProfileValue usb, int format, Dictionary<string, List<string>> chips, List<DatabaseError> errors)
+        IReadOnlyDictionary<string, string> files, ProfileValue usb, int format, Dictionary<string, List<string>> chips, List<DatabaseError> errors, bool newerMinor = false)
     {
         var hubsField = format >= 4 ? "computer_hubs" : "built_in_hub_levels";
         var platforms = new Dictionary<string, ResolvedProfile>();
@@ -159,7 +179,7 @@ public sealed class HardwareDatabase
             {
                 continue;
             }
-            ProfileSchema.Validate(root, format >= 4 ? ProfileSchema.PlatformFieldsV4 : ProfileSchema.PlatformFields, errors);
+            ProfileSchema.Validate(root, format >= 6 ? ProfileSchema.PlatformFieldsV6 : format >= 4 ? ProfileSchema.PlatformFieldsV4 : ProfileSchema.PlatformFields, errors, newerMinor);
             var name = RequiredText(root, "name", errors);
             var chipList = root.Fields.GetValueOrDefault("chips");
             if (chipList is not { Kind: ValueKind.Mapping, Fields.Count: > 0 })
@@ -201,7 +221,7 @@ public sealed class HardwareDatabase
     }
 
     private static Dictionary<string, ResolvedProfile> ReadComputers(
-        IReadOnlyDictionary<string, string> files, Dictionary<string, ResolvedProfile> platforms, int format, List<DatabaseError> errors)
+        IReadOnlyDictionary<string, string> files, Dictionary<string, ResolvedProfile> platforms, int format, List<DatabaseError> errors, bool newerMinor = false)
     {
         var computers = new Dictionary<string, ResolvedProfile>();
         foreach (var file in FilesIn(files, "computers", subfolders: true))
@@ -212,7 +232,7 @@ public sealed class HardwareDatabase
                 continue;
             }
             var (id, idLine) = ComputedId(root, errors);
-            ProfileSchema.Validate(Without(root, "id"), format >= 4 ? ProfileSchema.ComputerFieldsV4 : ProfileSchema.ComputerFields, errors);
+            ProfileSchema.Validate(Without(root, "id"), format >= 4 ? ProfileSchema.ComputerFieldsV4 : ProfileSchema.ComputerFields, errors, newerMinor);
             foreach (var field in new[] { "manufacturer", "model" })
             {
                 if (root.Find(field) == null)
@@ -453,7 +473,7 @@ public sealed class HardwareDatabase
     private static string? Status(ProfileValue profile) => profile.Find("verification.status")?.Scalar as string;
 
     // base.yaml without schema_version: the USB facts every profile starts from.
-    private static ProfileValue ReadBase(IReadOnlyDictionary<string, string> files, int format, List<DatabaseError> errors)
+    private static ProfileValue ReadBase(IReadOnlyDictionary<string, string> files, int format, List<DatabaseError> errors, bool newerMinor = false)
     {
         var empty = ProfileValue.CreateMapping(new Dictionary<string, ProfileValue>(), BaseFile, 0);
         if (!files.TryGetValue(BaseFile, out var yaml))
@@ -467,8 +487,8 @@ public sealed class HardwareDatabase
             return empty;
         }
 
-        var body = Without(root, "schema_version");
-        ProfileSchema.Validate(body, format >= 4 ? ProfileSchema.BaseFieldsV4 : ProfileSchema.BaseFields, errors);
+        var body = Without(root, "schema_version", "schema_minor");
+        ProfileSchema.Validate(body, format >= 4 ? ProfileSchema.BaseFieldsV4 : ProfileSchema.BaseFields, errors, newerMinor);
         if (!root.Fields.TryGetValue("schema_version", out var version) || version.Scalar is not long number || number != format)
         {
             errors.Add(new DatabaseError(BaseFile, version?.Line ?? root.Line, $"'schema_version' must be {format}."));

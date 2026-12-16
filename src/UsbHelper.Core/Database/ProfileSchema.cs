@@ -103,6 +103,13 @@ internal static class ProfileSchema
         ["chips.*.displays.mst"] = FieldType.Boolean,
     });
 
+    /// <summary>v6 platform files: v4's, and <c>displays.max_external</c> for the operating system and per chip.</summary>
+    public static readonly IReadOnlyDictionary<string, FieldType> PlatformFieldsV6 = With(PlatformFieldsV4.ToDictionary(), new()
+    {
+        ["displays.max_external"] = FieldType.Integer,
+        ["chips.*.displays.max_external"] = FieldType.Integer,
+    });
+
     /// <summary>v4 computer files (#327): <c>computer_hubs</c> instead of <c>built_in_hub_levels</c>.</summary>
     public static readonly IReadOnlyDictionary<string, FieldType> ComputerFieldsV4 = V4(ComputerFields, "");
 
@@ -126,21 +133,27 @@ internal static class ProfileSchema
 
     public static readonly string[] VerificationStatuses = ["verified", "partial", "unverified"];
 
-    /// <summary>Checks every field of <paramref name="mapping"/> against <paramref name="fields"/>.</summary>
-    public static void Validate(ProfileValue mapping, IReadOnlyDictionary<string, FieldType> fields, List<DatabaseError> errors) =>
-        ValidateMapping(mapping, "", fields, errors);
+    /// <summary>
+    /// Checks every field of <paramref name="mapping"/> against <paramref name="fields"/>. With <paramref name="ignoreUnknown"/>
+    /// (a file of a newer minor version of the format) a field this app does not know is left out, not an error.
+    /// </summary>
+    public static void Validate(ProfileValue mapping, IReadOnlyDictionary<string, FieldType> fields, List<DatabaseError> errors, bool ignoreUnknown = false) =>
+        ValidateMapping(mapping, "", fields, errors, ignoreUnknown);
 
     private static Dictionary<string, FieldType> With(params Dictionary<string, FieldType>[] parts) =>
         parts.SelectMany(part => part).ToDictionary();
 
-    private static void ValidateMapping(ProfileValue mapping, string prefix, IReadOnlyDictionary<string, FieldType> fields, List<DatabaseError> errors)
+    private static void ValidateMapping(ProfileValue mapping, string prefix, IReadOnlyDictionary<string, FieldType> fields, List<DatabaseError> errors, bool ignoreUnknown)
     {
         foreach (var (key, value) in mapping.Fields)
         {
             var path = prefix + key;
             if (!fields.TryGetValue(SchemaPath(path), out var type))
             {
-                errors.Add(new DatabaseError(value.File, value.Line, $"Unknown field '{path}'."));
+                if (!ignoreUnknown)
+                {
+                    errors.Add(new DatabaseError(value.File, value.Line, $"Unknown field '{path}'."));
+                }
                 continue;
             }
             if (value.Kind == ValueKind.Null && type != FieldType.Status)
@@ -154,7 +167,7 @@ internal static class ProfileSchema
             }
             else if (type == FieldType.Mapping)
             {
-                ValidateMapping(value, path + ".", fields, errors);
+                ValidateMapping(value, path + ".", fields, errors, ignoreUnknown);
             }
         }
     }

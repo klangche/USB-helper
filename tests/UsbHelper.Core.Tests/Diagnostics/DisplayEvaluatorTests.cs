@@ -169,13 +169,13 @@ public class DisplayEvaluatorTests
     }
 
     [Fact]
-    public void UnknownDisplayLimitIsNamedButNotJudged()
+    public void UnknownDisplayLimitIsNotJudgedAndNotSaid()
     {
         var report = Evaluate(Desk, Profile(maxExternal: "null"), 1);
 
         Assert.Equal(LimitState.Unknown, report.Displays.State);
         Assert.Equal(ConnectionStatus.Green, report.Overall);
-        Assert.Contains(report.Findings, finding => finding.Kind == FactKind.Unknown && finding.Message.StartsWith("displays.max_external is unknown"));
+        Assert.DoesNotContain(report.Findings, finding => finding.Message.StartsWith("displays.max_external", StringComparison.Ordinal));
     }
 
     [Fact]

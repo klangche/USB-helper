@@ -38,6 +38,7 @@ public sealed class NodeViewModel : ObservableObject
     private ConnectionStatus? pathStatus;
     private string trunkAboveColor = StatusColors.Trunk;
     private string? trunkBelowColor;
+    private string? displayTrunkColor;
     private string trunkColor = StatusColors.Trunk;
     private CountsText? counts;
     private string? portType;
@@ -601,6 +602,25 @@ public sealed class NodeViewModel : ObservableObject
         private set => SetField(ref trunkColor, value);
     }
 
+    /// <summary>
+    /// On the host, the colour of the Displays line's trunk, which leaves the host beside the USB trunk (#828); null
+    /// when there is no Displays group and on every other item.
+    /// </summary>
+    public string? DisplayTrunkColor
+    {
+        get => displayTrunkColor;
+        private set => SetField(ref displayTrunkColor, value);
+    }
+
+    /// <summary>The first guide column of this row is the host's Displays trunk (drawn closer to the USB trunk).</summary>
+    public bool HasDisplayGuide
+    {
+        get => hasDisplayGuide;
+        private set => SetField(ref hasDisplayGuide, value);
+    }
+
+    private bool hasDisplayGuide;
+
     /// <summary>False for the host, the top of the tree.</summary>
     public bool HasLine { get; }
 
@@ -827,15 +847,8 @@ public sealed class NodeViewModel : ObservableObject
     /// <summary>The selected philosophy's limit markings on this row (#371); empty for none.</summary>
     public IReadOnlyList<LimitBadge> LimitBadges { get; private set; } = [];
 
-    /// <summary>
-    /// The row's limit warning, the same the overview draws: "Over limit" when a limit of the selected philosophy is
-    /// passed here, "At limit" when one is exactly reached and none passed; null for neither.
-    /// </summary>
-    public string? LimitWarning => LimitBadges.Any(badge => badge.IsOver) ? Strings.LimitWarningOver
-        : LimitBadges.Any(badge => badge.IsWarning) ? Strings.LimitWarningAt : null;
-
-    /// <summary>True for "At limit": drawn in a milder colour than "Over limit".</summary>
-    public bool IsAtLimitOnly => LimitWarning == Strings.LimitWarningAt;
+    /// <summary>The row's limit warning, the same the overview draws: "Over limit" when a limit of the selected philosophy is passed here; null otherwise.</summary>
+    public string? LimitWarning => LimitBadges.Any(badge => badge.IsWarning) ? Strings.LimitWarningOver : null;
 
     /// <summary>For a hub shown with its other half (#370): the USB 2 half's id, so hovering below that half lights this row too.</summary>
     public string? OtherHalfId { get; private set; }
@@ -874,12 +887,14 @@ public sealed class NodeViewModel : ObservableObject
         Text = name;
         IsLast = true;
         SetCounts(TreeCounts(controllers, marks));
-        // A monitor linked to a USB node is shown under it (#143); the others are in the Displays group. A DisplayLink
-        // monitor stays under its USB device (#92): while one is connected, indirect monitors are not listed again.
-        // Windows does not say which indirect monitor hangs off which adapter.
+        // Every monitor is on the Displays line from the host, none under a hub or port (#820): a monitor connects to a
+        // video output of the computer, not through the USB tree. A DisplayLink monitor stays under its USB device (#92):
+        // while one is connected, indirect monitors are not listed again. Windows does not say which indirect monitor
+        // hangs off which adapter.
+        IReadOnlyList<DisplayMonitor> all = [.. monitors.Unlinked, .. monitors.Linked.Values.SelectMany(list => list)];
         var listed = controllers.Any(HasDisplayLink)
-            ? [.. monitors.Unlinked.Where(monitor => monitor.Output != MonitorOutput.Indirect)]
-            : monitors.Unlinked;
+            ? [.. all.Where(monitor => monitor.Output != MonitorOutput.Indirect)]
+            : all;
         var group = Children.FirstOrDefault(item => item.Id == DisplaysId);
         if (group != null && listed.Count == 0)
         {
@@ -891,7 +906,7 @@ public sealed class NodeViewModel : ObservableObject
             group = new NodeViewModel(DisplaysId, portId: null, isDisconnected: false, hasLine: true, mark, resetAll);
             Children.Add(group);
         }
-        UpdateGroups(layout, report, marks, new Context(monitors.Linked, layout, limits ?? new Dictionary<string, IReadOnlyList<LimitMark>>(), guide, controllers), group);
+        UpdateGroups(layout, report, marks, new Context(new Dictionary<string, IReadOnlyList<DisplayMonitor>>(), layout, limits ?? new Dictionary<string, IReadOnlyList<LimitMark>>(), guide, controllers), group);
         if (group != null)
         {
             group.Text = Strings.DisplaysGroup;
@@ -1054,17 +1069,28 @@ public sealed class NodeViewModel : ObservableObject
             : null;
 
     // Top down, once every item knows its path status: the trunk colours and the guide columns of the window's rows.
+    // On the host the Displays line is a trunk of its own (#828): the USB rows draw it as a guide column left of their
+    // elbow, their trunk covers the USB rows only, and the Displays group's elbow leaves the host at the first column.
     private void PaintChildren(IReadOnlyList<string?> childLines)
     {
-        TrunkColor = Color(Worst(Rows.Select(child => child.PathStatus)));
+        var displayGuide = Id == HostId ? Rows.Any(row => row.Id == DisplaysId) : HasDisplayGuide;
+        var onHost = Id == HostId;
+        var usb = onHost ? Rows.Where(row => row.Id != DisplaysId).ToList() : [.. Rows];
+        var displays = onHost ? Rows.FirstOrDefault(row => row.Id == DisplaysId) : null;
+        TrunkColor = Color(Worst(usb.Select(child => child.PathStatus)));
+        DisplayTrunkColor = displays == null ? null : Color(displays.PathStatus);
         for (var i = 0; i < Rows.Count; i++)
         {
             var child = Rows[i];
-            child.Guides = childLines;
-            child.IsLastRow = i == Rows.Count - 1;
-            child.TrunkAboveColor = Color(Worst(Rows.Skip(i).Select(item => item.PathStatus)));
-            child.TrunkBelowColor = i < Rows.Count - 1 ? Color(Worst(Rows.Skip(i + 1).Select(item => item.PathStatus))) : null;
-            child.PaintChildren([.. childLines, child.TrunkBelowColor]);
+            var isDisplays = child == displays;
+            var at = usb.IndexOf(child);
+            IReadOnlyList<string?> lines = displays != null && !isDisplays ? [DisplayTrunkColor] : childLines;
+            child.Guides = lines;
+            child.HasDisplayGuide = displayGuide;
+            child.IsLastRow = isDisplays || at == usb.Count - 1;
+            child.TrunkAboveColor = isDisplays ? Color(child.PathStatus) : Color(Worst(usb.Skip(at).Select(item => item.PathStatus)));
+            child.TrunkBelowColor = !isDisplays && at < usb.Count - 1 ? Color(Worst(usb.Skip(at + 1).Select(item => item.PathStatus))) : null;
+            child.PaintChildren([.. lines, child.TrunkBelowColor]);
         }
     }
 
@@ -1174,7 +1200,6 @@ public sealed class NodeViewModel : ObservableObject
             LimitBadges = badges;
             OnPropertyChanged(nameof(LimitBadges));
             OnPropertyChanged(nameof(LimitWarning));
-            OnPropertyChanged(nameof(IsAtLimitOnly));
         }
         var bus = half != null ? Strings.BusBoth
             : context.Layout.Buses.TryGetValue(node.Id, out var known) ? (known == UsbBus.Usb3 ? "USB 3" : "USB 2")

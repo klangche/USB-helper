@@ -36,7 +36,9 @@ public static class DiagnosticEvaluator
             : new ProfileResult(thisComputer, Evaluate(tree, thisComputer, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide, measured: true));
         if (profiles.Count == 0)
         {
-            var unknown = Evaluate(tree, null, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide);
+            // With no system ticked, this computer's own platform and chip still judge the tree when it is measured; only with
+            // neither is everything unknown.
+            var unknown = here?.Report ?? Evaluate(tree, null, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide);
             return new SystemsReport(unknown.Overall, unknown.Connections, [], unknown) { ThisComputer = here };
         }
         // Owner decision 2026-12-07: a ticked system with this computer's operating system and chip is this computer, so it

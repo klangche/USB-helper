@@ -54,7 +54,7 @@ public class RealDatabaseV5Tests
     }
 
     [Fact]
-    public void ThisAppReadsV5AsItsNewestFormat() => Assert.Equal(5, DatabaseFormats.Newest);
+    public void ThisAppReadsV6AsItsNewestFormat() => Assert.Equal(6, DatabaseFormats.Newest);
 
     [Fact]
     public void ADatedCustomFileLoadsOnAV5Database()

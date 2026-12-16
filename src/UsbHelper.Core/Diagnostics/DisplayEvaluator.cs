@@ -51,11 +51,8 @@ internal static class DisplayEvaluator
         if (externalDisplays > 0)
         {
             var source = maxValue == null ? "" : $" ({maxValue.File})";
-            if (max == null)
-            {
-                findings.Add(new Finding(FactKind.Unknown, DiagnosticEvaluator.ComputerId, computer, $"displays.max_external is unknown{source}."));
-            }
-            else
+            // A limit that is not known is not a finding (owner, 2026-12-15): the displays are not judged, nothing is said.
+            if (max != null)
             {
                 findings.Add(new Finding(verified ? FactKind.VerifiedDatabaseFact : FactKind.Unknown, DiagnosticEvaluator.ComputerId, computer,
                     verified ? $"displays.max_external = {max}{source}." : $"displays.max_external = {max} comes from an unverified profile{source}; it is not confirmed."));

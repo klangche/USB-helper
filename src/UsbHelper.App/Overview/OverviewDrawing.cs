@@ -504,7 +504,7 @@ public static class OverviewDrawing
         if (node.Warnings.Count > 0)
         {
             right -= MarkWidth;
-            var orange = node.AtLimitOnly ? SKColor.Parse("#F2B01E") : SKColor.Parse(StatusColors.Hex(ConnectionStatus.Orange));
+            var orange = SKColor.Parse(StatusColors.Hex(ConnectionStatus.Orange));
             using var fill = new SKPaint { Color = orange, IsAntialias = true, StrokeJoin = SKStrokeJoin.Round, StrokeWidth = 1.4f };
             using var triangle = new SKPath();
             triangle.MoveTo(right + 5.5f, y - 5);

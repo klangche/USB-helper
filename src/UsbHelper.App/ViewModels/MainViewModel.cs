@@ -412,6 +412,7 @@ public sealed class MainViewModel : ObservableObject
         DetectedComputer = string.IsNullOrWhiteSpace(identity.Manufacturer) || string.IsNullOrWhiteSpace(identity.Model) ? DetectedComputerDetail
             : string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer, BrandAndModel(identity.Manufacturer, identity.Model));
         ExportProfileCommand = new RelayCommand(ReportMachine, () => CanExport);
+        SubmitBugCommand = new RelayCommand(() => Window?.ShowReport(ReportKind.Bug));
         ExportLogCommand = new RelayCommand(() => Window?.ExportLog());
         ExitCommand = new RelayCommand(() => Window?.Exit());
         AboutCommand = new RelayCommand(() => Window?.ShowAbout());
@@ -1504,16 +1505,48 @@ public sealed class MainViewModel : ObservableObject
     /// </summary>
     public RelayCommand ExportProfileCommand { get; }
 
-    private void ReportMachine()
+    private void ReportMachine() => Window?.ShowReport(ReportKind.NewMachine);
+
+    /// <summary>File > Submit bug or request: the report popup with the type "A bug".</summary>
+    public RelayCommand SubmitBugCommand { get; }
+
+    /// <summary>
+    /// The report zip: report.json (type, title, notes, versions, this computer's model and chip, its profile) next to
+    /// setup.json, tree.txt, screenshot.png and log.txt. It goes to the user's own file and is attached by hand to the
+    /// GitHub issue; the app sends nothing.
+    /// </summary>
+    public void WriteReportZip(Stream output, ReportKind kind, string title, string notes, byte[] screenshot, DateTime created)
     {
-        var yaml = ExportProfile();
-        Window?.CopyText(yaml);
+        var report = new Dictionary<string, object?>
+        {
+            ["format"] = 1,
+            ["type"] = ReportOptions.Slug(kind),
+            ["title"] = title.Trim(),
+            ["notes"] = notes.Trim(),
+            ["created"] = created.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
+            ["app"] = new Dictionary<string, object?> { ["version"] = RunningVersion, ["database"] = DatabaseMarker },
+            ["computer"] = new Dictionary<string, object?>
+            {
+                ["manufacturer"] = identity.Manufacturer,
+                ["model"] = identity.Model,
+                ["chip"] = identity.Chip,
+                ["platform"] = identity.Platform,
+                ["os"] = OperatingSystemName(),
+            },
+            // The same text as a computer file in the database, when the computer reports its model.
+            ["profile"] = CanExport ? ExportProfile() : null,
+        };
+        var json = System.Text.Json.JsonSerializer.Serialize(report, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+        Export(output, ExportParts.Setup | ExportParts.Tree | ExportParts.Screenshot | ExportParts.Log, screenshot, created,
+            extra: [("report.json", Encoding.UTF8.GetBytes(json))]);
+    }
+
+    /// <summary>The GitHub issue form for a report, with the type and title filled in and the model and platform when known.</summary>
+    public Uri ReportLink(ReportKind kind, string title)
+    {
         var model = $"{identity.Manufacturer} {identity.Model}".Trim();
-        // The operating system and chip as detected; never the machine's name.
         var platform = string.Join(", ", new[] { identity.Platform, identity.Chip }.Where(each => !string.IsNullOrWhiteSpace(each)));
-        Window?.OpenLink(Submissions.Computer(model, platform.Length == 0 ? null : platform, RunningVersion));
-        log.Add("Copied this computer's profile and opened the project's Computer profile form");
-        Window?.ShowProfile(yaml);
+        return Submissions.Report(kind, title, model, platform, RunningVersion);
     }
 
     /// <summary>File > Export log: the same export as the log window's button.</summary>
@@ -1617,14 +1650,15 @@ public sealed class MainViewModel : ObservableObject
     /// after this has finished, so a file is never half written or locked while it is made. The PDF only when <see cref="PdfTip"/>
     /// allows it. A zip never fails because of the PDF: without it, the other files are still written.
     /// </summary>
-    public void Export(Stream output, ExportParts parts, byte[] screenshot, DateTime created, string? appVersion = null)
+    public void Export(Stream output, ExportParts parts, byte[] screenshot, DateTime created, string? appVersion = null,
+        IReadOnlyList<(string Name, byte[] Content)>? extra = null)
     {
         var version = appVersion ?? AppVersion.Current;
         if (PdfTip != null)
         {
             parts &= ~ExportParts.Pdf;
         }
-        var single = (parts & (parts - 1)) == 0;
+        var single = (parts & (parts - 1)) == 0 && extra is not { Count: > 0 };
         byte[]? report = null;
         if (parts.HasFlag(ExportParts.Pdf))
         {
@@ -1664,6 +1698,7 @@ public sealed class MainViewModel : ObservableObject
         {
             files.Add(("report.pdf", report));
         }
+        files.AddRange(extra ?? []);
         if (files.Count == 0)
         {
             // The PDF alone, and it became unavailable after the popup closed: no empty file is saved as a success.

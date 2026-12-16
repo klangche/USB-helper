@@ -28,7 +28,7 @@ Unlock codes are checked offline. Your email is never sent anywhere by the app.
 
 ## What you choose to share
 
-Exports (PDF, text, JSON, PNG, zip, log) are saved only where you choose and sent nowhere by the app. They can contain device and monitor names, the computer's manufacturer and model, the room or company name and licensed email you entered, and system log messages. Serial numbers, the computer's name and user names in folder paths are left out, and the log messages are kept as they are, so look through an export before you share it. Buttons that open a GitHub issue form only prefill the model, version and name; the file itself you paste yourself.
+Exports (PDF, text, JSON, PNG, zip, log) are saved only where you choose and sent nowhere by the app. They can contain device and monitor names, the computer's manufacturer and model, the room or company name and licensed email you entered, and system log messages. Serial numbers, the computer's name and user names in folder paths are left out, and the log messages are kept as they are, so look through an export before you share it. File > Report this machine and File > Submit bug or request save a zip you choose the place for (report.json, setup.json, tree, screenshot, log) and open a GitHub issue form that only has the type, title, model, platform and version filled in. The app uploads nothing: you attach the zip yourself, after looking through it.
 
 ## Licence emails
 

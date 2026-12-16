@@ -1,0 +1,77 @@
+using System.Globalization;
+using UsbHelper.App.Resources;
+
+namespace UsbHelper.App.ViewModels;
+
+/// <summary>What a report is about; each is evidence for a different change in the project.</summary>
+public enum ReportKind
+{
+    NewMachine,
+    WrongResult,
+    Philosophy,
+    Bug,
+    Feature,
+}
+
+/// <summary>The report popup: the type of issue, a one-line title and the notes. The same popup serves "Report this machine" and "Submit bug or request".</summary>
+public sealed class ReportOptions : ObservableObject
+{
+    private int kindIndex;
+    private string title = "";
+    private string notes = "";
+
+    public ReportOptions(ReportKind kind) => kindIndex = (int)kind;
+
+    /// <summary>The position in the type list, for the combo box.</summary>
+    public int KindIndex
+    {
+        get => kindIndex;
+        set => SetField(ref kindIndex, Math.Clamp(value, 0, Enum.GetValues<ReportKind>().Length - 1));
+    }
+
+    public ReportKind Kind => (ReportKind)kindIndex;
+
+    public string Title
+    {
+        get => title;
+        set
+        {
+            if (SetField(ref title, value ?? ""))
+            {
+                OnPropertyChanged(nameof(CanSave));
+            }
+        }
+    }
+
+    public string Notes
+    {
+        get => notes;
+        set => SetField(ref notes, value ?? "");
+    }
+
+    /// <summary>A title is needed: it becomes the issue's title.</summary>
+    public bool CanSave => title.Trim().Length > 0;
+
+    /// <summary>The zip's file name, <c>usb-helper-report_YYYY-MM-DD_HH.mm.zip</c>.</summary>
+    public static string FileName(DateTime time) =>
+        $"usb-helper-report_{time.ToString("yyyy-MM-dd_HH.mm", CultureInfo.InvariantCulture)}.zip";
+
+    /// <summary>The word the issue's title starts with, and the value of <c>type</c> in report.json.</summary>
+    public static string Slug(ReportKind kind) => kind switch
+    {
+        ReportKind.NewMachine => "machine",
+        ReportKind.WrongResult => "wrong-result",
+        ReportKind.Philosophy => "philosophy",
+        ReportKind.Bug => "bug",
+        _ => "feature",
+    };
+
+    public static string Label(ReportKind kind) => kind switch
+    {
+        ReportKind.NewMachine => Strings.ReportKindMachine,
+        ReportKind.WrongResult => Strings.ReportKindWrong,
+        ReportKind.Philosophy => Strings.ReportKindPhilosophy,
+        ReportKind.Bug => Strings.ReportKindBug,
+        _ => Strings.ReportKindFeature,
+    };
+}

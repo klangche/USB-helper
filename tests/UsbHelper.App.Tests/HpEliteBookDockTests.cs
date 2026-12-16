@@ -109,11 +109,26 @@ public class HpEliteBookDockTests
     public void WithNothingTickedTheOverallLineSaysSo()
     {
         var window = Load("usb-helper");
+        window.IncludeThisComputer = false;
         foreach (var option in window.OperatingSystems.Concat(window.Computers))
         {
             option.IsChecked = false;
         }
 
         Assert.Contains(Strings.StatusNotEnoughEvidence, window.OverallText, StringComparison.Ordinal);
+    }
+
+    // With nothing ticked but this computer measured, its own platform and chip still judge the tree.
+    [Fact]
+    public void WithNothingTickedTheMeasuredComputerStillJudges()
+    {
+        var window = Load("usb-helper");
+        foreach (var option in window.OperatingSystems.Concat(window.Computers))
+        {
+            option.IsChecked = false;
+        }
+
+        Assert.NotNull(window.ThisComputerRow);
+        Assert.DoesNotContain(Strings.StatusNotEnoughEvidence, window.OverallText, StringComparison.Ordinal);
     }
 }
