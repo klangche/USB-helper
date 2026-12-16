@@ -6,33 +6,60 @@
              x:Class="UsbHelper.App.DesignShell"
              x:DataType="vm:MainViewModel">
   <!-- The new design (side track): a sidebar, an always-visible header and the live line around the same tree and the same
-       view model. Everything else opens as a popup from the sidebar. Same on Windows and Mac. -->
+       view model. The sidebar list picks the tab. Same on Windows and Mac. -->
+  <UserControl.Styles>
+    <!-- Sidebar tabs, System Settings style: a calm list, a rounded accent pill on the selected tab. Local to this shell. -->
+    <Style Selector="ListBox.nav">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="Margin" Value="0,2" />
+      <Setter Property="FontSize" Value="14" />
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="#007AFF" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem:selected:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#007AFF" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <!-- The tab strip is replaced by the sidebar list. -->
+    <Style Selector="TabControl#Tabs /template/ ItemsPresenter#PART_ItemsPresenter">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </UserControl.Styles>
   <DockPanel>
-    <Border DockPanel.Dock="Left" Width="170" Padding="10,14" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}"
+    <Border DockPanel.Dock="Left" Width="190" Padding="10,14" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}"
             BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,0,1,0">
       <StackPanel Spacing="2">
-        <TextBlock Text="USB Helper" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12" />
-        <TextBlock Text="VIEW" FontSize="11" Opacity="0.7" Margin="8,6,0,2" />
-        <Button Content="Results" HorizontalAlignment="Stretch">
-          <Button.Flyout>
-            <Flyout Placement="RightEdgeAlignedTop">
-              <app:ResultsArea Width="480" Height="560" />
-            </Flyout>
-          </Button.Flyout>
+        <TextBlock Text="USB Helper" FontSize="16" FontWeight="SemiBold" Margin="12,0,0,12" />
+        <ListBox Classes="nav" SelectedIndex="{Binding #Tabs.SelectedIndex, Mode=TwoWay}">
+          <ListBoxItem Content="Tree" />
+          <ListBoxItem Content="Overview" />
+          <ListBoxItem Content="Tests" />
+          <ListBoxItem Content="Log" />
+          <ListBoxItem Content="Settings" />
+          <ListBoxItem Content="About" />
+        </ListBox>
+        <Border Height="1" Margin="8,12" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+        <Button Command="{Binding RefreshCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+          <DockPanel>
+            <TextBlock x:Name="RefreshKeys" DockPanel.Dock="Right" FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
+            <TextBlock Text="Refresh" />
+          </DockPanel>
         </Button>
-        <Button Content="Overview" Command="{Binding ShowOverviewCommand}" HorizontalAlignment="Stretch" />
-        <Button Content="Tests" Command="{Binding ShowTestsCommand}" HorizontalAlignment="Stretch" />
-        <Button Content="Log" Command="{Binding ShowLogCommand}" HorizontalAlignment="Stretch" />
-        <TextBlock Text="ACTIONS" FontSize="11" Opacity="0.7" Margin="8,14,0,2" />
-        <Button Content="Refresh" Command="{Binding RefreshCommand}" HorizontalAlignment="Stretch" />
+        <Border Height="1" Margin="8,8" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" />
         <Button Content="Export" Command="{Binding ExportSetupCommand}" HorizontalAlignment="Stretch" />
-        <Button Content="Settings" Command="{Binding SettingsCommand}" HorizontalAlignment="Stretch" />
-        <Button Content="About" Command="{Binding AboutCommand}" HorizontalAlignment="Stretch" />
       </StackPanel>
     </Border>
 
-    <!-- The same two menus in the same order on Windows and Mac. -->
-    <Menu DockPanel.Dock="Top">
+    <!-- File and Help in the window on Windows; on macOS they are in the native menu bar only (hidden here, so they do not appear twice). -->
+    <Menu x:Name="MenuBar" DockPanel.Dock="Top">
       <MenuItem Header="{x:Static res:Strings.MenuFile}">
         <MenuItem Header="{x:Static res:Strings.MenuRefresh}" Command="{Binding RefreshCommand}" InputGesture="F5" />
         <MenuItem Header="{x:Static res:Strings.MenuSettings}" Command="{Binding SettingsCommand}" />
@@ -100,9 +127,34 @@
       <TextBlock Text="{Binding DetectedComputer}" FontSize="13" Opacity="0.8" VerticalAlignment="Center" />
     </StackPanel>
 
-    <Panel Margin="16,0,16,12">
-      <TextBlock Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" VerticalAlignment="Top" Margin="0,0,0,8" />
-      <app:TreeArea />
-    </Panel>
+    <!-- Tabs, not windows or popups; the results always sit beside the tree. -->
+    <TabControl x:Name="Tabs" Margin="16,0,16,12" SelectionChanged="TabChanged">
+      <TabItem Header="Tree" FontSize="14">
+        <Grid ColumnDefinitions="3*,6,2*">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Text="{Binding LoadingStage}" IsVisible="{Binding IsLoading}" Margin="0,0,0,8" />
+            <TextBlock DockPanel.Dock="Top" Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <app:TreeArea />
+          </DockPanel>
+          <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+          <app:ResultsArea Grid.Column="2" />
+        </Grid>
+      </TabItem>
+      <TabItem Header="Overview" FontSize="14">
+        <app:OverviewView x:Name="OverviewHost" Margin="0,8,0,0" />
+      </TabItem>
+      <TabItem Header="Tests" FontSize="14">
+        <app:TestsView DataContext="{Binding Tests}" />
+      </TabItem>
+      <TabItem Header="Log" FontSize="14">
+        <app:LogView DataContext="{Binding Log}" />
+      </TabItem>
+      <TabItem Header="Settings" FontSize="14">
+        <ScrollViewer><ContentControl x:Name="SettingsHost" HorizontalAlignment="Left" /></ScrollViewer>
+      </TabItem>
+      <TabItem Header="About" FontSize="14">
+        <ContentControl x:Name="AboutHost" HorizontalAlignment="Left" />
+      </TabItem>
+    </TabControl>
   </DockPanel>
 </UserControl>

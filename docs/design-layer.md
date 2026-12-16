@@ -9,7 +9,7 @@ A completely separate UI shell over the same engine, view models and data, behin
 - Tree is today's tree: HOST, green USB line, separate grey Displays line, tiers, hubs, real statuses.
 
 ## Windows and Mac identical
-Same window, sidebar, header and live line on both. Everything lives in the sidebar and popups, so the menu bar shrinks to File (Refresh, Settings, Exit) and Help (Check for updates, Unlock, About), the same order on both. Only what macOS requires is added natively: the app menu (About, Settings, Quit), Edit and Window. No other per-OS differences.
+Same window, sidebar, header and live line on both. Everything lives in the sidebar and popups, so the menu bar shrinks to File (Refresh, Settings, Exit) and Help (Check for updates, Unlock, About), the same order on both; on macOS they appear only in the native menu bar (no duplicate in the window). Only what macOS requires is added natively: the app menu (About, Settings, Quit), Edit and Window. No other per-OS differences.
 
 ## Colours
 5 brand colours (surface, ink, accent, line, muted) set by the theme. Status colours (green, grey, orange, purple, red) are fixed and never theme-dependent.
