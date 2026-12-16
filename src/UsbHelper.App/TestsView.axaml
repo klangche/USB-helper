@@ -13,6 +13,15 @@
       <CheckBox Content="{x:Static res:Strings.TestsSpeed}" IsChecked="{Binding Speed}" IsEnabled="{Binding IsIdle}"
                 ToolTip.Tip="{x:Static res:Strings.TestsSpeedTip}" />
       <CheckBox Content="{x:Static res:Strings.TestsReconnects}" IsChecked="{Binding Reconnects}" IsEnabled="{Binding IsIdle}" />
+      <!-- #872: microphone and speaker, each with a device picker. -->
+      <StackPanel Spacing="4" Margin="0,6,0,0" DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
+        <CheckBox Content="{x:Static res:Strings.TestsCamera}" IsChecked="{Binding Camera}" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
+        <ComboBox ItemsSource="{Binding Cameras}" SelectedItem="{Binding ChosenCamera}" HorizontalAlignment="Stretch" Margin="24,0,0,0" />
+        <CheckBox Content="{x:Static res:Strings.TestsMicrophone}" IsChecked="{Binding Microphone}" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
+        <ComboBox ItemsSource="{Binding Inputs}" SelectedItem="{Binding Input}" HorizontalAlignment="Stretch" Margin="24,0,0,0" />
+        <CheckBox Content="{x:Static res:Strings.TestsSpeaker}" IsChecked="{Binding Speaker}" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
+        <ComboBox ItemsSource="{Binding Outputs}" SelectedItem="{Binding Output}" HorizontalAlignment="Stretch" Margin="24,0,0,0" />
+      </StackPanel>
       <!-- Chosen but not built yet: shown so nothing is hidden, never ticked, never a result. -->
       <TextBlock Text="{x:Static res:Strings.TestsComingHeading}" FontWeight="SemiBold" Margin="0,6,0,0" Opacity="0.7" />
       <ItemsControl ItemsSource="{x:Static vm:TestsViewModel.ComingTests}">
@@ -94,6 +103,14 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+
+          <StackPanel Spacing="4" Margin="0,8,0,0" DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel"
+                      IsVisible="{Binding AnyShown}">
+            <TextBlock Text="{x:Static res:Strings.TestsAudioHeading}" FontWeight="Bold" />
+            <TextBlock Text="{Binding CameraText}" IsVisible="{Binding ShowsCamera}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding MicrophoneText}" IsVisible="{Binding ShowsMicrophone}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding SpeakerText}" IsVisible="{Binding ShowsSpeaker}" TextWrapping="Wrap" />
+          </StackPanel>
 
           <TextBlock Text="{x:Static res:Strings.TestsReconnectsHeading}" FontWeight="Bold" Margin="0,8,0,0" IsVisible="{Binding ShowsReconnects}" />
           <TextBlock Text="{x:Static res:Strings.TestsNoReconnects}" IsVisible="{Binding ShowsNoReconnects}" Opacity="0.7" TextWrapping="Wrap" />
