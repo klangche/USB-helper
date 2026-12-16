@@ -100,6 +100,25 @@ public sealed class UpdateViewModel(
         private set => SetField(ref closeText, value);
     }
 
+    /// <summary>How long after the last check a closing window or dialog starts a new one.</summary>
+    public TimeSpan StaleAfter { get; set; } = TimeSpan.FromMinutes(30);
+
+    private DateTime lastCheck = DateTime.UtcNow;
+
+    /// <summary>
+    /// Called when a window or dialog inside the app closes. When the app has been open longer than <see cref="StaleAfter"/>
+    /// since its last check, it checks again, quietly like the check at start; never while a popup or download is open,
+    /// and never when checking is off in the settings.
+    /// </summary>
+    public Task CheckIfStaleAsync()
+    {
+        if (IsOffered || IsBusy || !settings.CheckForUpdatesAtStart || DateTime.UtcNow - lastCheck < StaleAfter)
+        {
+            return Task.CompletedTask;
+        }
+        return CheckAsync();
+    }
+
     /// <summary>The last check started from the menu.</summary>
     public Task Checking { get; private set; } = Task.CompletedTask;
 
@@ -148,21 +167,6 @@ public sealed class UpdateViewModel(
     }
 
     /// <summary>
-    /// The check when the app closes, however it closes (Exit, the window's close button, Cmd+Q): the same check as at start,
-    /// unless it is turned off in the settings (#126). True when it offers something, so the close waits for the popup.
-    /// </summary>
-    public async Task<bool> CheckAtExitAsync()
-    {
-        if (!settings.CheckForUpdatesAtStart)
-        {
-            log.Add("Update check at exit is off in the settings");
-            return false;
-        }
-        await CheckAsync();
-        return IsOffered;
-    }
-
-    /// <summary>
     /// Asks GitHub for newer releases; opens the popup if there are any, or, from the menu, also when there are none or
     /// the check failed. Never throws.
     /// </summary>
@@ -172,6 +176,7 @@ public sealed class UpdateViewModel(
         {
             return; // a download runs; its popup stays
         }
+        lastCheck = DateTime.UtcNow;
         Step?.Invoke(Strings.AlivenessUpdateSearching);
         UpdateCheckResult result;
         try

@@ -45,14 +45,6 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         // Open in-app dialogs close with the window, as owned windows did: the wizard keeps its draft (#637).
         Closing += (_, e) =>
         {
-            if (!e.Cancel && !exitChecked && DataContext is MainViewModel { Update: { IsBusy: false } update })
-            {
-                // Search for updates on every way out, then close for real once the popup (if any) is answered.
-                exitChecked = true;
-                e.Cancel = true;
-                _ = CheckThenCloseAsync(update);
-                return;
-            }
             if (!e.Cancel)
             {
                 foreach (var dialog in DialogLayer.GetVisualDescendants().OfType<InAppDialog>().ToList())
@@ -76,6 +68,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 else
                 {
                     viewModel.Closed(title);
+                    _ = viewModel.Update?.CheckIfStaleAsync(); // an in-app dialog closed
                 }
             }
         };
@@ -97,6 +90,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         Opened += (_, _) => FitToScreen();
         Closed += (_, _) => sessionTimer.Stop();
         Activated += (_, _) => (DataContext as MainViewModel)?.SessionActivated();
+        // A window (Settings, Tests, Report...) closed and this one is in front again: search for updates if the app is stale.
+        Activated += (_, _) => _ = (DataContext as MainViewModel)?.Update?.CheckIfStaleAsync();
         // The menu and the top bar buttons run the view model's commands, which call back here.
         DataContextChanged += (_, _) =>
         {
@@ -226,34 +221,6 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         {
             item.IsEnabled = !blocked;
         }
-    }
-
-    /// <summary>True when closing must not search for updates first (screenshot runs).</summary>
-    public bool SkipExitCheck { get => exitChecked; set => exitChecked = value; }
-
-    private bool exitChecked;
-
-    private async Task CheckThenCloseAsync(UpdateViewModel update)
-    {
-        if (await update.CheckAtExitAsync())
-        {
-            var answered = new TaskCompletionSource();
-            void Watch(object? _, System.ComponentModel.PropertyChangedEventArgs a)
-            {
-                if (a.PropertyName == nameof(UpdateViewModel.IsOffered) && !update.IsOffered)
-                {
-                    answered.TrySetResult();
-                }
-            }
-            update.PropertyChanged += Watch;
-            await answered.Task;
-            update.PropertyChanged -= Watch;
-            if (update.IsBusy)
-            {
-                return; // an install runs and closes the app itself
-            }
-        }
-        Close();
     }
 
     // The update popup (#131) is open exactly while the update model offers something.

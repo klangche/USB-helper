@@ -1,3 +1,3 @@
 Type: Added
-Summary: The app also checks for updates when it closes, whichever way it closes (Exit, window close button, Cmd+Q). The Store app, the settings switch and beta/stable rules are unchanged.
+Summary: When the app has been open for 30 minutes without an update check, closing a window or dialog inside it (Settings, Tests, Report and so on) searches for updates. Not in the Store app; uses the "Check for updates at start" switch.
 Breaking: no

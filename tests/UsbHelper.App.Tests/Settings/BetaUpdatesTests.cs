@@ -58,22 +58,27 @@ public sealed class BetaUpdatesTests
     }
 
     [Fact]
-    public async Task CheckAtExitOffersTheStableRelease()
+    public async Task ClosingAWindowChecksOnlyWhenTheAppIsStale()
     {
         var update = Update(Gated(unlocked: false, offerBetas: false));
 
-        Assert.True(await update.CheckAtExitAsync());
+        await update.CheckIfStaleAsync(); // just started: not stale
+        Assert.False(update.IsOffered);
+
+        update.StaleAfter = TimeSpan.Zero;
+        await update.CheckIfStaleAsync();
         Assert.True(update.IsOffered);
-        Assert.Equal("Update to stable 0.6.0", update.StableText);
     }
 
     [Fact]
-    public async Task CheckAtExitIsSkippedWhenTheCheckIsOff()
+    public async Task ClosingAWindowDoesNotCheckWhenCheckingIsOff()
     {
         var update = Update(new SettingsViewModel { CheckForUpdatesAtStart = false });
+        update.StaleAfter = TimeSpan.Zero;
 
-        Assert.False(await update.CheckAtExitAsync());
-        Assert.Contains(log.Entries, entry => entry.Text == "Update check at exit is off in the settings");
+        await update.CheckIfStaleAsync();
+
+        Assert.False(update.IsOffered);
     }
 
     [Fact]

@@ -45,7 +45,6 @@ public partial class App : Application
             if (screenshot != null)
             {
                 // #709: no update check, so no popup covers the window.
-                window.SkipExitCheck = true;
                 window.SaveScreenshotWhenLoaded(screenshot.File, desktop.Shutdown);
             }
             else if (viewModel.Update is { } update) // not on unsupported systems or in the Store app (#721)
