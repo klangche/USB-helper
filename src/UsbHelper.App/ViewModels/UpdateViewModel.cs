@@ -195,10 +195,8 @@ public sealed class UpdateViewModel(
             log.Add(settings.BetasUnlocked ? "Betas are off in the settings: the beta is not offered" : "Beta updates need an unlock code: the beta is not offered");
         }
         var newer = result.Stable != null || result.Betas.Count > 0;
-        if (newer)
-        {
-            Step?.Invoke(Strings.AlivenessUpdateFound);
-        }
+        // The strip always says how the check ended, also at start and when nothing is shown.
+        Step?.Invoke(newer ? Strings.AlivenessUpdateFound : result.SkippedBecause != null ? Strings.AlivenessUpdateFailed : Strings.AlivenessUpdateNone);
         if (!newer && !fromMenu)
         {
             return; // nothing to show; a popup the menu's check opened meanwhile stays
