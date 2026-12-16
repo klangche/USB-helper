@@ -1,5 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using UsbHelper.App.ViewModels;
 
 namespace UsbHelper.App;
@@ -10,6 +12,7 @@ public partial class DesignShell : UserControl
     public DesignShell()
     {
         InitializeComponent();
+        blink.Tick += (_, _) => TreeDot.Opacity = TreeDot.Opacity > 0.5 ? 0.2 : 1;
         MenuBar.IsVisible = !OperatingSystem.IsMacOS();
         // Refresh: F5 is bound by the main window; this adds Cmd+R on macOS and Ctrl+R on Windows (shown on the button).
         var refreshKey = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
@@ -20,7 +23,8 @@ public partial class DesignShell : UserControl
         {
             if (DataContext is MainViewModel viewModel)
             {
-                SettingsHost.Content = new SettingsWindow
+                WatchStatus(viewModel);
+                var settingsPage = new SettingsWindow
                 {
                     DataContext = viewModel.Settings,
                     Unlock = viewModel.Unlock,
@@ -28,18 +32,63 @@ public partial class DesignShell : UserControl
                     CompareSetupFile = viewModel.CompareSetupFile,
                     Width = 640,
                 };
-                AboutHost.Content = new AboutWindow
+                HideCloseButtons(settingsPage);
+                SettingsHost.Content = settingsPage;
+                var aboutPage = new AboutWindow
                 {
                     DataContext = new AboutViewModel { Database = viewModel.DatabaseVersion, DatabaseDetail = viewModel.DatabaseMarkerDetail },
                     Width = 460,
                 };
+                HideCloseButtons(aboutPage);
+                AboutHost.Content = aboutPage;
             }
         };
     }
 
+    private readonly DispatcherTimer blink = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private int lastRank;
+
+    // The Tree tab's dot blinks when the overall result got worse while another tab is open; opening the Tree tab stops it.
+    private void WatchStatus(MainViewModel viewModel)
+    {
+        lastRank = viewModel.OverallRank;
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(MainViewModel.OverallRank))
+            {
+                return;
+            }
+            if (viewModel.OverallRank > lastRank && Tabs.SelectedIndex != 0)
+            {
+                blink.Start();
+            }
+            lastRank = viewModel.OverallRank;
+        };
+    }
+
+    private void StopBlinking()
+    {
+        blink.Stop();
+        TreeDot.Opacity = 1;
+    }
+
+    // A tab has no dialog to close: the dialogs' Close and Cancel buttons are hidden here.
+    private static void HideCloseButtons(Control page) =>
+        page.Loaded += (_, _) =>
+        {
+            foreach (var button in page.GetVisualDescendants().OfType<Button>().Where(button => button.IsCancel))
+            {
+                button.IsVisible = false;
+            }
+        };
+
     // The overview is drawn from the current tree each time its tab opens.
     private void TabChanged(object? sender, SelectionChangedEventArgs e)
     {
+        if (e.Source == Tabs && Tabs.SelectedIndex == 0)
+        {
+            StopBlinking();
+        }
         if (e.Source == Tabs && Tabs.SelectedIndex == 1 && DataContext is MainViewModel { Roots.Count: > 0 } viewModel)
         {
             OverviewHost.Show(viewModel.Overview(), viewModel.Settings.OverviewLayout);

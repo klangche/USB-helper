@@ -2152,6 +2152,19 @@ public sealed class MainViewModel : ObservableObject
             : lastReport.Overall == ConnectionStatus.Grey && lastReport.Profiles.Any(profile => profile.Report.NotDefined) ? Strings.StatusNotDefined
             : StatusColors.Text(OverallLabel));
 
+    /// <summary>The overall result as one short word, for the badge that is always in view (new design).</summary>
+    public string OverallWord => StatusColors.Word(OverallLabel);
+
+    /// <summary>How bad the overall result is, from 0 (green) up; a rise is a change for the worse (new design: the Tree tab blinks).</summary>
+    public int OverallRank => lastReport.Overall switch
+    {
+        ConnectionStatus.Green => 0,
+        ConnectionStatus.Grey => 1,
+        ConnectionStatus.Orange => 2,
+        ConnectionStatus.Purple => 3,
+        _ => 4,
+    };
+
     public string OverallColor => StatusColors.Hex(lastReport.Overall);
 
     // The faults and reconnects are the same on every profile (#543).
@@ -2404,6 +2417,8 @@ public sealed class MainViewModel : ObservableObject
             };
         }
         OnPropertyChanged(nameof(OverallText));
+        OnPropertyChanged(nameof(OverallWord));
+        OnPropertyChanged(nameof(OverallRank));
         OnPropertyChanged(nameof(OverallColor));
 
         StatusRows.Clear();

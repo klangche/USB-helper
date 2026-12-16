@@ -20,7 +20,7 @@ public sealed class DesignTesterTests
         var settings = new SettingsViewModel { ThemeIndex = 0 };
 
         Assert.False(settings.ThemesOffered);
-        Assert.Equal(["Default"], settings.ThemeNames);
+        Assert.Equal(["V1"], settings.ThemeNames);
         Assert.Equal(AppTheme.Default, settings.ActiveTheme);
     }
 

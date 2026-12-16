@@ -41,6 +41,8 @@ public partial class LogView : UserControl
     private void ScrollToNewest(object? sender, NotifyCollectionChangedEventArgs e) =>
         Dispatcher.UIThread.Post(Entries.ScrollToEnd, DispatcherPriority.Background);
 
+    private void ClearLog(object? sender, RoutedEventArgs e) => (DataContext as LogViewModel)?.Clear();
+
     private async void ExportLog(object? sender, RoutedEventArgs e)
     {
         if (DataContext is LogViewModel viewModel && await LogWindow.SaveLog(TopLevel.GetTopLevel(this)!, viewModel) is { } result)
