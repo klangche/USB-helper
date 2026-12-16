@@ -1,5 +1,7 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using UsbHelper.App.ViewModels;
@@ -15,6 +17,7 @@ public partial class DesignShell : UserControl
         StatusBadge.IsVisible = false;
         if (MotionPolicy.Reduced)
         {
+            StatusBadge.Transitions = null;
             // Reduce Motion: no page movement or fade (Controlroom rule 28), the tab simply changes.
             Tabs.PageTransition = null;
         }
@@ -107,6 +110,61 @@ public partial class DesignShell : UserControl
         {
             treeShot = window.TakeScreenshot();
         }
+        if (Tabs.SelectedIndex == 0)
+        {
+            bannerSpot = BannerSpot();
+        }
+    }
+
+    private Point? bannerSpot;
+    private readonly DispatcherTimer flight = new() { Interval = TimeSpan.FromMilliseconds(16) };
+
+    private Point? BannerSpot() => Results.FindControl<Border>("OverallBanner") is { IsVisible: true } banner ? banner.TranslatePoint(default, this) : null;
+
+    /// <summary>The one overall status moves between the Results banner and the top bar (Controlroom rules 20 and 21): the badge flies from or to the banner's spot.</summary>
+    private void FlyBadge(bool toTopBar)
+    {
+        flight.Stop();
+        StatusBadge.RenderTransform = null;
+        if (MotionPolicy.Reduced)
+        {
+            StatusBadge.Opacity = 1;
+            return;
+        }
+        Dispatcher.UIThread.Post(() =>
+        {
+            var banner = toTopBar ? bannerSpot : BannerSpot();
+            var home = StatusBadge.TranslatePoint(default, this);
+            if (banner is not { } from || home is not { } to)
+            {
+                return;
+            }
+            var offset = from - to;
+            var started = DateTime.UtcNow;
+            var move = new TranslateTransform();
+            StatusBadge.RenderTransform = move;
+            StatusBadge.IsVisible = true;
+            flight.Tick -= Step;
+            flight.Tick += Step;
+            flight.Start();
+
+            void Step(object? sender, EventArgs args)
+            {
+                var t = Math.Min(1, (DateTime.UtcNow - started).TotalMilliseconds / 250);
+                var eased = 1 - Math.Pow(1 - t, 3);
+                var along = toTopBar ? 1 - eased : eased;
+                move.X = offset.X * along;
+                move.Y = offset.Y * along;
+                StatusBadge.Opacity = toTopBar ? eased : 1 - eased;
+                if (t >= 1)
+                {
+                    flight.Stop();
+                    StatusBadge.RenderTransform = null;
+                    StatusBadge.Opacity = 1;
+                    StatusBadge.IsVisible = toTopBar;
+                }
+            }
+        }, DispatcherPriority.Background);
     }
 
     // The Export tab: the export choices inline, instead of a popup. A new set of choices each time it opens.
@@ -156,7 +214,9 @@ public partial class DesignShell : UserControl
         {
             return;
         }
-        StatusBadge.IsVisible = Tabs.SelectedIndex != 0;
+        var leavingTree = Tabs.SelectedIndex != 0;
+        StatusBadge.IsVisible = leavingTree || (!MotionPolicy.Reduced && StatusBadge.IsVisible);
+        FlyBadge(leavingTree);
         Judging.IsVisible = Tabs.SelectedIndex <= 1;
         if (e.Source == Tabs && Tabs.SelectedIndex == 0)
         {

@@ -21,7 +21,7 @@
             </ItemsControl>
           </StackPanel>
 
-          <Border Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}" CornerRadius="{DynamicResource BannerRadius}" Padding="{DynamicResource BannerPadding}">
+          <Border x:Name="OverallBanner" Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}" CornerRadius="{DynamicResource BannerRadius}" Padding="{DynamicResource BannerPadding}">
             <TextBlock Text="{Binding OverallText}" Foreground="White" FontWeight="Bold" FontSize="{DynamicResource BannerFontSize}" TextWrapping="Wrap" />
           </Border>
 
