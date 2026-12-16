@@ -177,6 +177,9 @@
 
     <!-- Tabs, not windows or popups; the results always sit beside the tree. -->
     <TabControl x:Name="Tabs" Margin="16,0,16,12" SelectionChanged="TabChanged">
+      <TabControl.PageTransition>
+        <CrossFade Duration="0:0:0.2" />
+      </TabControl.PageTransition>
       <TabItem Header="Tree" FontSize="14">
         <Grid ColumnDefinitions="*,6,280">
           <DockPanel>

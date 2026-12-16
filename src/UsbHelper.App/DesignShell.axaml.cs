@@ -13,6 +13,11 @@ public partial class DesignShell : UserControl
     {
         InitializeComponent();
         StatusBadge.IsVisible = false;
+        if (MotionPolicy.Reduced)
+        {
+            // Reduce Motion: no page movement or fade (Controlroom rule 28), the tab simply changes.
+            Tabs.PageTransition = null;
+        }
         blink.Tick += (_, _) => TreeDot.Opacity = TreeDot.Opacity > 0.5 ? 0.2 : 1;
         MenuBar.IsVisible = !OperatingSystem.IsMacOS();
         Nav.AddHandler(PointerPressedEvent, NavPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
@@ -62,7 +67,15 @@ public partial class DesignShell : UserControl
             }
             if (viewModel.OverallRank > lastRank && Tabs.SelectedIndex != 0)
             {
-                blink.Start();
+                if (MotionPolicy.Reduced)
+                {
+                    // Reduce Motion: a steady dim dot instead of a blink.
+                    TreeDot.Opacity = 0.4;
+                }
+                else
+                {
+                    blink.Start();
+                }
             }
             lastRank = viewModel.OverallRank;
         };
@@ -122,6 +135,10 @@ public partial class DesignShell : UserControl
     // Confirm with one short pulse on the control that was used (Controlroom rule 19, at most micro_ms).
     private void RefreshPulse(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
+        if (MotionPolicy.Reduced)
+        {
+            return;
+        }
         RefreshLabel.Opacity = 0.3;
         var reset = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         reset.Tick += (_, _) =>
