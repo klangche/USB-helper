@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "product": "Controlroom",
-  "version": "3.10.0",
+  "version": "3.12.0",
   "config": {
     "schema_version": 1,
     "profile": "all",
@@ -39,7 +39,7 @@
     ".controlroom/core/30-context.md": "cba8840a4fcad5744d3e0eb9a50af38197da135b3e52fc183a29ac7acf31acce",
     ".controlroom/core/conventions.md": "12a1abfe5454d1b26b9fb1424d2c52bd1a9599bfd9bc5d8426bb14be13d51944",
     ".controlroom/core/instructions.md": "668f8f8ac50ab06307903a015bb95fbe7cead78e4280c8a09d1f31bf2c7c5303",
-    ".controlroom/core/language.md": "3b2e82d6b9115211deb9d8d9a3be3ba7e53df9731dcb3dd0c64443cc89447342",
+    ".controlroom/core/language.md": "cdababf1f06bf330e26f2199b126e54507b482f4b315ba6fcecfebd684e9c9fa",
     ".controlroom/core/safety.md": "8fcdc60fd8a025bfc76cd4b3556871807ff7d05f91fa46984ec00c133fc74b6c",
     ".controlroom/philosophies/engineering/instructions.md": "cd1657650cd7de8201a547e01a2e72fd4ebdd7bc3442c59f9c4ec0649137a97b",
     ".controlroom/philosophies/personal/instructions.md": "c7baeb6bdb682d8c7433f53d1bf1258c488e2b6cf59b86e1bd4e016ccf7b7d51",
@@ -49,13 +49,15 @@
     ".controlroom/philosophies/writing/instructions.md": "539f68f77ee89d297d39ce8b850ccb2655ec9f4a38e86cff767eafba2dccc6a1",
     ".github/ISSUE_TEMPLATE/plan.yml": "9db09a38cff7e48e8d447faac045960d611509e6465c24a7470c66e374a32b22",
     ".github/copilot-instructions.md": "9a5b2d213de325650fc44bd8ab2a37aad14b2873af2c8374cb64ff82be5a1443",
-    ".github/pull_request_template.md": "dcfb1d64dc6d7b1dfd9ffeca4ffcac8090362dec92a226b51b39adc2ff314317",
+    ".github/pull_request_template.md": "a98bec6a0f68507f873441aeeddf8fac68eb8ba33dff5d553870fbf15c18e2c0",
     ".github/workflows/labels.yml": "f061921554e816e9107c9dec93c6611e5a8d062cbd00a7459d0050a8befe2052",
-    ".github/workflows/pr-screenshots.yml": "d0d69725bf34762ac7dd50c19033c7aef2a9e899be7127fcb0fed9f0eb3fc84c",
-    "AGENTS.md": "43c114aa0c9e57fd9fdd261a081fd69baabc4e6ded85a65f292f012086b79b4b",
+    ".github/workflows/post-merge.yml": "bb9733dc135b2444bc5099442e724ca7722989df10ade1c364a826a0eba057bd",
+    ".github/workflows/pr-screenshots.yml": "84db6c554a7b74b9c787894e3e23e128095ecdafa291c15e59e4c717055a001e",
+    "AGENTS.md": "e99af828a29ed0e98713688fa8d1c458e38bdb6bb04adf863b028177e9c2ea25",
     "CLAUDE.md": "c6c387e69e77b54792a53f1d057e257e13a1d197682126c5fe8a4baa8c4ee29b",
     "GEMINI.md": "1fad3a475bc805db40579fef315ce137f65e7bb349279096faaf8a076579317d",
     "design/PHILOSOPHY.md": "56fc18c698c87fc0e7f76ba865e0c34cb90a6a7588478dd0e97903f78098910f",
-    "design/palette.py": "64ae638f19fb328bbca4046a2a97bd8ac94796996dbe58a07eda1b43c03c3c1b"
+    "design/palette.py": "64ae638f19fb328bbca4046a2a97bd8ac94796996dbe58a07eda1b43c03c3c1b",
+    "scripts/controlroom.py": "0c64d85e550aea767910733b531000ad3a65f99748a2a693b6bb805598514724"
   }
 }

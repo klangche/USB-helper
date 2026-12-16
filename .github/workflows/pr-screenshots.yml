@@ -63,7 +63,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           body="<!-- controlroom-screenshots -->
-          **Screenshots** of the changed views: [download]($URL) (run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Next to the \`Testa här\` link."
+          **Screenshots** of the changed views: [download]($URL) (run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Next to the \`Test here\` link."
           id=$(gh api repos/$GITHUB_REPOSITORY/issues/$PR/comments --jq '[.[]|select(.body|startswith("<!-- controlroom-screenshots -->"))][0].id // empty')
           if [ -n "$id" ]; then gh api -X PATCH repos/$GITHUB_REPOSITORY/issues/comments/$id -f body="$body"
           else gh api repos/$GITHUB_REPOSITORY/issues/$PR/comments -f body="$body"; fi
