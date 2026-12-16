@@ -43,6 +43,7 @@ public sealed class TestsViewModel : ObservableObject
         StopCommand = new RelayCommand(Stop, () => running);
         Av.Changed = StartCommand.Refresh;
         Av.Refresh();
+        _ = Av.RefreshCamerasAsync();
         RunSpeedTestCommand = new RelayCommand(() => _ = RunSpeedTest(), () => !testRunning && SelectedDrive != null);
         CancelSpeedTestCommand = new RelayCommand(() => testCancel?.Cancel(), () => testRunning);
     }

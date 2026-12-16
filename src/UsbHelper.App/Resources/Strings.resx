@@ -2370,4 +2370,16 @@ This version keeps running.</value>
   <data name="TestSpeedLogDone" xml:space="preserve">
     <value>Speed test on {0}: big write {1}, big read {2}, small files {3}</value>
   </data>
+  <data name="TestsCamera" xml:space="preserve">
+    <value>Camera</value>
+  </data>
+  <data name="TestsNoCamera" xml:space="preserve">
+    <value>Camera: no camera found.</value>
+  </data>
+  <data name="TestsCameraModes" xml:space="preserve">
+    <value>{0}: {1}.</value>
+  </data>
+  <data name="TestsCameraNoModes" xml:space="preserve">
+    <value>{0}: the system lists this camera but gives no sizes.</value>
+  </data>
 </root>

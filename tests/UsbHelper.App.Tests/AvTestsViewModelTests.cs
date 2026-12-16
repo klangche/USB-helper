@@ -71,4 +71,21 @@ public class AvTestsViewModelTests
         var text = AvTestsViewModel.Describe(Mic, new MicrophoneResult(5, double.NegativeInfinity, double.NegativeInfinity, 0, 5));
         Assert.Contains("every sample is zero", text);
     }
+
+    [Fact]
+    public async Task The_camera_test_lists_sizes_without_opening_anything()
+    {
+        var camera = new CameraDevice("BRIO", [new CameraMode(1920, 1080, 60), new CameraMode(1280, 720, 30)]);
+        var vm = new AvTestsViewModel(() => ([], []), (_, s, _) => Task.FromResult(new MicrophoneResult(s, -6, -20, 0, 0)), (_, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]));
+        vm.Camera = true;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.Equal("BRIO: 1920×1080 up to 60 fps, 1280×720 up to 30 fps.", vm.CameraText);
+    }
+
+    [Fact]
+    public void Summarize_keeps_each_size_once_with_its_best_rate_biggest_first()
+    {
+        var modes = CameraDevice.Summarize([new CameraMode(640, 480, 30), new CameraMode(1920, 1080, 30), new CameraMode(1920, 1080, 60), new CameraMode(0, 0, 5)]);
+        Assert.Equal([new CameraMode(1920, 1080, 60), new CameraMode(640, 480, 30)], modes);
+    }
 }

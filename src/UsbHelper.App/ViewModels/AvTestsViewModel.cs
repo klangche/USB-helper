@@ -22,6 +22,10 @@ public sealed class AvTestsViewModel : ObservableObject
     private readonly Func<(IReadOnlyList<AudioDevice> Inputs, IReadOnlyList<AudioDevice> Outputs)> list;
     private readonly Func<AudioDevice, double, CancellationToken, Task<MicrophoneResult>> record;
     private readonly Func<AudioDevice, double, CancellationToken, Task> play;
+    private readonly Func<Task<IReadOnlyList<CameraDevice>>> listCameras;
+    private bool camera;
+    private CameraDevice? chosenCamera;
+    private string cameraText = "";
     private bool microphone;
     private bool speaker;
     private AudioDevice? input;
@@ -30,15 +34,17 @@ public sealed class AvTestsViewModel : ObservableObject
     private string speakerText = "";
 
     public AvTestsViewModel()
-        : this(AudioDevices.List, AudioDevices.RecordAsync, AudioDevices.PlayToneAsync)
+        : this(AudioDevices.List, AudioDevices.RecordAsync, AudioDevices.PlayToneAsync, CameraDevices.ListAsync)
     {
     }
 
     public AvTestsViewModel(
         Func<(IReadOnlyList<AudioDevice> Inputs, IReadOnlyList<AudioDevice> Outputs)> list,
         Func<AudioDevice, double, CancellationToken, Task<MicrophoneResult>> record,
-        Func<AudioDevice, double, CancellationToken, Task> play)
+        Func<AudioDevice, double, CancellationToken, Task> play,
+        Func<Task<IReadOnlyList<CameraDevice>>>? listCameras = null)
     {
+        this.listCameras = listCameras ?? (() => Task.FromResult<IReadOnlyList<CameraDevice>>([]));
         this.list = list;
         this.record = record;
         this.play = play;
@@ -50,6 +56,42 @@ public sealed class AvTestsViewModel : ObservableObject
     public ObservableCollection<AudioDevice> Inputs { get; } = [];
 
     public ObservableCollection<AudioDevice> Outputs { get; } = [];
+
+    public ObservableCollection<CameraDevice> Cameras { get; } = [];
+
+    public bool Camera
+    {
+        get => camera;
+        set
+        {
+            if (SetField(ref camera, value))
+            {
+                Changed?.Invoke();
+            }
+        }
+    }
+
+    public CameraDevice? ChosenCamera
+    {
+        get => chosenCamera;
+        set => SetField(ref chosenCamera, value);
+    }
+
+    /// <summary>The camera's sizes and frame rates, or why there are none; empty before a run.</summary>
+    public string CameraText
+    {
+        get => cameraText;
+        private set
+        {
+            if (SetField(ref cameraText, value))
+            {
+                OnPropertyChanged(nameof(ShowsCamera));
+                OnPropertyChanged(nameof(AnyShown));
+            }
+        }
+    }
+
+    public bool ShowsCamera => cameraText.Length > 0;
 
     public bool Microphone
     {
@@ -88,7 +130,7 @@ public sealed class AvTestsViewModel : ObservableObject
     }
 
     /// <summary>Anything audio is ticked.</summary>
-    public bool AnyTicked => microphone || speaker;
+    public bool AnyTicked => camera || microphone || speaker;
 
     /// <summary>The microphone's result, or why there is none; empty before a run.</summary>
     public string MicrophoneText
@@ -122,7 +164,7 @@ public sealed class AvTestsViewModel : ObservableObject
     public bool ShowsSpeaker => speakerText.Length > 0;
 
     /// <summary>Either result has something to show.</summary>
-    public bool AnyShown => ShowsMicrophone || ShowsSpeaker;
+    public bool AnyShown => ShowsCamera || ShowsMicrophone || ShowsSpeaker;
 
     /// <summary>Reads the inputs and outputs the system has now into the pickers, keeping a choice that is still there.</summary>
     public void Refresh()
@@ -130,6 +172,18 @@ public sealed class AvTestsViewModel : ObservableObject
         var (inputs, outputs) = list();
         Fill(Inputs, inputs, input, chosen => Input = chosen);
         Fill(Outputs, outputs, output, chosen => Output = chosen);
+    }
+
+    /// <summary>Reads the cameras the system lists now into the picker, keeping a choice that is still there.</summary>
+    public async Task RefreshCamerasAsync()
+    {
+        var found = await listCameras();
+        Cameras.Clear();
+        foreach (var device in found)
+        {
+            Cameras.Add(device);
+        }
+        ChosenCamera = found.FirstOrDefault(device => device.Name == chosenCamera?.Name) ?? found.FirstOrDefault();
     }
 
     private static void Fill(ObservableCollection<AudioDevice> target, IReadOnlyList<AudioDevice> found, AudioDevice? current, Action<AudioDevice?> choose)
@@ -145,9 +199,15 @@ public sealed class AvTestsViewModel : ObservableObject
     /// <summary>Runs the ticked tests one after the other; each line it would log goes to <paramref name="note"/>.</summary>
     public async Task RunAsync(Action<string> note, CancellationToken cancel)
     {
+        CameraText = "";
         MicrophoneText = "";
         SpeakerText = "";
         Refresh();
+        if (camera)
+        {
+            await RefreshCamerasAsync();
+            RunCamera(note);
+        }
         if (microphone)
         {
             await RunMicrophone(note, cancel);
@@ -157,6 +217,17 @@ public sealed class AvTestsViewModel : ObservableObject
             await RunSpeaker(note, cancel);
         }
     }
+
+    private void RunCamera(Action<string> note)
+    {
+        CameraText = ChosenCamera is { } device ? DescribeCamera(device) : Strings.TestsNoCamera;
+        note(CameraText);
+    }
+
+    /// <summary>"BRIO: 3840×2160 up to 30 fps, 1920×1080 up to 60 fps."</summary>
+    public static string DescribeCamera(CameraDevice device) => device.Modes.Count == 0
+        ? string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraNoModes, device.Name)
+        : string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraModes, device.Name, string.Join(", ", device.Modes));
 
     private async Task RunMicrophone(Action<string> note, CancellationToken cancel)
     {
