@@ -39,8 +39,10 @@ public sealed class TestsViewModel : ObservableObject
         this.snapshot = snapshot;
         this.clock = clock ?? TimeProvider.System;
         history = new ThroughputHistory(this.clock);
-        StartCommand = new RelayCommand(Start, () => !running && (speed || reconnectsTicked));
+        StartCommand = new RelayCommand(Start, () => !running && (speed || reconnectsTicked || Av.AnyTicked));
         StopCommand = new RelayCommand(Stop, () => running);
+        Av.Changed = StartCommand.Refresh;
+        Av.Refresh();
     }
 
     /// <summary>Reads the counters; null where the system has none, and Speed then shows nothing.</summary>
@@ -48,6 +50,9 @@ public sealed class TestsViewModel : ObservableObject
 
     /// <summary>Calls the given work every <see cref="Interval"/> on the UI thread until disposed; set by the app.</summary>
     public Func<TimeSpan, Func<Task>, IDisposable>? Ticker { get; set; }
+
+    /// <summary>The microphone and speaker tests (#872).</summary>
+    public AvTestsViewModel Av { get; set; } = new();
 
     public RelayCommand StartCommand { get; }
 
@@ -207,6 +212,10 @@ public sealed class TestsViewModel : ObservableObject
         {
             ticked.Add(Strings.TestsReconnectsHeading);
         }
+        if (Av.AnyTicked)
+        {
+            ticked.Add(Strings.TestsAudioHeading);
+        }
         var startedText = string.Format(CultureInfo.CurrentCulture, Strings.DidTestsStarted, string.Join(", ", ticked));
         Note(startedText);
         if (speed && !speedAvailable)
@@ -218,12 +227,38 @@ public sealed class TestsViewModel : ObservableObject
             Note(Strings.TestsReconnectsUnavailable);
         }
         Did?.Invoke(startedText);
+        if (Av.AnyTicked)
+        {
+            _ = RunAudio();
+        }
         // The first step reads the baseline; rates follow from the second.
         ticker = Ticker?.Invoke(Interval, Sample);
     }
 
+    private CancellationTokenSource? audioRun;
+
+    /// <summary>Runs the audio tests; a run with only audio ticked ends when they do.</summary>
+    private async Task RunAudio()
+    {
+        audioRun = new CancellationTokenSource();
+        var mine = audioRun;
+        try
+        {
+            await Av.RunAsync(Note, mine.Token);
+        }
+        finally
+        {
+            if (running && audioRun == mine && !speed && !reconnectsTicked)
+            {
+                Stop();
+            }
+        }
+    }
+
     private void Stop()
     {
+        audioRun?.Cancel();
+        audioRun = null;
         ticker?.Dispose();
         ticker = null;
         IsRunning = false;

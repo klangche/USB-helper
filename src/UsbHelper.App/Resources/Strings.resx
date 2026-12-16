@@ -2280,4 +2280,37 @@ This version keeps running.</value>
   <data name="MenuSubmitBug" xml:space="preserve">
     <value>Submit _bug or request...</value>
   </data>
+  <data name="TestsMicrophone" xml:space="preserve">
+    <value>Microphone</value>
+  </data>
+  <data name="TestsSpeaker" xml:space="preserve">
+    <value>Speaker</value>
+  </data>
+  <data name="TestsAudioHeading" xml:space="preserve">
+    <value>Microphone and speaker</value>
+  </data>
+  <data name="TestsNoMicrophone" xml:space="preserve">
+    <value>Microphone: no input device found.</value>
+  </data>
+  <data name="TestsNoSpeaker" xml:space="preserve">
+    <value>Speaker: no output device found.</value>
+  </data>
+  <data name="TestsLogRecording" xml:space="preserve">
+    <value>{0}: recording the microphone</value>
+  </data>
+  <data name="TestsLogPlaying" xml:space="preserve">
+    <value>{0}: playing the test tone</value>
+  </data>
+  <data name="TestsAudioFailed" xml:space="preserve">
+    <value>{0}: could not open the device ({1}). On macOS, allow the microphone in System Settings, Privacy and Security.</value>
+  </data>
+  <data name="TestsMicrophoneSilent" xml:space="preserve">
+    <value>{0}: {1:0.0} s recorded, but every sample is zero. The microphone is muted, blocked or not allowed.</value>
+  </data>
+  <data name="TestsMicrophoneResult" xml:space="preserve">
+    <value>{0}: {1:0.0} s at {2} kHz, peak {3:0.0} dBFS, average {4:0.0} dBFS, {5} clipped samples, longest digital silence {6:0.00} s.</value>
+  </data>
+  <data name="TestsSpeakerPlayed" xml:space="preserve">
+    <value>{0}: played a {1:0} Hz test tone for {2:0} s. Listen: it should be steady, with no gaps or crackle.</value>
+  </data>
 </root>
