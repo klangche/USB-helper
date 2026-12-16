@@ -10,12 +10,12 @@ public sealed record AppTheme(string Id, string Name, Func<Avalonia.Styling.ISty
 {
     public const string DefaultId = "default";
 
-    public static AppTheme Default { get; } = new(DefaultId, "Default", null, false);
+    public static AppTheme Default { get; } = new(DefaultId, "V1", null, false);
 
     /// <summary>The new design (side track): a separate shell (<see cref="DesignShell"/>) over the same view model, in the default colours.</summary>
     public const string DesignId = "design";
 
-    public static AppTheme Design { get; } = new(DesignId, "New design (test)", null, true);
+    public static AppTheme Design { get; } = new(DesignId, "V2", null, true);
 
     public static IReadOnlyList<AppTheme> All { get; } = [Default, Design];
 
