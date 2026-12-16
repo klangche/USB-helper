@@ -58,6 +58,25 @@ public sealed class BetaUpdatesTests
     }
 
     [Fact]
+    public async Task CheckAtExitOffersTheStableRelease()
+    {
+        var update = Update(Gated(unlocked: false, offerBetas: false));
+
+        Assert.True(await update.CheckAtExitAsync());
+        Assert.True(update.IsOffered);
+        Assert.Equal("Update to stable 0.6.0", update.StableText);
+    }
+
+    [Fact]
+    public async Task CheckAtExitIsSkippedWhenTheCheckIsOff()
+    {
+        var update = Update(new SettingsViewModel { CheckForUpdatesAtStart = false });
+
+        Assert.False(await update.CheckAtExitAsync());
+        Assert.Contains(log.Entries, entry => entry.Text == "Update check at exit is off in the settings");
+    }
+
+    [Fact]
     public async Task UnlockedWithBetasOnOffersTheBeta()
     {
         var update = Update(Gated(unlocked: true, offerBetas: true));

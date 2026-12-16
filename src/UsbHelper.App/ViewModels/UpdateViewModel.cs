@@ -148,6 +148,21 @@ public sealed class UpdateViewModel(
     }
 
     /// <summary>
+    /// The check when the app closes, however it closes (Exit, the window's close button, Cmd+Q): the same check as at start,
+    /// unless it is turned off in the settings (#126). True when it offers something, so the close waits for the popup.
+    /// </summary>
+    public async Task<bool> CheckAtExitAsync()
+    {
+        if (!settings.CheckForUpdatesAtStart)
+        {
+            log.Add("Update check at exit is off in the settings");
+            return false;
+        }
+        await CheckAsync();
+        return IsOffered;
+    }
+
+    /// <summary>
     /// Asks GitHub for newer releases; opens the popup if there are any, or, from the menu, also when there are none or
     /// the check failed. Never throws.
     /// </summary>
