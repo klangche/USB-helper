@@ -152,6 +152,10 @@ public partial class App : Application
         // #587: the Speed test reads counters only while a test runs, once a second, on a timer of the UI thread.
         viewModel.Tests.Reader = platform.Throughput;
         viewModel.Tests.Ticker = Tick;
+        if (OperatingSystem.IsMacOS())
+        {
+            viewModel.Tests.KeepAwake = UsbHelper.Detection.MacOS.MacThroughputReader.KeepAwake; // #848: no App Nap during a test
+        }
         // #341: "Restart" starts the installed version, then this one closes.
         viewModel.RestartRequested = () => Restart(desktop, log);
         var databaseUpdate = new DatabaseUpdate(http, AppVersion.Current, cache, viewModel, log, DatabaseUpdateTimeout, settings, EmbeddedDatabase.Version());

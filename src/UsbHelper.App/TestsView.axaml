@@ -2,7 +2,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:app="using:UsbHelper.App"
              xmlns:vm="using:UsbHelper.App.ViewModels"
-             xmlns:core="using:UsbHelper.Core.Throughput"
              xmlns:res="using:UsbHelper.App.Resources"
              x:Class="UsbHelper.App.TestsView"
              x:DataType="vm:TestsViewModel">
@@ -26,6 +25,7 @@
       <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
         <Button Content="{x:Static res:Strings.TestsStart}" Command="{Binding StartCommand}" />
         <Button Content="{x:Static res:Strings.TestsStop}" Command="{Binding StopCommand}" />
+        <Button Content="{x:Static res:Strings.TestsClear}" Command="{Binding ClearCommand}" />
       </StackPanel>
       <TextBlock Text="{Binding ElapsedText}" FontWeight="SemiBold" />
 
@@ -33,24 +33,32 @@
       <Border Height="1" Background="Gray" Opacity="0.3" Margin="0,12" />
       <TextBlock Text="{x:Static res:Strings.TestSpeedHeading}" FontWeight="Bold" />
       <TextBlock Text="{x:Static res:Strings.TestSpeedNoDrives}" IsVisible="{Binding HasNoTestDrives}" TextWrapping="Wrap" Opacity="0.7" />
-      <ComboBox ItemsSource="{Binding TestDrives}" SelectedItem="{Binding SelectedDrive}" IsVisible="{Binding HasTestDrives}"
-                IsEnabled="{Binding !IsTestRunning}" HorizontalAlignment="Stretch">
-        <ComboBox.ItemTemplate>
-          <DataTemplate x:DataType="core:TestDrive">
-            <TextBlock Text="{Binding Name}" />
+      <ItemsControl ItemsSource="{Binding TestDrives}" IsVisible="{Binding HasTestDrives}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:DriveChoice">
+            <CheckBox Content="{Binding Text}" IsChecked="{Binding IsChecked}" />
           </DataTemplate>
-        </ComboBox.ItemTemplate>
-      </ComboBox>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
       <StackPanel Orientation="Horizontal" Spacing="8">
         <Button Content="{x:Static res:Strings.TestSpeedButton}" Command="{Binding RunSpeedTestCommand}" />
         <Button Content="{x:Static res:Strings.TestSpeedCancel}" Command="{Binding CancelSpeedTestCommand}" IsVisible="{Binding IsTestRunning}" />
       </StackPanel>
-      <TextBlock Text="{Binding TestStatus}" TextWrapping="Wrap" />
-      <Grid ColumnDefinitions="*,*,*" IsVisible="{Binding HasTestResult}">
-        <StackPanel Grid.Column="0"><TextBlock Text="{Binding TestWriteText}" FontWeight="Bold" /><TextBlock Text="{x:Static res:Strings.TestSpeedWrite}" FontSize="12" TextWrapping="Wrap" /></StackPanel>
-        <StackPanel Grid.Column="1"><TextBlock Text="{Binding TestReadText}" FontWeight="Bold" /><TextBlock Text="{x:Static res:Strings.TestSpeedRead}" FontSize="12" TextWrapping="Wrap" /></StackPanel>
-        <StackPanel Grid.Column="2"><TextBlock Text="{Binding TestSmallText}" FontWeight="Bold" /><TextBlock Text="{x:Static res:Strings.TestSpeedSmallLabel}" FontSize="12" TextWrapping="Wrap" /></StackPanel>
-      </Grid>
+      <ItemsControl ItemsSource="{Binding SpeedTestRows}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:SpeedTestRow">
+            <StackPanel Spacing="2" Margin="0,4,0,0">
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <Grid ColumnDefinitions="*,*,*" IsVisible="{Binding HasNumbers}">
+                <StackPanel Grid.Column="0"><TextBlock Text="{Binding Write}" FontWeight="Bold" /><TextBlock Text="{x:Static res:Strings.TestSpeedWrite}" FontSize="12" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel Grid.Column="1"><TextBlock Text="{Binding Read}" FontWeight="Bold" /><TextBlock Text="{x:Static res:Strings.TestSpeedRead}" FontSize="12" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel Grid.Column="2"><TextBlock Text="{Binding Small}" FontWeight="Bold" /><TextBlock Text="{x:Static res:Strings.TestSpeedSmallLabel}" FontSize="12" TextWrapping="Wrap" /></StackPanel>
+              </Grid>
+              <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
     </StackPanel>
 
     <Grid Grid.Column="2" RowDefinitions="3*,8,2*">

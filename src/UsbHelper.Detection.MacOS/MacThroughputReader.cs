@@ -21,6 +21,12 @@ public sealed class MacThroughputReader : IThroughputReader
     // Deeper than any real chain from a disk or adapter to its USB device.
     private const int MaxSteps = 32;
 
+    /// <summary>
+    /// Keeps macOS from napping the app while a test runs (#848): a covered or background window is otherwise paused, and
+    /// the counters and the clock stop until it is brought back. Dispose ends it; null where the system has no such call.
+    /// </summary>
+    public static IDisposable? KeepAwake() => MacAppActivity.Begin("Testing drive speed");
+
     /// <inheritdoc/>
     public IReadOnlyList<ThroughputSource> Read(IReadOnlySet<string> nodeIds)
     {

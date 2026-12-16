@@ -2337,4 +2337,13 @@ This version keeps running.</value>
   <data name="TestSpeedLogDone" xml:space="preserve">
     <value>Speed test on {0}: big write {1}, big read {2}, small files {3}</value>
   </data>
+  <data name="TestsClear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="TestSpeedDrive" xml:space="preserve">
+    <value>{0} · {1} GB free of {2} GB</value>
+  </data>
+  <data name="TestSpeedWaiting" xml:space="preserve">
+    <value>Waiting…</value>
+  </data>
 </root>
