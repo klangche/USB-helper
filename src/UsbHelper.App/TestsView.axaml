@@ -108,15 +108,7 @@
       <DockPanel Grid.Row="2">
         <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.TestsLiveLog}" FontWeight="Bold" Margin="0,0,0,4" />
         <!-- Newest at the bottom; the view follows new lines. -->
-        <ScrollViewer x:Name="Live">
-          <ItemsControl ItemsSource="{Binding LiveLog}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="x:String">
-                <SelectableTextBlock Text="{Binding}" FontFamily="monospace" TextWrapping="Wrap" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ScrollViewer>
+        <app:ContinuousLog x:Name="Live" Lines="{Binding LiveLog}" />
       </DockPanel>
     </Grid>
   </Grid>
