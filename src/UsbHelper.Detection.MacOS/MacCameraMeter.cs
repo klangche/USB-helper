@@ -42,23 +42,32 @@ public static partial class MacCameraMeter
         {
             throw new InvalidOperationException("the camera was not found");
         }
-        if (size is { } wanted)
-        {
-            ChooseFormat(device, wanted);
-        }
         var session = Send(Send(GetClass("AVCaptureSession"), Selector("alloc")), Selector("init"));
-        // Keep the format chosen above instead of letting the session pick its own.
-        Send(session, Selector("setSessionPreset:"), Send(GetClass("NSString"), Selector("stringWithUTF8String:"), "AVCaptureSessionPresetInputPriority"));
         var input = Send(GetClass("AVCaptureDeviceInput"), Selector("deviceInputWithDevice:error:"), device, IntPtr.Zero);
         if (input == IntPtr.Zero)
         {
             throw new InvalidOperationException("the camera could not be opened");
         }
+        // An Objective-C exception cannot be caught here and ends the app, so ask first.
+        if (!Yes(Send(session, Selector("canAddInput:"), input)))
+        {
+            throw new InvalidOperationException("the camera could not be opened");
+        }
         Send(session, Selector("addInput:"), input);
+        // After the input is in the session: choosing a format by hand then makes the session keep it. Setting a session
+        // preset instead raised an Objective-C exception, which .NET cannot catch (the app crashed, #881).
+        if (size is { } wanted)
+        {
+            ChooseFormat(device, wanted);
+        }
         var output = Send(Send(GetClass("AVCaptureVideoDataOutput"), Selector("alloc")), Selector("init"));
         var counter = Send(Send(CounterClass(), Selector("alloc")), Selector("init"));
         var queue = dispatch_queue_create("usb-helper.camera", IntPtr.Zero);
         Send(output, Selector("setSampleBufferDelegate:queue:"), counter, queue);
+        if (!Yes(Send(session, Selector("canAddOutput:"), output)))
+        {
+            throw new InvalidOperationException("the camera could not be read");
+        }
         Send(session, Selector("addOutput:"), output);
         lock (RunLock)
         {
@@ -82,6 +91,9 @@ public static partial class MacCameraMeter
         }
     }
 
+    // An Objective-C BOOL is one byte; the rest of the register is not defined.
+    private static bool Yes(IntPtr result) => (result.ToInt64() & 0xFF) != 0;
+
     private static void ChooseFormat(IntPtr device, (int Width, int Height) wanted)
     {
         var formats = Send(device, Selector("formats"));
@@ -92,7 +104,7 @@ public static partial class MacCameraMeter
             var packed = CMVideoFormatDescriptionGetDimensions(Send(format, Selector("formatDescription")));
             if ((int)(packed & 0xFFFFFFFF) == wanted.Width && (int)(packed >> 32) == wanted.Height)
             {
-                if (Send(device, Selector("lockForConfiguration:"), IntPtr.Zero) != IntPtr.Zero)
+                if (Yes(Send(device, Selector("lockForConfiguration:"), IntPtr.Zero)))
                 {
                     Send(device, Selector("setActiveFormat:"), format);
                     Send(device, Selector("unlockForConfiguration"));
