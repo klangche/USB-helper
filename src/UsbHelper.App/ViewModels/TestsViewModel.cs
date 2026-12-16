@@ -44,33 +44,32 @@ public sealed class TestsViewModel : ObservableObject
         Av.Changed = StartCommand.Refresh;
         Av.Refresh();
         _ = Av.RefreshCamerasAsync();
-        RunSpeedTestCommand = new RelayCommand(() => _ = RunSpeedTest(), () => !testRunning && SelectedDrive != null);
+        RunSpeedTestCommand = new RelayCommand(() => _ = RunSpeedTest(), () => !testRunning && TestDrives.Any(choice => choice.IsChecked));
         CancelSpeedTestCommand = new RelayCommand(() => testCancel?.Cancel(), () => testRunning);
+        ClearCommand = new RelayCommand(Clear, () => !running && !testRunning);
     }
 
     private CancellationTokenSource? testCancel;
     private bool testRunning;
-    private TestDrive? selectedDrive;
-    private SpeedTestResult? testResult;
-    private string testStatus = "";
+    private IDisposable? awake;
 
-    public ObservableCollection<TestDrive> TestDrives { get; } = [];
+    /// <summary>
+    /// Keeps the system from pausing the app while a test runs (macOS App Nap would stop the counters and the timer as
+    /// soon as the window is covered, #848); set by the app where the system needs it. Returns null where it has none.
+    /// </summary>
+    public Func<IDisposable?>? KeepAwake { get; set; }
+
+    /// <summary>One checkbox per drive the Speed test can use.</summary>
+    public ObservableCollection<DriveChoice> TestDrives { get; } = [];
+
+    /// <summary>One line per drive tested: its numbers and verdict, or why it could not be tested.</summary>
+    public ObservableCollection<SpeedTestRow> SpeedTestRows { get; } = [];
 
     public RelayCommand RunSpeedTestCommand { get; }
 
     public RelayCommand CancelSpeedTestCommand { get; }
 
-    public TestDrive? SelectedDrive
-    {
-        get => selectedDrive;
-        set
-        {
-            if (SetField(ref selectedDrive, value))
-            {
-                RunSpeedTestCommand.Refresh();
-            }
-        }
-    }
+    public RelayCommand ClearCommand { get; }
 
     public bool IsTestRunning => testRunning;
 
@@ -78,93 +77,108 @@ public sealed class TestsViewModel : ObservableObject
 
     public bool HasNoTestDrives => TestDrives.Count == 0;
 
-    /// <summary>"Writing the big file…", the result's verdict, or why it could not run; empty before the first test.</summary>
-    public string TestStatus
-    {
-        get => testStatus;
-        private set => SetField(ref testStatus, value);
-    }
-
-    public bool HasTestResult => testResult != null;
-
-    public string TestWriteText => testResult == null ? "" : Rate(testResult.WriteBytesPerSecond);
-
-    public string TestReadText => testResult == null ? "" : Rate(testResult.ReadBytesPerSecond);
-
-    public string TestSmallText => testResult == null ? "" : Rate(testResult.SmallBytesPerSecond);
-
-    /// <summary>Looks for drives again; the Test speed picker calls it when the window opens and on its Refresh button.</summary>
+    /// <summary>Looks for drives again; the window calls it when it opens. Drives found before keep their tick; new ones start ticked.</summary>
     public void RefreshDrives()
     {
-        var keep = SelectedDrive?.Path;
+        var before = TestDrives.ToDictionary(choice => choice.Drive.Path, choice => choice.IsChecked);
         TestDrives.Clear();
         foreach (var drive in DriveLister())
         {
-            TestDrives.Add(drive);
+            TestDrives.Add(new DriveChoice(drive, before.GetValueOrDefault(drive.Path, true), RunSpeedTestCommand.Refresh));
         }
-        SelectedDrive = TestDrives.FirstOrDefault(drive => drive.Path == keep) ?? TestDrives.FirstOrDefault();
+        RunSpeedTestCommand.Refresh();
         OnPropertyChanged(nameof(HasTestDrives));
         OnPropertyChanged(nameof(HasNoTestDrives));
     }
 
-    /// <summary>Runs the Speed test on the chosen drive (#848): about 20 seconds, off the UI thread, cancellable.</summary>
+    /// <summary>Tests every ticked drive one after the other (#848), each with a file sized to its free space; cancellable.</summary>
     public async Task RunSpeedTest()
     {
-        if (testRunning || SelectedDrive is not { } drive)
+        var chosen = TestDrives.Where(choice => choice.IsChecked).Select(choice => choice.Drive).ToList();
+        if (testRunning || chosen.Count == 0)
         {
             return;
         }
-        testResult = null;
+        SpeedTestRows.Clear();
         testRunning = true;
         testCancel = new CancellationTokenSource();
+        awake = KeepAwake?.Invoke();
         NotifyTest();
-        TestStatus = Strings.TestSpeedWriting;
-        Note(string.Format(CultureInfo.CurrentCulture, Strings.TestSpeedLogStart, drive.Name));
         try
         {
-            var token = testCancel.Token;
-            var result = await Task.Run(() => SpeedTestRunner(drive.Path, drive.FreeBytes, part => TestStatus = part switch
+            foreach (var drive in chosen)
             {
-                0 => Strings.TestSpeedWriting,
-                1 => Strings.TestSpeedReading,
-                _ => Strings.TestSpeedSmall,
-            }, token), token);
-            testResult = result;
-            TestStatus = DiskSpeedTest.Verdict(result) switch
-            {
-                SpeedVerdict.Slow => Strings.TestSpeedVerdictSlow,
-                SpeedVerdict.Moderate => Strings.TestSpeedVerdictModerate,
-                _ => Strings.TestSpeedVerdictFast,
-            };
-            Note(string.Format(CultureInfo.CurrentCulture, Strings.TestSpeedLogDone, drive.Name, TestWriteText, TestReadText, TestSmallText));
-        }
-        catch (OperationCanceledException)
-        {
-            TestStatus = Strings.TestSpeedCancelled;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            TestStatus = string.Format(CultureInfo.CurrentCulture, Strings.TestSpeedFailed, exception.Message);
-            Note(TestStatus);
+                var row = new SpeedTestRow(drive.Name);
+                SpeedTestRows.Add(row);
+                Note(string.Format(CultureInfo.CurrentCulture, Strings.TestSpeedLogStart, drive.Name));
+                try
+                {
+                    var token = testCancel.Token;
+                    var result = await Task.Run(() => SpeedTestRunner(drive.Path, drive.FreeBytes, part => row.Status = part switch
+                    {
+                        0 => Strings.TestSpeedWriting,
+                        1 => Strings.TestSpeedReading,
+                        _ => Strings.TestSpeedSmall,
+                    }, token), token);
+                    row.Finish(result, DiskSpeedTest.Verdict(result) switch
+                    {
+                        SpeedVerdict.Slow => Strings.TestSpeedVerdictSlow,
+                        SpeedVerdict.Moderate => Strings.TestSpeedVerdictModerate,
+                        _ => Strings.TestSpeedVerdictFast,
+                    });
+                    Note(string.Format(CultureInfo.CurrentCulture, Strings.TestSpeedLogDone, drive.Name, row.Write, row.Read, row.Small));
+                }
+                catch (OperationCanceledException)
+                {
+                    row.Status = Strings.TestSpeedCancelled;
+                    break;
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    row.Status = string.Format(CultureInfo.CurrentCulture, Strings.TestSpeedFailed, exception.Message);
+                    Note(row.Status);
+                }
+            }
         }
         finally
         {
             testRunning = false;
             testCancel.Dispose();
             testCancel = null;
+            if (!running)
+            {
+                awake?.Dispose();
+                awake = null;
+            }
             NotifyTest();
         }
+    }
+
+    /// <summary>Empties every result and the live log, so the next run starts clean. Not while a test runs.</summary>
+    private void Clear()
+    {
+        SpeedRows.Clear();
+        ReconnectRows.Clear();
+        reconnects.Clear();
+        NotMeasured.Clear();
+        found.Clear();
+        SpeedTestRows.Clear();
+        LiveLog.Clear();
+        history = new ThroughputHistory(clock);
+        readings = 0;
+        speedRan = false;
+        reconnectsRan = false;
+        ElapsedText = "";
+        Notify();
+        ClearCommand.Refresh();
     }
 
     private void NotifyTest()
     {
         RunSpeedTestCommand.Refresh();
         CancelSpeedTestCommand.Refresh();
+        ClearCommand.Refresh();
         OnPropertyChanged(nameof(IsTestRunning));
-        OnPropertyChanged(nameof(HasTestResult));
-        OnPropertyChanged(nameof(TestWriteText));
-        OnPropertyChanged(nameof(TestReadText));
-        OnPropertyChanged(nameof(TestSmallText));
     }
 
     /// <summary>The drives the Speed test offers (#848); set by the app, empty means none.</summary>
@@ -229,6 +243,7 @@ public sealed class TestsViewModel : ObservableObject
                 StartCommand.Refresh();
                 StopCommand.Refresh();
                 OnPropertyChanged(nameof(IsIdle));
+                ClearCommand.Refresh();
                 OnPropertyChanged(nameof(ButtonText));
             }
         }
@@ -329,6 +344,7 @@ public sealed class TestsViewModel : ObservableObject
         reconnectsRan = reconnectsTicked;
         started = clock.GetUtcNow();
         IsRunning = true;
+        awake ??= KeepAwake?.Invoke();
         Notify();
         ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsRunning, Elapsed());
         var ticked = new List<string>();
@@ -389,6 +405,11 @@ public sealed class TestsViewModel : ObservableObject
         audioRun = null;
         ticker?.Dispose();
         ticker = null;
+        if (!testRunning)
+        {
+            awake?.Dispose();
+            awake = null;
+        }
         IsRunning = false;
         ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsStopped, Elapsed());
         var stoppedText = string.Format(CultureInfo.CurrentCulture, Strings.DidTestsStopped, Elapsed());
@@ -676,5 +697,65 @@ public sealed class ReconnectRow(string name) : ObservableObject
                 return;
         }
         OnPropertyChanged(nameof(Text));
+    }
+}
+
+/// <summary>A drive with its checkbox in the Speed test.</summary>
+public sealed class DriveChoice(TestDrive drive, bool isChecked, Action changed) : ObservableObject
+{
+    private bool isChecked = isChecked;
+
+    public TestDrive Drive { get; } = drive;
+
+    /// <summary>"SanDisk · 100 GB free of 128 GB".</summary>
+    public string Text => string.Format(CultureInfo.CurrentCulture, Strings.TestSpeedDrive, Drive.Name,
+        Math.Round(Drive.FreeBytes / 1e9), Math.Round(Drive.TotalBytes / 1e9));
+
+    public bool IsChecked
+    {
+        get => isChecked;
+        set
+        {
+            if (SetField(ref isChecked, value))
+            {
+                changed();
+            }
+        }
+    }
+}
+
+/// <summary>One drive's line in the Speed test results.</summary>
+public sealed class SpeedTestRow(string name) : ObservableObject
+{
+    private string status = Strings.TestSpeedWaiting;
+
+    public string Name { get; } = name;
+
+    /// <summary>What it is doing now, the verdict when done, or why it could not run.</summary>
+    public string Status
+    {
+        get => status;
+        set => SetField(ref status, value);
+    }
+
+    public string Write { get; private set; } = "";
+
+    public string Read { get; private set; } = "";
+
+    public string Small { get; private set; } = "";
+
+    public bool HasNumbers { get; private set; }
+
+    internal void Finish(SpeedTestResult result, string verdict)
+    {
+        Write = TestsViewModel.Rate(result.WriteBytesPerSecond);
+        Read = TestsViewModel.Rate(result.ReadBytesPerSecond);
+        Small = TestsViewModel.Rate(result.SmallBytesPerSecond);
+        HasNumbers = true;
+        OnPropertyChanged(nameof(Write));
+        OnPropertyChanged(nameof(Read));
+        OnPropertyChanged(nameof(Small));
+        OnPropertyChanged(nameof(HasNumbers));
+        Status = verdict;
     }
 }
