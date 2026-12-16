@@ -16,6 +16,8 @@
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
   <string>__CORE_VERSION__</string>
+  <key>NSCameraUsageDescription</key>
+  <string>USB-helper counts the frames of the camera you choose in the Tests tab, to show its frame rate and dropped frames. Nothing is shown or saved.</string>
   <key>NSMicrophoneUsageDescription</key>
   <string>USB-helper records a few seconds from the microphone you choose in the Tests tab, to show its level. Nothing is saved.</string>
   <key>CFBundleVersion</key>

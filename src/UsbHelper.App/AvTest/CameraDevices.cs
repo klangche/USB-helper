@@ -31,6 +31,25 @@ public static class CameraDevices
         }
         return [];
     }
+
+    /// <summary>
+    /// Opens the camera, at <paramref name="mode"/> when given, and counts its frames for <paramref name="seconds"/> (#876).
+    /// Nothing is shown or saved. Throws with a plain reason when the camera cannot be opened (in use, no permission).
+    /// </summary>
+    public static async Task<CameraMeasurement> MeasureAsync(CameraDevice camera, CameraMode? mode, double seconds, CancellationToken cancel)
+    {
+#if WINDOWS
+        if (OperatingSystem.IsWindows())
+        {
+            return await WindowsCameras.MeasureAsync(camera, mode, seconds, cancel);
+        }
+#endif
+        if (OperatingSystem.IsMacOS())
+        {
+            return await MacCameraMeter.MeasureAsync(camera, mode, seconds, cancel);
+        }
+        throw new PlatformNotSupportedException();
+    }
 }
 
 #if WINDOWS
@@ -59,9 +78,82 @@ internal static class WindowsCameras
             {
                 // No profile list for this camera: it is still listed, with no sizes.
             }
-            cameras.Add(new CameraDevice(device.Name, CameraDevice.Summarize(modes)));
+            cameras.Add(new CameraDevice(device.Name, CameraDevice.Summarize(modes), device.Id));
         }
         return cameras;
     }
+
+    public static async Task<CameraMeasurement> MeasureAsync(CameraDevice camera, CameraMode? mode, double seconds, CancellationToken cancel)
+    {
+        var groups = await Windows.Media.Capture.Frames.MediaFrameSourceGroup.FindAllAsync();
+        var group = groups.FirstOrDefault(found => found.SourceInfos.Any(info => info.DeviceInformation?.Id == camera.Id))
+            ?? throw new InvalidOperationException("the camera was not found");
+        using var capture = new Windows.Media.Capture.MediaCapture();
+        await capture.InitializeAsync(new Windows.Media.Capture.MediaCaptureInitializationSettings
+        {
+            SourceGroup = group,
+            SharingMode = Windows.Media.Capture.MediaCaptureSharingMode.SharedReadOnly,
+            StreamingCaptureMode = Windows.Media.Capture.StreamingCaptureMode.Video,
+            MemoryPreference = Windows.Media.Capture.MediaCaptureMemoryPreference.Cpu,
+        });
+        var source = capture.FrameSources.Values.FirstOrDefault(found => found.Info.SourceKind == Windows.Media.Capture.Frames.MediaFrameSourceKind.Color)
+            ?? throw new InvalidOperationException("the camera gives no colour pictures");
+        if (mode != null)
+        {
+            var format = source.SupportedFormats
+                .Where(found => found.VideoFormat.Width == mode.Width && found.VideoFormat.Height == mode.Height)
+                .OrderByDescending(found => (double)found.FrameRate.Numerator / Math.Max(1, found.FrameRate.Denominator)).FirstOrDefault();
+            if (format != null)
+            {
+                await source.SetFormatAsync(format);
+            }
+        }
+        var times = new List<double>();
+        var width = 0;
+        var height = 0;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        using var reader = await capture.CreateFrameReaderAsync(source);
+        reader.FrameArrived += (sender, _) =>
+        {
+            using var frame = sender.TryAcquireLatestFrame();
+            if (frame?.VideoMediaFrame is { } video)
+            {
+                lock (times)
+                {
+                    times.Add(clock.Elapsed.TotalSeconds);
+                    width = (int)video.VideoFormat.Width;
+                    height = (int)video.VideoFormat.Height;
+                }
+            }
+        };
+        if (await reader.StartAsync() != Windows.Media.Capture.Frames.MediaFrameReaderStartStatus.Success)
+        {
+            throw new InvalidOperationException("the camera is in use or not allowed (Windows Settings, Privacy and security, Camera)");
+        }
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(seconds), cancel);
+        }
+        finally
+        {
+            await reader.StopAsync();
+        }
+        lock (times)
+        {
+            return CameraFrameAnalysis.Analyze(times, width, height);
+        }
+    }
 }
 #endif
+
+/// <summary>Adapts <see cref="MacCameraMeter"/> to the camera test.</summary>
+[System.Runtime.Versioning.SupportedOSPlatform("macos")]
+internal static class MacCameraMeter
+{
+    public static Task<CameraMeasurement> MeasureAsync(CameraDevice camera, CameraMode? mode, double seconds, CancellationToken cancel) =>
+        UsbHelper.Detection.MacOS.MacCameraMeter.MeasureAsync(
+            camera.Id ?? throw new InvalidOperationException("the camera was not found"),
+            mode == null ? null : (mode.Width, mode.Height),
+            seconds,
+            cancel);
+}

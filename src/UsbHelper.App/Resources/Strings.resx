@@ -2415,4 +2415,19 @@ This version keeps running.</value>
   <data name="TestsMeasureResult" xml:space="preserve">
     <value>{0} to {1}: level {2:0.0} dB, delay {3:0.0} ms, clock drift {4:0} ppm, distortion and noise {5:0.0} dB, {6} dropouts, {7} clicks, {8} level drops, {9} weak tones.</value>
   </data>
+  <data name="TestsCameraAllSizes" xml:space="preserve">
+    <value>Every size</value>
+  </data>
+  <data name="TestsLogCameraOpen" xml:space="preserve">
+    <value>{0}: opening the camera {1}</value>
+  </data>
+  <data name="TestsCameraFailed" xml:space="preserve">
+    <value>{0}: could not measure the camera ({1}).</value>
+  </data>
+  <data name="TestsCameraNoFrames" xml:space="preserve">
+    <value>{0}: no frames came. The camera may be covered, in use by another app, or not allowed.</value>
+  </data>
+  <data name="TestsCameraMeasured" xml:space="preserve">
+    <value>{0}: {1}×{2} delivered, {3:0.0} fps over {4:0.0} s, {5} dropped frames, longest gap {6:0} ms.</value>
+  </data>
 </root>

@@ -1,0 +1,42 @@
+namespace UsbHelper.Core.AvTest;
+
+/// <summary>What a short camera run showed (#876): facts only, never a rating.</summary>
+/// <param name="Width">Picture width the camera actually delivered.</param>
+/// <param name="Height">Picture height the camera actually delivered.</param>
+/// <param name="Frames">Frames received.</param>
+/// <param name="Seconds">From the first frame to the last.</param>
+/// <param name="Fps">Frames per second delivered.</param>
+/// <param name="Dropped">Frames missing from the steady rhythm: a gap of two intervals is one dropped frame.</param>
+/// <param name="WorstGapMs">The longest time between two frames, in milliseconds.</param>
+public sealed record CameraMeasurement(int Width, int Height, int Frames, double Seconds, double Fps, int Dropped, double WorstGapMs)
+{
+    /// <summary>No frame came, or only one: nothing to measure.</summary>
+    public bool HasFrames => Frames >= 2;
+}
+
+/// <summary>Measures frame times (#876). Pure arithmetic, so a camera reads the same on Windows and macOS.</summary>
+public static class CameraFrameAnalysis
+{
+    /// <summary>A gap this many intervals long or more counts as dropped frames.</summary>
+    public const double GapRatio = 1.5;
+
+    /// <param name="frameTimes">When each frame arrived, in seconds, in order.</param>
+    public static CameraMeasurement Analyze(IReadOnlyList<double> frameTimes, int width, int height)
+    {
+        if (frameTimes.Count < 2)
+        {
+            return new CameraMeasurement(width, height, frameTimes.Count, 0, 0, 0, 0);
+        }
+        var gaps = new double[frameTimes.Count - 1];
+        for (var i = 0; i < gaps.Length; i++)
+        {
+            gaps[i] = frameTimes[i + 1] - frameTimes[i];
+        }
+        var sorted = (double[])gaps.Clone();
+        Array.Sort(sorted);
+        var typical = sorted[sorted.Length / 2];
+        var dropped = typical <= 0 ? 0 : gaps.Where(gap => gap >= GapRatio * typical).Sum(gap => (int)Math.Round(gap / typical) - 1);
+        var seconds = frameTimes[^1] - frameTimes[0];
+        return new CameraMeasurement(width, height, frameTimes.Count, seconds, seconds > 0 ? gaps.Length / seconds : 0, dropped, gaps.Max() * 1000);
+    }
+}

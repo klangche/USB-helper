@@ -17,6 +17,10 @@
       <StackPanel Spacing="4" Margin="0,6,0,0" DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
         <CheckBox Content="{x:Static res:Strings.TestsCamera}" IsChecked="{Binding Camera}" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
         <ComboBox ItemsSource="{Binding Cameras}" SelectedItem="{Binding ChosenCamera}" HorizontalAlignment="Stretch" Margin="24,0,0,0" />
+        <ComboBox ItemsSource="{Binding CameraModes}" SelectedItem="{Binding ChosenMode}" HorizontalAlignment="Stretch" Margin="24,0,0,0"
+                  IsEnabled="{Binding !AllModes}" />
+        <CheckBox Content="{x:Static res:Strings.TestsCameraAllSizes}" IsChecked="{Binding AllModes}" Margin="24,0,0,0"
+                  IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
         <CheckBox Content="{x:Static res:Strings.TestsMicrophone}" IsChecked="{Binding Microphone}" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
         <ComboBox ItemsSource="{Binding Inputs}" SelectedItem="{Binding Input}" HorizontalAlignment="Stretch" Margin="24,0,0,0" />
         <CheckBox Content="{x:Static res:Strings.TestsSpeaker}" IsChecked="{Binding Speaker}" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />

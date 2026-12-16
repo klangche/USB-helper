@@ -28,6 +28,9 @@ public sealed class AvTestsViewModel : ObservableObject
     private readonly Func<Task<IReadOnlyList<CameraDevice>>> listCameras;
     private bool camera;
     private CameraDevice? chosenCamera;
+    private CameraMode? chosenMode;
+    private bool allModes;
+    private readonly Func<CameraDevice, CameraMode?, double, CancellationToken, Task<CameraMeasurement>> measureCamera;
     private string cameraText = "";
     private bool microphone;
     private bool speaker;
@@ -49,8 +52,10 @@ public sealed class AvTestsViewModel : ObservableObject
         Func<AudioDevice, double, CancellationToken, Task<AudioRecording>> record,
         Func<AudioDevice, float[]?, double, CancellationToken, Task> play,
         Func<Task<IReadOnlyList<CameraDevice>>>? listCameras = null,
-        Func<AudioDevice, AudioDevice, double, CancellationToken, Task<AudioResult>>? measure = null)
+        Func<AudioDevice, AudioDevice, double, CancellationToken, Task<AudioResult>>? measure = null,
+        Func<CameraDevice, CameraMode?, double, CancellationToken, Task<CameraMeasurement>>? measureCamera = null)
     {
+        this.measureCamera = measureCamera ?? CameraDevices.MeasureAsync;
         this.measure = measure ?? AudioDevices.MeasureAsync;
         this.listCameras = listCameras ?? (() => Task.FromResult<IReadOnlyList<CameraDevice>>([]));
         this.list = list;
@@ -82,8 +87,39 @@ public sealed class AvTestsViewModel : ObservableObject
     public CameraDevice? ChosenCamera
     {
         get => chosenCamera;
-        set => SetField(ref chosenCamera, value);
+        set
+        {
+            if (SetField(ref chosenCamera, value))
+            {
+                CameraModes.Clear();
+                foreach (var mode in value?.Modes ?? [])
+                {
+                    CameraModes.Add(mode);
+                }
+                ChosenMode = CameraModes.FirstOrDefault();
+            }
+        }
     }
+
+    /// <summary>The sizes the chosen camera lists, biggest first.</summary>
+    public ObservableCollection<CameraMode> CameraModes { get; } = [];
+
+    /// <summary>The size to test; the biggest by default.</summary>
+    public CameraMode? ChosenMode
+    {
+        get => chosenMode;
+        set => SetField(ref chosenMode, value);
+    }
+
+    /// <summary>Test every size the camera lists, one after the other, instead of only the chosen one.</summary>
+    public bool AllModes
+    {
+        get => allModes;
+        set => SetField(ref allModes, value);
+    }
+
+    /// <summary>How long the camera is watched at each size.</summary>
+    public const double CameraSeconds = 5;
 
     /// <summary>The camera's sizes and frame rates, or why there are none; empty before a run.</summary>
     public string CameraText
@@ -254,7 +290,7 @@ public sealed class AvTestsViewModel : ObservableObject
         if (camera)
         {
             await RefreshCamerasAsync();
-            RunCamera(note);
+            await RunCamera(note, cancel);
         }
         lastRecording = null;
         if (microphone)
@@ -267,11 +303,47 @@ public sealed class AvTestsViewModel : ObservableObject
         }
     }
 
-    private void RunCamera(Action<string> note)
+    private async Task RunCamera(Action<string> note, CancellationToken cancel)
     {
-        CameraText = ChosenCamera is { } device ? DescribeCamera(device) : Strings.TestsNoCamera;
-        note(CameraText);
+        if (ChosenCamera is not { } device)
+        {
+            CameraText = Strings.TestsNoCamera;
+            note(CameraText);
+            return;
+        }
+        // What the camera says it can do first, then what it does at each size tested.
+        var lines = new List<string> { DescribeCamera(device) };
+        CameraText = lines[0];
+        note(lines[0]);
+        var modes = allModes ? [.. device.Modes] : chosenMode == null ? new List<CameraMode>() : [chosenMode];
+        if (modes.Count == 0)
+        {
+            modes.Add(null!);
+        }
+        foreach (var mode in modes)
+        {
+            note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogCameraOpen, device.Name, mode?.ToString() ?? ""));
+            try
+            {
+                lines.Add(DescribeMeasurement(device, await measureCamera(device, mode, CameraSeconds, cancel)));
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                lines.Add(string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraFailed, device.Name, ex.Message));
+            }
+            CameraText = string.Join('\n', lines);
+            note(lines[^1]);
+        }
     }
+
+    /// <summary>"BRIO: 1920×1080, 29.8 fps over 5.0 s, 0 dropped frames, longest gap 41 ms."</summary>
+    public static string DescribeMeasurement(CameraDevice device, CameraMeasurement result) => result.HasFrames
+        ? string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraMeasured, device.Name, result.Width, result.Height, result.Fps, result.Seconds, result.Dropped, result.WorstGapMs)
+        : string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraNoFrames, device.Name);
 
     /// <summary>"BRIO: 3840×2160 up to 30 fps, 1920×1080 up to 60 fps."</summary>
     public static string DescribeCamera(CameraDevice device) => device.Modes.Count == 0

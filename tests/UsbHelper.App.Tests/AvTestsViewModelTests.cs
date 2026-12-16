@@ -97,13 +97,17 @@ public class AvTestsViewModelTests
     }
 
     [Fact]
-    public async Task The_camera_test_lists_sizes_without_opening_anything()
+    public async Task The_camera_test_lists_sizes_then_measures_the_chosen_one()
     {
         var camera = new CameraDevice("BRIO", [new CameraMode(1920, 1080, 60), new CameraMode(1280, 720, 30)]);
-        var vm = new AvTestsViewModel(() => ([], []), (_, s, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [0.1f])), (_, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]));
+        var vm = new AvTestsViewModel(() => ([], []), (_, s, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [0.1f])), (_, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]),
+            null, (_, mode, _, _) => Task.FromResult(new CameraMeasurement(mode!.Width, mode.Height, 150, 5, 29.8, 1, 90)));
         vm.Camera = true;
         await vm.RunAsync(_ => { }, CancellationToken.None);
-        Assert.Equal("BRIO: 1920×1080 up to 60 fps, 1280×720 up to 30 fps.", vm.CameraText);
+        Assert.Contains("1920×1080 delivered, 29.8 fps", vm.CameraText);
+        Assert.Contains("1 dropped frames", vm.CameraText);
+        Assert.DoesNotContain("1280×720 delivered", vm.CameraText);
+        Assert.StartsWith("BRIO: 1920×1080 up to 60 fps, 1280×720 up to 30 fps.", vm.CameraText);
     }
 
     [Fact]
