@@ -21,8 +21,8 @@
             </ItemsControl>
           </StackPanel>
 
-          <Border Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}" CornerRadius="4" Padding="8">
-            <TextBlock Text="{Binding OverallText}" Foreground="White" FontWeight="Bold" TextWrapping="Wrap" />
+          <Border Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}" CornerRadius="{DynamicResource BannerRadius}" Padding="{DynamicResource BannerPadding}">
+            <TextBlock Text="{Binding OverallText}" Foreground="White" FontWeight="Bold" FontSize="{DynamicResource BannerFontSize}" TextWrapping="Wrap" />
           </Border>
 
           <!-- Status field: every checked profile with its result word in its colour, for the selected controller. -->

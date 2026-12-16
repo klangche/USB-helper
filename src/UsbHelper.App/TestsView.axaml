@@ -9,7 +9,8 @@
        live results on top, the live log below. Facts only: no test changes a count or a rating. -->
   <Grid ColumnDefinitions="260,8,*" Margin="12">
 
-    <StackPanel Grid.Column="0" Spacing="8">
+    <ScrollViewer Grid.Column="0">
+    <StackPanel Spacing="8" Margin="0,0,8,0">
       <CheckBox Content="{x:Static res:Strings.TestsSpeed}" IsChecked="{Binding Speed}" IsEnabled="{Binding IsIdle}"
                 ToolTip.Tip="{x:Static res:Strings.TestsSpeedTip}" />
       <CheckBox Content="{x:Static res:Strings.TestsReconnects}" IsChecked="{Binding Reconnects}" IsEnabled="{Binding IsIdle}" />
@@ -83,6 +84,7 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
     </StackPanel>
+    </ScrollViewer>
 
     <Grid Grid.Column="2" RowDefinitions="3*,8,2*">
 

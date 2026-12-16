@@ -139,9 +139,11 @@
                 <!-- A hub's or device's depth at the right (#264): "Tier 4, 2 hubs in front" (#307), after a small grey badge
                      with a camera's or audio device's kind, as the ProAV mark; hovering the badge says why it is judged more strictly. -->
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" Margin="8,0" VerticalAlignment="Center">
-                  <Border Classes="kind" IsVisible="{Binding KindBadge, Converter={x:Static ObjectConverters.IsNotNull}}" Background="{DynamicResource AppBadgeNeutral}"
-                          CornerRadius="2" Padding="3,0" VerticalAlignment="Center" ToolTip.Tip="{Binding KindTip}">
-                    <TextBlock Text="{Binding KindBadge}" Foreground="White" FontSize="8" FontWeight="SemiBold" />
+                  <Border IsVisible="{Binding KindBadge, Converter={x:Static ObjectConverters.IsNotNull}}" Background="{DynamicResource AppBadgeNeutral}"
+                          CornerRadius="{DynamicResource KindChipRadius}" Padding="{DynamicResource KindChipPadding}" MinWidth="{DynamicResource KindChipMinWidth}"
+                          Height="{DynamicResource KindChipHeight}" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip.Tip="{Binding KindTip}">
+                    <TextBlock Text="{Binding KindBadge}" Foreground="White" FontSize="{DynamicResource KindChipFontSize}" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
                   </Border>
                   <TextBlock Text="{Binding TierText}" Opacity="0.7" VerticalAlignment="Center" />
                 </StackPanel>
