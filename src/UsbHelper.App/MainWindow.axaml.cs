@@ -68,6 +68,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 else
                 {
                     viewModel.Closed(title);
+                    _ = viewModel.Update?.CheckIfStaleAsync(); // an in-app dialog closed
                 }
             }
         };
@@ -89,6 +90,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         Opened += (_, _) => FitToScreen();
         Closed += (_, _) => sessionTimer.Stop();
         Activated += (_, _) => (DataContext as MainViewModel)?.SessionActivated();
+        // A window (Settings, Tests, Report...) closed and this one is in front again: search for updates if the app is stale.
+        Activated += (_, _) => _ = (DataContext as MainViewModel)?.Update?.CheckIfStaleAsync();
         // The menu and the top bar buttons run the view model's commands, which call back here.
         DataContextChanged += (_, _) =>
         {

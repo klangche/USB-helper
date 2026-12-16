@@ -783,7 +783,7 @@ File > Settings opens the settings. Each change is saved at once:
   goes in the file; each release also has it as a PDF,
   `usb-helper-<version>-philosophy-guide.pdf`.
 
-- **Check for updates at start** (on by default): off, the app does not ask
+- **Check for updates at start** (on by default; also when a window inside the app closes after 30 minutes without a check): off, the app does not ask
   GitHub after it starts; Help > Check for updates still works.
 - **Download database updates** (on by default): off, the app does not ask
   GitHub for newer database files and keeps the database it has; see
