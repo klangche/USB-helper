@@ -76,6 +76,12 @@
   <data name="AlivenessUpdateFound" xml:space="preserve">
     <value>Update found</value>
   </data>
+  <data name="AlivenessUpdateNone" xml:space="preserve">
+    <value>No update found</value>
+  </data>
+  <data name="AlivenessUpdateFailed" xml:space="preserve">
+    <value>Update check failed</value>
+  </data>
   <data name="AlivenessUpdateDownloaded" xml:space="preserve">
     <value>Update downloaded</value>
   </data>
