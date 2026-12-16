@@ -6,13 +6,47 @@
              x:Class="UsbHelper.App.DesignShell"
              x:DataType="vm:MainViewModel">
   <!-- The new design (side track): a sidebar, an always-visible header and the live line around the same tree and the same
-       view model. Everything else opens as a popup from the sidebar. Same on Windows and Mac. -->
+       view model. The sidebar list picks the tab. Same on Windows and Mac. -->
+  <UserControl.Styles>
+    <!-- Sidebar tabs, System Settings style: a calm list, a rounded accent pill on the selected tab. Local to this shell. -->
+    <Style Selector="ListBox.nav">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="Margin" Value="0,2" />
+      <Setter Property="FontSize" Value="14" />
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="#007AFF" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem:selected:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#007AFF" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <!-- The tab strip is replaced by the sidebar list. -->
+    <Style Selector="TabControl#Tabs /template/ ItemsPresenter#PART_ItemsPresenter">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </UserControl.Styles>
   <DockPanel>
-    <Border DockPanel.Dock="Left" Width="170" Padding="10,14" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}"
+    <Border DockPanel.Dock="Left" Width="190" Padding="10,14" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}"
             BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,0,1,0">
       <StackPanel Spacing="2">
-        <TextBlock Text="USB Helper" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12" />
-        <TextBlock Text="ACTIONS" FontSize="11" Opacity="0.7" Margin="8,14,0,2" />
+        <TextBlock Text="USB Helper" FontSize="16" FontWeight="SemiBold" Margin="12,0,0,12" />
+        <ListBox Classes="nav" SelectedIndex="{Binding #Tabs.SelectedIndex, Mode=TwoWay}">
+          <ListBoxItem Content="Tree" />
+          <ListBoxItem Content="Overview" />
+          <ListBoxItem Content="Tests" />
+          <ListBoxItem Content="Log" />
+          <ListBoxItem Content="Settings" />
+          <ListBoxItem Content="About" />
+        </ListBox>
+        <Border Height="1" Margin="8,12" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" />
         <Button Command="{Binding RefreshCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
           <DockPanel>
             <TextBlock x:Name="RefreshKeys" DockPanel.Dock="Right" FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
