@@ -35,6 +35,7 @@ model; macOS: the model identifier such as `MacBookPro18,2`) and judges the
 setup by that model's profile from a reviewed, cited hardware database: how
 many hubs, how deep the tiers, and how many displays.
 
+<!-- The two image paths below: "dev/" on the dev branch, "main/" on main. dev never edits these lines, so a dev to main merge keeps main's. -->
 <table>
   <tr>
     <td width="50%"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows-dark.png" alt="USB-helper on Windows in dark mode"></td>
