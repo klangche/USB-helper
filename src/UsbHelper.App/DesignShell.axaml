@@ -9,12 +9,12 @@
   <!-- The new design (side track): a sidebar, an always-visible header and the live line around the same tree and the same
        view model. The sidebar list picks the tab. Same on Windows and Mac. -->
   <UserControl.Resources>
-    <!-- This design's sizes for the kind mark in the tree (a small round icon chip) and the Results banner (smaller, quieter). -->
-    <CornerRadius x:Key="KindChipRadius">8</CornerRadius>
-    <Thickness x:Key="KindChipPadding">0</Thickness>
-    <x:Double x:Key="KindChipMinWidth">16</x:Double>
-    <x:Double x:Key="KindChipHeight">16</x:Double>
-    <x:Double x:Key="KindChipFontSize">9</x:Double>
+    <!-- This design's sizes for the kind mark in the tree (a small rounded tag like the ProAV mark) and the Results banner (smaller, quieter). -->
+    <CornerRadius x:Key="KindChipRadius">3</CornerRadius>
+    <Thickness x:Key="KindChipPadding">5,1</Thickness>
+    <x:Double x:Key="KindChipMinWidth">0</x:Double>
+    <x:Double x:Key="KindChipHeight">NaN</x:Double>
+    <x:Double x:Key="KindChipFontSize">10</x:Double>
     <CornerRadius x:Key="BannerRadius">10</CornerRadius>
     <Thickness x:Key="BannerPadding">8,3</Thickness>
     <x:Double x:Key="BannerFontSize">13</x:Double>
