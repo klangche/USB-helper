@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "product": "Controlroom",
-  "version": "3.28.2",
+  "version": "3.29.0",
   "config": {
     "schema_version": 1,
     "profile": "all",
@@ -50,7 +50,7 @@
     ".controlroom/philosophies/writing/instructions.md": "539f68f77ee89d297d39ce8b850ccb2655ec9f4a38e86cff767eafba2dccc6a1",
     ".github/ISSUE_TEMPLATE/plan.yml": "9db09a38cff7e48e8d447faac045960d611509e6465c24a7470c66e374a32b22",
     ".github/copilot-instructions.md": "9a5b2d213de325650fc44bd8ab2a37aad14b2873af2c8374cb64ff82be5a1443",
-    ".github/pull_request_template.md": "359aadb2bd9a8df10db0ffbe51f51584ffb4b3049c315bc670fdd55dc4402d61",
+    ".github/pull_request_template.md": "937de4d845ca40ae3406440bca99ad428f701f6faa249868aa8b5ddfdd529492",
     ".github/workflows/close-issues.yml": "eca792f2f10084a07556388b51ce67d88c5d5db0d57d0659f7b82864e8807a86",
     ".github/workflows/labels.yml": "f061921554e816e9107c9dec93c6611e5a8d062cbd00a7459d0050a8befe2052",
     ".github/workflows/merge-order-recheck.yml": "0caa1c3f89e551b2c0581ad0544ca60475237d4952c9740ecd2df7f31ddb20e9",
@@ -61,7 +61,7 @@
     ".github/workflows/release-steps.yml": "0ed4e47d625bf7a1ef46b006c17a33a7e784b3ec80049e1cba9f06575eec0970",
     ".github/workflows/update-check.yml": "ebbcacf867b2a1bc1b5e53d48381418daf4d8815f67c0c3a91bf2df4c002fc77",
     ".github/workflows/version.yml": "c85499e825cbe710100f8376490746a8def0d1d65f0d8a28dfd19717929681d4",
-    "AGENTS.md": "f3f6936727bb1ff5412aa965eca6d0a826fc6a9d455fa15939eacf1db2cb9411",
+    "AGENTS.md": "5f38f917e7f63b4199b1daf0bdf81b921ac10a7f2b2dfe410c4118ed9e4cc17a",
     "CLAUDE.md": "c6c387e69e77b54792a53f1d057e257e13a1d197682126c5fe8a4baa8c4ee29b",
     "GEMINI.md": "1fad3a475bc805db40579fef315ce137f65e7bb349279096faaf8a076579317d",
     "design/PHILOSOPHY.md": "142c10d1c0038a303f3850be41563d21bdd606a19c68ab2a7889a99b130893e2",

@@ -352,6 +352,31 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
   when CI finishes; mark ready only after that. If no artifact can be made,
   say why at the top and explain how to test. The owner must never have to
   merge just to test.
+- Unsigned installer artifacts (`.msix`, `.msi`, `.exe`, `.dmg`, `.pkg` and
+  similar) can be flagged by Chrome Safe Browsing ("contains malware",
+  "suspicious site") even when clean: new, rarely downloaded, unsigned files
+  score low, and GitHub serves Actions artifacts as `<name>.zip` from a blob
+  host.
+  1. Triage first. Did the build script, manifest, dependencies or
+     third-party actions change since the last clean release? Is the size
+     about the same as the previous one? Any unexpected binaries or scripts
+     inside? If anything differs, stop and treat it as real. Write the
+     triage in the pull request.
+  2. Never tell humans to download installer artifacts in a browser. The
+     `Test here` section (and any reminder or doc) gives
+     `gh run download <run-id> -R <owner>/<repo> -n <artifact-name>` plus the
+     SHA-256 instead of a link. The CLI is not subject to Safe Browsing.
+     Other artifacts keep the browser link.
+  3. Prefer a signed package when the project has a certificate. Unsigned is
+     acceptable only when the store signs it.
+  4. CI prints the SHA-256 of every artifact in the run summary
+     (`sha256sum` into `$GITHUB_STEP_SUMMARY`).
+  5. If a browser warns anyway: verify the hash, use Keep in Chrome's
+     download list, and report the false positive at
+     https://safebrowsing.google.com/safebrowsing/report_error/ and
+     https://www.microsoft.com/wdsi/filesubmission.
+  6. Never rename, password-zip or obfuscate the file to dodge the warning.
+     It looks like malware and does not fix the cause.
 - Screenshots: a pull request with a graphical change shows the changed
   views next to the integration branch's, as set by `type` in
   `.controlroom/screenshots.json` (`app`, `web`, `url`, `cli`, `none`,
