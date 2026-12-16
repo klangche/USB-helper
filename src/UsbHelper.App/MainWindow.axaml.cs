@@ -121,16 +121,6 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         };
     }
 
-    // #369: an outcome issue selects its device in the tree.
-    private void SelectOutcomeIssue(object? sender, PointerPressedEventArgs e)
-    {
-        if (sender is Control { DataContext: OutcomeIssue issue } && DataContext is MainViewModel viewModel)
-        {
-            // Opened first: selecting the device builds the results again, and they keep what is open (#406).
-            issue.IsOpen = !issue.IsOpen;
-            viewModel.SelectDevice(issue.SubjectId);
-        }
-    }
 
 
 
