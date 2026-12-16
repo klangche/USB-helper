@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using UsbHelper.App.ViewModels;
 
 namespace UsbHelper.App;
@@ -20,7 +21,7 @@ public partial class DesignShell : UserControl
         {
             if (DataContext is MainViewModel viewModel)
             {
-                SettingsHost.Content = new SettingsWindow
+                var settingsPage = new SettingsWindow
                 {
                     DataContext = viewModel.Settings,
                     Unlock = viewModel.Unlock,
@@ -28,14 +29,28 @@ public partial class DesignShell : UserControl
                     CompareSetupFile = viewModel.CompareSetupFile,
                     Width = 640,
                 };
-                AboutHost.Content = new AboutWindow
+                HideCloseButtons(settingsPage);
+                SettingsHost.Content = settingsPage;
+                var aboutPage = new AboutWindow
                 {
                     DataContext = new AboutViewModel { Database = viewModel.DatabaseVersion, DatabaseDetail = viewModel.DatabaseMarkerDetail },
                     Width = 460,
                 };
+                HideCloseButtons(aboutPage);
+                AboutHost.Content = aboutPage;
             }
         };
     }
+
+    // A tab has no dialog to close: the dialogs' Close and Cancel buttons are hidden here.
+    private static void HideCloseButtons(Control page) =>
+        page.Loaded += (_, _) =>
+        {
+            foreach (var button in page.GetVisualDescendants().OfType<Button>().Where(button => button.IsCancel))
+            {
+                button.IsVisible = false;
+            }
+        };
 
     // The overview is drawn from the current tree each time its tab opens.
     private void TabChanged(object? sender, SelectionChangedEventArgs e)
