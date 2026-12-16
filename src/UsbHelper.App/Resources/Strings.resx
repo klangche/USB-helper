@@ -2430,4 +2430,10 @@ This version keeps running.</value>
   <data name="TestsCameraMeasured" xml:space="preserve">
     <value>{0}: {1}×{2} delivered, {3:0.0} fps over {4:0.0} s, {5} dropped frames, longest gap {6:0} ms.</value>
   </data>
+  <data name="TestsCameraOtherSizes" xml:space="preserve">
+    <value>Other sizes</value>
+  </data>
+  <data name="TestsMicLevelTip" xml:space="preserve">
+    <value>The microphone level while it records: from -60 dBFS (left) to full scale (right).</value>
+  </data>
 </root>

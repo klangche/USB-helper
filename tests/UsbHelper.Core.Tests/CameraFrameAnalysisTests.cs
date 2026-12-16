@@ -32,3 +32,42 @@ public class CameraFrameAnalysisTests
         Assert.False(CameraFrameAnalysis.Analyze([], 0, 0).HasFrames);
     }
 }
+
+public class CameraPreviewTests
+{
+    [Fact]
+    public void A_wide_picture_is_shrunk_by_taking_every_nth_pixel()
+    {
+        // 1920×1080 → step 4 → 480×270. Pixel (x, y) of the source holds the value x + y.
+        var width = 1920;
+        var height = 1080;
+        var rowBytes = (width * 4) + 16;
+        var source = new byte[rowBytes * height];
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+            {
+                source[(y * rowBytes) + (x * 4)] = (byte)((x + y) % 251);
+            }
+        }
+        var preview = CameraPreview.Shrink(source, width, height, rowBytes);
+        Assert.Equal((480, 270), (preview.Width, preview.Height));
+        Assert.Equal((4 + 8) % 251, preview.Bgra[((2 * 480) + 1) * 4]);
+    }
+
+    [Fact]
+    public void A_small_picture_is_kept_whole()
+    {
+        var preview = CameraPreview.Shrink(new byte[640 * 4 * 2], 320, 2, 320 * 4);
+        Assert.Equal((320, 2), (preview.Width, preview.Height));
+    }
+
+    [Fact]
+    public void Common_modes_fall_back_to_all_when_the_camera_has_none()
+    {
+        var odd = new CameraDevice("odd", [new CameraMode(800, 600, 30)]);
+        Assert.Single(odd.CommonModes);
+        var camera = new CameraDevice("cam", [new CameraMode(3840, 2160, 30), new CameraMode(1920, 1080, 60), new CameraMode(1600, 896, 30)]);
+        Assert.Equal(2, camera.CommonModes.Count);
+    }
+}
