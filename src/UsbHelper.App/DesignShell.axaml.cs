@@ -40,7 +40,9 @@ public partial class DesignShell : UserControl
                     Unlock = viewModel.Unlock,
                     TestPhilosophyFile = viewModel.TestPhilosophyFile,
                     CompareSetupFile = viewModel.CompareSetupFile,
-                    Width = 640,
+                    Width = double.NaN,
+                    MaxWidth = 1000,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
                 };
                 HideCloseButtons(settingsPage);
                 SettingsHost.Content = settingsPage;
@@ -172,7 +174,7 @@ public partial class DesignShell : UserControl
     {
         exportOptions?.Close();
         var options = exportOptions = new ExportOptions(viewModel);
-        var form = new ExportWindow { DataContext = options };
+        var form = new ExportWindow { DataContext = options, Width = double.NaN, MaxWidth = 800, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
         HideCloseButtons(form);
         ExportHost.Content = form;
         form.Chosen += async action =>

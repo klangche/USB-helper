@@ -203,16 +203,16 @@
         <app:LogView DataContext="{Binding Log}" />
       </TabItem>
       <TabItem Header="Export" FontSize="14">
-        <StackPanel Spacing="8" HorizontalAlignment="Left">
-          <ContentControl x:Name="ExportHost" Width="420" />
-          <TextBlock x:Name="ExportResultLine" TextWrapping="Wrap" Width="420" />
+        <StackPanel Spacing="8" HorizontalAlignment="Stretch" MaxWidth="800">
+          <ContentControl x:Name="ExportHost" HorizontalContentAlignment="Stretch" />
+          <TextBlock x:Name="ExportResultLine" TextWrapping="Wrap" />
         </StackPanel>
       </TabItem>
       <TabItem Header="Settings" FontSize="14">
         <ScrollViewer>
-          <StackPanel Spacing="10" HorizontalAlignment="Left">
+          <StackPanel Spacing="10" HorizontalAlignment="Stretch" MaxWidth="1000">
             <!-- Updates and licence live in Settings in this design, not in the Help menu. -->
-            <StackPanel Margin="16,8,16,0" Spacing="6" Width="608">
+            <StackPanel Margin="16,8,16,0" Spacing="6">
               <TextBlock Text="Updates" FontWeight="SemiBold" />
               <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding Update, Converter={x:Static ObjectConverters.IsNotNull}}">
                 <Button Content="{x:Static res:Strings.MenuCheckForUpdates}" Command="{Binding Update.CheckNow}" />
@@ -224,7 +224,7 @@
                 <TextBlock Text="{Binding Unlock.UnlockedText}" IsVisible="{Binding Unlock.FeaturesUnlocked}" VerticalAlignment="Center" Opacity="0.8" />
               </StackPanel>
             </StackPanel>
-            <ContentControl x:Name="SettingsHost" HorizontalAlignment="Left" />
+            <ContentControl x:Name="SettingsHost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" />
           </StackPanel>
         </ScrollViewer>
       </TabItem>
