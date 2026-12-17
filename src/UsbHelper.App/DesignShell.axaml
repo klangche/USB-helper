@@ -54,7 +54,8 @@
       <Button DockPanel.Dock="Bottom" Command="{Binding RefreshCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
               Background="Transparent" BorderThickness="0" Padding="12,6" MinHeight="32" Click="RefreshPulse">
         <DockPanel>
-          <TextBlock x:Name="RefreshKeys" DockPanel.Dock="Right" FontSize="13" Opacity="0.7" VerticalAlignment="Center" />
+          <!-- The shortcuts (F5, Ctrl or Cmd+R) still work; the label is not shown. -->
+          <TextBlock x:Name="RefreshKeys" DockPanel.Dock="Right" IsVisible="False" />
           <TextBlock x:Name="RefreshLabel" Text="↻ Refresh">
             <TextBlock.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.2" /></Transitions></TextBlock.Transitions>
           </TextBlock>
