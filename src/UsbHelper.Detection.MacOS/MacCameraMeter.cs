@@ -26,6 +26,9 @@ public static partial class MacCameraMeter
     private static int height;
     private static IntPtr counterClass;
     private static Action<CameraPreview>? previewSink;
+    private static int cameraSizeWidth;
+    private static int cameraSizeHeight;
+    private const int PreviewWidth = 640;
     private static long lastPreview;
 
     /// <summary>Counts frames for <paramref name="seconds"/>; <paramref name="id"/> is the camera's unique ID, <paramref name="size"/> an optional picture size.</summary>
@@ -64,10 +67,22 @@ public static partial class MacCameraMeter
         var output = Send(Send(GetClass("AVCaptureVideoDataOutput"), Selector("alloc")), Selector("init"));
         var counter = Send(Send(CounterClass(), Selector("alloc")), Selector("init"));
         var queue = dispatch_queue_create("usb-helper.camera", IntPtr.Zero);
-        // 32-bit BGRA pictures, every camera can give them, so the preview needs no conversion.
-        var settings = Send(GetClass("NSDictionary"), Selector("dictionaryWithObject:forKey:"),
-            Send(GetClass("NSNumber"), Selector("numberWithInt:"), (nuint)BgraFormat),
-            Send(GetClass("NSString"), Selector("stringWithUTF8String:"), "PixelFormatType"));
+        // 32-bit BGRA pictures, every camera can give them, so the preview needs no conversion. Scaled down to preview
+        // size by the system: converting every 4K frame at full size made the picture lag and slowed the frame rate being
+        // measured. The size reported is the camera's own, read from its active format.
+        var activePacked = CMVideoFormatDescriptionGetDimensions(Send(Send(device, Selector("activeFormat")), Selector("formatDescription")));
+        var cameraWidth = (int)(activePacked & 0xFFFFFFFF);
+        var cameraHeight = (int)(activePacked >> 32);
+        var settings = Send(Send(GetClass("NSMutableDictionary"), Selector("alloc")), Selector("init"));
+        void Setting(string key, int value) => Send(settings, Selector("setObject:forKey:"),
+            Send(GetClass("NSNumber"), Selector("numberWithInt:"), (nuint)value),
+            Send(GetClass("NSString"), Selector("stringWithUTF8String:"), key));
+        Setting("PixelFormatType", BgraFormat);
+        if (cameraWidth > PreviewWidth && cameraHeight > 0)
+        {
+            Setting("Width", PreviewWidth);
+            Setting("Height", Math.Max(2, cameraHeight * PreviewWidth / cameraWidth / 2 * 2));
+        }
         Send(output, Selector("setVideoSettings:"), settings);
         Send(output, Selector("setSampleBufferDelegate:queue:"), counter, queue);
         if (!Yes(Send(session, Selector("canAddOutput:"), output)))
@@ -80,6 +95,8 @@ public static partial class MacCameraMeter
             Times.Clear();
             width = 0;
             height = 0;
+            cameraSizeWidth = cameraWidth;
+            cameraSizeHeight = cameraHeight;
             Clock.Restart();
             previewSink = preview;
             lastPreview = 0;
@@ -147,8 +164,9 @@ public static partial class MacCameraMeter
         lock (RunLock)
         {
             Times.Add(Clock.Elapsed.TotalSeconds);
-            width = (int)(packed & 0xFFFFFFFF);
-            height = (int)(packed >> 32);
+            // The frames may be scaled for the preview; the size reported is the camera's own.
+            width = cameraSizeWidth != 0 ? cameraSizeWidth : (int)(packed & 0xFFFFFFFF);
+            height = cameraSizeWidth != 0 ? cameraSizeHeight : (int)(packed >> 32);
         }
         PreviewOf(sampleBuffer);
     }

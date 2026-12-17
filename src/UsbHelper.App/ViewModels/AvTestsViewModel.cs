@@ -23,8 +23,8 @@ public sealed class AvTestsViewModel : ObservableObject
     public const double SpeakerSeconds = 3;
 
     private readonly Func<(IReadOnlyList<AudioDevice> Inputs, IReadOnlyList<AudioDevice> Outputs)> list;
-    private readonly Func<AudioDevice, double, Action<double>?, CancellationToken, Task<AudioRecording>> record;
-    private readonly Func<AudioDevice, float[]?, double, Action<double>?, CancellationToken, Task> play;
+    private readonly Func<AudioDevice, double, Action<double, double>?, CancellationToken, Task<AudioRecording>> record;
+    private readonly Func<AudioDevice, float[]?, double, SpeakerChannel, Action<double, double>?, CancellationToken, Task> play;
     private readonly Func<Task<IReadOnlyList<CameraDevice>>> listCameras;
     private bool camera;
     private CameraDevice? chosenCamera;
@@ -32,7 +32,10 @@ public sealed class AvTestsViewModel : ObservableObject
     private bool allModes;
     private bool otherSizes;
     private double micLevel;
+    private double micRight;
     private double playLevel;
+    private double playRight;
+    private SpeakerChannel channel;
     private Avalonia.Media.Imaging.WriteableBitmap? preview;
     private readonly Func<CameraDevice, CameraMode?, double, Action<CameraPreview>?, CancellationToken, Task<CameraMeasurement>> measureCamera;
     private string cameraText = "";
@@ -53,8 +56,8 @@ public sealed class AvTestsViewModel : ObservableObject
 
     public AvTestsViewModel(
         Func<(IReadOnlyList<AudioDevice> Inputs, IReadOnlyList<AudioDevice> Outputs)> list,
-        Func<AudioDevice, double, Action<double>?, CancellationToken, Task<AudioRecording>> record,
-        Func<AudioDevice, float[]?, double, Action<double>?, CancellationToken, Task> play,
+        Func<AudioDevice, double, Action<double, double>?, CancellationToken, Task<AudioRecording>> record,
+        Func<AudioDevice, float[]?, double, SpeakerChannel, Action<double, double>?, CancellationToken, Task> play,
         Func<Task<IReadOnlyList<CameraDevice>>>? listCameras = null,
         Func<AudioDevice, AudioDevice, double, CancellationToken, Task<AudioResult>>? measure = null,
         Func<CameraDevice, CameraMode?, double, Action<CameraPreview>?, CancellationToken, Task<CameraMeasurement>>? measureCamera = null)
@@ -83,6 +86,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref camera, value))
             {
+                UpdateLive();
                 Changed?.Invoke();
             }
         }
@@ -96,6 +100,7 @@ public sealed class AvTestsViewModel : ObservableObject
             if (SetField(ref chosenCamera, value))
             {
                 FillModes();
+                UpdateLive();
             }
         }
     }
@@ -130,6 +135,13 @@ public sealed class AvTestsViewModel : ObservableObject
         private set => SetField(ref micLevel, value);
     }
 
+    /// <summary>The microphone's right channel level, as <see cref="MicLevel"/> is the left one (#918).</summary>
+    public double MicLevelRight
+    {
+        get => micRight;
+        private set => SetField(ref micRight, value);
+    }
+
     /// <summary>The camera's latest picture; null before the first one.</summary>
     public Avalonia.Media.Imaging.WriteableBitmap? Preview
     {
@@ -155,10 +167,38 @@ public sealed class AvTestsViewModel : ObservableObject
         private set => SetField(ref playLevel, value);
     }
 
-    private void ShowPlayLevel(double db) => OnUi(() => PlayLevel = Scale(db));
+    /// <summary>The right channel of the sound now playing, as <see cref="PlayLevel"/> is the left one (#918).</summary>
+    public double PlayLevelRight
+    {
+        get => playRight;
+        private set => SetField(ref playRight, value);
+    }
 
-    private void ShowLevel(double db) =>
-        OnUi(() => MicLevel = Scale(db));
+    /// <summary>Which speaker channel plays, as the picker's index: left then right, both, left, right (#918).</summary>
+    public int ChannelIndex
+    {
+        get => (int)channel;
+        set
+        {
+            if (Enum.IsDefined((SpeakerChannel)value))
+            {
+                channel = (SpeakerChannel)value;
+                OnPropertyChanged(nameof(ChannelIndex));
+            }
+        }
+    }
+
+    private void ShowPlayLevel(double left, double right) => OnUi(() =>
+    {
+        PlayLevel = Scale(left);
+        PlayLevelRight = Scale(right);
+    });
+
+    private void ShowLevel(double left, double right) => OnUi(() =>
+    {
+        MicLevel = Scale(left);
+        MicLevelRight = Scale(right);
+    });
 
     private void ShowPreview(CameraPreview picture) => OnUi(() =>
     {
@@ -369,15 +409,73 @@ public sealed class AvTestsViewModel : ObservableObject
         choose(found.FirstOrDefault(device => device.Name == current?.Name) ?? found.FirstOrDefault(device => device.IsDefault) ?? found.FirstOrDefault());
     }
 
+    // The live picture (#919): while the Tests tab is shown, the camera is ticked and no test runs, the camera is open
+    // and its picture is shown, at the camera's default size. A test run, leaving the tab or unticking closes it.
+    private CancellationTokenSource? live;
+    private Task livePicture = Task.CompletedTask;
+    private bool tabShown;
+    private bool running;
+
+    /// <summary>The Tests tab was shown or hidden; call it on the window's thread.</summary>
+    public void TabShown(bool shown)
+    {
+        ui = SynchronizationContext.Current;
+        tabShown = shown;
+        UpdateLive();
+    }
+
+    private void UpdateLive()
+    {
+        live?.Cancel();
+        live = null;
+        if (!tabShown || !camera || running || chosenCamera is not { } device)
+        {
+            return;
+        }
+        var mine = live = new CancellationTokenSource();
+        var previous = livePicture;
+        livePicture = Task.Run(async () =>
+        {
+            await previous.ConfigureAwait(false);
+            try
+            {
+                await measureCamera(device, null, 3600, ShowPreview, mine.Token).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // No permission, no camera or it is in use: no picture, and the tests say why when they run.
+            }
+        });
+    }
+
     /// <summary>Runs the ticked tests one after the other; each line it would log goes to <paramref name="note"/>.</summary>
     public async Task RunAsync(Action<string> note, CancellationToken cancel)
+    {
+        running = true;
+        live?.Cancel();
+        live = null;
+        await livePicture.ConfigureAwait(true);
+        try
+        {
+            await RunRoundAsync(note, cancel);
+        }
+        finally
+        {
+            running = false;
+            UpdateLive();
+        }
+    }
+
+    private async Task RunRoundAsync(Action<string> note, CancellationToken cancel)
     {
         ui = SynchronizationContext.Current;
         CameraText = "";
         MicrophoneText = "";
         SpeakerText = "";
         MicLevel = 0;
+        MicLevelRight = 0;
         PlayLevel = 0;
+        PlayLevelRight = 0;
         Refresh();
         if (camera)
         {
@@ -604,8 +702,9 @@ public sealed class AvTestsViewModel : ObservableObject
         note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogPlaying, device.Name));
         try
         {
-            await play(device, source == SpeakerSource.Tone ? null : lastRecording, SpeakerSeconds, ShowPlayLevel, cancel);
+            await play(device, source == SpeakerSource.Tone ? null : lastRecording, SpeakerSeconds, channel, ShowPlayLevel, cancel);
             PlayLevel = 0;
+            PlayLevelRight = 0;
             SpeakerText = source == SpeakerSource.Tone
                 ? string.Format(CultureInfo.CurrentCulture, Strings.TestsSpeakerPlayed, device.Name, TestTone.Frequency, SpeakerSeconds)
                 : string.Format(CultureInfo.CurrentCulture, Strings.TestsSpeakerPlayedBack, device.Name);

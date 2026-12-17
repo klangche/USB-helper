@@ -9,12 +9,12 @@ public class AvTestsViewModelTests
     private static readonly AudioDevice Mic = new("USB Mic", true, default);
     private static readonly AudioDevice Speaker = new("USB Speaker", true, default);
 
-    private static AvTestsViewModel Make(List<string>? played = null, Func<AudioDevice, double, Action<double>?, CancellationToken, Task<AudioRecording>>? record = null)
+    private static AvTestsViewModel Make(List<string>? played = null, Func<AudioDevice, double, Action<double, double>?, CancellationToken, Task<AudioRecording>>? record = null)
     {
         var vm = new AvTestsViewModel(
             () => ([Mic], [Speaker]),
             record ?? ((_, seconds, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(seconds, -6, -20, 0, 0), [0.1f]))),
-            (device, samples, _, _, _) =>
+            (device, samples, _, _, _, _) =>
             {
                 played?.Add(samples == null ? device.Name : $"{device.Name} recording");
                 return Task.CompletedTask;
@@ -34,6 +34,57 @@ public class AvTestsViewModelTests
     }
 
     private static string Strings() => UsbHelper.App.Resources.Strings.TestsWarnSilent;
+
+    // #918: the speaker plays on the chosen channel, left then right by default.
+    [Fact]
+    public async Task The_speaker_plays_on_the_chosen_channel()
+    {
+        var channels = new List<SpeakerChannel>();
+        var vm = new AvTestsViewModel(() => ([Mic], [Speaker]),
+            (_, seconds, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(seconds, -6, -20, 0, 0), [0.1f])),
+            (_, _, _, channel, _, _) =>
+            {
+                channels.Add(channel);
+                return Task.CompletedTask;
+            });
+        vm.Refresh();
+        vm.Speaker = true;
+        vm.PlayTone = true;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        vm.ChannelIndex = (int)SpeakerChannel.Right;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.Equal([SpeakerChannel.LeftThenRight, SpeakerChannel.Right], channels);
+    }
+
+    // #919: with the Camera ticked and the tab shown, the camera is open and showing its picture; hiding the tab closes it.
+    [Fact]
+    public async Task The_camera_shows_live_while_the_tab_is_shown_and_it_is_ticked()
+    {
+        var camera = new CameraDevice("Cam", [new CameraMode(1280, 720, 30)]);
+        var opened = new TaskCompletionSource();
+        var closed = new TaskCompletionSource();
+        var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [0.1f])),
+            (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]), null,
+            async (_, _, _, _, cancel) =>
+            {
+                opened.TrySetResult();
+                try
+                {
+                    await Task.Delay(Timeout.Infinite, cancel);
+                }
+                finally
+                {
+                    closed.TrySetResult();
+                }
+                return new CameraMeasurement(0, 0, 0, 0, 0, 0, 0);
+            });
+        await vm.RefreshCamerasAsync();
+        vm.Camera = true;
+        vm.TabShown(true);
+        await opened.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        vm.TabShown(false);
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    }
 
     [Fact]
     public void The_default_device_is_chosen()
@@ -112,7 +163,7 @@ public class AvTestsViewModelTests
     public async Task The_camera_test_lists_sizes_then_measures_the_chosen_one()
     {
         var camera = new CameraDevice("BRIO", [new CameraMode(1920, 1080, 60), new CameraMode(1280, 720, 30)]);
-        var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [0.1f])), (_, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]),
+        var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [0.1f])), (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]),
             null, (_, mode, _, _, _) => Task.FromResult(new CameraMeasurement(mode!.Width, mode.Height, 150, 5, 29.8, 1, 90)));
         vm.Camera = true;
         await vm.RunAsync(_ => { }, CancellationToken.None);
@@ -133,7 +184,7 @@ public class AvTestsViewModelTests
     public async Task Measure_compares_the_signal_and_reports_a_missing_one()
     {
         var vm = new AvTestsViewModel(() => ([Mic], [Speaker]), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
-            (_, _, _, _, _) => Task.CompletedTask, null, (_, _, _, _) => Task.FromResult(AudioResult.NotFound));
+            (_, _, _, _, _, _) => Task.CompletedTask, null, (_, _, _, _) => Task.FromResult(AudioResult.NotFound));
         vm.Refresh();
         vm.Speaker = true;
         vm.PlayMeasure = true;
@@ -147,7 +198,7 @@ public class AvTestsViewModelTests
     {
         var camera = new CameraDevice("BRIO", [new CameraMode(1920, 1080, 60), new CameraMode(1600, 896, 30), new CameraMode(1280, 720, 30)]);
         var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
-            (_, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]));
+            (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]));
         await vm.RefreshCamerasAsync();
         Assert.Equal(2, vm.CameraModes.Count);
         vm.OtherSizes = true;

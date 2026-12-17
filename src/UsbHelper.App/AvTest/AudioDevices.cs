@@ -28,6 +28,9 @@ public static class AudioDevices
 
     private static readonly AudioFormat Format = new() { Format = SampleFormat.F32, Channels = 1, SampleRate = SampleRate };
 
+    // Two channels for what the person hears and sees on the meters: left and right (#918).
+    private static readonly AudioFormat Stereo = new() { Format = SampleFormat.F32, Channels = 2, SampleRate = SampleRate };
+
     /// <summary>The inputs and outputs the system has now; empty lists where the audio system cannot be opened.</summary>
     public static (IReadOnlyList<AudioDevice> Inputs, IReadOnlyList<AudioDevice> Outputs) List()
     {
@@ -44,26 +47,28 @@ public static class AudioDevices
     }
 
     /// <summary>Records <paramref name="seconds"/> from the input and measures it; the samples are kept for playback.</summary>
-    public static async Task<AudioRecording> RecordAsync(AudioDevice input, double seconds, Action<double>? level, CancellationToken cancel)
+    public static async Task<AudioRecording> RecordAsync(AudioDevice input, double seconds, Action<double, double>? level, CancellationToken cancel)
     {
         await AllowMicrophone();
         using var engine = new MiniAudioEngine();
         engine.UpdateAudioDevicesInfo();
         var recorded = new List<float>((int)(seconds * SampleRate));
-        using var capture = engine.InitializeCaptureDevice(input.Info, Format, new MiniAudioDeviceConfig { PeriodSizeInMilliseconds = 10 });
+        using var capture = engine.InitializeCaptureDevice(input.Info, Stereo, new MiniAudioDeviceConfig { PeriodSizeInMilliseconds = 10 });
         capture.OnAudioProcessed += (samples, _) =>
         {
-            var peak = 0f;
+            // Left and right come interleaved; the recording and its analysis are the two mixed to one channel.
+            float left = 0, right = 0;
             lock (recorded)
             {
-                foreach (var sample in samples)
+                for (var i = 0; i + 1 < samples.Length; i += 2)
                 {
-                    recorded.Add(sample);
-                    peak = Math.Max(peak, Math.Abs(sample));
+                    recorded.Add((samples[i] + samples[i + 1]) / 2);
+                    left = Math.Max(left, Math.Abs(samples[i]));
+                    right = Math.Max(right, Math.Abs(samples[i + 1]));
                 }
             }
-            // The live meter: the loudest sample of this buffer, in dBFS.
-            level?.Invoke(peak <= 0 ? double.NegativeInfinity : 20 * Math.Log10(peak));
+            // The live meters: the loudest sample of each channel in this buffer, in dBFS.
+            level?.Invoke(Db(left), Db(right));
         };
         capture.Start();
         try
@@ -82,12 +87,12 @@ public static class AudioDevices
     }
 
     /// <summary>Plays the recording on the output, or with none the test tone (<see cref="TestTone"/>) for <paramref name="seconds"/>.</summary>
-    public static async Task PlayAsync(AudioDevice output, float[]? recording, double seconds, Action<double>? level, CancellationToken cancel)
+    public static async Task PlayAsync(AudioDevice output, float[]? recording, double seconds, SpeakerChannel channel, Action<double, double>? level, CancellationToken cancel)
     {
         using var engine = new MiniAudioEngine();
         engine.UpdateAudioDevicesInfo();
-        using var playback = engine.InitializePlaybackDevice(output.Info, Format, new MiniAudioDeviceConfig { PeriodSizeInMilliseconds = 10 });
-        using var player = new TonePlayer(engine, Format, recording ?? ToneSamples(seconds), level);
+        using var playback = engine.InitializePlaybackDevice(output.Info, Stereo, new MiniAudioDeviceConfig { PeriodSizeInMilliseconds = 10 });
+        using var player = new TonePlayer(engine, Stereo, recording ?? ToneSamples(seconds), channel, level);
         playback.MasterMixer.AddComponent(player);
         playback.Start();
         try
@@ -128,7 +133,7 @@ public static class AudioDevices
             }
         };
         using var playback = engine.InitializePlaybackDevice(output.Info, Format, config);
-        using var player = new TonePlayer(engine, Format, tone.Samples());
+        using var player = new TonePlayer(engine, Format, tone.Samples(), SpeakerChannel.Both);
         playback.MasterMixer.AddComponent(player);
         // The recorder starts first and keeps going after the tone, so the whole round trip is in the recording.
         capture.Start();
@@ -181,10 +186,12 @@ public static class AudioDevices
         }
     }
 
+    private static double Db(float peak) => peak <= 0 ? double.NegativeInfinity : 20 * Math.Log10(peak);
+
     private static AudioDevice Wrap(DeviceInfo info) => new(info.Name, info.IsDefault, info);
 
-    /// <summary>Plays the test signal once, the same on every channel; silence after it.</summary>
-    private sealed class TonePlayer(AudioEngine engine, AudioFormat format, float[] samples, Action<double>? level = null) : SoundComponent(engine, format)
+    /// <summary>Plays the test signal once, on the left channel, the right, both, or left then right; silence after it.</summary>
+    private sealed class TonePlayer(AudioEngine engine, AudioFormat format, float[] samples, SpeakerChannel channel, Action<double, double>? level = null) : SoundComponent(engine, format)
     {
         private int next;
 
@@ -192,15 +199,27 @@ public static class AudioDevices
 
         protected override void GenerateAudio(Span<float> buffer, int channels)
         {
-            var peak = 0f;
+            float left = 0, right = 0;
             for (var frame = 0; frame < buffer.Length / channels; frame++)
             {
                 var value = next < samples.Length ? samples[next++] : 0f;
-                peak = Math.Max(peak, Math.Abs(value));
-                buffer.Slice(frame * channels, channels).Fill(value);
+                var (gainLeft, gainRight) = SpeakerChannels.Gains(channel, samples.Length == 0 ? 1 : (double)next / samples.Length);
+                var slot = buffer.Slice(frame * channels, channels);
+                if (channels == 1)
+                {
+                    slot[0] = value;
+                    left = Math.Max(left, Math.Abs(value));
+                    right = left;
+                    continue;
+                }
+                slot.Clear();
+                slot[0] = value * gainLeft;
+                slot[1] = value * gainRight;
+                left = Math.Max(left, Math.Abs(slot[0]));
+                right = Math.Max(right, Math.Abs(slot[1]));
             }
-            // The live bar: the loudest sample of this buffer, in dBFS.
-            level?.Invoke(peak <= 0 ? double.NegativeInfinity : 20 * Math.Log10(peak));
+            // The live bars: the loudest sample of each channel in this buffer, in dBFS.
+            level?.Invoke(Db(left), Db(right));
         }
     }
 }
