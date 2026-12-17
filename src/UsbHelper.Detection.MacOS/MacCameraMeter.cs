@@ -71,7 +71,10 @@ public static partial class MacCameraMeter
         // 32-bit BGRA pictures, every camera can give them, so the preview needs no conversion. Scaled down to preview
         // size by the system: converting every 4K frame at full size made the picture lag and slowed the frame rate being
         // measured. The size reported is the camera's own, read from its active format.
-        var activePacked = CMVideoFormatDescriptionGetDimensions(Send(Send(device, Selector("activeFormat")), Selector("formatDescription")));
+        var activeDescription = Send(Send(device, Selector("activeFormat")), Selector("formatDescription"));
+        // The format on the wire (YUY2, MJPEG...), before the system turns it into the pictures counted here (#922).
+        var wireFormat = CameraBandwidth.FourCc(CMFormatDescriptionGetMediaSubType(activeDescription));
+        var activePacked = CMVideoFormatDescriptionGetDimensions(activeDescription);
         var cameraWidth = (int)(activePacked & 0xFFFFFFFF);
         var cameraHeight = (int)(activePacked >> 32);
         var settings = Send(Send(GetClass("NSMutableDictionary"), Selector("alloc")), Selector("init"));
@@ -117,7 +120,7 @@ public static partial class MacCameraMeter
         }
         lock (RunLock)
         {
-            return CameraFrameAnalysis.Analyze(Times, width, height);
+            return CameraFrameAnalysis.Analyze(Times, width, height) with { Format = wireFormat };
         }
     }
 
@@ -275,6 +278,9 @@ public static partial class MacCameraMeter
 
     [LibraryImport(CoreMedia)]
     private static partial long CMVideoFormatDescriptionGetDimensions(IntPtr description);
+
+    [LibraryImport(CoreMedia)]
+    private static partial uint CMFormatDescriptionGetMediaSubType(IntPtr description);
 
     [LibraryImport(System, StringMarshalling = StringMarshalling.Utf8)]
     private static partial IntPtr dispatch_queue_create(string label, IntPtr attributes);

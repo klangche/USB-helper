@@ -44,6 +44,7 @@ public sealed class TestsViewModel : ObservableObject
         StartCommand = new RelayCommand(Start, () => !running && (speed || reconnectsTicked || Av.AnyTicked));
         StopCommand = new RelayCommand(Stop, () => running);
         Av.Changed = StartCommand.Refresh;
+        Av.LinkOf = LinkOf;
         Av.Refresh();
         _ = Av.RefreshCamerasAsync();
         RunSpeedTestCommand = new RelayCommand(() => _ = RunSpeedTest(), () => !testRunning && TestDrives.Any(choice => choice.IsChecked));
@@ -365,9 +366,17 @@ public sealed class TestsViewModel : ObservableObject
         {
             ticked.Add(Strings.TestsReconnectsHeading);
         }
-        if (Av.AnyTicked)
+        if (Av.Camera)
         {
-            ticked.Add(Strings.TestsAudioHeading);
+            ticked.Add(Strings.TestsCamera);
+        }
+        if (Av.Microphone)
+        {
+            ticked.Add(Strings.TestsMicrophone);
+        }
+        if (Av.Speaker)
+        {
+            ticked.Add(Strings.TestsSpeaker);
         }
         var startedText = string.Format(CultureInfo.CurrentCulture, Strings.DidTestsStarted, string.Join(", ", ticked));
         Note(startedText);
@@ -699,6 +708,12 @@ public sealed class TestsViewModel : ObservableObject
 
     private static bool IsRootHub(IReadOnlyList<UsbNode> tree, UsbNode hub) =>
         tree.Any(controller => controller.Kind == UsbNodeKind.Controller && controller.Children.Any(child => child.Id == hub.Id));
+
+    // The link speed of the connected device whose name holds (or is held by) <paramref name="name"/>, for the camera's bandwidth (#922).
+    private UsbLinkSpeed? LinkOf(string name) =>
+        Nodes(snapshot().Tree).Where(node => node.Kind == UsbNodeKind.Device && node.LinkSpeed != null && node.Name.Length > 0
+            && (node.Name.Contains(name, StringComparison.OrdinalIgnoreCase) || name.Contains(node.Name, StringComparison.OrdinalIgnoreCase)))
+            .Select(node => node.LinkSpeed).FirstOrDefault();
 
     private static IEnumerable<UsbNode> Nodes(IEnumerable<UsbNode> nodes) =>
         nodes.SelectMany(node => Nodes(node.Children).Prepend(node));

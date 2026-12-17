@@ -2443,7 +2443,7 @@ This version keeps running.</value>
     <value>{0}: no frames came. The camera may be covered, in use by another app, or not allowed.</value>
   </data>
   <data name="TestsCameraMeasured" xml:space="preserve">
-    <value>{0}: {1}×{2} delivered, {3:0.0} fps over {4:0.0} s, {5} dropped frames, longest gap {6:0} ms.</value>
+    <value>{0}: {1}×{2} delivered, {3:0.0} fps avg (min {7:0.0}, max {8:0.0}) over {4:0.0} s, {5} dropped frames, longest gap {6:0} ms.</value>
   </data>
   <data name="TestsCameraOtherSizes" xml:space="preserve">
     <value>Other sizes</value>
@@ -2524,9 +2524,33 @@ This version keeps running.</value>
     <value>Right only</value>
   </data>
   <data name="TestsCameraLive" xml:space="preserve">
-    <value>{0:0.0} fps, {1} dropped</value>
+    <value>{0:0.0} fps avg, {1:0.0} min, {2:0.0} max, {3} dropped, worst gap {4:0} ms</value>
   </data>
   <data name="TestsCameraLiveTip" xml:space="preserve">
     <value>Measured as each frame arrives from the camera, not as it is drawn: the rate it delivers and the frames it dropped over the last two seconds. A slow window cannot change it.</value>
+  </data>
+  <data name="TestsCameraCompressed" xml:space="preserve">
+    <value>Format {0}, compressed by the camera.</value>
+  </data>
+  <data name="TestsCameraFormatOnly" xml:space="preserve">
+    <value>Format {0}.</value>
+  </data>
+  <data name="TestsCameraRaw" xml:space="preserve">
+    <value>Format {0}, raw, needs about {1:0} Mbit/s.</value>
+  </data>
+  <data name="TestsCameraRawOnLink" xml:space="preserve">
+    <value>Format {0}, raw, needs about {1:0} Mbit/s of a {2:0} Mbit/s link.</value>
+  </data>
+  <data name="TestsCameraRawTooBig" xml:space="preserve">
+    <value>Format {0}, raw, needs about {1:0} Mbit/s, more than a {2:0} Mbit/s link carries.</value>
+  </data>
+  <data name="TestsWarnBandwidth" xml:space="preserve">
+    <value>Camera format needs more than the link carries</value>
+  </data>
+  <data name="TestsComputerBusy" xml:space="preserve">
+    <value>The computer itself was busy during this test ({0:0}% of its processor time), so a weak result may not be USB.</value>
+  </data>
+  <data name="TestsWarnComputerBusy" xml:space="preserve">
+    <value>Computer busy during the test</value>
   </data>
 </root>

@@ -86,7 +86,7 @@
         </Border>
 
         <!-- Microphone: a picker, a live level bar while it records, and what the recording showed. -->
-        <Border Grid.Row="0" Grid.Column="0" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10" DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
+        <Border Grid.Row="2" Grid.Column="0" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10" DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
           <StackPanel Spacing="6">
             <CheckBox Content="{x:Static res:Strings.TestsMicrophone}" IsChecked="{Binding Microphone}" FontWeight="SemiBold"
                       IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
@@ -104,7 +104,7 @@
         </Border>
 
         <!-- Speaker: a picker, what it plays, a live level bar while it plays. -->
-        <Border Grid.Row="0" Grid.Column="2" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10" DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
+        <Border Grid.Row="2" Grid.Column="2" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10" DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
           <StackPanel Spacing="6">
             <CheckBox Content="{x:Static res:Strings.TestsSpeaker}" IsChecked="{Binding Speaker}" FontWeight="SemiBold"
                       IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
@@ -113,17 +113,8 @@
             <!-- What the speaker plays; Record (the microphone's recording played back) is the default. -->
             <WrapPanel IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
               <RadioButton GroupName="SpeakerSource" Content="{x:Static res:Strings.TestsSourceRecord}" IsChecked="{Binding PlayRecording}" Margin="0,0,12,0" />
-              <RadioButton GroupName="SpeakerSource" Content="{x:Static res:Strings.TestsSourceTone}" IsChecked="{Binding PlayTone}" Margin="0,0,12,0" />
-              <RadioButton GroupName="SpeakerSource" Content="{x:Static res:Strings.TestsSourceMeasure}" IsChecked="{Binding PlayMeasure}"
-                           ToolTip.Tip="{x:Static res:Strings.TestsSourceMeasureTip}" />
+              <RadioButton GroupName="SpeakerSource" Content="{x:Static res:Strings.TestsSourceTone}" IsChecked="{Binding PlayTone}" />
             </WrapPanel>
-            <ComboBox SelectedIndex="{Binding ChannelIndex}" HorizontalAlignment="Stretch" ToolTip.Tip="{x:Static res:Strings.TestsChannelTip}"
-                      IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
-              <ComboBoxItem Content="{x:Static res:Strings.TestsChannelLeftRight}" />
-              <ComboBoxItem Content="{x:Static res:Strings.TestsChannelBoth}" />
-              <ComboBoxItem Content="{x:Static res:Strings.TestsChannelLeft}" />
-              <ComboBoxItem Content="{x:Static res:Strings.TestsChannelRight}" />
-            </ComboBox>
             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ToolTip.Tip="{x:Static res:Strings.TestsPlayLevelTip}">
               <TextBlock Grid.Row="0" Text="{x:Static res:Strings.TestsLeft}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
               <ProgressBar Grid.Row="0" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding PlayLevel}" Height="8" />
@@ -135,15 +126,12 @@
         </Border>
 
         <!-- Camera: its settings on the left, a 16:9 picture and the measured numbers on the right. -->
-        <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10" DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
+        <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10" DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
           <Grid ColumnDefinitions="260,16,*">
             <StackPanel Grid.Column="0" Spacing="6" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
               <CheckBox Content="{x:Static res:Strings.TestsCamera}" IsChecked="{Binding Camera}" FontWeight="SemiBold" />
               <ComboBox ItemsSource="{Binding Cameras}" SelectedItem="{Binding ChosenCamera}" HorizontalAlignment="Stretch" />
-              <ComboBox ItemsSource="{Binding CameraModes}" SelectedItem="{Binding ChosenMode}" HorizontalAlignment="Stretch"
-                        IsEnabled="{Binding !AllModes}" />
-              <CheckBox Content="{x:Static res:Strings.TestsCameraOtherSizes}" IsChecked="{Binding OtherSizes}" />
-              <CheckBox Content="{x:Static res:Strings.TestsCameraAllSizes}" IsChecked="{Binding AllModes}" />
+              <ComboBox ItemsSource="{Binding CameraModes}" SelectedItem="{Binding ChosenMode}" HorizontalAlignment="Stretch" />
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="6">
               <!-- 16:9 whatever the camera sends: the picture is fitted inside, never stretched, and the box scales with the card. -->

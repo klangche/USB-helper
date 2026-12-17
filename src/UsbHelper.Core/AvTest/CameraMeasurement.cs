@@ -10,12 +10,29 @@ namespace UsbHelper.Core.AvTest;
 /// <param name="WorstGapMs">The longest time between two frames, in milliseconds.</param>
 public sealed record CameraMeasurement(int Width, int Height, int Frames, double Seconds, double Fps, int Dropped, double WorstGapMs)
 {
+    /// <summary>The picture format the camera sends over USB (YUY2, NV12, MJPEG...); null when the system does not say (#922).</summary>
+    public string? Format { get; init; }
+
+    /// <summary>The slowest and the fastest rate seen between two frames: one over the longest gap, one over the shortest (#922).</summary>
+    public double MinFps { get; init; }
+
+    public double MaxFps { get; init; }
+
     /// <summary>No frame came, or only one: nothing to measure.</summary>
     public bool HasFrames => Frames >= 2;
 }
 
 /// <summary>The camera's rate and dropped frames over the last seconds, for a live meter (#922).</summary>
-public sealed record CameraLive(double Fps, int Dropped);
+public sealed record CameraLive(double Fps, int Dropped)
+{
+    /// <summary>The slowest and fastest rate seen between two frames, in frames per second.</summary>
+    public double MinFps { get; init; }
+
+    public double MaxFps { get; init; }
+
+    /// <summary>The longest gap between two frames, in milliseconds.</summary>
+    public double WorstGapMs { get; init; }
+}
 
 /// <summary>Measures frame times (#876). Pure arithmetic, so a camera reads the same on Windows and macOS.</summary>
 public static class CameraFrameAnalysis
@@ -44,7 +61,7 @@ public static class CameraFrameAnalysis
             recent[i] = frameTimes[from + i];
         }
         var measured = Analyze(recent, 0, 0);
-        return new CameraLive(measured.Fps, measured.Dropped);
+        return new CameraLive(measured.Fps, measured.Dropped) { MinFps = measured.MinFps, MaxFps = measured.MaxFps, WorstGapMs = measured.WorstGapMs };
     }
 
     /// <param name="frameTimes">When each frame arrived, in seconds, in order.</param>
@@ -64,6 +81,12 @@ public static class CameraFrameAnalysis
         var typical = sorted[sorted.Length / 2];
         var dropped = typical <= 0 ? 0 : gaps.Where(gap => gap >= GapRatio * typical).Sum(gap => (int)Math.Round(gap / typical) - 1);
         var seconds = frameTimes[^1] - frameTimes[0];
-        return new CameraMeasurement(width, height, frameTimes.Count, seconds, seconds > 0 ? gaps.Length / seconds : 0, dropped, gaps.Max() * 1000);
+        var longest = gaps.Max();
+        var shortest = gaps.Min();
+        return new CameraMeasurement(width, height, frameTimes.Count, seconds, seconds > 0 ? gaps.Length / seconds : 0, dropped, longest * 1000)
+        {
+            MinFps = longest > 0 ? 1 / longest : 0,
+            MaxFps = shortest > 0 ? 1 / shortest : 0,
+        };
     }
 }
