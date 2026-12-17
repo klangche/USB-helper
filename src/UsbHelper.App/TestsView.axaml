@@ -187,10 +187,13 @@
 
     <GridSplitter Grid.Row="2" ResizeDirection="Rows" />
 
-    <DockPanel Grid.Row="3">
+    <!-- A card like the others above. -->
+    <Border Grid.Row="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
+    <DockPanel>
       <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.TestsLiveLog}" FontWeight="Bold" Margin="0,0,0,4" />
       <!-- Newest at the bottom; the view follows new lines. -->
       <app:ContinuousLog x:Name="Live" Lines="{Binding LiveLog}" />
     </DockPanel>
+    </Border>
   </Grid>
 </UserControl>
