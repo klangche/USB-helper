@@ -116,7 +116,7 @@
     <DockPanel DockPanel.Dock="Top" Margin="16,12,16,8" ZIndex="10">
     <!-- The overall status: on the Tree tab it is the banner in the Results panel; on every other tab the same bar moves up
          here, in the row the selectors leave free, and follows along. -->
-    <Border x:Name="StatusBadge" DockPanel.Dock="Left" CornerRadius="{DynamicResource BannerRadius}" Padding="{DynamicResource BannerPadding}" VerticalAlignment="Center" Margin="0,0,12,0"
+    <Border x:Name="StatusBadge" DockPanel.Dock="Right" CornerRadius="{DynamicResource BannerRadius}" Padding="{DynamicResource BannerPadding}" VerticalAlignment="Center" Margin="12,0,0,0"
             Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}">
       <Border.Transitions><Transitions><BrushTransition Property="Background" Duration="0:0:0.25" /></Transitions></Border.Transitions>
       <TextBlock Text="{Binding OverallText}" Foreground="White" FontWeight="Bold" FontSize="{DynamicResource BannerFontSize}" TextWrapping="Wrap" />
@@ -170,21 +170,21 @@
             <ItemsControl ItemsSource="{Binding PlatformGroups}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:PlatformGroup">
-                  <StackPanel Orientation="Horizontal" Spacing="12">
-                    <TextBlock Text="{Binding Name}" Width="120" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <DockPanel>
+                    <TextBlock Text="{Binding Name}" Width="120" DockPanel.Dock="Left" Margin="0,0,12,0" FontWeight="SemiBold" VerticalAlignment="Center" />
                     <ItemsControl ItemsSource="{Binding Chips}">
                       <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                          <StackPanel Orientation="Horizontal" Spacing="12" />
+                          <WrapPanel />
                         </ItemsPanelTemplate>
                       </ItemsControl.ItemsPanel>
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:ProfileOption">
-                          <CheckBox Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" />
+                          <CheckBox Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" Margin="0,0,12,0" />
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                  </StackPanel>
+                  </DockPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
