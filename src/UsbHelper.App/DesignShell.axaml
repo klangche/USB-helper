@@ -113,6 +113,12 @@
 
     <!-- The header: what the result is judged by, always in view. -->
     <DockPanel DockPanel.Dock="Top" Margin="16,12,16,8">
+    <!-- The one overall status, always at the top right on every tab (the Results panel does not repeat it in this design). -->
+    <Border x:Name="StatusBadge" DockPanel.Dock="Right" CornerRadius="10" Padding="10,4" VerticalAlignment="Center" Margin="12,0,0,0" MaxWidth="360"
+            Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}">
+      <Border.Transitions><Transitions><BrushTransition Property="Background" Duration="0:0:0.25" /></Transitions></Border.Transitions>
+      <TextBlock Text="{Binding OverallText}" Foreground="White" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
+    </Border>
     <StackPanel Orientation="Horizontal" Spacing="12">
       <!-- The philosophy, systems and "judge this computer" only matter for the Tree and Overview tabs. -->
       <StackPanel x:Name="Judging" Orientation="Horizontal" Spacing="12">
@@ -217,13 +223,6 @@
       <CheckBox Content="{x:Static res:Strings.IncludeThisComputer}" IsChecked="{Binding IncludeThisComputer}" FontSize="14" VerticalAlignment="Center" />
       </StackPanel>
       <TextBlock Text="{Binding DetectedComputer}" FontSize="13" Opacity="0.8" VerticalAlignment="Center" />
-    <!-- Always in view, next to the computer model: the overall result in its colour, one short word. -->
-    <Border x:Name="StatusBadge" CornerRadius="10" Padding="10,3" VerticalAlignment="Center" Margin="0"
-            Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}">
-      <!-- The colour morphs when the status changes, instead of swapping (Controlroom rule 21). -->
-      <Border.Transitions><Transitions><BrushTransition Property="Background" Duration="0:0:0.25" /></Transitions></Border.Transitions>
-      <TextBlock Text="{Binding OverallWord}" Foreground="White" FontWeight="SemiBold" FontSize="13" />
-    </Border>
 
     </StackPanel>
     </DockPanel>
