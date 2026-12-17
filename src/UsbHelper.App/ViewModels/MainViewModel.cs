@@ -1556,20 +1556,24 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand SubmitBugCommand { get; }
 
     /// <summary>
-    /// The report zip: report.json (type, title, notes, versions, this computer's model and chip, its profile) next to
-    /// setup.json, tree.txt, screenshot.png and log.txt. It goes to the user's own file and is attached by hand to the
-    /// GitHub issue; the app sends nothing.
+    /// The report: one JSON file (owner 2026-12-17) with the type, title and notes, versions, this computer's model and chip,
+    /// its profile, the proof, the setup, the tree and the log. Personal data is left out, because a report goes public on
+    /// GitHub: no licence email, company, room or machine name, and no serial numbers. The licence email is in the PDF only.
+    /// It goes to the user's own file and is attached by hand to the GitHub issue; the app sends nothing.
     /// </summary>
-    public void WriteReportZip(Stream output, ReportKind kind, string title, string notes, byte[] screenshot, DateTime created)
+    public void WriteReportJson(Stream output, ReportKind kind, string title, string notes, DateTime created)
     {
+        var version = RunningVersion;
+        var setup = Setup(DateOnly.FromDateTime(created), version) with { Computer = identity with { MachineName = null } };
+        setup = setup with { CompanyName = null, RoomName = null, LicensedTo = null };
         var report = new Dictionary<string, object?>
         {
-            ["format"] = 1,
+            ["format"] = 2,
             ["type"] = ReportOptions.Slug(kind),
             ["title"] = title.Trim(),
             ["notes"] = notes.Trim(),
             ["created"] = created.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
-            ["app"] = new Dictionary<string, object?> { ["version"] = RunningVersion, ["database"] = DatabaseMarker },
+            ["app"] = new Dictionary<string, object?> { ["version"] = version, ["database"] = DatabaseMarker },
             ["computer"] = new Dictionary<string, object?>
             {
                 ["manufacturer"] = identity.Manufacturer,
@@ -1582,10 +1586,24 @@ public sealed class MainViewModel : ObservableObject
             ["profile"] = CanExport ? ExportProfile() : null,
             // What the system reported, so a reported laptop can be checked: the same text the issue form carries.
             ["proof"] = Proof(),
+            ["setup"] = System.Text.Json.Nodes.JsonNode.Parse(setup.ToJson()),
+            ["tree"] = TreeText.Render(Roots[0]),
+            ["log"] = WithoutPersonalData(log.Export()),
         };
-        var json = System.Text.Json.JsonSerializer.Serialize(report, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
-        Export(output, ExportParts.Setup | ExportParts.Tree | ExportParts.Screenshot | ExportParts.Log, screenshot, created,
-            extra: [("report.json", Encoding.UTF8.GetBytes(json))]);
+        output.Write(Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(report, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })));
+    }
+
+    // The log names the company, licence email, room and machine name; a report leaves them out.
+    private string WithoutPersonalData(string text)
+    {
+        foreach (var value in new[] { CompanyName, Entitlements.LicensedTo, Room, identity.MachineName })
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                text = text.Replace(value.Trim(), "(left out)", StringComparison.OrdinalIgnoreCase);
+            }
+        }
+        return text;
     }
 
     /// <summary>The measured facts of this computer, in plain lines (see <see cref="ReportProof"/>).</summary>

@@ -38,6 +38,21 @@ public class CompanyAndLicenceTests
         return copied[^1];
     }
 
+    // Owner 2026-12-17: a report goes public on GitHub, so the licence email, company and room are never in it.
+    [Fact]
+    public void TheReportFileLeavesOutEmailCompanyAndRoom()
+    {
+        Unlock();
+        using var buffer = new MemoryStream();
+
+        viewModel.WriteReportJson(buffer, ReportKind.NewMachine, "Mine", "", new DateTime(2026, 12, 17, 12, 0, 0));
+
+        var text = Encoding.UTF8.GetString(buffer.ToArray());
+        Assert.DoesNotContain(TestEmail, text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Acme AB", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Room 4.12", text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void TheCopiedTreeNamesCompanyRoomAndEmailWhenUnlocked()
     {

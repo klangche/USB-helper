@@ -447,7 +447,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
     void IMainWindowActions.OpenLink(Uri url) => _ = Launcher.LaunchUriAsync(url);
 
-    // The report popup (type, title, notes). The screenshot is taken first, so it shows the window as it was. Then the zip is
+    // The report popup (type, title, notes). Then the report file is
     // saved where the user chooses and the GitHub form opens; the user attaches the zip by hand. Nothing is sent by the app.
     async void IMainWindowActions.ShowReport(ReportKind kind)
     {
@@ -457,7 +457,6 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
         try
         {
-            var screenshot = Screenshot();
             var options = new ReportOptions(kind);
             if (!await new ReportWindow { DataContext = options }.ShowDialog<bool>(this))
             {
@@ -467,15 +466,15 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             {
                 Title = Strings.ReportSaveTitle,
                 SuggestedFileName = ReportOptions.FileName(DateTime.Now),
-                DefaultExtension = "zip",
-                FileTypeChoices = [new FilePickerFileType("ZIP") { Patterns = ["*.zip"] }],
+                DefaultExtension = "json",
+                FileTypeChoices = [new FilePickerFileType("JSON") { Patterns = ["*.json"] }],
             });
             if (file == null)
             {
                 return;
             }
             using var buffer = new MemoryStream();
-            viewModel.WriteReportZip(buffer, options.Kind, options.Title, options.Notes, screenshot, DateTime.Now);
+            viewModel.WriteReportJson(buffer, options.Kind, options.Title, options.Notes, DateTime.Now);
             await using (var stream = await file.OpenWriteAsync())
             {
                 await stream.WriteAsync(buffer.ToArray());
