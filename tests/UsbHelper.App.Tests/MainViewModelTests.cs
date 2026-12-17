@@ -31,23 +31,6 @@ public class MainViewModelTests
     private static readonly IReadOnlyList<UsbNode> Desk =
         [new UsbNode("C1", UsbNodeKind.Controller, "Controller", [Hub("ROOT", Hub("HUB", Device("KEYBOARD"), null), Device("MOUSE"))])];
 
-    // #906: a finished test run goes in the PDF silently on the same setup and room; a changed room asks first.
-    [Fact]
-    public void TheTestResultsAreAskedAboutOnlyWhenTheRoomChanged()
-    {
-        var viewModel = NewViewModel();
-        Assert.Null(viewModel.TestsRunQuestion());
-        viewModel.RoomName = "Room 1";
-        viewModel.Tests.Speed = true;
-        viewModel.Tests.StartCommand.Execute(null);
-        viewModel.Tests.StopCommand.Execute(null);
-
-        Assert.NotNull(viewModel.Tests.LastRun);
-        Assert.Null(viewModel.TestsRunQuestion());
-        viewModel.RoomName = "Room 2";
-        Assert.Contains("Room 1", viewModel.TestsRunQuestion());
-    }
-
     private static MainViewModel NewViewModel() => new(null, [], new ComputerIdentity(null, null));
 
     private static NodeViewModel Item(MainViewModel viewModel, string id) => Find(viewModel.Roots, id) ?? throw new KeyNotFoundException(id);

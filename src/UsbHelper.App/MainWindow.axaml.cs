@@ -337,16 +337,6 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     {
         try
         {
-            // #906: results of an older run, another room or other devices go in the PDF only when the person says so.
-            viewModel.IncludeOldTests = false;
-            if (options.Parts.HasFlag(ExportParts.Pdf) && viewModel.TestsRunQuestion() is { } question)
-            {
-                if (await new TestsRunWindow(question).ShowDialog<bool?>(this) is not { } include)
-                {
-                    return;
-                }
-                viewModel.IncludeOldTests = include;
-            }
             var now = DateTime.Now;
             var name = viewModel.SaveFileName(options.Parts, now);
             if (action == ExportAction.Open)

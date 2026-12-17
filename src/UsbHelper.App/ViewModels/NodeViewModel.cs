@@ -556,6 +556,22 @@ public sealed class NodeViewModel : ObservableObject
 
     public bool HasStatus => Status != null;
 
+    /// <summary>What the tests measured wrong on this device (#916); shown as the warning badge until Clear. Null for none.</summary>
+    public string? TestWarning
+    {
+        get;
+        private set
+        {
+            if (SetField(ref field, value))
+            {
+                WarningBadge = value == null ? null : "⚠";
+            }
+        }
+    }
+
+    /// <summary>Sets or removes <see cref="TestWarning"/>.</summary>
+    public void ShowTestWarning(string? text) => TestWarning = text;
+
     /// <summary>A warning that is not a status (#296): "⚠ MST" on a display that is duplicated; null for none.</summary>
     public string? WarningBadge
     {
@@ -770,7 +786,7 @@ public sealed class NodeViewModel : ObservableObject
     public string LineColor => WarningBadge != null ? StatusColors.Hex(ConnectionStatus.Orange)
         : Status is { } value ? StatusColors.Hex(value) : StatusColors.None;
 
-    public string? StatusText => WarningBadge != null ? Strings.NoMstTip : Label is { } value ? StatusColors.Text(value) : null;
+    public string? StatusText => WarningBadge != null ? TestWarning ?? Strings.NoMstTip : Label is { } value ? StatusColors.Text(value) : null;
 
     /// <summary>
     /// For a counted hub or device: "Tier N" (#195), the user's marks counted. Null for everything else.

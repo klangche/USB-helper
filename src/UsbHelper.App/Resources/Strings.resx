@@ -2466,25 +2466,25 @@ This version keeps running.</value>
   <data name="ReportTestsRunHead" xml:space="preserve">
     <value>Started {0}. Target: {1}. Ran for {2}.</value>
   </data>
-  <data name="TestsRunTitle" xml:space="preserve">
-    <value>Test results</value>
+  <data name="TestsWarnNoFrames" xml:space="preserve">
+    <value>Camera gave no frames</value>
   </data>
-  <data name="TestsRunLeaveOut" xml:space="preserve">
-    <value>Leave out</value>
+  <data name="TestsWarnDropped" xml:space="preserve">
+    <value>Camera dropped {0} frames</value>
   </data>
-  <data name="TestsRunInclude" xml:space="preserve">
-    <value>Include</value>
+  <data name="TestsWarnFailed" xml:space="preserve">
+    <value>Test failed</value>
   </data>
-  <data name="TestsRunReasonOld" xml:space="preserve">
-    <value>The test results are old (from {0}).</value>
+  <data name="TestsWarnSilent" xml:space="preserve">
+    <value>Microphone heard nothing</value>
   </data>
-  <data name="TestsRunReasonRoom" xml:space="preserve">
-    <value>The room name changed (was {0}, now {1}).</value>
+  <data name="TestsWarnClipped" xml:space="preserve">
+    <value>Microphone clipped</value>
   </data>
-  <data name="TestsRunReasonDevices" xml:space="preserve">
-    <value>The connected devices are not the same as when the tests ran.</value>
+  <data name="TestsWarnNoSignal" xml:space="preserve">
+    <value>Speaker signal not heard</value>
   </data>
-  <data name="TestsRunQuestion" xml:space="preserve">
-    <value>Include them in the PDF?</value>
+  <data name="TestsWarnGlitches" xml:space="preserve">
+    <value>Speaker dropouts or clicks</value>
   </data>
 </root>

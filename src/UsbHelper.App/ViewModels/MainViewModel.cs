@@ -299,7 +299,7 @@ public sealed class MainViewModel : ObservableObject
     public AlivenessViewModel Aliveness { get; } = new();
 
     /// <summary>The Tests window (#587, #715): Speed and Reconnects between Start and Stop, with a live log.</summary>
-    public TestsViewModel Tests => field ??= new TestsViewModel(() => new TestsSnapshot(tree, otherHalves)) { Did = UserDid, RoomName = () => RoomName };
+    public TestsViewModel Tests => field ??= new TestsViewModel(() => new TestsSnapshot(tree, otherHalves)) { Did = UserDid, RoomName = () => RoomName, WarningsChanged = ApplyTestWarnings };
 
     /// <summary>
     /// A user action (#714): one log line, and the same text as a label on the aliveness strip, so the two never disagree.
@@ -1769,51 +1769,27 @@ public sealed class MainViewModel : ObservableObject
     // #230: the company name only while branding is unlocked; the room whenever one is entered.
     private string? CompanyName => Settings.Branding?.CompanyName;
 
-    /// <summary>Set when the person has said the old test results may go in the report even though the setup or room looks different (#901).</summary>
-    public bool IncludeOldTests { get; set; }
+    // #916: every device the tests measured wrong gets a warning in the tree, matched by name; Clear removes them.
+    private void ApplyTestWarnings()
+    {
+        foreach (var item in Roots.SelectMany(Flat).Where(item => item.IsDevice))
+        {
+            var texts = Tests.Warnings.Where(warning => warning.Device.Length > 0 && item.Text.Contains(warning.Device, StringComparison.OrdinalIgnoreCase)).Select(warning => warning.Text).ToList();
+            item.ShowTestWarning(texts.Count == 0 ? null : string.Join(", ", texts));
+        }
+    }
 
-    // The last finished test run as report lines. It counts when it is fresh and was made on this setup in this room,
-    // or when the person said to include it.
+    // The last finished test run as report lines, only while its devices are still connected (#906): like the rest of
+    // the report it says what is plugged in now, so a run on other devices is left out.
     private List<string> TestsRunLines()
     {
-        if (Tests.LastRun is not { } run)
-        {
-            return [];
-        }
-        var current = run.Fingerprint == Tests.CurrentFingerprint() && DateTimeOffset.UtcNow - run.End < UsbHelper.Core.AvTest.TestRun.Stale;
-        if (!current && !IncludeOldTests)
+        if (Tests.LastRun is not { } run || run.Fingerprint != Tests.CurrentFingerprint())
         {
             return [];
         }
         var head = string.Format(CultureInfo.CurrentCulture, Strings.ReportTestsRunHead, run.Start.LocalDateTime.ToString("g", CultureInfo.CurrentCulture),
             run.Target, UsbHelper.Core.AvTest.TestRun.Duration(run.Total));
         return [head, .. run.Lines];
-    }
-
-    /// <summary>
-    /// The question to ask before a report that would leave out the last test run (#906): it is old, the room name changed,
-    /// or the devices differ. Null when there is no run or it plainly belongs to this setup and room.
-    /// </summary>
-    public string? TestsRunQuestion()
-    {
-        if (Tests.LastRun is not { } run)
-        {
-            return null;
-        }
-        var reasons = new List<string>();
-        if (DateTimeOffset.UtcNow - run.End >= UsbHelper.Core.AvTest.TestRun.Stale)
-        {
-            reasons.Add(string.Format(CultureInfo.CurrentCulture, Strings.TestsRunReasonOld, run.End.LocalDateTime.ToString("g", CultureInfo.CurrentCulture)));
-        }
-        if (!string.Equals(run.Room?.Trim(), Room, StringComparison.OrdinalIgnoreCase))
-        {
-            reasons.Add(string.Format(CultureInfo.CurrentCulture, Strings.TestsRunReasonRoom, run.Room ?? "-", Room ?? "-"));
-        }
-        if (run.Fingerprint != Tests.CurrentFingerprint())
-        {
-            reasons.Add(Strings.TestsRunReasonDevices);
-        }
-        return reasons.Count == 0 ? null : string.Join(' ', reasons) + " " + Strings.TestsRunQuestion;
     }
 
     private string? Room => RoomName.Trim() is { Length: > 0 } room ? room : null;
