@@ -46,4 +46,14 @@
       </ResourceDictionary.ThemeDictionaries>
     </ResourceDictionary>
   </Styles.Resources>
+  <!-- Menus and popups are wide enough for their content: never a left-to-right scroll bar (owner rule). They may use up to the
+       window's width; what does not fit wraps. -->
+  <Style Selector="FlyoutPresenter">
+    <Setter Property="MaxWidth" Value="1200" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+  </Style>
+  <Style Selector="MenuFlyoutPresenter">
+    <Setter Property="MaxWidth" Value="1200" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+  </Style>
 </Styles>
