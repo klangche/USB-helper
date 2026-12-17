@@ -44,6 +44,7 @@ public sealed class TestsViewModel : ObservableObject
         StartCommand = new RelayCommand(Start, () => !running && (speed || reconnectsTicked || Av.AnyTicked));
         StopCommand = new RelayCommand(Stop, () => running);
         Av.Changed = StartCommand.Refresh;
+        Av.Log = Note;
         Av.LinkOf = LinkOf;
         Av.Refresh();
         _ = Av.RefreshCamerasAsync();

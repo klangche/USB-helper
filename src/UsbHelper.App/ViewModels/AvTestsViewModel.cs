@@ -65,6 +65,14 @@ public sealed class AvTestsViewModel : ObservableObject
     /// <summary>Called when a tick changes, so Start can follow; set by the Tests view model.</summary>
     public Action? Changed { get; set; }
 
+    /// <summary>Writes a line to the live log, also outside a test run.</summary>
+    public Action<string>? Log { get; set; }
+
+    /// <summary>How many live pictures could not be drawn and were skipped (#944).</summary>
+    public int SkippedPictures { get; private set; }
+
+    private string lastSkipReason = "";
+
     public ObservableCollection<AudioDevice> Inputs { get; } = [];
 
     public ObservableCollection<AudioDevice> Outputs { get; } = [];
@@ -188,10 +196,18 @@ public sealed class AvTestsViewModel : ObservableObject
             {
                 Draw(picture);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 // One picture that cannot be drawn is skipped: the camera is measured as frames arrive, not by what is drawn,
-                // and an error on the window's own thread would end the whole app (#944).
+                // and an error on the window's own thread would end the whole app (#944). It is counted and named in the
+                // live log, once per kind of error, so it is never silent.
+                SkippedPictures++;
+                var reason = $"{ex.GetType().Name}: {ex.Message}";
+                if (reason != lastSkipReason)
+                {
+                    lastSkipReason = reason;
+                    Log?.Invoke(string.Format(CultureInfo.CurrentCulture, Strings.TestsPictureSkipped, SkippedPictures, reason));
+                }
             }
             finally
             {

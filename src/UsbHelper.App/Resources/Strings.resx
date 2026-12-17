@@ -2533,6 +2533,9 @@ This version keeps running.</value>
   <data name="TestsCameraLive" xml:space="preserve">
     <value>{0:0.0} fps avg, {1:0.0} min, {2:0.0} max, {3} dropped, worst gap {4:0} ms</value>
   </data>
+  <data name="TestsPictureSkipped" xml:space="preserve">
+    <value>Camera picture not drawn and skipped (skipped so far: {0}): {1}</value>
+  </data>
   <data name="TestsCameraLiveTip" xml:space="preserve">
     <value>Measured as each frame arrives from the camera, not as it is drawn: the rate it delivers and the frames it dropped over the last two seconds. A slow window cannot change it.</value>
   </data>
