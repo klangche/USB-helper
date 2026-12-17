@@ -125,47 +125,63 @@ public partial class DesignShell : UserControl
     private Vector flightOffset;
     private DateTime flightStart;
 
-    /// <summary>The overall status bar rises from the Results banner's place into the top row, every time a tab other than Tree opens (Controlroom rules 20 and 21).</summary>
-    private void RiseStatus()
+    private bool flightBack;
+    private int lastTab;
+
+    /// <summary>
+    /// The overall status bar travels between the Results banner and the top row, only when leaving or returning to Tree
+    /// (Controlroom rules 20 and 21): up into the row when Tree is left, back to the banner when Tree is shown again.
+    /// </summary>
+    private void MoveStatus(bool back)
     {
         flight.Stop();
         StatusBadge.RenderTransform = null;
         StatusBadge.Opacity = 1;
         if (MotionPolicy.Reduced)
         {
+            StatusBadge.IsVisible = !back;
             return;
         }
         // Where the banner was on the Tree tab; before the first measurement, about where the Results panel starts.
-        var from = bannerSpot ?? new Point(Math.Max(0, Bounds.Width - 300), 90);
+        var spot = bannerSpot ?? new Point(Math.Max(0, Bounds.Width - 300), 90);
         Dispatcher.UIThread.Post(() =>
         {
+            if (back && Results.FindControl<Border>("OverallBanner") is { IsVisible: true } banner && banner.TranslatePoint(default, this) is { } now)
+            {
+                spot = now;
+            }
             if (StatusBadge.TranslatePoint(default, this) is not { } home)
             {
+                StatusBadge.IsVisible = !back;
                 return;
             }
-            flightOffset = from - home;
+            flightBack = back;
+            flightOffset = spot - home;
             flightStart = DateTime.UtcNow;
             StatusBadge.RenderTransform = flightMove;
-            flightMove.X = flightOffset.X;
-            flightMove.Y = flightOffset.Y;
-            StatusBadge.Opacity = 0;
+            StatusBadge.IsVisible = true;
+            flightMove.X = back ? 0 : flightOffset.X;
+            flightMove.Y = back ? 0 : flightOffset.Y;
+            StatusBadge.Opacity = back ? 1 : 0;
             flight.Start();
         }, DispatcherPriority.Background);
     }
 
-    // One handler for the whole life of the shell: each rise just restarts the timer.
+    // One handler for the whole life of the shell: each move just restarts the timer.
     private void FlightTick(object? sender, EventArgs args)
     {
         var t = Math.Min(1, (DateTime.UtcNow - flightStart).TotalMilliseconds / 250);
         var rest = Math.Pow(1 - t, 3);
-        flightMove.X = flightOffset.X * rest;
-        flightMove.Y = flightOffset.Y * rest;
-        StatusBadge.Opacity = 1 - rest;
+        var along = flightBack ? 1 - rest : rest;
+        flightMove.X = flightOffset.X * along;
+        flightMove.Y = flightOffset.Y * along;
+        StatusBadge.Opacity = flightBack ? rest : 1 - rest;
         if (t >= 1)
         {
             flight.Stop();
             StatusBadge.RenderTransform = null;
             StatusBadge.Opacity = 1;
+            StatusBadge.IsVisible = !flightBack;
         }
     }
 
@@ -216,11 +232,25 @@ public partial class DesignShell : UserControl
             return;
         }
         // The selectors only on Tree; elsewhere the overall status bar takes their row.
-        Judging.IsVisible = Tabs.SelectedIndex == 0;
-        StatusBadge.IsVisible = Tabs.SelectedIndex != 0;
-        if (StatusBadge.IsVisible)
+        var tab = Tabs.SelectedIndex;
+        var was = lastTab;
+        lastTab = tab;
+        Judging.IsVisible = tab == 0;
+        if (was == 0 && tab != 0)
         {
-            RiseStatus();
+            MoveStatus(back: false);
+        }
+        else if (was != 0 && tab == 0)
+        {
+            MoveStatus(back: true);
+        }
+        else if (tab != 0)
+        {
+            // Between the other tabs the bar stays where it is.
+            flight.Stop();
+            StatusBadge.RenderTransform = null;
+            StatusBadge.Opacity = 1;
+            StatusBadge.IsVisible = true;
         }
         if (e.Source == Tabs && Tabs.SelectedIndex == 0)
         {
