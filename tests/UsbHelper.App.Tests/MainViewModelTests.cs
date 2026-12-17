@@ -2914,6 +2914,7 @@ public class LogViewModelTests
         viewModel.Unlock.Email = "a@b.c";
         viewModel.Unlock.Code = "nope";
         viewModel.Unlock.UnlockCommand.Execute(null);
+        viewModel.Tests.Speed = true;
         viewModel.Tests.Reconnects = false;
         viewModel.Tests.StartCommand.Execute(null);
         viewModel.Tests.StopCommand.Execute(null);

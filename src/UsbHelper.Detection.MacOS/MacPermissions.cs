@@ -56,13 +56,14 @@ public static partial class MacPermissions
         var asked = pending = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var block = (long*)NativeMemory.AllocZeroed(32);
         var description = (long*)NativeMemory.AllocZeroed(16);
+        // struct Block_descriptor: reserved (0), size of the block (32).
         description[1] = 32;
         delegate* unmanaged<IntPtr, byte, void> answer = &Answered;
+        // struct Block_literal: isa (offset 0), flags and a reserved Int32 (8), invoke (16), descriptor (24), 32 bytes.
         block[0] = (long)NativeLibrary.GetExport(NativeLibrary.Load(LibSystem), "_NSConcreteGlobalBlock");
         block[1] = BlockIsGlobal;
-        block[2] = 0;
-        block[3] = (long)answer;
-        block[4] = (long)description;
+        block[2] = (long)answer;
+        block[3] = (long)description;
         SendWithBlock(device, Selector("requestAccessForMediaType:completionHandler:"), type, (IntPtr)block);
         return asked.Task;
     }

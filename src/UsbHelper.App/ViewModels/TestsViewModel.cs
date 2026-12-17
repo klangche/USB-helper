@@ -28,7 +28,8 @@ public sealed class TestsViewModel : ObservableObject
     private ThroughputHistory history;
     private IDisposable? ticker;
     private DateTimeOffset started;
-    private bool speed = true;
+    // Speed is the least important test: never ticked from the start (owner, 2026-12-17).
+    private bool speed;
     private bool reconnectsTicked = true;
     private bool running;
     private bool sampling;

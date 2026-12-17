@@ -24,7 +24,7 @@ public sealed class AvTestsViewModel : ObservableObject
 
     private readonly Func<(IReadOnlyList<AudioDevice> Inputs, IReadOnlyList<AudioDevice> Outputs)> list;
     private readonly Func<AudioDevice, double, Action<double>?, CancellationToken, Task<AudioRecording>> record;
-    private readonly Func<AudioDevice, float[]?, double, CancellationToken, Task> play;
+    private readonly Func<AudioDevice, float[]?, double, Action<double>?, CancellationToken, Task> play;
     private readonly Func<Task<IReadOnlyList<CameraDevice>>> listCameras;
     private bool camera;
     private CameraDevice? chosenCamera;
@@ -32,6 +32,7 @@ public sealed class AvTestsViewModel : ObservableObject
     private bool allModes;
     private bool otherSizes;
     private double micLevel;
+    private double playLevel;
     private Avalonia.Media.Imaging.WriteableBitmap? preview;
     private readonly Func<CameraDevice, CameraMode?, double, Action<CameraPreview>?, CancellationToken, Task<CameraMeasurement>> measureCamera;
     private string cameraText = "";
@@ -53,7 +54,7 @@ public sealed class AvTestsViewModel : ObservableObject
     public AvTestsViewModel(
         Func<(IReadOnlyList<AudioDevice> Inputs, IReadOnlyList<AudioDevice> Outputs)> list,
         Func<AudioDevice, double, Action<double>?, CancellationToken, Task<AudioRecording>> record,
-        Func<AudioDevice, float[]?, double, CancellationToken, Task> play,
+        Func<AudioDevice, float[]?, double, Action<double>?, CancellationToken, Task> play,
         Func<Task<IReadOnlyList<CameraDevice>>>? listCameras = null,
         Func<AudioDevice, AudioDevice, double, CancellationToken, Task<AudioResult>>? measure = null,
         Func<CameraDevice, CameraMode?, double, Action<CameraPreview>?, CancellationToken, Task<CameraMeasurement>>? measureCamera = null)
@@ -145,8 +146,19 @@ public sealed class AvTestsViewModel : ObservableObject
     public bool ShowsPreview => preview != null;
 
     // The audio and camera callbacks run on their own threads; the window is changed on its own.
+    private static double Scale(double db) => double.IsNegativeInfinity(db) ? 0 : Math.Clamp((db + 60) / 60, 0, 1);
+
+    /// <summary>The loudest level of the sound now playing, 0 to 1 on a scale from −60 to 0 dBFS (#900).</summary>
+    public double PlayLevel
+    {
+        get => playLevel;
+        private set => SetField(ref playLevel, value);
+    }
+
+    private void ShowPlayLevel(double db) => OnUi(() => PlayLevel = Scale(db));
+
     private void ShowLevel(double db) =>
-        OnUi(() => MicLevel = double.IsNegativeInfinity(db) ? 0 : Math.Clamp((db + 60) / 60, 0, 1));
+        OnUi(() => MicLevel = Scale(db));
 
     private void ShowPreview(CameraPreview picture) => OnUi(() =>
     {
@@ -365,6 +377,7 @@ public sealed class AvTestsViewModel : ObservableObject
         MicrophoneText = "";
         SpeakerText = "";
         MicLevel = 0;
+        PlayLevel = 0;
         Refresh();
         if (camera)
         {
@@ -550,7 +563,8 @@ public sealed class AvTestsViewModel : ObservableObject
         note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogPlaying, device.Name));
         try
         {
-            await play(device, source == SpeakerSource.Tone ? null : lastRecording, SpeakerSeconds, cancel);
+            await play(device, source == SpeakerSource.Tone ? null : lastRecording, SpeakerSeconds, ShowPlayLevel, cancel);
+            PlayLevel = 0;
             SpeakerText = source == SpeakerSource.Tone
                 ? string.Format(CultureInfo.CurrentCulture, Strings.TestsSpeakerPlayed, device.Name, TestTone.Frequency, SpeakerSeconds)
                 : string.Format(CultureInfo.CurrentCulture, Strings.TestsSpeakerPlayedBack, device.Name);

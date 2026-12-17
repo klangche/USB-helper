@@ -18,10 +18,10 @@ and cite it by name. AGENTS.md wins on conflict.
 - Professional first. Design for people who use the tool for hours:
   dense but legible, keyboard first, fast, predictable. Not consumer
   onboarding, marketing gloss or playful motion.
-- No icons and no emojis anywhere: not in UI, copy, mockups, reports or
-  commit messages. Use text labels. Where an app icon or symbol is
-  unavoidable, say so and ask; do not add one.
-- Do not recommend SF Symbols, icon sets or decorative illustration.
+- No emojis anywhere: not in UI, copy, mockups, reports or commit
+  messages. Icons and symbols (SF Symbols, icon sets, SVG glyphs) are
+  fine when they carry meaning and pair with a text label for anything
+  non-obvious. No decorative illustration.
 
 ## Principles (check in this order)
 Purpose, agency, responsibility, familiarity, flexibility, simplicity,
