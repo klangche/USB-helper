@@ -15,6 +15,30 @@ using UsbHelper.Core.Topology;
 
 namespace UsbHelper.App.ViewModels;
 
+/// <summary>One line of the "Simulate laptop" menu: "None" (no laptop) or a laptop, picked one at a time.</summary>
+public sealed class SimulateChoice(MainViewModel owner, SimulatedLaptop? laptop, string name, string? tip) : ObservableObject
+{
+    public string Name { get; } = name;
+
+    /// <summary>Where the laptop's number comes from, for the hover.</summary>
+    public string? Tip { get; } = tip;
+
+    /// <summary>Picked: the connected setup is judged as if plugged into this laptop. Radio-button style, one at a time.</summary>
+    public bool IsSelected
+    {
+        get => owner.SimulatedLaptop == laptop;
+        set
+        {
+            if (value)
+            {
+                owner.SimulatedLaptop = laptop;
+            }
+        }
+    }
+
+    internal void Changed() => OnPropertyChanged(nameof(IsSelected));
+}
+
 /// <summary>
 /// A platform or computer profile in one of the checkbox lists. Unchecked at start, except the platform profile of the
 /// detected operating system and processor.
@@ -659,6 +683,10 @@ public sealed class MainViewModel : ObservableObject
             if (SetField(ref field, value))
             {
                 OnPropertyChanged(nameof(MeasuringComputer));
+                foreach (var choice in SimulateChoices)
+                {
+                    choice.Changed();
+                }
                 if (Roots.Count > 0)
                 {
                     Refresh();
@@ -670,8 +698,15 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Stops simulating a laptop (#774).</summary>
     public RelayCommand ClearSimulatedLaptop => field ??= new RelayCommand(() => SimulatedLaptop = null);
 
-    /// <summary>The laptops to pick from, for the menu (#774).</summary>
-    public IReadOnlyList<SimulatedLaptop> SimulatedLaptops => SimulatedLaptop.All;
+    /// <summary>The "Simulate laptop" menu: None, then the laptops, one pick at a time (#774). Machines with known issues follow in <see cref="Computers"/>.</summary>
+    public IReadOnlyList<SimulateChoice> SimulateChoices => field ??=
+    [
+        new(this, null, Strings.SimulateLaptopNone, null),
+        .. SimulatedLaptop.All.Select(laptop => new SimulateChoice(this, laptop, laptop.Name, laptop.Source)),
+    ];
+
+    /// <summary>Machines the database lists with known issues are shown under the laptops (verified limits only apply once verified).</summary>
+    public bool HasKnownIssueMachines => Computers.Count > 0;
 
     /// <summary>The computer's own hubs are counted: this computer is measured, or a laptop is simulated (#774).</summary>
     private bool MeasuringComputer => IncludeThisComputer || SimulatedLaptop != null;
