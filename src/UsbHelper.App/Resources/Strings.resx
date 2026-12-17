@@ -2527,6 +2527,6 @@ This version keeps running.</value>
     <value>{0:0.0} fps, {1} dropped</value>
   </data>
   <data name="TestsCameraLiveTip" xml:space="preserve">
-    <value>The rate the camera delivers and the frames it dropped, over the last two seconds</value>
+    <value>Measured as each frame arrives from the camera, not as it is drawn: the rate it delivers and the frames it dropped over the last two seconds. A slow window cannot change it.</value>
   </data>
 </root>

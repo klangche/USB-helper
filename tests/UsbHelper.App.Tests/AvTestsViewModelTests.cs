@@ -177,7 +177,7 @@ public class AvTestsViewModelTests
     public void Summarize_keeps_each_size_once_with_its_best_rate_biggest_first()
     {
         var modes = CameraDevice.Summarize([new CameraMode(640, 480, 30), new CameraMode(1920, 1080, 30), new CameraMode(1920, 1080, 60), new CameraMode(0, 0, 5)]);
-        Assert.Equal([new CameraMode(1920, 1080, 60), new CameraMode(640, 480, 30)], modes);
+        Assert.Equal([new CameraMode(1920, 1080, 60) { IsNative = true }, new CameraMode(640, 480, 30)], modes);
     }
 
     [Fact]
