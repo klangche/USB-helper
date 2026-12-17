@@ -1512,7 +1512,7 @@ public sealed class MainViewModel : ObservableObject
     /// GitHub: no licence email, company, room or machine name, and no serial numbers. The licence email is in the PDF only.
     /// It goes to the user's own file and is attached by hand to the GitHub issue; the app sends nothing.
     /// </summary>
-    public void WriteReportJson(Stream output, ReportKind kind, string title, string notes, DateTime created)
+    public void WriteReportJson(Stream output, ReportKind kind, string title, string notes, DateTime created, string? crashLog = null)
     {
         var version = RunningVersion;
         var setup = Setup(DateOnly.FromDateTime(created), version) with { Computer = identity with { MachineName = null } };
@@ -1540,6 +1540,8 @@ public sealed class MainViewModel : ObservableObject
             ["setup"] = System.Text.Json.Nodes.JsonNode.Parse(setup.ToJson()),
             ["tree"] = TreeText.Render(Roots[0]),
             ["log"] = WithoutPersonalData(log.Export()),
+            // The log of a run that ended abnormally (crash recovery), scrubbed like the rest; null when the last run ended normally.
+            ["crash_log"] = crashLog == null ? null : WithoutPersonalData(crashLog),
         };
         output.Write(Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(report, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })));
     }

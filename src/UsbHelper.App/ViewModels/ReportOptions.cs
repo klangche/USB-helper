@@ -20,7 +20,11 @@ public sealed class ReportOptions : ObservableObject
     private string title = "";
     private string notes = "";
 
-    public ReportOptions(ReportKind kind) => kindIndex = (int)kind;
+    public ReportOptions(ReportKind kind, string title = "")
+    {
+        kindIndex = (int)kind;
+        this.title = title;
+    }
 
     /// <summary>The position in the type list, for the combo box.</summary>
     public int KindIndex

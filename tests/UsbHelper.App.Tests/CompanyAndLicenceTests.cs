@@ -45,9 +45,10 @@ public class CompanyAndLicenceTests
         Unlock();
         using var buffer = new MemoryStream();
 
-        viewModel.WriteReportJson(buffer, ReportKind.NewMachine, "Mine", "", new DateTime(2026, 12, 17, 12, 0, 0));
+        viewModel.WriteReportJson(buffer, ReportKind.NewMachine, "Mine", "", new DateTime(2026, 12, 17, 12, 0, 0), $"crashed for {TestEmail} in Acme AB");
 
         var text = Encoding.UTF8.GetString(buffer.ToArray());
+        Assert.Contains("crash_log", text, StringComparison.Ordinal);
         Assert.DoesNotContain(TestEmail, text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Acme AB", text, StringComparison.Ordinal);
         Assert.DoesNotContain("Room 4.12", text, StringComparison.Ordinal);
