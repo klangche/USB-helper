@@ -2436,4 +2436,7 @@ This version keeps running.</value>
   <data name="TestsMicLevelTip" xml:space="preserve">
     <value>The microphone level while it records: from -60 dBFS (left) to full scale (right).</value>
   </data>
+  <data name="TestsPlayLevelTip" xml:space="preserve">
+    <value>The level of the sound playing now: from -60 dBFS (left) to full scale (right).</value>
+  </data>
 </root>

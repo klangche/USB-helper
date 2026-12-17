@@ -49,6 +49,12 @@
     <PackageReference Include="SoundFlow" Version="1.4.2" />
   </ItemGroup>
 
+  <!-- A musical test tone, when there is one (#900): drop a WAV named test-tone.wav into Resources and the speaker's Test tone
+       plays it instead of the plain tone. No such file, no change. The wildcard keeps the build working without it. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\test-ton?.wav" LogicalName="test-tone.wav" />
+  </ItemGroup>
+
   <!-- The icon in the About window. -->
   <ItemGroup>
     <AvaloniaResource Include="Assets\usb-helper.ico" />

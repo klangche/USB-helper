@@ -82,12 +82,12 @@ public static class AudioDevices
     }
 
     /// <summary>Plays the recording on the output, or with none the test tone (<see cref="TestTone"/>) for <paramref name="seconds"/>.</summary>
-    public static async Task PlayAsync(AudioDevice output, float[]? recording, double seconds, CancellationToken cancel)
+    public static async Task PlayAsync(AudioDevice output, float[]? recording, double seconds, Action<double>? level, CancellationToken cancel)
     {
         using var engine = new MiniAudioEngine();
         engine.UpdateAudioDevicesInfo();
         using var playback = engine.InitializePlaybackDevice(output.Info, Format, new MiniAudioDeviceConfig { PeriodSizeInMilliseconds = 10 });
-        using var player = new TonePlayer(engine, Format, recording ?? new TestTone(SampleRate, seconds).Samples());
+        using var player = new TonePlayer(engine, Format, recording ?? ToneSamples(seconds), level);
         playback.MasterMixer.AddComponent(player);
         playback.Start();
         try
@@ -153,6 +153,25 @@ public static class AudioDevices
         }
     }
 
+    /// <summary>
+    /// The sound the Test tone plays: the file <c>Resources/test-tone.wav</c> when the app has one (a musical tone that
+    /// drops in), else the steady 1141 Hz tone for <paramref name="seconds"/>.
+    /// </summary>
+    public static float[] ToneSamples(double seconds)
+    {
+        using var stream = typeof(AudioDevices).Assembly.GetManifestResourceStream("test-tone.wav");
+        if (stream != null)
+        {
+            using var copy = new MemoryStream();
+            stream.CopyTo(copy);
+            if (WavReader.ReadMono(copy.ToArray(), SampleRate) is { Length: > 0 } music)
+            {
+                return music;
+            }
+        }
+        return new TestTone(SampleRate, seconds).Samples();
+    }
+
     // macOS shows its own prompt the first time (the text is in Info.plist); a refusal is a plain message.
     private static async Task AllowMicrophone()
     {
@@ -165,7 +184,7 @@ public static class AudioDevices
     private static AudioDevice Wrap(DeviceInfo info) => new(info.Name, info.IsDefault, info);
 
     /// <summary>Plays the test signal once, the same on every channel; silence after it.</summary>
-    private sealed class TonePlayer(AudioEngine engine, AudioFormat format, float[] samples) : SoundComponent(engine, format)
+    private sealed class TonePlayer(AudioEngine engine, AudioFormat format, float[] samples, Action<double>? level = null) : SoundComponent(engine, format)
     {
         private int next;
 
@@ -173,11 +192,15 @@ public static class AudioDevices
 
         protected override void GenerateAudio(Span<float> buffer, int channels)
         {
+            var peak = 0f;
             for (var frame = 0; frame < buffer.Length / channels; frame++)
             {
                 var value = next < samples.Length ? samples[next++] : 0f;
+                peak = Math.Max(peak, Math.Abs(value));
                 buffer.Slice(frame * channels, channels).Fill(value);
             }
+            // The live bar: the loudest sample of this buffer, in dBFS.
+            level?.Invoke(peak <= 0 ? double.NegativeInfinity : 20 * Math.Log10(peak));
         }
     }
 }
