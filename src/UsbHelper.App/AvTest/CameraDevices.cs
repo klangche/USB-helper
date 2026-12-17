@@ -114,9 +114,13 @@ internal static class WindowsCameras
         var clock = System.Diagnostics.Stopwatch.StartNew();
         using var reader = await capture.CreateFrameReaderAsync(source);
         var lastPreview = TimeSpan.Zero;
-        reader.FrameArrived += (sender, _) =>
+        var previewBusy = 0;
+        reader.FrameArrived += (sender, arrived) =>
         {
-            using var frame = sender.TryAcquireLatestFrame();
+            var frame = sender.TryAcquireLatestFrame();
+            var keep = false;
+            try
+            {
             if (frame?.VideoMediaFrame is { } video)
             {
                 lock (times)
@@ -125,14 +129,44 @@ internal static class WindowsCameras
                     width = (int)video.VideoFormat.Width;
                     height = (int)video.VideoFormat.Height;
                 }
-                // About ten pictures a second, shrunk, to the window.
-                if (preview != null && video.SoftwareBitmap is { } bitmap && clock.Elapsed - lastPreview > TimeSpan.FromMilliseconds(100))
+                // Up to sixty pictures a second, shrunk, to the window (#922).
+                // The measurement above is taken as the frame arrives. The picture is made on another thread from the held
+                // frame, and a frame that comes while it is busy is not shown, so drawing can never delay or drop the
+                // camera's frames (#922).
+                if (preview != null && video.SoftwareBitmap is { } bitmap && clock.Elapsed - lastPreview > TimeSpan.FromMilliseconds(16)
+                    && Interlocked.Exchange(ref previewBusy, 1) == 0)
                 {
                     lastPreview = clock.Elapsed;
-                    using var converted = Windows.Graphics.Imaging.SoftwareBitmap.Convert(bitmap, Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, Windows.Graphics.Imaging.BitmapAlphaMode.Ignore);
-                    var pixels = new byte[converted.PixelWidth * converted.PixelHeight * 4];
-                    converted.CopyToBuffer(System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsBuffer(pixels));
-                    preview(CameraPreview.Shrink(pixels, converted.PixelWidth, converted.PixelHeight, converted.PixelWidth * 4));
+                    keep = true;
+                    var held = frame;
+                    _ = Task.Run(() =>
+                    {
+                        try
+                        {
+                            using var converted = Windows.Graphics.Imaging.SoftwareBitmap.Convert(bitmap, Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, Windows.Graphics.Imaging.BitmapAlphaMode.Ignore);
+                            var pixels = new byte[converted.PixelWidth * converted.PixelHeight * 4];
+                            converted.CopyToBuffer(System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsBuffer(pixels));
+                            CameraLive live;
+                            lock (times)
+                            {
+                                live = CameraFrameAnalysis.Live(times);
+                            }
+                            preview(CameraPreview.Shrink(pixels, converted.PixelWidth, converted.PixelHeight, converted.PixelWidth * 4) with { Live = live });
+                        }
+                        finally
+                        {
+                            held.Dispose();
+                            Volatile.Write(ref previewBusy, 0);
+                        }
+                    });
+                }
+            }
+            }
+            finally
+            {
+                if (!keep)
+                {
+                    frame?.Dispose();
                 }
             }
         };

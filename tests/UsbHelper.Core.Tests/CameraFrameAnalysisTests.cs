@@ -70,4 +70,20 @@ public class CameraPreviewTests
         var camera = new CameraDevice("cam", [new CameraMode(3840, 2160, 30), new CameraMode(1920, 1080, 60), new CameraMode(1600, 896, 30)]);
         Assert.Equal(2, camera.CommonModes.Count);
     }
+
+    // #922: the live meter reads only the last seconds.
+    [Fact]
+    public void The_live_rate_and_dropped_frames_cover_only_the_last_two_seconds()
+    {
+        var times = new List<double>();
+        for (var i = 0; i < 90; i++)
+        {
+            times.Add(i / 30.0); // 30 fps, then a gap of three frames, then 30 fps again
+        }
+        times.AddRange(Enumerable.Range(0, 60).Select(i => 3 + (3.0 / 30) + (i / 30.0)));
+        var live = CameraFrameAnalysis.Live(times);
+        Assert.InRange(live.Fps, 29, 31);
+        Assert.Equal(0, live.Dropped);
+        Assert.Equal(new CameraLive(0, 0), CameraFrameAnalysis.Live([0, 1]));
+    }
 }

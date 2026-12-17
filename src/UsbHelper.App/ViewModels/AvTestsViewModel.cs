@@ -200,8 +200,42 @@ public sealed class AvTestsViewModel : ObservableObject
         MicLevelRight = Scale(right);
     });
 
-    private void ShowPreview(CameraPreview picture) => OnUi(() =>
+    private int previewPending;
+
+    /// <summary>"29.8 fps, 0 dropped" for the last seconds while the picture is live; empty when not (#922).</summary>
+    public string FpsText
     {
+        get;
+        private set => SetField(ref field, value);
+    } = "";
+
+    // A picture that arrives while the last one is still being drawn is skipped, so the window always shows the newest
+    // one and never falls behind (#922).
+    private void ShowPreview(CameraPreview picture)
+    {
+        if (Interlocked.Exchange(ref previewPending, 1) == 1)
+        {
+            return;
+        }
+        OnUi(() =>
+        {
+            try
+            {
+                Draw(picture);
+            }
+            finally
+            {
+                Volatile.Write(ref previewPending, 0);
+            }
+        });
+    }
+
+    private void Draw(CameraPreview picture)
+    {
+        if (picture.Live is { Fps: > 0 } live)
+        {
+            FpsText = string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraLive, live.Fps, live.Dropped);
+        }
         if (preview == null || preview.PixelSize.Width != picture.Width || preview.PixelSize.Height != picture.Height)
         {
             Preview = new Avalonia.Media.Imaging.WriteableBitmap(
@@ -209,12 +243,19 @@ public sealed class AvTestsViewModel : ObservableObject
                 Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Opaque);
         }
         using var buffer = preview!.Lock();
-        for (var y = 0; y < picture.Height; y++)
+        if (buffer.RowBytes == picture.Width * 4)
         {
-            System.Runtime.InteropServices.Marshal.Copy(picture.Bgra, y * picture.Width * 4, buffer.Address + (y * buffer.RowBytes), picture.Width * 4);
+            System.Runtime.InteropServices.Marshal.Copy(picture.Bgra, 0, buffer.Address, picture.Bgra.Length);
+        }
+        else
+        {
+            for (var y = 0; y < picture.Height; y++)
+            {
+                System.Runtime.InteropServices.Marshal.Copy(picture.Bgra, y * picture.Width * 4, buffer.Address + (y * buffer.RowBytes), picture.Width * 4);
+            }
         }
         OnPropertyChanged(nameof(Preview));
-    });
+    }
 
     private SynchronizationContext? ui;
 
@@ -237,7 +278,13 @@ public sealed class AvTestsViewModel : ObservableObject
     public CameraMode? ChosenMode
     {
         get => chosenMode;
-        set => SetField(ref chosenMode, value);
+        set
+        {
+            if (SetField(ref chosenMode, value))
+            {
+                UpdateLive();
+            }
+        }
     }
 
     /// <summary>Test every size the camera lists, one after the other, instead of only the chosen one.</summary>
@@ -430,6 +477,7 @@ public sealed class AvTestsViewModel : ObservableObject
         live = null;
         if (!tabShown || !camera || running || chosenCamera is not { } device)
         {
+            FpsText = "";
             return;
         }
         var mine = live = new CancellationTokenSource();
@@ -439,7 +487,7 @@ public sealed class AvTestsViewModel : ObservableObject
             await previous.ConfigureAwait(false);
             try
             {
-                await measureCamera(device, null, 3600, ShowPreview, mine.Token).ConfigureAwait(false);
+                await measureCamera(device, allModes ? null : chosenMode, 3600, ShowPreview, mine.Token).ConfigureAwait(false);
             }
             catch (Exception)
             {

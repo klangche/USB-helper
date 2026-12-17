@@ -14,11 +14,38 @@ public sealed record CameraMeasurement(int Width, int Height, int Frames, double
     public bool HasFrames => Frames >= 2;
 }
 
+/// <summary>The camera's rate and dropped frames over the last seconds, for a live meter (#922).</summary>
+public sealed record CameraLive(double Fps, int Dropped);
+
 /// <summary>Measures frame times (#876). Pure arithmetic, so a camera reads the same on Windows and macOS.</summary>
 public static class CameraFrameAnalysis
 {
     /// <summary>A gap this many intervals long or more counts as dropped frames.</summary>
     public const double GapRatio = 1.5;
+
+    /// <summary>
+    /// The rate and dropped frames over the last <paramref name="window"/> seconds, for the live meter (#922). Only the end
+    /// of the list is read, so it stays cheap for an hour of frames.
+    /// </summary>
+    public static CameraLive Live(IReadOnlyList<double> frameTimes, double window = 2)
+    {
+        if (frameTimes.Count < 3)
+        {
+            return new CameraLive(0, 0);
+        }
+        var from = frameTimes.Count - 1;
+        while (from > 0 && frameTimes[^1] - frameTimes[from - 1] <= window)
+        {
+            from--;
+        }
+        var recent = new double[frameTimes.Count - from];
+        for (var i = 0; i < recent.Length; i++)
+        {
+            recent[i] = frameTimes[from + i];
+        }
+        var measured = Analyze(recent, 0, 0);
+        return new CameraLive(measured.Fps, measured.Dropped);
+    }
 
     /// <param name="frameTimes">When each frame arrived, in seconds, in order.</param>
     public static CameraMeasurement Analyze(IReadOnlyList<double> frameTimes, int width, int height)

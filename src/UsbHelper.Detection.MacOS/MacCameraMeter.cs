@@ -16,6 +16,7 @@ public static partial class MacCameraMeter
     private const string ObjC = "/usr/lib/libobjc.A.dylib";
     private const string AvFoundation = "/System/Library/Frameworks/AVFoundation.framework/AVFoundation";
     private const string CoreMedia = "/System/Library/Frameworks/CoreMedia.framework/CoreMedia";
+    private const string CoreFoundation = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
     private const string System = "/usr/lib/libSystem.B.dylib";
 
     // One run at a time: the callback has no other way to reach its list.
@@ -171,20 +172,45 @@ public static partial class MacCameraMeter
         PreviewOf(sampleBuffer);
     }
 
-    // About ten pictures a second, shrunk, to a sink that shows them.
-    private static unsafe void PreviewOf(IntPtr sampleBuffer)
+    private static int previewBusy;
+
+    // The measurement is taken the moment a frame arrives (OnFrame). The picture is made on another thread, from the
+    // frame held for the purpose, and a frame that comes while it is still busy is not shown: how fast the window
+    // draws can never hold up the camera's queue or make a healthy camera look like it drops frames (#922).
+    private static void PreviewOf(IntPtr sampleBuffer)
     {
         Action<CameraPreview>? sink;
         lock (RunLock)
         {
             sink = previewSink;
             var now = Clock.ElapsedMilliseconds;
-            if (sink == null || now - lastPreview < 100)
+            if (sink == null || now - lastPreview < 16)
             {
                 return;
             }
             lastPreview = now;
         }
+        if (Interlocked.Exchange(ref previewBusy, 1) == 1)
+        {
+            return;
+        }
+        CFRetain(sampleBuffer);
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                MakePreview(sampleBuffer, sink);
+            }
+            finally
+            {
+                CFRelease(sampleBuffer);
+                Volatile.Write(ref previewBusy, 0);
+            }
+        });
+    }
+
+    private static unsafe void MakePreview(IntPtr sampleBuffer, Action<CameraPreview> sink)
+    {
         var image = CMSampleBufferGetImageBuffer(sampleBuffer);
         if (image == IntPtr.Zero || CVPixelBufferLockBaseAddress(image, 1) != 0)
         {
@@ -198,7 +224,12 @@ public static partial class MacCameraMeter
             var baseAddress = CVPixelBufferGetBaseAddress(image);
             if (baseAddress != IntPtr.Zero)
             {
-                sink(CameraPreview.Shrink(new ReadOnlySpan<byte>((void*)baseAddress, rowBytes * pixelsHigh), pixelsWide, pixelsHigh, rowBytes));
+                CameraLive live;
+                lock (RunLock)
+                {
+                    live = CameraFrameAnalysis.Live(Times);
+                }
+                sink(CameraPreview.Shrink(new ReadOnlySpan<byte>((void*)baseAddress, rowBytes * pixelsHigh), pixelsWide, pixelsHigh, rowBytes) with { Live = live });
             }
         }
         finally
@@ -206,6 +237,12 @@ public static partial class MacCameraMeter
             CVPixelBufferUnlockBaseAddress(image, 1);
         }
     }
+
+    [LibraryImport(CoreFoundation)]
+    private static partial IntPtr CFRetain(IntPtr value);
+
+    [LibraryImport(CoreFoundation)]
+    private static partial void CFRelease(IntPtr value);
 
     // 'BGRA', kCVPixelFormatType_32BGRA.
     private const int BgraFormat = 0x42475241;

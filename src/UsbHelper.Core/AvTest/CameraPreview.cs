@@ -3,6 +3,9 @@ namespace UsbHelper.Core.AvTest;
 /// <summary>A small live picture from the camera (#885): 32-bit BGRA, one row after the other with no padding.</summary>
 public sealed record CameraPreview(int Width, int Height, byte[] Bgra)
 {
+    /// <summary>The camera's rate and dropped frames just now (#922); null before there are enough frames.</summary>
+    public CameraLive? Live { get; init; }
+
     /// <summary>The widest picture kept: a preview is for looking at, not for measuring.</summary>
     public const int MaxWidth = 480;
 
