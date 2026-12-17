@@ -245,7 +245,8 @@ public class SetupExportTests
 
         var again = SetupFile.FromJson(Text(Export(LoadSetup(exported))["setup.json"]));
 
-        Assert.Equal(exported.ToJson(), again.ToJson());
+        // The log inside the file has timestamps; the round trip is about the setup.
+        Assert.Equal((exported with { Log = null }).ToJson(), (again with { Log = null }).ToJson());
     }
 
     // A reported setup becomes a test case: its setup.json is loaded as fake detector input.
