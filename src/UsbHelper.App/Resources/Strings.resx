@@ -155,6 +155,18 @@
     <value>{0} · built-in hubs: {1} (measured: tier limit {2}), not shown by the system, counted in every tier</value>
     <comment>The computer's line in the tree (#522): {0} its name, {1} the hubs inside it the system does not show, {2} the controller's tier limit (6 on an M1 Max).</comment>
   </data>
+  <data name="HostSimulatedNoHub" xml:space="preserve">
+    <value>{0} · simulated: adds no hub, so no extra tier</value>
+    <comment>The computer's line when a laptop is simulated (#774) and it adds no hub. {0} its name.</comment>
+  </data>
+  <data name="HostSimulatedOneHub" xml:space="preserve">
+    <value>{0} · simulated: adds one hub, one extra tier on every port (why a chain can fail here)</value>
+    <comment>The computer's line when a laptop is simulated (#774) and it adds one hub. {0} its name.</comment>
+  </data>
+  <data name="HostSimulatedHubs" xml:space="preserve">
+    <value>{0} · simulated: adds {1} hubs, {1} extra tiers on every port (why a chain can fail here)</value>
+    <comment>The computer's line when a laptop is simulated (#774) and it adds several hubs. {0} its name, {1} the hubs.</comment>
+  </data>
   <data name="DisplaysGroup" xml:space="preserve">
     <value>Displays</value>
     <comment>The group under the computer that lists the active monitors (#133).</comment>

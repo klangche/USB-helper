@@ -1270,6 +1270,9 @@ public sealed class MainViewModel : ObservableObject
     /// </summary>
     private string HostLine(IReadOnlyList<UsbNode> tree) =>
         !MeasuringComputer ? HostName
+        : SimulatedLaptop is { } simulated ? string.Format(CultureInfo.CurrentCulture,
+            simulated.BuiltInHubs switch { 0 => Strings.HostSimulatedNoHub, 1 => Strings.HostSimulatedOneHub, _ => Strings.HostSimulatedHubs },
+            simulated.Name, simulated.BuiltInHubs)
         : tree.Where(controller => controller.HiddenHubs > 0).DistinctBy(controller => controller.TierLimit).ToList() is [var measured]
             && tree.All(controller => controller.HiddenHubs == measured.HiddenHubs)
             ? string.Format(CultureInfo.CurrentCulture, Strings.HostBuiltInHubs, SimulatedLaptop?.Name ?? HostName, measured.HiddenHubs, measured.TierLimit)
