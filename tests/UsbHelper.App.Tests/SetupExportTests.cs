@@ -101,11 +101,13 @@ public class SetupExportTests
 
         var files = Export(viewModel);
 
-        Assert.Equal(["setup.json", "tree.txt", "screenshot.png", "overview.png", "log.txt"], files.Keys);
-        Assert.Equal(TreeText.Render(viewModel.Roots[0], null, "Room 4.12", null), Text(files["tree.txt"]));
+        Assert.Equal(["setup.json", "screenshot.png", "overview.png"], files.Keys);
+        // One JSON (owner 2026-12-17): the tree and the log are inside setup.json, which still loads.
+        var setup = SetupFile.FromJson(Text(files["setup.json"]));
+        Assert.Equal(TreeText.Render(viewModel.Roots[0], null, "Room 4.12", null), setup.Tree);
         Assert.Equal(Png, files["screenshot.png"]);
-        Assert.Contains("Tree:", Text(files["log.txt"]));
-        Assert.Contains(log.Entries, entry => entry.Text == "Exported setup.json, tree.txt, screenshot.png, overview.png, log.txt");
+        Assert.Contains("Tree:", setup.Log);
+        Assert.Contains(log.Entries, entry => entry.Text == "Exported setup.json, screenshot.png, overview.png");
     }
 
     // #232: unlocked, the zip also holds the PDF report, with or without a room name.
@@ -136,7 +138,7 @@ public class SetupExportTests
     {
         var files = Export(Unlocked(room));
 
-        Assert.Equal(["setup.json", "tree.txt", "screenshot.png", "overview.png", "log.txt", "report.pdf"], files.Keys);
+        Assert.Equal(["setup.json", "screenshot.png", "overview.png", "report.pdf"], files.Keys);
         var text = PdfText(files["report.pdf"]);
         Assert.Contains(header, text);
         Assert.Contains($"Licensed to {TestEmail}", text);
@@ -151,8 +153,8 @@ public class SetupExportTests
 
         var files = Export(viewModel);
 
-        Assert.Equal(["setup.json", "tree.txt", "screenshot.png", "overview.png", "log.txt"], files.Keys);
-        Assert.Contains("PDF report could not be made: broken font", Text(files["log.txt"]));
+        Assert.Equal(["setup.json", "screenshot.png", "overview.png"], files.Keys);
+        Assert.Contains("PDF report could not be made: broken font", SetupFile.FromJson(Text(files["setup.json"])).Log);
     }
 
     // #695: the overview picture is a PNG, and the PDF has its page unless the setting leaves it out.
@@ -277,10 +279,11 @@ public class SetupExportTests
         var files = Export(KnownSetup());
 
         // #523: the host system is the machine running the test, so it is checked apart and left out of the comparison.
-        var setup = Normalize(Text(files["setup.json"]));
-        Assert.False(string.IsNullOrWhiteSpace(SetupFile.FromJson(setup).HostOs));
+        var loaded = SetupFile.FromJson(Text(files["setup.json"]));
+        var setup = Normalize((loaded with { Tree = null, Log = null }).ToJson());
+        Assert.False(string.IsNullOrWhiteSpace(loaded.HostOs));
         Assert.Equal(Golden("golden-setup.json"), System.Text.RegularExpressions.Regex.Replace(setup, @"\n  ""host_os"": "".*"",", ""));
-        Assert.Equal(Golden("golden-tree.txt"), Normalize(Text(files["tree.txt"])));
+        Assert.Equal(Golden("golden-tree.txt"), Normalize(loaded.Tree!));
     }
 
     [Fact]

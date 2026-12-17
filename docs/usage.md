@@ -326,9 +326,10 @@ when none is entered). The parts:
   checked profile's result with every finding, the unknown ones included,
   the database in use (`database`, for example "Database v4 · 2026-11-24
   (abc1234)") and the philosophy with its file and sign-off (`philosophy`).
-- `tree.txt`: the tree as text, as File > Copy tree as text gives it.
+- `tree` (inside `setup.json`, owner 2026-12-17): the tree as text, as File > Copy tree as text gives it. With
+  "Tree" unticked it is left out; "Tree" alone, without the setup, gives a `tree.txt`.
 - `screenshot.png`: the main window as shown.
-- `log.txt`: the log.
+- `log` (inside `setup.json`): the log; "Log" alone, without the setup, gives a `log.txt`. The file still loads for Compare.
 - `diagnostics.json` (zip only): the raw data of this computer from read-only
   system commands (no administrator rights), in named `sections` (`system`,
   `usb`, `thunderbolt`, `power`, `drivers`, `displays`, `audio_video`, `events`,
@@ -343,10 +344,9 @@ when none is entered). The parts:
   [Unlock](#unlock)) and a room name is entered. If the PDF cannot be made, a zip still holds the other
   files and the log says why.
 
-When they are set, the company name (only when unlocked), the room and the
-licensed email head `tree.txt` and File > Copy tree as text ("Company: ...",
-"Room: ...", "Licensed to: ...") and are in `setup.json`. The log lists the
-company name and the licensed email at the top and each time they change.
+When they are set, the company name (only when unlocked) and the room head the tree and
+File > Copy tree as text ("Company: ...", "Room: ...") and are in `setup.json`. The licensed email is in the PDF
+only: exported files, the copied tree and the report leave it out ("left out" in the log).
 
 The export holds device and monitor names and vendor and product ids, but no
 serial numbers: the Windows device paths, which can hold them, are replaced by

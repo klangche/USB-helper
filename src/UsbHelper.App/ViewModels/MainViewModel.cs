@@ -1746,11 +1746,18 @@ public sealed class MainViewModel : ObservableObject
             }
         }
         List<(string Name, byte[] Content)> files = [];
-        if (parts.HasFlag(ExportParts.Setup))
+        // One JSON (owner 2026-12-17): with the setup ticked, the tree and the log are inside it, so setup.json stays loadable.
+        var inSetup = parts.HasFlag(ExportParts.Setup);
+        if (inSetup)
         {
-            files.Add(("setup.json", Encoding.UTF8.GetBytes(Setup(DateOnly.FromDateTime(created), version).ToJson())));
+            var setup = Setup(DateOnly.FromDateTime(created), version) with
+            {
+                Tree = parts.HasFlag(ExportParts.Tree) ? TreeWithHeader() : null,
+                Log = parts.HasFlag(ExportParts.Log) ? WithoutEmail(log.Export()) : null,
+            };
+            files.Add(("setup.json", Encoding.UTF8.GetBytes(setup.ToJson())));
         }
-        if (parts.HasFlag(ExportParts.Tree))
+        if (parts.HasFlag(ExportParts.Tree) && !inSetup)
         {
             files.Add(("tree.txt", Encoding.UTF8.GetBytes(TreeWithHeader())));
         }
@@ -1762,7 +1769,7 @@ public sealed class MainViewModel : ObservableObject
         {
             files.Add(("overview.png", OverviewDrawing.Png(Overview(), Settings.OverviewLayout, OverviewPictureWidth, OverviewPictureHeight, 2)));
         }
-        if (parts.HasFlag(ExportParts.Log))
+        if (parts.HasFlag(ExportParts.Log) && !inSetup)
         {
             files.Add(("log.txt", Encoding.UTF8.GetBytes(WithoutEmail(log.Export()))));
         }

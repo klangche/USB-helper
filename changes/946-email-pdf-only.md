@@ -1,3 +1,3 @@
 Type: Changed
-Summary: The licence email is now only in the PDF report. Export's setup.json, tree.txt and log.txt, and Copy tree as text, no longer carry it; company and room stay.
+Summary: The licence email is now only in the PDF report; Export, Copy tree as text and reports leave it out, and company and room stay. Export is one JSON: with the setup ticked, the tree and log are inside setup.json (still loadable for Compare) instead of separate files.
 Breaking: no

@@ -54,6 +54,14 @@ public sealed record SetupFile(
     [JsonPropertyOrder(-1)]
     public string? LicensedTo { get; init; }
 
+    /// <summary>The tree as text (tree.txt), when the export is one JSON file (owner 2026-12-17); null otherwise. Not read back.</summary>
+    [JsonPropertyOrder(98)]
+    public string? Tree { get; init; }
+
+    /// <summary>The log as text (log.txt), when the export is one JSON file (owner 2026-12-17); null otherwise. Not read back.</summary>
+    [JsonPropertyOrder(99)]
+    public string? Log { get; init; }
+
     /// <summary>The database in use (#389), for example "Database v4 · 2026-11-24 (abc1234)"; null in older files.</summary>
     [JsonPropertyOrder(-1)]
     public string? Database { get; init; }

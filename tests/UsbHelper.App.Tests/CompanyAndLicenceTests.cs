@@ -107,9 +107,9 @@ public class CompanyAndLicenceTests
 
         var setup = SetupFile.FromJson(files["setup.json"]);
         Assert.Equal(("Acme AB", "Room 4.12", null), (setup.CompanyName, setup.RoomName, setup.LicensedTo));
-        Assert.StartsWith("Company: Acme AB", files["tree.txt"], StringComparison.Ordinal);
-        Assert.StartsWith($"Company: Acme AB{Environment.NewLine}Licensed to: (left out)", files["log.txt"], StringComparison.Ordinal);
-        Assert.DoesNotContain(TestEmail, files["tree.txt"] + files["log.txt"], StringComparison.OrdinalIgnoreCase);
+        Assert.StartsWith("Company: Acme AB", setup.Tree, StringComparison.Ordinal);
+        Assert.StartsWith($"Company: Acme AB{Environment.NewLine}Licensed to: (left out)", setup.Log, StringComparison.Ordinal);
+        Assert.DoesNotContain(TestEmail, files["setup.json"], StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
