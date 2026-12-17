@@ -1790,6 +1790,32 @@ public sealed class MainViewModel : ObservableObject
         return [head, .. run.Lines];
     }
 
+    /// <summary>
+    /// The question to ask before a report that would leave out the last test run (#906): it is old, the room name changed,
+    /// or the devices differ. Null when there is no run or it plainly belongs to this setup and room.
+    /// </summary>
+    public string? TestsRunQuestion()
+    {
+        if (Tests.LastRun is not { } run)
+        {
+            return null;
+        }
+        var reasons = new List<string>();
+        if (DateTimeOffset.UtcNow - run.End >= UsbHelper.Core.AvTest.TestRun.Stale)
+        {
+            reasons.Add(string.Format(CultureInfo.CurrentCulture, Strings.TestsRunReasonOld, run.End.LocalDateTime.ToString("g", CultureInfo.CurrentCulture)));
+        }
+        if (!string.Equals(run.Room?.Trim(), Room, StringComparison.OrdinalIgnoreCase))
+        {
+            reasons.Add(string.Format(CultureInfo.CurrentCulture, Strings.TestsRunReasonRoom, run.Room ?? "-", Room ?? "-"));
+        }
+        if (run.Fingerprint != Tests.CurrentFingerprint())
+        {
+            reasons.Add(Strings.TestsRunReasonDevices);
+        }
+        return reasons.Count == 0 ? null : string.Join(' ', reasons) + " " + Strings.TestsRunQuestion;
+    }
+
     private string? Room => RoomName.Trim() is { Length: > 0 } room ? room : null;
 
     // The tree for the clipboard and tree.txt, headed by the company, room and licensed email (#230).

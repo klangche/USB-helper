@@ -2466,4 +2466,25 @@ This version keeps running.</value>
   <data name="ReportTestsRunHead" xml:space="preserve">
     <value>Started {0}. Target: {1}. Ran for {2}.</value>
   </data>
+  <data name="TestsRunTitle" xml:space="preserve">
+    <value>Test results</value>
+  </data>
+  <data name="TestsRunLeaveOut" xml:space="preserve">
+    <value>Leave out</value>
+  </data>
+  <data name="TestsRunInclude" xml:space="preserve">
+    <value>Include</value>
+  </data>
+  <data name="TestsRunReasonOld" xml:space="preserve">
+    <value>The test results are old (from {0}).</value>
+  </data>
+  <data name="TestsRunReasonRoom" xml:space="preserve">
+    <value>The room name changed (was {0}, now {1}).</value>
+  </data>
+  <data name="TestsRunReasonDevices" xml:space="preserve">
+    <value>The connected devices are not the same as when the tests ran.</value>
+  </data>
+  <data name="TestsRunQuestion" xml:space="preserve">
+    <value>Include them in the PDF?</value>
+  </data>
 </root>
