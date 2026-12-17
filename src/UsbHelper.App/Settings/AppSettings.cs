@@ -14,6 +14,9 @@ public sealed record AppSettings
     /// <summary>Newer database files are downloaded from the database branch at start (#290).</summary>
     public bool DownloadDatabaseUpdates { get; set; } = true;
 
+    /// <summary>After a run that ended abnormally, the next start offers to report it; nothing is sent without a click.</summary>
+    public bool OfferCrashReport { get; set; } = true;
+
     /// <summary>Betas are offered next to stable releases.</summary>
     public bool OfferBetas { get; set; } = true;
 

@@ -101,6 +101,11 @@ public partial class App : Application
     private static MainViewModel Start(IClassicDesktopStyleApplicationLifetime desktop)
     {
         var log = new EventLog();
+        // Every line also goes to the log on disk, so a crash leaves it behind.
+        if (CrashLog.Current is { } onDisk)
+        {
+            log.Added += onDisk.Append;
+        }
         log.SessionStarted(AppVersion.Current);
         var settings = SettingsViewModel.Load(SettingsFile.Default, log);
         var cache = new DatabaseCache(DatabaseCache.NextTo(SettingsFile.Default.Path));

@@ -626,6 +626,27 @@ This version keeps running.</value>
   <data name="SettingsOfferBetas" xml:space="preserve">
     <value>Offer beta versions</value>
   </data>
+  <data name="SettingsOfferCrashReport" xml:space="preserve">
+    <value>Offer to report a crash at the next start</value>
+  </data>
+  <data name="CrashTitle" xml:space="preserve">
+    <value>USB-helper closed unexpectedly</value>
+  </data>
+  <data name="CrashText" xml:space="preserve">
+    <value>The last run did not end normally. You can report it with its log. Nothing is sent: you save a zip and attach it to a GitHub issue yourself. Home folder and user name are removed from the log; look through it before you attach it.</value>
+  </data>
+  <data name="CrashReport" xml:space="preserve">
+    <value>Report...</value>
+  </data>
+  <data name="CrashNotNow" xml:space="preserve">
+    <value>Not now</value>
+  </data>
+  <data name="CrashNever" xml:space="preserve">
+    <value>Never ask again</value>
+  </data>
+  <data name="CrashReportTitle" xml:space="preserve">
+    <value>USB-helper closed unexpectedly</value>
+  </data>
   <data name="MarkCableShort" xml:space="preserve">
     <value>{0:0.#} m</value>
   </data>

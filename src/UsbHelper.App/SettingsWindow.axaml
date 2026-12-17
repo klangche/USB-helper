@@ -45,6 +45,7 @@
     <!-- Beta updates only while unlocked (#246): disabled and unticked while locked. -->
     <CheckBox Content="{x:Static res:Strings.SettingsOfferBetas}" IsChecked="{Binding BetasOffered}" IsEnabled="{Binding BetasUnlocked}"
               IsVisible="{Binding AppUpdates}" />
+    <CheckBox Content="{x:Static res:Strings.SettingsOfferCrashReport}" IsChecked="{Binding OfferCrashReport}" />
     <!-- Company branding (#228). The name is saved when the box loses focus, so it is trimmed only once typing is done. -->
     <TextBlock Text="{x:Static res:Strings.SettingsCompanyName}" />
     <TextBox Text="{Binding CompanyName, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding BrandingUnlocked}" />
