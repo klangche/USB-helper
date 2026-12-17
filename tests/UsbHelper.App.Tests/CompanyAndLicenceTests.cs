@@ -54,11 +54,11 @@ public class CompanyAndLicenceTests
     }
 
     [Fact]
-    public void TheCopiedTreeNamesCompanyRoomAndEmailWhenUnlocked()
+    public void TheCopiedTreeNamesCompanyAndRoomButNeverTheEmail()
     {
         Unlock();
 
-        Assert.Equal(string.Join(Environment.NewLine, "Company: Acme AB", "Room: Room 4.12", $"Licensed to: {TestEmail}", "",
+        Assert.Equal(string.Join(Environment.NewLine, "Company: Acme AB", "Room: Room 4.12", "",
             TreeText.Render(viewModel.Roots[0])), CopiedTree());
     }
 
@@ -99,16 +99,17 @@ public class CompanyAndLicenceTests
     }
 
     [Fact]
-    public void TheSetupExportHoldsCompanyRoomAndEmail()
+    public void TheSetupExportHoldsCompanyAndRoomButNeverTheEmail()
     {
         Unlock();
 
         var files = Export();
 
         var setup = SetupFile.FromJson(files["setup.json"]);
-        Assert.Equal(("Acme AB", "Room 4.12", TestEmail), (setup.CompanyName, setup.RoomName, setup.LicensedTo));
+        Assert.Equal(("Acme AB", "Room 4.12", null), (setup.CompanyName, setup.RoomName, setup.LicensedTo));
         Assert.StartsWith("Company: Acme AB", files["tree.txt"], StringComparison.Ordinal);
-        Assert.StartsWith($"Company: Acme AB{Environment.NewLine}Licensed to: {TestEmail}", files["log.txt"], StringComparison.Ordinal);
+        Assert.StartsWith($"Company: Acme AB{Environment.NewLine}Licensed to: (left out)", files["log.txt"], StringComparison.Ordinal);
+        Assert.DoesNotContain(TestEmail, files["tree.txt"] + files["log.txt"], StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

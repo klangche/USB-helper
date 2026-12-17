@@ -1593,6 +1593,10 @@ public sealed class MainViewModel : ObservableObject
         output.Write(Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(report, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })));
     }
 
+    // The licence email is in the PDF only (owner 2026-12-17): an exported log leaves it out.
+    private string WithoutEmail(string text) =>
+        Entitlements.LicensedTo is { Length: > 0 } email ? text.Replace(email.Trim(), "(left out)", StringComparison.OrdinalIgnoreCase) : text;
+
     // The log names the company, licence email, room and machine name; a report leaves them out.
     private string WithoutPersonalData(string text)
     {
@@ -1760,7 +1764,7 @@ public sealed class MainViewModel : ObservableObject
         }
         if (parts.HasFlag(ExportParts.Log))
         {
-            files.Add(("log.txt", Encoding.UTF8.GetBytes(log.Export())));
+            files.Add(("log.txt", Encoding.UTF8.GetBytes(WithoutEmail(log.Export()))));
         }
         if (report != null)
         {
@@ -1820,7 +1824,6 @@ public sealed class MainViewModel : ObservableObject
             CompanyName = CompanyName,
             RoomName = Room,
             ComputerProfile = ThisComputerProfile is { } judgedWith ? $"{judgedWith.Id} ({judgedWith.Files[^1]})" : null,
-            LicensedTo = Entitlements.LicensedTo,
             Database = DatabaseMarker,
             HostOs = OperatingSystemName(),
             Philosophy = guide is { Format: >= 4 } used ? used.ReportLine : guide?.Name,
@@ -1855,8 +1858,9 @@ public sealed class MainViewModel : ObservableObject
 
     private string? Room => RoomName.Trim() is { Length: > 0 } room ? room : null;
 
-    // The tree for the clipboard and tree.txt, headed by the company, room and licensed email (#230).
-    private string TreeWithHeader() => TreeText.Render(Roots[0], CompanyName, Room, Entitlements.LicensedTo);
+    // The tree for the clipboard and tree.txt, headed by the company and room (#230). The licensed email is in the PDF only
+    // (owner 2026-12-17): exported files get shared.
+    private string TreeWithHeader() => TreeText.Render(Roots[0], CompanyName, Room);
 
     private void LogCompanyAndLicence() => log.CompanyAndLicence(CompanyName, Entitlements.LicensedTo);
 
