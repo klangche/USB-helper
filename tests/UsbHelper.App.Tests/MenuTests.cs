@@ -85,7 +85,7 @@ public class MenuTests
         Assert.False(Loaded(new ComputerIdentity(null, "21K5"), new FakeWindow()).ExportProfileCommand.CanExecute(null));
     }
 
-    // #189: the profile export sits last in the Simulate laptop drop-down (the old Known issues menu) and in the File menu.
+    // #189: the profile export sits last in the Simulate computer drop-down (the old Known issues menu) and in the File menu.
     [Fact]
     public void TheSimulateLaptopDropDownEndsWithTheLaptopReportAndTheFileMenuKeepsIt()
     {
@@ -101,7 +101,7 @@ public class MenuTests
         Assert.Equal("{Binding ExportProfileCommand}", (string?)MenuItem(window, "MenuExportProfile").Attribute("Command"));
     }
 
-    // "Report laptop" and "Submit bug or request" open the report popup with their type preselected.
+    // "Report computer" and "Submit bug or request" open the report popup with their type preselected.
     [Fact]
     public void TheReportCommandsOpenTheReportPopupWithTheirType()
     {
@@ -257,7 +257,7 @@ public class MenuTests
         var top = menu.Items.OfType<NativeMenuItem>().ToList();
         Assert.Equal(["File", MacNativeMenu.HelpTitle], top.Select(item => item.Header));
         List<string> Headers(int index) => top[index].Menu!.Items.OfType<NativeMenuItem>().Select(item => item.Header!).ToList();
-        Assert.Equal(["Refresh...", "-", "Report laptop...", "Submit bug or request...", "Export log...", "Export...", "Show log", "-", "Copy tree as text", "-", "Settings..."], Headers(0));
+        Assert.Equal(["Refresh...", "-", "Report computer...", "Submit bug or request...", "Export log...", "Export...", "Show log", "-", "Copy tree as text", "-", "Settings..."], Headers(0));
         Assert.Equal(["Check for updates", "-", "Unlock...", "About USB-helper"], Headers(1));
         // #238: Help > Unlock... opens the unlock popup.
         var unlock = top[1].Menu!.Items.OfType<NativeMenuItem>().Single(item => item.Header == "Unlock...");

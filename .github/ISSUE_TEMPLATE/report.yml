@@ -1,5 +1,5 @@
 name: Report (machine, wrong result, philosophy, bug, feature)
-description: Evidence from File > Report laptop or File > Submit bug or request
+description: Evidence from File > Report computer or File > Submit bug or request
 title: "Report: <what happened>"
 labels: [report]
 body:
