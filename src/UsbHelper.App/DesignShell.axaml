@@ -112,16 +112,16 @@
     </Border>
 
     <!-- The header: what the result is judged by, always in view. -->
-    <DockPanel DockPanel.Dock="Top" Margin="16,12,16,8">
+    <DockPanel DockPanel.Dock="Top" Margin="16,12,16,8" ClipToBounds="True">
     <!-- The one overall status, always at the top right on every tab (the Results panel does not repeat it in this design). -->
-    <Border x:Name="StatusBadge" DockPanel.Dock="Right" CornerRadius="10" Padding="10,4" VerticalAlignment="Center" Margin="12,0,0,0" MaxWidth="360"
+    <Border x:Name="StatusBadge" DockPanel.Dock="Right" CornerRadius="10" Padding="10,4" VerticalAlignment="Center" Margin="12,0,0,0"
             Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}">
       <Border.Transitions><Transitions><BrushTransition Property="Background" Duration="0:0:0.25" /></Transitions></Border.Transitions>
-      <TextBlock Text="{Binding OverallText}" Foreground="White" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding OverallWord}" Foreground="White" FontWeight="SemiBold" FontSize="13" ToolTip.Tip="{Binding OverallText}" />
     </Border>
-    <StackPanel Orientation="Horizontal" Spacing="12">
+    <DockPanel>
       <!-- The philosophy, systems and "judge this computer" only matter for the Tree and Overview tabs. -->
-      <StackPanel x:Name="Judging" Orientation="Horizontal" Spacing="12">
+      <StackPanel x:Name="Judging" DockPanel.Dock="Left" Orientation="Horizontal" Spacing="12" Margin="0,0,12,0">
       <DropDownButton Content="{Binding ProfileMenuText}" FontSize="14">
         <DropDownButton.Flyout>
           <Flyout>
@@ -222,9 +222,8 @@
       </DropDownButton>
       <CheckBox Content="{x:Static res:Strings.IncludeThisComputer}" IsChecked="{Binding IncludeThisComputer}" FontSize="14" VerticalAlignment="Center" />
       </StackPanel>
-      <TextBlock Text="{Binding DetectedComputer}" FontSize="13" Opacity="0.8" VerticalAlignment="Center" />
-
-    </StackPanel>
+      <TextBlock Text="{Binding DetectedComputer}" FontSize="13" Opacity="0.8" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+    </DockPanel>
     </DockPanel>
 
     <!-- Tabs, not windows or popups; the results always sit beside the tree. -->
