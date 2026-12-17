@@ -382,6 +382,14 @@ public class MenuTests
         Assert.Equal(new Uri("https://github.com/klangche/USB-helper"), about.Repository);
     }
 
+    [Fact]
+    public void AboutSupportIsComingSoonWithoutALink()
+    {
+        var note = new AboutViewModel().SupportNote;
+        Assert.Contains("coming soon", note);
+        Assert.DoesNotContain("http", note);
+    }
+
     // #688: Help > Unlock... is bound, as it says License... once unlocked; it is MenuUnlock while locked.
     private static string Key(XElement item) =>
         (string?)item.Attribute("Header") == "{Binding Unlock.MenuText}" ? "MenuUnlock"

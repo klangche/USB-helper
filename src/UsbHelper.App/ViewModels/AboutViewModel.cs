@@ -29,5 +29,8 @@ public sealed class AboutViewModel
     /// <summary>Hub names that look wrong but come from the hub itself, such as "USB2.1 Hub" (#225).</summary>
     public string Quirks => Strings.AboutQuirks;
 
+    /// <summary>Support is "coming soon": no link until GitHub Sponsors is approved, so nothing leads outside the app (and the Store).</summary>
+    public string SupportNote => Strings.AboutSupportNote;
+
     public Uri Repository { get; } = new("https://github.com/klangche/USB-helper");
 }
