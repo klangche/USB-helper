@@ -29,14 +29,8 @@ public sealed class AboutViewModel
     /// <summary>Hub names that look wrong but come from the hub itself, such as "USB2.1 Hub" (#225).</summary>
     public string Quirks => Strings.AboutQuirks;
 
-    /// <summary>The Store build must not link to outside payments (Store policy 10.8), so there it shows only a note.</summary>
-    public bool IsStore { get; init; } = UpdateKinds.IsPackaged();
-
-    /// <summary>Why support exists, honestly. The Store build's wording names no link.</summary>
-    public string SupportNote => IsStore ? Strings.AboutSupportStoreNote : Strings.AboutSupportNote;
-
-    /// <summary>The Sponsors page; null in the Store build, which shows no link or button.</summary>
-    public Uri? SupportLink => IsStore ? null : new Uri("https://github.com/sponsors/klangche");
+    /// <summary>Support is "coming soon": no link until GitHub Sponsors is approved, so nothing leads outside the app (and the Store).</summary>
+    public string SupportNote => Strings.AboutSupportNote;
 
     public Uri Repository { get; } = new("https://github.com/klangche/USB-helper");
 }

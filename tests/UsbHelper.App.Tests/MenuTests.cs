@@ -383,14 +383,11 @@ public class MenuTests
     }
 
     [Fact]
-    public void AboutSupportLinksToSponsorsOutsideTheStoreAndOnlyNotesInIt()
+    public void AboutSupportIsComingSoonWithoutALink()
     {
-        var outside = new AboutViewModel { IsStore = false };
-        Assert.Equal(new Uri("https://github.com/sponsors/klangche"), outside.SupportLink);
-        var store = new AboutViewModel { IsStore = true };
-        Assert.Null(store.SupportLink);
-        Assert.DoesNotContain("http", store.SupportNote);
-        Assert.Contains("not a way to make money", store.SupportNote);
+        var note = new AboutViewModel().SupportNote;
+        Assert.Contains("coming soon", note);
+        Assert.DoesNotContain("http", note);
     }
 
     // #688: Help > Unlock... is bound, as it says License... once unlocked; it is MenuUnlock while locked.

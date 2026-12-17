@@ -149,12 +149,10 @@ updates at start and can update an installed `.msi` and the macOS app by itself.
 
 ## Support
 
-USB-helper is free and stays free. It is not a way to make money. If you want
-to help, [GitHub Sponsors](https://github.com/sponsors/klangche) covers real
-costs only: platform and Microsoft Store fees, and the extra maintenance each
-platform and Store release brings. Giving is optional and unlocks nothing.
-The Microsoft Store build shows only a note and no link, because Store policy
-does not allow outside payment links.
+Supporting the project is coming soon, through GitHub Sponsors. USB-helper is
+free and stays free, and it is not a way to make money. Support will only cover
+real costs: platform and Microsoft Store fees, and the extra maintenance each
+platform and Store release brings. It will be optional and unlock nothing.
 
 ## License
 
