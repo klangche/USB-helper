@@ -2328,7 +2328,7 @@ public sealed class MainViewModel : ObservableObject
         var missing = history.Missing(judged);
         var thisComputer = ThisComputerProfile;
         var all = DiagnosticEvaluator.EvaluateAll(judged, profiles, missing, displays, reconnectedIds, marks, monitors: monitors, guide: Guide,
-            thisComputer: thisComputer);
+            thisComputer: thisComputer, simulated: SimulatedLaptop?.Describe());
         lastReport = all;
         // Each port tried keeps its last result (#342); how the ports differ is a finding, and the summary goes to the
         // exported log and the report.
