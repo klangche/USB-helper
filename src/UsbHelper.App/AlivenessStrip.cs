@@ -141,12 +141,15 @@ public sealed class AlivenessStrip : Control
             window.PropertyChanged += WindowChanged;
         }
         Pause();
+        Slow();
+        MotionPolicy.LighterChanged += Slow;
         Watch(Trace);
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         Watch(null);
+        MotionPolicy.LighterChanged -= Slow;
         if (window != null)
         {
             window.PropertyChanged -= WindowChanged;
@@ -222,11 +225,16 @@ public sealed class AlivenessStrip : Control
         }
     }
 
+    // The lighter mode (a slow machine): the strip redraws at 10 frames a second instead of every frame.
+    private void Slow() => visual?.SendHandlerMessage(new Throttle(MotionPolicy.Lighter));
+
     private void Pause() => visual?.SendHandlerMessage(new Paused(window?.WindowState == WindowState.Minimized));
 
     private sealed record Show(AlivenessTrace? Trace, IReadOnlyDictionary<string, Label> Labels);
 
     private sealed record Paused(bool Minimized);
+
+    private sealed record Throttle(bool On);
 
     // Runs on the render thread: redraws at every frame from its own copy of the trace.
     private sealed class Painter : CompositionCustomVisualHandler
@@ -237,6 +245,8 @@ public sealed class AlivenessStrip : Control
         private IReadOnlyDictionary<string, Label> labels = new Dictionary<string, Label>();
         private ImmediateDrawingContext? context;
         private bool paused;
+        private bool throttled;
+        private long drawn;
 
         public Painter()
         {
@@ -278,12 +288,21 @@ public sealed class AlivenessStrip : Control
             {
                 paused = pause.Minimized;
             }
+            else if (message is Throttle throttle)
+            {
+                throttled = throttle.On;
+            }
             Next();
         }
 
         public override void OnAnimationFrameUpdate()
         {
-            Invalidate();
+            var now = Environment.TickCount64;
+            if (!throttled || now - drawn >= 100)
+            {
+                drawn = now;
+                Invalidate();
+            }
             Next();
         }
 

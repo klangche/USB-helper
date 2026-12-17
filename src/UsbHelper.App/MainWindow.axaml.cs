@@ -32,6 +32,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     public MainWindow()
     {
         InitializeComponent();
+        LoadMonitor.Start();
         // A monitor connected or removed (#133): Windows sends WM_DISPLAYCHANGE, which Avalonia passes on as this event.
         Screens.Changed += (_, _) => (DataContext as MainViewModel)?.DisplaysChanged();
         Closed += (_, _) => (BrandingLogo.Source as Bitmap)?.Dispose();
