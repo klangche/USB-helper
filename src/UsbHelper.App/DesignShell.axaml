@@ -184,21 +184,21 @@
             <ItemsControl ItemsSource="{Binding PlatformGroups}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:PlatformGroup">
-                  <StackPanel Orientation="Horizontal" Spacing="12">
-                    <TextBlock Text="{Binding Name}" Width="120" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <DockPanel>
+                    <TextBlock Text="{Binding Name}" Width="120" DockPanel.Dock="Left" Margin="0,0,12,0" FontWeight="SemiBold" VerticalAlignment="Center" />
                     <ItemsControl ItemsSource="{Binding Chips}">
                       <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                          <StackPanel Orientation="Horizontal" Spacing="12" />
+                          <WrapPanel />
                         </ItemsPanelTemplate>
                       </ItemsControl.ItemsPanel>
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:ProfileOption">
-                          <CheckBox Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" />
+                          <CheckBox Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" Margin="0,0,12,0" />
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                  </StackPanel>
+                  </DockPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -215,7 +215,7 @@
             <StackPanel Spacing="4">
               <Button Content="{x:Static res:Strings.ExportProfile}" Command="{Binding ExportProfileCommand}" HorizontalAlignment="Stretch" />
               <Separator />
-              <ScrollViewer MaxHeight="480">
+              <ScrollViewer MaxHeight="480" HorizontalScrollBarVisibility="Disabled">
                 <ItemsControl ItemsSource="{Binding Computers}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ProfileOption">
