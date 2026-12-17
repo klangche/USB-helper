@@ -188,6 +188,11 @@ public sealed class AvTestsViewModel : ObservableObject
             {
                 Draw(picture);
             }
+            catch (Exception)
+            {
+                // One picture that cannot be drawn is skipped: the camera is measured as frames arrive, not by what is drawn,
+                // and an error on the window's own thread would end the whole app (#944).
+            }
             finally
             {
                 Volatile.Write(ref previewPending, 0);
