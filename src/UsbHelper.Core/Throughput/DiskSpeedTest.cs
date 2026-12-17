@@ -7,8 +7,11 @@ namespace UsbHelper.Core.Throughput;
 /// <summary>A drive the Speed test can use: its name, where it is mounted and its size.</summary>
 public sealed record TestDrive(string Name, string Path, long FreeBytes, long TotalBytes);
 
-/// <summary>What the Speed test measured, in bytes per second; <see cref="BigBytes"/> is the size of the big file (#848).</summary>
-public sealed record SpeedTestResult(double WriteBytesPerSecond, double ReadBytesPerSecond, double SmallBytesPerSecond, long BigBytes);
+/// <summary>
+/// What the Speed test measured, in bytes per second: the big file written and read back, then the smaller files and the
+/// tiny files (each written and read back as one rate). <see cref="BigBytes"/> is the size of the big file (#848).
+/// </summary>
+public sealed record SpeedTestResult(double WriteBytesPerSecond, double ReadBytesPerSecond, double MediumBytesPerSecond, double TinyBytesPerSecond, long BigBytes);
 
 /// <summary>The plain verdict on a result.</summary>
 public enum SpeedVerdict
@@ -19,33 +22,62 @@ public enum SpeedVerdict
 }
 
 /// <summary>
-/// The Speed test (#848): one big file written and read back, then a few small ones, on the chosen drive. It stops each
-/// part after a few seconds, so it takes about 20 seconds on any drive. It works in a folder of its own and removes it.
-/// The system's file cache is bypassed (Windows no-buffering, macOS F_NOCACHE) so the numbers are the drive's, not memory's.
+/// The Speed test (#848), in three passes on the chosen drive: one big file, a few smaller files, many tiny files. The
+/// whole test never runs longer than <see cref="TotalLimit"/> and never writes more than a fixed amount, so it cannot wear
+/// a drive whatever its speed: a quick first write finds the speed, the files are sized from it, and every pass stops at
+/// its own time limit. It works in a folder of its own and removes it. The system's file cache is bypassed (Windows
+/// no-buffering, macOS F_NOCACHE) so the numbers are the drive's, not memory's.
 /// </summary>
 public static class DiskSpeedTest
 {
-    /// <summary>The big file is a tenth of the free space, from 64 MiB to 1 GiB.</summary>
-    public const long MinBigBytes = 64L << 20;
+    /// <summary>The whole test stops by here, whatever the drive's speed.</summary>
+    public static readonly TimeSpan TotalLimit = TimeSpan.FromSeconds(30);
+
+    /// <summary>The big file is at most 1 GiB and a tenth of the free space; at least 16 MiB.</summary>
+    public const long MinBigBytes = 16L << 20;
 
     public const long MaxBigBytes = 1L << 30;
 
-    public const int SmallFiles = 100;
+    /// <summary>The smaller files: this many, of <see cref="MediumFileBytes"/> (1 MiB on a slow drive, else 4 MiB).</summary>
+    public const int MediumFiles = 32;
 
-    public const int SmallFileBytes = 64 << 10;
+    /// <summary>The tiny files: this many, of 4 KiB.</summary>
+    public const int TinyFiles = 400;
+
+    public const int TinyFileBytes = 4 << 10;
+
+    /// <summary>Drives slower than this get the smaller of the two medium sizes (decimal bytes per second).</summary>
+    public const double SlowDrive = 50e6;
 
     private const int Chunk = 1 << 20;
     private const int Alignment = 4096;
     private const int FNoCache = 48; // macOS fcntl F_NOCACHE
-    private static readonly TimeSpan BigLimit = TimeSpan.FromSeconds(7);
-    private static readonly TimeSpan SmallLimit = TimeSpan.FromSeconds(4);
+    private const int ProbeChunks = 8;
 
-    /// <summary>The size of the big file for a drive with this much free space; null when there is too little room.</summary>
-    public static long? BigSize(long freeBytes)
+    // How long each part may run; the total is also held to TotalLimit.
+    private static readonly TimeSpan ProbeLimit = TimeSpan.FromSeconds(1.5);
+    private static readonly TimeSpan BigLimit = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan MediumLimit = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan TinyLimit = TimeSpan.FromSeconds(4);
+
+    /// <summary>
+    /// The size of the big file for a drive with this much free space and this write speed (bytes per second, from the
+    /// probe): what the drive moves in about 7 seconds, within 16 MiB to 1 GiB and a tenth of the free space; null when
+    /// there is too little room.
+    /// </summary>
+    public static long? BigSize(long freeBytes, double probeBytesPerSecond)
     {
-        var size = Math.Min(MaxBigBytes, freeBytes / 10 / Chunk * Chunk);
-        return size >= MinBigBytes ? size : null;
+        var room = Math.Min(MaxBigBytes, freeBytes / 10 / Chunk * Chunk);
+        if (room < MinBigBytes)
+        {
+            return null;
+        }
+        var wanted = (long)(probeBytesPerSecond * 7) / Chunk * Chunk;
+        return Math.Clamp(wanted, MinBigBytes, room);
     }
+
+    /// <summary>The size of each smaller file for a drive with this write speed.</summary>
+    public static int MediumFileBytes(double probeBytesPerSecond) => probeBytesPerSecond < SlowDrive ? 1 << 20 : 4 << 20;
 
     /// <summary>The verdict by the slower of the big write and the big read (decimal MB/s, as drives are sold).</summary>
     public static SpeedVerdict Verdict(SpeedTestResult result)
@@ -88,12 +120,16 @@ public static class DiskSpeedTest
 
     /// <summary>
     /// Runs the test on the drive mounted at <paramref name="drivePath"/>. <paramref name="step"/> is told which part is
-    /// running (0 big write, 1 big read, 2 small files). Throws <see cref="IOException"/> when the drive has too little
-    /// room or cannot be written, and <see cref="OperationCanceledException"/> when cancelled.
+    /// running (0 big write, 1 big read, 2 smaller files, 3 tiny files). Throws <see cref="IOException"/> when the drive has
+    /// too little room or cannot be written, and <see cref="OperationCanceledException"/> when cancelled.
     /// </summary>
     public static SpeedTestResult Run(string drivePath, long freeBytes, Action<int>? step, CancellationToken cancel)
     {
-        var big = BigSize(freeBytes) ?? throw new IOException("Not enough free space.");
+        var total = Stopwatch.StartNew();
+        if (BigSize(freeBytes, MaxBigBytes) is null)
+        {
+            throw new IOException("Not enough free space.");
+        }
         var folder = Path.Combine(drivePath, ".usbhelper-speedtest-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try
@@ -101,16 +137,24 @@ public static class DiskSpeedTest
             var buffer = Aligned(Chunk);
             RandomNumberGenerator.Fill(buffer); // not compressible, so no drive shortcut
 
+            // A few MiB written first: the speed the rest is sized from.
+            var probe = Transfer(Path.Combine(folder, "probe"), write: true, ProbeChunks * (long)Chunk, buffer, Within(total, ProbeLimit), cancel, out _);
+            var big = BigSize(freeBytes, probe) ?? throw new IOException("Not enough free space.");
+
             step?.Invoke(0);
             var file = Path.Combine(folder, "big");
-            var write = Transfer(file, write: true, big, buffer, BigLimit, cancel, out var written);
+            var write = Transfer(file, write: true, big, buffer, Within(total, BigLimit), cancel, out var written);
 
             step?.Invoke(1);
-            var read = Transfer(file, write: false, written, buffer, BigLimit, cancel, out _);
+            var read = Transfer(file, write: false, written, buffer, Within(total, BigLimit), cancel, out _);
+            File.Delete(file); // frees the room before the rest
 
             step?.Invoke(2);
-            var small = Small(folder, buffer, cancel);
-            return new SpeedTestResult(write, read, small, written);
+            var medium = Many(folder, "m", MediumFiles, MediumFileBytes(probe), buffer, Within(total, MediumLimit), cancel);
+
+            step?.Invoke(3);
+            var tiny = Many(folder, "t", TinyFiles, TinyFileBytes, buffer, Within(total, TinyLimit), cancel);
+            return new SpeedTestResult(write, read, medium, tiny, written);
         }
         finally
         {
@@ -124,6 +168,10 @@ public static class DiskSpeedTest
             }
         }
     }
+
+    // The part's own limit, or what is left of the whole test's if that is less (never negative).
+    private static TimeSpan Within(Stopwatch total, TimeSpan own) =>
+        TimeSpan.FromTicks(Math.Clamp((TotalLimit - total.Elapsed).Ticks, 0, own.Ticks));
 
     // Bytes per second for one file, whole chunks only (no-buffering needs whole sectors); stops at the limit.
     private static double Transfer(string path, bool write, long size, Span<byte> buffer, TimeSpan limit, CancellationToken cancel, out long done)
@@ -159,25 +207,31 @@ public static class DiskSpeedTest
         return done / Math.Max(clock.Elapsed.TotalSeconds, 0.001);
     }
 
-    // Many small files written then read back: total bytes moved per second, file creation included.
-    private static double Small(string folder, Span<byte> buffer, CancellationToken cancel)
+    // Many files of one size, written then read back: total bytes moved per second, file creation included. Stops at the limit.
+    private static double Many(string folder, string prefix, int count, int fileBytes, Span<byte> buffer, TimeSpan limit, CancellationToken cancel)
     {
-        var chunk = buffer[..SmallFileBytes];
+        var chunk = buffer[..(fileBytes > Chunk ? Chunk : fileBytes)];
         var clock = Stopwatch.StartNew();
         long moved = 0;
         var made = 0;
-        for (; made < SmallFiles && clock.Elapsed < SmallLimit; made++)
+        for (; made < count && clock.Elapsed < limit * 0.6; made++)
         {
             cancel.ThrowIfCancellationRequested();
-            using var handle = Open(Path.Combine(folder, $"s{made}"), write: true);
-            RandomAccess.Write(handle, chunk, 0);
-            moved += SmallFileBytes;
+            using var handle = Open(Path.Combine(folder, $"{prefix}{made}"), write: true);
+            for (long offset = 0; offset < fileBytes; offset += chunk.Length)
+            {
+                RandomAccess.Write(handle, chunk, offset);
+                moved += chunk.Length;
+            }
         }
-        for (var i = 0; i < made; i++)
+        for (var i = 0; i < made && clock.Elapsed < limit; i++)
         {
             cancel.ThrowIfCancellationRequested();
-            using var handle = Open(Path.Combine(folder, $"s{i}"), write: false);
-            moved += RandomAccess.Read(handle, chunk, 0);
+            using var handle = Open(Path.Combine(folder, $"{prefix}{i}"), write: false);
+            for (long offset = 0; offset < fileBytes; offset += chunk.Length)
+            {
+                moved += RandomAccess.Read(handle, chunk, offset);
+            }
         }
         clock.Stop();
         return moved / Math.Max(clock.Elapsed.TotalSeconds, 0.001);
