@@ -18,10 +18,10 @@
     </StackPanel>
 
     <ScrollViewer Grid.Row="1">
-      <Grid ColumnDefinitions="*,10,*" RowDefinitions="Auto,10,Auto,10,Auto,10,Auto" Margin="0,0,10,0">
+      <Grid ColumnDefinitions="*,10,*" RowDefinitions="Auto,10,Auto,10,Auto,10,Auto,10,Auto" Margin="0,0,10,0">
 
         <!-- Speed: what drives and adapters move, from the system's own counters. -->
-        <Border Grid.Row="0" Grid.Column="0" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
+        <Border Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
           <StackPanel Spacing="6">
             <CheckBox Content="{x:Static res:Strings.TestsSpeed}" IsChecked="{Binding Speed}" IsEnabled="{Binding IsIdle}"
                       FontWeight="SemiBold" ToolTip.Tip="{x:Static res:Strings.TestsSpeedTip}" />
@@ -56,7 +56,7 @@
           </StackPanel>
         </Border>
 
-        <Border Grid.Row="0" Grid.Column="2" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
+        <Border Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
           <StackPanel Spacing="6">
             <CheckBox Content="{x:Static res:Strings.TestsReconnects}" IsChecked="{Binding Reconnects}" IsEnabled="{Binding IsIdle}"
                       FontWeight="SemiBold" />
@@ -76,7 +76,7 @@
         </Border>
 
         <!-- Microphone: a picker, a live level bar while it records, and what the recording showed. -->
-        <Border Grid.Row="2" Grid.Column="0" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10" DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
+        <Border Grid.Row="0" Grid.Column="0" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10" DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
           <StackPanel Spacing="6">
             <CheckBox Content="{x:Static res:Strings.TestsMicrophone}" IsChecked="{Binding Microphone}" FontWeight="SemiBold"
                       IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
@@ -88,7 +88,7 @@
         </Border>
 
         <!-- Speaker: a picker, what it plays, a live level bar while it plays. -->
-        <Border Grid.Row="2" Grid.Column="2" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10" DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
+        <Border Grid.Row="0" Grid.Column="2" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10" DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
           <StackPanel Spacing="6">
             <CheckBox Content="{x:Static res:Strings.TestsSpeaker}" IsChecked="{Binding Speaker}" FontWeight="SemiBold"
                       IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
@@ -107,7 +107,7 @@
         </Border>
 
         <!-- Camera: its settings on the left, a 16:9 picture and the measured numbers on the right. -->
-        <Border Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10" DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
+        <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10" DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
           <Grid ColumnDefinitions="260,16,*">
             <StackPanel Grid.Column="0" Spacing="6" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
               <CheckBox Content="{x:Static res:Strings.TestsCamera}" IsChecked="{Binding Camera}" FontWeight="SemiBold" />
@@ -130,7 +130,7 @@
         </Border>
 
         <!-- #848: the one-button speed test; it writes and reads a file on the chosen drive, unlike the live Speed above. -->
-        <Border Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
+        <Border Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
           <StackPanel Spacing="6">
         <TextBlock Text="{x:Static res:Strings.TestSpeedHeading}" FontWeight="Bold" />
         <TextBlock Text="{x:Static res:Strings.TestSpeedNoDrives}" IsVisible="{Binding HasNoTestDrives}" TextWrapping="Wrap" Opacity="0.7" />
