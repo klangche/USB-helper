@@ -2,7 +2,7 @@
 
 Owner rules come first. Where this file and `AGENTS.md` differ, `AGENTS.md` wins.
 
-1. Professional first: dense, legible, keyboard first. No icons, no emojis (see `apple-design`).
+1. Professional first: dense, legible, keyboard first. No emojis; real icons and symbols are fine when they carry meaning (see `apple-design`).
 2. One source of truth: `design/tokens.json`. Never hard-code a color or radius that a token covers.
 3. Golden ratio colors: hue step 137.5 degrees, usage shares fall by 0.618 per color. Always ask the owner for 4, 6 or 8 colors first; 6 if they have no preference.
 4. Concentric corners: inner radius = outer radius minus the padding between them, never below half the outer radius.
@@ -26,3 +26,19 @@ Use when the owner wants to try a whole new look without touching the engine or 
 17. English only, all text.
 
 Regenerate with `python design/palette.py generate --colors 6 [--status fixed]`; verify with `python design/palette.py check`.
+
+## Motion and interaction
+
+Values live in `tokens.json` under `motion`; `palette.py check` enforces the submenu values. Source: owner decision, 2026-12-16.
+
+18. Submenus use one method only: a five-point safe triangle (pointer, the submenu's near corners and far corners) plus a 50 ms hover intent. No other delays, no diagonal-only variants. The item under the pointer takes over after 50 ms; a pointer moving inside the triangle keeps the open submenu. Cards or popups over the menu are exempt from the triangle.
+19. Confirm with a pulse: one short pulse on the control that was used (for example a saved button), never a toast alone.
+20. Expand the same element instead of swapping views, so the user keeps their place.
+21. Crossfade state changes (label or icon swaps) with a slight blur; never hard-cut.
+22. Scrollable lists rubber-band past the edge and spring back.
+23. Reveal content with masks, not only opacity.
+24. Stage the focus: when a popup or card opens, dim or mute the background; one focus at a time.
+25. Fitts: primary and frequent targets are large and close to the pointer; pointer targets at least `target_min_px`.
+26. Hick: at most `menu_max_items` choices per group; group or search beyond that.
+27. Doherty: respond within `response_ms`; if work takes longer, show progress at once.
+28. Micro-transitions take at most `micro_ms`. Honor reduced-motion: no movement, crossfade only.

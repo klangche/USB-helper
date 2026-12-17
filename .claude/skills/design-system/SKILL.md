@@ -32,6 +32,12 @@ separate UI layer over the same engine, owner-only switch, approved mockup first
 Concentric: inner = outer minus padding, never below half the outer
 radius (a 16 px card never has a nested radius under 8 px).
 
+## Motion and interaction
+Rules 18-28 in `design/PHILOSOPHY.md`, values in `tokens.json` `motion`. Submenus
+always use a five-point safe triangle and 50 ms hover intent, nothing else. Use
+the tokens (`response_ms`, `micro_ms`, `target_min_px`, `menu_max_items`); do not
+hard-code them.
+
 ## Verify
 `python design/palette.py check` must pass (CI runs it). Update
 `design/HANDOFF.md` when stopping, so a human studio or another agent can continue.
