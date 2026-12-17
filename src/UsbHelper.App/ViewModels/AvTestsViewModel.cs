@@ -209,19 +209,20 @@ public sealed class AvTestsViewModel : ObservableObject
         }
         var target = spare;
         spare = preview != null && preview.PixelSize == target.PixelSize ? preview : NewBitmap(picture);
-        using var buffer = target.Lock();
-        if (buffer.RowBytes == picture.Width * 4)
+        using (var buffer = target.Lock())
         {
-            System.Runtime.InteropServices.Marshal.Copy(picture.Bgra, 0, buffer.Address, picture.Bgra.Length);
-        }
-        else
-        {
-            for (var y = 0; y < picture.Height; y++)
+            if (buffer.RowBytes == picture.Width * 4)
             {
-                System.Runtime.InteropServices.Marshal.Copy(picture.Bgra, y * picture.Width * 4, buffer.Address + (y * buffer.RowBytes), picture.Width * 4);
+                System.Runtime.InteropServices.Marshal.Copy(picture.Bgra, 0, buffer.Address, picture.Bgra.Length);
+            }
+            else
+            {
+                for (var y = 0; y < picture.Height; y++)
+                {
+                    System.Runtime.InteropServices.Marshal.Copy(picture.Bgra, y * picture.Width * 4, buffer.Address + (y * buffer.RowBytes), picture.Width * 4);
+                }
             }
         }
-        buffer.Dispose();
         Preview = target;
     }
 
