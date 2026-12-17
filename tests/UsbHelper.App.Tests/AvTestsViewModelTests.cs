@@ -1,6 +1,7 @@
 using UsbHelper.App.AvTest;
 using UsbHelper.App.ViewModels;
 using UsbHelper.Core.AvTest;
+using UsbHelper.Core.Detection;
 
 namespace UsbHelper.App.Tests;
 
@@ -84,6 +85,51 @@ public class AvTestsViewModelTests
         await opened.Task.WaitAsync(TimeSpan.FromSeconds(5));
         vm.TabShown(false);
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    // #922: a raw format that needs more than the camera's link carries is said so and kept as a tree warning.
+    [Fact]
+    public async Task A_raw_format_too_big_for_the_link_is_reported_and_warned()
+    {
+        var camera = new CameraDevice("Cam", [new CameraMode(1920, 1080, 30)]);
+        var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [0.1f])),
+            (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]), null,
+            (_, mode, _, _, _) => Task.FromResult(new CameraMeasurement(1920, 1080, 150, 5, 29.8, 0, 40) { Format = "YUY2" }))
+        {
+            LinkOf = _ => UsbLinkSpeed.High,
+        };
+        await vm.RefreshCamerasAsync();
+        vm.Camera = true;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.Contains("YUY2", vm.CameraText);
+        Assert.Contains("more than a 480 Mbit/s link carries", vm.CameraText);
+        Assert.Contains(("Cam", UsbHelper.App.Resources.Strings.TestsWarnBandwidth), vm.Warnings);
+    }
+
+    // #922: when the computer itself was busy during a test, the result says so and the device gets a warning.
+    [Fact]
+    public async Task A_busy_computer_is_said_next_to_the_result()
+    {
+        var readings = new Queue<CpuTimes?>([new CpuTimes(0, 0), new CpuTimes(950, 1000)]);
+        var vm = Make();
+        vm.Cpu = () => readings.Count > 0 ? readings.Dequeue() : null;
+        vm.MinLoadSeconds = 0;
+        vm.Microphone = true;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.Contains("computer itself was busy", vm.MicrophoneText);
+        Assert.Contains(("USB Mic", UsbHelper.App.Resources.Strings.TestsWarnComputerBusy), vm.Warnings);
+    }
+
+    [Fact]
+    public async Task A_quiet_computer_adds_nothing()
+    {
+        var readings = new Queue<CpuTimes?>([new CpuTimes(0, 0), new CpuTimes(100, 1000)]);
+        var vm = Make();
+        vm.Cpu = () => readings.Count > 0 ? readings.Dequeue() : null;
+        vm.MinLoadSeconds = 0;
+        vm.Microphone = true;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.DoesNotContain("busy", vm.MicrophoneText);
     }
 
     [Fact]

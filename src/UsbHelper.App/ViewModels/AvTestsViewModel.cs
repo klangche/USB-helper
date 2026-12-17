@@ -3,6 +3,7 @@ using System.Globalization;
 using UsbHelper.App.AvTest;
 using UsbHelper.App.Resources;
 using UsbHelper.Core.AvTest;
+using UsbHelper.Core.Detection;
 
 namespace UsbHelper.App.ViewModels;
 
@@ -528,16 +529,41 @@ public sealed class AvTestsViewModel : ObservableObject
         if (camera)
         {
             await RefreshCamerasAsync();
-            await RunCamera(note, cancel);
+            await WithLoad(() => RunCamera(note, cancel), () => CameraText, text => CameraText = text, ChosenCamera?.Name);
         }
         lastRecording = null;
         if (microphone)
         {
-            await RunMicrophone(note, cancel);
+            await WithLoad(() => RunMicrophone(note, cancel), () => MicrophoneText, text => MicrophoneText = text, Input?.Name);
         }
         if (speaker && !cancel.IsCancellationRequested)
         {
-            await RunSpeaker(note, cancel);
+            await WithLoad(() => RunSpeaker(note, cancel), () => SpeakerText, text => SpeakerText = text, Output?.Name);
+        }
+    }
+
+    /// <summary>How the computer's processor time is read; replaced in tests.</summary>
+    public Func<CpuTimes?> Cpu { get; set; } = SystemLoad.Read;
+
+    /// <summary>A test shorter than this is not judged for computer load.</summary>
+    public double MinLoadSeconds { get; set; } = 1;
+
+    // Runs one test and, when the computer itself was busy while it ran, says so next to the result and as a tree
+    // warning: a slow computer must not be blamed on USB (#922).
+    private async Task WithLoad(Func<Task> run, Func<string> text, Action<string> set, string? device)
+    {
+        var start = Cpu();
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        await run();
+        // A reading over a very short time says nothing, so a test that ended at once is not judged.
+        var percent = timer.Elapsed.TotalSeconds >= MinLoadSeconds ? CpuLoad.Percent(start, Cpu()) : null;
+        if (CpuLoad.IsBusy(percent) && text().Length > 0)
+        {
+            set(text() + "\n" + string.Format(CultureInfo.CurrentCulture, Strings.TestsComputerBusy, percent));
+            if (!string.IsNullOrEmpty(device))
+            {
+                Warn(device, Strings.TestsWarnComputerBusy);
+            }
         }
     }
 
@@ -575,7 +601,12 @@ public sealed class AvTestsViewModel : ObservableObject
             try
             {
                 var measured = await measureCamera(device, mode, CameraSeconds, ShowPreview, cancel);
-                lines.Add(DescribeMeasurement(device, measured));
+                var bandwidth = BandwidthOf(device, measured);
+                lines.Add(DescribeMeasurement(device, measured) + Describe(bandwidth));
+                if (bandwidth?.TooBig == true)
+                {
+                    Warn(device.Name, Strings.TestsWarnBandwidth);
+                }
                 if (!measured.HasFrames)
                 {
                     Warn(device.Name, Strings.TestsWarnNoFrames);
@@ -597,6 +628,36 @@ public sealed class AvTestsViewModel : ObservableObject
             CameraText = string.Join('\n', lines);
             note(lines[^1]);
         }
+    }
+
+    /// <summary>The link speed of a connected device by its name, from the tree; null when not found. Set by the tests panel.</summary>
+    public Func<string, UsbLinkSpeed?>? LinkOf { get; set; }
+
+    private CameraBandwidth? BandwidthOf(CameraDevice device, CameraMeasurement result) =>
+        result.HasFrames && !string.IsNullOrEmpty(result.Format)
+            ? CameraBandwidth.Of(result.Format, result.Width, result.Height, result.Fps, LinkOf?.Invoke(device.Name))
+            : null;
+
+    /// <summary>" Format YUY2, raw: needs about 995 Mbit/s of a 480 Mbit/s link, too much for it." or "" when the format is unknown.</summary>
+    public static string Describe(CameraBandwidth? info)
+    {
+        if (info == null || info.Format.Length == 0)
+        {
+            return "";
+        }
+        if (info.Compressed)
+        {
+            return " " + string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraCompressed, info.Format);
+        }
+        if (info.RequiredMbps is not { } need)
+        {
+            return " " + string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraFormatOnly, info.Format);
+        }
+        if (info.LinkMbps is not { } link)
+        {
+            return " " + string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraRaw, info.Format, need);
+        }
+        return " " + string.Format(CultureInfo.CurrentCulture, info.TooBig == true ? Strings.TestsCameraRawTooBig : Strings.TestsCameraRawOnLink, info.Format, need, link);
     }
 
     /// <summary>"BRIO: 1920×1080, 29.8 fps over 5.0 s, 0 dropped frames, longest gap 41 ms."</summary>
