@@ -112,7 +112,8 @@
     </Border>
 
     <!-- The header: what the result is judged by, always in view. -->
-    <DockPanel DockPanel.Dock="Top" Margin="16,12,16,8" ClipToBounds="True">
+    <!-- ZIndex: the status bar rises across the tabs, so the header is drawn above them. -->
+    <DockPanel DockPanel.Dock="Top" Margin="16,12,16,8" ZIndex="10">
     <!-- The overall status: on the Tree tab it is the banner in the Results panel; on every other tab the same bar moves up
          here, in the row the selectors leave free, and follows along. -->
     <Border x:Name="StatusBadge" DockPanel.Dock="Left" CornerRadius="{DynamicResource BannerRadius}" Padding="{DynamicResource BannerPadding}" VerticalAlignment="Center" Margin="0,0,12,0"
@@ -123,7 +124,13 @@
     <DockPanel>
       <!-- The philosophy, systems and "judge this computer" only matter for the Tree and Overview tabs. -->
       <StackPanel x:Name="Judging" DockPanel.Dock="Left" Orientation="Horizontal" Spacing="12" Margin="0,0,12,0">
-      <DropDownButton Content="{Binding ProfileMenuText}" FontSize="14">
+      <!-- A fixed width: changing the philosophy (or the ticked systems) never changes the size of the buttons in the top row. -->
+      <DropDownButton Content="{Binding ProfileMenuText}" FontSize="14" Width="230" HorizontalContentAlignment="Left">
+        <DropDownButton.ContentTemplate>
+          <DataTemplate x:DataType="x:String">
+            <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" />
+          </DataTemplate>
+        </DropDownButton.ContentTemplate>
         <DropDownButton.Flyout>
           <Flyout>
             <ItemsControl ItemsSource="{Binding Guides}">
@@ -156,7 +163,7 @@
           </Flyout>
         </DropDownButton.Flyout>
       </DropDownButton>
-      <DropDownButton Content="Systems" FontSize="14">
+      <DropDownButton Content="Systems" FontSize="14" Width="110" HorizontalContentAlignment="Left">
         <DropDownButton.Flyout>
           <Flyout>
             <StackPanel Spacing="8">
@@ -199,7 +206,7 @@
           </Flyout>
         </DropDownButton.Flyout>
       </DropDownButton>
-      <DropDownButton Content="{x:Static res:Strings.Computers}">
+      <DropDownButton Content="{x:Static res:Strings.Computers}" Width="130" HorizontalContentAlignment="Left">
         <DropDownButton.Flyout>
           <!-- A click outside also reaches what is under it, so the other menu opens in one click (#295). -->
           <Flyout Placement="BottomEdgeAlignedLeft" OverlayDismissEventPassThrough="True">

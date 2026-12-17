@@ -21,6 +21,7 @@ public partial class DesignShell : UserControl
             // Reduce Motion: no page movement or fade (Controlroom rule 28), the tab simply changes.
             Tabs.PageTransition = null;
         }
+        flight.Tick += FlightTick;
         blink.Tick += (_, _) => TreeDot.Opacity = TreeDot.Opacity > 0.5 ? 0.2 : 1;
         MenuBar.IsVisible = !OperatingSystem.IsMacOS();
         Nav.AddHandler(PointerPressedEvent, NavPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
@@ -120,47 +121,52 @@ public partial class DesignShell : UserControl
 
     private Point? bannerSpot;
     private readonly DispatcherTimer flight = new() { Interval = TimeSpan.FromMilliseconds(16) };
+    private readonly TranslateTransform flightMove = new();
+    private Vector flightOffset;
+    private DateTime flightStart;
 
-    /// <summary>The overall status bar rises from the Results banner's place into the top row (Controlroom rules 20 and 21).</summary>
+    /// <summary>The overall status bar rises from the Results banner's place into the top row, every time a tab other than Tree opens (Controlroom rules 20 and 21).</summary>
     private void RiseStatus()
     {
         flight.Stop();
         StatusBadge.RenderTransform = null;
         StatusBadge.Opacity = 1;
-        if (MotionPolicy.Reduced || bannerSpot is not { } from)
+        if (MotionPolicy.Reduced)
         {
             return;
         }
+        // Where the banner was on the Tree tab; before the first measurement, about where the Results panel starts.
+        var from = bannerSpot ?? new Point(Math.Max(0, Bounds.Width - 300), 90);
         Dispatcher.UIThread.Post(() =>
         {
             if (StatusBadge.TranslatePoint(default, this) is not { } home)
             {
                 return;
             }
-            var offset = from - home;
-            var started = DateTime.UtcNow;
-            var move = new TranslateTransform(offset.X, offset.Y);
-            StatusBadge.RenderTransform = move;
+            flightOffset = from - home;
+            flightStart = DateTime.UtcNow;
+            StatusBadge.RenderTransform = flightMove;
+            flightMove.X = flightOffset.X;
+            flightMove.Y = flightOffset.Y;
             StatusBadge.Opacity = 0;
-            flight.Tick -= Step;
-            flight.Tick += Step;
             flight.Start();
-
-            void Step(object? sender, EventArgs args)
-            {
-                var t = Math.Min(1, (DateTime.UtcNow - started).TotalMilliseconds / 250);
-                var rest = Math.Pow(1 - t, 3);
-                move.X = offset.X * rest;
-                move.Y = offset.Y * rest;
-                StatusBadge.Opacity = 1 - rest;
-                if (t >= 1)
-                {
-                    flight.Stop();
-                    StatusBadge.RenderTransform = null;
-                    StatusBadge.Opacity = 1;
-                }
-            }
         }, DispatcherPriority.Background);
+    }
+
+    // One handler for the whole life of the shell: each rise just restarts the timer.
+    private void FlightTick(object? sender, EventArgs args)
+    {
+        var t = Math.Min(1, (DateTime.UtcNow - flightStart).TotalMilliseconds / 250);
+        var rest = Math.Pow(1 - t, 3);
+        flightMove.X = flightOffset.X * rest;
+        flightMove.Y = flightOffset.Y * rest;
+        StatusBadge.Opacity = 1 - rest;
+        if (t >= 1)
+        {
+            flight.Stop();
+            StatusBadge.RenderTransform = null;
+            StatusBadge.Opacity = 1;
+        }
     }
 
     // The Export tab: the export choices inline, instead of a popup. A new set of choices each time it opens.
