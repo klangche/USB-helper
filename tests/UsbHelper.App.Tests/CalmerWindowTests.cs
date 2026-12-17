@@ -94,6 +94,25 @@ public class CalmerWindowTests
         Assert.Equal(window.HostName, window.Roots[0].Text);
     }
 
+    // Owner 2026-12-17: laptops and machines with known issues are one list, any number ticked, each its own result line.
+    [Fact]
+    public void EachTickedLaptopIsItsOwnResultLine()
+    {
+        var window = Window();
+        var before = window.StatusRows.Count;
+        var laptops = window.Computers.Where(option => option.Laptop != null).ToList();
+        Assert.True(laptops.Count >= 2);
+
+        laptops[0].IsChecked = true;
+        laptops[1].IsChecked = true;
+
+        Assert.Equal(before + 2, window.StatusRows.Count);
+        Assert.Contains(window.StatusRows, row => row.Label == laptops[0].ShortLabel);
+        Assert.Contains(window.StatusRows, row => row.Label == laptops[1].ShortLabel);
+        // Off at every start, and a laptop never changes the tree itself.
+        Assert.All(Window().Computers, option => Assert.False(option.IsChecked));
+    }
+
     [Fact]
     public void EachSystemIsOnOneLineWorstFirstAndTheQuietLineLast()
     {

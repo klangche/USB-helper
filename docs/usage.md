@@ -202,7 +202,7 @@ then PureLink, Ochno, Unisynk and any other guide file, one at a time;
 USB-Helper is picked at start and the picked one is kept through restarts and updates, and a guide that is pending verification is not listed). USB Standard is not in the menu: USB-IF's limits are the hidden hardware base under every philosophy, not a
 philosophy of its own; a pick of it from an older version becomes USB-Helper (#660) and, below a line, the operating systems with a tick per chip (Windows
 Intel / AMD / ARM, macOS Intel / M-series / A-series, Linux Intel / AMD /
-ARM). "Simulate laptop" lists laptops to judge the connected setup as if plugged into them (one at a time), and below them the machines with known problems or lower limits (computer profiles, never the default). Any mix of chips
+ARM). "Simulate laptop" is one list of laptops (judged as if the connected setup were plugged into them, their built-in hubs counted as tiers) and machines with known problems or lower limits (computer profiles, never the default). Tick any number; each ticked line is its own result line. Any mix of chips
 and computers can be checked. Each line then shows the worst result over the
 checked profiles, judged by the picked philosophy; the status field says
 "Judged by the PureLink philosophy". The

@@ -15,36 +15,18 @@ using UsbHelper.Core.Topology;
 
 namespace UsbHelper.App.ViewModels;
 
-/// <summary>One line of the "Simulate laptop" menu: "None" (no laptop) or a laptop, picked one at a time.</summary>
-public sealed class SimulateChoice(MainViewModel owner, SimulatedLaptop? laptop, string name, string? tip) : ObservableObject
-{
-    public string Name { get; } = name;
-
-    /// <summary>Where the laptop's number comes from, for the hover.</summary>
-    public string? Tip { get; } = tip;
-
-    /// <summary>Picked: the connected setup is judged as if plugged into this laptop. Radio-button style, one at a time.</summary>
-    public bool IsSelected
-    {
-        get => owner.SimulatedLaptop == laptop;
-        set
-        {
-            if (value)
-            {
-                owner.SimulatedLaptop = laptop;
-            }
-        }
-    }
-
-    internal void Changed() => OnPropertyChanged(nameof(IsSelected));
-}
-
 /// <summary>
 /// A platform or computer profile in one of the checkbox lists. Unchecked at start, except the platform profile of the
 /// detected operating system and processor.
 /// </summary>
-public sealed class ProfileOption(string label, ResolvedProfile profile) : ObservableObject
+public sealed class ProfileOption(string label, ResolvedProfile profile, SimulatedLaptop? laptop = null) : ObservableObject
 {
+    /// <summary>The simulated laptop this line stands for (#774), or null for a system or a database computer.</summary>
+    public SimulatedLaptop? Laptop { get; } = laptop;
+
+    /// <summary>The hover: where a simulated laptop's hub count comes from; null for the others.</summary>
+    public string? Tip => Laptop?.Source;
+
     private bool isChecked;
 
     public string Label { get; } = label;
@@ -54,7 +36,7 @@ public sealed class ProfileOption(string label, ResolvedProfile profile) : Obser
     /// a computer; <see cref="Label"/> when another option has the same short name, as two Macs can. Exports and the log
     /// keep <see cref="Label"/>.
     /// </summary>
-    public string ShortLabel { get; private set; } = ShortName(profile) ?? label;
+    public string ShortLabel { get; private set; } = laptop?.Name ?? ShortName(profile) ?? label;
 
     private static string? ShortName(ResolvedProfile profile) => profile.Find("manufacturer")?.Scalar is string manufacturer
             ? MainViewModel.BrandAndModel(manufacturer, profile.Find("name")?.Scalar as string ?? profile.Find("model")?.Scalar as string)
@@ -671,45 +653,8 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// The laptop simulated (#774), or null: the connected setup is judged as if plugged into it, its built-in hubs counted
-    /// as tiers, as when this computer is measured. Off at every start.
-    /// </summary>
-    public SimulatedLaptop? SimulatedLaptop
-    {
-        get;
-        set
-        {
-            if (SetField(ref field, value))
-            {
-                OnPropertyChanged(nameof(MeasuringComputer));
-                foreach (var choice in SimulateChoices)
-                {
-                    choice.Changed();
-                }
-                if (Roots.Count > 0)
-                {
-                    Refresh();
-                }
-            }
-        }
-    }
-
-    /// <summary>Stops simulating a laptop (#774).</summary>
-    public RelayCommand ClearSimulatedLaptop => field ??= new RelayCommand(() => SimulatedLaptop = null);
-
-    /// <summary>The "Simulate laptop" menu: None, then the laptops, one pick at a time (#774). Machines with known issues follow in <see cref="Computers"/>.</summary>
-    public IReadOnlyList<SimulateChoice> SimulateChoices => field ??=
-    [
-        new(this, null, Strings.SimulateLaptopNone, null),
-        .. SimulatedLaptop.All.Select(laptop => new SimulateChoice(this, laptop, laptop.Name, laptop.Source)),
-    ];
-
-    /// <summary>Machines the database lists with known issues are shown under the laptops (verified limits only apply once verified).</summary>
-    public bool HasKnownIssueMachines => Computers.Count > 0;
-
-    /// <summary>The computer's own hubs are counted: this computer is measured, or a laptop is simulated (#774).</summary>
-    private bool MeasuringComputer => IncludeThisComputer || SimulatedLaptop != null;
+    /// <summary>The computer's own hubs are counted: this computer is measured. A simulated laptop is its own result row (#774).</summary>
+    private bool MeasuringComputer => IncludeThisComputer;
 
     /// <summary>The database format in use (#334), set at start: an update of this format replaces the database.</summary>
     public int DatabaseFormat { get; set; } = DatabaseFormats.Newest;
@@ -746,10 +691,19 @@ public sealed class MainViewModel : ObservableObject
         {
             IsChecked = platformTicked(profile.Id),
         }));
-        AddOptions(Computers, (loaded?.Computers.Values ?? []).Select(profile => new ProfileOption(ComputerLabel(profile), profile)
+        // One list (owner 2026-12-17): the laptops to simulate (#774), then the machines with known issues. Each ticked line is
+        // its own result row; a laptop is judged like its platform, with its built-in hubs counted as tiers.
+        var laptopOptions = SimulatedLaptop.All
+            .Where(laptop => loaded?.Platforms.ContainsKey(laptop.PlatformId) == true)
+            .Select(laptop =>
+            {
+                var id = $"simulated-{string.Concat(laptop.Name.ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : '-'))}";
+                return new ProfileOption(laptop.Name, loaded!.Platforms[laptop.PlatformId].WithId(id), laptop) { IsChecked = computerTicked(id) };
+            });
+        AddOptions(Computers, laptopOptions.Concat((loaded?.Computers.Values ?? []).Select(profile => new ProfileOption(ComputerLabel(profile), profile)
         {
             IsChecked = computerTicked(profile.Id),
-        }));
+        })));
         ProfileOption.KeepShortLabelsUnique([.. OperatingSystems, .. Computers]);
         foreach (var group in OperatingSystems.GroupBy(option => option.Profile.Platform)
             .OrderBy(group => PlatformOrder(group.Key)).ThenBy(group => group.First().Profile.PlatformName, StringComparer.CurrentCultureIgnoreCase))
@@ -1305,13 +1259,10 @@ public sealed class MainViewModel : ObservableObject
     /// </summary>
     private string HostLine(IReadOnlyList<UsbNode> tree) =>
         !MeasuringComputer ? HostName
-        : SimulatedLaptop is { } simulated ? string.Format(CultureInfo.CurrentCulture,
-            simulated.BuiltInHubs switch { 0 => Strings.HostSimulatedNoHub, 1 => Strings.HostSimulatedOneHub, _ => Strings.HostSimulatedHubs },
-            simulated.Name, simulated.BuiltInHubs)
         : tree.Where(controller => controller.HiddenHubs > 0).DistinctBy(controller => controller.TierLimit).ToList() is [var measured]
             && tree.All(controller => controller.HiddenHubs == measured.HiddenHubs)
-            ? string.Format(CultureInfo.CurrentCulture, Strings.HostBuiltInHubs, SimulatedLaptop?.Name ?? HostName, measured.HiddenHubs, measured.TierLimit)
-            : SimulatedLaptop?.Name ?? HostName;
+            ? string.Format(CultureInfo.CurrentCulture, Strings.HostBuiltInHubs, HostName, measured.HiddenHubs, measured.TierLimit)
+            : HostName;
 
     /// <summary>"MacBook Pro (16-inch, 2021), measured" (#368): this computer's result, wherever it is listed.</summary>
     private string ThisComputerLabel => string.Format(CultureInfo.CurrentCulture, Strings.ThisComputerMeasured, HostName);
@@ -2179,7 +2130,7 @@ public sealed class MainViewModel : ObservableObject
     }
 
     /// <summary>The tree as judged: each device kind selected by hand replaces what the system reports (#276).</summary>
-    private IReadOnlyList<UsbNode> Judged => SimulatedLaptop is { } laptop ? laptop.Apply(WithKindsIfAny(tree)) : WithKindsIfAny(tree);
+    private IReadOnlyList<UsbNode> Judged => WithKindsIfAny(tree);
 
     private IReadOnlyList<UsbNode> WithKindsIfAny(IReadOnlyList<UsbNode> nodes) => kinds.Count == 0 ? nodes : WithKinds(nodes);
 
@@ -2397,7 +2348,8 @@ public sealed class MainViewModel : ObservableObject
         var missing = history.Missing(judged);
         var thisComputer = ThisComputerProfile;
         var all = DiagnosticEvaluator.EvaluateAll(judged, profiles, missing, displays, reconnectedIds, marks, monitors: monitors, guide: Guide,
-            thisComputer: thisComputer, simulated: SimulatedLaptop?.Describe());
+            thisComputer: thisComputer,
+            laptops: options.Where(option => option.Laptop != null).ToDictionary(option => option.Profile.Id, option => option.Laptop!));
         lastReport = all;
         // Each port tried keeps its last result (#342); how the ports differ is a finding, and the summary goes to the
         // exported log and the report.

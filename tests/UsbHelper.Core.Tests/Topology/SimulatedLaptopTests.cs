@@ -32,6 +32,14 @@ public class SimulatedLaptopTests
         Assert.Equal(1, mac.BuiltInHubs);
     }
 
+    // Each laptop is judged like its platform, as its own result row.
+    [Fact]
+    public void EveryLaptopNamesItsPlatform()
+    {
+        Assert.All(SimulatedLaptop.All, laptop => Assert.Contains(laptop.PlatformId, new[] { "windows-intel", "windows-arm", "macos-apple-silicon", "macos-intel" }));
+        Assert.Equal("macos-apple-silicon", SimulatedLaptop.All.Single(laptop => laptop.Name.Contains("Mac16,13", StringComparison.Ordinal)).PlatformId);
+    }
+
     [Fact]
     public void ALaptopWithoutAHubIsMeasuredAsNone()
     {

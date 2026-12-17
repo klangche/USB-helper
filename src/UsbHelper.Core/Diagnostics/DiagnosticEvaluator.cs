@@ -29,24 +29,26 @@ public static class DiagnosticEvaluator
     public static SystemsReport EvaluateAll(
         IReadOnlyList<UsbNode> tree, IReadOnlyList<ResolvedProfile> profiles, IReadOnlyList<MissingDevice> missing, int? externalDisplays = null,
         IReadOnlyCollection<string>? reconnected = null, IReadOnlyDictionary<string, CableMark>? marks = null, IReadOnlyList<UsbNode>? wholeTree = null,
-        IReadOnlyList<DisplayMonitor>? monitors = null, Guide? guide = null, ResolvedProfile? thisComputer = null, string? simulated = null)
+        IReadOnlyList<DisplayMonitor>? monitors = null, Guide? guide = null, ResolvedProfile? thisComputer = null, IReadOnlyDictionary<string, SimulatedLaptop>? laptops = null)
     {
         // #368: the connected computer is judged with what it measures.
         var here = thisComputer == null ? null
-            : new ProfileResult(thisComputer, Evaluate(tree, thisComputer, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide, measured: true, simulated: simulated));
+            : new ProfileResult(thisComputer, Evaluate(tree, thisComputer, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide, measured: true));
         if (profiles.Count == 0)
         {
             // With no system ticked, this computer's own platform and chip still judge the tree when it is measured; only with
             // neither is everything unknown.
-            var unknown = here?.Report ?? Evaluate(tree, null, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide, simulated: simulated);
+            var unknown = here?.Report ?? Evaluate(tree, null, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide);
             return new SystemsReport(unknown.Overall, unknown.Connections, [], unknown) { ThisComputer = here };
         }
         // Owner decision 2026-12-07: a ticked system with this computer's operating system and chip is this computer, so it
         // counts what this computer measures; every other ticked system is a simulation with database values.
         bool IsThisComputer(ResolvedProfile profile) => thisComputer != null && profile.Platform.Length > 0
             && profile.Platform == thisComputer.Platform && profile.Chip == thisComputer.Chip;
-        var results = profiles.Select(profile => new ProfileResult(profile,
-            Evaluate(tree, profile, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide, measured: IsThisComputer(profile), simulated: simulated))).ToList();
+        // A simulated laptop (#774) is its own row: its platform's limits, with its built-in hubs counted as tiers.
+        var results = profiles.Select(profile => laptops != null && laptops.TryGetValue(profile.Id, out var laptop)
+            ? new ProfileResult(profile, Evaluate(laptop.Apply(tree), profile, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide, measured: true, simulated: laptop.Describe()))
+            : new ProfileResult(profile, Evaluate(tree, profile, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide, measured: IsThisComputer(profile)))).ToList();
         var connections = results
             .SelectMany(result => result.Report.Connections)
             .GroupBy(line => line.Key, line => line.Value)
