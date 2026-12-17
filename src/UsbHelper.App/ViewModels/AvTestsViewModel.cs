@@ -86,6 +86,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref camera, value))
             {
+                UpdateLive();
                 Changed?.Invoke();
             }
         }
@@ -99,6 +100,7 @@ public sealed class AvTestsViewModel : ObservableObject
             if (SetField(ref chosenCamera, value))
             {
                 FillModes();
+                UpdateLive();
             }
         }
     }
@@ -407,8 +409,64 @@ public sealed class AvTestsViewModel : ObservableObject
         choose(found.FirstOrDefault(device => device.Name == current?.Name) ?? found.FirstOrDefault(device => device.IsDefault) ?? found.FirstOrDefault());
     }
 
+    // The live picture (#919): while the Tests tab is shown, the camera is ticked and no test runs, the camera is open
+    // and its picture is shown, at the camera's default size. A test run, leaving the tab or unticking closes it.
+    private CancellationTokenSource? live;
+    private Task livePicture = Task.CompletedTask;
+    private bool tabShown;
+    private bool running;
+
+    /// <summary>The Tests tab was shown or hidden; call it on the window's thread.</summary>
+    public void TabShown(bool shown)
+    {
+        ui = SynchronizationContext.Current;
+        tabShown = shown;
+        UpdateLive();
+    }
+
+    private void UpdateLive()
+    {
+        live?.Cancel();
+        live = null;
+        if (!tabShown || !camera || running || chosenCamera is not { } device)
+        {
+            return;
+        }
+        var mine = live = new CancellationTokenSource();
+        var previous = livePicture;
+        livePicture = Task.Run(async () =>
+        {
+            await previous.ConfigureAwait(false);
+            try
+            {
+                await measureCamera(device, null, 3600, ShowPreview, mine.Token).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // No permission, no camera or it is in use: no picture, and the tests say why when they run.
+            }
+        });
+    }
+
     /// <summary>Runs the ticked tests one after the other; each line it would log goes to <paramref name="note"/>.</summary>
     public async Task RunAsync(Action<string> note, CancellationToken cancel)
+    {
+        running = true;
+        live?.Cancel();
+        live = null;
+        await livePicture.ConfigureAwait(true);
+        try
+        {
+            await RunRoundAsync(note, cancel);
+        }
+        finally
+        {
+            running = false;
+            UpdateLive();
+        }
+    }
+
+    private async Task RunRoundAsync(Action<string> note, CancellationToken cancel)
     {
         ui = SynchronizationContext.Current;
         CameraText = "";

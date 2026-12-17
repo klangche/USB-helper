@@ -56,6 +56,36 @@ public class AvTestsViewModelTests
         Assert.Equal([SpeakerChannel.LeftThenRight, SpeakerChannel.Right], channels);
     }
 
+    // #919: with the Camera ticked and the tab shown, the camera is open and showing its picture; hiding the tab closes it.
+    [Fact]
+    public async Task The_camera_shows_live_while_the_tab_is_shown_and_it_is_ticked()
+    {
+        var camera = new CameraDevice("Cam", [new CameraMode(1280, 720, 30)]);
+        var opened = new TaskCompletionSource();
+        var closed = new TaskCompletionSource();
+        var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [0.1f])),
+            (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]), null,
+            async (_, _, _, _, cancel) =>
+            {
+                opened.TrySetResult();
+                try
+                {
+                    await Task.Delay(Timeout.Infinite, cancel);
+                }
+                finally
+                {
+                    closed.TrySetResult();
+                }
+                return new CameraMeasurement(0, 0, 0, 0, 0, 0, 0);
+            });
+        await vm.RefreshCamerasAsync();
+        vm.Camera = true;
+        vm.TabShown(true);
+        await opened.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        vm.TabShown(false);
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
     [Fact]
     public void The_default_device_is_chosen()
     {

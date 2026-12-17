@@ -1,4 +1,5 @@
 using System.Collections.Specialized;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using UsbHelper.App.ViewModels;
@@ -9,6 +10,7 @@ namespace UsbHelper.App;
 public partial class TestsView : UserControl
 {
     private TestsViewModel? watched;
+    private bool attached;
 
     public TestsView()
     {
@@ -34,6 +36,18 @@ public partial class TestsView : UserControl
             }
         };
         AttachedToVisualTree += (_, _) => Live.ScrollToEnd();
+        // The camera's own picture shows while this tab is (#919).
+        AttachedToVisualTree += (_, _) =>
+        {
+            attached = true;
+            (DataContext as TestsViewModel)?.Av.TabShown(true);
+        };
+        DetachedFromVisualTree += (_, _) =>
+        {
+            attached = false;
+            (DataContext as TestsViewModel)?.Av.TabShown(false);
+        };
+        DataContextChanged += (_, _) => (DataContext as TestsViewModel)?.Av.TabShown(attached);
     }
 
     // After layout, so the new line is measured before scrolling to it.
