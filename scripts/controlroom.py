@@ -850,6 +850,18 @@ def owner_steps_test():
     assert owner_steps_issue(Path("."), proj, lambda p: None, "o/r") is None, "no API access must mean no issue"
 
 
+AGENTS_CAP = 25_000   # bytes of a generated AGENTS.md (two philosophies, no Project); it is read on every turn
+OWN_AGENTS_CAP = 7_000  # bytes of this repository's own AGENTS.md
+
+
+def size_cap_check(cfg):
+    """Token budget: rare rules go into skills, so the always-loaded canon cannot grow back."""
+    n = len(generate_agents(cfg, project="").encode("utf-8"))
+    assert n <= AGENTS_CAP, f"generated AGENTS.md is {n} bytes, cap {AGENTS_CAP}: move rare rules into a skill"
+    m = len((ROOT / "AGENTS.md").read_bytes())
+    assert m <= OWN_AGENTS_CAP, f"AGENTS.md is {m} bytes, cap {OWN_AGENTS_CAP}: move rare rules into a skill"
+
+
 def self_test():
     owner_steps_test()
     english_only_check()
@@ -858,6 +870,7 @@ def self_test():
     missing = [rel for rel in MANIFEST if not (ROOT / rel).is_file()]
     assert not missing, f"MANIFEST paths missing from Controlroom: {missing}"
     cfg = {"schema_version": 1, "profile": "test", "philosophies": ["engineering", "work"], "language": "en"}
+    size_cap_check(cfg)
     with tempfile.TemporaryDirectory() as d:
         t = Path(d)
         (t / "CLAUDE.md").write_text("Use tabs.\n", encoding="utf-8")
