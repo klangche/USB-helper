@@ -113,11 +113,12 @@
 
     <!-- The header: what the result is judged by, always in view. -->
     <DockPanel DockPanel.Dock="Top" Margin="16,12,16,8" ClipToBounds="True">
-    <!-- The one overall status, always at the top right on every tab (the Results panel does not repeat it in this design). -->
-    <Border x:Name="StatusBadge" DockPanel.Dock="Right" CornerRadius="10" Padding="10,4" VerticalAlignment="Center" Margin="12,0,0,0"
+    <!-- The overall status: on the Tree tab it is the banner in the Results panel; on every other tab the same bar moves up
+         here, in the row the selectors leave free, and follows along. -->
+    <Border x:Name="StatusBadge" DockPanel.Dock="Left" CornerRadius="{DynamicResource BannerRadius}" Padding="{DynamicResource BannerPadding}" VerticalAlignment="Center" Margin="0,0,12,0"
             Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}">
       <Border.Transitions><Transitions><BrushTransition Property="Background" Duration="0:0:0.25" /></Transitions></Border.Transitions>
-      <TextBlock Text="{Binding OverallWord}" Foreground="White" FontWeight="SemiBold" FontSize="13" ToolTip.Tip="{Binding OverallText}" />
+      <TextBlock Text="{Binding OverallText}" Foreground="White" FontWeight="Bold" FontSize="{DynamicResource BannerFontSize}" TextWrapping="Wrap" />
     </Border>
     <DockPanel>
       <!-- The philosophy, systems and "judge this computer" only matter for the Tree and Overview tabs. -->
