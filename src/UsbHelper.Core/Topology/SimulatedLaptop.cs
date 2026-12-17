@@ -16,6 +16,8 @@ public sealed record SimulatedLaptop(string Name, int BuiltInHubs, string Source
     [
         new("ASUS ExpertBook B5402 (Windows, Intel, measured)", 0, "Measured on this laptop: Windows lists no hub inside it. Only the hub count is applied, not its ports, displays or USB4."),
         new("Windows laptop, Intel or AMD (database value)", 0, "Database value for windows intel and amd, not measured on a specific laptop. Only the hub count is applied."),
+        new("MacBook Pro 14-inch, M1 Max (MacBookPro18,2, measured)", 1, "Measured on a MacBookPro18,2 (Apple M1 Max, macOS 27.2.1): every controller reports UsbHostControllerTierLimit 6, so 1 hub sits inside the computer. Only the hub count is applied, not its ports or displays."),
+        new("MacBook Air, M4 (Mac16,13, measured)", 1, "Measured on a Mac16,13 (Apple M4, app 0.16.0): both controllers (AppleT8132USBXHCI) report a tier limit of 6, so 1 hub sits inside the computer. Only the hub count is applied, not its ports or displays."),
         new("MacBook, Apple silicon (M-series, database value)", 1, "Database value for every M-series Mac: 1 hub (Ochno, Lightware), tier limit 6 measured on an M1 Max only. Not measured on an M1 Pro. Only the hub count is applied."),
         new("Windows on ARM laptop (database value)", 1, "Database value, the worst case: some have a hub and Windows does not say. Not measured."),
         new("MacBook, Intel (database value)", 0, "Database value for macos intel, an owner assumption. Not measured."),

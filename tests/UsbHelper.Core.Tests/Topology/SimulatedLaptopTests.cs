@@ -15,6 +15,23 @@ public class SimulatedLaptopTests
         Assert.Single(TopologyCounts.Paths(mac.Apply(Setup))["DOCK"].ComputerHubs);
     }
 
+    // Measured on a real MacBookPro18,2 (project fixture): tier limit 6 is one hub inside.
+    [Fact]
+    public void TheM1MaxMacbookProIsMeasuredWithOneHub()
+    {
+        var mac = SimulatedLaptop.All.Single(laptop => laptop.Name.Contains("M1 Max", StringComparison.Ordinal));
+        Assert.Equal(1, mac.BuiltInHubs);
+        Assert.Contains("measured", mac.Name, StringComparison.Ordinal);
+    }
+
+    // Measured on a real Mac16,13 (setup.json from the owner): both controllers report tier limit 6.
+    [Fact]
+    public void TheM4MacbookAirIsMeasuredWithOneHub()
+    {
+        var mac = SimulatedLaptop.All.Single(laptop => laptop.Name.Contains("Mac16,13", StringComparison.Ordinal));
+        Assert.Equal(1, mac.BuiltInHubs);
+    }
+
     [Fact]
     public void ALaptopWithoutAHubIsMeasuredAsNone()
     {
