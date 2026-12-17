@@ -26,8 +26,17 @@ public sealed class ReportOptions : ObservableObject
     public int KindIndex
     {
         get => kindIndex;
-        set => SetField(ref kindIndex, Math.Clamp(value, 0, Enum.GetValues<ReportKind>().Length - 1));
+        set
+        {
+            if (SetField(ref kindIndex, Math.Clamp(value, 0, Enum.GetValues<ReportKind>().Length - 1)))
+            {
+                OnPropertyChanged(nameof(NotesHint));
+            }
+        }
     }
+
+    /// <summary>The notes box's hint: for a machine, what it does that the standard limits do not allow (a problem machine is the main reason to report one).</summary>
+    public string NotesHint => Kind == ReportKind.NewMachine ? Strings.ReportNotesHintMachine : Strings.ReportNotesHint;
 
     public ReportKind Kind => (ReportKind)kindIndex;
 

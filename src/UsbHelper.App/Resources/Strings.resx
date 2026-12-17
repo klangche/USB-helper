@@ -44,7 +44,7 @@
     <value>Judged by the {0} philosophy</value>
   </data>
   <data name="Computers" xml:space="preserve">
-    <value>Known issues</value>
+    <value>Simulate laptop</value>
   </data>
   <data name="StatusField" xml:space="preserve">
     <value>Status</value>
@@ -56,7 +56,7 @@
     <value>OS and/or chip is not defined in the {0} philosophy: {1}. Stability is not judged on this philosophy.</value>
   </data>
   <data name="NothingChecked" xml:space="preserve">
-    <value>Nothing checked: tick one or more operating systems under "{0}", or a machine under "Known issues", to judge this setup by.</value>
+    <value>Nothing checked: tick one or more operating systems under "{0}", or a laptop under "Simulate laptop", to judge this setup by.</value>
   </data>
   <data name="FindingHeaderForProfile" xml:space="preserve">
     <value>{0} · {1} · {2}</value>
@@ -143,7 +143,7 @@
     <value>Export</value>
   </data>
   <data name="ExportProfile" xml:space="preserve">
-    <value>Report this machine</value>
+    <value>Report laptop...</value>
   </data>
   <data name="DetectedComputer" xml:space="preserve">
     <value>Detected: {0}</value>
@@ -507,7 +507,7 @@ This version keeps running.</value>
     <value>Send to the project...</value>
   </data>
   <data name="ProfileTitle" xml:space="preserve">
-    <value>Report this machine</value>
+    <value>Report laptop</value>
   </data>
   <data name="ProfileCopied" xml:space="preserve">
     <value>This computer's profile is copied. Paste it into the "Computer profile" form that opened in your browser.</value>
@@ -519,7 +519,7 @@ This version keeps running.</value>
     <value>Close</value>
   </data>
   <data name="MenuExportProfile" xml:space="preserve">
-    <value>Report this _machine...</value>
+    <value>Report l_aptop...</value>
   </data>
   <data name="MenuExportLog" xml:space="preserve">
     <value>Export _log...</value>
@@ -1247,6 +1247,10 @@ This version keeps running.</value>
   </data>
   <data name="SimulateLaptop" xml:space="preserve">
     <value>Simulate laptop</value>
+  </data>
+  <data name="KnownIssueMachines" xml:space="preserve">
+    <value>Laptops with known issues</value>
+    <comment>Heading in the Simulate laptop menu for machines that break the standard limits. Ticked ones are judged by their own limits, once verified.</comment>
   </data>
   <data name="SimulateLaptopNone" xml:space="preserve">
     <value>None</value>
@@ -2282,6 +2286,9 @@ This version keeps running.</value>
   </data>
   <data name="ReportNotesHint" xml:space="preserve">
     <value>Details (optional): what you expected, what you saw, steps to repeat</value>
+  </data>
+  <data name="ReportNotesHintMachine" xml:space="preserve">
+    <value>What this laptop does that the standard limits do not allow: for example fewer tiers or displays than its platform, or a port that fails. Say which port and what you connected.</value>
   </data>
   <data name="ReportIncludes" xml:space="preserve">
     <value>The zip holds report.json (the type, your text, versions, this computer's model and chip, the profile), setup.json, tree.txt, a screenshot and the log. Serial numbers are left out. Look through it before you attach it. It is sent nowhere by the app.</value>
