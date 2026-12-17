@@ -92,7 +92,13 @@
                       IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
             <ComboBox ItemsSource="{Binding Inputs}" SelectedItem="{Binding Input}" HorizontalAlignment="Stretch"
                       IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
-            <ProgressBar Minimum="0" Maximum="1" Value="{Binding MicLevel}" Height="10" ToolTip.Tip="{x:Static res:Strings.TestsMicLevelTip}" />
+            <!-- Left and right level bars (#918). -->
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ToolTip.Tip="{x:Static res:Strings.TestsMicLevelTip}">
+              <TextBlock Grid.Row="0" Text="{x:Static res:Strings.TestsLeft}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+              <ProgressBar Grid.Row="0" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding MicLevel}" Height="8" />
+              <TextBlock Grid.Row="1" Text="{x:Static res:Strings.TestsRight}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+              <ProgressBar Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding MicLevelRight}" Height="8" Margin="0,2,0,0" />
+            </Grid>
             <TextBlock Text="{Binding MicrophoneText}" IsVisible="{Binding ShowsMicrophone}" TextWrapping="Wrap" FontSize="12" />
           </StackPanel>
         </Border>
@@ -111,7 +117,19 @@
               <RadioButton GroupName="SpeakerSource" Content="{x:Static res:Strings.TestsSourceMeasure}" IsChecked="{Binding PlayMeasure}"
                            ToolTip.Tip="{x:Static res:Strings.TestsSourceMeasureTip}" />
             </WrapPanel>
-            <ProgressBar Minimum="0" Maximum="1" Value="{Binding PlayLevel}" Height="10" ToolTip.Tip="{x:Static res:Strings.TestsPlayLevelTip}" />
+            <ComboBox SelectedIndex="{Binding ChannelIndex}" HorizontalAlignment="Stretch" ToolTip.Tip="{x:Static res:Strings.TestsChannelTip}"
+                      IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
+              <ComboBoxItem Content="{x:Static res:Strings.TestsChannelLeftRight}" />
+              <ComboBoxItem Content="{x:Static res:Strings.TestsChannelBoth}" />
+              <ComboBoxItem Content="{x:Static res:Strings.TestsChannelLeft}" />
+              <ComboBoxItem Content="{x:Static res:Strings.TestsChannelRight}" />
+            </ComboBox>
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ToolTip.Tip="{x:Static res:Strings.TestsPlayLevelTip}">
+              <TextBlock Grid.Row="0" Text="{x:Static res:Strings.TestsLeft}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+              <ProgressBar Grid.Row="0" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding PlayLevel}" Height="8" />
+              <TextBlock Grid.Row="1" Text="{x:Static res:Strings.TestsRight}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+              <ProgressBar Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding PlayLevelRight}" Height="8" Margin="0,2,0,0" />
+            </Grid>
             <TextBlock Text="{Binding SpeakerText}" IsVisible="{Binding ShowsSpeaker}" TextWrapping="Wrap" FontSize="12" />
           </StackPanel>
         </Border>
@@ -129,12 +147,12 @@
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="6">
               <!-- 16:9 whatever the camera sends: the picture is fitted inside, never stretched, and the box scales with the card. -->
-              <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" MaxWidth="480">
+              <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Right" MaxWidth="480">
                 <Border Width="480" Height="270" Background="Black" CornerRadius="6" ClipToBounds="True">
                   <Image Source="{Binding Preview}" Stretch="Uniform" />
                 </Border>
               </Viewbox>
-              <TextBlock Text="{Binding CameraText}" IsVisible="{Binding ShowsCamera}" TextWrapping="Wrap" FontSize="12" />
+              <TextBlock Text="{Binding CameraText}" IsVisible="{Binding ShowsCamera}" TextWrapping="Wrap" FontSize="12" HorizontalAlignment="Right" TextAlignment="Right" />
             </StackPanel>
           </Grid>
         </Border>

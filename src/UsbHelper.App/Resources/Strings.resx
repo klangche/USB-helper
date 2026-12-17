@@ -2490,4 +2490,25 @@ This version keeps running.</value>
   <data name="TestsWarnGlitches" xml:space="preserve">
     <value>Speaker dropouts or clicks</value>
   </data>
+  <data name="TestsLeft" xml:space="preserve">
+    <value>L</value>
+  </data>
+  <data name="TestsRight" xml:space="preserve">
+    <value>R</value>
+  </data>
+  <data name="TestsChannelTip" xml:space="preserve">
+    <value>Which speaker channel plays</value>
+  </data>
+  <data name="TestsChannelLeftRight" xml:space="preserve">
+    <value>Left, then right</value>
+  </data>
+  <data name="TestsChannelBoth" xml:space="preserve">
+    <value>Both channels</value>
+  </data>
+  <data name="TestsChannelLeft" xml:space="preserve">
+    <value>Left only</value>
+  </data>
+  <data name="TestsChannelRight" xml:space="preserve">
+    <value>Right only</value>
+  </data>
 </root>
