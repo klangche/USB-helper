@@ -2323,7 +2323,7 @@ This version keeps running.</value>
     <value>Test speed</value>
   </data>
   <data name="TestSpeedButton" xml:space="preserve">
-    <value>Test speed (about 20 s)</value>
+    <value>Test speed (30 s at most)</value>
   </data>
   <data name="TestSpeedCancel" xml:space="preserve">
     <value>Cancel</value>
@@ -2337,8 +2337,8 @@ This version keeps running.</value>
   <data name="TestSpeedReading" xml:space="preserve">
     <value>Reading it back…</value>
   </data>
-  <data name="TestSpeedSmall" xml:space="preserve">
-    <value>Writing and reading small files…</value>
+  <data name="TestSpeedMedium" xml:space="preserve">
+    <value>Writing and reading smaller files…</value>
   </data>
   <data name="TestSpeedWrite" xml:space="preserve">
     <value>Big file, write</value>
@@ -2346,8 +2346,8 @@ This version keeps running.</value>
   <data name="TestSpeedRead" xml:space="preserve">
     <value>Big file, read</value>
   </data>
-  <data name="TestSpeedSmallLabel" xml:space="preserve">
-    <value>Small files</value>
+  <data name="TestSpeedMediumLabel" xml:space="preserve">
+    <value>Smaller files</value>
   </data>
   <data name="TestSpeedVerdictSlow" xml:space="preserve">
     <value>Slow: typical of a USB 2 connection or a slow drive. Large copies take a while.</value>
@@ -2368,7 +2368,7 @@ This version keeps running.</value>
     <value>Speed test started on {0}</value>
   </data>
   <data name="TestSpeedLogDone" xml:space="preserve">
-    <value>Speed test on {0}: big write {1}, big read {2}, small files {3}</value>
+    <value>Speed test on {0}: big write {1}, big read {2}, smaller files {3}, tiny files {4}</value>
   </data>
   <data name="TestsClear" xml:space="preserve">
     <value>Clear</value>
@@ -2435,6 +2435,12 @@ This version keeps running.</value>
   </data>
   <data name="TestsMicLevelTip" xml:space="preserve">
     <value>The microphone level while it records: from -60 dBFS (left) to full scale (right).</value>
+  </data>
+  <data name="TestSpeedTiny" xml:space="preserve">
+    <value>Writing and reading many tiny files…</value>
+  </data>
+  <data name="TestSpeedTinyLabel" xml:space="preserve">
+    <value>Tiny files</value>
   </data>
   <data name="TestsPlayLevelTip" xml:space="preserve">
     <value>The level of the sound playing now: from -60 dBFS (left) to full scale (right).</value>

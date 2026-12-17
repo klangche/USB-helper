@@ -18,6 +18,11 @@ public class SpeedTestPanelTests
             SpeedTestRunner = run,
         };
         model.RefreshDrives();
+        Assert.All(model.TestDrives, choice => Assert.False(choice.IsChecked)); // a test writes to a drive: never pre-ticked
+        foreach (var choice in model.TestDrives)
+        {
+            choice.IsChecked = true;
+        }
         return model;
     }
 
@@ -27,15 +32,15 @@ public class SpeedTestPanelTests
         var model = Model((_, _, step, _) =>
         {
             step(0);
-            return new SpeedTestResult(412e6, 438e6, 96e6, 1L << 30);
+            return new SpeedTestResult(412e6, 438e6, 96e6, 1e5, 1L << 30);
         });
-        Assert.True(model.TestDrives[0].IsChecked);
         await model.RunSpeedTest();
         var row = Assert.Single(model.SpeedTestRows);
         Assert.True(row.HasNumbers);
         Assert.Equal("412 MB/s", row.Write);
         Assert.Equal("438 MB/s", row.Read);
-        Assert.Equal("96 MB/s", row.Small);
+        Assert.Equal("96 MB/s", row.Medium);
+        Assert.Equal("100 kB/s", row.Tiny);
         Assert.StartsWith("Fast", row.Status);
         Assert.False(model.IsTestRunning);
     }
@@ -47,7 +52,7 @@ public class SpeedTestPanelTests
         var model = Model((path, free, _, _) =>
         {
             asked.Add((path, free));
-            return new SpeedTestResult(1e8, 1e8, 1e6, 1L << 30);
+            return new SpeedTestResult(1e8, 1e8, 1e6, 1e5, 1L << 30);
         }, Stick, Small);
         model.TestDrives[0].IsChecked = false;
         await model.RunSpeedTest();
@@ -69,7 +74,7 @@ public class SpeedTestPanelTests
     [Fact]
     public async Task ClearEmptiesTheResultsAndTheLogButNotWhileATestRuns()
     {
-        var model = Model((_, _, _, _) => new SpeedTestResult(1e8, 1e8, 1e6, 1L << 30));
+        var model = Model((_, _, _, _) => new SpeedTestResult(1e8, 1e8, 1e6, 1e5, 1L << 30));
         await model.RunSpeedTest();
         Assert.NotEmpty(model.LiveLog);
         model.ClearCommand.Execute(null);
@@ -81,7 +86,7 @@ public class SpeedTestPanelTests
     public async Task TheAppIsKeptAwakeWhileATestRunsAndReleasedAfter()
     {
         var awake = new Awake();
-        var model = Model((_, _, _, _) => new SpeedTestResult(1e8, 1e8, 1e6, 1L << 30));
+        var model = Model((_, _, _, _) => new SpeedTestResult(1e8, 1e8, 1e6, 1e5, 1L << 30));
         model.KeepAwake = () => awake;
         await model.RunSpeedTest();
         Assert.True(awake.Disposed);
