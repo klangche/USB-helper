@@ -10,6 +10,9 @@ namespace UsbHelper.Core.AvTest;
 /// <param name="WorstGapMs">The longest time between two frames, in milliseconds.</param>
 public sealed record CameraMeasurement(int Width, int Height, int Frames, double Seconds, double Fps, int Dropped, double WorstGapMs)
 {
+    /// <summary>The picture format the camera sends over USB (YUY2, NV12, MJPEG...); null when the system does not say (#922).</summary>
+    public string? Format { get; init; }
+
     /// <summary>No frame came, or only one: nothing to measure.</summary>
     public bool HasFrames => Frames >= 2;
 }
