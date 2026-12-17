@@ -395,6 +395,17 @@ public sealed class AvTestsViewModel : ObservableObject
         }
     }
 
+    /// <summary>The errors the tests measured, one per device and kind, for the tree (#916). Kept until Clear.</summary>
+    public List<(string Device, string Text)> Warnings { get; } = [];
+
+    private void Warn(string device, string text)
+    {
+        if (!Warnings.Contains((device, text)))
+        {
+            Warnings.Add((device, text));
+        }
+    }
+
     private async Task RunCamera(Action<string> note, CancellationToken cancel)
     {
         if (ChosenCamera is not { } device)
@@ -417,7 +428,16 @@ public sealed class AvTestsViewModel : ObservableObject
             note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogCameraOpen, device.Name, mode?.ToString() ?? ""));
             try
             {
-                lines.Add(DescribeMeasurement(device, await measureCamera(device, mode, CameraSeconds, ShowPreview, cancel)));
+                var measured = await measureCamera(device, mode, CameraSeconds, ShowPreview, cancel);
+                lines.Add(DescribeMeasurement(device, measured));
+                if (!measured.HasFrames)
+                {
+                    Warn(device.Name, Strings.TestsWarnNoFrames);
+                }
+                else if (measured.Dropped > 0)
+                {
+                    Warn(device.Name, string.Format(CultureInfo.CurrentCulture, Strings.TestsWarnDropped, measured.Dropped));
+                }
             }
             catch (OperationCanceledException)
             {
@@ -426,6 +446,7 @@ public sealed class AvTestsViewModel : ObservableObject
             catch (Exception ex)
             {
                 lines.Add(string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraFailed, device.Name, ex.Message));
+                Warn(device.Name, Strings.TestsWarnFailed);
             }
             CameraText = string.Join('\n', lines);
             note(lines[^1]);
@@ -456,6 +477,14 @@ public sealed class AvTestsViewModel : ObservableObject
             var recording = await record(device, MicrophoneSeconds, ShowLevel, cancel);
             lastRecording = recording.Samples;
             MicrophoneText = Describe(device, recording.Result);
+            if (recording.Result.IsSilent)
+            {
+                Warn(device.Name, Strings.TestsWarnSilent);
+            }
+            else if (recording.Result.ClippedSamples > 0)
+            {
+                Warn(device.Name, Strings.TestsWarnClipped);
+            }
             note(MicrophoneText);
         }
         catch (OperationCanceledException)
@@ -464,6 +493,7 @@ public sealed class AvTestsViewModel : ObservableObject
         catch (Exception ex)
         {
             MicrophoneText = string.Format(CultureInfo.CurrentCulture, Strings.TestsAudioFailed, device.Name, ex.Message);
+            Warn(device.Name, Strings.TestsWarnFailed);
             note(MicrophoneText);
         }
     }
@@ -479,7 +509,16 @@ public sealed class AvTestsViewModel : ObservableObject
         note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogMeasuring, output.Name, device.Name));
         try
         {
-            SpeakerText = DescribeMeasure(output, device, await measure(device, output, MeasureSeconds, cancel));
+            var measured = await measure(device, output, MeasureSeconds, cancel);
+            SpeakerText = DescribeMeasure(output, device, measured);
+            if (!measured.SignalFound)
+            {
+                Warn(output.Name, Strings.TestsWarnNoSignal);
+            }
+            else if (measured.Count(AudioHiccupKind.Dropout) + measured.Count(AudioHiccupKind.Click) > 0)
+            {
+                Warn(output.Name, Strings.TestsWarnGlitches);
+            }
         }
         catch (OperationCanceledException)
         {
@@ -488,6 +527,7 @@ public sealed class AvTestsViewModel : ObservableObject
         catch (Exception ex)
         {
             SpeakerText = string.Format(CultureInfo.CurrentCulture, Strings.TestsAudioFailed, output.Name, ex.Message);
+            Warn(output.Name, Strings.TestsWarnFailed);
         }
         note(SpeakerText);
     }
@@ -534,6 +574,7 @@ public sealed class AvTestsViewModel : ObservableObject
         catch (Exception ex)
         {
             SpeakerText = string.Format(CultureInfo.CurrentCulture, Strings.TestsAudioFailed, device.Name, ex.Message);
+            Warn(device.Name, Strings.TestsWarnFailed);
             note(SpeakerText);
         }
     }
@@ -576,6 +617,7 @@ public sealed class AvTestsViewModel : ObservableObject
         catch (Exception ex)
         {
             SpeakerText = string.Format(CultureInfo.CurrentCulture, Strings.TestsAudioFailed, device.Name, ex.Message);
+            Warn(device.Name, Strings.TestsWarnFailed);
             note(SpeakerText);
         }
     }

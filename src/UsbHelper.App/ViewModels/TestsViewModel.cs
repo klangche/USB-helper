@@ -168,6 +168,8 @@ public sealed class TestsViewModel : ObservableObject
         SpeedTestRows.Clear();
         LiveLog.Clear();
         LastRun = null;
+        Av.Warnings.Clear();
+        WarningsChanged?.Invoke();
         history = new ThroughputHistory(clock);
         readings = 0;
         speedRan = false;
@@ -446,9 +448,15 @@ public sealed class TestsViewModel : ObservableObject
     /// <summary>The room name now, for the run's fingerprint; set by the main view model.</summary>
     public Func<string?>? RoomName { get; set; }
 
+    /// <summary>Called when the measured errors change, for the tree's warnings (#916).</summary>
+    public Action? WarningsChanged { get; set; }
+
+    /// <summary>The measured errors by device name.</summary>
+    public IReadOnlyList<(string Device, string Text)> Warnings => Av.Warnings;
+
     /// <summary>The fingerprint of the setup and room as they are now (#901).</summary>
     public string CurrentFingerprint() => TestRun.Code(
-        RoomName?.Invoke(),
+        null,
         Nodes(snapshot().Tree).Where(node => node.Kind is UsbNodeKind.Device or UsbNodeKind.Hub).Select(node => (node.Id, node.Name)));
 
     /// <summary>Runs the audio tests; a run with only audio ticked ends when they do.</summary>
@@ -464,6 +472,7 @@ public sealed class TestsViewModel : ObservableObject
             {
                 round++;
                 await Av.RunAsync(Note, mine.Token);
+                WarningsChanged?.Invoke();
                 if (!mine.IsCancellationRequested)
                 {
                     foreach (var text in new[] { Av.CameraText, Av.MicrophoneText, Av.SpeakerText }.Where(text => text.Length > 0))

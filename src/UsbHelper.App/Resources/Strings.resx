@@ -2469,4 +2469,25 @@ This version keeps running.</value>
   <data name="ReportTestsRunHead" xml:space="preserve">
     <value>Started {0}. Target: {1}. Ran for {2}.</value>
   </data>
+  <data name="TestsWarnNoFrames" xml:space="preserve">
+    <value>Camera gave no frames</value>
+  </data>
+  <data name="TestsWarnDropped" xml:space="preserve">
+    <value>Camera dropped {0} frames</value>
+  </data>
+  <data name="TestsWarnFailed" xml:space="preserve">
+    <value>Test failed</value>
+  </data>
+  <data name="TestsWarnSilent" xml:space="preserve">
+    <value>Microphone heard nothing</value>
+  </data>
+  <data name="TestsWarnClipped" xml:space="preserve">
+    <value>Microphone clipped</value>
+  </data>
+  <data name="TestsWarnNoSignal" xml:space="preserve">
+    <value>Speaker signal not heard</value>
+  </data>
+  <data name="TestsWarnGlitches" xml:space="preserve">
+    <value>Speaker dropouts or clicks</value>
+  </data>
 </root>

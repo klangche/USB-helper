@@ -23,6 +23,18 @@ public class AvTestsViewModelTests
         return vm;
     }
 
+    // #916: an error the test measured is kept by device name, for the tree.
+    [Fact]
+    public async Task A_silent_microphone_is_kept_as_a_warning_for_the_tree()
+    {
+        var vm = Make(record: (_, seconds, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(seconds, double.NegativeInfinity, double.NegativeInfinity, 0, seconds), [0f])));
+        vm.Microphone = true;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.Equal([("USB Mic", Strings())], vm.Warnings);
+    }
+
+    private static string Strings() => UsbHelper.App.Resources.Strings.TestsWarnSilent;
+
     [Fact]
     public void The_default_device_is_chosen()
     {

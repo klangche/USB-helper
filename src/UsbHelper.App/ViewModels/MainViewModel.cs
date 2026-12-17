@@ -299,7 +299,7 @@ public sealed class MainViewModel : ObservableObject
     public AlivenessViewModel Aliveness { get; } = new();
 
     /// <summary>The Tests window (#587, #715): Speed and Reconnects between Start and Stop, with a live log.</summary>
-    public TestsViewModel Tests => field ??= new TestsViewModel(() => new TestsSnapshot(tree, otherHalves)) { Did = UserDid, RoomName = () => RoomName };
+    public TestsViewModel Tests => field ??= new TestsViewModel(() => new TestsSnapshot(tree, otherHalves)) { Did = UserDid, RoomName = () => RoomName, WarningsChanged = ApplyTestWarnings };
 
     /// <summary>
     /// A user action (#714): one log line, and the same text as a label on the aliveness strip, so the two never disagree.
@@ -1769,19 +1769,21 @@ public sealed class MainViewModel : ObservableObject
     // #230: the company name only while branding is unlocked; the room whenever one is entered.
     private string? CompanyName => Settings.Branding?.CompanyName;
 
-    /// <summary>Set when the person has said the old test results may go in the report even though the setup or room looks different (#901).</summary>
-    public bool IncludeOldTests { get; set; }
+    // #916: every device the tests measured wrong gets a warning in the tree, matched by name; Clear removes them.
+    private void ApplyTestWarnings()
+    {
+        foreach (var item in Roots.SelectMany(Flat).Where(item => item.IsDevice))
+        {
+            var texts = Tests.Warnings.Where(warning => warning.Device.Length > 0 && item.Text.Contains(warning.Device, StringComparison.OrdinalIgnoreCase)).Select(warning => warning.Text).ToList();
+            item.ShowTestWarning(texts.Count == 0 ? null : string.Join(", ", texts));
+        }
+    }
 
-    // The last finished test run as report lines. It counts when it is fresh and was made on this setup in this room,
-    // or when the person said to include it.
+    // The last finished test run as report lines, only while its devices are still connected (#906): like the rest of
+    // the report it says what is plugged in now, so a run on other devices is left out.
     private List<string> TestsRunLines()
     {
-        if (Tests.LastRun is not { } run)
-        {
-            return [];
-        }
-        var current = run.Fingerprint == Tests.CurrentFingerprint() && DateTimeOffset.UtcNow - run.End < UsbHelper.Core.AvTest.TestRun.Stale;
-        if (!current && !IncludeOldTests)
+        if (Tests.LastRun is not { } run || run.Fingerprint != Tests.CurrentFingerprint())
         {
             return [];
         }
