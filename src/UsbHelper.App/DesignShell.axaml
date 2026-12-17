@@ -9,15 +9,15 @@
   <!-- The new design (side track): a sidebar, an always-visible header and the live line around the same tree and the same
        view model. The sidebar list picks the tab. Same on Windows and Mac. -->
   <UserControl.Resources>
-    <!-- This design's sizes for the kind mark in the tree (a small round icon chip) and the Results banner (smaller, quieter). -->
-    <CornerRadius x:Key="KindChipRadius">8</CornerRadius>
-    <Thickness x:Key="KindChipPadding">0</Thickness>
-    <x:Double x:Key="KindChipMinWidth">16</x:Double>
-    <x:Double x:Key="KindChipHeight">16</x:Double>
-    <x:Double x:Key="KindChipFontSize">9</x:Double>
+    <!-- This design's sizes for the kind mark in the tree (a small rounded tag like the ProAV mark) and the Results banner (smaller, quieter). -->
+    <CornerRadius x:Key="KindChipRadius">3</CornerRadius>
+    <Thickness x:Key="KindChipPadding">5,1</Thickness>
+    <x:Double x:Key="KindChipMinWidth">0</x:Double>
+    <x:Double x:Key="KindChipHeight">NaN</x:Double>
+    <x:Double x:Key="KindChipFontSize">10</x:Double>
     <CornerRadius x:Key="BannerRadius">10</CornerRadius>
     <Thickness x:Key="BannerPadding">8,3</Thickness>
-    <x:Double x:Key="BannerFontSize">12</x:Double>
+    <x:Double x:Key="BannerFontSize">13</x:Double>
   </UserControl.Resources>
   <UserControl.Styles>
     <!-- Sidebar tabs, System Settings style: a calm list, a rounded accent pill on the selected tab. Local to this shell. -->
@@ -30,7 +30,8 @@
       <Setter Property="CornerRadius" Value="8" />
       <Setter Property="Padding" Value="12,8" />
       <Setter Property="Margin" Value="0,2" />
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="MinHeight" Value="32" />
     </Style>
     <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter">
       <Setter Property="Background" Value="#007AFF" />
@@ -51,10 +52,12 @@
       <DockPanel>
       <!-- Refresh: just the text and its keys, at the bottom. -->
       <Button DockPanel.Dock="Bottom" Command="{Binding RefreshCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-              Background="Transparent" BorderThickness="0" Padding="12,6">
+              Background="Transparent" BorderThickness="0" Padding="12,6" MinHeight="32" Click="RefreshPulse">
         <DockPanel>
-          <TextBlock x:Name="RefreshKeys" DockPanel.Dock="Right" FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
-          <TextBlock Text="↻ Refresh" />
+          <TextBlock x:Name="RefreshKeys" DockPanel.Dock="Right" FontSize="13" Opacity="0.7" VerticalAlignment="Center" />
+          <TextBlock x:Name="RefreshLabel" Text="↻ Refresh">
+            <TextBlock.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.2" /></Transitions></TextBlock.Transitions>
+          </TextBlock>
         </DockPanel>
       </Button>
       <StackPanel Spacing="2">
@@ -216,6 +219,8 @@
     <!-- Always in view, next to the computer model: the overall result in its colour, one short word. -->
     <Border x:Name="StatusBadge" CornerRadius="10" Padding="10,3" VerticalAlignment="Center" Margin="0"
             Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}">
+      <!-- The colour morphs when the status changes, instead of swapping (Controlroom rule 21). -->
+      <Border.Transitions><Transitions><BrushTransition Property="Background" Duration="0:0:0.25" /></Transitions></Border.Transitions>
       <TextBlock Text="{Binding OverallWord}" Foreground="White" FontWeight="SemiBold" FontSize="13" />
     </Border>
 
@@ -224,6 +229,9 @@
 
     <!-- Tabs, not windows or popups; the results always sit beside the tree. -->
     <TabControl x:Name="Tabs" Margin="16,0,16,12" SelectionChanged="TabChanged">
+      <TabControl.PageTransition>
+        <CrossFade Duration="0:0:0.2" />
+      </TabControl.PageTransition>
       <TabItem Header="Tree" FontSize="14">
         <Grid ColumnDefinitions="*,6,280">
           <DockPanel>
@@ -232,7 +240,7 @@
             <app:TreeArea />
           </DockPanel>
           <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
-          <app:ResultsArea Grid.Column="2" />
+          <app:ResultsArea x:Name="Results" Grid.Column="2" />
         </Grid>
       </TabItem>
       <TabItem Header="Overview" FontSize="14">
@@ -245,16 +253,16 @@
         <app:LogView DataContext="{Binding Log}" />
       </TabItem>
       <TabItem Header="Export" FontSize="14">
-        <StackPanel Spacing="8" HorizontalAlignment="Left">
-          <ContentControl x:Name="ExportHost" Width="420" />
-          <TextBlock x:Name="ExportResultLine" TextWrapping="Wrap" Width="420" />
+        <StackPanel Spacing="8" HorizontalAlignment="Stretch" MaxWidth="800">
+          <ContentControl x:Name="ExportHost" HorizontalContentAlignment="Stretch" />
+          <TextBlock x:Name="ExportResultLine" TextWrapping="Wrap" />
         </StackPanel>
       </TabItem>
       <TabItem Header="Settings" FontSize="14">
         <ScrollViewer>
-          <StackPanel Spacing="10" HorizontalAlignment="Left">
+          <StackPanel Spacing="10" HorizontalAlignment="Stretch" MaxWidth="1000">
             <!-- Updates and licence live in Settings in this design, not in the Help menu. -->
-            <StackPanel Margin="16,8,16,0" Spacing="6" Width="608">
+            <StackPanel Margin="16,8,16,0" Spacing="6">
               <TextBlock Text="Updates" FontWeight="SemiBold" />
               <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding Update, Converter={x:Static ObjectConverters.IsNotNull}}">
                 <Button Content="{x:Static res:Strings.MenuCheckForUpdates}" Command="{Binding Update.CheckNow}" />
@@ -266,7 +274,7 @@
                 <TextBlock Text="{Binding Unlock.UnlockedText}" IsVisible="{Binding Unlock.FeaturesUnlocked}" VerticalAlignment="Center" Opacity="0.8" />
               </StackPanel>
             </StackPanel>
-            <ContentControl x:Name="SettingsHost" HorizontalAlignment="Left" />
+            <ContentControl x:Name="SettingsHost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" />
           </StackPanel>
         </ScrollViewer>
       </TabItem>
