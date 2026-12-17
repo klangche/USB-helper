@@ -132,6 +132,11 @@ public class MenuTests
         Assert.Equal("Limit too low", json.RootElement.GetProperty("title").GetString());
         Assert.Equal("21K5", json.RootElement.GetProperty("computer").GetProperty("model").GetString());
         Assert.DoesNotContain("PC-ROOM-12", json.RootElement.GetRawText(), StringComparison.Ordinal);
+        // The proof is inside the file, and a laptop report carries the same text in the form (owner 2026-12-17).
+        var proof = json.RootElement.GetProperty("proof").GetString()!;
+        Assert.StartsWith("System: ", proof, StringComparison.Ordinal);
+        Assert.Contains("&proof=", viewModel.ReportLink(ReportKind.NewMachine, "Mine").AbsoluteUri, StringComparison.Ordinal);
+        Assert.DoesNotContain("&proof=", viewModel.ReportLink(ReportKind.Bug, "Crash").AbsoluteUri, StringComparison.Ordinal);
 
         var url = viewModel.ReportLink(ReportKind.Bug, "Crash").AbsoluteUri;
         Assert.StartsWith("https://github.com/klangche/USB-helper/issues/new?template=report.yml&title=", url, StringComparison.Ordinal);

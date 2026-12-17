@@ -1580,18 +1580,23 @@ public sealed class MainViewModel : ObservableObject
             },
             // The same text as a computer file in the database, when the computer reports its model.
             ["profile"] = CanExport ? ExportProfile() : null,
+            // What the system reported, so a reported laptop can be checked: the same text the issue form carries.
+            ["proof"] = Proof(),
         };
         var json = System.Text.Json.JsonSerializer.Serialize(report, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
         Export(output, ExportParts.Setup | ExportParts.Tree | ExportParts.Screenshot | ExportParts.Log, screenshot, created,
             extra: [("report.json", Encoding.UTF8.GetBytes(json))]);
     }
 
+    /// <summary>The measured facts of this computer, in plain lines (see <see cref="ReportProof"/>).</summary>
+    private string Proof() => ReportProof.Text(tree, OperatingSystemName(), RunningVersion, DatabaseMarker);
+
     /// <summary>The GitHub issue form for a report, with the type and title filled in and the model and platform when known.</summary>
     public Uri ReportLink(ReportKind kind, string title)
     {
         var model = $"{identity.Manufacturer} {identity.Model}".Trim();
         var platform = string.Join(", ", new[] { identity.Platform, identity.Chip }.Where(each => !string.IsNullOrWhiteSpace(each)));
-        return Submissions.Report(kind, title, model, platform, RunningVersion);
+        return Submissions.Report(kind, title, model, platform, RunningVersion, kind == ReportKind.NewMachine ? Proof() : null);
     }
 
     /// <summary>File > Export log: the same export as the log window's button.</summary>

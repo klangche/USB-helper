@@ -1,5 +1,5 @@
 name: Report (machine, wrong result, philosophy, bug, feature)
-description: Evidence from File > Report this machine or File > Submit bug or request
+description: Evidence from File > Report laptop or File > Submit bug or request
 title: "Report: <what happened>"
 labels: [report]
 body:
@@ -27,6 +27,11 @@ body:
     id: version
     attributes:
       label: USB-helper version
+  - type: textarea
+    id: proof
+    attributes:
+      label: Proof from the app (laptop reports)
+      description: What the app measured, filled in for you. The same text is in report.json under "proof"; the zip holds the rest.
   - type: textarea
     id: zip
     attributes:
