@@ -14,11 +14,7 @@ public partial class DesignShell : UserControl
     public DesignShell()
     {
         InitializeComponent();
-        // The overall status lives in the header on every tab here, so the Results panel does not repeat it.
-        if (Results.FindControl<Border>("OverallBanner") is { } banner)
-        {
-            banner.IsVisible = false;
-        }
+        StatusBadge.IsVisible = false;
         if (MotionPolicy.Reduced)
         {
             StatusBadge.Transitions = null;
@@ -116,6 +112,55 @@ public partial class DesignShell : UserControl
         {
             treeShot = window.TakeScreenshot();
         }
+        if (Tabs.SelectedIndex == 0 && Results.FindControl<Border>("OverallBanner") is { IsVisible: true } banner)
+        {
+            bannerSpot = banner.TranslatePoint(default, this);
+        }
+    }
+
+    private Point? bannerSpot;
+    private readonly DispatcherTimer flight = new() { Interval = TimeSpan.FromMilliseconds(16) };
+
+    /// <summary>The overall status bar rises from the Results banner's place into the top row (Controlroom rules 20 and 21).</summary>
+    private void RiseStatus()
+    {
+        flight.Stop();
+        StatusBadge.RenderTransform = null;
+        StatusBadge.Opacity = 1;
+        if (MotionPolicy.Reduced || bannerSpot is not { } from)
+        {
+            return;
+        }
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (StatusBadge.TranslatePoint(default, this) is not { } home)
+            {
+                return;
+            }
+            var offset = from - home;
+            var started = DateTime.UtcNow;
+            var move = new TranslateTransform(offset.X, offset.Y);
+            StatusBadge.RenderTransform = move;
+            StatusBadge.Opacity = 0;
+            flight.Tick -= Step;
+            flight.Tick += Step;
+            flight.Start();
+
+            void Step(object? sender, EventArgs args)
+            {
+                var t = Math.Min(1, (DateTime.UtcNow - started).TotalMilliseconds / 250);
+                var rest = Math.Pow(1 - t, 3);
+                move.X = offset.X * rest;
+                move.Y = offset.Y * rest;
+                StatusBadge.Opacity = 1 - rest;
+                if (t >= 1)
+                {
+                    flight.Stop();
+                    StatusBadge.RenderTransform = null;
+                    StatusBadge.Opacity = 1;
+                }
+            }
+        }, DispatcherPriority.Background);
     }
 
     // The Export tab: the export choices inline, instead of a popup. A new set of choices each time it opens.
@@ -164,7 +209,13 @@ public partial class DesignShell : UserControl
         {
             return;
         }
-        Judging.IsVisible = Tabs.SelectedIndex <= 1;
+        // The selectors only on Tree; elsewhere the overall status bar takes their row.
+        Judging.IsVisible = Tabs.SelectedIndex == 0;
+        StatusBadge.IsVisible = Tabs.SelectedIndex != 0;
+        if (StatusBadge.IsVisible)
+        {
+            RiseStatus();
+        }
         if (e.Source == Tabs && Tabs.SelectedIndex == 0)
         {
             StopBlinking();
