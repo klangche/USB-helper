@@ -79,14 +79,14 @@ public sealed class TestsViewModel : ObservableObject
 
     public bool HasNoTestDrives => TestDrives.Count == 0;
 
-    /// <summary>Looks for drives again; the window calls it when it opens. Drives found before keep their tick; new ones start ticked.</summary>
+    /// <summary>Looks for drives again; the window calls it when it opens. Drives found before keep their tick; new ones start unticked: a test writes to a drive, so it is never pre-ticked.</summary>
     public void RefreshDrives()
     {
         var before = TestDrives.ToDictionary(choice => choice.Drive.Path, choice => choice.IsChecked);
         TestDrives.Clear();
         foreach (var drive in DriveLister())
         {
-            TestDrives.Add(new DriveChoice(drive, before.GetValueOrDefault(drive.Path, true), RunSpeedTestCommand.Refresh));
+            TestDrives.Add(new DriveChoice(drive, before.GetValueOrDefault(drive.Path, false), RunSpeedTestCommand.Refresh));
         }
         RunSpeedTestCommand.Refresh();
         OnPropertyChanged(nameof(HasTestDrives));
@@ -120,7 +120,8 @@ public sealed class TestsViewModel : ObservableObject
                     {
                         0 => Strings.TestSpeedWriting,
                         1 => Strings.TestSpeedReading,
-                        _ => Strings.TestSpeedSmall,
+                        2 => Strings.TestSpeedMedium,
+                        _ => Strings.TestSpeedTiny,
                     }, token), token);
                     row.Finish(result, DiskSpeedTest.Verdict(result) switch
                     {
@@ -128,7 +129,7 @@ public sealed class TestsViewModel : ObservableObject
                         SpeedVerdict.Moderate => Strings.TestSpeedVerdictModerate,
                         _ => Strings.TestSpeedVerdictFast,
                     });
-                    Note(string.Format(CultureInfo.CurrentCulture, Strings.TestSpeedLogDone, drive.Name, row.Write, row.Read, row.Small));
+                    Note(string.Format(CultureInfo.CurrentCulture, Strings.TestSpeedLogDone, drive.Name, row.Write, row.Read, row.Medium, row.Tiny));
                 }
                 catch (OperationCanceledException)
                 {
@@ -840,7 +841,9 @@ public sealed class SpeedTestRow(string name) : ObservableObject
 
     public string Read { get; private set; } = "";
 
-    public string Small { get; private set; } = "";
+    public string Medium { get; private set; } = "";
+
+    public string Tiny { get; private set; } = "";
 
     public bool HasNumbers { get; private set; }
 
@@ -848,11 +851,13 @@ public sealed class SpeedTestRow(string name) : ObservableObject
     {
         Write = TestsViewModel.Rate(result.WriteBytesPerSecond);
         Read = TestsViewModel.Rate(result.ReadBytesPerSecond);
-        Small = TestsViewModel.Rate(result.SmallBytesPerSecond);
+        Medium = TestsViewModel.Rate(result.MediumBytesPerSecond);
+        Tiny = TestsViewModel.Rate(result.TinyBytesPerSecond);
         HasNumbers = true;
         OnPropertyChanged(nameof(Write));
         OnPropertyChanged(nameof(Read));
-        OnPropertyChanged(nameof(Small));
+        OnPropertyChanged(nameof(Medium));
+        OnPropertyChanged(nameof(Tiny));
         OnPropertyChanged(nameof(HasNumbers));
         Status = verdict;
     }

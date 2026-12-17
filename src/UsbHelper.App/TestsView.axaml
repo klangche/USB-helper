@@ -160,10 +160,11 @@
             <DataTemplate x:DataType="vm:SpeedTestRow">
               <StackPanel Spacing="2" Margin="0,4,0,0">
                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                <Grid ColumnDefinitions="*,*,*" IsVisible="{Binding HasNumbers}">
+                <Grid ColumnDefinitions="*,*,*,*" IsVisible="{Binding HasNumbers}">
                   <StackPanel Grid.Column="0"><TextBlock Text="{Binding Write}" FontWeight="Bold" /><TextBlock Text="{x:Static res:Strings.TestSpeedWrite}" FontSize="12" TextWrapping="Wrap" /></StackPanel>
                   <StackPanel Grid.Column="1"><TextBlock Text="{Binding Read}" FontWeight="Bold" /><TextBlock Text="{x:Static res:Strings.TestSpeedRead}" FontSize="12" TextWrapping="Wrap" /></StackPanel>
-                  <StackPanel Grid.Column="2"><TextBlock Text="{Binding Small}" FontWeight="Bold" /><TextBlock Text="{x:Static res:Strings.TestSpeedSmallLabel}" FontSize="12" TextWrapping="Wrap" /></StackPanel>
+                  <StackPanel Grid.Column="2"><TextBlock Text="{Binding Medium}" FontWeight="Bold" /><TextBlock Text="{x:Static res:Strings.TestSpeedMediumLabel}" FontSize="12" TextWrapping="Wrap" /></StackPanel>
+                  <StackPanel Grid.Column="3"><TextBlock Text="{Binding Tiny}" FontWeight="Bold" /><TextBlock Text="{x:Static res:Strings.TestSpeedTinyLabel}" FontSize="12" TextWrapping="Wrap" /></StackPanel>
                 </Grid>
                 <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
               </StackPanel>
