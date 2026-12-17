@@ -1,6 +1,7 @@
 using UsbHelper.App.AvTest;
 using UsbHelper.App.ViewModels;
 using UsbHelper.Core.AvTest;
+using UsbHelper.Core.Detection;
 
 namespace UsbHelper.App.Tests;
 
@@ -84,6 +85,25 @@ public class AvTestsViewModelTests
         await opened.Task.WaitAsync(TimeSpan.FromSeconds(5));
         vm.TabShown(false);
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    // #922: a raw format that needs more than the camera's link carries is said so and kept as a tree warning.
+    [Fact]
+    public async Task A_raw_format_too_big_for_the_link_is_reported_and_warned()
+    {
+        var camera = new CameraDevice("Cam", [new CameraMode(1920, 1080, 30)]);
+        var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [0.1f])),
+            (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]), null,
+            (_, mode, _, _, _) => Task.FromResult(new CameraMeasurement(1920, 1080, 150, 5, 29.8, 0, 40) { Format = "YUY2" }))
+        {
+            LinkOf = _ => UsbLinkSpeed.High,
+        };
+        await vm.RefreshCamerasAsync();
+        vm.Camera = true;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.Contains("YUY2", vm.CameraText);
+        Assert.Contains("more than a 480 Mbit/s link carries", vm.CameraText);
+        Assert.Contains(("Cam", UsbHelper.App.Resources.Strings.TestsWarnBandwidth), vm.Warnings);
     }
 
     [Fact]

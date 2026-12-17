@@ -108,6 +108,8 @@ internal static class WindowsCameras
                 await source.SetFormatAsync(format);
             }
         }
+        // The format on the wire (NV12, YUY2, MJPG...), as the camera is set now (#922).
+        var wireFormat = source.CurrentFormat?.Subtype ?? "";
         var times = new List<double>();
         var width = 0;
         var height = 0;
@@ -184,7 +186,7 @@ internal static class WindowsCameras
         }
         lock (times)
         {
-            return CameraFrameAnalysis.Analyze(times, width, height);
+            return CameraFrameAnalysis.Analyze(times, width, height) with { Format = wireFormat };
         }
     }
 }

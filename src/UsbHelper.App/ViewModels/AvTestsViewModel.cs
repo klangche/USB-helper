@@ -3,6 +3,7 @@ using System.Globalization;
 using UsbHelper.App.AvTest;
 using UsbHelper.App.Resources;
 using UsbHelper.Core.AvTest;
+using UsbHelper.Core.Detection;
 
 namespace UsbHelper.App.ViewModels;
 
@@ -575,7 +576,12 @@ public sealed class AvTestsViewModel : ObservableObject
             try
             {
                 var measured = await measureCamera(device, mode, CameraSeconds, ShowPreview, cancel);
-                lines.Add(DescribeMeasurement(device, measured));
+                var bandwidth = BandwidthOf(device, measured);
+                lines.Add(DescribeMeasurement(device, measured) + Describe(bandwidth));
+                if (bandwidth?.TooBig == true)
+                {
+                    Warn(device.Name, Strings.TestsWarnBandwidth);
+                }
                 if (!measured.HasFrames)
                 {
                     Warn(device.Name, Strings.TestsWarnNoFrames);
@@ -597,6 +603,36 @@ public sealed class AvTestsViewModel : ObservableObject
             CameraText = string.Join('\n', lines);
             note(lines[^1]);
         }
+    }
+
+    /// <summary>The link speed of a connected device by its name, from the tree; null when not found. Set by the tests panel.</summary>
+    public Func<string, UsbLinkSpeed?>? LinkOf { get; set; }
+
+    private CameraBandwidth? BandwidthOf(CameraDevice device, CameraMeasurement result) =>
+        result.HasFrames && !string.IsNullOrEmpty(result.Format)
+            ? CameraBandwidth.Of(result.Format, result.Width, result.Height, result.Fps, LinkOf?.Invoke(device.Name))
+            : null;
+
+    /// <summary>" Format YUY2, raw: needs about 995 Mbit/s of a 480 Mbit/s link, too much for it." or "" when the format is unknown.</summary>
+    public static string Describe(CameraBandwidth? info)
+    {
+        if (info == null || info.Format.Length == 0)
+        {
+            return "";
+        }
+        if (info.Compressed)
+        {
+            return " " + string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraCompressed, info.Format);
+        }
+        if (info.RequiredMbps is not { } need)
+        {
+            return " " + string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraFormatOnly, info.Format);
+        }
+        if (info.LinkMbps is not { } link)
+        {
+            return " " + string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraRaw, info.Format, need);
+        }
+        return " " + string.Format(CultureInfo.CurrentCulture, info.TooBig == true ? Strings.TestsCameraRawTooBig : Strings.TestsCameraRawOnLink, info.Format, need, link);
     }
 
     /// <summary>"BRIO: 1920×1080, 29.8 fps over 5.0 s, 0 dropped frames, longest gap 41 ms."</summary>
