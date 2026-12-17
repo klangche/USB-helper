@@ -1557,10 +1557,10 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>
     /// The report zip: report.json (type, title, notes, versions, this computer's model and chip, its profile) next to
-    /// setup.json, tree.txt, screenshot.png and log.txt. It goes to the user's own file and is attached by hand to the
+    /// setup.json, tree.txt, screenshot.png and log.txt, and crash.log (the log of a run that ended abnormally) when given. It goes to the user's own file and is attached by hand to the
     /// GitHub issue; the app sends nothing.
     /// </summary>
-    public void WriteReportZip(Stream output, ReportKind kind, string title, string notes, byte[] screenshot, DateTime created)
+    public void WriteReportZip(Stream output, ReportKind kind, string title, string notes, byte[] screenshot, DateTime created, string? crashLog = null)
     {
         var report = new Dictionary<string, object?>
         {
@@ -1585,7 +1585,7 @@ public sealed class MainViewModel : ObservableObject
         };
         var json = System.Text.Json.JsonSerializer.Serialize(report, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
         Export(output, ExportParts.Setup | ExportParts.Tree | ExportParts.Screenshot | ExportParts.Log, screenshot, created,
-            extra: [("report.json", Encoding.UTF8.GetBytes(json))]);
+            extra: [("report.json", Encoding.UTF8.GetBytes(json)), .. crashLog == null ? [] : new[] { ("crash.log", Encoding.UTF8.GetBytes(crashLog)) }]);
     }
 
     /// <summary>The measured facts of this computer, in plain lines (see <see cref="ReportProof"/>).</summary>

@@ -81,6 +81,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         sessionTimer.Tick += (_, _) => (DataContext as MainViewModel)?.SessionTick();
         Opened += (_, _) => sessionTimer.Start();
         Opened += (_, _) => FitToScreen();
+        Opened += (_, _) => _ = OfferCrashReport();
         Closed += (_, _) => sessionTimer.Stop();
         Activated += (_, _) => (DataContext as MainViewModel)?.SessionActivated();
         // A window (Settings, Tests, Report...) closed and this one is in front again: search for updates if the app is stale.
@@ -449,19 +450,45 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
     // The report popup (type, title, notes). The screenshot is taken first, so it shows the window as it was. Then the zip is
     // saved where the user chooses and the GitHub form opens; the user attaches the zip by hand. Nothing is sent by the app.
-    async void IMainWindowActions.ShowReport(ReportKind kind)
+    void IMainWindowActions.ShowReport(ReportKind kind) => _ = ShowReport(kind, "", null);
+
+    // After a run that ended abnormally (the log on disk): asks once; Report opens the report popup as a bug with that log.
+    private async Task OfferCrashReport()
+    {
+        if (CrashLog.Current is not { } crash || DataContext is not MainViewModel viewModel || crash.PendingText() is not { } text)
+        {
+            return;
+        }
+        var choice = viewModel.Settings.OfferCrashReport ? await new CrashPromptWindow().ShowDialog<string>(this) : "never";
+        if (choice == "report")
+        {
+            if (await ShowReport(ReportKind.Bug, Strings.CrashReportTitle, text))
+            {
+                crash.Dismiss();
+            }
+            return;
+        }
+        crash.Dismiss();
+        if (choice == "never")
+        {
+            viewModel.Settings.OfferCrashReport = false;
+        }
+    }
+
+    // Returns whether the report was saved.
+    private async Task<bool> ShowReport(ReportKind kind, string title, string? crashLog)
     {
         if (DataContext is not MainViewModel viewModel)
         {
-            return;
+            return false;
         }
         try
         {
             var screenshot = Screenshot();
-            var options = new ReportOptions(kind);
+            var options = new ReportOptions(kind, title);
             if (!await new ReportWindow { DataContext = options }.ShowDialog<bool>(this))
             {
-                return;
+                return false;
             }
             var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
@@ -472,20 +499,22 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             });
             if (file == null)
             {
-                return;
+                return false;
             }
             using var buffer = new MemoryStream();
-            viewModel.WriteReportZip(buffer, options.Kind, options.Title, options.Notes, screenshot, DateTime.Now);
+            viewModel.WriteReportZip(buffer, options.Kind, options.Title, options.Notes, screenshot, DateTime.Now, crashLog);
             await using (var stream = await file.OpenWriteAsync())
             {
                 await stream.WriteAsync(buffer.ToArray());
             }
             ((IMainWindowActions)this).OpenLink(viewModel.ReportLink(options.Kind, options.Title));
             ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ReportSaved, file.Name);
+            return true;
         }
         catch (Exception ex)
         {
             ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ReportFailed, ex.Message);
+            return false;
         }
     }
 

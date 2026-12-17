@@ -105,6 +105,13 @@ public sealed class SettingsViewModel : ObservableObject
     /// </summary>
     public bool AppUpdates { get; set; } = true;
 
+    /// <summary>Whether the next start offers to report a run that ended abnormally.</summary>
+    public bool OfferCrashReport
+    {
+        get => current.OfferCrashReport;
+        set => Change(current with { OfferCrashReport = value }, Strings.SettingsOfferCrashReport, OnOff(value));
+    }
+
     /// <summary>The stored choice; it is kept while locked and used again on unlock (#246).</summary>
     public bool OfferBetas
     {
@@ -476,6 +483,10 @@ public sealed class SettingsViewModel : ObservableObject
             OnPropertyChanged(nameof(OfferBetas));
             OnPropertyChanged(nameof(BetasOffered));
         }
+        if (before.OfferCrashReport != current.OfferCrashReport)
+        {
+            OnPropertyChanged(nameof(OfferCrashReport));
+        }
         if (before.RememberCheckedProfiles != current.RememberCheckedProfiles)
         {
             OnPropertyChanged(nameof(RememberCheckedProfiles));
@@ -506,7 +517,7 @@ public sealed class SettingsViewModel : ObservableObject
 
     // The lists are compared by content, so an unchanged choice writes nothing.
     private static bool Same(AppSettings a, AppSettings b) =>
-        a.CheckForUpdatesAtStart == b.CheckForUpdatesAtStart && a.DownloadDatabaseUpdates == b.DownloadDatabaseUpdates && a.OfferBetas == b.OfferBetas
+        a.CheckForUpdatesAtStart == b.CheckForUpdatesAtStart && a.DownloadDatabaseUpdates == b.DownloadDatabaseUpdates && a.OfferBetas == b.OfferBetas && a.OfferCrashReport == b.OfferCrashReport
         && a.RememberCheckedProfiles == b.RememberCheckedProfiles && a.CompanyName == b.CompanyName
         && a.LicenceEmail == b.LicenceEmail && a.LicenceCode == b.LicenceCode && a.StoreProOwned == b.StoreProOwned
         && a.CheckedOperatingSystems.SequenceEqual(b.CheckedOperatingSystems) && a.CheckedComputers.SequenceEqual(b.CheckedComputers)
