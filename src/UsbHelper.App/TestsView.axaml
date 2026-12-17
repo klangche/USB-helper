@@ -113,17 +113,8 @@
             <!-- What the speaker plays; Record (the microphone's recording played back) is the default. -->
             <WrapPanel IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
               <RadioButton GroupName="SpeakerSource" Content="{x:Static res:Strings.TestsSourceRecord}" IsChecked="{Binding PlayRecording}" Margin="0,0,12,0" />
-              <RadioButton GroupName="SpeakerSource" Content="{x:Static res:Strings.TestsSourceTone}" IsChecked="{Binding PlayTone}" Margin="0,0,12,0" />
-              <RadioButton GroupName="SpeakerSource" Content="{x:Static res:Strings.TestsSourceMeasure}" IsChecked="{Binding PlayMeasure}"
-                           ToolTip.Tip="{x:Static res:Strings.TestsSourceMeasureTip}" />
+              <RadioButton GroupName="SpeakerSource" Content="{x:Static res:Strings.TestsSourceTone}" IsChecked="{Binding PlayTone}" />
             </WrapPanel>
-            <ComboBox SelectedIndex="{Binding ChannelIndex}" HorizontalAlignment="Stretch" ToolTip.Tip="{x:Static res:Strings.TestsChannelTip}"
-                      IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
-              <ComboBoxItem Content="{x:Static res:Strings.TestsChannelLeftRight}" />
-              <ComboBoxItem Content="{x:Static res:Strings.TestsChannelBoth}" />
-              <ComboBoxItem Content="{x:Static res:Strings.TestsChannelLeft}" />
-              <ComboBoxItem Content="{x:Static res:Strings.TestsChannelRight}" />
-            </ComboBox>
             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ToolTip.Tip="{x:Static res:Strings.TestsPlayLevelTip}">
               <TextBlock Grid.Row="0" Text="{x:Static res:Strings.TestsLeft}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
               <ProgressBar Grid.Row="0" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding PlayLevel}" Height="8" />

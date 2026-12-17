@@ -38,7 +38,7 @@ public class AvTestsViewModelTests
 
     // #918: the speaker plays on the chosen channel, left then right by default.
     [Fact]
-    public async Task The_speaker_plays_on_the_chosen_channel()
+    public async Task The_speaker_always_plays_both_channels()
     {
         var channels = new List<SpeakerChannel>();
         var vm = new AvTestsViewModel(() => ([Mic], [Speaker]),
@@ -52,9 +52,7 @@ public class AvTestsViewModelTests
         vm.Speaker = true;
         vm.PlayTone = true;
         await vm.RunAsync(_ => { }, CancellationToken.None);
-        vm.ChannelIndex = (int)SpeakerChannel.Right;
-        await vm.RunAsync(_ => { }, CancellationToken.None);
-        Assert.Equal([SpeakerChannel.LeftThenRight, SpeakerChannel.Right], channels);
+        Assert.Equal([SpeakerChannel.Both], channels);
     }
 
     // #919: with the Camera ticked and the tab shown, the camera is open and showing its picture; hiding the tab closes it.
@@ -224,19 +222,6 @@ public class AvTestsViewModelTests
     {
         var modes = CameraDevice.Summarize([new CameraMode(640, 480, 30), new CameraMode(1920, 1080, 30), new CameraMode(1920, 1080, 60), new CameraMode(0, 0, 5)]);
         Assert.Equal([new CameraMode(1920, 1080, 60) { IsNative = true }, new CameraMode(640, 480, 30)], modes);
-    }
-
-    [Fact]
-    public async Task Measure_compares_the_signal_and_reports_a_missing_one()
-    {
-        var vm = new AvTestsViewModel(() => ([Mic], [Speaker]), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
-            (_, _, _, _, _, _) => Task.CompletedTask, null, (_, _, _, _) => Task.FromResult(AudioResult.NotFound));
-        vm.Refresh();
-        vm.Speaker = true;
-        vm.PlayMeasure = true;
-        Assert.False(vm.PlayRecording);
-        await vm.RunAsync(_ => { }, CancellationToken.None);
-        Assert.Contains("not found", vm.SpeakerText);
     }
 
     [Fact]

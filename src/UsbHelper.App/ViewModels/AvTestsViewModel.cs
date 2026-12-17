@@ -17,9 +17,6 @@ public sealed class AvTestsViewModel : ObservableObject
     /// <summary>How long the microphone records.</summary>
     public const double MicrophoneSeconds = 5;
 
-    /// <summary>How long the steady tone of a measurement lasts.</summary>
-    public const double MeasureSeconds = 5;
-
     /// <summary>How long the speaker plays.</summary>
     public const double SpeakerSeconds = 3;
 
@@ -34,14 +31,12 @@ public sealed class AvTestsViewModel : ObservableObject
     private double micRight;
     private double playLevel;
     private double playRight;
-    private SpeakerChannel channel;
     private Avalonia.Media.Imaging.WriteableBitmap? preview;
     private readonly Func<CameraDevice, CameraMode?, double, Action<CameraPreview>?, CancellationToken, Task<CameraMeasurement>> measureCamera;
     private string cameraText = "";
     private bool microphone;
     private bool speaker;
     private SpeakerSource source;
-    private readonly Func<AudioDevice, AudioDevice, double, CancellationToken, Task<AudioResult>> measure;
     private float[]? lastRecording;
     private AudioDevice? input;
     private AudioDevice? output;
@@ -58,11 +53,9 @@ public sealed class AvTestsViewModel : ObservableObject
         Func<AudioDevice, double, Action<double, double>?, CancellationToken, Task<AudioRecording>> record,
         Func<AudioDevice, float[]?, double, SpeakerChannel, Action<double, double>?, CancellationToken, Task> play,
         Func<Task<IReadOnlyList<CameraDevice>>>? listCameras = null,
-        Func<AudioDevice, AudioDevice, double, CancellationToken, Task<AudioResult>>? measure = null,
         Func<CameraDevice, CameraMode?, double, Action<CameraPreview>?, CancellationToken, Task<CameraMeasurement>>? measureCamera = null)
     {
         this.measureCamera = measureCamera ?? CameraDevices.MeasureAsync;
-        this.measure = measure ?? AudioDevices.MeasureAsync;
         this.listCameras = listCameras ?? (() => Task.FromResult<IReadOnlyList<CameraDevice>>([]));
         this.list = list;
         this.record = record;
@@ -158,20 +151,6 @@ public sealed class AvTestsViewModel : ObservableObject
     {
         get => playRight;
         private set => SetField(ref playRight, value);
-    }
-
-    /// <summary>Which speaker channel plays, as the picker's index: left then right, both, left, right (#918).</summary>
-    public int ChannelIndex
-    {
-        get => (int)channel;
-        set
-        {
-            if (Enum.IsDefined((SpeakerChannel)value))
-            {
-                channel = (SpeakerChannel)value;
-                OnPropertyChanged(nameof(ChannelIndex));
-            }
-        }
     }
 
     private void ShowPlayLevel(double left, double right) => OnUi(() =>
@@ -339,13 +318,6 @@ public sealed class AvTestsViewModel : ObservableObject
         set => Choose(SpeakerSource.Record, value);
     }
 
-    /// <summary>The speaker plays the test signal while the microphone records it, and the two are compared (#876).</summary>
-    public bool PlayMeasure
-    {
-        get => source == SpeakerSource.Measure;
-        set => Choose(SpeakerSource.Measure, value);
-    }
-
     private void Choose(SpeakerSource chosen, bool on)
     {
         if (on && source != chosen)
@@ -353,7 +325,6 @@ public sealed class AvTestsViewModel : ObservableObject
             source = chosen;
             OnPropertyChanged(nameof(PlayTone));
             OnPropertyChanged(nameof(PlayRecording));
-            OnPropertyChanged(nameof(PlayMeasure));
         }
     }
 
@@ -362,7 +333,6 @@ public sealed class AvTestsViewModel : ObservableObject
     {
         Record,
         Tone,
-        Measure,
     }
 
     public AudioDevice? Input
@@ -692,62 +662,6 @@ public sealed class AvTestsViewModel : ObservableObject
         }
     }
 
-    private async Task RunMeasure(AudioDevice output, Action<string> note, CancellationToken cancel)
-    {
-        if (Input is not { } device)
-        {
-            SpeakerText = Strings.TestsNoMicrophone;
-            note(SpeakerText);
-            return;
-        }
-        note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogMeasuring, output.Name, device.Name));
-        try
-        {
-            var measured = await measure(device, output, MeasureSeconds, cancel);
-            SpeakerText = DescribeMeasure(output, device, measured);
-            if (!measured.SignalFound)
-            {
-                Warn(output.Name, Strings.TestsWarnNoSignal);
-            }
-            else if (measured.Count(AudioHiccupKind.Dropout) + measured.Count(AudioHiccupKind.Click) > 0)
-            {
-                Warn(output.Name, Strings.TestsWarnGlitches);
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
-        catch (Exception ex)
-        {
-            SpeakerText = string.Format(CultureInfo.CurrentCulture, Strings.TestsAudioFailed, output.Name, ex.Message);
-            Warn(output.Name, Strings.TestsWarnFailed);
-        }
-        note(SpeakerText);
-    }
-
-    /// <summary>"Speaker to Mic: level −3.1 dB, delay 21.4 ms, drift 2 ppm, distortion −62 dB, 0 dropouts, 0 clicks."</summary>
-    public static string DescribeMeasure(AudioDevice output, AudioDevice input, AudioResult result)
-    {
-        if (!result.SignalFound)
-        {
-            return string.Format(CultureInfo.CurrentCulture, Strings.TestsMeasureNotFound, output.Name, input.Name);
-        }
-        return string.Format(
-            CultureInfo.CurrentCulture,
-            Strings.TestsMeasureResult,
-            output.Name,
-            input.Name,
-            result.LevelDb ?? 0,
-            result.Delay?.TotalMilliseconds ?? 0,
-            result.DriftPpm ?? 0,
-            result.ThdPlusNoiseDb ?? 0,
-            result.Count(AudioHiccupKind.Dropout),
-            result.Count(AudioHiccupKind.Click),
-            result.Count(AudioHiccupKind.LevelDrop),
-            result.WeakBands.Count);
-    }
-
     // The microphone is not ticked, but the speaker plays back a recording: record a few seconds from the chosen input first.
     private async Task RecordForPlayback(Action<string> note, CancellationToken cancel)
     {
@@ -781,11 +695,6 @@ public sealed class AvTestsViewModel : ObservableObject
             note(SpeakerText);
             return;
         }
-        if (source == SpeakerSource.Measure)
-        {
-            await RunMeasure(device, note, cancel);
-            return;
-        }
         if (source == SpeakerSource.Record && lastRecording == null)
         {
             // Record is the default: with no microphone test in this run, record first so there is something to play back.
@@ -798,7 +707,7 @@ public sealed class AvTestsViewModel : ObservableObject
         note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogPlaying, device.Name));
         try
         {
-            await play(device, source == SpeakerSource.Tone ? null : lastRecording, SpeakerSeconds, channel, ShowPlayLevel, cancel);
+            await play(device, source == SpeakerSource.Tone ? null : lastRecording, SpeakerSeconds, SpeakerChannel.Both, ShowPlayLevel, cancel);
             PlayLevel = 0;
             PlayLevelRight = 0;
             SpeakerText = source == SpeakerSource.Tone
