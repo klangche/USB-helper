@@ -1270,6 +1270,9 @@ public sealed class MainViewModel : ObservableObject
     /// </summary>
     private string HostLine(IReadOnlyList<UsbNode> tree) =>
         !MeasuringComputer ? HostName
+        : SimulatedLaptop is { } simulated ? string.Format(CultureInfo.CurrentCulture,
+            simulated.BuiltInHubs switch { 0 => Strings.HostSimulatedNoHub, 1 => Strings.HostSimulatedOneHub, _ => Strings.HostSimulatedHubs },
+            simulated.Name, simulated.BuiltInHubs)
         : tree.Where(controller => controller.HiddenHubs > 0).DistinctBy(controller => controller.TierLimit).ToList() is [var measured]
             && tree.All(controller => controller.HiddenHubs == measured.HiddenHubs)
             ? string.Format(CultureInfo.CurrentCulture, Strings.HostBuiltInHubs, SimulatedLaptop?.Name ?? HostName, measured.HiddenHubs, measured.TierLimit)
@@ -2325,7 +2328,7 @@ public sealed class MainViewModel : ObservableObject
         var missing = history.Missing(judged);
         var thisComputer = ThisComputerProfile;
         var all = DiagnosticEvaluator.EvaluateAll(judged, profiles, missing, displays, reconnectedIds, marks, monitors: monitors, guide: Guide,
-            thisComputer: thisComputer);
+            thisComputer: thisComputer, simulated: SimulatedLaptop?.Describe());
         lastReport = all;
         // Each port tried keeps its last result (#342); how the ports differ is a finding, and the summary goes to the
         // exported log and the report.

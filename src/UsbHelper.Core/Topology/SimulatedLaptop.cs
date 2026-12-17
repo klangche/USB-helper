@@ -27,4 +27,12 @@ public sealed record SimulatedLaptop(string Name, int BuiltInHubs, string Source
     /// </summary>
     public IReadOnlyList<UsbNode> Apply(IReadOnlyList<UsbNode> tree) =>
         [.. tree.Select(controller => controller with { TierLimit = UsbNode.SpecificationTiers - BuiltInHubs })];
+
+    /// <summary>What it adds, for a finding: "Simulated X adds one hub, counted as one tier." Always true to <see cref="BuiltInHubs"/>.</summary>
+    public string Describe() => BuiltInHubs switch
+    {
+        0 => $"Simulated {Name} adds no hub, so no extra tier.",
+        1 => $"Simulated {Name} adds one hub, counted as one tier.",
+        _ => $"Simulated {Name} adds {BuiltInHubs} hubs, counted as {BuiltInHubs} tiers.",
+    };
 }
