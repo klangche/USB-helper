@@ -159,4 +159,6 @@ In short: you may use, copy, modify and distribute the code, also in commercial 
 
 **The app icon uses the "usb" icon from [Font Awesome Free](https://fontawesome.com) by Fonticons, Inc., licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([Font Awesome Free license](https://fontawesome.com/license/free)). Modified with a square view box and white drawing. USB is a trademark of its owner. No endorsement is implied.**
 
+**Company and brand names, such as Crestron, Extron, Lightware and Ochno, belong to their owners. The manufacturer guides are USB-Helper's own summaries of the documents they link to. No endorsement or affiliation is implied.**
+
 **Device names come from the public ID lists [`usb.ids`](http://www.linux-usb.org/usb-ids.html) (the Linux USB ID repository, maintained by Stephen J. Gowdy) and [`pci.ids`](https://pci-ids.ucw.cz/) (the PCI ID Project), used under the 3-clause BSD license.**
