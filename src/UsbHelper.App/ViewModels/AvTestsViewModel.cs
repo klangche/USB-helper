@@ -278,7 +278,13 @@ public sealed class AvTestsViewModel : ObservableObject
     public CameraMode? ChosenMode
     {
         get => chosenMode;
-        set => SetField(ref chosenMode, value);
+        set
+        {
+            if (SetField(ref chosenMode, value))
+            {
+                UpdateLive();
+            }
+        }
     }
 
     /// <summary>Test every size the camera lists, one after the other, instead of only the chosen one.</summary>
@@ -481,7 +487,7 @@ public sealed class AvTestsViewModel : ObservableObject
             await previous.ConfigureAwait(false);
             try
             {
-                await measureCamera(device, null, 3600, ShowPreview, mine.Token).ConfigureAwait(false);
+                await measureCamera(device, allModes ? null : chosenMode, 3600, ShowPreview, mine.Token).ConfigureAwait(false);
             }
             catch (Exception)
             {

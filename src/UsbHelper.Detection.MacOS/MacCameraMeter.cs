@@ -171,7 +171,7 @@ public static partial class MacCameraMeter
         PreviewOf(sampleBuffer);
     }
 
-    // Up to thirty pictures a second, shrunk, to a sink that shows them (#922).
+    // Up to sixty pictures a second (a screen's rate; a camera rarely gives more), shrunk, to a sink that shows them (#922).
     private static unsafe void PreviewOf(IntPtr sampleBuffer)
     {
         Action<CameraPreview>? sink;
@@ -179,7 +179,7 @@ public static partial class MacCameraMeter
         {
             sink = previewSink;
             var now = Clock.ElapsedMilliseconds;
-            if (sink == null || now - lastPreview < 33)
+            if (sink == null || now - lastPreview < 16)
             {
                 return;
             }

@@ -125,8 +125,8 @@ internal static class WindowsCameras
                     width = (int)video.VideoFormat.Width;
                     height = (int)video.VideoFormat.Height;
                 }
-                // Up to thirty pictures a second, shrunk, to the window (#922).
-                if (preview != null && video.SoftwareBitmap is { } bitmap && clock.Elapsed - lastPreview > TimeSpan.FromMilliseconds(33))
+                // Up to sixty pictures a second, shrunk, to the window (#922).
+                if (preview != null && video.SoftwareBitmap is { } bitmap && clock.Elapsed - lastPreview > TimeSpan.FromMilliseconds(16))
                 {
                     lastPreview = clock.Elapsed;
                     using var converted = Windows.Graphics.Imaging.SoftwareBitmap.Convert(bitmap, Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, Windows.Graphics.Imaging.BitmapAlphaMode.Ignore);
