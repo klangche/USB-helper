@@ -97,7 +97,11 @@ A code from the project owner, for one email address, unlocks:
 
 ## Install
 
-Download from the [releases page](https://github.com/klangche/USB-helper/releases):
+Download from the [releases page](https://github.com/klangche/USB-helper/releases).
+The downloads badge counts GitHub installer downloads (.msi, .zip, .dmg) of stable releases and betas. It leaves out the
+first download of every file, which automated scanners make right after publishing, and our own screenshot job. That
+is an estimate: GitHub does not say who downloads. Microsoft Store installs are not included.
+
 
 - **Windows, Microsoft Store**: [get it from the Store](https://apps.microsoft.com/detail/9NN2Q52KGX2H).
   The Store signs the app and updates it, so it also runs with Smart App
