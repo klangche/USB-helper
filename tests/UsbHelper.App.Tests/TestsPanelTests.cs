@@ -42,20 +42,22 @@ public class TestsPanelTests
     private static readonly IReadOnlyList<UsbNode> Tree =
         [new UsbNode("C1", UsbNodeKind.Controller, "Controller", [new UsbNode("ROOT", UsbNodeKind.Hub, "Root", [Port("ROOT|1", Dock)])])];
 
-    private static (TestsViewModel Tests, Clock Clock, Reader Reader) NewPanel()
+    // Speed starts unticked, so the helper ticks it: most of these tests are about a run with Speed on.
+    private static (TestsViewModel Tests, Clock Clock, Reader Reader) NewPanel(bool speedTicked = true)
     {
         var clock = new Clock();
         var reader = new Reader();
         var tests = new TestsViewModel(() => new TestsSnapshot(Tree, new Dictionary<string, HubHalf>()), clock) { Reader = reader };
+        tests.Speed = speedTicked;
         return (tests, clock, reader);
     }
 
     [Fact]
-    public void EveryTestStartsTickedAndNothingRunsOrReadsBeforeStart()
+    public void SpeedStartsUntickedAndNothingRunsOrReadsBeforeStart()
     {
-        var (tests, _, reader) = NewPanel();
+        var (tests, _, reader) = NewPanel(speedTicked: false);
 
-        Assert.True(tests.Speed);
+        Assert.False(tests.Speed);
         Assert.True(tests.Reconnects);
         Assert.False(tests.IsRunning);
         Assert.True(tests.StartCommand.CanExecute(null));
@@ -115,7 +117,7 @@ public class TestsPanelTests
             [new UsbNode("ROOT", UsbNodeKind.Hub, "Root", [Port("ROOT|1", Dock), Port("ROOT|2", mouse)])]) };
         var clock = new Clock();
         var reader = new Reader();
-        var tests = new TestsViewModel(() => new TestsSnapshot(tree, new Dictionary<string, HubHalf>()), clock) { Reader = reader };
+        var tests = new TestsViewModel(() => new TestsSnapshot(tree, new Dictionary<string, HubHalf>()), clock) { Reader = reader, Speed = true };
 
         tests.StartCommand.Execute(null);
         await tests.Sample();
@@ -134,7 +136,7 @@ public class TestsPanelTests
     [Fact]
     public void WithoutCountersSpeedSaysItIsUnavailable()
     {
-        var tests = new TestsViewModel(() => new TestsSnapshot(Tree, new Dictionary<string, HubHalf>()), new Clock());
+        var tests = new TestsViewModel(() => new TestsSnapshot(Tree, new Dictionary<string, HubHalf>()), new Clock()) { Speed = true };
 
         tests.StartCommand.Execute(null);
 
@@ -179,7 +181,7 @@ public class TestsPanelTests
     public async Task ADeviceLeavesNotMeasuredWhenItsCountersAppear()
     {
         var reader = new LateReader();
-        var tests = new TestsViewModel(() => new TestsSnapshot(Tree, new Dictionary<string, HubHalf>()), new Clock()) { Reader = reader };
+        var tests = new TestsViewModel(() => new TestsSnapshot(Tree, new Dictionary<string, HubHalf>()), new Clock()) { Reader = reader, Speed = true };
         tests.StartCommand.Execute(null);
         await tests.Sample();
         Assert.Equal(["Samsung T7"], tests.NotMeasured);
@@ -359,7 +361,7 @@ public class TestsPanelTests
     }
 
     private static TestsViewModel SplitPanel(Clock clock, IThroughputReader reader) =>
-        new(() => new TestsSnapshot(SplitTree, new Dictionary<string, HubHalf> { ["DOCK3"] = new(Dock2, "ROOT|2") }), clock) { Reader = reader };
+        new(() => new TestsSnapshot(SplitTree, new Dictionary<string, HubHalf> { ["DOCK3"] = new(Dock2, "ROOT|2") }), clock) { Reader = reader, Speed = true };
 
     [Fact]
     public async Task BothHalvesOfAUsb3DockMakeOneSum()

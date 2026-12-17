@@ -14,7 +14,7 @@ public class AvTestsViewModelTests
         var vm = new AvTestsViewModel(
             () => ([Mic], [Speaker]),
             record ?? ((_, seconds, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(seconds, -6, -20, 0, 0), [0.1f]))),
-            (device, samples, _, _) =>
+            (device, samples, _, _, _) =>
             {
                 played?.Add(samples == null ? device.Name : $"{device.Name} recording");
                 return Task.CompletedTask;
@@ -100,7 +100,7 @@ public class AvTestsViewModelTests
     public async Task The_camera_test_lists_sizes_then_measures_the_chosen_one()
     {
         var camera = new CameraDevice("BRIO", [new CameraMode(1920, 1080, 60), new CameraMode(1280, 720, 30)]);
-        var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [0.1f])), (_, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]),
+        var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [0.1f])), (_, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]),
             null, (_, mode, _, _, _) => Task.FromResult(new CameraMeasurement(mode!.Width, mode.Height, 150, 5, 29.8, 1, 90)));
         vm.Camera = true;
         await vm.RunAsync(_ => { }, CancellationToken.None);
@@ -121,7 +121,7 @@ public class AvTestsViewModelTests
     public async Task Measure_compares_the_signal_and_reports_a_missing_one()
     {
         var vm = new AvTestsViewModel(() => ([Mic], [Speaker]), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
-            (_, _, _, _) => Task.CompletedTask, null, (_, _, _, _) => Task.FromResult(AudioResult.NotFound));
+            (_, _, _, _, _) => Task.CompletedTask, null, (_, _, _, _) => Task.FromResult(AudioResult.NotFound));
         vm.Refresh();
         vm.Speaker = true;
         vm.PlayMeasure = true;
@@ -135,7 +135,7 @@ public class AvTestsViewModelTests
     {
         var camera = new CameraDevice("BRIO", [new CameraMode(1920, 1080, 60), new CameraMode(1600, 896, 30), new CameraMode(1280, 720, 30)]);
         var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
-            (_, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]));
+            (_, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]));
         await vm.RefreshCamerasAsync();
         Assert.Equal(2, vm.CameraModes.Count);
         vm.OtherSizes = true;
