@@ -596,6 +596,15 @@ This version keeps running.</value>
   <data name="AboutQuirks" xml:space="preserve">
     <value>Quirk: the tree shows the names devices give themselves. A USB 3 hub is two hubs, one on each bus, and many hub chips call their USB 2 half "USB2.1 Hub" and their USB 3 half "USB3.1 Hub" or "USB3.2 Hub". There is no USB 2.1: the "2.1" means a USB 2.0 hub with extra power saving.</value>
   </data>
+  <data name="AboutSupportLink" xml:space="preserve">
+    <value>Support this project</value>
+  </data>
+  <data name="AboutSupportNote" xml:space="preserve">
+    <value>USB-helper is free and open source. It is not a way to make money: donations only help cover real costs such as platform and Store fees and the extra maintenance each platform brings. Giving is always optional.</value>
+  </data>
+  <data name="AboutSupportStoreNote" xml:space="preserve">
+    <value>USB-helper is free and open source. It is not a way to make money: if you want to help cover real costs such as platform and Store fees, you can find how on the project's GitHub page. Using the app is always free.</value>
+  </data>
   <data name="AboutClose" xml:space="preserve">
     <value>Close</value>
   </data>

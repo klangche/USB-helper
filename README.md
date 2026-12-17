@@ -147,6 +147,15 @@ updates at start and can update an installed `.msi` and the macOS app by itself.
 | [Hardware database](docs/database.md) | The YAML profiles, adding a computer, how hubs and tiers are counted, how each status is decided. |
 | [Development](docs/development.md) | Build, tests, releases and source layout. Contributors and AI agents follow [AGENTS.md](AGENTS.md). |
 
+## Support
+
+USB-helper is free and stays free. It is not a way to make money. If you want
+to help, [GitHub Sponsors](https://github.com/sponsors/klangche) covers real
+costs only: platform and Microsoft Store fees, and the extra maintenance each
+platform and Store release brings. Giving is optional and unlocks nothing.
+The Microsoft Store build shows only a note and no link, because Store policy
+does not allow outside payment links.
+
 ## License
 
 USB-helper is licensed under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/) (MPL-2.0). See the [LICENSE](LICENSE) file for the full terms.
