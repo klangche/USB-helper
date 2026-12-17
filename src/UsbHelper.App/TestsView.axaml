@@ -15,6 +15,16 @@
       <Button Content="{x:Static res:Strings.TestsStop}" Command="{Binding StopCommand}" />
       <Button Content="{x:Static res:Strings.TestsClear}" Command="{Binding ClearCommand}" />
       <TextBlock Text="{Binding ElapsedText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0" />
+      <!-- #901: a target time for a walk-away run: minutes, or a time of day to end at. -->
+      <ComboBox SelectedIndex="{Binding TargetKindIndex}" IsEnabled="{Binding IsIdle}" Margin="16,0,0,0" ToolTip.Tip="{x:Static res:Strings.TestsTargetTip}">
+        <ComboBoxItem Content="{x:Static res:Strings.TestsTargetNone}" />
+        <ComboBoxItem Content="{x:Static res:Strings.TestsTargetMinutes}" />
+        <ComboBoxItem Content="{x:Static res:Strings.TestsTargetEndAt}" />
+      </ComboBox>
+      <NumericUpDown Value="{Binding TargetMinutes}" Minimum="1" Maximum="1440" Increment="5" FormatString="0" Width="120"
+                     IsVisible="{Binding TargetIsMinutes}" IsEnabled="{Binding IsIdle}" />
+      <TimePicker SelectedTime="{Binding TargetEndAt}" ClockIdentifier="24HourClock" MinuteIncrement="5"
+                  IsVisible="{Binding TargetIsEndAt}" IsEnabled="{Binding IsIdle}" />
     </StackPanel>
 
     <ScrollViewer Grid.Row="1">

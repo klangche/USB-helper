@@ -65,6 +65,28 @@ public class TestsPanelTests
         Assert.Equal(0, reader.Calls);
     }
 
+    // #901: a run with a target stops by itself at the deadline and is kept, with its total time, for the report.
+    [Fact]
+    public async Task ARunWithAMinutesTargetStopsAtTheDeadlineAndIsKept()
+    {
+        var (tests, clock, _) = NewPanel();
+        tests.RoomName = () => "Room 1";
+        tests.TargetKindIndex = 1;
+        tests.TargetMinutes = 2;
+        tests.StartCommand.Execute(null);
+        await tests.Sample();
+        clock.Advance(121);
+        await tests.Sample();
+
+        Assert.False(tests.IsRunning);
+        Assert.NotNull(tests.LastRun);
+        Assert.Equal("2 min", tests.LastRun.Target);
+        Assert.Equal(TimeSpan.FromSeconds(121), tests.LastRun.Total);
+        Assert.Equal(tests.CurrentFingerprint(), tests.LastRun.Fingerprint);
+        tests.ClearCommand.Execute(null);
+        Assert.Null(tests.LastRun);
+    }
+
     // #714: starting and stopping are user actions, for the log and the aliveness strip; the window's own opening and
     // closing is reported by its title, as every dialog's.
     [Fact]

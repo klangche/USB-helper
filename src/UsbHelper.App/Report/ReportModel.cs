@@ -63,6 +63,9 @@ public sealed record ReportModel(
 
     /// <summary>"Ports tested" (#342): the summary of the ports the setup was tried on, or null when it was tried on none.</summary>
     public string? PortsTested { get; init; }
+
+    /// <summary>"Tests run" (#901): when the tests ran, the target and total time, then what they found; empty when none counts.</summary>
+    public IReadOnlyList<string> TestsRun { get; init; } = [];
 }
 
 /// <summary>The setup's counts over all controllers.</summary>

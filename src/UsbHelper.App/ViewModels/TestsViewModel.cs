@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using UsbHelper.App.Resources;
+using UsbHelper.Core.AvTest;
 using UsbHelper.Core.Detection;
 using UsbHelper.Core.Throughput;
 using UsbHelper.Core.Topology;
@@ -166,6 +167,7 @@ public sealed class TestsViewModel : ObservableObject
         found.Clear();
         SpeedTestRows.Clear();
         LiveLog.Clear();
+        LastRun = null;
         history = new ThroughputHistory(clock);
         readings = 0;
         speedRan = false;
@@ -345,6 +347,9 @@ public sealed class TestsViewModel : ObservableObject
         speedRan = speed;
         reconnectsRan = reconnectsTicked;
         started = clock.GetUtcNow();
+        deadline = Target.Deadline(started);
+        runLines.Clear();
+        LastRun = null;
         IsRunning = true;
         awake ??= KeepAwake?.Invoke();
         Notify();
@@ -383,6 +388,69 @@ public sealed class TestsViewModel : ObservableObject
 
     private CancellationTokenSource? audioRun;
 
+    // The target time and what the run keeps for the PDF (#901).
+    private int targetKind;
+    private int targetMinutes = 15;
+    private TimeSpan targetEndAt = TimeSpan.FromHours(12);
+    private DateTimeOffset? deadline;
+    private readonly List<string> runLines = [];
+    private TestRun? lastRun;
+
+    /// <summary>The target kind as the picker's index: 0 none, 1 minutes, 2 end at a time of day (#901).</summary>
+    public int TargetKindIndex
+    {
+        get => targetKind;
+        set
+        {
+            if (SetField(ref targetKind, Math.Clamp(value, 0, 2)))
+            {
+                OnPropertyChanged(nameof(TargetIsMinutes));
+                OnPropertyChanged(nameof(TargetIsEndAt));
+            }
+        }
+    }
+
+    public bool TargetIsMinutes => targetKind == 1;
+
+    public bool TargetIsEndAt => targetKind == 2;
+
+    /// <summary>The minutes of a minutes target, 1 to a day.</summary>
+    public decimal TargetMinutes
+    {
+        get => targetMinutes;
+        set => SetField(ref targetMinutes, (int)Math.Clamp(value, 1, TestTarget.MaxMinutes));
+    }
+
+    /// <summary>The time of day an end-at target stops at.</summary>
+    public TimeSpan? TargetEndAt
+    {
+        get => targetEndAt;
+        set => SetField(ref targetEndAt, value ?? TimeSpan.Zero);
+    }
+
+    /// <summary>The chosen target.</summary>
+    public TestTarget Target => targetKind switch
+    {
+        1 => new TestTarget(TestTargetKind.Minutes, targetMinutes, TimeSpan.Zero),
+        2 => new TestTarget(TestTargetKind.EndAt, 0, targetEndAt),
+        _ => TestTarget.None,
+    };
+
+    /// <summary>The last finished run, kept for the PDF until Clear or the next run; null when none.</summary>
+    public TestRun? LastRun
+    {
+        get => lastRun;
+        private set => SetField(ref lastRun, value);
+    }
+
+    /// <summary>The room name now, for the run's fingerprint; set by the main view model.</summary>
+    public Func<string?>? RoomName { get; set; }
+
+    /// <summary>The fingerprint of the setup and room as they are now (#901).</summary>
+    public string CurrentFingerprint() => TestRun.Code(
+        RoomName?.Invoke(),
+        Nodes(snapshot().Tree).Where(node => node.Kind is UsbNodeKind.Device or UsbNodeKind.Hub).Select(node => (node.Id, node.Name)));
+
     /// <summary>Runs the audio tests; a run with only audio ticked ends when they do.</summary>
     private async Task RunAudio()
     {
@@ -390,7 +458,21 @@ public sealed class TestsViewModel : ObservableObject
         var mine = audioRun;
         try
         {
-            await Av.RunAsync(Note, mine.Token);
+            // With a target the tests go round again until it is reached; without one they run once.
+            var round = 0;
+            do
+            {
+                round++;
+                await Av.RunAsync(Note, mine.Token);
+                if (!mine.IsCancellationRequested)
+                {
+                    foreach (var text in new[] { Av.CameraText, Av.MicrophoneText, Av.SpeakerText }.Where(text => text.Length > 0))
+                    {
+                        runLines.Add(deadline == null ? text : string.Format(CultureInfo.CurrentCulture, Strings.TestsRound, round, text));
+                    }
+                }
+            }
+            while (deadline is { } end && clock.GetUtcNow() < end && !mine.IsCancellationRequested);
         }
         finally
         {
@@ -413,6 +495,7 @@ public sealed class TestsViewModel : ObservableObject
             awake = null;
         }
         IsRunning = false;
+        LastRun = Finished();
         ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsStopped, Elapsed());
         var stoppedText = string.Format(CultureInfo.CurrentCulture, Strings.DidTestsStopped, Elapsed());
         Note(stoppedText);
@@ -420,11 +503,25 @@ public sealed class TestsViewModel : ObservableObject
         Did?.Invoke(stoppedText);
     }
 
+    // What the run found, for the PDF: the audio and camera rounds, the latest speed of each drive, the reconnects.
+    private TestRun Finished()
+    {
+        var lines = new List<string>(runLines);
+        lines.AddRange(SpeedRows.Where(row => !row.IsHub && row.NowText.Length > 0).Select(row => $"{row.Name}: {row.NowText}"));
+        lines.AddRange(ReconnectRows.Select(row => $"{row.Name} {row.Text}"));
+        return new TestRun(started, clock.GetUtcNow(), Target.Describe(), lines, CurrentFingerprint(), RoomName?.Invoke());
+    }
+
     /// <summary>One step of a run: the time, and with Speed ticked, the counters of every drive and adapter.</summary>
     public async Task Sample()
     {
         if (!running)
         {
+            return;
+        }
+        if (deadline is { } end && clock.GetUtcNow() >= end)
+        {
+            Stop();
             return;
         }
         ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsRunning, Elapsed());

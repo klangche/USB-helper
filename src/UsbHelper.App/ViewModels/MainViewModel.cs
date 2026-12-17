@@ -299,7 +299,7 @@ public sealed class MainViewModel : ObservableObject
     public AlivenessViewModel Aliveness { get; } = new();
 
     /// <summary>The Tests window (#587, #715): Speed and Reconnects between Start and Stop, with a live log.</summary>
-    public TestsViewModel Tests => field ??= new TestsViewModel(() => new TestsSnapshot(tree, otherHalves)) { Did = UserDid };
+    public TestsViewModel Tests => field ??= new TestsViewModel(() => new TestsSnapshot(tree, otherHalves)) { Did = UserDid, RoomName = () => RoomName };
 
     /// <summary>
     /// A user action (#714): one log line, and the same text as a label on the aliveness strip, so the two never disagree.
@@ -1769,6 +1769,27 @@ public sealed class MainViewModel : ObservableObject
     // #230: the company name only while branding is unlocked; the room whenever one is entered.
     private string? CompanyName => Settings.Branding?.CompanyName;
 
+    /// <summary>Set when the person has said the old test results may go in the report even though the setup or room looks different (#901).</summary>
+    public bool IncludeOldTests { get; set; }
+
+    // The last finished test run as report lines. It counts when it is fresh and was made on this setup in this room,
+    // or when the person said to include it.
+    private List<string> TestsRunLines()
+    {
+        if (Tests.LastRun is not { } run)
+        {
+            return [];
+        }
+        var current = run.Fingerprint == Tests.CurrentFingerprint() && DateTimeOffset.UtcNow - run.End < UsbHelper.Core.AvTest.TestRun.Stale;
+        if (!current && !IncludeOldTests)
+        {
+            return [];
+        }
+        var head = string.Format(CultureInfo.CurrentCulture, Strings.ReportTestsRunHead, run.Start.LocalDateTime.ToString("g", CultureInfo.CurrentCulture),
+            run.Target, UsbHelper.Core.AvTest.TestRun.Duration(run.Total));
+        return [head, .. run.Lines];
+    }
+
     private string? Room => RoomName.Trim() is { Length: > 0 } room ? room : null;
 
     // The tree for the clipboard and tree.txt, headed by the company, room and licensed email (#230).
@@ -1822,6 +1843,7 @@ public sealed class MainViewModel : ObservableObject
             Outcomes = OutcomeGroups.Lines(OutcomeGroups.Group(Systems(lastReport, Checked)),
                 message => ReportFindings.Readable(message, [.. Checked.SelectMany(option => option.Profile.Files).Concat(GuideFiles()).Distinct()]),
                 OutcomeTitle),
+            TestsRun = TestsRunLines(),
             PortsTested = ports.Tried.Count == 0 ? null : PortTesting.LogText(ports.Summary(PortsProfile(Checked.Select(option => option.Profile))), ports.Differences()),
             DatabaseFiles = [.. Checked.SelectMany(option => option.Profile.Files).Concat(GuideFiles()).Distinct()],
             Database = setup.Database,
