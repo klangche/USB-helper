@@ -529,16 +529,41 @@ public sealed class AvTestsViewModel : ObservableObject
         if (camera)
         {
             await RefreshCamerasAsync();
-            await RunCamera(note, cancel);
+            await WithLoad(() => RunCamera(note, cancel), () => CameraText, text => CameraText = text, ChosenCamera?.Name);
         }
         lastRecording = null;
         if (microphone)
         {
-            await RunMicrophone(note, cancel);
+            await WithLoad(() => RunMicrophone(note, cancel), () => MicrophoneText, text => MicrophoneText = text, Input?.Name);
         }
         if (speaker && !cancel.IsCancellationRequested)
         {
-            await RunSpeaker(note, cancel);
+            await WithLoad(() => RunSpeaker(note, cancel), () => SpeakerText, text => SpeakerText = text, Output?.Name);
+        }
+    }
+
+    /// <summary>How the computer's processor time is read; replaced in tests.</summary>
+    public Func<CpuTimes?> Cpu { get; set; } = SystemLoad.Read;
+
+    /// <summary>A test shorter than this is not judged for computer load.</summary>
+    public double MinLoadSeconds { get; set; } = 1;
+
+    // Runs one test and, when the computer itself was busy while it ran, says so next to the result and as a tree
+    // warning: a slow computer must not be blamed on USB (#922).
+    private async Task WithLoad(Func<Task> run, Func<string> text, Action<string> set, string? device)
+    {
+        var start = Cpu();
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        await run();
+        // A reading over a very short time says nothing, so a test that ended at once is not judged.
+        var percent = timer.Elapsed.TotalSeconds >= MinLoadSeconds ? CpuLoad.Percent(start, Cpu()) : null;
+        if (CpuLoad.IsBusy(percent) && text().Length > 0)
+        {
+            set(text() + "\n" + string.Format(CultureInfo.CurrentCulture, Strings.TestsComputerBusy, percent));
+            if (!string.IsNullOrEmpty(device))
+            {
+                Warn(device, Strings.TestsWarnComputerBusy);
+            }
         }
     }
 

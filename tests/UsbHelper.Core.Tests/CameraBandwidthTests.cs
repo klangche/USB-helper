@@ -34,4 +34,15 @@ public class CameraBandwidthTests
 
     [Fact]
     public void An_unknown_link_is_not_judged() => Assert.Null(CameraBandwidth.Of("NV12", 1280, 720, 30, null).TooBig);
+
+    // #922: the computer's own load, measured the same way on every system.
+    [Fact]
+    public void Cpu_load_is_the_busy_share_between_two_readings()
+    {
+        Assert.Equal(90, CpuLoad.Percent(new CpuTimes(100, 1000), new CpuTimes(1000, 2000)));
+        Assert.True(CpuLoad.IsBusy(90));
+        Assert.False(CpuLoad.IsBusy(40));
+        Assert.Null(CpuLoad.Percent(null, new CpuTimes(1, 2)));
+        Assert.Null(CpuLoad.Percent(new CpuTimes(5, 5), new CpuTimes(5, 5)));
+    }
 }

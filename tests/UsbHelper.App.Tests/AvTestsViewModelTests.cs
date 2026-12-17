@@ -106,6 +106,32 @@ public class AvTestsViewModelTests
         Assert.Contains(("Cam", UsbHelper.App.Resources.Strings.TestsWarnBandwidth), vm.Warnings);
     }
 
+    // #922: when the computer itself was busy during a test, the result says so and the device gets a warning.
+    [Fact]
+    public async Task A_busy_computer_is_said_next_to_the_result()
+    {
+        var readings = new Queue<CpuTimes?>([new CpuTimes(0, 0), new CpuTimes(950, 1000)]);
+        var vm = Make();
+        vm.Cpu = () => readings.Count > 0 ? readings.Dequeue() : null;
+        vm.MinLoadSeconds = 0;
+        vm.Microphone = true;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.Contains("computer itself was busy", vm.MicrophoneText);
+        Assert.Contains(("USB Mic", UsbHelper.App.Resources.Strings.TestsWarnComputerBusy), vm.Warnings);
+    }
+
+    [Fact]
+    public async Task A_quiet_computer_adds_nothing()
+    {
+        var readings = new Queue<CpuTimes?>([new CpuTimes(0, 0), new CpuTimes(100, 1000)]);
+        var vm = Make();
+        vm.Cpu = () => readings.Count > 0 ? readings.Dequeue() : null;
+        vm.MinLoadSeconds = 0;
+        vm.Microphone = true;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.DoesNotContain("busy", vm.MicrophoneText);
+    }
+
     [Fact]
     public void The_default_device_is_chosen()
     {

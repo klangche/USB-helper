@@ -2547,4 +2547,10 @@ This version keeps running.</value>
   <data name="TestsWarnBandwidth" xml:space="preserve">
     <value>Camera format needs more than the link carries</value>
   </data>
+  <data name="TestsComputerBusy" xml:space="preserve">
+    <value>The computer itself was busy during this test ({0:0}% of its processor time), so a weak result may not be USB.</value>
+  </data>
+  <data name="TestsWarnComputerBusy" xml:space="preserve">
+    <value>Computer busy during the test</value>
+  </data>
 </root>
