@@ -22,4 +22,7 @@ Target: the integration branch from `## Project`. Write `after #N` for every PR 
 - [ ] Installer artifacts only: reminder text uses `gh run download`, the SHA-256 is printed in the run summary, and the triage (build script, manifest, dependencies, third-party actions, size, contents) is written in this PR
 - [ ] Needs follow-up (rules, memory notes, MANIFEST or docs may be out of date)
 
+## Tokens
+`Tokens: ~X (ccusage)`, or `not measured`.
+
 ## Reviewer verdict
