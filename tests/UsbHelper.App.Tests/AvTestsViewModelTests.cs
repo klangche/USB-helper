@@ -63,7 +63,7 @@ public class AvTestsViewModelTests
         var opened = new TaskCompletionSource();
         var closed = new TaskCompletionSource();
         var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [0.1f])),
-            (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]), null,
+            (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]),
             async (_, _, _, _, cancel) =>
             {
                 opened.TrySetResult();
