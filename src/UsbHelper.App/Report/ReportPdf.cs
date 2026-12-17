@@ -62,6 +62,7 @@ public static class ReportPdf
         Displays(layout, model);
         Outcomes(layout, model);
         PortsTested(layout, model);
+        TestsRun(layout, model);
         Findings(layout, model);
         Overview(layout, model);
 
@@ -454,6 +455,20 @@ public static class ReportPdf
         var lines = Body.Wrap(summary, ReportLayout.Width);
         Heading(layout, Strings.ReportPortsTested, BodyLine);
         foreach (var line in lines)
+        {
+            layout.Place(BodyLine, (canvas, top) => Body.Draw(canvas, line, ReportLayout.Left, top + 9));
+        }
+    }
+
+    // "Tests run" (#901), only when a finished run counts: its lines wrapped to the text width.
+    private static void TestsRun(ReportLayout layout, ReportModel model)
+    {
+        if (model.TestsRun.Count == 0)
+        {
+            return;
+        }
+        Heading(layout, Strings.ReportTestsRun, BodyLine);
+        foreach (var line in model.TestsRun.SelectMany(text => Body.Wrap(text, ReportLayout.Width)))
         {
             layout.Place(BodyLine, (canvas, top) => Body.Draw(canvas, line, ReportLayout.Left, top + 9));
         }

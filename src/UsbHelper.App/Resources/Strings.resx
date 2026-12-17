@@ -2439,4 +2439,25 @@ This version keeps running.</value>
   <data name="TestsPlayLevelTip" xml:space="preserve">
     <value>The level of the sound playing now: from -60 dBFS (left) to full scale (right).</value>
   </data>
+  <data name="TestsRound" xml:space="preserve">
+    <value>Round {0}: {1}</value>
+  </data>
+  <data name="TestsTargetNone" xml:space="preserve">
+    <value>No target time</value>
+  </data>
+  <data name="TestsTargetMinutes" xml:space="preserve">
+    <value>Minutes</value>
+  </data>
+  <data name="TestsTargetEndAt" xml:space="preserve">
+    <value>End at</value>
+  </data>
+  <data name="TestsTargetTip" xml:space="preserve">
+    <value>A walk-away run: the tests go round again until the target time. The drive speed test is never repeated.</value>
+  </data>
+  <data name="ReportTestsRun" xml:space="preserve">
+    <value>Tests run</value>
+  </data>
+  <data name="ReportTestsRunHead" xml:space="preserve">
+    <value>Started {0}. Target: {1}. Ran for {2}.</value>
+  </data>
 </root>
