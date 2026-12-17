@@ -125,14 +125,19 @@ internal static class WindowsCameras
                     width = (int)video.VideoFormat.Width;
                     height = (int)video.VideoFormat.Height;
                 }
-                // About ten pictures a second, shrunk, to the window.
-                if (preview != null && video.SoftwareBitmap is { } bitmap && clock.Elapsed - lastPreview > TimeSpan.FromMilliseconds(100))
+                // Up to thirty pictures a second, shrunk, to the window (#922).
+                if (preview != null && video.SoftwareBitmap is { } bitmap && clock.Elapsed - lastPreview > TimeSpan.FromMilliseconds(33))
                 {
                     lastPreview = clock.Elapsed;
                     using var converted = Windows.Graphics.Imaging.SoftwareBitmap.Convert(bitmap, Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, Windows.Graphics.Imaging.BitmapAlphaMode.Ignore);
                     var pixels = new byte[converted.PixelWidth * converted.PixelHeight * 4];
                     converted.CopyToBuffer(System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsBuffer(pixels));
-                    preview(CameraPreview.Shrink(pixels, converted.PixelWidth, converted.PixelHeight, converted.PixelWidth * 4));
+                    CameraLive live;
+                    lock (times)
+                    {
+                        live = CameraFrameAnalysis.Live(times);
+                    }
+                    preview(CameraPreview.Shrink(pixels, converted.PixelWidth, converted.PixelHeight, converted.PixelWidth * 4) with { Live = live });
                 }
             }
         };

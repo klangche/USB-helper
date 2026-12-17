@@ -171,7 +171,7 @@ public static partial class MacCameraMeter
         PreviewOf(sampleBuffer);
     }
 
-    // About ten pictures a second, shrunk, to a sink that shows them.
+    // Up to thirty pictures a second, shrunk, to a sink that shows them (#922).
     private static unsafe void PreviewOf(IntPtr sampleBuffer)
     {
         Action<CameraPreview>? sink;
@@ -179,7 +179,7 @@ public static partial class MacCameraMeter
         {
             sink = previewSink;
             var now = Clock.ElapsedMilliseconds;
-            if (sink == null || now - lastPreview < 100)
+            if (sink == null || now - lastPreview < 33)
             {
                 return;
             }
@@ -198,7 +198,12 @@ public static partial class MacCameraMeter
             var baseAddress = CVPixelBufferGetBaseAddress(image);
             if (baseAddress != IntPtr.Zero)
             {
-                sink(CameraPreview.Shrink(new ReadOnlySpan<byte>((void*)baseAddress, rowBytes * pixelsHigh), pixelsWide, pixelsHigh, rowBytes));
+                CameraLive live;
+                lock (RunLock)
+                {
+                    live = CameraFrameAnalysis.Live(Times);
+                }
+                sink(CameraPreview.Shrink(new ReadOnlySpan<byte>((void*)baseAddress, rowBytes * pixelsHigh), pixelsWide, pixelsHigh, rowBytes) with { Live = live });
             }
         }
         finally

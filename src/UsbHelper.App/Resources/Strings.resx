@@ -2523,4 +2523,10 @@ This version keeps running.</value>
   <data name="TestsChannelRight" xml:space="preserve">
     <value>Right only</value>
   </data>
+  <data name="TestsCameraLive" xml:space="preserve">
+    <value>{0:0.0} fps, {1} dropped</value>
+  </data>
+  <data name="TestsCameraLiveTip" xml:space="preserve">
+    <value>The rate the camera delivers and the frames it dropped, over the last two seconds</value>
+  </data>
 </root>
