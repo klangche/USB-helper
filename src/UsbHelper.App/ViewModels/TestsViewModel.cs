@@ -366,9 +366,17 @@ public sealed class TestsViewModel : ObservableObject
         {
             ticked.Add(Strings.TestsReconnectsHeading);
         }
-        if (Av.AnyTicked)
+        if (Av.Camera)
         {
-            ticked.Add(Strings.TestsAudioHeading);
+            ticked.Add(Strings.TestsCamera);
+        }
+        if (Av.Microphone)
+        {
+            ticked.Add(Strings.TestsMicrophone);
+        }
+        if (Av.Speaker)
+        {
+            ticked.Add(Strings.TestsSpeaker);
         }
         var startedText = string.Format(CultureInfo.CurrentCulture, Strings.DidTestsStarted, string.Join(", ", ticked));
         Note(startedText);

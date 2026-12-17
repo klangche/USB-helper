@@ -240,14 +240,14 @@ public class AvTestsViewModelTests
     }
 
     [Fact]
-    public async Task Only_the_common_sizes_are_offered_until_other_sizes_is_ticked()
+    public async Task The_native_size_is_offered_first_and_chosen()
     {
         var camera = new CameraDevice("BRIO", [new CameraMode(1920, 1080, 60), new CameraMode(1600, 896, 30), new CameraMode(1280, 720, 30)]);
         var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
             (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]));
         await vm.RefreshCamerasAsync();
-        Assert.Equal(2, vm.CameraModes.Count);
-        vm.OtherSizes = true;
-        Assert.Equal(3, vm.CameraModes.Count);
+        Assert.Equal([(1920, 1080), (1280, 720)], vm.CameraModes.Select(mode => (mode.Width, mode.Height)));
+        Assert.Equal(1920, vm.ChosenMode!.Width);
+        Assert.True(vm.ChosenMode.IsNative);
     }
 }

@@ -62,13 +62,17 @@ public class CameraPreviewTests
         Assert.Equal((320, 2), (preview.Width, preview.Height));
     }
 
+    // #922: native first and marked, then the standard 16:9 and 4:3 sizes the camera lists, biggest first.
     [Fact]
-    public void Common_modes_fall_back_to_all_when_the_camera_has_none()
+    public void Offered_sizes_are_native_then_the_standard_ones_the_camera_has()
     {
-        var odd = new CameraDevice("odd", [new CameraMode(800, 600, 30)]);
-        Assert.Single(odd.CommonModes);
-        var camera = new CameraDevice("cam", [new CameraMode(3840, 2160, 30), new CameraMode(1920, 1080, 60), new CameraMode(1600, 896, 30)]);
-        Assert.Equal(2, camera.CommonModes.Count);
+        var camera = new CameraDevice("cam", [new CameraMode(1552, 1552, 30), new CameraMode(1920, 1080, 30), new CameraMode(1760, 1328, 30),
+            new CameraMode(1280, 720, 30), new CameraMode(640, 480, 30)]);
+        Assert.Equal([(1552, 1552), (1920, 1080), (1280, 720), (640, 480)], camera.CommonModes.Select(mode => (mode.Width, mode.Height)));
+        Assert.True(camera.CommonModes[0].IsNative);
+        Assert.False(camera.CommonModes[1].IsNative);
+        Assert.Single(new CameraDevice("odd", [new CameraMode(800, 600, 30)]).CommonModes);
+        Assert.Empty(new CameraDevice("none", []).CommonModes);
     }
 
     // #922: the live meter reads only the last seconds.
@@ -85,5 +89,14 @@ public class CameraPreviewTests
         Assert.InRange(live.Fps, 29, 31);
         Assert.Equal(0, live.Dropped);
         Assert.Equal(new CameraLive(0, 0), CameraFrameAnalysis.Live([0, 1]));
+    }
+
+    // #922: the slowest and fastest rate between two frames.
+    [Fact]
+    public void Min_and_max_rates_come_from_the_longest_and_shortest_gap()
+    {
+        var measured = CameraFrameAnalysis.Analyze([0, 0.025, 0.05, 0.1, 0.125], 640, 480);
+        Assert.Equal(20, measured.MinFps, 3);
+        Assert.Equal(40, measured.MaxFps, 3);
     }
 }

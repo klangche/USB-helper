@@ -30,8 +30,6 @@ public sealed class AvTestsViewModel : ObservableObject
     private bool camera;
     private CameraDevice? chosenCamera;
     private CameraMode? chosenMode;
-    private bool allModes;
-    private bool otherSizes;
     private double micLevel;
     private double micRight;
     private double playLevel;
@@ -106,23 +104,10 @@ public sealed class AvTestsViewModel : ObservableObject
         }
     }
 
-    /// <summary>Also list the sizes that are not among the common ones (640×480, 720p, 1080p, 4K) (#885).</summary>
-    public bool OtherSizes
-    {
-        get => otherSizes;
-        set
-        {
-            if (SetField(ref otherSizes, value))
-            {
-                FillModes();
-            }
-        }
-    }
-
     private void FillModes()
     {
         CameraModes.Clear();
-        foreach (var mode in chosenCamera == null ? [] : otherSizes ? chosenCamera.Modes : chosenCamera.CommonModes)
+        foreach (var mode in chosenCamera == null ? [] : chosenCamera.CommonModes)
         {
             CameraModes.Add(mode);
         }
@@ -235,15 +220,17 @@ public sealed class AvTestsViewModel : ObservableObject
     {
         if (picture.Live is { Fps: > 0 } live)
         {
-            FpsText = string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraLive, live.Fps, live.Dropped);
+            FpsText = string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraLive, live.Fps, live.MinFps, live.MaxFps, live.Dropped, live.WorstGapMs);
         }
-        if (preview == null || preview.PixelSize.Width != picture.Width || preview.PixelSize.Height != picture.Height)
+        // Two bitmaps used in turn: the picture shown changes reference every frame, so the window really redraws it. Writing
+        // into the one bitmap and raising the same value again does not repaint an image (#922).
+        if (spare == null || spare.PixelSize.Width != picture.Width || spare.PixelSize.Height != picture.Height)
         {
-            Preview = new Avalonia.Media.Imaging.WriteableBitmap(
-                new Avalonia.PixelSize(picture.Width, picture.Height), new Avalonia.Vector(96, 96),
-                Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Opaque);
+            spare = NewBitmap(picture);
         }
-        using var buffer = preview!.Lock();
+        var target = spare;
+        spare = preview != null && preview.PixelSize == target.PixelSize ? preview : NewBitmap(picture);
+        using var buffer = target.Lock();
         if (buffer.RowBytes == picture.Width * 4)
         {
             System.Runtime.InteropServices.Marshal.Copy(picture.Bgra, 0, buffer.Address, picture.Bgra.Length);
@@ -255,8 +242,15 @@ public sealed class AvTestsViewModel : ObservableObject
                 System.Runtime.InteropServices.Marshal.Copy(picture.Bgra, y * picture.Width * 4, buffer.Address + (y * buffer.RowBytes), picture.Width * 4);
             }
         }
-        OnPropertyChanged(nameof(Preview));
+        buffer.Dispose();
+        Preview = target;
     }
+
+    private Avalonia.Media.Imaging.WriteableBitmap? spare;
+
+    private static Avalonia.Media.Imaging.WriteableBitmap NewBitmap(CameraPreview picture) => new(
+        new Avalonia.PixelSize(picture.Width, picture.Height), new Avalonia.Vector(96, 96),
+        Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Opaque);
 
     private SynchronizationContext? ui;
 
@@ -286,13 +280,6 @@ public sealed class AvTestsViewModel : ObservableObject
                 UpdateLive();
             }
         }
-    }
-
-    /// <summary>Test every size the camera lists, one after the other, instead of only the chosen one.</summary>
-    public bool AllModes
-    {
-        get => allModes;
-        set => SetField(ref allModes, value);
     }
 
     /// <summary>How long the camera is watched at each size.</summary>
@@ -488,7 +475,7 @@ public sealed class AvTestsViewModel : ObservableObject
             await previous.ConfigureAwait(false);
             try
             {
-                await measureCamera(device, allModes ? null : chosenMode, 3600, ShowPreview, mine.Token).ConfigureAwait(false);
+                await measureCamera(device, chosenMode, 3600, ShowPreview, mine.Token).ConfigureAwait(false);
             }
             catch (Exception)
             {
@@ -590,7 +577,7 @@ public sealed class AvTestsViewModel : ObservableObject
         var lines = new List<string> { DescribeCamera(device) };
         CameraText = lines[0];
         note(lines[0]);
-        var modes = allModes ? [.. otherSizes ? device.Modes : device.CommonModes] : chosenMode == null ? new List<CameraMode>() : [chosenMode];
+        var modes = chosenMode == null ? new List<CameraMode>() : [chosenMode];
         if (modes.Count == 0)
         {
             modes.Add(null!);
@@ -662,7 +649,7 @@ public sealed class AvTestsViewModel : ObservableObject
 
     /// <summary>"BRIO: 1920×1080, 29.8 fps over 5.0 s, 0 dropped frames, longest gap 41 ms."</summary>
     public static string DescribeMeasurement(CameraDevice device, CameraMeasurement result) => result.HasFrames
-        ? string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraMeasured, device.Name, result.Width, result.Height, result.Fps, result.Seconds, result.Dropped, result.WorstGapMs)
+        ? string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraMeasured, device.Name, result.Width, result.Height, result.Fps, result.Seconds, result.Dropped, result.WorstGapMs, result.MinFps, result.MaxFps)
         : string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraNoFrames, device.Name);
 
     /// <summary>"BRIO: 3840×2160 up to 30 fps, 1920×1080 up to 60 fps."</summary>
