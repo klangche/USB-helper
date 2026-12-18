@@ -235,4 +235,27 @@ public class AvTestsViewModelTests
         Assert.Equal(1920, vm.ChosenMode!.Width);
         Assert.True(vm.ChosenMode.IsNative);
     }
+
+    // #959: ticking the microphone with the tab shown starts the bars at once, without a test run.
+    [Fact]
+    public async Task Ticking_the_microphone_starts_its_bars_at_once()
+    {
+        var started = new TaskCompletionSource();
+        var vm = new AvTestsViewModel(() => ([Mic], [Speaker]), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
+            (_, _, _, _, _, _) => Task.CompletedTask)
+        {
+            Monitor = (_, level, cancel) =>
+            {
+                level(-20, -20);
+                started.TrySetResult();
+                return Task.Delay(Timeout.Infinite, cancel);
+            },
+        };
+        vm.Refresh();
+        vm.TabShown(true);
+        vm.Microphone = true;
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        vm.Microphone = false;
+        Assert.Equal(0, vm.MicLevel);
+    }
 }

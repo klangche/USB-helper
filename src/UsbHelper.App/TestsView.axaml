@@ -134,15 +134,16 @@
               <ComboBox ItemsSource="{Binding CameraModes}" SelectedItem="{Binding ChosenMode}" HorizontalAlignment="Stretch" />
               <TextBlock Text="{Binding FpsText}" FontSize="12" ToolTip.Tip="{x:Static res:Strings.TestsCameraLiveTip}" />
             </StackPanel>
-            <StackPanel Grid.Column="2" Spacing="6">
+            <Grid Grid.Column="2" ColumnDefinitions="*,12,240">
               <!-- 16:9 whatever the camera sends: the picture is fitted inside, never stretched, and the box scales with the card. -->
-              <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Right" MaxWidth="480">
+              <Viewbox Grid.Column="0" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Right" MaxWidth="480">
                 <Border Width="480" Height="270" Background="Black" CornerRadius="6" ClipToBounds="True">
                   <Image Source="{Binding Preview}" Stretch="Uniform" />
                 </Border>
               </Viewbox>
-              <TextBlock Text="{Binding CameraText}" IsVisible="{Binding ShowsCamera}" TextWrapping="Wrap" FontSize="12" HorizontalAlignment="Right" TextAlignment="Right" />
-            </StackPanel>
+              <!-- The measured data sits beside the picture, as the live numbers sit under the selector. -->
+              <TextBlock Grid.Column="2" Text="{Binding CameraText}" IsVisible="{Binding ShowsCamera}" TextWrapping="Wrap" FontSize="12" VerticalAlignment="Top" />
+            </Grid>
           </Grid>
         </Border>
 

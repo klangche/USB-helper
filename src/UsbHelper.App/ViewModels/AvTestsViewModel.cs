@@ -309,6 +309,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref microphone, value))
             {
+                UpdateListening();
                 Changed?.Invoke();
             }
         }
@@ -360,7 +361,13 @@ public sealed class AvTestsViewModel : ObservableObject
     public AudioDevice? Input
     {
         get => input;
-        set => SetField(ref input, value);
+        set
+        {
+            if (SetField(ref input, value))
+            {
+                UpdateListening();
+            }
+        }
     }
 
     public AudioDevice? Output
@@ -451,8 +458,42 @@ public sealed class AvTestsViewModel : ObservableObject
         UpdateLive();
     }
 
+    /// <summary>Listens to a microphone and reports its levels until cancelled; replaced in tests.</summary>
+    public Func<AudioDevice, Action<double, double>, CancellationToken, Task> Monitor { get; set; } = AudioDevices.MonitorAsync;
+
+    private CancellationTokenSource? listening;
+
+    // The microphone's bars move at once when it is ticked and the tab is shown, so the app never looks dead (#959).
+    private void UpdateListening()
+    {
+        listening?.Cancel();
+        listening = null;
+        if (!tabShown || !microphone || running || Input is not { } device)
+        {
+            if (!running)
+            {
+                MicLevel = 0;
+                MicLevelRight = 0;
+            }
+            return;
+        }
+        var mine = listening = new CancellationTokenSource();
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Monitor(device, ShowLevel, mine.Token).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // No permission or no microphone: no bars, and the test says why when it runs.
+            }
+        });
+    }
+
     private void UpdateLive()
     {
+        UpdateListening();
         live?.Cancel();
         live = null;
         if (!tabShown || !camera || running || chosenCamera is not { } device)
@@ -477,9 +518,11 @@ public sealed class AvTestsViewModel : ObservableObject
     }
 
     /// <summary>Runs the ticked tests one after the other; each line it would log goes to <paramref name="note"/>.</summary>
-    public async Task RunAsync(Action<string> note, CancellationToken cancel)
+    public async Task RunAsync(Action<string> note, CancellationToken cancel, bool another = false)
     {
         running = true;
+        listening?.Cancel();
+        listening = null;
         live?.Cancel();
         live = null;
         await livePicture.ConfigureAwait(true);
@@ -490,9 +533,15 @@ public sealed class AvTestsViewModel : ObservableObject
         finally
         {
             running = false;
-            UpdateLive();
+            if (!another)
+            {
+                UpdateLive();
+            }
         }
     }
+
+    /// <summary>Opens the live picture and the microphone bars again after a run of rounds (#959).</summary>
+    public void ResumeLive() => UpdateLive();
 
     private async Task RunRoundAsync(Action<string> note, CancellationToken cancel)
     {
