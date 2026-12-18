@@ -163,43 +163,37 @@
           </Flyout>
         </DropDownButton.Flyout>
       </DropDownButton>
-      <DropDownButton Content="Systems" FontSize="14" Width="110" HorizontalContentAlignment="Left">
-        <DropDownButton.Flyout>
-          <Flyout>
-            <StackPanel Spacing="8">
-            <ItemsControl ItemsSource="{Binding PlatformGroups}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:PlatformGroup">
-                  <DockPanel>
-                    <TextBlock Text="{Binding Name}" Width="120" DockPanel.Dock="Left" Margin="0,0,12,0" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    <ItemsControl ItemsSource="{Binding Chips}">
-                      <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                          <WrapPanel />
-                        </ItemsPanelTemplate>
-                      </ItemsControl.ItemsPanel>
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:ProfileOption">
-                          <CheckBox Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" Margin="0,0,12,0" />
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </DockPanel>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            </StackPanel>
-          </Flyout>
-        </DropDownButton.Flyout>
-      </DropDownButton>
-      <DropDownButton Content="{x:Static res:Strings.Computers}" ToolTip.Tip="{x:Static res:Strings.SimulateLaptopTip}" HorizontalContentAlignment="Left">
+      <DropDownButton Content="{x:Static res:Strings.SystemsAndComputers}" ToolTip.Tip="{x:Static res:Strings.SimulateLaptopTip}" HorizontalContentAlignment="Left">
         <DropDownButton.Flyout>
           <!-- A click outside also reaches what is under it, so the other menu opens in one click (#295). -->
           <Flyout Placement="BottomEdgeAlignedLeft" OverlayDismissEventPassThrough="True">
             <!-- Simulate laptop (#774): one list, laptops and machines with known issues, any number ticked; each ticked line is its own result row. Wide, wrapping text, never a sideways scroll.
                  Report laptop sits last (#189): the profile on the clipboard, the project's form in the browser (#487) and a popup. -->
-            <StackPanel Spacing="4" MinWidth="460" MaxWidth="640">
-              <ScrollViewer MaxHeight="480" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <!-- One menu (owner 2026-12-18): the systems on top, then the computers to simulate. A fixed size, so the menu never jumps while searching or ticking. -->
+            <StackPanel Spacing="4" Width="520">
+            <ItemsControl ItemsSource="{Binding PlatformGroups}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PlatformGroup">
+                    <DockPanel>
+                      <TextBlock Text="{Binding Name}" Width="120" DockPanel.Dock="Left" Margin="0,0,12,0" FontWeight="SemiBold" VerticalAlignment="Center" />
+                      <ItemsControl ItemsSource="{Binding Chips}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <WrapPanel />
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:ProfileOption">
+                            <CheckBox Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" Margin="0,0,12,0" />
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </DockPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Separator />
+              <ScrollViewer Height="360" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                 <app:ComputerPickerView DataContext="{Binding ComputerList}" />
               </ScrollViewer>
               <Separator />

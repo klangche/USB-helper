@@ -32,23 +32,40 @@ public class ComputerPickerTests
     }
 
     [Fact]
-    public void SearchShowsEveryComputerThatMatchesAnyTerm()
+    public void SearchIsOneFlatListOfEveryMachineThatMatchesAnyTerm()
     {
         var picker = Picker();
-        var total = picker.Groups.Sum(group => group.All.Count);
 
         picker.Search = "apple";
-        var apple = picker.Groups.SelectMany(group => group.Sections).SelectMany(section => section.Items).ToList();
+        var apple = picker.Found.Count;
         picker.Search = "apple windows";
-        var both = picker.Groups.SelectMany(group => group.Sections).SelectMany(section => section.Items).ToList();
 
-        Assert.NotEmpty(apple);
-        Assert.True(both.Count > apple.Count);
-        Assert.All(picker.Groups, group => Assert.True(group.IsExpanded));
+        Assert.True(apple > 0);
+        Assert.True(picker.Found.Count > apple);
+        Assert.True(picker.IsSearching);
         picker.Search = "zzzz-nothing";
         Assert.True(picker.NothingFound);
         picker.Search = "";
-        Assert.Equal(total, picker.Groups.Sum(group => group.All.Count));
+        Assert.True(picker.IsBrowsing);
+        Assert.Empty(picker.Found);
+    }
+
+    [Fact]
+    public void DatabaseValuesAreAllInGeneric()
+    {
+        var generic = Picker().Groups.Single(group => group.Name == "Generic");
+
+        Assert.All(generic.All, option => Assert.NotNull(option.Laptop));
+        Assert.Contains(generic.All, option => option.Label.Contains("MacBook, Apple silicon"));
+    }
+
+    [Fact]
+    public void MenuNamesAreShortAndTheHoverHasTheRest()
+    {
+        var option = Picker().Groups.SelectMany(group => group.All).First(each => each.Laptop != null && each.Label.Contains(" ("));
+
+        Assert.DoesNotContain("(", option.MenuLabel);
+        Assert.Contains(option.Label, option.MenuTip);
     }
 
     [Fact]
@@ -67,15 +84,14 @@ public class ComputerPickerTests
     }
 
     [Fact]
-    public void WhileSearchingTheBrandBoxTicksOnlyTheMatches()
+    public void TickFoundTicksOnlyTheMatches()
     {
         var picker = Picker();
         picker.Search = "M4";
-        var group = picker.Groups.Single(each => each.Name == "Apple");
 
-        group.ToggleAll.Execute(null);
+        picker.TickFound.Execute(null);
 
+        Assert.Equal(picker.Found.Count, picker.Selected.Count);
         Assert.All(picker.Selected, option => Assert.Contains("M4", option.Label));
-        Assert.True(picker.Selected.Count < group.All.Count);
     }
 }

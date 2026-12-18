@@ -507,6 +507,9 @@ public sealed class NodeViewModel : ObservableObject
 
     public string RowText => Id == HostId ? (string.IsNullOrEmpty(hostMode) ? Strings.HostRow : hostMode) : Text;
 
+    /// <summary>The host line's hover: what the colour means while a simulated computer is part of the result; null otherwise.</summary>
+    public string? HostTip => IsSimulated ? Strings.SimulatedBadgeTip : null;
+
     private string hostMode = "";
     private bool isSimulated;
 
@@ -514,7 +517,13 @@ public sealed class NodeViewModel : ObservableObject
     public bool IsSimulated
     {
         get => isSimulated;
-        private set => SetField(ref isSimulated, value);
+        private set
+        {
+            if (SetField(ref isSimulated, value))
+            {
+                OnPropertyChanged(nameof(HostTip));
+            }
+        }
     }
 
     /// <summary>What the host line stands for: the raw tree, this computer, simulated computers, or this and simulated computers.</summary>

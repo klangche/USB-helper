@@ -71,7 +71,7 @@ public sealed class ComputerPicker : ObservableObject
         RefreshSelected();
     }
 
-    /// <summary>The groups that have something to show for the search; every group when it is empty.</summary>
+    /// <summary>The brands, shown while no search is typed.</summary>
     public ObservableCollection<ComputerGroup> Groups { get; } = [];
 
     /// <summary>The ticked computers, as chips on top: a ticked one never hides inside a closed brand.</summary>
@@ -83,7 +83,28 @@ public sealed class ComputerPicker : ObservableObject
 
     public string SearchPrompt => string.Format(CultureInfo.CurrentCulture, Resources.Strings.ComputersSearch, options.Count);
 
-    public bool NothingFound => Groups.Count == 0;
+    public bool NothingFound => IsSearching && Found.Count == 0;
+
+    /// <summary>A search is typed: the matches are one flat list of machines, no groups.</summary>
+    public bool IsSearching => Terms(search).Count > 0;
+
+    public bool IsBrowsing => !IsSearching;
+
+    /// <summary>Every machine that matches the search, by name.</summary>
+    public ObservableCollection<ProfileOption> Found { get; } = [];
+
+    /// <summary>Ticks every machine found, or unticks them when all are ticked.</summary>
+    public RelayCommand TickFound => field ??= new RelayCommand(() =>
+    {
+        var tick = !Found.All(option => option.IsChecked);
+        batch(() =>
+        {
+            foreach (var option in Found)
+            {
+                option.IsChecked = tick;
+            }
+        });
+    });
 
     public string Search
     {
@@ -123,20 +144,20 @@ public sealed class ComputerPicker : ObservableObject
             opened[group.Name] = group.IsExpanded;
         }
         var terms = Terms(search);
-        var searching = terms.Count > 0;
+        Found.Clear();
+        foreach (var option in terms.Count == 0 ? Enumerable.Empty<ProfileOption>() : options.Where(option => Matches(option, terms)).OrderBy(option => option.MenuLabel, StringComparer.CurrentCultureIgnoreCase).AsEnumerable())
+        {
+            Found.Add(option);
+        }
         Groups.Clear();
         foreach (var group in all)
         {
-            var shown = searching ? group.All.Where(option => Matches(option, terms)).ToList() : group.All;
-            if (shown.Count == 0)
-            {
-                continue;
-            }
-            group.Show(shown, searching ? true
-                : opened.TryGetValue(group.Name, out var was) ? was
+            group.Show(group.All, opened.TryGetValue(group.Name, out var was) ? was
                 : options.Count <= OpenAllUpTo || group.All.Any(option => option.IsChecked));
             Groups.Add(group);
         }
+        OnPropertyChanged(nameof(IsSearching));
+        OnPropertyChanged(nameof(IsBrowsing));
         OnPropertyChanged(nameof(NothingFound));
     }
 
@@ -187,6 +208,11 @@ public sealed class ComputerPicker : ObservableObject
     /// <summary>The brand a computer is listed under; "ASUSTeK COMPUTER INC." and "Asus" give the same one.</summary>
     public static string BrandOf(ProfileOption option)
     {
+        // The database values (a whole platform, not one machine) all sit in Generic.
+        if (option.Laptop != null && option.Label.Contains("database value", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Generic";
+        }
         var first = FirstWord(option.Profile.Find("manufacturer")?.Scalar as string ?? option.Label);
         return Brands.TryGetValue(first, out var brand) ? brand : first.Length == 0 ? "Generic" : first;
     }
@@ -229,6 +255,7 @@ public sealed class ComputerGroup : ObservableObject
                 {
                     OnPropertyChanged(nameof(State));
                     OnPropertyChanged(nameof(Mark));
+                    OnPropertyChanged(nameof(IsMarked));
                     OnPropertyChanged(nameof(CountText));
                 }
             };
@@ -253,6 +280,8 @@ public sealed class ComputerGroup : ObservableObject
     public bool? State => shown.All(item => item.IsChecked) ? true : shown.Any(item => item.IsChecked) ? null : false;
 
     /// <summary>The box: a tick, a dash for some, nothing for none.</summary>
+    public bool IsMarked => State != false;
+
     public string Mark => State switch { true => "✓", null => "–", _ => "" };
 
     public string CountText => string.Format(CultureInfo.CurrentCulture, Resources.Strings.ComputersCount, shown.Count(item => item.IsChecked), shown.Count);
@@ -281,6 +310,7 @@ public sealed class ComputerGroup : ObservableObject
         OnPropertyChanged(nameof(Sections));
         OnPropertyChanged(nameof(State));
         OnPropertyChanged(nameof(Mark));
+        OnPropertyChanged(nameof(IsMarked));
         OnPropertyChanged(nameof(CountText));
     }
 }

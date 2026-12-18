@@ -86,13 +86,13 @@
             <TreeDataTemplate x:DataType="vm:NodeViewModel" ItemsSource="{Binding Rows}">
               <StackPanel>
               <!-- The computer's label on its own line above the two dots (the Displays and USB lines). -->
-              <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsHost}" Margin="8,2,0,0">
-                <TextBlock Text="{Binding RowText}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <Border IsVisible="{Binding IsSimulated}" Background="{DynamicResource AppWarning}" CornerRadius="4" Padding="6,1"
-                        ToolTip.Tip="{x:Static res:Strings.SimulatedBadgeTip}">
-                  <TextBlock Text="{x:Static res:Strings.SimulatedBadge}" FontSize="10" FontWeight="Bold" Foreground="Black" />
-                </Border>
-              </StackPanel>
+              <TextBlock Text="{Binding RowText}" IsVisible="{Binding IsHost}" FontWeight="SemiBold" Margin="8,2,0,0" Classes.simulated="{Binding IsSimulated}" ToolTip.Tip="{Binding HostTip}">
+                <TextBlock.Styles>
+                  <Style Selector="TextBlock.simulated">
+                    <Setter Property="Foreground" Value="{DynamicResource AppWarning}" />
+                  </Style>
+                </TextBlock.Styles>
+              </TextBlock>
               <DockPanel Height="24" ToolTip.Tip="{Binding RowTip}"
                          Background="{Binding RowTint, Converter={x:Static app:HexBrushConverter.Instance}}">
                 <app:TreeLines DockPanel.Dock="Left" Guides="{Binding Guides}" DisplayGuide="{Binding HasDisplayGuide}" HasLine="{Binding HasLine}" IsLast="{Binding IsLastRow}"

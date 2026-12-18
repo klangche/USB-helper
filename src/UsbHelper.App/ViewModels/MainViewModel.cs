@@ -31,6 +31,12 @@ public sealed class ProfileOption(string label, ResolvedProfile profile, Simulat
 
     public string Label { get; } = label;
 
+    /// <summary>The name in the Computers menu: without the bracket ("ASUS ExpertBook B5402"); <see cref="MenuTip"/> has the rest.</summary>
+    public string MenuLabel => Laptop != null && Label.IndexOf(" (", StringComparison.Ordinal) is > 0 and var cut ? Label[..cut] : ShortLabel;
+
+    /// <summary>The hover in the Computers menu: the full name, then where its numbers come from.</summary>
+    public string MenuTip => Tip is { Length: > 0 } source ? $"{Label}{Environment.NewLine}{source}" : Label;
+
     /// <summary>
     /// The name in the window: "macOS M-series" for an operating system, brand and model, "ASUSTeK ROG Strix G713RW", for
     /// a computer; <see cref="Label"/> when another option has the same short name, as two Macs can. Exports and the log
