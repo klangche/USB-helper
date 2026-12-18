@@ -200,15 +200,7 @@
                  Report laptop sits last (#189): the profile on the clipboard, the project's form in the browser (#487) and a popup. -->
             <StackPanel Spacing="4" MinWidth="460" MaxWidth="640">
               <ScrollViewer MaxHeight="480" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                <ItemsControl ItemsSource="{Binding Computers}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:ProfileOption">
-                      <CheckBox IsChecked="{Binding IsChecked}" ToolTip.Tip="{Binding Tip}">
-                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
-                      </CheckBox>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <app:ComputerPickerView DataContext="{Binding ComputerList}" />
               </ScrollViewer>
               <Separator />
               <Button Content="{x:Static res:Strings.ExportProfile}" Command="{Binding ExportProfileCommand}" HorizontalAlignment="Stretch" />

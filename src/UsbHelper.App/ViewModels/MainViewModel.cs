@@ -63,6 +63,9 @@ public sealed class ProfileOption(string label, ResolvedProfile profile, Simulat
         set => SetField(ref isChecked, value);
     }
 
+    /// <summary>The chip's cross in the Computers menu: unticks this line.</summary>
+    public RelayCommand Untick => field ??= new RelayCommand(() => IsChecked = false);
+
     /// <summary>The chip's name in the profile menu, for example <c>M-series</c>; the computer's label for a computer.</summary>
     public string ChipLabel => Profile.ChipName is { Length: > 0 } chip ? chip : Label;
     /// <summary>
@@ -705,6 +708,7 @@ public sealed class MainViewModel : ObservableObject
             IsChecked = computerTicked(profile.Id),
         })));
         ProfileOption.KeepShortLabelsUnique([.. OperatingSystems, .. Computers]);
+        ComputerList = new ComputerPicker([.. Computers], Batch);
         foreach (var group in OperatingSystems.GroupBy(option => option.Profile.Platform)
             .OrderBy(group => PlatformOrder(group.Key)).ThenBy(group => group.First().Profile.PlatformName, StringComparer.CurrentCultureIgnoreCase))
         {
@@ -1299,6 +1303,13 @@ public sealed class MainViewModel : ObservableObject
     public ObservableCollection<ProfileOption> OperatingSystems { get; } = [];
 
     public ObservableCollection<ProfileOption> Computers { get; } = [];
+
+    /// <summary>The Computers menu: grouped by brand, with a search and a tick-all per brand. Built again with the database.</summary>
+    public ComputerPicker ComputerList
+    {
+        get;
+        private set => SetField(ref field, value);
+    } = new([], change => change());
 
     /// <summary>The operating systems of the profile menu (#286), each with a tick per chip.</summary>
     public ObservableCollection<PlatformGroup> PlatformGroups { get; } = [];

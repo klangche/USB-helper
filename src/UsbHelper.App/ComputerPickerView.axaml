@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:UsbHelper.App.ViewModels"
+             xmlns:res="using:UsbHelper.App.Resources"
+             x:Class="UsbHelper.App.ComputerPickerView"
+             x:DataType="vm:ComputerPicker">
+  <!-- The Computers menu (owner 2026-12-18): search on top, the ticked computers as chips, then the brands. Wrapping text, never a sideways scroll. -->
+  <StackPanel Spacing="6">
+    <TextBox Text="{Binding Search}" Watermark="{Binding SearchPrompt}" />
+    <DockPanel IsVisible="{Binding HasSelected}">
+      <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.ComputersClearAll}" Command="{Binding ClearAll}" Classes="flat" VerticalAlignment="Top" />
+      <StackPanel>
+        <TextBlock Text="{Binding SelectedText}" Opacity="0.7" FontSize="12" />
+        <ItemsControl ItemsSource="{Binding Selected}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ProfileOption">
+              <Button Command="{Binding Untick}" Margin="0,2,4,2" Padding="8,2" CornerRadius="10" ToolTip.Tip="{Binding Label}">
+                <TextBlock Text="{Binding ShortLabel, StringFormat='{}{0}  ✕'}" FontSize="12" />
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </DockPanel>
+    <TextBlock Text="{x:Static res:Strings.ComputersNothing}" IsVisible="{Binding NothingFound}" Opacity="0.7" />
+    <ItemsControl ItemsSource="{Binding Groups}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:ComputerGroup">
+          <Expander IsExpanded="{Binding IsExpanded, Mode=TwoWay}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="0">
+            <Expander.Header>
+              <DockPanel LastChildFill="False">
+                <Button DockPanel.Dock="Left" Command="{Binding ToggleAll}" Padding="0" Background="Transparent" BorderThickness="0" VerticalAlignment="Center">
+                  <Border Width="16" Height="16" CornerRadius="3" BorderThickness="1.5" BorderBrush="{DynamicResource AppBorderStrong}"
+                          Background="{DynamicResource SystemAccentColor}">
+                    <Border.Styles>
+                      <Style Selector="Border">
+                        <Setter Property="Background" Value="Transparent" />
+                      </Style>
+                    </Border.Styles>
+                    <TextBlock Text="{Binding Mark}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="Bold" />
+                  </Border>
+                </Button>
+                <TextBlock DockPanel.Dock="Left" Text="{Binding Name}" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" />
+                <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" Opacity="0.6" FontSize="12" Margin="0,0,8,0" VerticalAlignment="Center" />
+              </DockPanel>
+            </Expander.Header>
+            <ItemsControl ItemsSource="{Binding Sections}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ComputerSection">
+                  <StackPanel Margin="22,0,0,0">
+                    <TextBlock Text="{Binding Title}" IsVisible="{Binding HasTitle}" Opacity="0.6" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0" />
+                    <ItemsControl ItemsSource="{Binding Items}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ProfileOption">
+                          <CheckBox IsChecked="{Binding IsChecked}" ToolTip.Tip="{Binding Tip}">
+                            <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                          </CheckBox>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Expander>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </StackPanel>
+</UserControl>
