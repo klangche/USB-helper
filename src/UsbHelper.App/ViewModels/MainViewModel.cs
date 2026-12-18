@@ -314,7 +314,15 @@ public sealed class MainViewModel : ObservableObject
     public AlivenessViewModel Aliveness { get; } = new();
 
     /// <summary>The Tests window (#587, #715): Speed and Reconnects between Start and Stop, with a live log.</summary>
-    public TestsViewModel Tests => field ??= new TestsViewModel(() => new TestsSnapshot(tree, otherHalves)) { Did = UserDid, RoomName = () => RoomName, WarningsChanged = ApplyTestWarnings };
+    public TestsViewModel Tests => field ??= NewTests();
+
+    private TestsViewModel NewTests()
+    {
+        var tests = new TestsViewModel(() => new TestsSnapshot(tree, otherHalves)) { Did = UserDid, RoomName = () => RoomName, WarningsChanged = ApplyTestWarnings };
+        tests.Av.Consented = Settings.AvConsented;
+        tests.Av.Remember = Settings.RememberAv;
+        return tests;
+    }
 
     /// <summary>
     /// A user action (#714): one log line, and the same text as a label on the aliveness strip, so the two never disagree.

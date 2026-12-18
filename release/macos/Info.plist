@@ -20,6 +20,8 @@
   <string>USB-helper counts the frames of the camera you choose in the Tests tab, to show its frame rate and dropped frames. Nothing is shown or saved.</string>
   <key>NSMicrophoneUsageDescription</key>
   <string>USB-helper records a few seconds from the microphone you choose in the Tests tab, to show its level. Nothing is saved.</string>
+  <key>NSAudioCaptureUsageDescription</key>
+  <string>USB-helper listens to the sound your computer plays, to show the speaker bars in the Tests tab. Nothing is recorded or saved.</string>
   <key>CFBundleVersion</key>
   <string>__CORE_VERSION__</string>
 </dict>

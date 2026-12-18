@@ -86,6 +86,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref camera, value))
             {
+                Gate(value, "camera", () => Camera = false);
                 UpdateLive();
                 Changed?.Invoke();
             }
@@ -309,6 +310,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref microphone, value))
             {
+                Gate(value, "microphone", () => Microphone = false);
                 UpdateListening();
                 Changed?.Invoke();
             }
@@ -322,6 +324,8 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref speaker, value))
             {
+                Gate(value, "speaker", () => Speaker = false);
+                UpdateListening();
                 Changed?.Invoke();
             }
         }
@@ -462,13 +466,80 @@ public sealed class AvTestsViewModel : ObservableObject
     public Func<AudioDevice, Action<double, double>, CancellationToken, Task> Monitor { get; set; } = AudioDevices.MonitorAsync;
 
     private CancellationTokenSource? listening;
+    private CancellationTokenSource? listeningOut;
+
+    /// <summary>Listens to what the computer plays and reports its levels until cancelled; replaced in tests.</summary>
+    public Func<Action<double, double>, CancellationToken, Task> ListenToOutput { get; set; } = AudioDevices.ListenToOutputAsync;
+
+    /// <summary>Whether the person already allowed this source ("camera", "microphone", "speaker"); true when nothing asks.</summary>
+    public Func<string, bool>? Consented { get; set; }
+
+    /// <summary>Keeps that the person allowed a source, so they are asked once only.</summary>
+    public Action<string>? Remember { get; set; }
+
+    /// <summary>Asks the person in the window whether the app may open a source; true for yes.</summary>
+    public Func<string, Task<bool>>? Ask { get; set; }
+
+    private bool Allowed(string kind) => Consented?.Invoke(kind) ?? true;
+
+    // The first time a source is ticked the person is asked, once; a no unticks it again (#959).
+    private void Gate(bool ticked, string kind, Action untick)
+    {
+        if (!ticked || Allowed(kind) || Ask == null)
+        {
+            return;
+        }
+        _ = Confirm(kind, untick);
+    }
+
+    private async Task Confirm(string kind, Action untick)
+    {
+        var yes = await Ask!(kind);
+        OnUi(() =>
+        {
+            if (yes)
+            {
+                Remember?.Invoke(kind);
+                UpdateLive();
+            }
+            else
+            {
+                untick();
+            }
+        });
+    }
 
     // The microphone's bars move at once when it is ticked and the tab is shown, so the app never looks dead (#959).
     private void UpdateListening()
     {
         listening?.Cancel();
         listening = null;
-        if (!tabShown || !microphone || running || Input is not { } device)
+        listeningOut?.Cancel();
+        listeningOut = null;
+        if (!tabShown || running || !Allowed("speaker") || !speaker)
+        {
+            if (!running)
+            {
+                PlayLevel = 0;
+                PlayLevelRight = 0;
+            }
+        }
+        else
+        {
+            var heard = listeningOut = new CancellationTokenSource();
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await ListenToOutput(ShowPlayLevel, heard.Token).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    OnUi(() => SpeakerText = string.Format(CultureInfo.CurrentCulture, Strings.TestsListenFailed, ex.Message));
+                }
+            });
+        }
+        if (!tabShown || !microphone || running || !Allowed("microphone") || Input is not { } device)
         {
             if (!running)
             {
@@ -496,7 +567,7 @@ public sealed class AvTestsViewModel : ObservableObject
         UpdateListening();
         live?.Cancel();
         live = null;
-        if (!tabShown || !camera || running || chosenCamera is not { } device)
+        if (!tabShown || !camera || running || !Allowed("camera") || chosenCamera is not { } device)
         {
             FpsText = "";
             return;
@@ -523,6 +594,8 @@ public sealed class AvTestsViewModel : ObservableObject
         running = true;
         listening?.Cancel();
         listening = null;
+        listeningOut?.Cancel();
+        listeningOut = null;
         live?.Cancel();
         live = null;
         await livePicture.ConfigureAwait(true);

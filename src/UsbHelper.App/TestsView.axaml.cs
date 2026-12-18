@@ -47,7 +47,14 @@ public partial class TestsView : UserControl
             attached = false;
             (DataContext as TestsViewModel)?.Av.TabShown(false);
         };
-        DataContextChanged += (_, _) => (DataContext as TestsViewModel)?.Av.TabShown(attached);
+        DataContextChanged += (_, _) =>
+        {
+            if (DataContext is TestsViewModel tests)
+            {
+                tests.Av.Ask = async kind => TopLevel.GetTopLevel(this) is Visual owner && await new AvConsentWindow(kind).ShowDialog<bool?>(owner) == true;
+                tests.Av.TabShown(attached);
+            }
+        };
     }
 
     // After layout, so the new line is measured before scrolling to it.
