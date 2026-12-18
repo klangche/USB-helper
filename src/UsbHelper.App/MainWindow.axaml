@@ -183,8 +183,8 @@
           <Flyout Placement="BottomEdgeAlignedLeft" OverlayDismissEventPassThrough="True">
             <!-- Simulate laptop (#774): one list, laptops and machines with known issues, any number ticked; each ticked line is its own result row. Wide, wrapping text, never a sideways scroll.
                  Report laptop sits last (#189): the profile on the clipboard, the project's form in the browser (#487) and a popup. -->
-            <StackPanel Spacing="4" MinWidth="460" MaxWidth="640">
-              <ScrollViewer MaxHeight="480" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="4" Width="520">
+              <ScrollViewer Height="420" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                 <app:ComputerPickerView DataContext="{Binding ComputerList}" />
               </ScrollViewer>
               <Separator />

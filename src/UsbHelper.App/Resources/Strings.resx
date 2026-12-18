@@ -249,6 +249,12 @@
   <data name="ComputersClearAll" xml:space="preserve">
     <value>Clear all</value>
   </data>
+  <data name="ComputersTickFound" xml:space="preserve">
+    <value>Tick or untick all found</value>
+  </data>
+  <data name="SystemsAndComputers" xml:space="preserve">
+    <value>Systems and computers</value>
+  </data>
   <data name="ThisComputer" xml:space="preserve">
     <value>This computer</value>
   </data>
