@@ -86,6 +86,34 @@ public static class AudioDevices
         }
     }
 
+    /// <summary>Listens to the input and reports its levels until cancelled, keeping nothing: the live bars while the microphone is ticked (#959).</summary>
+    public static async Task MonitorAsync(AudioDevice input, Action<double, double> level, CancellationToken cancel)
+    {
+        await AllowMicrophone();
+        using var engine = new MiniAudioEngine();
+        engine.UpdateAudioDevicesInfo();
+        using var capture = engine.InitializeCaptureDevice(input.Info, Stereo, new MiniAudioDeviceConfig { PeriodSizeInMilliseconds = 10 });
+        capture.OnAudioProcessed += (samples, _) =>
+        {
+            float left = 0, right = 0;
+            for (var i = 0; i + 1 < samples.Length; i += 2)
+            {
+                left = Math.Max(left, Math.Abs(samples[i]));
+                right = Math.Max(right, Math.Abs(samples[i + 1]));
+            }
+            level(Db(left), Db(right));
+        };
+        capture.Start();
+        try
+        {
+            await Task.Delay(Timeout.Infinite, cancel);
+        }
+        finally
+        {
+            capture.Stop();
+        }
+    }
+
     /// <summary>Plays the recording on the output, or with none the test tone (<see cref="TestTone"/>) for <paramref name="seconds"/>.</summary>
     public static async Task PlayAsync(AudioDevice output, float[]? recording, double seconds, SpeakerChannel channel, Action<double, double>? level, CancellationToken cancel)
     {

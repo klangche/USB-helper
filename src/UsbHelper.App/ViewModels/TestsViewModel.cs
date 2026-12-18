@@ -481,7 +481,8 @@ public sealed class TestsViewModel : ObservableObject
             do
             {
                 round++;
-                await Av.RunAsync(Note, mine.Token);
+                // Between rounds the live picture stays closed, so the window does not reload every few seconds.
+                await Av.RunAsync(Note, mine.Token, another: deadline != null);
                 WarningsChanged?.Invoke();
                 if (!mine.IsCancellationRequested)
                 {
@@ -495,6 +496,7 @@ public sealed class TestsViewModel : ObservableObject
         }
         finally
         {
+            Av.ResumeLive();
             if (running && audioRun == mine && !speed && !reconnectsTicked)
             {
                 Stop();
