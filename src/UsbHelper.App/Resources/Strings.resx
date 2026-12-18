@@ -2577,27 +2577,6 @@ This version keeps running.</value>
   <data name="TestsPictureSkipped" xml:space="preserve">
     <value>Camera picture not drawn and skipped (skipped so far: {0}): {1}</value>
   </data>
-  <data name="TestsListenFailed" xml:space="preserve">
-    <value>The speaker bars could not listen to the sound: {0}</value>
-  </data>
-  <data name="AvConsentTitle" xml:space="preserve">
-    <value>Allow the test</value>
-  </data>
-  <data name="AvConsentCamera" xml:space="preserve">
-    <value>The Tests tab opens the chosen camera to count its frames and show its picture. Nothing is saved or sent. Allow it?</value>
-  </data>
-  <data name="AvConsentMicrophone" xml:space="preserve">
-    <value>The Tests tab listens to the chosen microphone to show its level bars and, in a test, to record a few seconds. Nothing is sent. Allow it?</value>
-  </data>
-  <data name="AvConsentSpeaker" xml:space="preserve">
-    <value>The Tests tab listens to the sound this computer plays, from any app, to show the speaker bars. Nothing is recorded, saved or sent. Allow it?</value>
-  </data>
-  <data name="AvConsentAllow" xml:space="preserve">
-    <value>Allow</value>
-  </data>
-  <data name="AvConsentDeny" xml:space="preserve">
-    <value>Not now</value>
-  </data>
   <data name="TestsCameraLiveTip" xml:space="preserve">
     <value>Measured as each frame arrives from the camera, not as it is drawn: the rate it delivers and the frames it dropped over the last two seconds. A slow window cannot change it.</value>
   </data>

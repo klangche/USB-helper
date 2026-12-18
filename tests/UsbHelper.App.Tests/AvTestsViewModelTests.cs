@@ -258,25 +258,4 @@ public class AvTestsViewModelTests
         vm.Microphone = false;
         Assert.Equal(0, vm.MicLevel);
     }
-
-    // #959: a source is asked once; a no unticks it, a yes is kept.
-    [Fact]
-    public async Task A_source_is_asked_the_first_time_and_a_no_unticks_it()
-    {
-        var kept = new List<string>();
-        var vm = new AvTestsViewModel(() => ([Mic], [Speaker]), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
-            (_, _, _, _, _, _) => Task.CompletedTask)
-        {
-            Consented = kept.Contains,
-            Remember = kept.Add,
-            Ask = kind => Task.FromResult(kind == "speaker"),
-        };
-        vm.Microphone = true;
-        await Task.Delay(100);
-        Assert.False(vm.Microphone);
-        vm.Speaker = true;
-        await Task.Delay(100);
-        Assert.True(vm.Speaker);
-        Assert.Equal(["speaker"], kept);
-    }
 }

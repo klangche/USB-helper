@@ -417,12 +417,6 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
-    /// <summary>The person allowed this Tests source before (#959).</summary>
-    public bool AvConsented(string kind) => current.AvConsent.Contains(kind);
-
-    /// <summary>Keeps that the person allowed a Tests source.</summary>
-    public void RememberAv(string kind) => Change(current with { AvConsent = [.. current.AvConsent, kind] });
-
     /// <summary>The one-time offer to convert an old custom.yaml (#432) was shown; it is not shown again.</summary>
     public bool CustomConversionOffered => current.CustomConversionOffered;
 

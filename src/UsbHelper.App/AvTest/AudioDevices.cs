@@ -114,42 +114,6 @@ public static class AudioDevices
         }
     }
 
-    /// <summary>
-    /// Listens to everything the computer plays and reports its levels until cancelled, keeping nothing: the speaker bars.
-    /// Windows listens to the default output with WASAPI loopback, the Mac with a Core Audio tap, both of the sound mixed
-    /// for the default output, whatever app plays it (#959).
-    /// </summary>
-    public static async Task ListenToOutputAsync(Action<double, double> level, CancellationToken cancel)
-    {
-        if (OperatingSystem.IsMacOS())
-        {
-            await UsbHelper.Detection.MacOS.MacSystemAudioTap.ListenAsync((left, right) => level(Db(left), Db(right)), cancel);
-            return;
-        }
-        using var engine = new MiniAudioEngine();
-        engine.UpdateAudioDevicesInfo();
-        using var capture = engine.InitializeLoopbackDevice(Stereo, new MiniAudioDeviceConfig { PeriodSizeInMilliseconds = 10 });
-        capture.OnAudioProcessed += (samples, _) =>
-        {
-            float left = 0, right = 0;
-            for (var i = 0; i + 1 < samples.Length; i += 2)
-            {
-                left = Math.Max(left, Math.Abs(samples[i]));
-                right = Math.Max(right, Math.Abs(samples[i + 1]));
-            }
-            level(Db(left), Db(right));
-        };
-        capture.Start();
-        try
-        {
-            await Task.Delay(Timeout.Infinite, cancel);
-        }
-        finally
-        {
-            capture.Stop();
-        }
-    }
-
     /// <summary>Plays the recording on the output, or with none the test tone (<see cref="TestTone"/>) for <paramref name="seconds"/>.</summary>
     public static async Task PlayAsync(AudioDevice output, float[]? recording, double seconds, SpeakerChannel channel, Action<double, double>? level, CancellationToken cancel)
     {

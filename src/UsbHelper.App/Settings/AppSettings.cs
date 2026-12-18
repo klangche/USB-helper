@@ -38,9 +38,6 @@ public sealed record AppSettings
     /// <summary>Platform profile ids checked when the app closed; kept only while <see cref="RememberCheckedProfiles"/> is on.</summary>
     public IReadOnlyList<string> CheckedOperatingSystems { get; set; } = [];
 
-    /// <summary>The Tests sources the person allowed ("camera", "microphone", "speaker"), so each is asked once (#959).</summary>
-    public IReadOnlyList<string> AvConsent { get; set; } = [];
-
     /// <summary>
     /// Computer profile ids from versions before #286; no longer written or read: computers are never checked at start.
     /// </summary>
