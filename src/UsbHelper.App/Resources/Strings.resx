@@ -213,6 +213,27 @@
   <data name="HostRow" xml:space="preserve">
     <value>HOST</value>
   </data>
+  <data name="HostModeRaw" xml:space="preserve">
+    <value>HOST - Raw tree, computer excluded</value>
+  </data>
+  <data name="HostModeThis" xml:space="preserve">
+    <value>HOST - This computer</value>
+  </data>
+  <data name="HostModeSimulated" xml:space="preserve">
+    <value>HOST - Simulated computer</value>
+  </data>
+  <data name="HostModeSimulatedMany" xml:space="preserve">
+    <value>HOST - Simulated computers</value>
+  </data>
+  <data name="HostModeMixed" xml:space="preserve">
+    <value>HOST - This and simulated computers</value>
+  </data>
+  <data name="SimulatedBadge" xml:space="preserve">
+    <value>SIMULATED</value>
+  </data>
+  <data name="SimulatedBadgeTip" xml:space="preserve">
+    <value>The tree is real, but at least one computer shown here is simulated: its built-in hubs are added by the app, not read from this machine.</value>
+  </data>
   <data name="ThisComputer" xml:space="preserve">
     <value>This computer</value>
   </data>

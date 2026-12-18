@@ -505,7 +505,27 @@ public sealed class NodeViewModel : ObservableObject
     /// <summary>The computer at the top: its "HOST" label sits on a line of its own above the two dots (owner 2026-12-16).</summary>
     public bool IsHost => Id == HostId;
 
-    public string RowText => Id == HostId ? Strings.HostRow : Text;
+    public string RowText => Id == HostId ? (string.IsNullOrEmpty(hostMode) ? Strings.HostRow : hostMode) : Text;
+
+    private string hostMode = "";
+    private bool isSimulated;
+
+    /// <summary>True while a simulated computer is part of the result: the host line then carries a badge, so a simulation is never mistaken for a measurement.</summary>
+    public bool IsSimulated
+    {
+        get => isSimulated;
+        private set => SetField(ref isSimulated, value);
+    }
+
+    /// <summary>What the host line stands for: the raw tree, this computer, simulated computers, or this and simulated computers.</summary>
+    public void SetHostMode(string text, bool simulated)
+    {
+        if (SetField(ref hostMode, text, nameof(RowText)))
+        {
+            OnPropertyChanged(nameof(RowText));
+        }
+        IsSimulated = simulated;
+    }
 
     /// <summary>Status of the line to this hub or device; null for controllers, root hubs and ports.</summary>
     public ConnectionStatus? Status
