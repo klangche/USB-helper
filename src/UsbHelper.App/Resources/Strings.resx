@@ -234,6 +234,21 @@
   <data name="SimulatedBadgeTip" xml:space="preserve">
     <value>The tree is real, but at least one computer shown here is simulated: its built-in hubs are added by the app, not read from this machine.</value>
   </data>
+  <data name="ComputersSelected" xml:space="preserve">
+    <value>{0} selected</value>
+  </data>
+  <data name="ComputersSearch" xml:space="preserve">
+    <value>Search {0} computers, e.g. ASUS Apple M1 AMD</value>
+  </data>
+  <data name="ComputersCount" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="ComputersNothing" xml:space="preserve">
+    <value>No computer matches</value>
+  </data>
+  <data name="ComputersClearAll" xml:space="preserve">
+    <value>Clear all</value>
+  </data>
   <data name="ThisComputer" xml:space="preserve">
     <value>This computer</value>
   </data>
