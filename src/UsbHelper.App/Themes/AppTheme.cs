@@ -8,20 +8,20 @@ namespace UsbHelper.App.Themes;
 /// <param name="Restricted">Offered only to the licence that tests designs (<see cref="Licensing.DesignTester"/>).</param>
 public sealed record AppTheme(string Id, string Name, Func<Avalonia.Styling.IStyle>? Create, bool Restricted)
 {
-    public const string DefaultId = "default";
+    public const string DefaultId = "v1";
 
     public static AppTheme Default { get; } = new(DefaultId, "V1", null, false);
 
     /// <summary>The new design (side track): a separate shell (<see cref="DesignShell"/>) over the same view model, in the default colours.</summary>
     public const string DesignId = "design";
 
-    public static AppTheme Design { get; } = new(DesignId, "V2", null, true);
+    public static AppTheme Design { get; } = new(DesignId, "V2", null, false);
 
-    public static IReadOnlyList<AppTheme> All { get; } = [Default, Design];
+    public static IReadOnlyList<AppTheme> All { get; } = [Design, Default];
 
     /// <summary>The themes <paramref name="allowRestricted"/> may choose from, the default first.</summary>
     public static IReadOnlyList<AppTheme> Offered(bool allowRestricted) => [.. All.Where(theme => allowRestricted || !theme.Restricted)];
 
-    /// <summary>The saved theme, or the default for an unknown id or a restricted one that is not allowed.</summary>
-    public static AppTheme Resolve(string? id, bool allowRestricted) => Offered(allowRestricted).FirstOrDefault(theme => theme.Id == id) ?? Default;
+    /// <summary>The saved theme, or V2 for an unknown id (every older settings file says "default"), so everyone gets V2 (#946); V1 stays a choice.</summary>
+    public static AppTheme Resolve(string? id, bool allowRestricted) => Offered(allowRestricted).FirstOrDefault(theme => theme.Id == id) ?? Design;
 }

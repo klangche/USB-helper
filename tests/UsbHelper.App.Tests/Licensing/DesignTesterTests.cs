@@ -15,20 +15,20 @@ public sealed class DesignTesterTests
     public void OtherLicencesAreRefused(string? email) => Assert.False(DesignTester.Allows(email));
 
     [Fact]
-    public void ALockedSettingsModelOffersOnlyTheDefaultTheme()
+    public void EveryoneGetsV2AndMayChooseV1()
     {
-        var settings = new SettingsViewModel { ThemeIndex = 0 };
+        var settings = new SettingsViewModel();
 
-        Assert.False(settings.ThemesOffered);
-        Assert.Equal(["V1"], settings.ThemeNames);
-        Assert.Equal(AppTheme.Default, settings.ActiveTheme);
+        Assert.True(settings.ThemesOffered);
+        Assert.Equal(["V2", "V1"], settings.ThemeNames);
+        Assert.Equal(AppTheme.Design, settings.ActiveTheme);
     }
 
     [Fact]
-    public void ARestrictedThemeFallsBackToTheDefaultUnlessAllowed()
+    public void AnOldOrUnknownThemeIdGivesV2AndV1IsKept()
     {
-        Assert.Equal(AppTheme.Default, AppTheme.Resolve("design", allowRestricted: false));
-        Assert.Equal(AppTheme.Design, AppTheme.Resolve("design", allowRestricted: true));
-        Assert.Equal(AppTheme.Default, AppTheme.Resolve("unknown", allowRestricted: true));
+        Assert.Equal(AppTheme.Design, AppTheme.Resolve("default", allowRestricted: false));
+        Assert.Equal(AppTheme.Design, AppTheme.Resolve("unknown", allowRestricted: false));
+        Assert.Equal(AppTheme.Default, AppTheme.Resolve("v1", allowRestricted: false));
     }
 }

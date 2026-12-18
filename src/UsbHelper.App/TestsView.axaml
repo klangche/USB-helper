@@ -132,6 +132,7 @@
               <CheckBox Content="{x:Static res:Strings.TestsCamera}" IsChecked="{Binding Camera}" FontWeight="SemiBold" />
               <ComboBox ItemsSource="{Binding Cameras}" SelectedItem="{Binding ChosenCamera}" HorizontalAlignment="Stretch" />
               <ComboBox ItemsSource="{Binding CameraModes}" SelectedItem="{Binding ChosenMode}" HorizontalAlignment="Stretch" />
+              <TextBlock Text="{Binding FpsText}" FontSize="12" ToolTip.Tip="{x:Static res:Strings.TestsCameraLiveTip}" />
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="6">
               <!-- 16:9 whatever the camera sends: the picture is fitted inside, never stretched, and the box scales with the card. -->
@@ -140,7 +141,6 @@
                   <Image Source="{Binding Preview}" Stretch="Uniform" />
                 </Border>
               </Viewbox>
-              <TextBlock Text="{Binding FpsText}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" ToolTip.Tip="{x:Static res:Strings.TestsCameraLiveTip}" />
               <TextBlock Text="{Binding CameraText}" IsVisible="{Binding ShowsCamera}" TextWrapping="Wrap" FontSize="12" HorizontalAlignment="Right" TextAlignment="Right" />
             </StackPanel>
           </Grid>

@@ -2551,7 +2551,7 @@ This version keeps running.</value>
     <value>Right only</value>
   </data>
   <data name="TestsCameraLive" xml:space="preserve">
-    <value>{0:0.0} fps avg, {1:0.0} min, {2:0.0} max, {3} dropped, worst gap {4:0} ms</value>
+    <value>FPS&#10;Min: {1:0.0}&#10;Max: {2:0.0}&#10;Average: {0:0.0}&#10;Dropped: {3}&#10;Worst gap: {4:0} ms</value>
   </data>
   <data name="TestsPictureSkipped" xml:space="preserve">
     <value>Camera picture not drawn and skipped (skipped so far: {0}): {1}</value>
