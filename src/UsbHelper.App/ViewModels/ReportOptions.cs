@@ -65,11 +65,11 @@ public sealed class ReportOptions : ObservableObject
     /// <summary>A title is needed: it becomes the issue's title.</summary>
     public bool CanSave => title.Trim().Length > 0;
 
-    /// <summary>The zip's file name, <c>usb-helper-report_YYYY-MM-DD_HH.mm.zip</c>.</summary>
+    /// <summary>The report file's name, <c>usb-helper-report_YYYY-MM-DD_HH.mm.json</c>.</summary>
     public static string FileName(DateTime time) =>
-        $"usb-helper-report_{time.ToString("yyyy-MM-dd_HH.mm", CultureInfo.InvariantCulture)}.zip";
+        $"usb-helper-report_{time.ToString("yyyy-MM-dd_HH.mm", CultureInfo.InvariantCulture)}.json";
 
-    /// <summary>The word the issue's title starts with, and the value of <c>type</c> in report.json.</summary>
+    /// <summary>The word the issue's title starts with, and the value of <c>type</c> in the report file.</summary>
     public static string Slug(ReportKind kind) => kind switch
     {
         ReportKind.NewMachine => "machine",

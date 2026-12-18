@@ -38,12 +38,28 @@ public class CompanyAndLicenceTests
         return copied[^1];
     }
 
+    // Owner 2026-12-17: a report goes public on GitHub, so the licence email, company and room are never in it.
     [Fact]
-    public void TheCopiedTreeNamesCompanyRoomAndEmailWhenUnlocked()
+    public void TheReportFileLeavesOutEmailCompanyAndRoom()
+    {
+        Unlock();
+        using var buffer = new MemoryStream();
+
+        viewModel.WriteReportJson(buffer, ReportKind.NewMachine, "Mine", "", new DateTime(2026, 12, 17, 12, 0, 0), $"crashed for {TestEmail} in Acme AB");
+
+        var text = Encoding.UTF8.GetString(buffer.ToArray());
+        Assert.Contains("crash_log", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(TestEmail, text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Acme AB", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Room 4.12", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheCopiedTreeNamesCompanyAndRoomButNeverTheEmail()
     {
         Unlock();
 
-        Assert.Equal(string.Join(Environment.NewLine, "Company: Acme AB", "Room: Room 4.12", $"Licensed to: {TestEmail}", "",
+        Assert.Equal(string.Join(Environment.NewLine, "Company: Acme AB", "Room: Room 4.12", "",
             TreeText.Render(viewModel.Roots[0])), CopiedTree());
     }
 
@@ -84,16 +100,17 @@ public class CompanyAndLicenceTests
     }
 
     [Fact]
-    public void TheSetupExportHoldsCompanyRoomAndEmail()
+    public void TheSetupExportHoldsCompanyAndRoomButNeverTheEmail()
     {
         Unlock();
 
         var files = Export();
 
         var setup = SetupFile.FromJson(files["setup.json"]);
-        Assert.Equal(("Acme AB", "Room 4.12", TestEmail), (setup.CompanyName, setup.RoomName, setup.LicensedTo));
-        Assert.StartsWith("Company: Acme AB", files["tree.txt"], StringComparison.Ordinal);
-        Assert.StartsWith($"Company: Acme AB{Environment.NewLine}Licensed to: {TestEmail}", files["log.txt"], StringComparison.Ordinal);
+        Assert.Equal(("Acme AB", "Room 4.12", null), (setup.CompanyName, setup.RoomName, setup.LicensedTo));
+        Assert.StartsWith("Company: Acme AB", setup.Tree, StringComparison.Ordinal);
+        Assert.StartsWith($"Company: Acme AB{Environment.NewLine}Licensed to: (left out)", setup.Log, StringComparison.Ordinal);
+        Assert.DoesNotContain(TestEmail, files["setup.json"], StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

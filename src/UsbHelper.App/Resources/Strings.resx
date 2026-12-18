@@ -44,7 +44,7 @@
     <value>Judged by the {0} philosophy</value>
   </data>
   <data name="Computers" xml:space="preserve">
-    <value>Simulate laptop</value>
+    <value>Simulate computer</value>
   </data>
   <data name="StatusField" xml:space="preserve">
     <value>Status</value>
@@ -56,7 +56,7 @@
     <value>OS and/or chip is not defined in the {0} philosophy: {1}. Stability is not judged on this philosophy.</value>
   </data>
   <data name="NothingChecked" xml:space="preserve">
-    <value>Nothing checked: tick one or more operating systems under "{0}", or a laptop under "Simulate laptop", to judge this setup by.</value>
+    <value>Nothing checked: tick one or more operating systems under "{0}", or a computer under "Simulate computer", to judge this setup by.</value>
   </data>
   <data name="FindingHeaderForProfile" xml:space="preserve">
     <value>{0} · {1} · {2}</value>
@@ -143,7 +143,7 @@
     <value>Export</value>
   </data>
   <data name="ExportProfile" xml:space="preserve">
-    <value>Report laptop...</value>
+    <value>Report computer...</value>
   </data>
   <data name="DetectedComputer" xml:space="preserve">
     <value>Detected: {0}</value>
@@ -154,18 +154,6 @@
   <data name="HostBuiltInHubs" xml:space="preserve">
     <value>{0} · built-in hubs: {1} (measured: tier limit {2}), not shown by the system, counted in every tier</value>
     <comment>The computer's line in the tree (#522): {0} its name, {1} the hubs inside it the system does not show, {2} the controller's tier limit (6 on an M1 Max).</comment>
-  </data>
-  <data name="HostSimulatedNoHub" xml:space="preserve">
-    <value>{0} · simulated: adds no hub, so no extra tier</value>
-    <comment>The computer's line when a laptop is simulated (#774) and it adds no hub. {0} its name.</comment>
-  </data>
-  <data name="HostSimulatedOneHub" xml:space="preserve">
-    <value>{0} · simulated: adds one hub, one extra tier on every port (why a chain can fail here)</value>
-    <comment>The computer's line when a laptop is simulated (#774) and it adds one hub. {0} its name.</comment>
-  </data>
-  <data name="HostSimulatedHubs" xml:space="preserve">
-    <value>{0} · simulated: adds {1} hubs, {1} extra tiers on every port (why a chain can fail here)</value>
-    <comment>The computer's line when a laptop is simulated (#774) and it adds several hubs. {0} its name, {1} the hubs.</comment>
   </data>
   <data name="DisplaysGroup" xml:space="preserve">
     <value>Displays</value>
@@ -507,7 +495,7 @@ This version keeps running.</value>
     <value>Send to the project...</value>
   </data>
   <data name="ProfileTitle" xml:space="preserve">
-    <value>Report laptop</value>
+    <value>Report computer</value>
   </data>
   <data name="ProfileCopied" xml:space="preserve">
     <value>This computer's profile is copied. Paste it into the "Computer profile" form that opened in your browser.</value>
@@ -519,7 +507,7 @@ This version keeps running.</value>
     <value>Close</value>
   </data>
   <data name="MenuExportProfile" xml:space="preserve">
-    <value>Report l_aptop...</value>
+    <value>Report co_mputer...</value>
   </data>
   <data name="MenuExportLog" xml:space="preserve">
     <value>Export _log...</value>
@@ -1267,20 +1255,10 @@ This version keeps running.</value>
     <value>Off: only the ticked systems are judged, by the database, for troubleshooting in general. On: this computer is measured too. Off at every start.</value>
   </data>
   <data name="SimulateLaptop" xml:space="preserve">
-    <value>Simulate laptop</value>
-  </data>
-  <data name="KnownIssueMachines" xml:space="preserve">
-    <value>Laptops with known issues</value>
-    <comment>Heading in the Simulate laptop menu for machines that break the standard limits. Ticked ones are judged by their own limits, once verified.</comment>
-  </data>
-  <data name="SimulateLaptopNone" xml:space="preserve">
-    <value>None</value>
+    <value>Simulate computer</value>
   </data>
   <data name="SimulateLaptopTip" xml:space="preserve">
-    <value>Judge the connected setup as if it were plugged into this laptop: the hubs inside it count as tiers. Off at every start.</value>
-  </data>
-  <data name="SimulateLaptopOff" xml:space="preserve">
-    <value>Stop simulating</value>
+    <value>Tick computers to judge the connected setup as if plugged into each: the hubs inside it count as tiers, and each gets its own result line. Machines with known issues are in the same list. Off at every start.</value>
   </data>
   <data name="ThisComputerMeasured" xml:space="preserve">
     <value>{0}, measured</value>
@@ -2309,10 +2287,10 @@ This version keeps running.</value>
     <value>Details (optional): what you expected, what you saw, steps to repeat</value>
   </data>
   <data name="ReportNotesHintMachine" xml:space="preserve">
-    <value>What this laptop does that the standard limits do not allow: for example fewer tiers or displays than its platform, or a port that fails. Say which port and what you connected.</value>
+    <value>What this computer does that the standard limits do not allow: for example fewer tiers or displays than its platform, or a port that fails. Say which port and what you connected.</value>
   </data>
   <data name="ReportIncludes" xml:space="preserve">
-    <value>The zip holds report.json (the type, your text, versions, this computer's model and chip, the profile), setup.json, tree.txt, a screenshot and the log. Serial numbers are left out. Look through it before you attach it. It is sent nowhere by the app.</value>
+    <value>The report is one JSON file: the type, your text, versions, this computer\'s model and chip, its profile, the proof, the setup, the tree and the log. No licence email, company, room or machine name, and no serial numbers. Look through it before you attach it. It is sent nowhere by the app.</value>
   </data>
   <data name="ReportSave" xml:space="preserve">
     <value>Save zip and open GitHub</value>

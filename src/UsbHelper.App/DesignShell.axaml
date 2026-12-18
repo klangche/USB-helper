@@ -192,38 +192,23 @@
           </Flyout>
         </DropDownButton.Flyout>
       </DropDownButton>
-      <DropDownButton Content="{x:Static res:Strings.Computers}" HorizontalContentAlignment="Left">
+      <DropDownButton Content="{x:Static res:Strings.Computers}" ToolTip.Tip="{x:Static res:Strings.SimulateLaptopTip}" HorizontalContentAlignment="Left">
         <DropDownButton.Flyout>
           <!-- A click outside also reaches what is under it, so the other menu opens in one click (#295). -->
           <Flyout Placement="BottomEdgeAlignedLeft" OverlayDismissEventPassThrough="True">
-            <!-- Simulate laptop (#774): the laptops, one at a time, then machines with known issues. Wide, wrapping text, never a sideways scroll.
+            <!-- Simulate laptop (#774): one list, laptops and machines with known issues, any number ticked; each ticked line is its own result row. Wide, wrapping text, never a sideways scroll.
                  Report laptop sits last (#189): the profile on the clipboard, the project's form in the browser (#487) and a popup. -->
             <StackPanel Spacing="4" MinWidth="460" MaxWidth="640">
               <ScrollViewer MaxHeight="480" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                <StackPanel Spacing="4">
-                  <ItemsControl ItemsSource="{Binding SimulateChoices}">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="vm:SimulateChoice">
-                        <RadioButton GroupName="Simulate" IsChecked="{Binding IsSelected}" ToolTip.Tip="{Binding Tip}">
-                          <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
-                        </RadioButton>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                  <StackPanel IsVisible="{Binding HasKnownIssueMachines}" Spacing="4">
-                    <Separator />
-                    <TextBlock Text="{x:Static res:Strings.KnownIssueMachines}" FontWeight="SemiBold" />
-                    <ItemsControl ItemsSource="{Binding Computers}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:ProfileOption">
-                          <CheckBox IsChecked="{Binding IsChecked}">
-                            <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
-                          </CheckBox>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </StackPanel>
-                </StackPanel>
+                <ItemsControl ItemsSource="{Binding Computers}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ProfileOption">
+                      <CheckBox IsChecked="{Binding IsChecked}" ToolTip.Tip="{Binding Tip}">
+                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                      </CheckBox>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
               </ScrollViewer>
               <Separator />
               <Button Content="{x:Static res:Strings.ExportProfile}" Command="{Binding ExportProfileCommand}" HorizontalAlignment="Stretch" />
