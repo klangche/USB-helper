@@ -2437,6 +2437,12 @@ public sealed class MainViewModel : ObservableObject
         {
             Roots[0].UpdateHost(HostLine(judged), judged, layout, lines, marks, placement, limits, Guide);
         }
+        var simulated = options.Count(option => option.Laptop != null);
+        Roots[0].SetHostMode(
+            simulated == 0 ? (MeasuringComputer ? Strings.HostModeThis : Strings.HostModeRaw)
+            : MeasuringComputer ? Strings.HostModeMixed
+            : simulated == 1 ? Strings.HostModeSimulated : Strings.HostModeSimulatedMany,
+            simulated > 0);
         foreach (var row in Flat(Roots[0]).Where(row => row.KindSymbol != null && row.DeviceKind != UsbDeviceKind.Neither))
         {
             row.KindLimits = KindLimits(row.DeviceKind);
