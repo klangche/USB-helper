@@ -2577,6 +2577,21 @@ This version keeps running.</value>
   <data name="TestsPictureSkipped" xml:space="preserve">
     <value>Camera picture not drawn and skipped (skipped so far: {0}): {1}</value>
   </data>
+  <data name="TestsRecordStart" xml:space="preserve">
+    <value>Record</value>
+  </data>
+  <data name="TestsRecordStop" xml:space="preserve">
+    <value>Stop and play back</value>
+  </data>
+  <data name="TestsRecordTip" xml:space="preserve">
+    <value>Records from the chosen microphone until you press it again, then plays the recording on the chosen speaker.</value>
+  </data>
+  <data name="TestsNoCameraFound" xml:space="preserve">
+    <value>No camera found. Plug one in. If the system asks, you have to allow the camera for this app.</value>
+  </data>
+  <data name="TestsNoPictureAllow" xml:space="preserve">
+    <value>No picture yet. Tick Camera and, if the system asks, allow this app to use the camera. You can also allow it in the system privacy settings.</value>
+  </data>
   <data name="TestsCameraLiveTip" xml:space="preserve">
     <value>Measured as each frame arrives from the camera, not as it is drawn: the rate it delivers and the frames it dropped over the last two seconds. A slow window cannot change it.</value>
   </data>

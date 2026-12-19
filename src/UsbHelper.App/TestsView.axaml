@@ -11,9 +11,8 @@
   <Grid RowDefinitions="Auto,*,8,150" Margin="12">
 
     <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,10">
-      <Button Content="{x:Static res:Strings.TestsStart}" Command="{Binding StartCommand}" />
-      <Button Content="{x:Static res:Strings.TestsStop}" Command="{Binding StopCommand}" />
-      <Button Content="{x:Static res:Strings.TestsClear}" Command="{Binding ClearCommand}" />
+      <Button Content="{x:Static res:Strings.TestsStart}" Command="{Binding StartCommand}" IsVisible="{Binding IsIdle}" />
+      <Button Content="{x:Static res:Strings.TestsStop}" Command="{Binding StopCommand}" IsVisible="{Binding !IsIdle}" />
       <TextBlock Text="{Binding ElapsedText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0" />
       <!-- #901: a target time for a walk-away run: minutes, or a time of day to end at. -->
       <ComboBox SelectedIndex="{Binding TargetKindIndex}" IsEnabled="{Binding IsIdle}" Margin="16,0,0,0" ToolTip.Tip="{x:Static res:Strings.TestsTargetTip}">
@@ -85,9 +84,10 @@
           </StackPanel>
         </Border>
 
-        <!-- Microphone: a picker, a live level bar while it records, and what the recording showed. -->
-        <Border Grid.Row="2" Grid.Column="0" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10" DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
-          <StackPanel Spacing="6">
+        <!-- Microphone and speaker in one card: the microphone on the left, the speaker on the right. -->
+        <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10" DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
+          <Grid ColumnDefinitions="*,24,*">
+            <StackPanel Grid.Column="0" Spacing="6">
             <CheckBox Content="{x:Static res:Strings.TestsMicrophone}" IsChecked="{Binding Microphone}" FontWeight="SemiBold"
                       IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
             <ComboBox ItemsSource="{Binding Inputs}" SelectedItem="{Binding Input}" HorizontalAlignment="Stretch"
@@ -100,12 +100,8 @@
               <ProgressBar Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding MicLevelRight}" Height="8" Margin="0,2,0,0" />
             </Grid>
             <TextBlock Text="{Binding MicrophoneText}" IsVisible="{Binding ShowsMicrophone}" TextWrapping="Wrap" FontSize="12" />
-          </StackPanel>
-        </Border>
-
-        <!-- Speaker: a picker, what it plays, a live level bar while it plays. -->
-        <Border Grid.Row="2" Grid.Column="2" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10" DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
-          <StackPanel Spacing="6">
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="6">
             <CheckBox Content="{x:Static res:Strings.TestsSpeaker}" IsChecked="{Binding Speaker}" FontWeight="SemiBold"
                       IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
             <ComboBox ItemsSource="{Binding Outputs}" SelectedItem="{Binding Output}" HorizontalAlignment="Stretch"
@@ -116,13 +112,11 @@
               <TextBlock Grid.Row="1" Text="{x:Static res:Strings.TestsRight}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
               <ProgressBar Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding PlayLevelRight}" Height="8" Margin="0,2,0,0" />
             </Grid>
-            <!-- Under the bars, as the microphone's card is: what the speaker plays; Record (the microphone's recording played back) is the default. -->
-            <WrapPanel IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
-              <RadioButton GroupName="SpeakerSource" Content="{x:Static res:Strings.TestsSourceRecord}" IsChecked="{Binding PlayRecording}" Margin="0,0,12,0" />
-              <RadioButton GroupName="SpeakerSource" Content="{x:Static res:Strings.TestsSourceTone}" IsChecked="{Binding PlayTone}" />
-            </WrapPanel>
+            <!-- Record starts a recording from the microphone; pressing it again stops and plays it back on the speaker. -->
+            <Button Content="{Binding RecordLabel}" Command="{Binding RecordCommand}" HorizontalAlignment="Left" ToolTip.Tip="{x:Static res:Strings.TestsRecordTip}" />
             <TextBlock Text="{Binding SpeakerText}" IsVisible="{Binding ShowsSpeaker}" TextWrapping="Wrap" FontSize="12" />
-          </StackPanel>
+            </StackPanel>
+          </Grid>
         </Border>
 
         <!-- Camera: its settings on the left, a 16:9 picture and the measured numbers on the right. -->
@@ -133,16 +127,14 @@
               <ComboBox ItemsSource="{Binding Cameras}" SelectedItem="{Binding ChosenCamera}" HorizontalAlignment="Stretch" />
               <ComboBox ItemsSource="{Binding CameraModes}" SelectedItem="{Binding ChosenMode}" HorizontalAlignment="Stretch" />
               <TextBlock Text="{Binding FpsText}" FontSize="12" ToolTip.Tip="{x:Static res:Strings.TestsCameraLiveTip}" />
+              <TextBlock Text="{Binding CameraText}" IsVisible="{Binding ShowsCamera}" TextWrapping="Wrap" FontSize="12" />
             </StackPanel>
-            <Grid Grid.Column="2" ColumnDefinitions="*,12,240">
+            <Grid Grid.Column="2">
               <!-- 16:9 whatever the camera sends: the picture is fitted inside, never stretched, and the box scales with the card. -->
-              <Viewbox Grid.Column="0" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Right" MaxWidth="480">
-                <Border Width="480" Height="270" Background="Black" CornerRadius="6" ClipToBounds="True">
-                  <Image Source="{Binding Preview}" Stretch="Uniform" />
-                </Border>
-              </Viewbox>
-              <!-- The measured data sits beside the picture, as the live numbers sit under the selector. -->
-              <TextBlock Grid.Column="2" Text="{Binding CameraText}" IsVisible="{Binding ShowsCamera}" TextWrapping="Wrap" FontSize="12" VerticalAlignment="Top" />
+              <Image Source="{Binding Preview}" IsVisible="{Binding ShowsPreview}" Stretch="Uniform" StretchDirection="DownOnly"
+                     MaxWidth="480" MaxHeight="400" HorizontalAlignment="Right" VerticalAlignment="Top" />
+              <TextBlock Text="{Binding NoPictureText}" IsVisible="{Binding ShowsNoPicture}" TextWrapping="Wrap" Opacity="0.7"
+                         HorizontalAlignment="Right" TextAlignment="Right" MaxWidth="480" />
             </Grid>
           </Grid>
         </Border>

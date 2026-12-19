@@ -44,6 +44,7 @@ public sealed class TestsViewModel : ObservableObject
         StartCommand = new RelayCommand(Start, () => !running && (speed || reconnectsTicked || Av.AnyTicked));
         StopCommand = new RelayCommand(Stop, () => running);
         Av.Changed = StartCommand.Refresh;
+        Av.RemainingSeconds = () => deadline is { } end ? Math.Max(0, (end - this.clock.GetUtcNow()).TotalSeconds) : null;
         Av.Log = Note;
         Av.LinkOf = LinkOf;
         Av.Refresh();

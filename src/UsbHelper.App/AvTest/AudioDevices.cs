@@ -75,6 +75,10 @@ public static class AudioDevices
         {
             await Task.Delay(TimeSpan.FromSeconds(seconds), cancel);
         }
+        catch (OperationCanceledException)
+        {
+            // Stopped by the person: what was recorded so far is kept (the Record button plays it back).
+        }
         finally
         {
             capture.Stop();
@@ -114,13 +118,28 @@ public static class AudioDevices
         }
     }
 
+    // The test sound repeated to fill the run, so the speaker keeps playing as long as the test does.
+    private static float[] Repeated(float[] samples, int length)
+    {
+        if (samples.Length == 0 || samples.Length >= length)
+        {
+            return samples;
+        }
+        var all = new float[length];
+        for (var i = 0; i < length; i++)
+        {
+            all[i] = samples[i % samples.Length];
+        }
+        return all;
+    }
+
     /// <summary>Plays the recording on the output, or with none the test tone (<see cref="TestTone"/>) for <paramref name="seconds"/>.</summary>
     public static async Task PlayAsync(AudioDevice output, float[]? recording, double seconds, SpeakerChannel channel, Action<double, double>? level, CancellationToken cancel)
     {
         using var engine = new MiniAudioEngine();
         engine.UpdateAudioDevicesInfo();
         using var playback = engine.InitializePlaybackDevice(output.Info, Stereo, new MiniAudioDeviceConfig { PeriodSizeInMilliseconds = 10 });
-        using var player = new TonePlayer(engine, Stereo, recording ?? ToneSamples(seconds), channel, level);
+        using var player = new TonePlayer(engine, Stereo, recording ?? Repeated(ToneSamples(seconds), (int)(seconds * SampleRate)), channel, level);
         playback.MasterMixer.AddComponent(player);
         playback.Start();
         try

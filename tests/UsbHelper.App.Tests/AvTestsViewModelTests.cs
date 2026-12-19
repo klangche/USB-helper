@@ -24,16 +24,6 @@ public class AvTestsViewModelTests
         return vm;
     }
 
-    // #916: an error the test measured is kept by device name, for the tree.
-    [Fact]
-    public async Task A_silent_microphone_is_kept_as_a_warning_for_the_tree()
-    {
-        var vm = Make(record: (_, seconds, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(seconds, double.NegativeInfinity, double.NegativeInfinity, 0, seconds), [0f])));
-        vm.Microphone = true;
-        await vm.RunAsync(_ => { }, CancellationToken.None);
-        Assert.Equal([("USB Mic", Strings())], vm.Warnings);
-    }
-
     private static string Strings() => UsbHelper.App.Resources.Strings.TestsWarnSilent;
 
     // #918: the speaker plays on the chosen channel, left then right by default.
@@ -112,10 +102,10 @@ public class AvTestsViewModelTests
         var vm = Make();
         vm.Cpu = () => readings.Count > 0 ? readings.Dequeue() : null;
         vm.MinLoadSeconds = 0;
-        vm.Microphone = true;
+        vm.Speaker = true;
         await vm.RunAsync(_ => { }, CancellationToken.None);
-        Assert.Contains("computer itself was busy", vm.MicrophoneText);
-        Assert.Contains(("USB Mic", UsbHelper.App.Resources.Strings.TestsWarnComputerBusy), vm.Warnings);
+        Assert.Contains("computer itself was busy", vm.SpeakerText);
+        Assert.Contains(("USB Speaker", UsbHelper.App.Resources.Strings.TestsWarnComputerBusy), vm.Warnings);
     }
 
     [Fact]
@@ -125,9 +115,9 @@ public class AvTestsViewModelTests
         var vm = Make();
         vm.Cpu = () => readings.Count > 0 ? readings.Dequeue() : null;
         vm.MinLoadSeconds = 0;
-        vm.Microphone = true;
+        vm.Speaker = true;
         await vm.RunAsync(_ => { }, CancellationToken.None);
-        Assert.DoesNotContain("busy", vm.MicrophoneText);
+        Assert.DoesNotContain("busy", vm.SpeakerText);
     }
 
     [Fact]
@@ -136,20 +126,6 @@ public class AvTestsViewModelTests
         var vm = Make();
         Assert.Equal(Mic, vm.Input);
         Assert.Equal(Speaker, vm.Output);
-    }
-
-    [Fact]
-    public async Task Only_ticked_tests_run()
-    {
-        var played = new List<string>();
-        var vm = Make(played);
-        vm.Microphone = true;
-        var log = new List<string>();
-        await vm.RunAsync(log.Add, CancellationToken.None);
-        Assert.True(vm.ShowsMicrophone);
-        Assert.False(vm.ShowsSpeaker);
-        Assert.Empty(played);
-        Assert.Contains("USB Mic", vm.MicrophoneText);
     }
 
     [Fact]
@@ -162,38 +138,6 @@ public class AvTestsViewModelTests
         await vm.RunAsync(_ => { }, CancellationToken.None);
         Assert.Equal(["USB Speaker"], played);
         Assert.True(vm.ShowsSpeaker);
-    }
-
-    [Fact]
-    public async Task Record_is_the_default_and_plays_back_what_the_microphone_heard()
-    {
-        var played = new List<string>();
-        var vm = Make(played);
-        Assert.True(vm.PlayRecording);
-        vm.Microphone = true;
-        vm.Speaker = true;
-        await vm.RunAsync(_ => { }, CancellationToken.None);
-        Assert.Equal(["USB Speaker recording"], played);
-    }
-
-    [Fact]
-    public async Task Record_with_only_the_speaker_ticked_records_first()
-    {
-        var played = new List<string>();
-        var vm = Make(played);
-        vm.Speaker = true;
-        await vm.RunAsync(_ => { }, CancellationToken.None);
-        Assert.Equal(["USB Speaker recording"], played);
-        Assert.False(vm.ShowsMicrophone);
-    }
-
-    [Fact]
-    public async Task A_failing_device_is_reported_not_thrown()
-    {
-        var vm = Make(record: (_, _, _, _) => throw new InvalidOperationException("denied"));
-        vm.Microphone = true;
-        await vm.RunAsync(_ => { }, CancellationToken.None);
-        Assert.Contains("denied", vm.MicrophoneText);
     }
 
     [Fact]
@@ -257,5 +201,51 @@ public class AvTestsViewModelTests
         await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
         vm.Microphone = false;
         Assert.Equal(0, vm.MicLevel);
+    }
+
+    // #963: the full test never records, the microphone is only a live meter; the speaker plays the test sound.
+    [Fact]
+    public async Task The_full_test_skips_the_microphone()
+    {
+        var recorded = false;
+        var vm = Make(record: (_, seconds, _, _) =>
+        {
+            recorded = true;
+            return Task.FromResult(new AudioRecording(new MicrophoneResult(seconds, -6, -20, 0, 0), [0.1f]));
+        });
+        vm.Microphone = true;
+        vm.Speaker = true;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.False(recorded);
+        Assert.Equal("", vm.MicrophoneText);
+    }
+
+    // Record starts a recording; pressed again it stops and plays the recording back on the speaker.
+    [Fact]
+    public async Task Record_then_stop_plays_the_recording_back()
+    {
+        var played = new TaskCompletionSource<string>();
+        var vm = new AvTestsViewModel(() => ([Mic], [Speaker]),
+            async (_, _, _, cancel) =>
+            {
+                try
+                {
+                    await Task.Delay(Timeout.Infinite, cancel);
+                }
+                catch (OperationCanceledException)
+                {
+                }
+                return new AudioRecording(new MicrophoneResult(1, -6, -20, 0, 0), [0.1f, 0.2f]);
+            },
+            (device, samples, _, _, _, _) =>
+            {
+                played.TrySetResult(samples == null ? device.Name : $"{device.Name} recording");
+                return Task.CompletedTask;
+            });
+        vm.Refresh();
+        vm.RecordCommand.Execute(null);
+        Assert.Equal(UsbHelper.App.Resources.Strings.TestsRecordStop, vm.RecordLabel);
+        vm.RecordCommand.Execute(null);
+        Assert.Equal("USB Speaker recording", await played.Task.WaitAsync(TimeSpan.FromSeconds(5)));
     }
 }

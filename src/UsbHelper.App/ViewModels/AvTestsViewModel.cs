@@ -36,7 +36,7 @@ public sealed class AvTestsViewModel : ObservableObject
     private string cameraText = "";
     private bool microphone;
     private bool speaker;
-    private SpeakerSource source;
+    private SpeakerSource source = SpeakerSource.Tone;
     private float[]? lastRecording;
     private AudioDevice? input;
     private AudioDevice? output;
@@ -64,6 +64,79 @@ public sealed class AvTestsViewModel : ObservableObject
 
     /// <summary>Called when a tick changes, so Start can follow; set by the Tests view model.</summary>
     public Action? Changed { get; set; }
+
+    /// <summary>Seconds left of the run's target time, or null when it has none; the speaker plays that long.</summary>
+    public Func<double?>? RemainingSeconds { get; set; }
+
+    /// <summary>Record starts a recording from the microphone; pressed again it stops and plays the recording back.</summary>
+    public RelayCommand RecordCommand => field ??= new RelayCommand(ToggleRecord, () => recordingNow || (!running && input != null));
+
+    public string RecordLabel => recordingNow ? Strings.TestsRecordStop : Strings.TestsRecordStart;
+
+    private bool recordingNow;
+    private CancellationTokenSource? manual;
+
+    private void ToggleRecord()
+    {
+        ui = SynchronizationContext.Current ?? ui;
+        if (recordingNow)
+        {
+            manual?.Cancel();
+            return;
+        }
+        if (Input is not { } device)
+        {
+            return;
+        }
+        var mine = manual = new CancellationTokenSource();
+        SetRecording(true);
+        _ = Task.Run(async () =>
+        {
+            float[]? samples = null;
+            try
+            {
+                samples = (await record(device, 600, ShowLevel, mine.Token).ConfigureAwait(false)).Samples;
+            }
+            catch (Exception)
+            {
+                // No permission or no microphone: nothing to play back.
+            }
+            await PlayBack(samples).ConfigureAwait(false);
+        });
+    }
+
+    private async Task PlayBack(float[]? samples)
+    {
+        try
+        {
+            if (samples is { Length: > 0 } && Output is { } speakerDevice)
+            {
+                lastRecording = samples;
+                await play(speakerDevice, samples, samples.Length / (double)AudioDevices.SampleRate, SpeakerChannel.Both, ShowPlayLevel, CancellationToken.None).ConfigureAwait(false);
+            }
+        }
+        catch (Exception)
+        {
+            // The speaker could not play it: the bars simply stop.
+        }
+        finally
+        {
+            OnUi(() =>
+            {
+                PlayLevel = 0;
+                PlayLevelRight = 0;
+                SetRecording(false);
+            });
+        }
+    }
+
+    private void SetRecording(bool on)
+    {
+        recordingNow = on;
+        OnPropertyChanged(nameof(RecordLabel));
+        RecordCommand.Refresh();
+        UpdateListening();
+    }
 
     /// <summary>Writes a line to the live log, also outside a test run.</summary>
     public Action<string>? Log { get; set; }
@@ -138,11 +211,17 @@ public sealed class AvTestsViewModel : ObservableObject
             if (SetField(ref preview, value))
             {
                 OnPropertyChanged(nameof(ShowsPreview));
+                OnPropertyChanged(nameof(ShowsNoPicture));
             }
         }
     }
 
     public bool ShowsPreview => preview != null;
+
+    /// <summary>No picture is showing: the text under the picture says why, and that the system may ask to allow the camera.</summary>
+    public bool ShowsNoPicture => preview == null;
+
+    public string NoPictureText => Cameras.Count == 0 ? Strings.TestsNoCameraFound : Strings.TestsNoPictureAllow;
 
     // The audio and camera callbacks run on their own threads; the window is changed on its own.
     private static double Scale(double db) => double.IsNegativeInfinity(db) ? 0 : Math.Clamp((db + 60) / 60, 0, 1);
@@ -430,6 +509,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             Cameras.Add(device);
         }
+        OnPropertyChanged(nameof(NoPictureText));
         ChosenCamera = found.FirstOrDefault(device => device.Name == chosenCamera?.Name) ?? found.FirstOrDefault();
     }
 
@@ -468,7 +548,7 @@ public sealed class AvTestsViewModel : ObservableObject
     {
         listening?.Cancel();
         listening = null;
-        if (!tabShown || !microphone || running || Input is not { } device)
+        if (!tabShown || !microphone || running || recordingNow || Input is not { } device)
         {
             if (!running)
             {
@@ -558,11 +638,6 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             await RefreshCamerasAsync();
             await WithLoad(() => RunCamera(note, cancel), () => CameraText, text => CameraText = text, ChosenCamera?.Name);
-        }
-        lastRecording = null;
-        if (microphone)
-        {
-            await WithLoad(() => RunMicrophone(note, cancel), () => MicrophoneText, text => MicrophoneText = text, Input?.Name);
         }
         if (speaker && !cancel.IsCancellationRequested)
         {
@@ -698,66 +773,6 @@ public sealed class AvTestsViewModel : ObservableObject
         ? string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraNoModes, device.Name)
         : string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraModes, device.Name, string.Join(", ", device.Modes));
 
-    private async Task RunMicrophone(Action<string> note, CancellationToken cancel)
-    {
-        if (Input is not { } device)
-        {
-            MicrophoneText = Strings.TestsNoMicrophone;
-            note(MicrophoneText);
-            return;
-        }
-        note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogRecording, device.Name));
-        try
-        {
-            var recording = await record(device, MicrophoneSeconds, ShowLevel, cancel);
-            lastRecording = recording.Samples;
-            MicrophoneText = Describe(device, recording.Result);
-            if (recording.Result.IsSilent)
-            {
-                Warn(device.Name, Strings.TestsWarnSilent);
-            }
-            else if (recording.Result.ClippedSamples > 0)
-            {
-                Warn(device.Name, Strings.TestsWarnClipped);
-            }
-            note(MicrophoneText);
-        }
-        catch (OperationCanceledException)
-        {
-        }
-        catch (Exception ex)
-        {
-            MicrophoneText = string.Format(CultureInfo.CurrentCulture, Strings.TestsAudioFailed, device.Name, ex.Message);
-            Warn(device.Name, Strings.TestsWarnFailed);
-            note(MicrophoneText);
-        }
-    }
-
-    // The microphone is not ticked, but the speaker plays back a recording: record a few seconds from the chosen input first.
-    private async Task RecordForPlayback(Action<string> note, CancellationToken cancel)
-    {
-        if (Input is not { } device)
-        {
-            SpeakerText = Strings.TestsNoMicrophone;
-            note(SpeakerText);
-            return;
-        }
-        note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogRecording, device.Name));
-        try
-        {
-            lastRecording = (await record(device, MicrophoneSeconds, ShowLevel, cancel)).Samples;
-        }
-        catch (OperationCanceledException)
-        {
-        }
-        catch (Exception ex)
-        {
-            SpeakerText = string.Format(CultureInfo.CurrentCulture, Strings.TestsAudioFailed, device.Name, ex.Message);
-            Warn(device.Name, Strings.TestsWarnFailed);
-            note(SpeakerText);
-        }
-    }
-
     private async Task RunSpeaker(Action<string> note, CancellationToken cancel)
     {
         if (Output is not { } device)
@@ -766,23 +781,17 @@ public sealed class AvTestsViewModel : ObservableObject
             note(SpeakerText);
             return;
         }
-        if (source == SpeakerSource.Record && lastRecording == null)
-        {
-            // Record is the default: with no microphone test in this run, record first so there is something to play back.
-            await RecordForPlayback(note, cancel);
-            if (lastRecording == null)
-            {
-                return;
-            }
-        }
+        // The full test never records: nobody may be at the computer. It plays the test sound for the whole run, or for a
+        // few seconds when the run has no target time. A recording is made and played back with the Record button.
+        var seconds = Math.Max(SpeakerSeconds, RemainingSeconds?.Invoke() ?? 0);
         note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogPlaying, device.Name));
         try
         {
-            await play(device, source == SpeakerSource.Tone ? null : lastRecording, SpeakerSeconds, SpeakerChannel.Both, ShowPlayLevel, cancel);
+            await play(device, source == SpeakerSource.Tone || lastRecording == null ? null : lastRecording, seconds, SpeakerChannel.Both, ShowPlayLevel, cancel);
             PlayLevel = 0;
             PlayLevelRight = 0;
-            SpeakerText = source == SpeakerSource.Tone
-                ? string.Format(CultureInfo.CurrentCulture, Strings.TestsSpeakerPlayed, device.Name, TestTone.Frequency, SpeakerSeconds)
+            SpeakerText = source == SpeakerSource.Tone || lastRecording == null
+                ? string.Format(CultureInfo.CurrentCulture, Strings.TestsSpeakerPlayed, device.Name, TestTone.Frequency, seconds)
                 : string.Format(CultureInfo.CurrentCulture, Strings.TestsSpeakerPlayedBack, device.Name);
             note(SpeakerText);
         }
