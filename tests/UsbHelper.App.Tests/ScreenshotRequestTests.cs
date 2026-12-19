@@ -32,6 +32,10 @@ public class ScreenshotRequestTests
     public void WithoutDesignFlagItIsV1() =>
         Assert.False(ScreenshotRequest.Parse(["--screenshot", "a.png"])!.Design);
 
+    [Fact]
+    public void TabsAreSplitOnComma() =>
+        Assert.Equal(["Tree", "Settings"], ScreenshotRequest.Parse(["--screenshot", "a.png", "--design", "--tab", "Tree,Settings"])!.Tabs);
+
     [Theory]
     [InlineData("--screenshot")]
     [InlineData("--screenshot", "a.png", "--theme", "blue")]

@@ -417,7 +417,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
     // #709: the README screenshots. At the window's default size, once the tree and displays are read (at most a minute),
     // with a few seconds for the layout to settle; then the app quits, with exit code 1 when the file could not be saved.
-    internal void SaveScreenshotWhenLoaded(string file, Action<int> quit)
+    internal void SaveScreenshotWhenLoaded(string file, Action<int> quit, IReadOnlyList<string>? tabs = null)
     {
         Opened += async (_, _) =>
         {
@@ -432,7 +432,23 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             await Task.Delay(TimeSpan.FromSeconds(3));
             try
             {
-                await File.WriteAllBytesAsync(file, Screenshot());
+                if (tabs is { Count: > 0 } && this.GetVisualDescendants().OfType<DesignShell>().FirstOrDefault() is { } shell)
+                {
+                    // The new design: one screenshot per tab, after a moment for the tab to draw.
+                    foreach (var tab in tabs)
+                    {
+                        if (!shell.ShowTab(tab))
+                        {
+                            throw new IOException($"--tab {tab}: there is no such tab.");
+                        }
+                        await Task.Delay(TimeSpan.FromSeconds(2));
+                        await File.WriteAllBytesAsync(Path.ChangeExtension(file, null) + "-" + tab.ToLowerInvariant() + Path.GetExtension(file), Screenshot());
+                    }
+                }
+                else
+                {
+                    await File.WriteAllBytesAsync(file, Screenshot());
+                }
                 quit(0);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)

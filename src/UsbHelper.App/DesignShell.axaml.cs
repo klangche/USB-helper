@@ -103,6 +103,18 @@ public partial class DesignShell : UserControl
             }
         };
 
+    /// <summary>Shows the tab with this header (for the CI screenshots); false when there is none.</summary>
+    internal bool ShowTab(string header)
+    {
+        var item = Tabs.Items.OfType<TabItem>().FirstOrDefault(tab => string.Equals(tab.Header?.ToString(), header, StringComparison.OrdinalIgnoreCase));
+        if (item == null)
+        {
+            return false;
+        }
+        Tabs.SelectedItem = item;
+        return true;
+    }
+
     private byte[]? treeShot;
     private ExportOptions? exportOptions;
 
