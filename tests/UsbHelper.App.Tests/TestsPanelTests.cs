@@ -42,25 +42,49 @@ public class TestsPanelTests
     private static readonly IReadOnlyList<UsbNode> Tree =
         [new UsbNode("C1", UsbNodeKind.Controller, "Controller", [new UsbNode("ROOT", UsbNodeKind.Hub, "Root", [Port("ROOT|1", Dock)])])];
 
-    private static (TestsViewModel Tests, Clock Clock, Reader Reader) NewPanel()
+    // Speed starts unticked, so the helper ticks it: most of these tests are about a run with Speed on.
+    private static (TestsViewModel Tests, Clock Clock, Reader Reader) NewPanel(bool speedTicked = true)
     {
         var clock = new Clock();
         var reader = new Reader();
         var tests = new TestsViewModel(() => new TestsSnapshot(Tree, new Dictionary<string, HubHalf>()), clock) { Reader = reader };
+        tests.Speed = speedTicked;
         return (tests, clock, reader);
     }
 
     [Fact]
-    public void EveryTestStartsTickedAndNothingRunsOrReadsBeforeStart()
+    public void SpeedStartsUntickedAndNothingRunsOrReadsBeforeStart()
     {
-        var (tests, _, reader) = NewPanel();
+        var (tests, _, reader) = NewPanel(speedTicked: false);
 
-        Assert.True(tests.Speed);
+        Assert.False(tests.Speed);
         Assert.True(tests.Reconnects);
         Assert.False(tests.IsRunning);
         Assert.True(tests.StartCommand.CanExecute(null));
         Assert.False(tests.StopCommand.CanExecute(null));
         Assert.Equal(0, reader.Calls);
+    }
+
+    // #901: a run with a target stops by itself at the deadline and is kept, with its total time, for the report.
+    [Fact]
+    public async Task ARunWithAMinutesTargetStopsAtTheDeadlineAndIsKept()
+    {
+        var (tests, clock, _) = NewPanel();
+        tests.RoomName = () => "Room 1";
+        tests.TargetKindIndex = 1;
+        tests.TargetMinutes = 2;
+        tests.StartCommand.Execute(null);
+        await tests.Sample();
+        clock.Advance(121);
+        await tests.Sample();
+
+        Assert.False(tests.IsRunning);
+        Assert.NotNull(tests.LastRun);
+        Assert.Equal("2 min", tests.LastRun.Target);
+        Assert.Equal(TimeSpan.FromSeconds(121), tests.LastRun.Total);
+        Assert.Equal(tests.CurrentFingerprint(), tests.LastRun.Fingerprint);
+        tests.ClearCommand.Execute(null);
+        Assert.Null(tests.LastRun);
     }
 
     // #714: starting and stopping are user actions, for the log and the aliveness strip; the window's own opening and
@@ -78,6 +102,20 @@ public class TestsPanelTests
         tests.StopCommand.Execute(null);
 
         Assert.Equal(["Tests started: Speed", "Tests stopped after 1:05"], did);
+    }
+
+    // Stop asks for notes and puts them in the run for the report.
+    [Fact]
+    public void Stopping_asks_for_notes_that_go_into_the_report()
+    {
+        var (tests, clock, _) = NewPanel();
+        tests.AskNotes = () => Task.FromResult<string?>("lagging sound");
+        tests.Reconnects = false;
+        tests.StartCommand.Execute(null);
+        clock.Advance(5);
+        tests.StopCommand.Execute(null);
+
+        Assert.Contains("Notes: lagging sound", tests.LastRun!.Lines);
     }
 
     // #715: the live log shows what the tests see: start, counters found, every second a device moves data, plugs and stop.
@@ -115,7 +153,7 @@ public class TestsPanelTests
             [new UsbNode("ROOT", UsbNodeKind.Hub, "Root", [Port("ROOT|1", Dock), Port("ROOT|2", mouse)])]) };
         var clock = new Clock();
         var reader = new Reader();
-        var tests = new TestsViewModel(() => new TestsSnapshot(tree, new Dictionary<string, HubHalf>()), clock) { Reader = reader };
+        var tests = new TestsViewModel(() => new TestsSnapshot(tree, new Dictionary<string, HubHalf>()), clock) { Reader = reader, Speed = true };
 
         tests.StartCommand.Execute(null);
         await tests.Sample();
@@ -134,7 +172,7 @@ public class TestsPanelTests
     [Fact]
     public void WithoutCountersSpeedSaysItIsUnavailable()
     {
-        var tests = new TestsViewModel(() => new TestsSnapshot(Tree, new Dictionary<string, HubHalf>()), new Clock());
+        var tests = new TestsViewModel(() => new TestsSnapshot(Tree, new Dictionary<string, HubHalf>()), new Clock()) { Speed = true };
 
         tests.StartCommand.Execute(null);
 
@@ -179,7 +217,7 @@ public class TestsPanelTests
     public async Task ADeviceLeavesNotMeasuredWhenItsCountersAppear()
     {
         var reader = new LateReader();
-        var tests = new TestsViewModel(() => new TestsSnapshot(Tree, new Dictionary<string, HubHalf>()), new Clock()) { Reader = reader };
+        var tests = new TestsViewModel(() => new TestsSnapshot(Tree, new Dictionary<string, HubHalf>()), new Clock()) { Reader = reader, Speed = true };
         tests.StartCommand.Execute(null);
         await tests.Sample();
         Assert.Equal(["Samsung T7"], tests.NotMeasured);
@@ -359,7 +397,7 @@ public class TestsPanelTests
     }
 
     private static TestsViewModel SplitPanel(Clock clock, IThroughputReader reader) =>
-        new(() => new TestsSnapshot(SplitTree, new Dictionary<string, HubHalf> { ["DOCK3"] = new(Dock2, "ROOT|2") }), clock) { Reader = reader };
+        new(() => new TestsSnapshot(SplitTree, new Dictionary<string, HubHalf> { ["DOCK3"] = new(Dock2, "ROOT|2") }), clock) { Reader = reader, Speed = true };
 
     [Fact]
     public async Task BothHalvesOfAUsb3DockMakeOneSum()

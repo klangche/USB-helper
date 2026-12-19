@@ -17,8 +17,8 @@ public static class Submissions
         ("name", name), ("from", from), ("version", version));
 
     /// <summary>.github/ISSUE_TEMPLATE/report.yml, with its title, type, model, platform and version fields filled in.</summary>
-    public static Uri Report(ReportKind kind, string title, string? model, string? platform, string version) =>
-        Form("report.yml", $"{ReportOptions.Label(kind)}: {title}".Trim(), ("type", ReportOptions.Slug(kind)), ("model", model), ("platform", platform), ("version", version));
+    public static Uri Report(ReportKind kind, string title, string? model, string? platform, string version, string? proof = null) =>
+        Form("report.yml", $"{ReportOptions.Label(kind)}: {title}".Trim(), ("type", ReportOptions.Slug(kind)), ("model", model), ("platform", platform), ("version", version), ("proof", proof));
 
     private static Uri Form(string template, string title, params (string Field, string? Value)[] fields)
     {

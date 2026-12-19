@@ -29,7 +29,7 @@ public static class DiagnosticEvaluator
     public static SystemsReport EvaluateAll(
         IReadOnlyList<UsbNode> tree, IReadOnlyList<ResolvedProfile> profiles, IReadOnlyList<MissingDevice> missing, int? externalDisplays = null,
         IReadOnlyCollection<string>? reconnected = null, IReadOnlyDictionary<string, CableMark>? marks = null, IReadOnlyList<UsbNode>? wholeTree = null,
-        IReadOnlyList<DisplayMonitor>? monitors = null, Guide? guide = null, ResolvedProfile? thisComputer = null)
+        IReadOnlyList<DisplayMonitor>? monitors = null, Guide? guide = null, ResolvedProfile? thisComputer = null, IReadOnlyDictionary<string, SimulatedLaptop>? laptops = null)
     {
         // #368: the connected computer is judged with what it measures.
         var here = thisComputer == null ? null
@@ -45,8 +45,10 @@ public static class DiagnosticEvaluator
         // counts what this computer measures; every other ticked system is a simulation with database values.
         bool IsThisComputer(ResolvedProfile profile) => thisComputer != null && profile.Platform.Length > 0
             && profile.Platform == thisComputer.Platform && profile.Chip == thisComputer.Chip;
-        var results = profiles.Select(profile => new ProfileResult(profile,
-            Evaluate(tree, profile, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide, measured: IsThisComputer(profile)))).ToList();
+        // A simulated laptop (#774) is its own row: its platform's limits, with its built-in hubs counted as tiers.
+        var results = profiles.Select(profile => laptops != null && laptops.TryGetValue(profile.Id, out var laptop)
+            ? new ProfileResult(profile, Evaluate(laptop.Apply(tree), profile, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide, measured: true, simulated: laptop.Describe()))
+            : new ProfileResult(profile, Evaluate(tree, profile, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide, measured: IsThisComputer(profile)))).ToList();
         var connections = results
             .SelectMany(result => result.Report.Connections)
             .GroupBy(line => line.Key, line => line.Value)
@@ -78,7 +80,7 @@ public static class DiagnosticEvaluator
     public static DiagnosticReport Evaluate(
         IReadOnlyList<UsbNode> tree, ResolvedProfile? profile, IReadOnlyList<MissingDevice> missing, int? externalDisplays = null,
         IReadOnlyCollection<string>? reconnected = null, IReadOnlyDictionary<string, CableMark>? marks = null, IReadOnlyList<UsbNode>? wholeTree = null,
-        IReadOnlyList<DisplayMonitor>? monitors = null, Guide? guide = null, bool measured = true)
+        IReadOnlyList<DisplayMonitor>? monitors = null, Guide? guide = null, bool measured = true, string? simulated = null)
     {
         var findings = new List<Finding>();
         var computer = profile?.Find("name")?.Scalar as string ?? profile?.Find("model")?.Scalar as string ?? "This computer";
@@ -365,12 +367,14 @@ public static class DiagnosticEvaluator
                     checks.Add((OnCamera($"camera_audio.{measure}.max"), OnCamera($"camera_audio.{measure}.recommended"), true, text, parts));
                 }
             }
+            // #774: a simulated laptop's hubs are in the count; say so, so the cause of a failing tier is never a mystery.
+            string Simulated(string text) => simulated == null || !text.StartsWith("Tier", StringComparison.Ordinal) ? "" : $" {simulated}";
             static string For(bool camera) => camera ? " for cameras and audio devices" : "";
             var overMax = checks.Where(check => check.Max.State == LimitState.Exceeded).ToList();
             foreach (var (max, _, camera, text, parts) in overMax)
             {
                 findings.Add(Risk(node.Id, node.Name, unverified =>
-                    $"{text} exceeds {max.Field} {max.Limit}{unverified(max)}{For(camera)}.{Note(max)}") with
+                    $"{text} exceeds {max.Field} {max.Limit}{unverified(max)}{For(camera)}.{Simulated(text)}{Note(max)}") with
                 { CountParts = parts });
             }
             if (overMax.Count > 0)
@@ -382,7 +386,7 @@ public static class DiagnosticEvaluator
             {
                 findings.Add(Risk(node.Id, node.Name, unverified =>
                     $"{text} exceeds the recommended {recommended.Field} {recommended.Limit}{unverified(recommended)}{For(camera)}; "
-                    + $"{max.Field} is {(max.Limit == null ? "unknown" : $"{max.Limit}{unverified(max)}")}.{Note(recommended)}") with
+                    + $"{max.Field} is {(max.Limit == null ? "unknown" : $"{max.Limit}{unverified(max)}")}.{Simulated(text)}{Note(recommended)}") with
                 { CountParts = parts });
             }
             return overRecommended.Count > 0 ? ConnectionStatus.Orange : ConnectionStatus.Green;

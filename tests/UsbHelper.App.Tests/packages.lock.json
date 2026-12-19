@@ -290,6 +290,11 @@
         "resolved": "3.119.4",
         "contentHash": "XOpbx/4CReO2wYsq2s6rbvdauc6dntG4Zv499sHGTJ87bwZaFXszFkwql3+FIZMc8kUPeaj3Mx2ezIJmo8a1Kg=="
       },
+      "SoundFlow": {
+        "type": "Transitive",
+        "resolved": "1.4.2",
+        "contentHash": "f9rldhD+hKQ+4TsOXHpXQxZdwausqUECGKmfpUCRwhbhXSWwKSR5v5uLulTpHdT8ZQmq/58gKep/wPuO9Qd02A=="
+      },
       "Svg.Animation": {
         "type": "Transitive",
         "resolved": "5.1.1",
@@ -402,6 +407,7 @@
           "Avalonia.Fonts.Inter": "[12.1.4, )",
           "Avalonia.Themes.Fluent": "[12.1.4, )",
           "PDFtoImage": "[5.2.1, )",
+          "SoundFlow": "[1.4.2, )",
           "Svg.Skia": "[5.1.1, )",
           "UsbHelper.Core": "[1.0.0, )",
           "UsbHelper.Detection.MacOS": "[1.0.0, )",
@@ -490,6 +496,11 @@
         "type": "Transitive",
         "resolved": "3.119.4",
         "contentHash": "XOpbx/4CReO2wYsq2s6rbvdauc6dntG4Zv499sHGTJ87bwZaFXszFkwql3+FIZMc8kUPeaj3Mx2ezIJmo8a1Kg=="
+      },
+      "SoundFlow": {
+        "type": "Transitive",
+        "resolved": "1.4.2",
+        "contentHash": "f9rldhD+hKQ+4TsOXHpXQxZdwausqUECGKmfpUCRwhbhXSWwKSR5v5uLulTpHdT8ZQmq/58gKep/wPuO9Qd02A=="
       }
     },
     "net10.0/osx-x64": {
@@ -555,6 +566,11 @@
         "type": "Transitive",
         "resolved": "3.119.4",
         "contentHash": "XOpbx/4CReO2wYsq2s6rbvdauc6dntG4Zv499sHGTJ87bwZaFXszFkwql3+FIZMc8kUPeaj3Mx2ezIJmo8a1Kg=="
+      },
+      "SoundFlow": {
+        "type": "Transitive",
+        "resolved": "1.4.2",
+        "contentHash": "f9rldhD+hKQ+4TsOXHpXQxZdwausqUECGKmfpUCRwhbhXSWwKSR5v5uLulTpHdT8ZQmq/58gKep/wPuO9Qd02A=="
       }
     },
     "net10.0/win-x64": {
@@ -620,6 +636,11 @@
         "type": "Transitive",
         "resolved": "3.119.4",
         "contentHash": "XOpbx/4CReO2wYsq2s6rbvdauc6dntG4Zv499sHGTJ87bwZaFXszFkwql3+FIZMc8kUPeaj3Mx2ezIJmo8a1Kg=="
+      },
+      "SoundFlow": {
+        "type": "Transitive",
+        "resolved": "1.4.2",
+        "contentHash": "f9rldhD+hKQ+4TsOXHpXQxZdwausqUECGKmfpUCRwhbhXSWwKSR5v5uLulTpHdT8ZQmq/58gKep/wPuO9Qd02A=="
       }
     }
   }

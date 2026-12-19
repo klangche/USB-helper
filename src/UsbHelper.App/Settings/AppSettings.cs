@@ -14,6 +14,9 @@ public sealed record AppSettings
     /// <summary>Newer database files are downloaded from the database branch at start (#290).</summary>
     public bool DownloadDatabaseUpdates { get; set; } = true;
 
+    /// <summary>After a run that ended abnormally, the next start offers to report it; nothing is sent without a click.</summary>
+    public bool OfferCrashReport { get; set; } = true;
+
     /// <summary>Betas are offered next to stable releases.</summary>
     public bool OfferBetas { get; set; } = true;
 
@@ -30,7 +33,7 @@ public sealed record AppSettings
     public bool OverviewInExport { get; set; }
 
     /// <summary>The look (#756), an <see cref="Themes.AppTheme"/> id; the default for an unknown id.</summary>
-    public string Theme { get; set; } = Themes.AppTheme.DefaultId;
+    public string Theme { get; set; } = Themes.AppTheme.DesignId;
 
     /// <summary>Platform profile ids checked when the app closed; kept only while <see cref="RememberCheckedProfiles"/> is on.</summary>
     public IReadOnlyList<string> CheckedOperatingSystems { get; set; } = [];

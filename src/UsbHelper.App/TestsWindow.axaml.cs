@@ -1,5 +1,3 @@
-using System.Collections.Specialized;
-using Avalonia.Threading;
 using UsbHelper.App.ViewModels;
 
 namespace UsbHelper.App;
@@ -15,12 +13,5 @@ public partial class TestsWindow : InAppDialog
     public TestsWindow(TestsViewModel viewModel) : this()
     {
         DataContext = viewModel;
-        Opened += (_, _) => Live.ScrollToEnd();
-        viewModel.LiveLog.CollectionChanged += ScrollToNewest;
-        Closed += (_, _) => viewModel.LiveLog.CollectionChanged -= ScrollToNewest;
     }
-
-    // After layout, so the new line is measured before scrolling to it.
-    private void ScrollToNewest(object? sender, NotifyCollectionChangedEventArgs e) =>
-        Dispatcher.UIThread.Post(Live.ScrollToEnd, DispatcherPriority.Background);
 }

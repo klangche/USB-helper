@@ -85,7 +85,7 @@ public sealed class DatabaseUpdateTests : IDisposable
         await Update(GitHub(Newer, files, "computers/.template.yaml"), window).CheckAsync();
 
         Assert.Equal(Newer, window.DatabaseVersion);
-        Assert.Equal(HardwareDatabase.Load(files).Computers.Count, window.Computers.Count);
+        Assert.Equal(HardwareDatabase.Load(files).Computers.Count, window.Computers.Count(option => option.Laptop == null));
         Assert.Contains("Database in use: v3, updated, 2026-11-18 (bbbbbbb)", Lines);
         // Stored for the next start, every file under the commit's folder, and marked current.
         Assert.Equal(Newer, Cache.Version());

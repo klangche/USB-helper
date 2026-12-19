@@ -1,69 +1,161 @@
-# Installed by Controlroom. Screenshots every PR with a graphical change.
-# Opt in by adding .controlroom/screenshots.json, for example:
-#   {"install": "npm ci", "build": "npm run build",
-#    "start": "npm run preview -- --port 4173",
-#    "url": "http://localhost:4173", "paths": ["/", "/settings"]}
-# Without that file the job does nothing and the PR body must say why.
-name: pr-screenshots
+# Installed by Controlroom. One screenshot flow for every project type, set by
+# .controlroom/screenshots.json (see README): type app, web, url, cli, none or
+# custom. Without the file this does nothing and the PR body says why.
+#   app  each target's `run` on its OS writes $OUT (a .png)
+#   web  install/build/start/url/paths, Playwright on Linux
+#   url  Playwright against a preview URL (url_template)
+#   cli  each target's `run` prints terminal output, shown as text
+# Shots go to the store branch: main/ and dev/ (baselines) and pr/<n>/; one
+# comment per PR, updated in place, shows the PR next to the baseline.
+name: Branch screenshots
 on:
+  push:
   pull_request:
+    types: [opened, synchronize, reopened, closed]
+concurrency:
+  group: shots-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
-  pull-requests: write
 jobs:
-  screenshots:
+  plan:
     runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.p.outputs.mode }}
+      type: ${{ steps.p.outputs.type }}
+      matrix: ${{ steps.p.outputs.matrix }}
+      store: ${{ steps.p.outputs.store }}
+      base: ${{ steps.p.outputs.base }}
+      url: ${{ steps.p.outputs.url }}
+      paths: ${{ steps.p.outputs.paths }}
     steps:
       - uses: actions/checkout@v4
-      - id: cfg
+        with:
+          fetch-depth: 0
+      - id: p
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_ACTION: ${{ github.event.action }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          IS_FORK: ${{ github.event.pull_request.head.repo.fork }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          if [ -f .controlroom/screenshots.json ]; then echo "on=true" >> "$GITHUB_OUTPUT"; fi
-      - if: steps.cfg.outputs.on == 'true'
+          if [ -f scripts/screenshots.py ]; then python3 scripts/screenshots.py plan | tee -a "$GITHUB_STEP_SUMMARY"
+          else echo "mode=skip" >> "$GITHUB_OUTPUT"; echo "scripts/screenshots.py is missing: run update controlroom" >> "$GITHUB_STEP_SUMMARY"; fi
+
+  shoot:
+    needs: plan
+    if: needs.plan.outputs.mode == 'pr' || needs.plan.outputs.mode == 'baseline'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: shoot ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Command shots (app, cli)
+        if: needs.plan.outputs.type == 'app' || needs.plan.outputs.type == 'cli'
+        env:
+          RUN_CMD: ${{ matrix.run }}
+          NAME: ${{ matrix.name }}
+          TYPE: ${{ needs.plan.outputs.type }}
+        run: |
+          mkdir -p shots
+          if [ "$TYPE" = app ]; then
+            export OUT="$PWD/shots/$NAME.png"
+            bash -c "$RUN_CMD"
+            [ -s "$OUT" ] || { echo "The command did not write $OUT"; exit 1; }
+          else
+            export OUT="$PWD/shots/$NAME.txt"
+            bash -c "$RUN_CMD" 2>&1 | tee "$OUT"
+            [ "${PIPESTATUS[0]}" -eq 0 ] || exit 1
+          fi
+      - name: Set up Node (web, url)
+        if: needs.plan.outputs.type == 'web' || needs.plan.outputs.type == 'url'
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - if: steps.cfg.outputs.on == 'true'
-        name: Build, start and screenshot
+      - name: Build and start (web)
+        if: needs.plan.outputs.type == 'web'
         run: |
           cfg=.controlroom/screenshots.json
-          get() { node -p "const c=require('./$cfg');c['$1']||''"; }
-          [ -n "$(get install)" ] && sh -c "$(get install)"
-          [ -n "$(get build)" ] && sh -c "$(get build)"
-          sh -c "$(get start)" > /tmp/server.log 2>&1 &
-          npx --yes wait-on "$(get url)" --timeout 60000
-          mkdir -p /tmp/shots-run && cd /tmp/shots-run
-          npm init -y >/dev/null && npm i playwright >/dev/null && npx playwright install --with-deps chromium >/dev/null
-          cat > shoot.js <<'JS'
-          const { chromium } = require('playwright');
-          const cfg = require(process.env.GITHUB_WORKSPACE + '/.controlroom/screenshots.json');
-          (async () => {
-            const b = await chromium.launch();
-            const p = await b.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
-            for (const path of cfg.paths || ['/']) {
-              await p.goto(cfg.url.replace(/\/$/, '') + path, { waitUntil: 'networkidle' });
-              const name = (path === '/' ? 'home' : path.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '')) + '.png';
-              await p.screenshot({ path: process.env.GITHUB_WORKSPACE + '/screenshots/' + name, fullPage: true });
-            }
-            await b.close();
-          })();
-          JS
-          mkdir -p "$GITHUB_WORKSPACE/screenshots"
-          node shoot.js
-      - if: steps.cfg.outputs.on == 'true'
-        id: up
-        uses: actions/upload-artifact@v4
-        with:
-          name: screenshots
-          path: screenshots/*.png
-      - if: steps.cfg.outputs.on == 'true' && github.event.pull_request.head.repo.full_name == github.repository
-        name: Comment with screenshots link
+          for k in install build; do c=$(jq -r --arg k "$k" '.[$k] // ""' "$cfg"); [ -z "$c" ] || bash -c "$c"; done
+          bash -c "$(jq -r .start "$cfg")" > /tmp/server.log 2>&1 &
+      - name: Playwright shots (web, url)
+        if: needs.plan.outputs.type == 'web' || needs.plan.outputs.type == 'url'
         env:
-          GH_TOKEN: ${{ github.token }}
-          URL: ${{ steps.up.outputs.artifact-url }}
-          PR: ${{ github.event.pull_request.number }}
+          BASE_URL: ${{ needs.plan.outputs.url }}
+          PATHS: ${{ needs.plan.outputs.paths }}
         run: |
-          body="<!-- controlroom-screenshots -->
-          **Screenshots** of the changed views: [download]($URL) (run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Next to the \`Testa här\` link."
-          id=$(gh api repos/$GITHUB_REPOSITORY/issues/$PR/comments --jq '[.[]|select(.body|startswith("<!-- controlroom-screenshots -->"))][0].id // empty')
-          if [ -n "$id" ]; then gh api -X PATCH repos/$GITHUB_REPOSITORY/issues/comments/$id -f body="$body"
-          else gh api repos/$GITHUB_REPOSITORY/issues/$PR/comments -f body="$body"; fi
+          npx --yes wait-on "$BASE_URL" --timeout 120000
+          mkdir -p shots "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null && npm i playwright >/dev/null && npx playwright install --with-deps chromium >/dev/null
+          cd "$GITHUB_WORKSPACE"
+          OUT_DIR="$PWD/shots" NODE_PATH="$RUNNER_TEMP/pw/node_modules" node scripts/screenshots-web.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-${{ matrix.name }}
+          path: shots/*
+          if-no-files-found: error
+
+  publish:
+    needs: [plan, shoot]
+    if: needs.shoot.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      STORE_BRANCH: ${{ needs.plan.outputs.store }}
+      SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      PR: ${{ github.event.pull_request.number }}
+      MODE: ${{ needs.plan.outputs.mode }}
+      BASE: ${{ needs.plan.outputs.base }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: screenshots-*
+          merge-multiple: true
+          path: shots
+      - name: Store the shots and comment
+        run: |
+          store=$(mktemp -d)
+          base_sha=$(bash scripts/screenshots-branch.sh fetch "$store" || true)
+          if [ "$MODE" = baseline ]; then dest="$BASE"; else dest="pr/$PR"; fi
+          new_sha=$(bash scripts/screenshots-branch.sh put shots "$dest" | tail -n 1)
+          [ "$MODE" = pr ] || exit 0
+          raw="https://raw.githubusercontent.com/$GH_REPO"
+          body=$(python3 scripts/screenshots.py comment shots "$store/$BASE" "$SHA" "$BASE" \
+            "$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID" "$raw/$new_sha/$dest" "$raw/${base_sha:-$STORE_BRANCH}/$BASE")
+          id=$(gh api "repos/$GH_REPO/issues/$PR/comments?per_page=100" --jq '[.[]|select(.body|startswith("<!-- controlroom-screenshots -->"))][0].id // empty')
+          if [ -n "$id" ]; then gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -f body="$body" >/dev/null
+          else gh api "repos/$GH_REPO/issues/$PR/comments" -f body="$body" >/dev/null; fi
+
+  cleanup:
+    needs: plan
+    if: needs.plan.outputs.mode == 'cleanup'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          STORE_BRANCH: ${{ needs.plan.outputs.store }}
+          PR: ${{ github.event.pull_request.number }}
+        run: bash scripts/screenshots-branch.sh remove "pr/$PR"

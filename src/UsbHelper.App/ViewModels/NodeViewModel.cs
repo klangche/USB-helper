@@ -502,7 +502,39 @@ public sealed class NodeViewModel : ObservableObject
     }
 
     /// <summary>The name on the window's row: "HOST" for the computer at the top, so a long model name takes no room; <see cref="Text"/> otherwise.</summary>
-    public string RowText => Id == HostId ? Strings.HostRow : Text;
+    /// <summary>The computer at the top: its "HOST" label sits on a line of its own above the two dots (owner 2026-12-16).</summary>
+    public bool IsHost => Id == HostId;
+
+    public string RowText => Id == HostId ? (string.IsNullOrEmpty(hostMode) ? Strings.HostRow : hostMode) : Text;
+
+    /// <summary>The host line's hover: what the colour means while a simulated computer is part of the result; null otherwise.</summary>
+    public string? HostTip => IsSimulated ? Strings.SimulatedBadgeTip : null;
+
+    private string hostMode = "";
+    private bool isSimulated;
+
+    /// <summary>True while a simulated computer is part of the result: the host line then carries a badge, so a simulation is never mistaken for a measurement.</summary>
+    public bool IsSimulated
+    {
+        get => isSimulated;
+        private set
+        {
+            if (SetField(ref isSimulated, value))
+            {
+                OnPropertyChanged(nameof(HostTip));
+            }
+        }
+    }
+
+    /// <summary>What the host line stands for: the raw tree, this computer, simulated computers, or this and simulated computers.</summary>
+    public void SetHostMode(string text, bool simulated)
+    {
+        if (SetField(ref hostMode, text, nameof(RowText)))
+        {
+            OnPropertyChanged(nameof(RowText));
+        }
+        IsSimulated = simulated;
+    }
 
     /// <summary>Status of the line to this hub or device; null for controllers, root hubs and ports.</summary>
     public ConnectionStatus? Status
@@ -552,6 +584,22 @@ public sealed class NodeViewModel : ObservableObject
     }
 
     public bool HasStatus => Status != null;
+
+    /// <summary>What the tests measured wrong on this device (#916); shown as the warning badge until Clear. Null for none.</summary>
+    public string? TestWarning
+    {
+        get;
+        private set
+        {
+            if (SetField(ref field, value))
+            {
+                WarningBadge = value == null ? null : "⚠";
+            }
+        }
+    }
+
+    /// <summary>Sets or removes <see cref="TestWarning"/>.</summary>
+    public void ShowTestWarning(string? text) => TestWarning = text;
 
     /// <summary>A warning that is not a status (#296): "⚠ MST" on a display that is duplicated; null for none.</summary>
     public string? WarningBadge
@@ -767,7 +815,7 @@ public sealed class NodeViewModel : ObservableObject
     public string LineColor => WarningBadge != null ? StatusColors.Hex(ConnectionStatus.Orange)
         : Status is { } value ? StatusColors.Hex(value) : StatusColors.None;
 
-    public string? StatusText => WarningBadge != null ? Strings.NoMstTip : Label is { } value ? StatusColors.Text(value) : null;
+    public string? StatusText => WarningBadge != null ? TestWarning ?? Strings.NoMstTip : Label is { } value ? StatusColors.Text(value) : null;
 
     /// <summary>
     /// For a counted hub or device: "Tier N" (#195), the user's marks counted. Null for everything else.

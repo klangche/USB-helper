@@ -32,13 +32,6 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     public MainWindow()
     {
         InitializeComponent();
-        // Before the tree item, which would otherwise take Enter to expand or collapse.
-        Tree.AddHandler(KeyDownEvent, OpenCableMarkByKey, RoutingStrategies.Tunnel);
-        // #276: a device row's kind menu, by right-click and by Shift+F10 or the menu key, which raise ContextRequested on
-        // the focused item; it bubbles here. Other rows get no menu.
-        Tree.AddHandler(ContextRequestedEvent, OpenKindMenu, RoutingStrategies.Bubble);
-        // Only controllers collapse (#142): a double-click, arrow key, Enter or subtree collapse closes no other row.
-        Tree.AddHandler(TreeViewItem.CollapsedEvent, KeepOpen);
         // A monitor connected or removed (#133): Windows sends WM_DISPLAYCHANGE, which Avalonia passes on as this event.
         Screens.Changed += (_, _) => (DataContext as MainViewModel)?.DisplaysChanged();
         Closed += (_, _) => (BrandingLogo.Source as Bitmap)?.Dispose();
@@ -68,6 +61,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 else
                 {
                     viewModel.Closed(title);
+                    _ = viewModel.Update?.CheckIfStaleAsync(); // an in-app dialog closed
                 }
             }
         };
@@ -87,8 +81,11 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         sessionTimer.Tick += (_, _) => (DataContext as MainViewModel)?.SessionTick();
         Opened += (_, _) => sessionTimer.Start();
         Opened += (_, _) => FitToScreen();
+        Opened += (_, _) => _ = OfferCrashReport();
         Closed += (_, _) => sessionTimer.Stop();
         Activated += (_, _) => (DataContext as MainViewModel)?.SessionActivated();
+        // A window (Settings, Tests, Report...) closed and this one is in front again: search for updates if the app is stale.
+        Activated += (_, _) => _ = (DataContext as MainViewModel)?.Update?.CheckIfStaleAsync();
         // The menu and the top bar buttons run the view model's commands, which call back here.
         DataContextChanged += (_, _) =>
         {
@@ -128,56 +125,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         };
     }
 
-    // #369: an outcome issue selects its device in the tree.
-    private void SelectOutcomeIssue(object? sender, PointerPressedEventArgs e)
-    {
-        if (sender is Control { DataContext: OutcomeIssue issue } && DataContext is MainViewModel viewModel)
-        {
-            // Opened first: selecting the device builds the results again, and they keep what is open (#406).
-            issue.IsOpen = !issue.IsOpen;
-            viewModel.SelectDevice(issue.SubjectId);
-        }
-    }
 
-    // #276: the kind menu of the device row the request came from; built each time, so only device rows have one.
-    private void OpenKindMenu(object? sender, ContextRequestedEventArgs e)
-    {
-        if (e.Source is not Control { DataContext: NodeViewModel { IsDevice: true } item } source || DataContext is not MainViewModel viewModel)
-        {
-            return;
-        }
-        MenuItem Choice(string header, UsbHelper.Core.Detection.UsbDeviceKind? kind, bool enabled = true)
-        {
-            var choice = new MenuItem { Header = header, IsEnabled = enabled };
-            choice.Click += (_, _) => viewModel.SelectKind(item.Id, kind);
-            return choice;
-        }
-        var menu = new ContextMenu
-        {
-            ItemsSource = new object[]
-            {
-                new MenuItem { Header = Strings.KindMenu, IsEnabled = false },
-                Choice(Strings.KindMenuCamera, UsbHelper.Core.Detection.UsbDeviceKind.Camera),
-                Choice(Strings.KindMenuAudio, UsbHelper.Core.Detection.UsbDeviceKind.Audio),
-                Choice(Strings.KindMenuBoth, UsbHelper.Core.Detection.UsbDeviceKind.CameraAndAudio),
-                Choice(Strings.KindMenuNeither, UsbHelper.Core.Detection.UsbDeviceKind.Neither),
-                Choice(Strings.KindMenuRemove, null, item.KindByUser),
-            },
-        };
-        menu.Open(source);
-        e.Handled = true;
-    }
 
-    // #266: hovering a port box shows its connector and highlights the path to it; leaving clears the highlight.
-    private void PortBoxEntered(object? sender, PointerEventArgs e)
-    {
-        if (sender is Control { DataContext: NodeViewModel item } && DataContext is MainViewModel viewModel)
-        {
-            viewModel.HoverPort(item);
-        }
-    }
 
-    private void PortBoxExited(object? sender, PointerEventArgs e) => (DataContext as MainViewModel)?.HoverPort(null);
 
     /// <summary>The logo theme of <paramref name="variant"/>: dark for the dark variant, light for anything else (#340).</summary>
     internal static LogoTheme ThemeOf(ThemeVariant variant) => variant == ThemeVariant.Dark ? LogoTheme.Dark : LogoTheme.Light;
@@ -353,6 +303,41 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             {
                 return;
             }
+            await RunExport(viewModel, options, action.Value, screenshot);
+        }
+        catch (Exception ex)
+        {
+            ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ExportSetupFailed, ex.Message);
+        }
+    }
+
+    // The export in memory: the file is opened only when it is finished.
+    private static byte[] MakeExport(MainViewModel viewModel, ExportParts parts, byte[] screenshot, DateTime now)
+    {
+        using var buffer = new MemoryStream();
+        viewModel.Export(buffer, parts, screenshot, now);
+        return buffer.ToArray();
+    }
+
+    // Smaller screens: a window that does not fit the screen's working area, title bar included, opens maximized.
+    private void FitToScreen()
+    {
+        if (Screens.ScreenFromWindow(this) is not { } screen)
+        {
+            return;
+        }
+        var frame = FrameSize ?? ClientSize;
+        if (frame.Width * screen.Scaling > screen.WorkingArea.Width || frame.Height * screen.Scaling > screen.WorkingArea.Height)
+        {
+            WindowState = WindowState.Maximized;
+        }
+    }
+
+    /// <summary>Makes the export the user chose and saves or opens it; shown in the export result line. For the Export popup and the new design's Export tab.</summary>
+    internal async Task RunExport(MainViewModel viewModel, ExportOptions options, ExportAction action, byte[] screenshot)
+    {
+        try
+        {
             var now = DateTime.Now;
             var name = viewModel.SaveFileName(options.Parts, now);
             if (action == ExportAction.Open)
@@ -389,6 +374,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 await stream.WriteAsync(bytes);
             }
             ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ExportSetupSaved, file.Name);
+
         }
         catch (Exception ex)
         {
@@ -396,27 +382,11 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
     }
 
-    // The export in memory: the file is opened only when it is finished.
-    private static byte[] MakeExport(MainViewModel viewModel, ExportParts parts, byte[] screenshot, DateTime now)
-    {
-        using var buffer = new MemoryStream();
-        viewModel.Export(buffer, parts, screenshot, now);
-        return buffer.ToArray();
-    }
+    /// <summary>The export result line's text, for the new design, which shows it in its Export tab.</summary>
+    internal string? ExportResultText => ExportResult.Text;
 
-    // Smaller screens: a window that does not fit the screen's working area, title bar included, opens maximized.
-    private void FitToScreen()
-    {
-        if (Screens.ScreenFromWindow(this) is not { } screen)
-        {
-            return;
-        }
-        var frame = FrameSize ?? ClientSize;
-        if (frame.Width * screen.Scaling > screen.WorkingArea.Width || frame.Height * screen.Scaling > screen.WorkingArea.Height)
-        {
-            WindowState = WindowState.Maximized;
-        }
-    }
+    /// <summary>The window as drawn now, as PNG, for an export.</summary>
+    internal byte[] TakeScreenshot() => Screenshot();
 
     // The window's content as drawn, at the screen's scale, as PNG; an open log or PDF is not part of it, as it was not when
     // those were windows of their own (#637).
@@ -447,7 +417,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
     // #709: the README screenshots. At the window's default size, once the tree and displays are read (at most a minute),
     // with a few seconds for the layout to settle; then the app quits, with exit code 1 when the file could not be saved.
-    internal void SaveScreenshotWhenLoaded(string file, Action<int> quit)
+    internal void SaveScreenshotWhenLoaded(string file, Action<int> quit, IReadOnlyList<string>? tabs = null)
     {
         Opened += async (_, _) =>
         {
@@ -462,7 +432,23 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             await Task.Delay(TimeSpan.FromSeconds(3));
             try
             {
-                await File.WriteAllBytesAsync(file, Screenshot());
+                if (tabs is { Count: > 0 } && this.GetVisualDescendants().OfType<DesignShell>().FirstOrDefault() is { } shell)
+                {
+                    // The new design: one screenshot per tab, after a moment for the tab to draw.
+                    foreach (var tab in tabs)
+                    {
+                        if (!shell.ShowTab(tab))
+                        {
+                            throw new IOException($"--tab {tab}: there is no such tab.");
+                        }
+                        await Task.Delay(TimeSpan.FromSeconds(2));
+                        await File.WriteAllBytesAsync(Path.ChangeExtension(file, null) + "-" + tab.ToLowerInvariant() + Path.GetExtension(file), Screenshot());
+                    }
+                }
+                else
+                {
+                    await File.WriteAllBytesAsync(file, Screenshot());
+                }
                 quit(0);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -478,45 +464,72 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
     void IMainWindowActions.OpenLink(Uri url) => _ = Launcher.LaunchUriAsync(url);
 
-    // The report popup (type, title, notes). The screenshot is taken first, so it shows the window as it was. Then the zip is
+    // The report popup (type, title, notes). Then the report file is
     // saved where the user chooses and the GitHub form opens; the user attaches the zip by hand. Nothing is sent by the app.
-    async void IMainWindowActions.ShowReport(ReportKind kind)
+    void IMainWindowActions.ShowReport(ReportKind kind) => _ = ShowReport(kind, "", null);
+
+    // After a run that ended abnormally (the log on disk): asks once; Report opens the report popup as a bug with that log.
+    private async Task OfferCrashReport()
     {
-        if (DataContext is not MainViewModel viewModel)
+        if (CrashLog.Current is not { } crash || DataContext is not MainViewModel viewModel || crash.PendingText() is not { } text)
         {
             return;
         }
+        var choice = viewModel.Settings.OfferCrashReport ? await new CrashPromptWindow().ShowDialog<string>(this) : "never";
+        if (choice == "report")
+        {
+            if (await ShowReport(ReportKind.Bug, Strings.CrashReportTitle, text))
+            {
+                crash.Dismiss();
+            }
+            return;
+        }
+        crash.Dismiss();
+        if (choice == "never")
+        {
+            viewModel.Settings.OfferCrashReport = false;
+        }
+    }
+
+    // Returns whether the report was saved.
+    private async Task<bool> ShowReport(ReportKind kind, string title, string? crashLog)
+    {
+        if (DataContext is not MainViewModel viewModel)
+        {
+            return false;
+        }
         try
         {
-            var screenshot = Screenshot();
-            var options = new ReportOptions(kind);
+            var options = new ReportOptions(kind, title);
             if (!await new ReportWindow { DataContext = options }.ShowDialog<bool>(this))
             {
-                return;
+                return false;
             }
             var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = Strings.ReportSaveTitle,
                 SuggestedFileName = ReportOptions.FileName(DateTime.Now),
-                DefaultExtension = "zip",
-                FileTypeChoices = [new FilePickerFileType("ZIP") { Patterns = ["*.zip"] }],
+                DefaultExtension = "json",
+                FileTypeChoices = [new FilePickerFileType("JSON") { Patterns = ["*.json"] }],
             });
             if (file == null)
             {
-                return;
+                return false;
             }
             using var buffer = new MemoryStream();
-            viewModel.WriteReportZip(buffer, options.Kind, options.Title, options.Notes, screenshot, DateTime.Now);
+            viewModel.WriteReportJson(buffer, options.Kind, options.Title, options.Notes, DateTime.Now, crashLog);
             await using (var stream = await file.OpenWriteAsync())
             {
                 await stream.WriteAsync(buffer.ToArray());
             }
             ((IMainWindowActions)this).OpenLink(viewModel.ReportLink(options.Kind, options.Title));
             ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ReportSaved, file.Name);
+            return true;
         }
         catch (Exception ex)
         {
             ExportResult.Text = string.Format(CultureInfo.CurrentCulture, Strings.ReportFailed, ex.Message);
+            return false;
         }
     }
 
@@ -541,6 +554,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
         if (DataContext is MainViewModel viewModel)
         {
+            viewModel.Tests.RefreshDrives();
             testsWindow = new TestsWindow(viewModel.Tests);
             testsWindow.Closed += (_, _) => testsWindow = null;
             testsWindow.Show(this);
@@ -563,48 +577,10 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
     }
 
-    private static void KeepOpen(object? sender, RoutedEventArgs e)
-    {
-        if (e.Source is TreeViewItem { DataContext: NodeViewModel node } item && !node.CanExpand)
-        {
-            item.SetCurrentValue(TreeViewItem.IsExpandedProperty, true);
-        }
-    }
 
-    // The context menu key (or a right-click) on a tree item opens the mark of its line, the same as clicking its "+".
-    private void OpenCableMark(object? sender, ContextRequestedEventArgs e) => e.Handled = ShowCableMark(e.Source);
 
-    // Enter on the selected tree item does the same when its line can be marked: the "+" buttons are not in the Tab
-    // order of the tree. Items without a markable line keep Enter for expanding and collapsing.
-    private void OpenCableMarkByKey(object? sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None)
-        {
-            e.Handled = ShowCableMark(e.Source);
-        }
-    }
 
-    // A click on a line's mark badge opens the same menu as its "+".
-    // Left button only: a right-click opens it through ContextRequested, once.
-    private void OpenCableMarkByBadge(object? sender, PointerPressedEventArgs e)
-    {
-        if (e.GetCurrentPoint(null).Properties.IsLeftButtonPressed)
-        {
-            e.Handled = ShowCableMark(e.Source);
-        }
-    }
 
-    private static bool ShowCableMark(object? source)
-    {
-        var item = (source as Visual)?.FindAncestorOfType<TreeViewItem>(includeSelf: true);
-        if (item?.DataContext is NodeViewModel { CanMark: true } node
-            && item.GetVisualDescendants().OfType<Button>().FirstOrDefault(button => button.Name == "CableMark" && button.DataContext == node) is { } plus)
-        {
-            plus.Flyout?.ShowAt(plus);
-            return true;
-        }
-        return false;
-    }
 
     // A source entry was clicked (#333).
     private async void OpenSource(object? sender, RoutedEventArgs e)

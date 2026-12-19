@@ -1,0 +1,64 @@
+# Controlroom: collects merged pull requests that need a follow-up in one
+# rolling issue, so the agent updates rules, memory and docs in a single
+# pull request per release. Never edits files or pushes.
+name: post-merge
+on:
+  pull_request:
+    types: [closed]
+permissions:
+  issues: write
+  contents: read
+concurrency:
+  group: post-merge
+  cancel-in-progress: false
+jobs:
+  follow-up:
+    if: github.event.pull_request.merged == true && !startsWith(github.event.pull_request.title, 'Post-merge:')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+      - name: Add to the rolling follow-up issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          release=$(sed -n 's/^- Release branch: *//p' AGENTS.md | head -1)
+          release=${release:-main}
+          integration=$(sed -n 's/^- Integration branch: *//p' AGENTS.md | head -1)
+          integration=${integration:-$release}
+          issue=$(gh issue list --label post-merge --state open --json number --jq '.[0].number // empty')
+          # A release pull request closes the rolling issue. Not when the
+          # integration and release branch are the same: every merge is then
+          # a release and the issue is closed by the agent instead.
+          if [ "$BASE" = "$release" ] && [ "$integration" != "$release" ]; then
+            if [ -n "$issue" ]; then
+              gh issue close "$issue" --comment "Released in #${PR} (${TITLE}). Handle this issue in one \`Post-merge: ...\` pull request."
+            fi
+            exit 0
+          fi
+          if ! printf '%s' "$BODY" | grep -qi '^- \[x\] Needs follow-up' \
+            && ! printf ',%s,' "$LABELS" | grep -q ',follow-up,'; then
+            exit 0
+          fi
+          line="- #${PR} ${TITLE}"
+          # labels.yml mirrors repo-starter exactly, so create ours here
+          gh label create post-merge --color c5def5 --description "Rolling issue collecting follow-ups" 2>/dev/null || true
+          gh label create follow-up --color fbca04 --description "Merged change that needs a rules, memory or docs update" 2>/dev/null || true
+          if [ -z "$issue" ]; then
+            {
+              printf '%s\n' 'Merged pull requests that need a follow-up, one line each.'
+              printf '%s\n' 'The agent checks whether rules, memory notes, the MANIFEST list or docs are out of date and fixes them in one pull request titled `Post-merge: ...` with a `changes/` fragment. If nothing is out of date, comment why and close. Rollback is reverting that pull request.'
+              printf '\n%s\n' "$line"
+            } > body.md
+            gh issue create --label post-merge --label documentation \
+              --title "Post-merge updates" --body-file body.md
+          else
+            gh issue comment "$issue" --body "$line"
+          fi

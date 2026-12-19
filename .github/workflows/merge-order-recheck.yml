@@ -1,0 +1,25 @@
+# Controlroom: when a pull request merges, re-runs the merge-order check of
+# every open pull request whose body says `after #N` or `depends on #N` for it.
+name: merge-order-recheck
+on:
+  pull_request:
+    types: [closed]
+permissions:
+  actions: write
+  pull-requests: read
+jobs:
+  recheck:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr list --state open --json number,body,headRefName | jq -r --arg n "$PR" \
+            '.[] | select(.body // "" | test("(after|depends on) #" + $n + "([^0-9]|$)"; "i")) | .headRefName' |
+          while read -r branch; do
+            run=$(gh run list --workflow merge-order.yml --branch "$branch" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+            [ -z "$run" ] || gh run rerun "$run" || true
+          done

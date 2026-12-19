@@ -24,6 +24,18 @@ public class ScreenshotRequestTests
     public void WithoutThemeFollowsTheSystem() =>
         Assert.Equal(ThemeVariant.Default, ScreenshotRequest.Parse(["--screenshot", "a.png"])!.Theme);
 
+    [Fact]
+    public void DesignFlagShowsV2() =>
+        Assert.True(ScreenshotRequest.Parse(["--screenshot", "a.png", "--design"])!.Design);
+
+    [Fact]
+    public void WithoutDesignFlagItIsV1() =>
+        Assert.False(ScreenshotRequest.Parse(["--screenshot", "a.png"])!.Design);
+
+    [Fact]
+    public void TabsAreSplitOnComma() =>
+        Assert.Equal(["Tree", "Settings"], ScreenshotRequest.Parse(["--screenshot", "a.png", "--design", "--tab", "Tree,Settings"])!.Tabs);
+
     [Theory]
     [InlineData("--screenshot")]
     [InlineData("--screenshot", "a.png", "--theme", "blue")]

@@ -54,16 +54,16 @@ Controlroom README):
 **Version check** (once per session, before the first task; skip when
 there is no `.controlroom.lock`): read its `version` field. Fetch line 1
 (`# version X.Y.Z`) of
-https://raw.githubusercontent.com/klangche/Controlroom/main/MANIFEST.txt.
+https://raw.githubusercontent.com/klangche/Control-Room/main/MANIFEST.txt.
 Newer there: ask the owner once, as a question with choices, "Controlroom
 <old> -> <new> is available. Update now?" Same major: recommend it.
 New major: recommend reading `VERSIONS.md` in Controlroom first, because
 it may need owner action. Yes: run Update. No, or the fetch fails: carry
 on, do not ask again this session.
 
-**Update** (owner types `update controlroom`, or the legacy
+**Update** (owner types `update controlroom` in any case, with or without space or hyphen (`Update Control-Room`, `update control room`), or the legacy
 `update repo-starter`): follow the Update prompt in the Controlroom
-README (https://github.com/klangche/Controlroom). It keeps the
+README (https://github.com/klangche/Control-Room). It keeps the
 philosophy selection, overwrites the manifest files, restores the
 "## Project" section unchanged, creates the missing labels as in Setup
 step 3, and refreshes `.controlroom.lock`. A repo-starter install
@@ -282,6 +282,11 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
 - Once the owner has decided, proceed without repeatedly reopening the decision.
 - Never invent files, results, approvals, tests, sources, or execution.
 - A completion claim requires evidence from a check. Otherwise state exactly what remains unverified.
+- Everything shown to a user (screens, reports, exports, data files, docs)
+  must be true and agree with every other place that shows it. Each fact in
+  a data file has a source that can be checked (a spec, a vendor page, a
+  measurement). A fact without a verified source is removed or hidden, never
+  shown as if it were known. "Unknown" is shown as unknown, not guessed.
 
 # Change control
 
@@ -301,10 +306,26 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
 - Prefer quiet test, build, and lint output. Expand output only when diagnosing a failure.
 - Do not paste large skill bodies into canonical instructions. Reference the source module instead.
 
+# Context budget
+
+- One issue, one session. When you open a pull request, run the `handoff` skill, post the `Handoff:` note on the issue, and tell the owner to start a fresh session (`/clear`) for the next task. Do not carry several pull requests in one thread.
+- Keep tool output small. Failing CI: `gh run view <id> --log-failed | tail -80`, never the full log. Look at `git diff --stat` before a full diff. Use `grep` or a line range before reading a whole file. Never paste generated files or lockfiles.
+- Give a subagent a narrow brief: the pull request number, its diff and the acceptance criteria, never the build history.
+- Measure, do not guess: when the owner uses ccusage (free, reads local Claude Code logs), end the pull request body with `Tokens: ~X (ccusage)`.
+- Rarely used rules belong in skills, not here. `self-test` caps the size of the generated `AGENTS.md`.
+
 # Controlroom additions to section 6
 
 - Every non-release pull request adds one fragment `changes/<issue>-<slug>.md`
-  (`Type:`, `Summary:`, `Breaking:`). Release notes are built from pull
+  (`Type:`, `Summary:`, `Breaking:`, optional `Bump: major|minor|patch`).
+  Never edit the version in a pull request: the `version` workflow sets it
+  after merge from the new fragments (default `Breaking: yes` = major,
+  `Type: Added` = minor, else patch), commits `Version X.Y.Z`, tags
+  `vX.Y.Z`, or opens a `Version X.Y.Z` pull request where the branch is
+  protected. The version file is named in `.controlroom/version.json`
+  (`{"file": "VERSION"}`; empty = off). Rollback: revert the version commit.
+  Without git, each new numbered version carries its own version number.
+  Release notes are built from pull
   request titles and these fragments; release automation removes them.
 
 # Pull request rules
@@ -315,78 +336,48 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
   at release. Never hard-code a branch name; read it from `## Project`.
 - Open it ready, never draft, and only after the mandatory checks are green.
 - Rebase on the integration branch and resolve conflicts before handoff. One change per pull
-  request. Bump the version and add a fragment. State what was tested and
+  request. Add a fragment (never edit the version). State what was tested and
   what was not. With several open pull requests, state the merge order.
-- Testable before merge: if the change is an app or anything the owner
-  should try, CI runs on `pull_request` and uploads the build as an artifact
-  (or a preview link). The pull request body starts with a `Testa här`
-  section linking it (the Actions run's artifacts or the preview). Update it
-  when CI finishes; mark ready only after that. If no artifact can be made,
-  say why at the top and explain how to test. The owner must never have to
-  merge just to test.
-- Screenshots: a pull request with a graphical change includes screenshots of
-  the changed views. Default: the `pr-screenshots` workflow (Playwright, set
-  up via `.controlroom/screenshots.json`) runs on `pull_request`, uploads
-  them as artifacts and comments the link next to `Testa här`. When CI cannot
-  run (AI chat without git), the agent takes screenshots itself and shows
-  them with the version. If neither works, say why in the body.
-- Without git (AI chat): keep numbered versions with a changelog line and
-  never overwrite the previous one, so a rollback is always possible. Show
-  the test link or file first, together with the version.
-- The agent does the work (default branch = integration branch, protection on
-  integration and release branch requiring CI); the owner only approves. If impossible, guide and
-  verify through the API.
+- Merge order is enforced: write `after #N` (or `depends on #N`) in the body
+  for every pull request that must merge first. The `merge-order` check
+  fails until each one is merged and is re-run when it merges. It is a
+  required check, listed in the owner steps issue.
+- Load the `pr-rules` skill when you open or update a pull request (CI retry, release steps, owner-only steps issue, no git), and `pr-artifacts` for test links, installers and screenshots.
 
-# Release stop
+# Rules in skills
 
-- `Release after features: N` in `## Project` (default 5; 0 = off). Skipped
-  when the integration and release branch are the same.
-- Before opening a feature pull request (title `Added:`), run
-  `python scripts/controlroom.py release-check` (or count the `Type: Added`
-  fragments in `changes/` that are on the integration branch but not on the
-  release branch). At or over N: do not start the feature. Stop, tell the
-  owner, and propose a release pull request (integration to release, with
-  its merge order) for the owner to approve.
-- `Fixed:`, `Changed:` and `Security:` pull requests are never blocked.
+- Update and branch settings, post-merge follow-up and the update check: `release-flow` skill. Load it at a release, after a merge, or when the owner says `update controlroom`.
+- Before a feature pull request (title `Added:`), run `python scripts/controlroom.py release-check`: at or over `Release after features: N` in `## Project`, stop and propose a release. Full rules: `release-flow` skill.
+- Finish what is in progress; at most one to two tasks. Park new ideas in the idea bank and ask "Finish current work (recommended)" or "Prioritize the idea". Full rules: `focus-mode` skill.
+- New MCP integrations use Cloudflare Code Mode by default; the pull request states the token savings. Full rules: `mcp-code-mode` skill.
+- When a pull request adds or changes a feature, ask "Rework the README (recommended)" or "Leave it". Keep the standard badge block at the top. Full rules: `readme-badges` skill.
 
-# Focus mode
+# Commit credit
 
-- Finish what is in progress before starting something new. At most one to
-  two tasks are in progress at a time (the work-in-progress limit).
-- A new idea or feature request while the limit is reached is not started.
-  Park it in the idea bank, tell the owner in one line, and carry on.
-- Idea bank: with git, GitHub issues labelled `idé`. Without git, the file
-  `IDEABANK.md`. Each idea records its date and the pull request or version
-  it came from. Duplicates are merged automatically.
-- Go through the idea bank at each release (with the release stop) and when a
-  task finishes, never continuously. Then merge duplicates, suggest combining
-  related ideas, and suggest turning ideas into issues.
-- When an idea competes with work in progress, ask with two clickable
-  options: "Avsluta pågående (rekommenderas)" and "Prioritera idén". The
-  recommended option is always marked "(rekommenderas)".
+- Credit goes to whoever actually orchestrates the work: the person who asked
+  for it and drives it in this session. That person is the git author of the
+  agent's commits (`git commit --author "Name <id+login@users.noreply.github.com>"`);
+  the agent is credited with a trailer `Co-authored-by: <agent name and noreply address>`.
+  Never credit someone who did not request or drive the work.
+- Take the orchestrator from the session (the requester's login, shown in the
+  session context or `gh api user`). `Owner:` in `## Project` is only the
+  fallback when the session names no one.
+- GitHub counts a commit for a person when their email or noreply address is
+  the author or in a `Co-authored-by` line. Use the noreply address
+  (`<id>+<login>@users.noreply.github.com`), never a private email, unless
+  they say otherwise.
+- Do not rewrite history to change credit on existing commits; apply the rule
+  to new commits only.
+- Without git: each version's changelog line names the orchestrator as author
+  and the AI as co-author.
 
-# MCP integrations (Code Mode)
+# Code
 
-- Token efficiency is a requirement. A new MCP integration uses Cloudflare
-  Code Mode by default: the agent writes code against a TypeScript API
-  generated from the MCP tools and runs it in a sandbox, so tool
-  definitions and intermediate results stay out of the context. The MCP
-  server stays underneath; only the way the agent calls it changes.
-  Package: `@cloudflare/codemode` (experimental, check Cloudflare's docs
-  before use).
-- Exception: for 1-3 simple tools plain MCP calls are fine. The pull
-  request says why.
-- The pull request states roughly how many tokens are saved (tool
-  definition tokens before vs after, plus a typical call chain), and how it
-  was estimated.
-- Never give the sandboxed code credentials; the connector holds them.
-
-# Branch settings on update
-
-- An update never edits `## Project`. If it has no `Integration branch:`,
-  behaviour stays as today (`main`) until the owner approves the proposed
-  `Integration branch: dev`, `Release branch: main`, `Release after features: 5`
-  (`update --adopt-branches` writes them). New installs get these values.
+- A data format that other code or people read (database, config, export)
+  has a version `MAJOR.MINOR`. An addition that old readers can ignore is
+  a minor version (6.1 -> 6.2). A removal, rename or change of meaning is a
+  major version (6.x -> 7.0) in a new folder, with a migration. Do not make
+  a new major for an addition.
 
 # Selected philosophies
 

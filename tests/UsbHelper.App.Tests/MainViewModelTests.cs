@@ -512,7 +512,8 @@ public class MainViewModelTests
 
         viewModel.Load(Desk);
 
-        Assert.Equal(Strings.HostRow, viewModel.Roots[0].RowText);
+        Assert.StartsWith(Strings.HostRow, viewModel.Roots[0].RowText); // "HOST - This computer" or "HOST - Raw tree, computer excluded".
+        Assert.False(viewModel.Roots[0].IsSimulated);
         Assert.Equal(viewModel.HostName, viewModel.Roots[0].Text); // Copied tree and report keep the name.
         Assert.Equal("KEYBOARD", Item(viewModel, "KEYBOARD").RowText);
     }
@@ -2914,6 +2915,7 @@ public class LogViewModelTests
         viewModel.Unlock.Email = "a@b.c";
         viewModel.Unlock.Code = "nope";
         viewModel.Unlock.UnlockCommand.Execute(null);
+        viewModel.Tests.Speed = true;
         viewModel.Tests.Reconnects = false;
         viewModel.Tests.StartCommand.Execute(null);
         viewModel.Tests.StopCommand.Execute(null);

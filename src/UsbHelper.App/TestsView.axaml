@@ -1,0 +1,201 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:UsbHelper.App"
+             xmlns:vm="using:UsbHelper.App.ViewModels"
+             xmlns:res="using:UsbHelper.App.Resources"
+             x:Class="UsbHelper.App.TestsView"
+             x:DataType="vm:TestsViewModel">
+  <!-- The Tests tab (#900): Start and Stop on top, then one card per test with its tick, its own settings and its live
+       result, and the live log below. Everything scrolls, so nothing is hidden when the window is small. Facts only: no
+       test changes a count or a rating. -->
+  <Grid RowDefinitions="Auto,*,8,150" Margin="12">
+
+    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,10">
+      <Button Content="{x:Static res:Strings.TestsStart}" Command="{Binding StartCommand}" IsVisible="{Binding IsIdle}" />
+      <Button Content="{x:Static res:Strings.TestsStop}" Command="{Binding StopCommand}" IsVisible="{Binding !IsIdle}" />
+      <TextBlock Text="{Binding ElapsedText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0" />
+      <!-- #901: a target time for a walk-away run: minutes, or a time of day to end at. -->
+      <ComboBox SelectedIndex="{Binding TargetKindIndex}" IsEnabled="{Binding IsIdle}" Margin="16,0,0,0" ToolTip.Tip="{x:Static res:Strings.TestsTargetTip}">
+        <ComboBoxItem Content="{x:Static res:Strings.TestsTargetNone}" />
+        <ComboBoxItem Content="{x:Static res:Strings.TestsTargetMinutes}" />
+        <ComboBoxItem Content="{x:Static res:Strings.TestsTargetEndAt}" />
+      </ComboBox>
+      <NumericUpDown Value="{Binding TargetMinutes}" Minimum="1" Maximum="1440" Increment="5" FormatString="0" Width="120"
+                     IsVisible="{Binding TargetIsMinutes}" IsEnabled="{Binding IsIdle}" />
+      <TimePicker SelectedTime="{Binding TargetEndAt}" ClockIdentifier="24HourClock" MinuteIncrement="5"
+                  IsVisible="{Binding TargetIsEndAt}" IsEnabled="{Binding IsIdle}" />
+    </StackPanel>
+
+    <ScrollViewer Grid.Row="1">
+      <Grid ColumnDefinitions="*,10,*" RowDefinitions="Auto,10,Auto,10,Auto,10,Auto,10,Auto" Margin="0,0,10,0">
+
+        <!-- Speed: what drives and adapters move, from the system's own counters. -->
+        <Border Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
+          <StackPanel Spacing="6">
+            <CheckBox Content="{x:Static res:Strings.TestsSpeed}" IsChecked="{Binding Speed}" IsEnabled="{Binding IsIdle}"
+                      FontWeight="SemiBold" ToolTip.Tip="{x:Static res:Strings.TestsSpeedTip}" />
+            <TextBlock Text="{x:Static res:Strings.TestsSpeedSource}" Opacity="0.7" TextWrapping="Wrap" FontSize="12" />
+            <TextBlock Text="{x:Static res:Strings.TestsSpeedUnavailable}" IsVisible="{Binding ShowsSpeedUnavailable}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Static res:Strings.TestsMeasuring}" IsVisible="{Binding ShowsMeasuring}" Opacity="0.7" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Static res:Strings.TestsNoSpeed}" IsVisible="{Binding ShowsNoSpeed}" Opacity="0.7" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Static res:Strings.TestsStoppedEarly}" IsVisible="{Binding ShowsStoppedEarly}" Opacity="0.7" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding SpeedRows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SpeedRow">
+                  <Grid ColumnDefinitions="260,*" Margin="0,0,0,8">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,8,0">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding NowText}" FontSize="12" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <app:ThroughputChart Grid.Column="1" Height="64" Rates="{Binding Rates}" Link="{Binding Link}"
+                                         ToolTip.Tip="{x:Static res:Strings.TestsChartTip}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{x:Static res:Strings.TestsNotMeasuredHeading}" IsVisible="{Binding HasNotMeasured}" FontWeight="SemiBold"
+                       Opacity="0.7" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding NotMeasured}" IsVisible="{Binding HasNotMeasured}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Text="{Binding}" Opacity="0.7" TextWrapping="Wrap" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
+          <StackPanel Spacing="6">
+            <CheckBox Content="{x:Static res:Strings.TestsReconnects}" IsChecked="{Binding Reconnects}" IsEnabled="{Binding IsIdle}"
+                      FontWeight="SemiBold" />
+            <TextBlock Text="{x:Static res:Strings.TestsNoReconnects}" IsVisible="{Binding ShowsNoReconnects}" Opacity="0.7" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Static res:Strings.TestsReconnectsUnavailable}" IsVisible="{Binding ShowsReconnectsUnavailable}" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding ReconnectRows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ReconnectRow">
+                  <TextBlock TextWrapping="Wrap">
+                    <Run Text="{Binding Name}" FontWeight="SemiBold" />
+                    <Run Text="{Binding Text}" />
+                  </TextBlock>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- Microphone and speaker in one card: the microphone on the left, the speaker on the right. -->
+        <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10" DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
+          <Grid ColumnDefinitions="*,24,*">
+            <StackPanel Grid.Column="0" Spacing="6">
+            <CheckBox Content="{x:Static res:Strings.TestsMicrophone}" IsChecked="{Binding Microphone}" FontWeight="SemiBold"
+                      IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
+            <ComboBox ItemsSource="{Binding Inputs}" SelectedItem="{Binding Input}" HorizontalAlignment="Stretch"
+                      IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
+            <!-- Left and right level bars (#918). -->
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ToolTip.Tip="{x:Static res:Strings.TestsMicLevelTip}">
+              <TextBlock Grid.Row="0" Text="{x:Static res:Strings.TestsLeft}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+              <ProgressBar Grid.Row="0" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding MicLevel}" Height="8" />
+              <TextBlock Grid.Row="1" Text="{x:Static res:Strings.TestsRight}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+              <ProgressBar Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding MicLevelRight}" Height="8" Margin="0,2,0,0" />
+            </Grid>
+            <TextBlock Text="{Binding MicrophoneText}" IsVisible="{Binding ShowsMicrophone}" TextWrapping="Wrap" FontSize="12" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="6">
+            <CheckBox Content="{x:Static res:Strings.TestsSpeaker}" IsChecked="{Binding Speaker}" FontWeight="SemiBold"
+                      IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
+            <ComboBox ItemsSource="{Binding Outputs}" SelectedItem="{Binding Output}" HorizontalAlignment="Stretch"
+                      IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}" />
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ToolTip.Tip="{x:Static res:Strings.TestsPlayLevelTip}">
+              <TextBlock Grid.Row="0" Text="{x:Static res:Strings.TestsLeft}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+              <ProgressBar Grid.Row="0" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding PlayLevel}" Height="8" />
+              <TextBlock Grid.Row="1" Text="{x:Static res:Strings.TestsRight}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+              <ProgressBar Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding PlayLevelRight}" Height="8" Margin="0,2,0,0" />
+            </Grid>
+            <!-- Record starts a recording from the microphone; pressing it again stops and plays it back on the speaker. -->
+            <Button Content="{Binding RecordLabel}" Command="{Binding RecordCommand}" HorizontalAlignment="Left" ToolTip.Tip="{x:Static res:Strings.TestsRecordTip}" />
+            <TextBlock Text="{x:Static res:Strings.TestsRecordHint}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" />
+            <TextBlock Text="{x:Static res:Strings.TestsRecordStory}" TextWrapping="Wrap" FontSize="12" FontStyle="Italic" />
+            <TextBlock Text="{Binding SpeakerText}" IsVisible="{Binding ShowsSpeaker}" TextWrapping="Wrap" FontSize="12" />
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <!-- Camera: its settings on the left, a 16:9 picture and the measured numbers on the right. -->
+        <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10" DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
+          <Grid ColumnDefinitions="260,16,*">
+            <StackPanel Grid.Column="0" Spacing="6" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
+              <CheckBox Content="{x:Static res:Strings.TestsCamera}" IsChecked="{Binding Camera}" FontWeight="SemiBold" />
+              <ComboBox ItemsSource="{Binding Cameras}" SelectedItem="{Binding ChosenCamera}" HorizontalAlignment="Stretch" />
+              <ComboBox ItemsSource="{Binding CameraModes}" SelectedItem="{Binding ChosenMode}" HorizontalAlignment="Stretch" />
+              <TextBlock Text="{Binding FpsText}" FontSize="12" ToolTip.Tip="{x:Static res:Strings.TestsCameraLiveTip}" />
+              <TextBlock Text="{Binding CameraText}" IsVisible="{Binding ShowsCamera}" TextWrapping="Wrap" FontSize="12" />
+            </StackPanel>
+            <Grid Grid.Column="2">
+              <!-- 16:9 whatever the camera sends: the picture is fitted inside, never stretched, and the box scales with the card. -->
+              <Image Source="{Binding Preview}" IsVisible="{Binding ShowsPreview}" Stretch="Uniform" StretchDirection="DownOnly"
+                     MaxWidth="480" MaxHeight="400" HorizontalAlignment="Right" VerticalAlignment="Top" />
+              <TextBlock Text="{Binding NoPictureText}" IsVisible="{Binding ShowsNoPicture}" TextWrapping="Wrap" Opacity="0.7"
+                         HorizontalAlignment="Right" TextAlignment="Right" MaxWidth="480" />
+            </Grid>
+          </Grid>
+        </Border>
+
+        <!-- #848: the one-button speed test; it writes and reads a file on the chosen drive, unlike the live Speed above. -->
+        <Border Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
+          <StackPanel Spacing="6">
+        <TextBlock Text="{x:Static res:Strings.TestSpeedHeading}" FontWeight="Bold" />
+        <TextBlock Text="{x:Static res:Strings.TestSpeedNoDrives}" IsVisible="{Binding HasNoTestDrives}" TextWrapping="Wrap" Opacity="0.7" />
+        <ItemsControl ItemsSource="{Binding TestDrives}" IsVisible="{Binding HasTestDrives}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:DriveChoice">
+              <CheckBox Content="{Binding Text}" IsChecked="{Binding IsChecked}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="{x:Static res:Strings.TestSpeedButton}" Command="{Binding RunSpeedTestCommand}" />
+          <Button Content="{x:Static res:Strings.TestSpeedCancel}" Command="{Binding CancelSpeedTestCommand}" IsVisible="{Binding IsTestRunning}" />
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding SpeedTestRows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:SpeedTestRow">
+              <StackPanel Spacing="2" Margin="0,4,0,0">
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <Grid ColumnDefinitions="*,*,*,*" IsVisible="{Binding HasNumbers}">
+                  <StackPanel Grid.Column="0"><TextBlock Text="{Binding Write}" FontWeight="Bold" /><TextBlock Text="{x:Static res:Strings.TestSpeedWrite}" FontSize="12" TextWrapping="Wrap" /></StackPanel>
+                  <StackPanel Grid.Column="1"><TextBlock Text="{Binding Read}" FontWeight="Bold" /><TextBlock Text="{x:Static res:Strings.TestSpeedRead}" FontSize="12" TextWrapping="Wrap" /></StackPanel>
+                  <StackPanel Grid.Column="2"><TextBlock Text="{Binding Medium}" FontWeight="Bold" /><TextBlock Text="{x:Static res:Strings.TestSpeedMediumLabel}" FontSize="12" TextWrapping="Wrap" /></StackPanel>
+                  <StackPanel Grid.Column="3"><TextBlock Text="{Binding Tiny}" FontWeight="Bold" /><TextBlock Text="{x:Static res:Strings.TestSpeedTinyLabel}" FontSize="12" TextWrapping="Wrap" /></StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+            <!-- Chosen but not built yet: shown so nothing is hidden, never ticked, never a result. -->
+            <TextBlock Text="{x:Static res:Strings.TestsComingHeading}" FontWeight="SemiBold" Margin="0,6,0,0" Opacity="0.7" />
+            <ItemsControl ItemsSource="{x:Static vm:TestsViewModel.ComingTests}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <CheckBox Content="{Binding}" IsChecked="False" IsEnabled="False" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </ScrollViewer>
+
+    <GridSplitter Grid.Row="2" ResizeDirection="Rows" />
+
+    <!-- A card like the others above. -->
+    <Border Grid.Row="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
+    <DockPanel>
+      <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.TestsLiveLog}" FontWeight="Bold" Margin="0,0,0,4" />
+      <!-- Newest at the bottom; the view follows new lines. -->
+      <app:ContinuousLog x:Name="Live" Lines="{Binding LiveLog}" />
+    </DockPanel>
+    </Border>
+  </Grid>
+</UserControl>

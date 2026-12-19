@@ -85,22 +85,23 @@ public class MenuTests
         Assert.False(Loaded(new ComputerIdentity(null, "21K5"), new FakeWindow()).ExportProfileCommand.CanExecute(null));
     }
 
-    // #189: the profile export sits at the top of the Computers drop-down and in the File menu.
+    // #189: the profile export sits last in the Simulate computer drop-down (the old Known issues menu) and in the File menu.
     [Fact]
-    public void TheComputersDropDownStartsWithTheProfileExportAndTheFileMenuKeepsIt()
+    public void TheSimulateLaptopDropDownEndsWithTheLaptopReportAndTheFileMenuKeepsIt()
     {
         var window = MainWindowXaml();
         var computers = window.Descendants(Avalonia + "DropDownButton")
             .Single(element => (string?)element.Attribute("Content") == "{x:Static res:Strings.Computers}");
         var items = computers.Descendants(Avalonia + "Flyout").Single().Elements().Single().Elements().ToList();
-        // One button for reporting and sending this machine (owner order 2026-12-03).
-        Assert.Equal(["Button", "Separator", "ScrollViewer"], items.Select(element => element.Name.LocalName));
-        Assert.Equal("{x:Static res:Strings.ExportProfile}", (string?)items[0].Attribute("Content"));
-        Assert.Equal("{Binding ExportProfileCommand}", (string?)items[0].Attribute("Command"));
+        // The laptops and machines with known issues scroll up and down only; one button reports a laptop last.
+        Assert.Equal(["ScrollViewer", "Separator", "Button"], items.Select(element => element.Name.LocalName));
+        Assert.Equal("Disabled", (string?)items[0].Attribute("HorizontalScrollBarVisibility"));
+        Assert.Equal("{x:Static res:Strings.ExportProfile}", (string?)items[2].Attribute("Content"));
+        Assert.Equal("{Binding ExportProfileCommand}", (string?)items[2].Attribute("Command"));
         Assert.Equal("{Binding ExportProfileCommand}", (string?)MenuItem(window, "MenuExportProfile").Attribute("Command"));
     }
 
-    // "Report this machine" and "Submit bug or request" open the report popup with their type preselected.
+    // "Report computer" and "Submit bug or request" open the report popup with their type preselected.
     [Fact]
     public void TheReportCommandsOpenTheReportPopupWithTheirType()
     {
@@ -115,22 +116,27 @@ public class MenuTests
         Assert.False(Loaded(new ComputerIdentity(null, "21K5"), new FakeWindow()).ExportProfileCommand.CanExecute(null));
     }
 
-    // The report zip holds report.json with the type and no machine name, next to the setup, tree, screenshot and log.
+    // The report is one JSON with the type, setup, tree, proof and log, and none of the personal data (owner 2026-12-17).
     [Fact]
-    public void TheReportZipHoldsTheEvidenceAndTheFormIsPrefilled()
+    public void TheReportIsOneJsonWithoutPersonalDataAndTheFormIsPrefilled()
     {
         var viewModel = Loaded(new ComputerIdentity("LENOVO", "21K5", "Intel Core i7", "windows-intel", "PC-ROOM-12"), new LinkWindow());
         using var buffer = new MemoryStream();
-        viewModel.WriteReportZip(buffer, ReportKind.WrongResult, "Limit too low", "notes here", [1, 2, 3], new DateTime(2026, 12, 15, 12, 0, 0));
+        viewModel.WriteReportJson(buffer, ReportKind.WrongResult, "Limit too low", "notes here", new DateTime(2026, 12, 15, 12, 0, 0));
 
-        buffer.Position = 0;
-        using var zip = new System.IO.Compression.ZipArchive(buffer);
-        Assert.Equal(["setup.json", "tree.txt", "screenshot.png", "log.txt", "report.json"], zip.Entries.Select(entry => entry.FullName).ToArray());
-        using var json = System.Text.Json.JsonDocument.Parse(new StreamReader(zip.GetEntry("report.json")!.Open()).ReadToEnd());
+        var text = System.Text.Encoding.UTF8.GetString(buffer.ToArray());
+        using var json = System.Text.Json.JsonDocument.Parse(text);
         Assert.Equal("wrong-result", json.RootElement.GetProperty("type").GetString());
         Assert.Equal("Limit too low", json.RootElement.GetProperty("title").GetString());
         Assert.Equal("21K5", json.RootElement.GetProperty("computer").GetProperty("model").GetString());
-        Assert.DoesNotContain("PC-ROOM-12", json.RootElement.GetRawText(), StringComparison.Ordinal);
+        Assert.All(new[] { "setup", "tree", "log" }, name => Assert.True(json.RootElement.TryGetProperty(name, out _), name));
+        Assert.DoesNotContain("PC-ROOM-12", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("licensed_to", text, StringComparison.Ordinal);
+        // The proof is inside the file, and a laptop report carries the same text in the form (owner 2026-12-17).
+        var proof = json.RootElement.GetProperty("proof").GetString()!;
+        Assert.StartsWith("System: ", proof, StringComparison.Ordinal);
+        Assert.Contains("&proof=", viewModel.ReportLink(ReportKind.NewMachine, "Mine").AbsoluteUri, StringComparison.Ordinal);
+        Assert.DoesNotContain("&proof=", viewModel.ReportLink(ReportKind.Bug, "Crash").AbsoluteUri, StringComparison.Ordinal);
 
         var url = viewModel.ReportLink(ReportKind.Bug, "Crash").AbsoluteUri;
         Assert.StartsWith("https://github.com/klangche/USB-helper/issues/new?template=report.yml&title=", url, StringComparison.Ordinal);
@@ -251,7 +257,7 @@ public class MenuTests
         var top = menu.Items.OfType<NativeMenuItem>().ToList();
         Assert.Equal(["File", MacNativeMenu.HelpTitle], top.Select(item => item.Header));
         List<string> Headers(int index) => top[index].Menu!.Items.OfType<NativeMenuItem>().Select(item => item.Header!).ToList();
-        Assert.Equal(["Refresh...", "-", "Report this machine...", "Submit bug or request...", "Export log...", "Export...", "Show log", "-", "Copy tree as text", "-", "Settings..."], Headers(0));
+        Assert.Equal(["Refresh...", "-", "Report computer...", "Submit bug or request...", "Export log...", "Export...", "Show log", "-", "Copy tree as text", "-", "Settings..."], Headers(0));
         Assert.Equal(["Check for updates", "-", "Unlock...", "About USB-helper"], Headers(1));
         // #238: Help > Unlock... opens the unlock popup.
         var unlock = top[1].Menu!.Items.OfType<NativeMenuItem>().Single(item => item.Header == "Unlock...");
@@ -380,6 +386,14 @@ public class MenuTests
         Assert.Contains("CC BY 4.0", about.IconAttribution);
         Assert.Contains("There is no USB 2.1", about.Quirks);
         Assert.Equal(new Uri("https://github.com/klangche/USB-helper"), about.Repository);
+    }
+
+    [Fact]
+    public void AboutSupportIsComingSoonWithoutALink()
+    {
+        var note = new AboutViewModel().SupportNote;
+        Assert.Contains("coming soon", note);
+        Assert.DoesNotContain("http", note);
     }
 
     // #688: Help > Unlock... is bound, as it says License... once unlocked; it is MenuUnlock while locked.

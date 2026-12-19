@@ -1,0 +1,62 @@
+# Installed by Controlroom. Zero-token versioning: pull requests never edit the
+# version. After a merge to the integration branch this job reads the new
+# `changes/` fragments (optional line `Bump: major|minor|patch`; else Breaking:
+# yes = major, Type: Added = minor, otherwise patch), writes the next version
+# into the file named in `.controlroom/version.json` (`{"file": "VERSION"}`;
+# empty = off; Controlroom itself uses MANIFEST.txt), commits it as
+# `Version X.Y.Z` and tags `vX.Y.Z`. Where the branch is protected and the
+# push is refused, it opens a `Version X.Y.Z` pull request instead.
+# Rollback: revert the version commit and delete the tag.
+name: version
+on:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: version
+  cancel-in-progress: false
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: gate
+        run: |
+          release=$(sed -n 's/^- Release branch: *//p' AGENTS.md | head -1); release=${release:-main}
+          integration=$(sed -n 's/^- Integration branch: *//p' AGENTS.md | head -1); integration=${integration:-$release}
+          [ "${GITHUB_REF_NAME}" = "$integration" ] || exit 0
+          echo "run=true" >> "$GITHUB_OUTPUT"
+      - if: steps.gate.outputs.run == 'true' && hashFiles('scripts/controlroom.py') == ''
+        uses: actions/checkout@v4
+        with:
+          repository: klangche/Controlroom
+          ref: main
+          path: .controlroom-upstream
+      - if: steps.gate.outputs.run == 'true'
+        name: Set the version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          script=scripts/controlroom.py; [ -f "$script" ] || script=.controlroom-upstream/scripts/controlroom.py
+          new=$(python3 "$script" version-bump . | tail -1)
+          git diff --quiet && { echo "Nothing to release."; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qam "Version $new"
+          if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+            git tag "v$new" && git push origin "v$new" || true
+            exit 0
+          fi
+          # Protected branch: open a pull request that sets only the version.
+          branch="version/$new"
+          git push origin "HEAD:refs/heads/$branch"
+          gh pr create --base "${GITHUB_REF_NAME}" --head "$branch" --title "Version $new" \
+            --body "Sets the version after merge. Generated from the new \`changes/\` fragments, no AI. Tested: self-test and checks run on this pull request. Not tested: nothing else changes. Rollback: revert this pull request." || true
+          gh pr merge "$branch" --auto --squash || true
