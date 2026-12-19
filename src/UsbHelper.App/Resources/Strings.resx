@@ -2120,6 +2120,21 @@ This version keeps running.</value>
   <data name="TestsStart" xml:space="preserve">
     <value>Start</value>
   </data>
+  <data name="TestsNotesTitle" xml:space="preserve">
+    <value>Notes on this test</value>
+  </data>
+  <data name="TestsNotesPrompt" xml:space="preserve">
+    <value>Anything you noticed? For example lagging sound or a flickering picture. It goes into the report.</value>
+  </data>
+  <data name="TestsNotesSave" xml:space="preserve">
+    <value>Save notes</value>
+  </data>
+  <data name="TestsNotesSkip" xml:space="preserve">
+    <value>No notes</value>
+  </data>
+  <data name="TestsNotesLine" xml:space="preserve">
+    <value>Notes: {0}</value>
+  </data>
   <data name="TestsStop" xml:space="preserve">
     <value>Stop</value>
   </data>
