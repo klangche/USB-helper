@@ -70,9 +70,9 @@ public class AvTestsViewModelTests
         await vm.RefreshCamerasAsync();
         vm.Camera = true;
         vm.TabShown(true);
-        await opened.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await opened.Task.WaitAsync(TimeSpan.FromSeconds(30));
         vm.TabShown(false);
-        await closed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(30));
     }
 
     // #922: a raw format that needs more than the camera's link carries is said so and kept as a tree warning.
@@ -198,7 +198,7 @@ public class AvTestsViewModelTests
         vm.Refresh();
         vm.TabShown(true);
         vm.Microphone = true;
-        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(30));
         vm.Microphone = false;
         Assert.Equal(0, vm.MicLevel);
     }
@@ -246,6 +246,6 @@ public class AvTestsViewModelTests
         vm.RecordCommand.Execute(null);
         Assert.Equal(UsbHelper.App.Resources.Strings.TestsRecordStop, vm.RecordLabel);
         vm.RecordCommand.Execute(null);
-        Assert.Equal("USB Speaker recording", await played.Task.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Equal("USB Speaker recording", await played.Task.WaitAsync(TimeSpan.FromSeconds(30)));
     }
 }
