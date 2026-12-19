@@ -114,6 +114,8 @@
             </Grid>
             <!-- Record starts a recording from the microphone; pressing it again stops and plays it back on the speaker. -->
             <Button Content="{Binding RecordLabel}" Command="{Binding RecordCommand}" HorizontalAlignment="Left" ToolTip.Tip="{x:Static res:Strings.TestsRecordTip}" />
+            <TextBlock Text="{x:Static res:Strings.TestsRecordHint}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" />
+            <TextBlock Text="{x:Static res:Strings.TestsRecordStory}" TextWrapping="Wrap" FontSize="12" FontStyle="Italic" />
             <TextBlock Text="{Binding SpeakerText}" IsVisible="{Binding ShowsSpeaker}" TextWrapping="Wrap" FontSize="12" />
             </StackPanel>
           </Grid>

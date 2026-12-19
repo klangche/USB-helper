@@ -2592,6 +2592,12 @@ This version keeps running.</value>
   <data name="TestsNoPictureAllow" xml:space="preserve">
     <value>No picture yet. Tick Camera and, if the system asks, allow this app to use the camera. You can also allow it in the system privacy settings.</value>
   </data>
+  <data name="TestsRecordHint" xml:space="preserve">
+    <value>Press Record and read the story below aloud. Record as long as you like and press Stop to hear it back. A recording longer than one minute is recommended, so a dropout has time to show.</value>
+  </data>
+  <data name="TestsRecordStory" xml:space="preserve">
+    <value>The North Wind and the Sun argued about which of them was stronger. They saw a traveller in a warm cloak and agreed that whoever made him take it off would win. The wind blew hard, but the traveller only pulled his cloak tighter. Then the sun shone gently, and soon the traveller grew warm and took the cloak off. So the wind had to admit that kindness works better than force. Keep reading, slowly and clearly, until you have said enough.</value>
+  </data>
   <data name="TestsCameraLiveTip" xml:space="preserve">
     <value>Measured as each frame arrives from the camera, not as it is drawn: the rate it delivers and the frames it dropped over the last two seconds. A slow window cannot change it.</value>
   </data>
