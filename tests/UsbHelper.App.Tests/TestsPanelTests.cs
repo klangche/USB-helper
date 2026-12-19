@@ -104,6 +104,20 @@ public class TestsPanelTests
         Assert.Equal(["Tests started: Speed", "Tests stopped after 1:05"], did);
     }
 
+    // Stop asks for notes and puts them in the run for the report.
+    [Fact]
+    public void Stopping_asks_for_notes_that_go_into_the_report()
+    {
+        var (tests, clock, _) = NewPanel();
+        tests.AskNotes = () => Task.FromResult<string?>("lagging sound");
+        tests.Reconnects = false;
+        tests.StartCommand.Execute(null);
+        clock.Advance(5);
+        tests.StopCommand.Execute(null);
+
+        Assert.Contains("Notes: lagging sound", tests.LastRun!.Lines);
+    }
+
     // #715: the live log shows what the tests see: start, counters found, every second a device moves data, plugs and stop.
     [Fact]
     public async Task TheLiveLogShowsWhatTheTestsSee()

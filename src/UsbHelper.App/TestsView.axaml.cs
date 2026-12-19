@@ -24,6 +24,7 @@ public partial class TestsView : UserControl
             watched = DataContext as TestsViewModel;
             if (watched != null)
             {
+                watched.AskNotes = () => TestNotesDialog.Ask(this);
                 watched.LiveLog.CollectionChanged += ScrollToNewest;
             }
         };

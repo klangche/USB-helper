@@ -42,8 +42,9 @@ public sealed class TestsViewModel : ObservableObject
         this.clock = clock ?? TimeProvider.System;
         history = new ThroughputHistory(this.clock);
         StartCommand = new RelayCommand(Start, () => !running && (speed || reconnectsTicked || Av.AnyTicked));
-        StopCommand = new RelayCommand(Stop, () => running);
+        StopCommand = new RelayCommand(() => _ = StopWithNotesAsync(), () => running);
         Av.Changed = StartCommand.Refresh;
+        Av.RemainingSeconds = () => deadline is { } end ? Math.Max(0, (end - this.clock.GetUtcNow()).TotalSeconds) : null;
         Av.Log = Note;
         Av.LinkOf = LinkOf;
         Av.Refresh();
@@ -502,6 +503,22 @@ public sealed class TestsViewModel : ObservableObject
                 Stop();
             }
         }
+    }
+
+    /// <summary>Asks the user for notes on the run (a lagging sound, say); null or empty when none. Set by the view.</summary>
+    public Func<Task<string?>>? AskNotes { get; set; }
+
+    // Stop by the user: saves the run, then asks what they noticed and adds it to the run for the report.
+    private async Task StopWithNotesAsync()
+    {
+        Stop();
+        if (AskNotes is not { } ask || LastRun is not { } run || await ask() is not { Length: > 0 } notes)
+        {
+            return;
+        }
+        var line = string.Format(CultureInfo.CurrentCulture, Strings.TestsNotesLine, notes.Trim());
+        Note(line);
+        LastRun = run with { Lines = [.. run.Lines, line] };
     }
 
     private void Stop()
