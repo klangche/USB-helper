@@ -2159,6 +2159,21 @@ This version keeps running.</value>
   <data name="TestsSpeedNow" xml:space="preserve">
     <value>Read {0} · Write {1}</value>
   </data>
+  <data name="TestsNetworkTitle" xml:space="preserve">
+    <value>Network adapter</value>
+  </data>
+  <data name="TestsNetworkNow" xml:space="preserve">
+    <value>In {0} · Out {1} · Ping {2}</value>
+  </data>
+  <data name="TestsNetworkNoPing" xml:space="preserve">
+    <value>no answer</value>
+  </data>
+  <data name="TestsNetworkLink" xml:space="preserve">
+    <value>Link {0}</value>
+  </data>
+  <data name="TestsNetworkNote" xml:space="preserve">
+    <value>From the system's own counters. Ping is one small echo a second to the adapter's gateway. Nothing is captured or listened to.</value>
+  </data>
   <data name="TestsLink" xml:space="preserve">
     <value>Link {0} (signalling rate, not usable speed)</value>
   </data>

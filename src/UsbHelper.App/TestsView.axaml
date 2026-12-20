@@ -39,6 +39,13 @@
             <TextBlock Text="{x:Static res:Strings.TestsMeasuring}" IsVisible="{Binding ShowsMeasuring}" Opacity="0.7" TextWrapping="Wrap" />
             <TextBlock Text="{x:Static res:Strings.TestsNoSpeed}" IsVisible="{Binding ShowsNoSpeed}" Opacity="0.7" TextWrapping="Wrap" />
             <TextBlock Text="{x:Static res:Strings.TestsStoppedEarly}" IsVisible="{Binding ShowsStoppedEarly}" Opacity="0.7" TextWrapping="Wrap" />
+            <StackPanel Spacing="4" IsVisible="{Binding Network.HasAdapters}">
+              <TextBlock Text="{x:Static res:Strings.TestsNetworkTitle}" FontWeight="SemiBold" />
+              <ComboBox ItemsSource="{Binding Network.Adapters}" SelectedItem="{Binding Network.Chosen}" IsVisible="{Binding Network.HasChoice}"
+                        IsEnabled="{Binding IsIdle}" MinWidth="240" />
+              <TextBlock Text="{Binding Network.Text}" FontSize="12" TextWrapping="Wrap" />
+              <TextBlock Text="{x:Static res:Strings.TestsNetworkNote}" Opacity="0.7" FontSize="12" TextWrapping="Wrap" />
+            </StackPanel>
             <ItemsControl ItemsSource="{Binding SpeedRows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:SpeedRow">
