@@ -2607,6 +2607,24 @@ This version keeps running.</value>
   <data name="TestsPictureSkipped" xml:space="preserve">
     <value>Camera picture not drawn and skipped (skipped so far: {0}): {1}</value>
   </data>
+  <data name="TestsPlaySound" xml:space="preserve">
+    <value>Play sound</value>
+  </data>
+  <data name="TestsPlayStop" xml:space="preserve">
+    <value>Stop sound</value>
+  </data>
+  <data name="TestsRecordingTitle" xml:space="preserve">
+    <value>Recording</value>
+  </data>
+  <data name="TestsRecordingCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="TestsRecordingStop" xml:space="preserve">
+    <value>Stop recording</value>
+  </data>
+  <data name="TestsRecordingNote" xml:space="preserve">
+    <value>Read the story aloud for as long as you like. Closing this window keeps recording; Stop recording ends it and plays it back.</value>
+  </data>
   <data name="TestsRecordStart" xml:space="preserve">
     <value>Record</value>
   </data>
