@@ -763,6 +763,9 @@ def readme_selftest():
     assert "README.md" not in MANIFEST, "README.md must not be installed into target repositories"
     missing = [n for n in PHILOSOPHIES + ["repo-starter"] if n not in text]
     assert not missing, f"README.md does not mention: {missing}"
+    skills = sorted(d.name for d in (ROOT / ".claude/skills").iterdir() if d.is_dir())
+    unlisted = [s for s in skills if f"`{s}`" not in text]
+    assert not unlisted, f"README.md skill list is missing: {unlisted}"
 
 
 def screenshots_selftest():

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "product": "Controlroom",
-  "version": "3.37.0",
+  "version": "3.38.1",
   "config": {
     "schema_version": 1,
     "profile": "all",
@@ -22,6 +22,15 @@
   },
   "files": {
     ".claude/agents/code-reviewer.md": "d13841d7d24987d5c1ea09350f5875cf158e65f121eebf47e6480c5a3708bf5e",
+    ".claude/skills/antialgorithm/LICENSE": "c951367e9bd58667a98ab957c3546b59578ebc17d25bff0077635b2fb3c22c59",
+    ".claude/skills/antialgorithm/SKILL.md": "32551777372feaea199b6de484dbab9fc72755f8abb8aac33b372f148a2c35b1",
+    ".claude/skills/antialgorithm/scripts/check.py": "5194bfce70d086d4079bafacb3fb3c3f0aac39a4c98729ae9b0891a49017dd28",
+    ".claude/skills/antialgorithm/scripts/history.py": "5ab86b9fdbbf909c33efe687fa6976dd170acecfa171d51e5ea0cd9da0da189a",
+    ".claude/skills/antialgorithm/scripts/moves.py": "d6f32eb8007cd2fe147add4c97e4cb45020602b5cf912ef763e99e92abae5894",
+    ".claude/skills/antialgorithm/scripts/pyproject.toml": "488b886e7783a4dc09da9dc025ea5993466ad14acbb346c5db435c8fd74b0cf7",
+    ".claude/skills/antialgorithm/scripts/rough.py": "92a324dc5b82f285703939ab6086e7846611d097fd1bb744866f573cd3b7b93b",
+    ".claude/skills/antialgorithm/scripts/seed.py": "a6935d6ce9969c532054ee820f6e67094ecab6529dd2c815b0f6952a9c4b3971",
+    ".claude/skills/antialgorithm/visuals.md": "5b6658079b9b3c28acd4e60db93c16cfce8a27bfa58032af7f1bf73f5b3d3981",
     ".claude/skills/apple-design/SKILL.md": "5afaf32ca30348f52452cadf8898ac47fb0b2d4ba7f2d562d71304ea05afc3cd",
     ".claude/skills/debugging/SKILL.md": "1147b8c5c4bec6182602528f3bad8e808daae7529cbb174a77010500e37393cf",
     ".claude/skills/design-system/SKILL.md": "08139dc7f5022adb4857dcac700baf4fff4e69cb76312a431eb5950c46cacf9a",
@@ -35,7 +44,7 @@
     ".claude/skills/mcp-code-mode/SKILL.md": "b6e74e069bca37672ddfc48b78dc79ac85bee6263ab2b2e10f95f1d8b88a97cc",
     ".claude/skills/planning/SKILL.md": "5c901331a2b27cf5b3be6ec79c0d8d1611bf014193230f2f823e7257e8334ead",
     ".claude/skills/ponytail/SKILL.md": "c25d8f66b05d3d5ec0797049cbb0c91f7e77f42365dbc5fe3e5570fb1db5baea",
-    ".claude/skills/pr-artifacts/SKILL.md": "b478620e21f9a984b34668932430ca47ee1928b47a389a9d044347007b00e653",
+    ".claude/skills/pr-artifacts/SKILL.md": "1703352ae9f75a3b4c692724e43a9e6d6a4dbd9a431451311fa620e311fda1bb",
     ".claude/skills/pr-rules/SKILL.md": "b358825c12f7d7c1859c849cde0299aae28e67d671c052e0d14974db3e8363cf",
     ".claude/skills/readme-badges/SKILL.md": "7e605ca6167f3b8d8ebe4a4baeb498124e30712f61e70cf6144876439dc06d7e",
     ".claude/skills/release-flow/SKILL.md": "8289abbb1ab74efb1eecd23932390814d702a772ef0d769464c130a0dbf33d21",
@@ -79,9 +88,9 @@
     "GEMINI.md": "1fad3a475bc805db40579fef315ce137f65e7bb349279096faaf8a076579317d",
     "design/PHILOSOPHY.md": "29b252d4a0dd379ed37813d89871bb87b78a9c42cd9c16af199fa23c82177fe1",
     "design/palette.py": "f48f6ecb6dccbc744e4d7e4980a4e64140edfc323d9aa62bbefc794920cda003",
-    "scripts/controlroom.py": "3baf1204ae7498ff48cce06aac3ca0f680b58a59e9be838dc81d743e14a94c77",
+    "scripts/controlroom.py": "c5e004c53708c3dcc833fe48400ba72f38682a2aff11ce6879204516b39fb3f5",
     "scripts/screenshots-branch.sh": "b25667ef5dac0673be65c01d826f6f97ae7d632c5be998418aa73b7e5f9a0a5d",
-    "scripts/screenshots-web.js": "500d976bdd1149960d3aa3c1feaf76d2e3bfa834efa896409507c7392998bc77",
+    "scripts/screenshots-web.js": "5b89a2954177da1ce8d7132daf5c77b66ebd740e58d70704dc72592c1e548835",
     "scripts/screenshots.py": "d8bee798c9a1dd62fa5fe96e1b2676e4121d9bc2030ed721f879997844ccd13e"
   }
 }
