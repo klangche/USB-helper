@@ -2607,6 +2607,12 @@ This version keeps running.</value>
   <data name="TestsPictureSkipped" xml:space="preserve">
     <value>Camera picture not drawn and skipped (skipped so far: {0}): {1}</value>
   </data>
+  <data name="TestsDurationTitle" xml:space="preserve">
+    <value>Duration test</value>
+  </data>
+  <data name="TestsDurationHint" xml:space="preserve">
+    <value>Runs every ticked test below under one timer. The log shows when it started, every error and when it stopped, and Stop asks for a note for the report.</value>
+  </data>
   <data name="TestsPlaySound" xml:space="preserve">
     <value>Play sound</value>
   </data>

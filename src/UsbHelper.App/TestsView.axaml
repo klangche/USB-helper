@@ -10,7 +10,13 @@
        test changes a count or a rating. -->
   <Grid RowDefinitions="Auto,*,8,150" Margin="12">
 
-    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,10">
+    <!-- The Duration test: a timer that runs every ticked test below, logs the start, the errors and the stop, and asks for a
+         note when stopped. -->
+    <Border Grid.Row="0" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,10,10">
+      <StackPanel Spacing="6">
+        <TextBlock Text="{x:Static res:Strings.TestsDurationTitle}" FontWeight="SemiBold" />
+        <TextBlock Text="{x:Static res:Strings.TestsDurationHint}" Opacity="0.7" FontSize="12" TextWrapping="Wrap" />
+    <StackPanel Orientation="Horizontal" Spacing="8">
       <Button Content="{x:Static res:Strings.TestsStart}" Command="{Binding StartCommand}" IsVisible="{Binding IsIdle}" />
       <Button Content="{x:Static res:Strings.TestsStop}" Command="{Binding StopCommand}" IsVisible="{Binding !IsIdle}" />
       <TextBlock Text="{Binding ElapsedText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0" />
@@ -25,6 +31,8 @@
       <TimePicker SelectedTime="{Binding TargetEndAt}" ClockIdentifier="24HourClock" MinuteIncrement="5"
                   IsVisible="{Binding TargetIsEndAt}" IsEnabled="{Binding IsIdle}" />
     </StackPanel>
+      </StackPanel>
+    </Border>
 
     <ScrollViewer Grid.Row="1">
       <Grid ColumnDefinitions="*,10,*" RowDefinitions="Auto,10,Auto,10,Auto,10,Auto,10,Auto" Margin="0,0,10,0">
