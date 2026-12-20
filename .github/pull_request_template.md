@@ -12,7 +12,7 @@ Closes #
 ## Not verified
 
 ## Merge order and dependencies
-Target: the integration branch from `## Project`. Write `after #N` for every PR that must merge first (checked by `merge-order`): 
+Target: the integration branch from `## Project`. First line `Merge order: N of M` (1 merges first; required when other PRs are open). Write `after #N` for every PR that must merge first (checked by `merge-order`): 
 
 ## Checklist
 - [ ] Targets the integration branch, rebased, no conflicts
