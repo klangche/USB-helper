@@ -634,8 +634,8 @@ def read_version(vf):
 
 
 def fragment_bump(text):
-    """`Bump:` wins; else Breaking: yes = major, Type: Added = minor, anything else = patch."""
-    m = re.search(r"^Bump:\s*(major|minor|patch)\s*$", text, re.M | re.I)
+    """`Bump:` wins (`none` = no release); else Breaking: yes = major, Type: Added = minor, anything else = patch."""
+    m = re.search(r"^Bump:\s*(major|minor|patch|none)\s*$", text, re.M | re.I)
     if m: return m.group(1).lower()
     if re.search(r"^Breaking:\s*yes\s*$", text, re.M | re.I): return "major"
     return "minor" if re.search(r"^Type:\s*Added\s*$", text, re.M | re.I) else "patch"
@@ -654,7 +654,9 @@ def version_bump(target, write=True):
     names = [n for n in names if n != "changes/README.md" and n.endswith(".md")]
     if not names: print(f"No new change fragments since {cur}."); return 0
     order = {"patch": 0, "minor": 1, "major": 2}
-    kind = max((fragment_bump(git("show", f"HEAD:{n}").stdout) for n in names), key=order.get)
+    kinds = [k for k in (fragment_bump(git("show", f"HEAD:{n}").stdout) for n in names) if k != "none"]
+    if not kinds: print(f"No new change fragments that need a release since {cur} (all `Bump: none`)."); return 0
+    kind = max(kinds, key=order.get)
     a, b, c = map(int, cur.split("."))
     new = {"major": f"{a + 1}.0.0", "minor": f"{a}.{b + 1}.0", "patch": f"{a}.{b}.{c + 1}"}[kind]
     if write:
@@ -673,7 +675,7 @@ def version_check(base, root=None):
     if old.returncode: print("Version check skipped: no version file on the base branch."); return 0
     tmp = Path(tempfile.mkdtemp()) / "v"; tmp.write_text(old.stdout, encoding="utf-8")
     if read_version(tmp) == read_version(vf): print("Version check passed."); return 0
-    print(f"VERSION CHECK FAILED: this pull request edits the version in {rel}. Remove that change and add a changes/ fragment (optional line `Bump: major|minor|patch`); the version is set automatically after merge.")
+    print(f"VERSION CHECK FAILED: this pull request edits the version in {rel}. Remove that change and add a changes/ fragment (optional line `Bump: major|minor|patch|none`); the version is set automatically after merge.")
     return 1
 
 
@@ -698,6 +700,9 @@ def version_bump_test():
         assert "No new" in run(), "released fragments must not count again"
         (t / "changes/e.md").write_text("Type: Fixed\nBump: minor\n"); g("add", "."); g("commit", "-qm", "e")
         assert run().splitlines()[-1] == "2.1.0", "Bump: line wins"
+        (t / "changes/f.md").write_text("Type: Changed\nBump: none\n"); g("add", "."); g("commit", "-qm", "f")
+        assert fragment_bump("Bump: none\n") == "none"
+        assert "No new" in run() or run().splitlines()[-1] == "2.1.0", "none must not add a bump"
         (t / "MANIFEST.txt").write_text("# version 9.9.9\nfile\n")
         assert version_check("HEAD", t) == 1, "a pull request must not edit the version"
         g("checkout", "--", "."); assert version_check("HEAD", t) == 0

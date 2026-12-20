@@ -342,6 +342,10 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
   for every pull request that must merge first. The `merge-order` check
   fails until each one is merged and is re-run when it merges. It is a
   required check, listed in the owner steps issue.
+- Number every pull request in merge order: with several open, each body
+  has a line `Merge order: N of M` (1 merges first) and the title starts
+  with `N/M`. Renumber all open pull requests when one is added or merges.
+  The `merge-order` check fails without the line.
 - Load the `pr-rules` skill when you open or update a pull request (CI retry, release steps, owner-only steps issue, no git), and `pr-artifacts` for test links, installers and screenshots.
 
 # Rules in skills
