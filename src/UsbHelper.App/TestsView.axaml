@@ -8,9 +8,16 @@
   <!-- The Tests tab (#900): Start and Stop on top, then one card per test with its tick, its own settings and its live
        result, and the live log below. Everything scrolls, so nothing is hidden when the window is small. Facts only: no
        test changes a count or a rating. -->
-  <Grid RowDefinitions="Auto,*,8,150" Margin="12">
+  <ScrollViewer>
+  <StackPanel Margin="12,12,22,12" Spacing="10">
 
-    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,10">
+    <!-- The Duration test: a timer that runs every ticked test below, logs the start, the errors and the stop, and asks for a
+         note when stopped. -->
+    <Border Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
+      <StackPanel Spacing="6">
+        <TextBlock Text="{x:Static res:Strings.TestsDurationTitle}" FontWeight="SemiBold" />
+        <TextBlock Text="{x:Static res:Strings.TestsDurationHint}" Opacity="0.7" FontSize="12" TextWrapping="Wrap" />
+    <StackPanel Orientation="Horizontal" Spacing="8">
       <Button Content="{x:Static res:Strings.TestsStart}" Command="{Binding StartCommand}" IsVisible="{Binding IsIdle}" />
       <Button Content="{x:Static res:Strings.TestsStop}" Command="{Binding StopCommand}" IsVisible="{Binding !IsIdle}" />
       <TextBlock Text="{Binding ElapsedText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0" />
@@ -25,9 +32,10 @@
       <TimePicker SelectedTime="{Binding TargetEndAt}" ClockIdentifier="24HourClock" MinuteIncrement="5"
                   IsVisible="{Binding TargetIsEndAt}" IsEnabled="{Binding IsIdle}" />
     </StackPanel>
+      </StackPanel>
+    </Border>
 
-    <ScrollViewer Grid.Row="1">
-      <Grid ColumnDefinitions="*,10,*" RowDefinitions="Auto,10,Auto,10,Auto,10,Auto,10,Auto" Margin="0,0,10,0">
+      <Grid ColumnDefinitions="*,10,*" RowDefinitions="Auto,10,Auto,10,Auto,10,Auto,10,Auto">
 
         <!-- Speed: what drives and adapters move, from the system's own counters. -->
         <Border Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
@@ -194,17 +202,17 @@
           </StackPanel>
         </Border>
       </Grid>
-    </ScrollViewer>
 
     <GridSplitter Grid.Row="2" ResizeDirection="Rows" />
 
     <!-- A card like the others above. -->
-    <Border Grid.Row="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
+    <Border Height="200" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
     <DockPanel>
       <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.TestsLiveLog}" FontWeight="Bold" Margin="0,0,0,4" />
       <!-- Newest at the bottom; the view follows new lines. -->
       <app:ContinuousLog x:Name="Live" Lines="{Binding LiveLog}" />
     </DockPanel>
     </Border>
-  </Grid>
+  </StackPanel>
+  </ScrollViewer>
 </UserControl>
