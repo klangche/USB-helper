@@ -205,6 +205,9 @@ public sealed class TestsViewModel : ObservableObject
     /// <summary>The microphone and speaker tests (#872).</summary>
     public AvTestsViewModel Av { get; set; } = new();
 
+    /// <summary>The network adapter the user picked: in, out, ping and link, from the system's own numbers.</summary>
+    public NetworkMonitor Network { get; set; } = new();
+
     public RelayCommand StartCommand { get; }
 
     public RelayCommand StopCommand { get; }
@@ -225,6 +228,10 @@ public sealed class TestsViewModel : ObservableObject
         {
             if (SetField(ref speed, value))
             {
+                if (value)
+                {
+                    Network.Refresh();
+                }
                 StartCommand.Refresh();
             }
         }
@@ -355,6 +362,10 @@ public sealed class TestsViewModel : ObservableObject
         deadline = Target.Deadline(started);
         runLines.Clear();
         LastRun = null;
+        if (speed)
+        {
+            Network.Refresh();
+        }
         IsRunning = true;
         awake ??= KeepAwake?.Invoke();
         Notify();
@@ -563,6 +574,10 @@ public sealed class TestsViewModel : ObservableObject
             return;
         }
         ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsRunning, Elapsed());
+        if (speed)
+        {
+            await Network.SampleAsync();
+        }
         if (!speed || Reader is not { } reader || sampling)
         {
             return;
