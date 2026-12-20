@@ -46,3 +46,10 @@ description: Test links, unsigned installer artifacts and screenshots for pull r
   why none. A project with no visual output sets `none`. When CI cannot run
   (AI chat without git), the agent takes screenshots itself and shows them
   with the version.
+  Show the changed area, not just the main window: crop each shot to the
+  dialog, panel or component the pull request changes (open it first if it
+  is hidden), name the file after that area, and list the areas in the PR
+  body. A whole-window shot is added only for layout-wide changes. For
+  `web` and `url`, a `paths` entry may be `{"path", "name", "selector",
+  "click"}`: `click` opens the view, `selector` crops to it. For `app` and
+  `cli`, the target's command writes one shot per changed area.
