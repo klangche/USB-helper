@@ -25,6 +25,8 @@ public partial class TestsView : UserControl
             if (watched != null)
             {
                 watched.AskNotes = () => TestNotesDialog.Ask(this);
+                var av = watched.Av;
+                av.RecordPopup = () => _ = RecordDialog.ShowFor(this, av);
                 watched.LiveLog.CollectionChanged += ScrollToNewest;
             }
         };

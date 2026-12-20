@@ -69,12 +69,79 @@ public sealed class AvTestsViewModel : ObservableObject
     public Func<double?>? RemainingSeconds { get; set; }
 
     /// <summary>Record starts a recording from the microphone; pressed again it stops and plays the recording back.</summary>
-    public RelayCommand RecordCommand => field ??= new RelayCommand(ToggleRecord, () => recordingNow || (!running && input != null));
+    public RelayCommand RecordCommand => field ??= new RelayCommand(ToggleRecord, () => recordingNow || (!running && !playingNow && input != null));
 
     public string RecordLabel => recordingNow ? Strings.TestsRecordStop : Strings.TestsRecordStart;
 
     private bool recordingNow;
+    private bool discard;
+    private bool playingNow;
     private CancellationTokenSource? manual;
+    private CancellationTokenSource? sound;
+
+    /// <summary>Raised when a recording starts: the view shows the story to read, with Cancel and Stop recording.</summary>
+    public Action? RecordPopup { get; set; }
+
+    public bool IsRecording => recordingNow;
+
+    /// <summary>Stops the recording; it is played back on the speaker.</summary>
+    public void StopRecording() => manual?.Cancel();
+
+    /// <summary>Stops the recording and throws it away.</summary>
+    public void CancelRecording()
+    {
+        discard = true;
+        manual?.Cancel();
+    }
+
+    /// <summary>The speaker's own quick test: plays the test sound for a few seconds, with the bars moving.</summary>
+    public RelayCommand PlaySoundCommand => field ??= new RelayCommand(TogglePlaySound, () => playingNow || (!running && !recordingNow && output != null));
+
+    public string PlaySoundLabel => playingNow ? Strings.TestsPlayStop : Strings.TestsPlaySound;
+
+    private void TogglePlaySound()
+    {
+        ui = SynchronizationContext.Current ?? ui;
+        if (playingNow)
+        {
+            sound?.Cancel();
+            return;
+        }
+        if (Output is not { } device)
+        {
+            return;
+        }
+        var mine = sound = new CancellationTokenSource();
+        SetPlaying(true);
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await play(device, null, SpeakerSeconds, SpeakerChannel.Both, ShowPlayLevel, mine.Token).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // The speaker could not play it, or it was stopped: the bars simply stop.
+            }
+            finally
+            {
+                OnUi(() =>
+                {
+                    PlayLevel = 0;
+                    PlayLevelRight = 0;
+                    SetPlaying(false);
+                });
+            }
+        });
+    }
+
+    private void SetPlaying(bool on)
+    {
+        playingNow = on;
+        OnPropertyChanged(nameof(PlaySoundLabel));
+        PlaySoundCommand.Refresh();
+        RecordCommand.Refresh();
+    }
 
     private void ToggleRecord()
     {
@@ -89,7 +156,9 @@ public sealed class AvTestsViewModel : ObservableObject
             return;
         }
         var mine = manual = new CancellationTokenSource();
+        discard = false;
         SetRecording(true);
+        RecordPopup?.Invoke();
         _ = Task.Run(async () =>
         {
             float[]? samples = null;
@@ -100,6 +169,10 @@ public sealed class AvTestsViewModel : ObservableObject
             catch (Exception)
             {
                 // No permission or no microphone: nothing to play back.
+            }
+            if (discard)
+            {
+                samples = null;
             }
             await PlayBack(samples).ConfigureAwait(false);
         });
@@ -134,6 +207,8 @@ public sealed class AvTestsViewModel : ObservableObject
     {
         recordingNow = on;
         OnPropertyChanged(nameof(RecordLabel));
+        OnPropertyChanged(nameof(IsRecording));
+        PlaySoundCommand.Refresh();
         RecordCommand.Refresh();
         UpdateListening();
     }

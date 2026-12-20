@@ -248,4 +248,58 @@ public class AvTestsViewModelTests
         vm.RecordCommand.Execute(null);
         Assert.Equal("USB Speaker recording", await played.Task.WaitAsync(TimeSpan.FromSeconds(30)));
     }
+
+    private AvTestsViewModel Recorder(Func<AudioDevice, float[]?, CancellationToken, Task> played)
+    {
+        var vm = new AvTestsViewModel(() => ([Mic], [Speaker]),
+            async (_, _, _, cancel) =>
+            {
+                try
+                {
+                    await Task.Delay(Timeout.Infinite, cancel);
+                }
+                catch (OperationCanceledException)
+                {
+                }
+                return new AudioRecording(new MicrophoneResult(1, -6, -20, 0, 0), [0.1f, 0.2f]);
+            },
+            (device, samples, _, _, _, cancel) => played(device, samples, cancel));
+        vm.Refresh();
+        return vm;
+    }
+
+    // Record opens the popup; Cancel in it throws the recording away: nothing is played back.
+    [Fact]
+    public async Task Cancelling_a_recording_plays_nothing_and_the_popup_is_raised()
+    {
+        var plays = 0;
+        var vm = Recorder((_, _, _) =>
+        {
+            plays++;
+            return Task.CompletedTask;
+        });
+        var popups = 0;
+        vm.RecordPopup = () => popups++;
+        vm.RecordCommand.Execute(null);
+        Assert.Equal(1, popups);
+        Assert.True(vm.IsRecording);
+        vm.CancelRecording();
+        await Task.Delay(300);
+        Assert.False(vm.IsRecording);
+        Assert.Equal(0, plays);
+    }
+
+    // The speaker's own quick test plays the test sound.
+    [Fact]
+    public async Task Play_sound_plays_the_test_sound_on_the_chosen_speaker()
+    {
+        var played = new TaskCompletionSource<string>();
+        var vm = Recorder((device, samples, _) =>
+        {
+            played.TrySetResult(samples == null ? device.Name : "recording");
+            return Task.CompletedTask;
+        });
+        vm.PlaySoundCommand.Execute(null);
+        Assert.Equal("USB Speaker", await played.Task.WaitAsync(TimeSpan.FromSeconds(30)));
+    }
 }
