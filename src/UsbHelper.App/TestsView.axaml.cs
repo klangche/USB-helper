@@ -116,7 +116,8 @@ public partial class TestsView : UserControl
     {
         if (sender is Visual visual && TopLevel.GetTopLevel(visual) is PopupRoot { Parent: Popup popup })
         {
-            popup.IsOpen = false;
+            // Closed once the click has settled, so a list that changes under it cannot keep the popup open.
+            Dispatcher.UIThread.Post(() => popup.IsOpen = false);
         }
     }
 

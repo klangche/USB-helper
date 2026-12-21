@@ -39,4 +39,19 @@ public class CameraSizePickerTests
         Assert.Equal("Mic", vm.RunInputChoice.Name);
         Assert.Equal("None", vm.InputChoice.Name);
     }
+
+    [Fact]
+    public void Play_is_disabled_until_a_speaker_is_selected_and_the_choice_lists_keep_their_identity()
+    {
+        var speaker = new AudioDevice("Speaker", true, default);
+        var vm = new AvTestsViewModel(() => ([], [speaker]), (_, _, _, _) => Task.FromResult<AudioRecording>(null!), (_, _, _, _, _, _) => Task.CompletedTask);
+        var list = vm.OutputChoices;
+        vm.Refresh();
+        Assert.Same(list, vm.OutputChoices);
+        Assert.False(vm.PlaySoundCommand.CanExecute(null));
+        vm.OutputChoice = vm.OutputChoices[1];
+        Assert.True(vm.PlaySoundCommand.CanExecute(null));
+        vm.OutputChoice = vm.OutputChoices[0];
+        Assert.False(vm.PlaySoundCommand.CanExecute(null));
+    }
 }
