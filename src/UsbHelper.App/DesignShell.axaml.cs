@@ -106,12 +106,31 @@ public partial class DesignShell : UserControl
     /// <summary>Shows the tab with this header (for the CI screenshots); false when there is none.</summary>
     internal bool ShowTab(string header)
     {
+        // The old names still work for the screenshots: Tree is Setup as a list, Overview is Setup as a map, About is the end of Settings.
+        var map = string.Equals(header, "Overview", StringComparison.OrdinalIgnoreCase);
+        var about = string.Equals(header, "About", StringComparison.OrdinalIgnoreCase);
+        if (string.Equals(header, "Tree", StringComparison.OrdinalIgnoreCase) || map)
+        {
+            header = "Setup";
+        }
+        else if (about)
+        {
+            header = "Settings";
+        }
         var item = Tabs.Items.OfType<TabItem>().FirstOrDefault(tab => string.Equals(tab.Header?.ToString(), header, StringComparison.OrdinalIgnoreCase));
         if (item == null)
         {
             return false;
         }
         Tabs.SelectedItem = item;
+        if (header == "Setup")
+        {
+            (map ? MapChoice : ListChoice).IsChecked = true;
+        }
+        else if (about)
+        {
+            AboutHeading.BringIntoView();
+        }
         return true;
     }
 
@@ -268,13 +287,27 @@ public partial class DesignShell : UserControl
         {
             StopBlinking();
         }
-        if (e.Source == Tabs && Tabs.SelectedIndex == 4 && DataContext is MainViewModel exporting && TopLevel.GetTopLevel(this) is MainWindow exportWindow)
+        if (e.Source == Tabs && Tabs.SelectedIndex == 3 && DataContext is MainViewModel exporting && TopLevel.GetTopLevel(this) is MainWindow exportWindow)
         {
             ShowExport(exporting, exportWindow);
         }
-        if (e.Source == Tabs && Tabs.SelectedIndex == 1 && DataContext is MainViewModel { Roots.Count: > 0 } viewModel)
+        ShowMap();
+    }
+
+    // The overview is drawn from the current tree each time the Map is shown.
+    private void ShowMap()
+    {
+        if (Tabs.SelectedIndex == 0 && MapChoice.IsChecked == true && DataContext is MainViewModel { Roots.Count: > 0 } viewModel)
         {
             OverviewHost.Show(viewModel.Overview(), viewModel.Settings.OverviewLayout);
         }
+    }
+
+    private void SetupViewChanged(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        var map = MapChoice.IsChecked == true;
+        ListView.IsVisible = !map;
+        OverviewHost.IsVisible = map;
+        ShowMap();
     }
 }
