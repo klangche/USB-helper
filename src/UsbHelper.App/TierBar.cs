@@ -20,12 +20,14 @@ public sealed class TierBar : Control
     public static readonly StyledProperty<int?> TierProperty = AvaloniaProperty.Register<TierBar, int?>(nameof(Tier));
     public static readonly StyledProperty<long?> RecommendedProperty = AvaloniaProperty.Register<TierBar, long?>(nameof(Recommended));
     public static readonly StyledProperty<long?> MaxProperty = AvaloniaProperty.Register<TierBar, long?>(nameof(Max));
+    public static readonly StyledProperty<long?> GeneralRecommendedProperty = AvaloniaProperty.Register<TierBar, long?>(nameof(GeneralRecommended));
+    public static readonly StyledProperty<long?> GeneralMaxProperty = AvaloniaProperty.Register<TierBar, long?>(nameof(GeneralMax));
     public static readonly StyledProperty<IBrush?> FillProperty = AvaloniaProperty.Register<TierBar, IBrush?>(nameof(Fill));
     public static readonly StyledProperty<bool> IsHeaderProperty = AvaloniaProperty.Register<TierBar, bool>(nameof(IsHeader));
 
     static TierBar()
     {
-        AffectsRender<TierBar>(TierProperty, RecommendedProperty, MaxProperty, FillProperty, IsHeaderProperty);
+        AffectsRender<TierBar>(TierProperty, RecommendedProperty, MaxProperty, GeneralRecommendedProperty, GeneralMaxProperty, FillProperty, IsHeaderProperty);
     }
 
     public int? Tier { get => GetValue(TierProperty); set => SetValue(TierProperty, value); }
@@ -33,6 +35,11 @@ public sealed class TierBar : Control
     public long? Recommended { get => GetValue(RecommendedProperty); set => SetValue(RecommendedProperty, value); }
 
     public long? Max { get => GetValue(MaxProperty); set => SetValue(MaxProperty, value); }
+
+    /// <summary>The philosophy's limits for every device: drawn on every row so the lines run straight down the tree.</summary>
+    public long? GeneralRecommended { get => GetValue(GeneralRecommendedProperty); set => SetValue(GeneralRecommendedProperty, value); }
+
+    public long? GeneralMax { get => GetValue(GeneralMaxProperty); set => SetValue(GeneralMaxProperty, value); }
 
     public IBrush? Fill { get => GetValue(FillProperty); set => SetValue(FillProperty, value); }
 
@@ -74,18 +81,47 @@ public sealed class TierBar : Control
     }
 
     // Only in a tree wide enough to keep the row's text readable next to the bar.
-    private void UpdateVisible() => IsVisible = inDesign && (area == null || area.Bounds.Width >= 440);
+    private void UpdateVisible()
+    {
+        IsVisible = inDesign && (area == null || area.Bounds.Width >= 440);
+        if (IsHeader && area != null)
+        {
+            area.LayoutUpdated -= AlignToRows;
+            area.LayoutUpdated += AlignToRows;
+        }
+    }
+
+    // The header sits exactly over the rows' bars: its right edge follows the first row's bar, so the numbers stand over the tiers.
+    private void AlignToRows(object? sender, EventArgs e)
+    {
+        if (area == null || !IsHeader)
+        {
+            return;
+        }
+        var bar = area.GetVisualDescendants().OfType<TierBar>().FirstOrDefault(each => !each.IsHeader && each.IsVisible && each.Bounds.Width > 0);
+        if (bar?.TranslatePoint(new Point(bar.Bounds.Width, 0), area) is not { } right)
+        {
+            return;
+        }
+        var margin = Math.Max(0, area.Bounds.Width - right.X);
+        if (Math.Abs(Margin.Right - margin) > 0.5)
+        {
+            Margin = new Thickness(0, 0, margin, 2);
+        }
+    }
 
     protected override Size MeasureOverride(Size availableSize) => new(Width is > 0 ? Width : 124, IsHeader ? 18 : 22);
 
     private const double Pad = 12;
 
-    private double X(double tier) => Pad + (tier - 1) / (Tiers - 1) * (Bounds.Width - 2 * Pad);
+    private double Span => Width is > 0 ? Width : Bounds.Width;
+
+    private double X(double tier) => Pad + (tier - 1) / (Tiers - 1) * (Span - 2 * Pad);
 
     public override void Render(DrawingContext context)
     {
         var h = Bounds.Height;
-        var step = (Bounds.Width - 2 * Pad) / (Tiers - 1);
+        var step = (Span - 2 * Pad) / (Tiers - 1);
         var ink = (this.TryFindResource("SystemControlForegroundBaseHighBrush", ActualThemeVariant, out var found) ? found as IBrush : null) ?? Brushes.Gray;
         if (IsHeader)
         {
@@ -117,14 +153,24 @@ public sealed class TierBar : Control
         // The philosophy's lines run through every row, so together they are one line down the tree.
         void Limit(long? tier, ConnectionStatus colour, DashStyle? dash)
         {
-            if (tier is not { } at || at < 1 || at >= Tiers)
+            if (tier is not { } at || at < 1)
             {
                 return;
             }
-            var x = X(at) + step / 2;
+            // The line stands just after the tier the limit allows; a limit at tier 7 stands at the end of the ruler.
+            var x = at >= Tiers ? Span - 1 : X(at) + step / 2;
             context.DrawLine(new Pen(new SolidColorBrush(Color.Parse(StatusColors.Hex(colour))), 1.5, dash), new Point(x, 0), new Point(x, h));
         }
-        Limit(Recommended, ConnectionStatus.Orange, new DashStyle([3, 2], 0));
-        Limit(Max, ConnectionStatus.Purple, null);
+        // The lines for every device run straight down; a device kind with its own limit (audio, camera) adds its line on its row.
+        Limit(GeneralRecommended, ConnectionStatus.Orange, new DashStyle([3, 2], 0));
+        Limit(GeneralMax, ConnectionStatus.Purple, null);
+        if (Recommended != GeneralRecommended)
+        {
+            Limit(Recommended, ConnectionStatus.Orange, new DashStyle([3, 2], 0));
+        }
+        if (Max != GeneralMax)
+        {
+            Limit(Max, ConnectionStatus.Purple, null);
+        }
     }
 }

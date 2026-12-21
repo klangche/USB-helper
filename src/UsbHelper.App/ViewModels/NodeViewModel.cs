@@ -860,6 +860,14 @@ public sealed class NodeViewModel : ObservableObject
 
     private long? barMax;
 
+    public long? BarGeneralRecommended { get => barGeneralRecommended; private set => SetField(ref barGeneralRecommended, value); }
+
+    private long? barGeneralRecommended;
+
+    public long? BarGeneralMax { get => barGeneralMax; private set => SetField(ref barGeneralMax, value); }
+
+    private long? barGeneralMax;
+
     /// <summary>The tier of a counted hub or device, as <see cref="TierText"/> says it (#694); null when it has none.</summary>
     internal int? Tier { get; private set; }
 
@@ -1336,6 +1344,9 @@ public sealed class NodeViewModel : ObservableObject
         BarTier = Tier;
         BarRecommended = limitsFor.Item1;
         BarMax = limitsFor.Item2;
+        var general = context.TierLimits?.Invoke(null) ?? (null, null);
+        BarGeneralRecommended = general.Item1;
+        BarGeneralMax = general.Item2;
         DepthText = TierText != null && KindWord(DeviceKind) is { } word ? word + " " + TierText : TierText;
         PortType = node.Kind == UsbNodeKind.Port && node.UsbC == true ? Strings.UsbCPort : null;
 
