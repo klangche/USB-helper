@@ -868,6 +868,11 @@ public sealed class NodeViewModel : ObservableObject
 
     private long? barGeneralMax;
 
+    /// <summary>The row's tier with the computer's own hubs added (this computer measured, or a simulated laptop); null when they add none.</summary>
+    public int? BarWithComputer { get => barWithComputer; private set => SetField(ref barWithComputer, value); }
+
+    private int? barWithComputer;
+
     /// <summary>The tier of a counted hub or device, as <see cref="TierText"/> says it (#694); null when it has none.</summary>
     internal int? Tier { get; private set; }
 
@@ -938,10 +943,10 @@ public sealed class NodeViewModel : ObservableObject
     public static NodeViewModel Host(
         string name, IReadOnlyList<UsbNode> controllers, PortTree layout, DiagnosticReport report, IReadOnlyDictionary<string, CableMark> marks,
         Action<string, CableMark?> mark, Action resetAll, MonitorPlacement monitors, IReadOnlyDictionary<string, IReadOnlyList<LimitMark>>? limits = null,
-        Guide? guide = null, Func<UsbDeviceKind?, (long? Recommended, long? Max)>? tierLimits = null)
+        Guide? guide = null, Func<UsbDeviceKind?, (long? Recommended, long? Max)>? tierLimits = null, Func<string, int>? computerHubs = null)
     {
         var host = new NodeViewModel(HostId, portId: null, isDisconnected: false, hasLine: false, mark, resetAll);
-        host.UpdateHost(name, controllers, layout, report, marks, monitors, limits, guide, tierLimits);
+        host.UpdateHost(name, controllers, layout, report, marks, monitors, limits, guide, tierLimits, computerHubs);
         return host;
     }
 
@@ -952,7 +957,7 @@ public sealed class NodeViewModel : ObservableObject
     public void UpdateHost(
         string name, IReadOnlyList<UsbNode> controllers, PortTree layout, DiagnosticReport report, IReadOnlyDictionary<string, CableMark> marks,
         MonitorPlacement monitors, IReadOnlyDictionary<string, IReadOnlyList<LimitMark>>? limits = null, Guide? guide = null,
-        Func<UsbDeviceKind?, (long? Recommended, long? Max)>? tierLimits = null)
+        Func<UsbDeviceKind?, (long? Recommended, long? Max)>? tierLimits = null, Func<string, int>? computerHubs = null)
     {
         Text = name;
         IsLast = true;
@@ -976,7 +981,7 @@ public sealed class NodeViewModel : ObservableObject
             group = new NodeViewModel(DisplaysId, portId: null, isDisconnected: false, hasLine: true, mark, resetAll);
             Children.Add(group);
         }
-        var context = new Context(new Dictionary<string, IReadOnlyList<DisplayMonitor>>(), layout, limits ?? new Dictionary<string, IReadOnlyList<LimitMark>>(), guide, controllers, tierLimits);
+        var context = new Context(new Dictionary<string, IReadOnlyList<DisplayMonitor>>(), layout, limits ?? new Dictionary<string, IReadOnlyList<LimitMark>>(), guide, controllers, tierLimits, computerHubs);
         SetBar(context, null, null);
         UpdateGroups(layout, report, marks, context, group);
         if (group != null)
@@ -996,7 +1001,7 @@ public sealed class NodeViewModel : ObservableObject
     // by port (#370), for the hubs shown with their other half and the bus of each port.
     private sealed record Context(IReadOnlyDictionary<string, IReadOnlyList<DisplayMonitor>> Linked, PortTree Layout,
         IReadOnlyDictionary<string, IReadOnlyList<LimitMark>> Limits, Guide? Guide, IReadOnlyList<UsbNode> Controllers,
-        Func<UsbDeviceKind?, (long? Recommended, long? Max)>? TierLimits = null);
+        Func<UsbDeviceKind?, (long? Recommended, long? Max)>? TierLimits = null, Func<string, int>? ComputerHubs = null);
 
     // A port is shown when something is on it, it has a problem, or a disconnected device is kept at it.
     private static bool Shown(UsbNode port, DiagnosticReport report, PortTree layout) =>
@@ -1263,6 +1268,7 @@ public sealed class NodeViewModel : ObservableObject
     // gets the lines, so they run straight down the tree.
     private void SetBar(Context context, UsbDeviceKind? kind, int? tier)
     {
+        BarWithComputer = null;
         var limitsFor = context.TierLimits?.Invoke(kind) ?? (null, null);
         BarTier = tier;
         BarRecommended = limitsFor.Item1;
@@ -1356,6 +1362,8 @@ public sealed class NodeViewModel : ObservableObject
         TierText = !IsDisconnected && node.Kind is UsbNodeKind.Hub or UsbNodeKind.Device && depth != null ? DepthLine(depth) : null;
         Tier = TierText != null ? depth!.Tier : null;
         SetBar(context, DeviceKind, Tier);
+        var extra = Tier != null ? context.ComputerHubs?.Invoke(node.Id) ?? 0 : 0;
+        BarWithComputer = extra > 0 ? Tier + extra : null;
         DepthText = TierText != null && KindWord(DeviceKind) is { } word ? word + " " + TierText : TierText;
         PortType = node.Kind == UsbNodeKind.Port && node.UsbC == true ? Strings.UsbCPort : null;
 

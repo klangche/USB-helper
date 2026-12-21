@@ -20,6 +20,7 @@ public sealed class TierBar : Control
     public static readonly StyledProperty<int?> TierProperty = AvaloniaProperty.Register<TierBar, int?>(nameof(Tier));
     public static readonly StyledProperty<long?> RecommendedProperty = AvaloniaProperty.Register<TierBar, long?>(nameof(Recommended));
     public static readonly StyledProperty<long?> MaxProperty = AvaloniaProperty.Register<TierBar, long?>(nameof(Max));
+    public static readonly StyledProperty<int?> WithComputerProperty = AvaloniaProperty.Register<TierBar, int?>(nameof(WithComputer));
     public static readonly StyledProperty<long?> GeneralRecommendedProperty = AvaloniaProperty.Register<TierBar, long?>(nameof(GeneralRecommended));
     public static readonly StyledProperty<long?> GeneralMaxProperty = AvaloniaProperty.Register<TierBar, long?>(nameof(GeneralMax));
     public static readonly StyledProperty<IBrush?> FillProperty = AvaloniaProperty.Register<TierBar, IBrush?>(nameof(Fill));
@@ -27,7 +28,7 @@ public sealed class TierBar : Control
 
     static TierBar()
     {
-        AffectsRender<TierBar>(TierProperty, RecommendedProperty, MaxProperty, GeneralRecommendedProperty, GeneralMaxProperty, FillProperty, IsHeaderProperty);
+        AffectsRender<TierBar>(WithComputerProperty, TierProperty, RecommendedProperty, MaxProperty, GeneralRecommendedProperty, GeneralMaxProperty, FillProperty, IsHeaderProperty);
     }
 
     public int? Tier { get => GetValue(TierProperty); set => SetValue(TierProperty, value); }
@@ -35,6 +36,9 @@ public sealed class TierBar : Control
     public long? Recommended { get => GetValue(RecommendedProperty); set => SetValue(RecommendedProperty, value); }
 
     public long? Max { get => GetValue(MaxProperty); set => SetValue(MaxProperty, value); }
+
+    /// <summary>The tier with the computer's own hubs added: drawn as a dotted bar in another colour over the real one.</summary>
+    public int? WithComputer { get => GetValue(WithComputerProperty); set => SetValue(WithComputerProperty, value); }
 
     /// <summary>The philosophy's limits for every device: drawn on every row so the lines run straight down the tree.</summary>
     public long? GeneralRecommended { get => GetValue(GeneralRecommendedProperty); set => SetValue(GeneralRecommendedProperty, value); }
@@ -110,7 +114,7 @@ public sealed class TierBar : Control
         }
     }
 
-    protected override Size MeasureOverride(Size availableSize) => new(Width is > 0 ? Width : 124, IsHeader ? 18 : 22);
+    protected override Size MeasureOverride(Size availableSize) => new(Width is > 0 ? Width : 124, IsHeader ? 18 : 26);
 
     private const double Pad = 12;
 
@@ -148,6 +152,15 @@ public sealed class TierBar : Control
                 var fill = Fill ?? Brushes.Green;
                 context.DrawLine(new Pen(fill, 3, lineCap: PenLineCap.Round), new Point(X(1), mid), new Point(X(shown), mid));
                 context.DrawEllipse(fill, null, new Point(X(shown), mid), 4.5, 4.5);
+                // With the computer's hubs: a dotted bar over the real one, in its own colour, ending in a ring.
+                if (WithComputer is { } with && with > tier)
+                {
+                    var upTo = Math.Clamp(with, 1, Tiers);
+                    var colour = new SolidColorBrush(Color.Parse("#00A6C8"));
+                    var y = mid - 6;
+                    context.DrawLine(new Pen(colour, 2.5, new DashStyle([1, 2], 0), PenLineCap.Round), new Point(X(1), y), new Point(X(upTo), y));
+                    context.DrawEllipse(null, new Pen(colour, 1.75), new Point(X(upTo), y), 4, 4);
+                }
             }
         }
         // The philosophy's lines run through every row, so together they are one line down the tree.
