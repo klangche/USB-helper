@@ -70,6 +70,45 @@ public sealed class AvTestsViewModel : ObservableObject
         this.play = play;
     }
 
+    /// <summary>True when the system refused the microphone: the view then offers to open the system's privacy settings.</summary>
+    public bool MicrophoneDenied
+    {
+        get => micDenied;
+        private set => SetField(ref micDenied, value);
+    }
+
+    private bool micDenied;
+
+    private void ReportMicError(AudioDevice device, Exception ex) => OnUi(() =>
+    {
+        MicrophoneDenied = ex is InvalidOperationException && ex.Message.Contains("not allowed", StringComparison.Ordinal);
+        MicrophoneText = MicrophoneDenied
+            ? Strings.TestsMicDenied
+            : string.Format(CultureInfo.CurrentCulture, Strings.TestsAudioFailed, device.Name, ex.Message);
+        Log?.Invoke(MicrophoneText);
+    });
+
+    /// <summary>Opens the system's microphone privacy page (System Settings on macOS, Settings on Windows).</summary>
+    public RelayCommand OpenMicrophoneSettingsCommand => field ??= new RelayCommand(() =>
+    {
+        var target = OperatingSystem.IsMacOS() ? "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone" : "ms-settings:privacy-microphone";
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target) { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+            // Nothing opens it here: the message already says where it is.
+        }
+    });
+
+    /// <summary>What the chosen microphone, speaker and camera can do, and whether that is good enough for video conferencing.</summary>
+    public string InputQuality => microphone && input != null ? DeviceQuality.Audio(input) : "";
+
+    public string OutputQuality => speaker && output != null ? DeviceQuality.Audio(output) : "";
+
+    public string CameraQuality => camera && chosenCamera != null ? DeviceQuality.Camera(chosenCamera) : "";
+
     /// <summary>The music files the speaker can play (the music branch), shown by name.</summary>
     public IReadOnlyList<string> Sounds { get; } = AudioDevices.Music.Select(name => Path.GetFileNameWithoutExtension(name)).ToList();
 
@@ -128,11 +167,18 @@ public sealed class AvTestsViewModel : ObservableObject
     }
 
     /// <summary>The speaker's own quick test: plays the test sound for a few seconds, with the bars moving.</summary>
-    public RelayCommand PlaySoundCommand => field ??= new RelayCommand(TogglePlaySound, () => playingNow || (!running && !recordingNow && output != null));
+    public RelayCommand PlaySoundCommand => field ??= new RelayCommand(() => TogglePlay(null), () => playingNow || (!running && !recordingNow && output != null));
 
-    public string PlaySoundLabel => playingNow ? Strings.TestsPlayStop : Strings.TestsPlaySound;
+    public string PlaySoundLabel => playingNow && !playingRecording ? Strings.TestsPlayStop : Strings.TestsPlaySound;
 
-    private void TogglePlaySound()
+    /// <summary>Plays the last recording on the speaker, after Record has made one.</summary>
+    public RelayCommand PlayRecordingCommand => field ??= new RelayCommand(() => TogglePlay(lastRecording), () => playingNow || (!running && !recordingNow && output != null && lastRecording != null));
+
+    public string PlayRecordingLabel => playingNow && playingRecording ? Strings.TestsPlayStop : Strings.TestsPlayRecording;
+
+    private bool playingRecording;
+
+    private void TogglePlay(float[]? samples)
     {
         ui = SynchronizationContext.Current ?? ui;
         if (playingNow)
@@ -145,16 +191,26 @@ public sealed class AvTestsViewModel : ObservableObject
             return;
         }
         var mine = sound = new CancellationTokenSource();
+        playingRecording = samples != null;
+        SpeakerText = "";
         SetPlaying(true);
         _ = Task.Run(async () =>
         {
             try
             {
-                await play(device, null, SpeakerSeconds, SpeakerChannel.Both, ShowPlayLevel, mine.Token).ConfigureAwait(false);
+                await play(device, samples, samples == null ? SpeakerSeconds : samples.Length / (double)AudioDevices.SampleRate, SpeakerChannel.Both, ShowPlayLevel, mine.Token).ConfigureAwait(false);
             }
-            catch (Exception)
+            catch (OperationCanceledException)
             {
-                // The speaker could not play it, or it was stopped: the bars simply stop.
+                // Stopped by the person: the bars simply stop.
+            }
+            catch (Exception ex)
+            {
+                OnUi(() =>
+                {
+                    SpeakerText = string.Format(CultureInfo.CurrentCulture, Strings.TestsAudioFailed, device.Name, ex.Message);
+                    Log?.Invoke(SpeakerText);
+                });
             }
             finally
             {
@@ -172,7 +228,9 @@ public sealed class AvTestsViewModel : ObservableObject
     {
         playingNow = on;
         OnPropertyChanged(nameof(PlaySoundLabel));
+        OnPropertyChanged(nameof(PlayRecordingLabel));
         PlaySoundCommand.Refresh();
+        PlayRecordingCommand.Refresh();
         RecordCommand.Refresh();
     }
 
@@ -192,6 +250,7 @@ public sealed class AvTestsViewModel : ObservableObject
         discard = false;
         var lastSound = System.Diagnostics.Stopwatch.StartNew();
         MicrophoneText = "";
+        MicrophoneDenied = false;
         SetRecording(true);
         RecordPopup?.Invoke();
         // Nothing but silence or a very low level for a few seconds: no voice is coming, so stop, drop it and say why.
@@ -232,9 +291,10 @@ public sealed class AvTestsViewModel : ObservableObject
                     ShowLevel(left, right);
                 }, mine.Token).ConfigureAwait(false)).Samples;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // No permission or no microphone: nothing to play back.
+                // No permission or no microphone: nothing to keep, and the person is told why.
+                ReportMicError(device, ex);
             }
             if (discard)
             {
@@ -248,11 +308,15 @@ public sealed class AvTestsViewModel : ObservableObject
     {
         try
         {
-            if (samples is { Length: > 0 } && Output is { } speakerDevice)
+            if (samples is { Length: > 0 })
             {
+                // Kept for the Play recording button and for the timed run; nothing plays by itself.
                 lastRecording = samples;
-                OnUi(() => OnPropertyChanged(nameof(HasRecording)));
-                await play(speakerDevice, samples, samples.Length / (double)AudioDevices.SampleRate, SpeakerChannel.Both, ShowPlayLevel, CancellationToken.None).ConfigureAwait(false);
+                OnUi(() =>
+                {
+                    OnPropertyChanged(nameof(HasRecording));
+                    PlayRecordingCommand.Refresh();
+                });
             }
         }
         catch (Exception)
@@ -275,6 +339,7 @@ public sealed class AvTestsViewModel : ObservableObject
         recordingNow = on;
         OnPropertyChanged(nameof(RecordLabel));
         OnPropertyChanged(nameof(IsRecording));
+        PlayRecordingCommand.Refresh();
         PlaySoundCommand.Refresh();
         RecordCommand.Refresh();
         UpdateListening();
@@ -319,6 +384,7 @@ public sealed class AvTestsViewModel : ObservableObject
                 Microphone = true;
             }
             OnPropertyChanged(nameof(InputChoice));
+            OnPropertyChanged(nameof(InputQuality));
         }
     }
 
@@ -337,6 +403,7 @@ public sealed class AvTestsViewModel : ObservableObject
                 Speaker = true;
             }
             OnPropertyChanged(nameof(OutputChoice));
+            OnPropertyChanged(nameof(OutputQuality));
         }
     }
 
@@ -355,6 +422,7 @@ public sealed class AvTestsViewModel : ObservableObject
                 Camera = true;
             }
             OnPropertyChanged(nameof(CameraChoice));
+            OnPropertyChanged(nameof(CameraQuality));
         }
     }
 
@@ -366,6 +434,7 @@ public sealed class AvTestsViewModel : ObservableObject
             if (SetField(ref camera, value))
             {
                 OnPropertyChanged(nameof(CameraChoice));
+                OnPropertyChanged(nameof(CameraQuality));
                 UpdateLive();
                 Changed?.Invoke();
             }
@@ -596,6 +665,7 @@ public sealed class AvTestsViewModel : ObservableObject
             if (SetField(ref microphone, value))
             {
                 OnPropertyChanged(nameof(InputChoice));
+                OnPropertyChanged(nameof(InputQuality));
                 UpdateListening();
                 Changed?.Invoke();
             }
@@ -610,6 +680,7 @@ public sealed class AvTestsViewModel : ObservableObject
             if (SetField(ref speaker, value))
             {
                 OnPropertyChanged(nameof(OutputChoice));
+                OnPropertyChanged(nameof(OutputQuality));
                 Changed?.Invoke();
             }
         }
@@ -773,9 +844,10 @@ public sealed class AvTestsViewModel : ObservableObject
             {
                 await Monitor(device, ShowLevel, mine.Token).ConfigureAwait(false);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // No permission or no microphone: no bars, and the test says why when it runs.
+                // No permission or no microphone: no bars, and the person is told why.
+                ReportMicError(device, ex);
             }
         });
     }

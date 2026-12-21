@@ -140,6 +140,9 @@ public static class AudioDevices
     /// <summary>How loud the speaker tests play, 0 to 1 (the app's own gain; the computer's volume is untouched). 1 by default.</summary>
     public static volatile float Volume = 1f;
 
+    /// <summary>Playback fades in over this many seconds.</summary>
+    public const double FadeInSeconds = 2;
+
     /// <summary>The music the speaker tests play, or null for the plain test tone; set from the Tests tab's dropdown.</summary>
     public static string? ChosenMusic { get; set; } = Music.Count > 0 ? Music[0] : null;
 
@@ -209,7 +212,9 @@ public static class AudioDevices
             float left = 0, right = 0;
             for (var frame = 0; frame < buffer.Length / channels; frame++)
             {
-                var value = next < samples.Length ? samples[next++] * AudioDevices.Volume : 0f;
+                // Every sound fades in (two seconds, at most a quarter of a short sound), so a run never starts with a hard blast.
+                var fade = (float)Math.Min(1.0, next / (Math.Min(AudioDevices.FadeInSeconds, samples.Length / (double)SampleRate / 4) * SampleRate + 1));
+                var value = next < samples.Length ? samples[next++] * AudioDevices.Volume * fade : 0f;
                 var (gainLeft, gainRight) = SpeakerChannels.Gains(channel, samples.Length == 0 ? 1 : (double)next / samples.Length);
                 var slot = buffer.Slice(frame * channels, channels);
                 if (channels == 1)

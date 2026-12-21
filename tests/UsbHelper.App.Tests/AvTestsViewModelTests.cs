@@ -220,9 +220,9 @@ public class AvTestsViewModelTests
         Assert.Equal("", vm.MicrophoneText);
     }
 
-    // Record starts a recording; pressed again it stops and plays the recording back on the speaker.
+    // Record starts a recording; pressed again it stops and keeps it. Nothing plays by itself: Play recording does.
     [Fact]
-    public async Task Record_then_stop_plays_the_recording_back()
+    public async Task Record_then_stop_keeps_the_recording_and_Play_recording_plays_it()
     {
         var played = new TaskCompletionSource<string>();
         var vm = new AvTestsViewModel(() => ([Mic], [Speaker]),
@@ -246,6 +246,13 @@ public class AvTestsViewModelTests
         vm.RecordCommand.Execute(null);
         Assert.Equal(UsbHelper.App.Resources.Strings.TestsRecordStop, vm.RecordLabel);
         vm.RecordCommand.Execute(null);
+        for (var wait = 0; !vm.HasRecording && wait < 300; wait++)
+        {
+            await Task.Delay(100);
+        }
+        Assert.True(vm.HasRecording);
+        Assert.False(played.Task.IsCompleted);
+        vm.PlayRecordingCommand.Execute(null);
         Assert.Equal("USB Speaker recording", await played.Task.WaitAsync(TimeSpan.FromSeconds(30)));
     }
 
@@ -284,7 +291,10 @@ public class AvTestsViewModelTests
         Assert.Equal(1, popups);
         Assert.True(vm.IsRecording);
         vm.CancelRecording();
-        await Task.Delay(300);
+        for (var wait = 0; vm.IsRecording && wait < 100; wait++)
+        {
+            await Task.Delay(50);
+        }
         Assert.False(vm.IsRecording);
         Assert.Equal(0, plays);
     }
