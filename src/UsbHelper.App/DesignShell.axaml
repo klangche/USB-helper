@@ -149,7 +149,7 @@
           <ListBoxItem>
             <DockPanel>
               <!-- The overall status colour; it blinks when the result got worse while another tab is open. -->
-              <Ellipse x:Name="TreeDot" DockPanel.Dock="Right" Width="10" Height="10" VerticalAlignment="Center"
+              <Ellipse x:Name="TreeDot" IsVisible="False" DockPanel.Dock="Right" Width="10" Height="10" VerticalAlignment="Center"
                        Fill="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
               <TextBlock Text="Setup" />
             </DockPanel>
@@ -194,13 +194,6 @@
     <!-- The header: what the result is judged by, always in view. -->
     <!-- ZIndex: the status bar rises across the tabs, so the header is drawn above them. -->
     <DockPanel DockPanel.Dock="Top" Margin="16,12,16,8" ZIndex="10">
-    <!-- The overall status: on the Tree tab it is the banner in the Results panel; on every other tab the same bar moves up
-         here, in the row the selectors leave free, and follows along. -->
-    <Border x:Name="StatusBadge" DockPanel.Dock="Right" CornerRadius="{DynamicResource BannerRadius}" Padding="{DynamicResource BannerPadding}" VerticalAlignment="Center" Margin="12,0,0,0"
-            Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}">
-      <Border.Transitions><Transitions><BrushTransition Property="Background" Duration="0:0:0.25" /></Transitions></Border.Transitions>
-      <TextBlock Text="{Binding OverallText}" Foreground="White" FontWeight="Bold" FontSize="{DynamicResource BannerFontSize}" TextWrapping="Wrap" />
-    </Border>
     <DockPanel>
       <!-- The philosophy, systems and "judge this computer" only matter for the Tree and Overview tabs. -->
       <StackPanel x:Name="Judging" DockPanel.Dock="Left" Orientation="Horizontal" Spacing="12" Margin="0,0,12,0">
@@ -309,7 +302,7 @@
           <TextBlock Text="Overall status" FontWeight="SemiBold" />
           <Border CornerRadius="{DynamicResource BannerRadius}" Padding="{DynamicResource BannerPadding}"
                   Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}">
-            <TextBlock Text="{Binding OverallText}" Foreground="White" FontWeight="Bold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding OverallText}" Foreground="White" FontWeight="Bold" FontSize="15" TextWrapping="Wrap" />
           </Border>
           <TextBlock Text="{Binding ProfileMenuText}" Opacity="0.8" TextWrapping="Wrap" />
           <TextBlock Text="{Binding DetectedComputer}" Opacity="0.8" TextWrapping="Wrap" />

@@ -14,14 +14,11 @@ public partial class DesignShell : UserControl
     public DesignShell()
     {
         InitializeComponent();
-        StatusBadge.IsVisible = false;
         if (MotionPolicy.Reduced)
         {
-            StatusBadge.Transitions = null;
             // Reduce Motion: no page movement or fade (Controlroom rule 28), the tab simply changes.
             Tabs.PageTransition = null;
         }
-        flight.Tick += FlightTick;
         blink.Tick += (_, _) => TreeDot.Opacity = TreeDot.Opacity > 0.5 ? 0.2 : 1;
         MenuBar.IsVisible = !OperatingSystem.IsMacOS();
         Nav.AddHandler(PointerPressedEvent, NavPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
@@ -171,76 +168,6 @@ public partial class DesignShell : UserControl
         {
             treeShot = window.TakeScreenshot();
         }
-        if (Tabs.SelectedIndex == 0 && Results.FindControl<Border>("OverallBanner") is { IsVisible: true } banner)
-        {
-            bannerSpot = banner.TranslatePoint(default, this);
-        }
-    }
-
-    private Point? bannerSpot;
-    private readonly DispatcherTimer flight = new() { Interval = TimeSpan.FromMilliseconds(16) };
-    private readonly TranslateTransform flightMove = new();
-    private Vector flightOffset;
-    private DateTime flightStart;
-
-    private bool flightBack;
-    private int lastTab;
-
-    /// <summary>
-    /// The overall status bar travels between the Results banner and the top row, only when leaving or returning to Tree
-    /// (Controlroom rules 20 and 21): up into the row when Tree is left, back to the banner when Tree is shown again.
-    /// </summary>
-    private void MoveStatus(bool back)
-    {
-        flight.Stop();
-        StatusBadge.RenderTransform = null;
-        StatusBadge.Opacity = 1;
-        if (MotionPolicy.Reduced)
-        {
-            StatusBadge.IsVisible = !back;
-            return;
-        }
-        // Where the banner was on the Tree tab; before the first measurement, about where the Results panel starts.
-        var spot = bannerSpot ?? new Point(Math.Max(0, Bounds.Width - 300), 90);
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (back && Results.FindControl<Border>("OverallBanner") is { IsVisible: true } banner && banner.TranslatePoint(default, this) is { } now)
-            {
-                spot = now;
-            }
-            if (StatusBadge.TranslatePoint(default, this) is not { } home)
-            {
-                StatusBadge.IsVisible = !back;
-                return;
-            }
-            flightBack = back;
-            flightOffset = spot - home;
-            flightStart = DateTime.UtcNow;
-            StatusBadge.RenderTransform = flightMove;
-            StatusBadge.IsVisible = true;
-            flightMove.X = back ? 0 : flightOffset.X;
-            flightMove.Y = back ? 0 : flightOffset.Y;
-            StatusBadge.Opacity = back ? 1 : 0;
-            flight.Start();
-        }, DispatcherPriority.Background);
-    }
-
-    // One handler for the whole life of the shell: each move just restarts the timer.
-    private void FlightTick(object? sender, EventArgs args)
-    {
-        var t = Math.Min(1, (DateTime.UtcNow - flightStart).TotalMilliseconds / 250);
-        var rest = Math.Pow(1 - t, 3);
-        var along = flightBack ? 1 - rest : rest;
-        flightMove.X = flightOffset.X * along;
-        flightMove.Y = flightOffset.Y * along;
-        StatusBadge.Opacity = flightBack ? rest : 1 - rest;
-        if (t >= 1)
-        {
-            flight.Stop();
-            StatusBadge.RenderTransform = null;
-            StatusBadge.Opacity = 1;
-            StatusBadge.IsVisible = !flightBack;
-        }
     }
 
     // The Export tab: the export choices inline, instead of a popup. A new set of choices each time it opens.
@@ -300,26 +227,7 @@ public partial class DesignShell : UserControl
             return;
         }
         // The selectors only on Tree; elsewhere the overall status bar takes their row.
-        var tab = Tabs.SelectedIndex;
-        var was = lastTab;
-        lastTab = tab;
-        Judging.IsVisible = tab == 0;
-        if (was == 0 && tab != 0)
-        {
-            MoveStatus(back: false);
-        }
-        else if (was != 0 && tab == 0)
-        {
-            MoveStatus(back: true);
-        }
-        else if (tab != 0)
-        {
-            // Between the other tabs the bar stays where it is.
-            flight.Stop();
-            StatusBadge.RenderTransform = null;
-            StatusBadge.Opacity = 1;
-            StatusBadge.IsVisible = true;
-        }
+        Judging.IsVisible = Tabs.SelectedIndex == 0;
         if (e.Source == Tabs && Tabs.SelectedIndex == 0)
         {
             StopBlinking();
