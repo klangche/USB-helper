@@ -1285,7 +1285,11 @@ public sealed class NodeViewModel : ObservableObject
             Add(camera, "C");
             Add(audio, "A");
         }
-        BarLines = lines;
+        // A new list each time would tell every row it changed; only a different set of lines does.
+        if (!lines.SequenceEqual(BarLines))
+        {
+            BarLines = lines;
+        }
     }
 
     private void Update(UsbNode node, DiagnosticReport report, IReadOnlyDictionary<string, CableMark> marks, Context context, bool last)
