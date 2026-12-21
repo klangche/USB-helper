@@ -263,7 +263,7 @@
               </Panel>
               <Panel Classes="v1only"><ComboBox ItemsSource="{Binding CameraChoices}" SelectedItem="{Binding CameraChoice}" HorizontalAlignment="Stretch" /></Panel>
               <Panel Classes="v2only" IsVisible="False">
-                <Button Classes="pick" Content="{Binding ChosenMode}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                <Button Classes="pick" IsVisible="{Binding ChosenMode, Converter={x:Static ObjectConverters.IsNotNull}}" Content="{Binding ChosenMode}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                   <Button.Flyout>
                     <Flyout Placement="BottomEdgeAlignedLeft">
                       <ListBox Classes="chips" Width="360" ItemsSource="{Binding CameraModes}" SelectedItem="{Binding ChosenMode}" SelectionChanged="PickChosen">
