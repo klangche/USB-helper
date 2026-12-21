@@ -352,10 +352,10 @@
         </ToggleButton>
         <!-- The whole status lives here: the overall result, then everything the Results area has (status per system, hubs, devices and tiers, findings with Clear). -->
         <DockPanel x:Name="RailOpen" IsVisible="False" Width="400" Margin="6,4,0,0">
-          <TextBlock DockPanel.Dock="Top" Text="Overall status" FontWeight="SemiBold" FontSize="15" Opacity="0.7" Margin="0,0,0,8" />
-          <Border DockPanel.Dock="Top" CornerRadius="14" Padding="16,14" Margin="0,0,0,10"
+          <TextBlock DockPanel.Dock="Top" Text="Overall status" FontWeight="Medium" FontSize="13" Opacity="0.6" Margin="0,0,0,6" />
+          <Border DockPanel.Dock="Top" CornerRadius="10" Padding="12,8" Margin="0,0,0,8"
                   Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}">
-            <TextBlock Text="{Binding OverallText}" Foreground="White" FontWeight="Bold" FontSize="22" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding OverallText}" Foreground="White" FontWeight="Medium" FontSize="15" TextWrapping="Wrap" />
           </Border>
           <TextBlock DockPanel.Dock="Top" Text="{Binding ProfileMenuText}" Opacity="0.8" TextWrapping="Wrap" />
           <TextBlock DockPanel.Dock="Top" Text="{Binding DetectedComputer}" Opacity="0.8" TextWrapping="Wrap" Margin="0,0,0,8" />
