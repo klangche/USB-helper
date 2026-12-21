@@ -49,18 +49,19 @@
     </Style>
     <Style Selector="ListBox.nav ListBoxItem">
       <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="Padding" Value="12,8" />
-      <Setter Property="Margin" Value="0,2" />
+      <Setter Property="Padding" Value="12,9" />
+      <Setter Property="Margin" Value="0,3" />
       <Setter Property="FontSize" Value="14" />
       <Setter Property="MinHeight" Value="32" />
     </Style>
     <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter">
-      <Setter Property="Background" Value="#007AFF" />
-      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Background" Value="#1F007AFF" />
+      <Setter Property="Foreground" Value="#007AFF" />
+      <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="ListBox.nav ListBoxItem:selected:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#007AFF" />
-      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Background" Value="#2B007AFF" />
+      <Setter Property="Foreground" Value="#007AFF" />
     </Style>
     <Style Selector="ToggleButton.thiscomputer">
       <Setter Property="CornerRadius" Value="8" />
@@ -106,20 +107,21 @@
     <!-- Content lives on one white rounded surface; the header, sidebar and live line sit on the soft canvas. -->
     <Style Selector="TabControl#Tabs /template/ ContentPresenter#PART_SelectedContentHost">
       <Setter Property="Background" Value="{DynamicResource V2Surface}" />
-      <Setter Property="CornerRadius" Value="16" />
-      <Setter Property="Padding" Value="16" />
+      <Setter Property="CornerRadius" Value="20" />
+      <Setter Property="Padding" Value="24" />
       <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="BoxShadow" Value="0 8 30 0 #10142040" />
     </Style>
     <Style Selector="DropDownButton">
-      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="CornerRadius" Value="12" />
       <Setter Property="Background" Value="{DynamicResource V2Surface}" />
       <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
       <Setter Property="BorderThickness" Value="1" />
     </Style>
     <Style Selector="Button">
-      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="14,7" />
     </Style>
     <!-- The tab strip is replaced by the sidebar list. -->
     <Style Selector="TabControl#Tabs /template/ ItemsPresenter#PART_ItemsPresenter">
@@ -142,7 +144,7 @@
         </DockPanel>
       </Button>
       <StackPanel Spacing="2">
-        <TextBlock Text="USB Helper" FontSize="16" FontWeight="SemiBold" Margin="12,0,0,12" />
+        <TextBlock Text="USB Helper" FontSize="18" FontWeight="Bold" Margin="12,4,0,16" />
         <ListBox x:Name="Nav" Classes="nav" SelectedIndex="{Binding #Tabs.SelectedIndex, Mode=TwoWay}">
           <ListBoxItem>
             <DockPanel>
@@ -319,7 +321,7 @@
     </Border>
 
     <!-- Tabs, not windows or popups; the results always sit beside the tree. -->
-    <TabControl x:Name="Tabs" Margin="16,0,16,12" SelectionChanged="TabChanged">
+    <TabControl x:Name="Tabs" Margin="20,0,20,16" SelectionChanged="TabChanged">
       <TabControl.PageTransition>
         <CrossFade Duration="0:0:0.2" />
       </TabControl.PageTransition>
