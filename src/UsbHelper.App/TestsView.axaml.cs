@@ -23,16 +23,30 @@ public partial class TestsView : UserControl
         base.OnPropertyChanged(change);
         if (change.Property == SectionProperty)
         {
-            var preview = Section != "Duration";
-            var duration = Section != "Preview";
-            PreviewCard.IsVisible = preview;
-            DurationCard.IsVisible = duration;
-            IncludeCard.IsVisible = Section == "Duration";
-            SoundCard.IsVisible = Section == "Duration";
-            ReconnectsCard.IsVisible = duration;
-            SpeedCard.IsVisible = duration;
-            DriveCard.IsVisible = duration;
+            Switch.IsVisible = Section == "Switch";
+            Apply(Section == "Switch" ? (Switch.SelectedIndex == 0 ? "Preview" : "Duration") : Section);
         }
+    }
+
+    private void SwitchChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (Section == "Switch")
+        {
+            Apply(Switch.SelectedIndex == 0 ? "Preview" : "Duration");
+        }
+    }
+
+    private void Apply(string section)
+    {
+        var preview = section != "Duration";
+        var duration = section != "Preview";
+        PreviewCard.IsVisible = preview;
+        DurationCard.IsVisible = duration;
+        IncludeCard.IsVisible = section == "Duration";
+        SoundCard.IsVisible = section == "Duration";
+        ReconnectsCard.IsVisible = duration;
+        SpeedCard.IsVisible = duration;
+        DriveCard.IsVisible = duration;
     }
 
     private TestsViewModel? watched;

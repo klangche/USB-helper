@@ -17,6 +17,11 @@ public sealed class AvTestsViewModel : ObservableObject
     /// <summary>How long the microphone records.</summary>
     public const double MicrophoneSeconds = 5;
 
+    /// <summary>A recording with no sound louder than this for <see cref="SilentSeconds"/> is stopped and thrown away: the microphone is only ever used for the voice recording the person starts, never to keep the room.</summary>
+    public const double SilentBelowDb = -45;
+
+    public const double SilentSeconds = 5;
+
     /// <summary>How long the speaker plays.</summary>
     public const double SpeakerSeconds = 3;
 
@@ -182,14 +187,47 @@ public sealed class AvTestsViewModel : ObservableObject
         }
         var mine = manual = new CancellationTokenSource();
         discard = false;
+        var lastSound = System.Diagnostics.Stopwatch.StartNew();
+        MicrophoneText = "";
         SetRecording(true);
         RecordPopup?.Invoke();
+        // Nothing but silence or a very low level for a few seconds: no voice is coming, so stop, drop it and say why.
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (!mine.IsCancellationRequested)
+                {
+                    await Task.Delay(250, mine.Token).ConfigureAwait(false);
+                    if (lastSound.Elapsed.TotalSeconds >= SilentSeconds)
+                    {
+                        discard = true;
+                        OnUi(() =>
+                        {
+                            MicrophoneText = string.Format(CultureInfo.CurrentCulture, Strings.TestsRecordSilent, SilentSeconds, SilentBelowDb);
+                            Log?.Invoke(MicrophoneText);
+                        });
+                        mine.Cancel();
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        });
         _ = Task.Run(async () =>
         {
             float[]? samples = null;
             try
             {
-                samples = (await record(device, 600, ShowLevel, mine.Token).ConfigureAwait(false)).Samples;
+                samples = (await record(device, 600, (left, right) =>
+                {
+                    if (Math.Max(left, right) > SilentBelowDb)
+                    {
+                        lastSound.Restart();
+                    }
+                    ShowLevel(left, right);
+                }, mine.Token).ConfigureAwait(false)).Samples;
             }
             catch (Exception)
             {

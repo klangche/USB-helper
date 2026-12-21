@@ -73,7 +73,6 @@
             </DockPanel>
           </ListBoxItem>
           <ListBoxItem Content="Overview" />
-          <ListBoxItem Content="Preview" />
           <ListBoxItem Content="Tests" />
           <ListBoxItem Content="Log" />
           <ListBoxItem Content="Export" />
@@ -228,11 +227,8 @@
       <TabItem Header="Overview" FontSize="14">
         <app:OverviewView x:Name="OverviewHost" Margin="0,8,0,0" />
       </TabItem>
-      <TabItem Header="Preview" FontSize="14">
-        <app:TestsView Section="Preview" DataContext="{Binding Tests}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
-      </TabItem>
       <TabItem Header="Tests" FontSize="14">
-        <app:TestsView Section="Duration" DataContext="{Binding Tests}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+        <app:TestsView Section="Switch" DataContext="{Binding Tests}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
       </TabItem>
       <TabItem Header="Log" FontSize="14">
         <app:LogView DataContext="{Binding Log}" />
