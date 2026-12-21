@@ -2322,7 +2322,7 @@ This version keeps running.</value>
     <value>The report is one JSON file: the type, your text, versions, this computer\'s model and chip, its profile, the proof, the setup, the tree and the log. No licence email, company, room or machine name, and no serial numbers. Look through it before you attach it. It is sent nowhere by the app.</value>
   </data>
   <data name="ReportSave" xml:space="preserve">
-    <value>Save zip and open GitHub</value>
+    <value>Save JSON and open GitHub</value>
   </data>
   <data name="ReportSaveTitle" xml:space="preserve">
     <value>Save the report</value>

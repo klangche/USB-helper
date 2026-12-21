@@ -262,6 +262,15 @@ public partial class DesignShell : UserControl
 
     private void OpenSystems(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => OpenCentred("SystemsFlyout");
 
+    // The report dialog is drawn in the main window, under any open popup: close the systems popup first so Report is not hidden behind it.
+    private void ReportMachineClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (this.TryFindResource("SystemsFlyout", out var found) && found is Avalonia.Controls.Primitives.FlyoutBase flyout)
+        {
+            flyout.Hide();
+        }
+    }
+
     private void OpenCentred(string key)
     {
         if (this.TryFindResource(key, out var found) && found is Avalonia.Controls.Primitives.FlyoutBase flyout)
