@@ -103,11 +103,11 @@ public sealed class AvTestsViewModel : ObservableObject
     });
 
     /// <summary>What the chosen microphone, speaker and camera can do, and whether that is good enough for video conferencing.</summary>
-    public string InputQuality => microphone && input != null ? DeviceQuality.Audio(input) : "";
+    public string InputQuality => owner == RunView && microphone && input != null ? DeviceQuality.Audio(input) : "";
 
-    public string OutputQuality => speaker && output != null ? DeviceQuality.Audio(output) : "";
+    public string OutputQuality => owner == RunView && speaker && output != null ? DeviceQuality.Audio(output) : "";
 
-    public string CameraQuality => camera && chosenCamera != null ? DeviceQuality.Camera(chosenCamera) : "";
+    public string CameraQuality => owner == RunView && camera && chosenCamera != null ? DeviceQuality.Camera(chosenCamera) : "";
 
     /// <summary>The music files the speaker can play (the music branch), shown by name.</summary>
     public IReadOnlyList<string> Sounds { get; } = AudioDevices.Music.Select(name => Path.GetFileNameWithoutExtension(name)).ToList();
@@ -369,62 +369,142 @@ public sealed class AvTestsViewModel : ObservableObject
 
     public IReadOnlyList<CameraDevice> CameraChoices => [NoCamera, .. Cameras];
 
+    // The Preview view and the Duration test view have their own selections. Only one of them holds devices at a time: picking a
+    // device in one view sets every device of the other to None.
+    private const string PreviewView = "Preview";
+    private const string RunView = "Duration";
+    private string owner = PreviewView;
+
+    private void Claim(string view)
+    {
+        if (owner == view)
+        {
+            return;
+        }
+        owner = view;
+        Microphone = false;
+        Speaker = false;
+        Camera = false;
+        RaiseChoices();
+    }
+
+    private void RaiseChoices()
+    {
+        foreach (var name in new[]
+        {
+            nameof(InputChoice), nameof(OutputChoice), nameof(CameraChoice), nameof(RunInputChoice), nameof(RunOutputChoice), nameof(RunCameraChoice),
+            nameof(InputQuality), nameof(OutputQuality), nameof(CameraQuality), nameof(ShowsPreviewPicture), nameof(ShowsRunPicture),
+        })
+        {
+            OnPropertyChanged(name);
+        }
+    }
+
+    private AudioDevice PickedInput(string view) => owner == view && microphone && input != null ? input : NoAudio;
+
+    private AudioDevice PickedOutput(string view) => owner == view && speaker && output != null ? output : NoAudio;
+
+    private CameraDevice PickedCamera(string view) => owner == view && camera && chosenCamera != null ? chosenCamera : NoCamera;
+
+    private void PickInput(string view, AudioDevice? value)
+    {
+        if (value == null || (owner != view && ReferenceEquals(value, NoAudio)))
+        {
+            return;
+        }
+        Claim(view);
+        if (ReferenceEquals(value, NoAudio))
+        {
+            Microphone = false;
+        }
+        else
+        {
+            Input = value;
+            Microphone = true;
+        }
+        RaiseChoices();
+    }
+
+    private void PickOutput(string view, AudioDevice? value)
+    {
+        if (value == null || (owner != view && ReferenceEquals(value, NoAudio)))
+        {
+            return;
+        }
+        Claim(view);
+        if (ReferenceEquals(value, NoAudio))
+        {
+            Speaker = false;
+        }
+        else
+        {
+            Output = value;
+            Speaker = true;
+        }
+        RaiseChoices();
+    }
+
+    private void PickCamera(string view, CameraDevice? value)
+    {
+        if (value == null || (owner != view && ReferenceEquals(value, NoCamera)))
+        {
+            return;
+        }
+        Claim(view);
+        if (ReferenceEquals(value, NoCamera))
+        {
+            Camera = false;
+        }
+        else
+        {
+            ChosenCamera = value;
+            Camera = true;
+        }
+        RaiseChoices();
+    }
+
+    /// <summary>The Preview view's devices.</summary>
     public AudioDevice InputChoice
     {
-        get => microphone && input != null ? input : NoAudio;
-        set
-        {
-            if (ReferenceEquals(value, NoAudio))
-            {
-                Microphone = false;
-            }
-            else if (value != null)
-            {
-                Input = value;
-                Microphone = true;
-            }
-            OnPropertyChanged(nameof(InputChoice));
-            OnPropertyChanged(nameof(InputQuality));
-        }
+        get => PickedInput(PreviewView);
+        set => PickInput(PreviewView, value);
     }
 
     public AudioDevice OutputChoice
     {
-        get => speaker && output != null ? output : NoAudio;
-        set
-        {
-            if (ReferenceEquals(value, NoAudio))
-            {
-                Speaker = false;
-            }
-            else if (value != null)
-            {
-                Output = value;
-                Speaker = true;
-            }
-            OnPropertyChanged(nameof(OutputChoice));
-            OnPropertyChanged(nameof(OutputQuality));
-        }
+        get => PickedOutput(PreviewView);
+        set => PickOutput(PreviewView, value);
     }
 
     public CameraDevice CameraChoice
     {
-        get => camera && chosenCamera != null ? chosenCamera : NoCamera;
-        set
-        {
-            if (ReferenceEquals(value, NoCamera))
-            {
-                Camera = false;
-            }
-            else if (value != null)
-            {
-                ChosenCamera = value;
-                Camera = true;
-            }
-            OnPropertyChanged(nameof(CameraChoice));
-            OnPropertyChanged(nameof(CameraQuality));
-        }
+        get => PickedCamera(PreviewView);
+        set => PickCamera(PreviewView, value);
     }
+
+    /// <summary>The Duration test view's own devices.</summary>
+    public AudioDevice RunInputChoice
+    {
+        get => PickedInput(RunView);
+        set => PickInput(RunView, value);
+    }
+
+    public AudioDevice RunOutputChoice
+    {
+        get => PickedOutput(RunView);
+        set => PickOutput(RunView, value);
+    }
+
+    public CameraDevice RunCameraChoice
+    {
+        get => PickedCamera(RunView);
+        set => PickCamera(RunView, value);
+    }
+
+    /// <summary>The live picture belongs to the view that holds the camera.</summary>
+    public bool ShowsPreviewPicture => ShowsPreview && owner == PreviewView;
+
+    public bool ShowsRunPicture => ShowsPreview && owner == RunView;
 
     public bool Camera
     {
@@ -433,8 +513,8 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref camera, value))
             {
-                OnPropertyChanged(nameof(CameraChoice));
-                OnPropertyChanged(nameof(CameraQuality));
+                OnPropertyChanged(nameof(ShowsModes));
+                RaiseChoices();
                 UpdateLive();
                 Changed?.Invoke();
             }
@@ -487,6 +567,8 @@ public sealed class AvTestsViewModel : ObservableObject
             if (SetField(ref preview, value))
             {
                 OnPropertyChanged(nameof(ShowsPreview));
+                OnPropertyChanged(nameof(ShowsPreviewPicture));
+                OnPropertyChanged(nameof(ShowsRunPicture));
                 OnPropertyChanged(nameof(ShowsNoPicture));
             }
         }
@@ -626,6 +708,9 @@ public sealed class AvTestsViewModel : ObservableObject
     public ObservableCollection<CameraMode> CameraModes { get; } = [];
 
     /// <summary>The size to test; the biggest by default.</summary>
+    /// <summary>The size picker shows only once a camera is selected (not None): until then there is nothing to size.</summary>
+    public bool ShowsModes => camera && chosenMode != null;
+
     public CameraMode? ChosenMode
     {
         get => chosenMode;
@@ -633,6 +718,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref chosenMode, value))
             {
+                OnPropertyChanged(nameof(ShowsModes));
                 UpdateLive();
             }
         }
@@ -664,8 +750,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref microphone, value))
             {
-                OnPropertyChanged(nameof(InputChoice));
-                OnPropertyChanged(nameof(InputQuality));
+                RaiseChoices();
                 UpdateListening();
                 Changed?.Invoke();
             }
@@ -679,8 +764,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref speaker, value))
             {
-                OnPropertyChanged(nameof(OutputChoice));
-                OnPropertyChanged(nameof(OutputQuality));
+                RaiseChoices();
                 Changed?.Invoke();
             }
         }
