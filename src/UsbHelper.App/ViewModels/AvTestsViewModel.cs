@@ -62,6 +62,9 @@ public sealed class AvTestsViewModel : ObservableObject
     {
         this.measureCamera = measureCamera ?? CameraDevices.MeasureAsync;
         this.listCameras = listCameras ?? (() => Task.FromResult<IReadOnlyList<CameraDevice>>([]));
+        Inputs.CollectionChanged += (_, _) => OnPropertyChanged(nameof(InputChoices));
+        Outputs.CollectionChanged += (_, _) => OnPropertyChanged(nameof(OutputChoices));
+        Cameras.CollectionChanged += (_, _) => OnPropertyChanged(nameof(CameraChoices));
         this.list = list;
         this.record = record;
         this.play = play;
@@ -291,6 +294,70 @@ public sealed class AvTestsViewModel : ObservableObject
 
     public ObservableCollection<CameraDevice> Cameras { get; } = [];
 
+    // Preview: the dropdown is the switch. "None" turns the device off, any device turns it on; nothing is on by itself.
+    private static readonly AudioDevice NoAudio = new("None", false, default!);
+    private static readonly CameraDevice NoCamera = new("None", []);
+
+    public IReadOnlyList<AudioDevice> InputChoices => [NoAudio, .. Inputs];
+
+    public IReadOnlyList<AudioDevice> OutputChoices => [NoAudio, .. Outputs];
+
+    public IReadOnlyList<CameraDevice> CameraChoices => [NoCamera, .. Cameras];
+
+    public AudioDevice InputChoice
+    {
+        get => microphone && input != null ? input : NoAudio;
+        set
+        {
+            if (ReferenceEquals(value, NoAudio))
+            {
+                Microphone = false;
+            }
+            else if (value != null)
+            {
+                Input = value;
+                Microphone = true;
+            }
+            OnPropertyChanged(nameof(InputChoice));
+        }
+    }
+
+    public AudioDevice OutputChoice
+    {
+        get => speaker && output != null ? output : NoAudio;
+        set
+        {
+            if (ReferenceEquals(value, NoAudio))
+            {
+                Speaker = false;
+            }
+            else if (value != null)
+            {
+                Output = value;
+                Speaker = true;
+            }
+            OnPropertyChanged(nameof(OutputChoice));
+        }
+    }
+
+    public CameraDevice CameraChoice
+    {
+        get => camera && chosenCamera != null ? chosenCamera : NoCamera;
+        set
+        {
+            if (ReferenceEquals(value, NoCamera))
+            {
+                Camera = false;
+            }
+            else if (value != null)
+            {
+                ChosenCamera = value;
+                Camera = true;
+            }
+            OnPropertyChanged(nameof(CameraChoice));
+        }
+    }
+
     public bool Camera
     {
         get => camera;
@@ -298,6 +365,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref camera, value))
             {
+                OnPropertyChanged(nameof(CameraChoice));
                 UpdateLive();
                 Changed?.Invoke();
             }
@@ -527,6 +595,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref microphone, value))
             {
+                OnPropertyChanged(nameof(InputChoice));
                 UpdateListening();
                 Changed?.Invoke();
             }
@@ -540,6 +609,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref speaker, value))
             {
+                OnPropertyChanged(nameof(OutputChoice));
                 Changed?.Invoke();
             }
         }
