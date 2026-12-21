@@ -78,7 +78,7 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:PlatformGroup">
                     <DockPanel>
-                      <TextBlock Text="{Binding Name}" Width="120" DockPanel.Dock="Left" Margin="0,0,12,0" FontWeight="SemiBold" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Name}" Width="120" DockPanel.Dock="Left" Margin="0,0,12,0" FontWeight="Medium" VerticalAlignment="Center" />
                       <ItemsControl ItemsSource="{Binding Chips}">
                         <ItemsControl.ItemsPanel>
                           <ItemsPanelTemplate>
@@ -87,7 +87,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                           <DataTemplate x:DataType="vm:ProfileOption">
-                            <CheckBox Classes="chip" Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" Margin="0,0,8,6" />
+                            <CheckBox Classes="chip" Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" Margin="0,0,6,4" />
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
@@ -130,9 +130,9 @@
     </Style>
     <Style Selector="ToggleButton.thiscomputer">
       <Setter Property="CornerRadius" Value="12" />
-      <Setter Property="Padding" Value="14,6" />
-      <Setter Property="Height" Value="48" />
-      <Setter Property="MinHeight" Value="48" />
+      <Setter Property="Padding" Value="12,4" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="MinHeight" Value="44" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="Background" Value="{DynamicResource V2Surface}" />
       <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
@@ -140,8 +140,8 @@
       <Setter Property="FontSize" Value="14" />
     </Style>
     <Style Selector="FlyoutPresenter">
-      <Setter Property="CornerRadius" Value="20" />
-      <Setter Property="Padding" Value="20" />
+      <Setter Property="CornerRadius" Value="18" />
+      <Setter Property="Padding" Value="14" />
     </Style>
     <Style Selector="ToggleButton.thiscomputer:checked /template/ ContentPresenter">
       <Setter Property="Background" Value="#007AFF" />
@@ -162,7 +162,7 @@
     <Style Selector="RadioButton.chip, CheckBox.chip">
       <Setter Property="Template">
         <ControlTemplate>
-          <Border x:Name="ChipBorder" CornerRadius="8" Padding="12,5" BorderThickness="1" Background="Transparent"
+          <Border x:Name="ChipBorder" CornerRadius="8" Padding="10,3" BorderThickness="1" Background="Transparent"
                   BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
             <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                               VerticalAlignment="Center" />
@@ -176,7 +176,7 @@
     </Style>
     <Style Selector="RadioButton.chip:checked /template/ ContentPresenter#PART_ContentPresenter, CheckBox.chip:checked /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Foreground" Value="White" />
-      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontWeight" Value="Medium" />
     </Style>
     <!-- Content lives on one white rounded surface; the header, sidebar and live line sit on the soft canvas. -->
     <Style Selector="TabControl#Tabs /template/ ContentPresenter#PART_SelectedContentHost">
@@ -188,8 +188,8 @@
       <Setter Property="BoxShadow" Value="0 8 30 0 #10142040" />
     </Style>
     <Style Selector="Button.popbtn">
-      <Setter Property="Padding" Value="14,6" />
-      <Setter Property="MinHeight" Value="48" />
+      <Setter Property="Padding" Value="12,4" />
+      <Setter Property="MinHeight" Value="44" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.popbtn:pointerover /template/ ContentPresenter">
@@ -316,22 +316,22 @@
           <DataTemplate x:DataType="x:String">
             <StackPanel>
               <TextBlock Text="Judged by" FontSize="11" Opacity="0.6" />
-              <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" FontWeight="Medium" />
             </StackPanel>
           </DataTemplate>
         </Button.ContentTemplate>      </Button>
       <Button Classes="popbtn" Click="OpenSystems" ToolTip.Tip="{x:Static res:Strings.SimulateLaptopTip}" HorizontalContentAlignment="Left">
         <StackPanel>
           <TextBlock Text="Compare against" FontSize="11" Opacity="0.6" />
-          <TextBlock Text="{x:Static res:Strings.SystemsAndComputers}" FontWeight="SemiBold" />
+          <TextBlock Text="{x:Static res:Strings.SystemsAndComputers}" FontWeight="Medium" />
         </StackPanel>      </Button>
       <!-- "This computer" is the most visible control in the header (owner 2026-12-21): a solid accent button when on, an outline when off. A highlight, no checkbox. -->
       <!-- The label says the state, "not measured" or "measured"; the button keeps one size. -->
       <ToggleButton Classes="thiscomputer" Width="236" IsChecked="{Binding IncludeThisComputer}" ToolTip.Tip="{x:Static res:Strings.IncludeThisComputerTip}" VerticalAlignment="Center"
                     HorizontalContentAlignment="Center">
         <Panel>
-          <TextBlock Classes="notmeasured" Text="This computer, not measured" FontWeight="SemiBold" HorizontalAlignment="Center" />
-          <TextBlock Classes="measured" Text="{x:Static res:Strings.IncludeThisComputer}" FontWeight="SemiBold" HorizontalAlignment="Center" IsVisible="False" />
+          <TextBlock Classes="notmeasured" Text="This computer, not measured" FontWeight="Medium" HorizontalAlignment="Center" />
+          <TextBlock Classes="measured" Text="{x:Static res:Strings.IncludeThisComputer}" FontWeight="Medium" HorizontalAlignment="Center" IsVisible="False" />
         </Panel>
       </ToggleButton>
       </StackPanel>
