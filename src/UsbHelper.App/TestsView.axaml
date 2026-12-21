@@ -315,7 +315,7 @@
               </Panel>
               <Panel Classes="v1only"><ComboBox ItemsSource="{Binding CameraChoices}" SelectedItem="{Binding CameraChoice}" HorizontalAlignment="Stretch" /></Panel>
               <Panel Classes="v2only" IsVisible="False">
-                <Button Classes="pick" IsVisible="{Binding ChosenMode, Converter={x:Static ObjectConverters.IsNotNull}}" Content="{Binding ChosenMode}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                <Button Classes="pick" IsVisible="{Binding ShowsModes}" Content="{Binding ChosenMode}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                   <Button.Flyout>
                     <Flyout Placement="BottomEdgeAlignedLeft">
                       <ListBox Classes="chips" Width="360" ItemsSource="{Binding CameraModes}" SelectedItem="{Binding ChosenMode}" SelectionChanged="PickChosen">
@@ -325,7 +325,7 @@
                   </Button.Flyout>
                 </Button>
               </Panel>
-              <Panel Classes="v1only"><ComboBox ItemsSource="{Binding CameraModes}" SelectedItem="{Binding ChosenMode}" HorizontalAlignment="Stretch" /></Panel>
+              <Panel Classes="v1only"><ComboBox ItemsSource="{Binding CameraModes}" SelectedItem="{Binding ChosenMode}" IsVisible="{Binding ShowsModes}" HorizontalAlignment="Stretch" /></Panel>
               <!-- A fixed 16:9 box that never changes size, with or without a picture; the picture is fitted inside, never stretched.
                    The live numbers sit beside it. -->
               <!-- The box scales down to fit a narrow window, always 16:9 and rounded, never cut off. The live numbers sit beside it, centred with it. -->

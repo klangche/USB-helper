@@ -433,6 +433,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref camera, value))
             {
+                OnPropertyChanged(nameof(ShowsModes));
                 OnPropertyChanged(nameof(CameraChoice));
                 OnPropertyChanged(nameof(CameraQuality));
                 UpdateLive();
@@ -626,6 +627,9 @@ public sealed class AvTestsViewModel : ObservableObject
     public ObservableCollection<CameraMode> CameraModes { get; } = [];
 
     /// <summary>The size to test; the biggest by default.</summary>
+    /// <summary>The size picker shows only once a camera is selected (not None): until then there is nothing to size.</summary>
+    public bool ShowsModes => camera && chosenMode != null;
+
     public CameraMode? ChosenMode
     {
         get => chosenMode;
@@ -633,6 +637,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref chosenMode, value))
             {
+                OnPropertyChanged(nameof(ShowsModes));
                 UpdateLive();
             }
         }

@@ -1,0 +1,23 @@
+using UsbHelper.App.AvTest;
+using UsbHelper.App.ViewModels;
+using UsbHelper.Core.AvTest;
+
+namespace UsbHelper.App.Tests;
+
+public class CameraSizePickerTests
+{
+    [Fact]
+    public async Task The_size_picker_shows_only_when_a_camera_is_selected_and_defaults_to_the_biggest()
+    {
+        var camera = new CameraDevice("Cam", [new CameraMode(1920, 1080, 30), new CameraMode(1280, 720, 30)]);
+        var vm = new AvTestsViewModel(() => ([], []), (_, _, _, _) => Task.FromResult<AudioRecording>(null!), (_, _, _, _, _, _) => Task.CompletedTask,
+            () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]));
+        await vm.RefreshCamerasAsync();
+        Assert.False(vm.ShowsModes);
+        vm.CameraChoice = camera;
+        Assert.True(vm.ShowsModes);
+        Assert.Equal(1920, vm.ChosenMode!.Width);
+        vm.CameraChoice = vm.CameraChoices[0];
+        Assert.False(vm.ShowsModes);
+    }
+}
