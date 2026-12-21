@@ -13,37 +13,32 @@ namespace UsbHelper.App;
 /// for this kind of device, orange for the recommended tier and purple for the max, just after that tier. With
 /// <see cref="Tier"/> unset it draws only the ruler's numbers, as the header above the tree.
 /// </summary>
+/// <summary>One limit line on the ruler: the tier it allows, whether it is the max (purple) or the recommendation (dashed orange), and its tag (C camera, A audio) or null for every device.</summary>
+public sealed record RulerLine(long Tier, bool IsMax, string? Tag);
+
 public sealed class TierBar : Control
 {
     public const int Tiers = 7;
 
     public static readonly StyledProperty<int?> TierProperty = AvaloniaProperty.Register<TierBar, int?>(nameof(Tier));
-    public static readonly StyledProperty<long?> RecommendedProperty = AvaloniaProperty.Register<TierBar, long?>(nameof(Recommended));
-    public static readonly StyledProperty<long?> MaxProperty = AvaloniaProperty.Register<TierBar, long?>(nameof(Max));
     public static readonly StyledProperty<int?> WithComputerProperty = AvaloniaProperty.Register<TierBar, int?>(nameof(WithComputer));
-    public static readonly StyledProperty<long?> GeneralRecommendedProperty = AvaloniaProperty.Register<TierBar, long?>(nameof(GeneralRecommended));
-    public static readonly StyledProperty<long?> GeneralMaxProperty = AvaloniaProperty.Register<TierBar, long?>(nameof(GeneralMax));
     public static readonly StyledProperty<IBrush?> FillProperty = AvaloniaProperty.Register<TierBar, IBrush?>(nameof(Fill));
     public static readonly StyledProperty<bool> IsHeaderProperty = AvaloniaProperty.Register<TierBar, bool>(nameof(IsHeader));
 
+    public static readonly StyledProperty<IReadOnlyList<RulerLine>?> LinesProperty = AvaloniaProperty.Register<TierBar, IReadOnlyList<RulerLine>?>(nameof(Lines));
+
     static TierBar()
     {
-        AffectsRender<TierBar>(WithComputerProperty, TierProperty, RecommendedProperty, MaxProperty, GeneralRecommendedProperty, GeneralMaxProperty, FillProperty, IsHeaderProperty);
+        AffectsRender<TierBar>(WithComputerProperty, TierProperty, LinesProperty, FillProperty, IsHeaderProperty);
     }
 
     public int? Tier { get => GetValue(TierProperty); set => SetValue(TierProperty, value); }
 
-    public long? Recommended { get => GetValue(RecommendedProperty); set => SetValue(RecommendedProperty, value); }
-
-    public long? Max { get => GetValue(MaxProperty); set => SetValue(MaxProperty, value); }
-
     /// <summary>The tier with the computer's own hubs added: drawn as a dotted bar in another colour over the real one.</summary>
     public int? WithComputer { get => GetValue(WithComputerProperty); set => SetValue(WithComputerProperty, value); }
 
-    /// <summary>The philosophy's limits for every device: drawn on every row so the lines run straight down the tree.</summary>
-    public long? GeneralRecommended { get => GetValue(GeneralRecommendedProperty); set => SetValue(GeneralRecommendedProperty, value); }
-
-    public long? GeneralMax { get => GetValue(GeneralMaxProperty); set => SetValue(GeneralMaxProperty, value); }
+    /// <summary>The philosophy's limit lines, drawn on every row so they run straight down the tree; the header also names the camera's and audio's.</summary>
+    public IReadOnlyList<RulerLine>? Lines { get => GetValue(LinesProperty); set => SetValue(LinesProperty, value); }
 
     public IBrush? Fill { get => GetValue(FillProperty); set => SetValue(FillProperty, value); }
 
@@ -150,7 +145,7 @@ public sealed class TierBar : Control
                     context.DrawLine(new Pen(ink, 3, lineCap: PenLineCap.Round), new Point(2, mid), new Point(Span - 2, mid));
                 }
                 var shown = Math.Clamp(tier, 1, Tiers);
-                var fill = Fill ?? Brushes.Green;
+                var fill = tier > Tiers ? new SolidColorBrush(Color.Parse(StatusColors.Hex(ConnectionStatus.Red))) : Fill ?? Brushes.Green;
                 context.DrawLine(new Pen(fill, 3, lineCap: PenLineCap.Round), new Point(2, mid), new Point(Math.Max(2, X(shown)), mid));
                 context.DrawEllipse(fill, null, new Point(X(shown), mid), 4.5, 4.5);
                 // With the computer's hubs: a dotted bar over the real one, in its own colour, ending in a ring.
@@ -165,27 +160,18 @@ public sealed class TierBar : Control
             }
         }
         // The philosophy's lines run through every row, so together they are one line down the tree.
-        void Limit(long? tier, ConnectionStatus colour, DashStyle? dash)
+        var dash = new DashStyle([3, 2], 0);
+        foreach (var line in Lines ?? [])
         {
-            if (tier is not { } at || at < 1)
+            // The line stands on the right edge of the tier the limit allows; a limit at tier 7 stands at the end of the ruler.
+            var x = Math.Min(Math.Min(line.Tier, Tiers) * Column, Span - 0.75);
+            var colour = new SolidColorBrush(Color.Parse(StatusColors.Hex(line.IsMax ? ConnectionStatus.Purple : ConnectionStatus.Orange)));
+            context.DrawLine(new Pen(colour, 1.5, line.IsMax ? null : dash), new Point(x, 0), new Point(x, h));
+            if (IsHeader && line.Tag is { } tag)
             {
-                return;
+                var label = new FormattedText(tag, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 8, colour);
+                context.DrawText(label, new Point(Math.Min(x - label.Width / 2, Span - label.Width), 0));
             }
-            // The line stands just after the tier the limit allows; a limit at tier 7 stands at the end of the ruler.
-            var x = Math.Min(at, Tiers) * Column;
-            x = Math.Min(x, Span - 0.75);
-            context.DrawLine(new Pen(new SolidColorBrush(Color.Parse(StatusColors.Hex(colour))), 1.5, dash), new Point(x, 0), new Point(x, h));
-        }
-        // The lines for every device run straight down; a device kind with its own limit (audio, camera) adds its line on its row.
-        Limit(GeneralRecommended, ConnectionStatus.Orange, new DashStyle([3, 2], 0));
-        Limit(GeneralMax, ConnectionStatus.Purple, null);
-        if (Recommended != GeneralRecommended)
-        {
-            Limit(Recommended, ConnectionStatus.Orange, new DashStyle([3, 2], 0));
-        }
-        if (Max != GeneralMax)
-        {
-            Limit(Max, ConnectionStatus.Purple, null);
         }
     }
 }

@@ -852,21 +852,10 @@ public sealed class NodeViewModel : ObservableObject
 
     private int? barTier;
 
-    public long? BarRecommended { get => barRecommended; private set => SetField(ref barRecommended, value); }
+    /// <summary>The philosophy's limit lines for this row: the general ones, and the camera's and audio's where they differ (tagged C and A).</summary>
+    public IReadOnlyList<RulerLine> BarLines { get => barLines; private set => SetField(ref barLines, value); }
 
-    private long? barRecommended;
-
-    public long? BarMax { get => barMax; private set => SetField(ref barMax, value); }
-
-    private long? barMax;
-
-    public long? BarGeneralRecommended { get => barGeneralRecommended; private set => SetField(ref barGeneralRecommended, value); }
-
-    private long? barGeneralRecommended;
-
-    public long? BarGeneralMax { get => barGeneralMax; private set => SetField(ref barGeneralMax, value); }
-
-    private long? barGeneralMax;
+    private IReadOnlyList<RulerLine> barLines = [];
 
     /// <summary>The row's tier with the computer's own hubs added (this computer measured, or a simulated laptop); null when they add none.</summary>
     public int? BarWithComputer { get => barWithComputer; private set => SetField(ref barWithComputer, value); }
@@ -1269,13 +1258,34 @@ public sealed class NodeViewModel : ObservableObject
     private void SetBar(Context context, UsbDeviceKind? kind, int? tier)
     {
         BarWithComputer = null;
-        var limitsFor = context.TierLimits?.Invoke(kind) ?? (null, null);
         BarTier = tier;
-        BarRecommended = limitsFor.Item1;
-        BarMax = limitsFor.Item2;
-        var general = context.TierLimits?.Invoke(null) ?? (null, null);
-        BarGeneralRecommended = general.Item1;
-        BarGeneralMax = general.Item2;
+        (long? Recommended, long? Max) Limits(UsbDeviceKind? of) => context.TierLimits?.Invoke(of) ?? (null, null);
+        var general = Limits(null);
+        var lines = new List<RulerLine>();
+        void Add((long? Recommended, long? Max) limits, string? tag)
+        {
+            if (limits.Recommended is { } recommended && recommended >= 1 && (tag == null || recommended != general.Recommended))
+            {
+                lines.Add(new RulerLine(recommended, false, tag));
+            }
+            if (limits.Max is { } max && max >= 1 && (tag == null || max != general.Max))
+            {
+                lines.Add(new RulerLine(max, true, tag));
+            }
+        }
+        Add(general, null);
+        var camera = Limits(UsbDeviceKind.Camera);
+        var audio = Limits(UsbDeviceKind.Audio);
+        if (camera == audio)
+        {
+            Add(camera, "A+C");
+        }
+        else
+        {
+            Add(camera, "C");
+            Add(audio, "A");
+        }
+        BarLines = lines;
     }
 
     private void Update(UsbNode node, DiagnosticReport report, IReadOnlyDictionary<string, CableMark> marks, Context context, bool last)
