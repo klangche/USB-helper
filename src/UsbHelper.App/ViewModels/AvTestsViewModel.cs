@@ -788,6 +788,11 @@ public sealed class AvTestsViewModel : ObservableObject
         if (!tabShown || !camera || running || chosenCamera is not { } device)
         {
             FpsText = "";
+            if (!camera)
+            {
+                // Camera off: no picture is left showing.
+                Preview = null;
+            }
             return;
         }
         var mine = live = new CancellationTokenSource();
