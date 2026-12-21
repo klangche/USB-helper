@@ -1646,9 +1646,17 @@ public sealed class MainViewModel : ObservableObject
             var paths = TopologyCounts.Paths(judged, marks);
             return id => paths.TryGetValue(id, out var path) ? path.ComputerHubs.Count : 0;
         }
-        var simulated = Checked.Where(option => option.Laptop != null).Select(option => option.Laptop!.BuiltInHubs).DefaultIfEmpty(0).Max();
+        // A ticked system counts its own hubs in its verdict, so the tree shows them too: a simulated laptop's built-in hubs, or the
+        // hubs its chip's file gives (the strictest of the ticked ones).
+        var simulated = Checked
+            .Select(option => option.Laptop?.BuiltInHubs ?? ChipHubs(option.Profile))
+            .DefaultIfEmpty(0).Max();
         return _ => simulated;
     }
+
+    private static int ChipHubs(ResolvedProfile profile) => profile.Find("computer_hubs") is { } value
+        ? (int)(value.Kind == ValueKind.Mapping ? value.Fields.Values.Select(each => each.Scalar as long?).Max() ?? 0 : value.Scalar as long? ?? 0)
+        : 0;
 
     /// <summary>File > Show log: opens the log window, which left the top bar for the export popup.</summary>
     public RelayCommand ShowLogCommand { get; }
