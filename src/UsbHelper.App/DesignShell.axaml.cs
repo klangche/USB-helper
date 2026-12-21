@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -14,6 +15,11 @@ public partial class DesignShell : UserControl
     public DesignShell()
     {
         InitializeComponent();
+        // The status panel slides out over the content (Reduce Motion: it just appears).
+        if (!MotionPolicy.Reduced)
+        {
+            StatusRail.Transitions = new Transitions { new DoubleTransition { Property = WidthProperty, Duration = TimeSpan.FromMilliseconds(220), Easing = new Avalonia.Animation.Easings.CubicEaseOut() } };
+        }
         // The rail states the overall status, so the Results panel does not repeat it as a banner.
         Results.Loaded += (_, _) =>
         {
@@ -51,14 +57,23 @@ public partial class DesignShell : UserControl
                     HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
                 };
                 HideCloseButtons(settingsPage);
-                SettingsHost.Content = settingsPage;
-                var aboutPage = new AboutWindow
+                // In this design the options are highlighted buttons, and the visual overview section is gone (the tree and the tier bar replace it).
+                settingsPage.Loaded += (_, _) =>
                 {
-                    DataContext = new AboutViewModel { Database = viewModel.DatabaseVersion, DatabaseDetail = viewModel.DatabaseMarkerDetail },
-                    Width = 460,
+                    foreach (var control in settingsPage.GetVisualDescendants().OfType<Control>().Where(c => c.Classes.Contains("overview")).ToList())
+                    {
+                        control.IsVisible = false;
+                    }
+
+                    foreach (var box in settingsPage.GetVisualDescendants().OfType<CheckBox>())
+                    {
+                        box.Classes.Add("chip");
+                        box.Margin = new Thickness(0, 0, 8, 6);
+                        box.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
+                    }
                 };
-                HideCloseButtons(aboutPage);
-                AboutHost.Content = aboutPage;
+                SettingsHost.Content = settingsPage;
+                AboutHost.DataContext = new AboutViewModel { Database = viewModel.DatabaseVersion, DatabaseDetail = viewModel.DatabaseMarkerDetail };
             }
         };
     }
@@ -74,8 +89,8 @@ public partial class DesignShell : UserControl
         // Open, the panel is wider than its slot and floats over the content with a soft shadow.
         StatusRail.Width = open ? 440 : 44;
         // In a wide window the open panel has its own room beside the tree; in a narrower one it floats over it.
-        RailSlot.Width = open && Bounds.Width >= 1500 ? 452 : 56;
-        StatusRail.BoxShadow = open ? BoxShadows.Parse("0 8 30 0 #30000000") : default;
+        RailSlot.Width = open && Bounds.Width >= 1500 ? 460 : 64;
+        StatusRail.BoxShadow = open ? BoxShadows.Parse("-6 10 40 0 #45000000") : default;
         // The arrow points right when the panel can be closed, left when it can be opened.
         RailArrow.Data = Geometry.Parse(open ? "M 3,2 L 7,6 L 3,10" : "M 7,2 L 3,6 L 7,10");
     }
@@ -89,7 +104,7 @@ public partial class DesignShell : UserControl
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
         base.OnSizeChanged(e);
-        RailSlot.Width = RailOpen.IsVisible && e.NewSize.Width >= 1500 ? 452 : 56;
+        RailSlot.Width = RailOpen.IsVisible && e.NewSize.Width >= 1500 ? 460 : 64;
         if (!railChosen)
         {
             SetRail(e.NewSize.Width >= 1500);
@@ -244,6 +259,19 @@ public partial class DesignShell : UserControl
         if (e.Source == Tabs && Tabs.SelectedIndex == 3 && DataContext is MainViewModel exporting && TopLevel.GetTopLevel(this) is MainWindow exportWindow)
         {
             ShowExport(exporting, exportWindow);
+        }
+    }
+
+    // The header choices open as popups in the middle of the content.
+    private void OpenGuides(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => OpenCentred("GuidesFlyout");
+
+    private void OpenSystems(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => OpenCentred("SystemsFlyout");
+
+    private void OpenCentred(string key)
+    {
+        if (this.TryFindResource(key, out var found) && found is Avalonia.Controls.Primitives.FlyoutBase flyout)
+        {
+            flyout.ShowAt(Tabs);
         }
     }
 }

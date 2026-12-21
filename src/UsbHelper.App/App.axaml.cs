@@ -44,6 +44,10 @@ public partial class App : Application
                 viewModel.Settings.ForceDesign();
             }
             FollowTheme(viewModel.Settings);
+            if (screenshot == null)
+            {
+                FollowColorMode(viewModel.Settings);
+            }
             var window = new MainWindow { DataContext = viewModel };
             desktop.MainWindow = window;
             if (screenshot != null)
@@ -59,6 +63,25 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    // Light, dark or the system's own (the default), live when the choice changes.
+    private void FollowColorMode(SettingsViewModel settings)
+    {
+        void Apply() => RequestedThemeVariant = settings.ColorMode switch
+        {
+            "Light" => Avalonia.Styling.ThemeVariant.Light,
+            "Dark" => Avalonia.Styling.ThemeVariant.Dark,
+            _ => Avalonia.Styling.ThemeVariant.Default,
+        };
+        settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsViewModel.ColorMode))
+            {
+                Dispatcher.UIThread.Post(Apply);
+            }
+        };
+        Apply();
     }
 
     // #756: the chosen theme is one Styles file after DefaultTheme.axaml; it is swapped live when the choice or the licence changes.

@@ -1670,6 +1670,21 @@ public sealed class MainViewModel : ObservableObject
         return (rules.Where(rule => rule.Recommended != null).Min(rule => rule.Recommended), rules.Where(rule => rule.Max != null).Min(rule => rule.Max));
     }
 
+    /// <summary>
+    /// How many tiers the computer's own hubs add in front of a row, for the tier bar's second, dotted bar: this computer's hubs
+    /// on its real path when it is measured, else the most built-in hubs of a simulated laptop that is ticked; 0 for none.
+    /// </summary>
+    private Func<string, int> ComputerHubsFunc(IReadOnlyList<UsbNode> judged)
+    {
+        if (MeasuringComputer)
+        {
+            var paths = TopologyCounts.Paths(judged, marks);
+            return id => paths.TryGetValue(id, out var path) ? path.ComputerHubs.Count : 0;
+        }
+        var simulated = Checked.Where(option => option.Laptop != null).Select(option => option.Laptop!.BuiltInHubs).DefaultIfEmpty(0).Max();
+        return _ => simulated;
+    }
+
     /// <summary>File > Show log: opens the log window, which left the top bar for the export popup.</summary>
     public RelayCommand ShowLogCommand { get; }
 
@@ -2475,11 +2490,11 @@ public sealed class MainViewModel : ObservableObject
                     .Select(same => same.MaxBy(mark => mark.Count)!)]);
         if (Roots.Count == 0)
         {
-            Roots.Add(NodeViewModel.Host(HostLine(judged), judged, layout, lines, marks, Mark, ResetMarks, placement, limits, Guide, TierLimitsFor));
+            Roots.Add(NodeViewModel.Host(HostLine(judged), judged, layout, lines, marks, Mark, ResetMarks, placement, limits, Guide, TierLimitsFor, ComputerHubsFunc(judged)));
         }
         else
         {
-            Roots[0].UpdateHost(HostLine(judged), judged, layout, lines, marks, placement, limits, Guide, TierLimitsFor);
+            Roots[0].UpdateHost(HostLine(judged), judged, layout, lines, marks, placement, limits, Guide, TierLimitsFor, ComputerHubsFunc(judged));
         }
         var simulated = options.Count(option => option.Laptop != null);
         Roots[0].SetHostMode(

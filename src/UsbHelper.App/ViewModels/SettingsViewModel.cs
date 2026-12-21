@@ -138,6 +138,23 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
+    /// <summary>Light, dark, or follow the operating system (default).</summary>
+    public string ColorMode => current.ColorMode is "Light" or "Dark" ? current.ColorMode : "System";
+
+    public bool FollowsSystem { get => ColorMode == "System"; set => SetColorMode(value, "System"); }
+
+    public bool IsLightMode { get => ColorMode == "Light"; set => SetColorMode(value, "Light"); }
+
+    public bool IsDarkMode { get => ColorMode == "Dark"; set => SetColorMode(value, "Dark"); }
+
+    private void SetColorMode(bool chosen, string mode)
+    {
+        if (chosen)
+        {
+            Change(current with { ColorMode = mode }, "Colour mode", mode);
+        }
+    }
+
     /// <summary>Turning it off forgets the kept profiles; the main window keeps the current ones when it is turned on.</summary>
     public bool RememberCheckedProfiles
     {
@@ -469,6 +486,13 @@ public sealed class SettingsViewModel : ObservableObject
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             log?.Add($"Settings could not be saved to {file!.Path}: {e.Message}");
+        }
+        if (before.ColorMode != current.ColorMode)
+        {
+            OnPropertyChanged(nameof(ColorMode));
+            OnPropertyChanged(nameof(FollowsSystem));
+            OnPropertyChanged(nameof(IsLightMode));
+            OnPropertyChanged(nameof(IsDarkMode));
         }
         if (before.CheckForUpdatesAtStart != current.CheckForUpdatesAtStart)
         {

@@ -10,6 +10,32 @@
 
   <!-- Each change is saved at once (#126), so there is no Save or Cancel. -->
   <StackPanel Margin="16" Spacing="10">
+    <StackPanel.Styles>
+      <!-- The theme choice is highlighted buttons, not a dropdown. -->
+      <Style Selector="ListBox.chips">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ItemsPanel"><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></Setter>
+      </Style>
+      <Style Selector="ListBox.chips > ListBoxItem">
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="12,5" />
+        <Setter Property="Margin" Value="0,0,6,6" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      </Style>
+      <Style Selector="ListBox.chips > ListBoxItem:selected /template/ ContentPresenter">
+        <Setter Property="Background" Value="#007AFF" />
+        <Setter Property="Foreground" Value="White" />
+      </Style>
+      <Style Selector="ListBox.chips > ListBoxItem:selected:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="#007AFF" />
+        <Setter Property="Foreground" Value="White" />
+      </Style>
+    </StackPanel.Styles>
     <!-- Not in the Store app, which the Store updates (#721). -->
     <CheckBox Content="{x:Static res:Strings.SettingsCheckForUpdates}" IsChecked="{Binding CheckForUpdatesAtStart}" IsVisible="{Binding AppUpdates}" />
     <!-- Newer database files without a new app version (#290). -->
@@ -19,17 +45,17 @@
     <!-- #756: the look; the list shows only when there is more than the default to choose (a test theme for one licence). -->
     <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ThemesOffered}">
       <TextBlock Text="{x:Static res:Strings.SettingsTheme}" VerticalAlignment="Center" />
-      <ComboBox ItemsSource="{Binding ThemeNames}" SelectedIndex="{Binding ThemeIndex}" />
+      <ListBox Classes="chips" ItemsSource="{Binding ThemeNames}" SelectedIndex="{Binding ThemeIndex}" />
     </StackPanel>
 
     <!-- #695: the visual overview's layout, for the window, the PDF and the export, and whether those include it. -->
-    <TextBlock Text="{x:Static res:Strings.OverviewTitle}" FontWeight="SemiBold" Margin="0,6,0,0" />
-    <StackPanel Orientation="Horizontal" Spacing="8">
+    <TextBlock Classes="overview" Text="{x:Static res:Strings.OverviewTitle}" FontWeight="SemiBold" Margin="0,6,0,0" />
+    <StackPanel Classes="overview" Orientation="Horizontal" Spacing="8">
       <TextBlock Text="{x:Static res:Strings.SettingsOverviewLayout}" VerticalAlignment="Center" />
       <ComboBox ItemsSource="{x:Static vm:SettingsViewModel.OverviewLayouts}" SelectedIndex="{Binding OverviewLayoutIndex}" />
     </StackPanel>
-    <CheckBox Content="{x:Static res:Strings.SettingsOverviewInPdf}" IsChecked="{Binding OverviewInPdf}" />
-    <CheckBox Content="{x:Static res:Strings.SettingsOverviewInExport}" IsChecked="{Binding OverviewInExport}" />
+    <CheckBox Classes="overview" Content="{x:Static res:Strings.SettingsOverviewInPdf}" IsChecked="{Binding OverviewInPdf}" />
+    <CheckBox Classes="overview" Content="{x:Static res:Strings.SettingsOverviewInExport}" IsChecked="{Binding OverviewInExport}" />
 
     <!-- Pro features (#234): beta updates and company branding together, shown but disabled while locked, with one
          Unlock button that opens the unlock popup (#238) and says it also unlocks PDF reports. Stored choices are kept. -->

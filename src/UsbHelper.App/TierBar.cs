@@ -13,26 +13,32 @@ namespace UsbHelper.App;
 /// for this kind of device, orange for the recommended tier and purple for the max, just after that tier. With
 /// <see cref="Tier"/> unset it draws only the ruler's numbers, as the header above the tree.
 /// </summary>
+/// <summary>One limit line on the ruler: the tier it allows, whether it is the max (purple) or the recommendation (dashed orange), and its tag (C camera, A audio) or null for every device.</summary>
+public sealed record RulerLine(long Tier, bool IsMax, string? Tag);
+
 public sealed class TierBar : Control
 {
     public const int Tiers = 7;
 
     public static readonly StyledProperty<int?> TierProperty = AvaloniaProperty.Register<TierBar, int?>(nameof(Tier));
-    public static readonly StyledProperty<long?> RecommendedProperty = AvaloniaProperty.Register<TierBar, long?>(nameof(Recommended));
-    public static readonly StyledProperty<long?> MaxProperty = AvaloniaProperty.Register<TierBar, long?>(nameof(Max));
+    public static readonly StyledProperty<int?> WithComputerProperty = AvaloniaProperty.Register<TierBar, int?>(nameof(WithComputer));
     public static readonly StyledProperty<IBrush?> FillProperty = AvaloniaProperty.Register<TierBar, IBrush?>(nameof(Fill));
     public static readonly StyledProperty<bool> IsHeaderProperty = AvaloniaProperty.Register<TierBar, bool>(nameof(IsHeader));
 
+    public static readonly StyledProperty<IReadOnlyList<RulerLine>?> LinesProperty = AvaloniaProperty.Register<TierBar, IReadOnlyList<RulerLine>?>(nameof(Lines));
+
     static TierBar()
     {
-        AffectsRender<TierBar>(TierProperty, RecommendedProperty, MaxProperty, FillProperty, IsHeaderProperty);
+        AffectsRender<TierBar>(WithComputerProperty, TierProperty, LinesProperty, FillProperty, IsHeaderProperty);
     }
 
     public int? Tier { get => GetValue(TierProperty); set => SetValue(TierProperty, value); }
 
-    public long? Recommended { get => GetValue(RecommendedProperty); set => SetValue(RecommendedProperty, value); }
+    /// <summary>The tier with the computer's own hubs added: drawn as a dotted bar in another colour over the real one.</summary>
+    public int? WithComputer { get => GetValue(WithComputerProperty); set => SetValue(WithComputerProperty, value); }
 
-    public long? Max { get => GetValue(MaxProperty); set => SetValue(MaxProperty, value); }
+    /// <summary>The philosophy's limit lines, drawn on every row so they run straight down the tree; the header also names the camera's and audio's.</summary>
+    public IReadOnlyList<RulerLine>? Lines { get => GetValue(LinesProperty); set => SetValue(LinesProperty, value); }
 
     public IBrush? Fill { get => GetValue(FillProperty); set => SetValue(FillProperty, value); }
 
@@ -74,18 +80,48 @@ public sealed class TierBar : Control
     }
 
     // Only in a tree wide enough to keep the row's text readable next to the bar.
-    private void UpdateVisible() => IsVisible = inDesign && (area == null || area.Bounds.Width >= 440);
+    private void UpdateVisible()
+    {
+        IsVisible = inDesign && (area == null || area.Bounds.Width >= 440);
+        if (IsHeader && area != null)
+        {
+            area.LayoutUpdated -= AlignToRows;
+            area.LayoutUpdated += AlignToRows;
+        }
+    }
 
-    protected override Size MeasureOverride(Size availableSize) => new(Width is > 0 ? Width : 124, IsHeader ? 18 : 22);
+    // The header sits exactly over the rows' bars: its right edge follows the first row's bar, so the numbers stand over the tiers.
+    private void AlignToRows(object? sender, EventArgs e)
+    {
+        if (area == null || !IsHeader)
+        {
+            return;
+        }
+        var bar = area.GetVisualDescendants().OfType<TierBar>().FirstOrDefault(each => !each.IsHeader && each.IsVisible && each.Bounds.Width > 0);
+        if (bar?.TranslatePoint(new Point(bar.Bounds.Width, 0), area) is not { } right)
+        {
+            return;
+        }
+        var margin = Math.Max(0, area.Bounds.Width - right.X);
+        if (Math.Abs(Margin.Right - margin) > 0.5)
+        {
+            Margin = new Thickness(0, 0, margin, 2);
+        }
+    }
 
-    private const double Pad = 12;
+    protected override Size MeasureOverride(Size availableSize) => new(Width is > 0 ? Width : 126, 26);
 
-    private double X(double tier) => Pad + (tier - 1) / (Tiers - 1) * (Bounds.Width - 2 * Pad);
+    // One grid for everything: the ruler is seven equal columns. A tier's number and dot stand in the middle of its
+    // column, the bar track runs the full width, and a limit's line stands on the column's right edge, just after the tier.
+    private double Span => Width is > 0 ? Width : Bounds.Width;
+
+    private double Column => Span / Tiers;
+
+    private double X(double tier) => (tier - 0.5) * Column;
 
     public override void Render(DrawingContext context)
     {
         var h = Bounds.Height;
-        var step = (Bounds.Width - 2 * Pad) / (Tiers - 1);
         var ink = (this.TryFindResource("SystemControlForegroundBaseHighBrush", ActualThemeVariant, out var found) ? found as IBrush : null) ?? Brushes.Gray;
         if (IsHeader)
         {
@@ -95,7 +131,7 @@ public sealed class TierBar : Control
                     FlowDirection.LeftToRight, Typeface.Default, 11, ink);
                 using (context.PushOpacity(0.6))
                 {
-                    context.DrawText(text, new Point(X(tier) - text.Width / 2, (h - text.Height) / 2));
+                    context.DrawText(text, new Point(X(tier) - text.Width / 2, h - text.Height - 1));
                 }
             }
         }
@@ -106,25 +142,36 @@ public sealed class TierBar : Control
             {
                 using (context.PushOpacity(0.15))
                 {
-                    context.DrawLine(new Pen(ink, 3, lineCap: PenLineCap.Round), new Point(X(1), mid), new Point(X(Tiers), mid));
+                    context.DrawLine(new Pen(ink, 3, lineCap: PenLineCap.Round), new Point(2, mid), new Point(Span - 2, mid));
                 }
                 var shown = Math.Clamp(tier, 1, Tiers);
-                var fill = Fill ?? Brushes.Green;
-                context.DrawLine(new Pen(fill, 3, lineCap: PenLineCap.Round), new Point(X(1), mid), new Point(X(shown), mid));
+                var fill = tier > Tiers ? new SolidColorBrush(Color.Parse(StatusColors.Hex(ConnectionStatus.Red))) : Fill ?? Brushes.Green;
+                context.DrawLine(new Pen(fill, 3, lineCap: PenLineCap.Round), new Point(2, mid), new Point(Math.Max(2, X(shown)), mid));
                 context.DrawEllipse(fill, null, new Point(X(shown), mid), 4.5, 4.5);
+                // With the computer's hubs: a dotted bar over the real one, in its own colour, ending in a ring.
+                if (WithComputer is { } with && with > tier)
+                {
+                    var upTo = Math.Clamp(with, 1, Tiers);
+                    var colour = new SolidColorBrush(Color.Parse("#00A6C8"));
+                    var y = mid - 6;
+                    context.DrawLine(new Pen(colour, 2.5, new DashStyle([1, 2], 0), PenLineCap.Round), new Point(2, y), new Point(X(upTo), y));
+                    context.DrawEllipse(null, new Pen(colour, 1.75), new Point(X(upTo), y), 4, 4);
+                }
             }
         }
         // The philosophy's lines run through every row, so together they are one line down the tree.
-        void Limit(long? tier, ConnectionStatus colour, DashStyle? dash)
+        var dash = new DashStyle([3, 2], 0);
+        foreach (var line in Lines ?? [])
         {
-            if (tier is not { } at || at < 1 || at >= Tiers)
+            // The line stands on the right edge of the tier the limit allows; a limit at tier 7 stands at the end of the ruler.
+            var x = Math.Min(Math.Min(line.Tier, Tiers) * Column, Span - 0.75);
+            var colour = new SolidColorBrush(Color.Parse(StatusColors.Hex(line.IsMax ? ConnectionStatus.Purple : ConnectionStatus.Orange)));
+            context.DrawLine(new Pen(colour, 1.5, line.IsMax ? null : dash), new Point(x, 0), new Point(x, h));
+            if (IsHeader && line.Tag is { } tag)
             {
-                return;
+                var label = new FormattedText(tag, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 8, colour);
+                context.DrawText(label, new Point(Math.Min(x - label.Width / 2, Span - label.Width), 0));
             }
-            var x = X(at) + step / 2;
-            context.DrawLine(new Pen(new SolidColorBrush(Color.Parse(StatusColors.Hex(colour))), 1.5, dash), new Point(x, 0), new Point(x, h));
         }
-        Limit(Recommended, ConnectionStatus.Orange, new DashStyle([3, 2], 0));
-        Limit(Max, ConnectionStatus.Purple, null);
     }
 }
