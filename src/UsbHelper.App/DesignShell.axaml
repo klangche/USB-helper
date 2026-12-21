@@ -123,6 +123,23 @@
       <Setter Property="CornerRadius" Value="12" />
       <Setter Property="Padding" Value="14,7" />
     </Style>
+    <!-- The rail's arrow: a quiet round button that only shows a soft fill on hover. -->
+    <Style Selector="ToggleButton.railtoggle">
+      <Setter Property="Width" Value="30" />
+      <Setter Property="Height" Value="30" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="15" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ToggleButton.railtoggle:pointerover /template/ ContentPresenter, ToggleButton.railtoggle:checked /template/ ContentPresenter, ToggleButton.railtoggle:checked:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#1F007AFF" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="15" />
+    </Style>
     <!-- The tab strip is replaced by the sidebar list. -->
     <Style Selector="TabControl#Tabs /template/ ItemsPresenter#PART_ItemsPresenter">
       <Setter Property="IsVisible" Value="False" />
@@ -292,25 +309,31 @@
     <!-- The overall status, always in view and full height (owner 2026-12-21): a slim rail that opens to a panel, an arrow icon moves between the two.
          A wide window opens it by itself; a click on the arrow wins from then on. -->
     <!-- The slot keeps the closed rail's width; the open panel grows to the left, over the content, and never pushes it (owner 2026-12-21). -->
-    <Panel DockPanel.Dock="Right" Width="52" ZIndex="20">
-    <Border x:Name="StatusRail" HorizontalAlignment="Right" VerticalAlignment="Stretch" Width="40" Padding="8,8" Margin="0,0,12,12" CornerRadius="16"
+    <Panel DockPanel.Dock="Right" Width="56" ZIndex="20">
+    <Border x:Name="StatusRail" HorizontalAlignment="Right" VerticalAlignment="Stretch" Width="44" Padding="8,8" Margin="0,0,12,12" CornerRadius="16"
             Background="{DynamicResource V2Surface}" BorderBrush="{DynamicResource V2Line}" BorderThickness="1">
       <DockPanel>
-        <ToggleButton x:Name="RailToggle" DockPanel.Dock="Top" HorizontalAlignment="Right" Padding="6" Background="Transparent" IsChecked="False"
+        <ToggleButton x:Name="RailToggle" Classes="railtoggle" DockPanel.Dock="Top" HorizontalAlignment="Right" IsChecked="False"
                       Click="RailToggleClicked" AutomationProperties.Name="Overall status" ToolTip.Tip="Overall status">
-          <Path x:Name="RailArrow" Stroke="{DynamicResource SystemControlForegroundBaseMediumBrush}" StrokeThickness="1.8" Data="M 7,2 L 3,6 L 7,10" />
+          <Path x:Name="RailArrow" Stroke="{DynamicResource SystemControlForegroundBaseMediumBrush}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center" Data="M 7,2 L 3,6 L 7,10" />
         </ToggleButton>
-        <StackPanel x:Name="RailOpen" IsVisible="False" Width="210" Spacing="6" Margin="4,4,0,0">
-          <TextBlock Text="Overall status" FontWeight="SemiBold" />
-          <Border CornerRadius="{DynamicResource BannerRadius}" Padding="{DynamicResource BannerPadding}"
+        <StackPanel x:Name="RailOpen" IsVisible="False" Width="264" Spacing="10" Margin="6,4,0,0">
+          <TextBlock Text="Overall status" FontWeight="SemiBold" FontSize="15" Opacity="0.7" />
+          <Border CornerRadius="14" Padding="16,14"
                   Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}">
-            <TextBlock Text="{Binding OverallText}" Foreground="White" FontWeight="Bold" FontSize="15" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding OverallText}" Foreground="White" FontWeight="Bold" FontSize="22" TextWrapping="Wrap" />
           </Border>
           <TextBlock Text="{Binding ProfileMenuText}" Opacity="0.8" TextWrapping="Wrap" />
           <TextBlock Text="{Binding DetectedComputer}" Opacity="0.8" TextWrapping="Wrap" />
         </StackPanel>
         <StackPanel x:Name="RailClosed" Spacing="8" HorizontalAlignment="Center" Margin="0,6,0,0">
           <Ellipse Width="12" Height="12" HorizontalAlignment="Center" Fill="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
+          <!-- The status word, turned 90 degrees so it reads down the slim rail. -->
+          <LayoutTransformControl HorizontalAlignment="Center" Margin="0,8,0,0">
+            <LayoutTransformControl.LayoutTransform><RotateTransform Angle="90" /></LayoutTransformControl.LayoutTransform>
+            <TextBlock Text="{Binding OverallWord}" FontWeight="SemiBold" FontSize="15"
+                       Foreground="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
+          </LayoutTransformControl>
         </StackPanel>
       </DockPanel>
     </Border>

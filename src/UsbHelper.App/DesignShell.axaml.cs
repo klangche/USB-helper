@@ -14,6 +14,14 @@ public partial class DesignShell : UserControl
     public DesignShell()
     {
         InitializeComponent();
+        // The rail states the overall status, so the Results panel does not repeat it as a banner.
+        Results.Loaded += (_, _) =>
+        {
+            if (Results.FindControl<Border>("OverallBanner") is { } banner)
+            {
+                banner.IsVisible = false;
+            }
+        };
         if (MotionPolicy.Reduced)
         {
             // Reduce Motion: no page movement or fade (Controlroom rule 28), the tab simply changes.
@@ -64,7 +72,7 @@ public partial class DesignShell : UserControl
         RailOpen.IsVisible = open;
         RailClosed.IsVisible = !open;
         // Open, the panel is wider than its slot and floats over the content with a soft shadow.
-        StatusRail.Width = open ? 244 : 40;
+        StatusRail.Width = open ? 300 : 44;
         StatusRail.BoxShadow = open ? BoxShadows.Parse("0 8 30 0 #30000000") : default;
         // The arrow points right when the panel can be closed, left when it can be opened.
         RailArrow.Data = Geometry.Parse(open ? "M 3,2 L 7,6 L 3,10" : "M 7,2 L 3,6 L 7,10");
