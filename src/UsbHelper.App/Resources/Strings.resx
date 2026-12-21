@@ -2406,6 +2406,36 @@ This version keeps running.</value>
   <data name="TestsRecordSilent" xml:space="preserve">
     <value>The recording was stopped and thrown away: no sound above {1:0} dBFS for {0:0} seconds. Check the microphone and press Record to try again.</value>
   </data>
+  <data name="TestsMicDenied" xml:space="preserve">
+    <value>The system does not allow the microphone for this app. Allow it in Privacy and Security, Microphone, then press Record again.</value>
+  </data>
+  <data name="TestsOpenSettings" xml:space="preserve">
+    <value>Open microphone settings</value>
+  </data>
+  <data name="TestsPlayRecording" xml:space="preserve">
+    <value>Play recording</value>
+  </data>
+  <data name="TestsQualityNone" xml:space="preserve">
+    <value>What it can do is not reported by the system.</value>
+  </data>
+  <data name="TestsQualityGood" xml:space="preserve">
+    <value>Good for video conferencing.</value>
+  </data>
+  <data name="TestsQualityAudioPoor" xml:space="preserve">
+    <value>Too low for video conferencing (speech needs at least 16 kHz).</value>
+  </data>
+  <data name="TestsQualityCameraPoor" xml:space="preserve">
+    <value>Weak for video conferencing (below 720p at 30 fps).</value>
+  </data>
+  <data name="TestsQualityAudio" xml:space="preserve">
+    <value>Up to {0:0.#} kHz. {1}</value>
+  </data>
+  <data name="TestsQualityCamera" xml:space="preserve">
+    <value>Up to {0}×{1} at {2:0.#} fps. {3}</value>
+  </data>
+  <data name="TestsRecordingNow" xml:space="preserve">
+    <value>Recording {0}. Speak now.</value>
+  </data>
   <data name="TestsMicrophone" xml:space="preserve">
     <value>Microphone</value>
   </data>
