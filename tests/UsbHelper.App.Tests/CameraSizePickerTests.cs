@@ -54,4 +54,30 @@ public class CameraSizePickerTests
         vm.OutputChoice = vm.OutputChoices[0];
         Assert.False(vm.PlaySoundCommand.CanExecute(null));
     }
+
+    [Fact]
+    public void The_slider_starts_at_the_speakers_system_volume_sets_it_and_says_when_it_cannot()
+    {
+        var speaker = new AudioDevice("Speaker", true, default);
+        var set = new List<double>();
+        var vm = new AvTestsViewModel(() => ([], [speaker]), (_, _, _, _) => Task.FromResult<AudioRecording>(null!), (_, _, _, _, _, _) => Task.CompletedTask)
+        {
+            ReadSystemVolume = _ => 0.35,
+            WriteSystemVolume = (_, level) =>
+            {
+                set.Add(level);
+                return true;
+            },
+        };
+        vm.Refresh();
+        Assert.Equal(35, vm.Volume);
+        Assert.True(vm.VolumeControllable);
+        vm.Volume = 80;
+        Assert.Equal([0.8], set);
+
+        vm.ReadSystemVolume = _ => null;
+        vm.Output = new AudioDevice("USB speaker", false, default);
+        Assert.False(vm.VolumeControllable);
+        Assert.NotEmpty(vm.VolumeNote);
+    }
 }

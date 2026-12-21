@@ -114,23 +114,31 @@ public partial class TestsView : UserControl
     // A choice picked in a popup closes the popup.
     private void PickChosen(object? sender, SelectionChangedEventArgs e)
     {
-        if (sender is Visual visual && TopLevel.GetTopLevel(visual) is PopupRoot { Parent: Popup popup })
+        // Which popup holds the list: a real popup window (its root) or, where popups are drawn in the window itself (macOS),
+        // the Popup that is the list's logical ancestor. Closed once the click has settled.
+        var popup = sender is Visual visual && TopLevel.GetTopLevel(visual) is PopupRoot { Parent: Popup root } ? root : null;
+        for (var node = sender as Avalonia.LogicalTree.ILogical; popup == null && node != null; node = node.LogicalParent)
         {
-            // Closed once the click has settled, so a list that changes under it cannot keep the popup open.
+            popup = node as Popup;
+        }
+        if (popup != null)
+        {
             Dispatcher.UIThread.Post(() => popup.IsOpen = false);
         }
     }
 
-    // The live numbers sit beside the camera box when there is room for both; in a narrow column they go under it, so the box keeps its size.
+    // The camera box is always centred under the selectors. The live numbers sit beside it when both sides of the centred box have
+    // room for them; in a narrower column they go under it, so the box keeps its size and its place.
     private void CameraAreaResized(object? sender, SizeChangedEventArgs e)
     {
-        var beside = e.NewSize.Width >= 562;
-        CameraArea.ColumnDefinitions[0].MaxWidth = 400;
-        CameraArea.ColumnDefinitions[1].Width = beside ? new GridLength(12) : new GridLength(0);
-        CameraArea.ColumnDefinitions[2].Width = beside ? GridLength.Auto : new GridLength(0);
-        CameraArea.ColumnDefinitions[2].MaxWidth = beside ? 150 : 0;
+        var beside = CameraColumn.Bounds.Width >= 400 + (2 * (12 + 150));
+        Grid.SetColumn(CameraBox, beside ? 1 : 0);
+        Grid.SetColumnSpan(CameraBox, beside ? 1 : 3);
         Grid.SetColumn(CameraNumbers, beside ? 2 : 0);
+        Grid.SetColumnSpan(CameraNumbers, beside ? 1 : 3);
         Grid.SetRow(CameraNumbers, beside ? 0 : 1);
-        CameraNumbers.Margin = beside ? default : new Thickness(0, 8, 0, 0);
+        CameraNumbers.MaxWidth = beside ? 150 : double.PositiveInfinity;
+        CameraNumbers.HorizontalAlignment = beside ? Avalonia.Layout.HorizontalAlignment.Left : Avalonia.Layout.HorizontalAlignment.Center;
+        CameraNumbers.Margin = beside ? new Thickness(12, 0, 0, 0) : new Thickness(0, 8, 0, 0);
     }
 }
