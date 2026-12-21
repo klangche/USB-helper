@@ -251,17 +251,16 @@ internal static class ReportTree
         var at = RulerX(right, Math.Clamp(tier, 1, 7));
         canvas.DrawLine(left, middle, at, middle, fill);
         ReportPdf.Dot(canvas, at, middle, 3, colour);
-        // The computer's own hubs: a dotted bar of another colour over the real one, ending in a ring.
+        // The computer's own hubs: the same line goes on from the real tier, dotted in another colour, ending in a ring.
         if (row.BarWithComputer is { } with && with > tier)
         {
             var teal = SKColor.Parse("#00A6C8");
-            var y = middle - 4;
             var to = RulerX(right, Math.Clamp(with, 1, 7));
-            using var dotted = ReportPdf.Line(teal, 1.5f);
+            using var dotted = ReportPdf.Line(teal, 2);
             dotted.PathEffect = SKPathEffect.CreateDash([0.8f, 2], 0);
-            canvas.DrawLine(left, y, to, y, dotted);
+            canvas.DrawLine(at + 3, middle, to, middle, dotted);
             using var ring = ReportPdf.Line(teal, 1);
-            canvas.DrawCircle(to, y, 2.5f, ring);
+            canvas.DrawCircle(to, middle, 3, ring);
         }
     }
 }

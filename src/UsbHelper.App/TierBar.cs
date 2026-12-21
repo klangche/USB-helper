@@ -151,14 +151,13 @@ public sealed class TierBar : Control
                 var fill = tier > Tiers ? new SolidColorBrush(Color.Parse(StatusColors.Hex(ConnectionStatus.Red))) : Fill ?? Brushes.Green;
                 context.DrawLine(new Pen(fill, 3, lineCap: PenLineCap.Round), new Point(2, mid), new Point(Math.Max(2, X(shown)), mid));
                 context.DrawEllipse(fill, null, new Point(X(shown), mid), 4.5, 4.5);
-                // With the computer's hubs: a dotted bar over the real one, in its own colour, ending in a ring.
+                // With the computer's hubs: the same line goes on from the real tier, dotted in its own colour, ending in a ring.
                 if (WithComputer is { } with && with > tier)
                 {
                     var upTo = Math.Clamp(with, 1, Tiers);
                     var colour = new SolidColorBrush(Color.Parse("#00A6C8"));
-                    var y = mid - 6;
-                    context.DrawLine(new Pen(colour, 2.5, new DashStyle([1, 2], 0), PenLineCap.Round), new Point(2, y), new Point(X(upTo), y));
-                    context.DrawEllipse(null, new Pen(colour, 1.75), new Point(X(upTo), y), 4, 4);
+                    context.DrawLine(new Pen(colour, 3, new DashStyle([0.7, 1.6], 0), PenLineCap.Round), new Point(X(shown) + 4.5, mid), new Point(X(upTo), mid));
+                    context.DrawEllipse(null, new Pen(colour, 1.75), new Point(X(upTo), mid), 4.5, 4.5);
                 }
             }
         }
