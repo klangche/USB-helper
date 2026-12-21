@@ -1370,10 +1370,13 @@ public sealed class NodeViewModel : ObservableObject
             depth = halfDepth;
         }
         // "Audio Tier 3, 1 hub in front": a camera's or audio device's kind before its tier; the row shows the kind as a badge.
-        TierText = !IsDisconnected && node.Kind is UsbNodeKind.Hub or UsbNodeKind.Device && depth != null ? DepthLine(depth) : null;
+        // The computer's own hubs (this computer measured, or a simulated laptop) never move the real tree: they are added
+        // to the text as "Tier 3+1" and drawn as the dotted bar.
+        var showsTier = !IsDisconnected && node.Kind is UsbNodeKind.Hub or UsbNodeKind.Device && depth != null;
+        var extra = showsTier ? context.ComputerHubs?.Invoke(node.Id) ?? 0 : 0;
+        TierText = showsTier ? DepthLine(depth!, extra) : null;
         Tier = TierText != null ? depth!.Tier : null;
         SetBar(context, DeviceKind, Tier);
-        var extra = Tier != null ? context.ComputerHubs?.Invoke(node.Id) ?? 0 : 0;
         BarWithComputer = extra > 0 ? Tier + extra : null;
         DepthText = TierText != null && KindWord(DeviceKind) is { } word ? word + " " + TierText : TierText;
         PortType = node.Kind == UsbNodeKind.Port && node.UsbC == true ? Strings.UsbCPort : null;
@@ -1420,12 +1423,17 @@ public sealed class NodeViewModel : ObservableObject
     /// <summary>
     /// "Tier 4, 2 hubs in front" (#307): the hubs in front are information only, and are left out when there are none.
     /// </summary>
-    internal static string DepthLine(ConnectionDepth depth) => depth.HubsInFront switch
+    internal static string DepthLine(ConnectionDepth depth, int computerHubs = 0)
     {
-        0 => string.Format(CultureInfo.CurrentCulture, Strings.NodeDepthTip, depth.Tier),
-        1 => string.Format(CultureInfo.CurrentCulture, Strings.NodeDepthTipOneHub, depth.Tier),
-        _ => string.Format(CultureInfo.CurrentCulture, Strings.NodeDepthTipHubs, depth.Tier, depth.HubsInFront),
-    };
+        // The tier as the tree counts it, then the computer's own hubs added: "3+1".
+        var tier = computerHubs > 0 ? string.Create(CultureInfo.CurrentCulture, $"{depth.Tier}+{computerHubs}") : depth.Tier.ToString(CultureInfo.CurrentCulture);
+        return depth.HubsInFront switch
+        {
+            0 => string.Format(CultureInfo.CurrentCulture, Strings.NodeDepthTip, tier),
+            1 => string.Format(CultureInfo.CurrentCulture, Strings.NodeDepthTipOneHub, tier),
+            _ => string.Format(CultureInfo.CurrentCulture, Strings.NodeDepthTipHubs, tier, depth.HubsInFront),
+        };
+    }
 
     private void UpdateChildren(
         IReadOnlyList<(UsbNode Node, bool Disconnected)> wanted, DiagnosticReport report, IReadOnlyDictionary<string, CableMark> marks,

@@ -40,10 +40,10 @@
     <x:Double x:Key="BannerFontSize">13</x:Double>
     <!-- The header choices open as popups in the middle of the window, not as drop-down lists. -->
           <Flyout x:Key="GuidesFlyout" Placement="Center">
-            <ItemsControl ItemsSource="{Binding Guides}">
+            <ItemsControl ItemsSource="{Binding Guides}" MinWidth="560">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:GuideOption">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
+                  <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,3">
                     <RadioButton Classes="chip" GroupName="DesignGuides" IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsEnabled}" Content="{Binding Label}" />
                     <!-- The ProAV mark (#299) and the ⓘ with the philosophy's details (#397), as in the classic selector. -->
                     <Border IsVisible="{Binding IsProAv}" Background="{DynamicResource AppBadgeNeutral}" CornerRadius="2" Padding="3,0" VerticalAlignment="Center"
@@ -73,7 +73,7 @@
             <!-- Simulate laptop (#774): one list, laptops and machines with known issues, any number ticked; each ticked line is its own result row. Wide, wrapping text, never a sideways scroll.
                  Report laptop sits last (#189): the profile on the clipboard, the project's form in the browser (#487) and a popup. -->
             <!-- One menu (owner 2026-12-18): the systems on top, then the computers to simulate. A fixed size, so the menu never jumps while searching or ticking. -->
-            <StackPanel Spacing="4" Width="520">
+            <StackPanel Spacing="8" Width="720">
             <ItemsControl ItemsSource="{Binding PlatformGroups}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:PlatformGroup">
@@ -143,14 +143,15 @@
       <Setter Property="CornerRadius" Value="18" />
       <Setter Property="Padding" Value="14" />
     </Style>
+    <!-- Measured: a soft blue tint with a blue edge and blue text, not a solid fill. -->
     <Style Selector="ToggleButton.thiscomputer:checked /template/ ContentPresenter">
-      <Setter Property="Background" Value="#007AFF" />
-      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Background" Value="#1F007AFF" />
+      <Setter Property="Foreground" Value="#007AFF" />
       <Setter Property="BorderBrush" Value="#007AFF" />
     </Style>
     <Style Selector="ToggleButton.thiscomputer:checked:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#0A84FF" />
-      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Background" Value="#33007AFF" />
+      <Setter Property="Foreground" Value="#007AFF" />
     </Style>
     <Style Selector="ToggleButton.thiscomputer:checked TextBlock.notmeasured">
       <Setter Property="IsVisible" Value="False" />

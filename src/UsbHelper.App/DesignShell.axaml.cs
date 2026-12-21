@@ -18,7 +18,7 @@ public partial class DesignShell : UserControl
         // The status panel slides out over the content (Reduce Motion: it just appears).
         if (!MotionPolicy.Reduced)
         {
-            StatusRail.Transitions = new Transitions { new DoubleTransition { Property = WidthProperty, Duration = TimeSpan.FromMilliseconds(220), Easing = new Avalonia.Animation.Easings.CubicEaseOut() } };
+            StatusRail.Transitions = new Transitions { new DoubleTransition { Property = WidthProperty, Duration = TimeSpan.FromMilliseconds(220), Easing = new Avalonia.Animation.Easings.CubicEaseInOut() } };
         }
         // The rail states the overall status, so the Results panel does not repeat it as a banner.
         Results.Loaded += (_, _) =>
