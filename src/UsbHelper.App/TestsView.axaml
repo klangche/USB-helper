@@ -276,19 +276,20 @@
               <Panel Classes="v1only"><ComboBox ItemsSource="{Binding CameraModes}" SelectedItem="{Binding ChosenMode}" HorizontalAlignment="Stretch" /></Panel>
               <!-- A fixed 16:9 box that never changes size, with or without a picture; the picture is fitted inside, never stretched.
                    The live numbers sit beside it. -->
-              <Grid ColumnDefinitions="Auto,12,*">
-                <Border Width="400" Height="225" Background="Black" CornerRadius="6" ClipToBounds="True">
+              <!-- The box scales down to fit a narrow window, always 16:9 and rounded, never cut off. -->
+              <Viewbox Stretch="Uniform" StretchDirection="DownOnly" MaxWidth="400" HorizontalAlignment="Left">
+                <Border Width="400" Height="225" Background="Black" CornerRadius="14" ClipToBounds="True">
                   <Grid>
                     <Image Source="{Binding Preview}" IsVisible="{Binding ShowsPreview}" Stretch="Uniform" StretchDirection="DownOnly" />
                     <TextBlock Text="{Binding NoPictureText}" IsVisible="{Binding ShowsNoPicture}" TextWrapping="Wrap" Opacity="0.7" Foreground="White"
                                Margin="12" VerticalAlignment="Center" TextAlignment="Center" />
                   </Grid>
                 </Border>
-                <StackPanel Grid.Column="2" Spacing="6">
-                  <TextBlock Text="{Binding FpsText}" FontSize="12" TextWrapping="Wrap" ToolTip.Tip="{x:Static res:Strings.TestsCameraLiveTip}" />
-                  <TextBlock Text="{Binding CameraText}" IsVisible="{Binding ShowsCamera}" TextWrapping="Wrap" FontSize="12" />
-                </StackPanel>
-              </Grid>
+              </Viewbox>
+              <StackPanel Spacing="6">
+                <TextBlock Text="{Binding FpsText}" FontSize="12" TextWrapping="Wrap" ToolTip.Tip="{x:Static res:Strings.TestsCameraLiveTip}" />
+                <TextBlock Text="{Binding CameraText}" IsVisible="{Binding ShowsCamera}" TextWrapping="Wrap" FontSize="12" />
+              </StackPanel>
             </StackPanel>
           </Grid>
         </Border>

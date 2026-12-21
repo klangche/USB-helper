@@ -149,6 +149,19 @@
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="CornerRadius" Value="15" />
     </Style>
+    <!-- A slim, soft scrollbar that sits a little in from the edge. -->
+    <Style Selector="ScrollBar">
+      <Setter Property="Margin" Value="0,8,6,8" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ScrollBar /template/ Thumb">
+      <Setter Property="Background" Value="#55808EA0" />
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="ScrollBar /template/ Thumb /template/ Border">
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="#55808EA0" />
+    </Style>
     <!-- The tab strip is replaced by the sidebar list. -->
     <Style Selector="TabControl#Tabs /template/ ItemsPresenter#PART_ItemsPresenter">
       <Setter Property="IsVisible" Value="False" />
