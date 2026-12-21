@@ -23,15 +23,6 @@ public sealed record AppSettings
     /// <summary>The checked profiles are kept for the next start.</summary>
     public bool RememberCheckedProfiles { get; set; }
 
-    /// <summary>The visual overview's layout (#695), an <see cref="Overview.OverviewLayoutKind"/> name, for the window, the PDF and the export.</summary>
-    public string OverviewLayout { get; set; } = nameof(Overview.OverviewLayoutKind.TopToBottom);
-
-    /// <summary>The PDF report has a page with the visual overview (#695).</summary>
-    public bool OverviewInPdf { get; set; } = true;
-
-    /// <summary>The export popup ticks the visual overview (overview.png) at first (#695).</summary>
-    public bool OverviewInExport { get; set; }
-
     /// <summary>Light or dark: "System" follows the operating system (the default), else "Light" or "Dark".</summary>
     public string ColorMode { get; set; } = "System";
 

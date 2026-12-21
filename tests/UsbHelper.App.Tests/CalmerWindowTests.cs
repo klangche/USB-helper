@@ -70,6 +70,25 @@ public class CalmerWindowTests
         Assert.Contains("built-in hubs: 1 (measured: tier limit 6)", window.Roots[0].Text, StringComparison.Ordinal);
     }
 
+    // Owner 2026-12-21: measuring this computer never moves the real tree. The rows keep their tier; the computer's own hubs
+    // are added to the text as "3+1" and drawn as the dotted bar.
+    [Fact]
+    public void MeasuringTheComputerKeepsTheTierAndAddsItsHubsAsPlusN()
+    {
+        var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: "macos-apple-silicon"), () => Monitors);
+        window.Load([Desk[0] with { TierLimit = 6 }]);
+        var raw = Flat(window.Roots[0]).Where(row => row.Tier != null).ToDictionary(row => row.Id, row => (row.Tier, row.TierText));
+        Assert.NotEmpty(raw);
+
+        window.IncludeThisComputer = true; // Off at every start.
+        var measured = Flat(window.Roots[0]).Where(row => row.Tier != null).ToList();
+
+        Assert.Equal(raw.Keys.Order(), measured.Select(row => row.Id).Order());
+        Assert.All(measured, row => Assert.Equal(raw[row.Id].Tier, row.Tier));
+        Assert.All(measured, row => Assert.Equal(row.Tier + 1, row.BarWithComputer));
+        Assert.All(measured, row => Assert.Contains($"Tier {row.Tier}+1", row.TierText, StringComparison.Ordinal));
+    }
+
     // Controllers that measure different hidden hubs: no single number holds for every tier, so none is named.
     [Fact]
     public void ControllersThatDisagreeNameNoHiddenHubs()

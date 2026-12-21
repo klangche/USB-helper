@@ -1131,10 +1131,11 @@ public sealed class NodeViewModel : ObservableObject
     private const string RouterPrefix = "usb4|";
 
     // "1" for "USB-C port 1": the port box shows the number, the row the name.
+    // "Port 2" gives 2, and so does "Port 5 on USB Root Hub (USB 3.0) (1)": the badge holds only the number, never the whole name again.
     private static string? TrailingNumber(string name) =>
         name.LastIndexOf(' ') is var at && at >= 0 && int.TryParse(name.AsSpan(at + 1), NumberStyles.None, CultureInfo.InvariantCulture, out _)
             ? name[(at + 1)..]
-            : null;
+            : System.Text.RegularExpressions.Regex.Match(name, @"^Port (\d+)\b") is { Success: true } match ? match.Groups[1].Value : null;
 
     // Top down, once every item knows its path status: the trunk colours and the guide columns of the window's rows.
     // On the host the Displays line is a trunk of its own (#828): the USB rows draw it as a guide column left of their
@@ -1262,28 +1263,24 @@ public sealed class NodeViewModel : ObservableObject
         (long? Recommended, long? Max) Limits(UsbDeviceKind? of) => context.TierLimits?.Invoke(of) ?? (null, null);
         var general = Limits(null);
         var lines = new List<RulerLine>();
-        void Add((long? Recommended, long? Max) limits, string? tag)
+        // The general lines have no tag; a limit only for a camera (C), audio (A) or both together, multimedia (M), gets its own
+        // line, and kinds with the same limit share one line, tagged "C/M" and so on.
+        void Add((long? Recommended, long? Max) limits, bool isMax)
         {
-            if (limits.Recommended is { } recommended && recommended >= 1 && (tag == null || recommended != general.Recommended))
+            if ((isMax ? limits.Max : limits.Recommended) is { } at && at >= 1)
             {
-                lines.Add(new RulerLine(recommended, false, tag));
-            }
-            if (limits.Max is { } max && max >= 1 && (tag == null || max != general.Max))
-            {
-                lines.Add(new RulerLine(max, true, tag));
+                lines.Add(new RulerLine(at, isMax, null));
             }
         }
-        Add(general, null);
-        var camera = Limits(UsbDeviceKind.Camera);
-        var audio = Limits(UsbDeviceKind.Audio);
-        if (camera == audio)
+        Add(general, false);
+        Add(general, true);
+        foreach (var isMax in new[] { false, true })
         {
-            Add(camera, "A+C");
-        }
-        else
-        {
-            Add(camera, "C");
-            Add(audio, "A");
+            var kinds = new[] { ("C", Limits(UsbDeviceKind.Camera)), ("A", Limits(UsbDeviceKind.Audio)), ("M", Limits(UsbDeviceKind.CameraAndAudio)) }
+                .Select(kind => (kind.Item1, At: isMax ? kind.Item2.Max : kind.Item2.Recommended))
+                .Where(kind => kind.At is >= 1 && kind.At != (isMax ? general.Max : general.Recommended))
+                .GroupBy(kind => kind.At!.Value);
+            lines.AddRange(kinds.Select(group => new RulerLine(group.Key, isMax, string.Join("/", group.Select(kind => kind.Item1)))));
         }
         // A new list each time would tell every row it changed; only a different set of lines does.
         if (!lines.SequenceEqual(BarLines))
@@ -1373,10 +1370,13 @@ public sealed class NodeViewModel : ObservableObject
             depth = halfDepth;
         }
         // "Audio Tier 3, 1 hub in front": a camera's or audio device's kind before its tier; the row shows the kind as a badge.
-        TierText = !IsDisconnected && node.Kind is UsbNodeKind.Hub or UsbNodeKind.Device && depth != null ? DepthLine(depth) : null;
+        // The computer's own hubs (this computer measured, or a simulated laptop) never move the real tree: they are added
+        // to the text as "Tier 3+1" and drawn as the dotted bar.
+        var showsTier = !IsDisconnected && node.Kind is UsbNodeKind.Hub or UsbNodeKind.Device && depth != null;
+        var extra = showsTier ? context.ComputerHubs?.Invoke(node.Id) ?? 0 : 0;
+        TierText = showsTier ? DepthLine(depth!, extra) : null;
         Tier = TierText != null ? depth!.Tier : null;
         SetBar(context, DeviceKind, Tier);
-        var extra = Tier != null ? context.ComputerHubs?.Invoke(node.Id) ?? 0 : 0;
         BarWithComputer = extra > 0 ? Tier + extra : null;
         DepthText = TierText != null && KindWord(DeviceKind) is { } word ? word + " " + TierText : TierText;
         PortType = node.Kind == UsbNodeKind.Port && node.UsbC == true ? Strings.UsbCPort : null;
@@ -1423,12 +1423,17 @@ public sealed class NodeViewModel : ObservableObject
     /// <summary>
     /// "Tier 4, 2 hubs in front" (#307): the hubs in front are information only, and are left out when there are none.
     /// </summary>
-    internal static string DepthLine(ConnectionDepth depth) => depth.HubsInFront switch
+    internal static string DepthLine(ConnectionDepth depth, int computerHubs = 0)
     {
-        0 => string.Format(CultureInfo.CurrentCulture, Strings.NodeDepthTip, depth.Tier),
-        1 => string.Format(CultureInfo.CurrentCulture, Strings.NodeDepthTipOneHub, depth.Tier),
-        _ => string.Format(CultureInfo.CurrentCulture, Strings.NodeDepthTipHubs, depth.Tier, depth.HubsInFront),
-    };
+        // The tier as the tree counts it, then the computer's own hubs added: "3+1".
+        var tier = computerHubs > 0 ? string.Create(CultureInfo.CurrentCulture, $"{depth.Tier}+{computerHubs}") : depth.Tier.ToString(CultureInfo.CurrentCulture);
+        return depth.HubsInFront switch
+        {
+            0 => string.Format(CultureInfo.CurrentCulture, Strings.NodeDepthTip, tier),
+            1 => string.Format(CultureInfo.CurrentCulture, Strings.NodeDepthTipOneHub, tier),
+            _ => string.Format(CultureInfo.CurrentCulture, Strings.NodeDepthTipHubs, tier, depth.HubsInFront),
+        };
+    }
 
     private void UpdateChildren(
         IReadOnlyList<(UsbNode Node, bool Disconnected)> wanted, DiagnosticReport report, IReadOnlyDictionary<string, CableMark> marks,

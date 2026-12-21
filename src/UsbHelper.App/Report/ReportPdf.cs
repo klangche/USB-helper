@@ -3,7 +3,6 @@ using System.Xml;
 using SkiaSharp;
 using Svg;
 using Svg.Skia;
-using UsbHelper.App.Overview;
 using UsbHelper.App.Resources;
 using UsbHelper.App.ViewModels;
 using UsbHelper.Core.Diagnostics;
@@ -53,7 +52,7 @@ public static class ReportPdf
         var layout = new ReportLayout();
         // Drawn after the layout, so it lives until the document is written.
         using var logo = model.LogoPath == null ? null : Logo.Load(model.LogoPath);
-        // Owner 2026-12-10: the summary and tree first; the results on a page of their own; the overview always last.
+        // Owner 2026-12-10: the summary and tree first; the results on a page of their own. The tier ruler on the tree stands where the overview page was.
         Header(layout, model, logo);
         Summary(layout, model);
         ReportTree.Place(layout, model.Tree);
@@ -64,7 +63,6 @@ public static class ReportPdf
         PortsTested(layout, model);
         TestsRun(layout, model);
         Findings(layout, model);
-        Overview(layout, model);
 
         var computer = string.Join(" ", new[] { model.Computer.Manufacturer, model.Computer.Model }.OfType<string>());
         var metadata = SKDocumentPdfMetadata.Default;
@@ -112,27 +110,6 @@ public static class ReportPdf
     internal static string Capitalized(string word) => word.Length == 0 ? word : char.ToUpperInvariant(word[0]) + word[1..];
 
     internal const float HeadingHeight = 22;
-
-    // The overview's scale in the PDF (owner 2026-12-11: it was too bulky): its cards and names a little smaller than the
-    // report's text, never zoomed up to fill the page.
-    internal const float OverviewZoom = 0.8f;
-
-    // The visual overview (#695) on the last page of its own: 56 points a tier at OverviewZoom, always 7 tiers (Circles as
-    // tall as the page is wide), at most a page. The drawing takes the font lock itself; pages are drawn under the lock on
-    // this thread, and the lock is re-entrant.
-    private static void Overview(ReportLayout layout, ReportModel model)
-    {
-        if (model.Overview is not { } root)
-        {
-            return;
-        }
-        var wanted = model.OverviewLayout == OverviewLayoutKind.Circles ? ReportLayout.Width + 16 : ((OverviewNode.ShownTiers * 56) + 32) * OverviewZoom;
-        var height = Math.Min(wanted, ReportLayout.Bottom - ReportLayout.Top - HeadingHeight - 0.5f);
-        layout.NewPage();
-        Heading(layout, Strings.OverviewTitle, height);
-        layout.Place(height, (canvas, top) =>
-            OverviewDrawing.Draw(canvas, root, model.OverviewLayout, SKRect.Create(ReportLayout.Left, top, ReportLayout.Width, height), OverviewZoom));
-    }
 
     // A section heading, kept with the first <paramref name="next"/> points of its content, at most what a page holds
     // below it, so content taller than a page never leaves an empty page. Space separates the sections, not a rule (#247).

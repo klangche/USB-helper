@@ -18,7 +18,7 @@ public partial class DesignShell : UserControl
         // The status panel slides out over the content (Reduce Motion: it just appears).
         if (!MotionPolicy.Reduced)
         {
-            StatusRail.Transitions = new Transitions { new DoubleTransition { Property = WidthProperty, Duration = TimeSpan.FromMilliseconds(220), Easing = new Avalonia.Animation.Easings.CubicEaseOut() } };
+            StatusRail.Transitions = new Transitions { new DoubleTransition { Property = WidthProperty, Duration = TimeSpan.FromMilliseconds(220), Easing = new Avalonia.Animation.Easings.CubicEaseInOut() } };
         }
         // The rail states the overall status, so the Results panel does not repeat it as a banner.
         Results.Loaded += (_, _) =>
@@ -57,14 +57,9 @@ public partial class DesignShell : UserControl
                     HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
                 };
                 HideCloseButtons(settingsPage);
-                // In this design the options are highlighted buttons, and the visual overview section is gone (the tree and the tier bar replace it).
+                // In this design the options are highlighted buttons.
                 settingsPage.Loaded += (_, _) =>
                 {
-                    foreach (var control in settingsPage.GetVisualDescendants().OfType<Control>().Where(c => c.Classes.Contains("overview")).ToList())
-                    {
-                        control.IsVisible = false;
-                    }
-
                     foreach (var box in settingsPage.GetVisualDescendants().OfType<CheckBox>())
                     {
                         box.Classes.Add("chip");

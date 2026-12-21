@@ -8,10 +8,15 @@
              x:Class="UsbHelper.App.ResultsArea"
              x:DataType="vm:MainViewModel">
       <ScrollViewer>
+        <ScrollViewer.Styles>
+          <!-- The headings keep their weight here; the new design lightens them from its own styles. -->
+          <Style Selector="TextBlock.head"><Setter Property="FontWeight" Value="Bold" /></Style>
+          <Style Selector="TextBlock.headsemi"><Setter Property="FontWeight" Value="SemiBold" /></Style>
+        </ScrollViewer.Styles>
         <StackPanel Spacing="10" Margin="8,0,18,0">
 
           <StackPanel IsVisible="{Binding HasDatabaseErrors}" Spacing="4">
-            <TextBlock Text="{x:Static res:Strings.DatabaseErrors}" FontWeight="Bold" TextWrapping="Wrap" Foreground="{DynamicResource AppDanger}" />
+            <TextBlock Classes="head" Text="{x:Static res:Strings.DatabaseErrors}" TextWrapping="Wrap" Foreground="{DynamicResource AppDanger}" />
             <ItemsControl ItemsSource="{Binding DatabaseErrors}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="x:String">
@@ -26,7 +31,7 @@
           </Border>
 
           <!-- Status field: every checked profile with its result word in its colour, for the selected controller. -->
-          <TextBlock Text="{x:Static res:Strings.StatusField}" FontWeight="Bold" Margin="0,8,0,0" />
+          <TextBlock Classes="head" Text="{x:Static res:Strings.StatusField}" Margin="0,8,0,0" />
           <TextBlock Text="{Binding StatusScope}" TextWrapping="Wrap" />
           <!-- The setup moved to another of the computer's ports (#342). -->
           <TextBlock Text="{Binding PortStatus}" IsVisible="{Binding HasPortStatus}" TextWrapping="Wrap" FontStyle="Italic" />
@@ -64,7 +69,7 @@
                           Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                           ToolTip.Tip="{Binding Hint}" AutomationProperties.HelpText="{Binding Hint}">
                     <DockPanel>
-                      <TextBlock DockPanel.Dock="Right" Text="{Binding Chevron}" FontWeight="Bold" Margin="8,0,0,0" VerticalAlignment="Center" />
+                      <TextBlock Classes="head" DockPanel.Dock="Right" Text="{Binding Chevron}" Margin="8,0,0,0" VerticalAlignment="Center" />
                       <TextBlock DockPanel.Dock="Right" Text="ⓘ" IsVisible="{Binding IsQuiet}" Opacity="0.7" Margin="8,0,0,0" VerticalAlignment="Center" />
                       <TextBlock DockPanel.Dock="Left" Text="{Binding Mark}" Foreground="{Binding Color, Converter={x:Static app:HexBrushConverter.Instance}}"
                                  Margin="0,0,6,0" VerticalAlignment="Center" />
@@ -96,7 +101,7 @@
           <!-- Counts table (#265), for what the status field covers: "Hubs: 3 (2+1)" (#298) and "Devices: 7" (#307), then one line per bus with
                its own hubs and deepest tier; one combined line when no bus is reported. Not shown when nothing is connected. -->
           <StackPanel IsVisible="{Binding HasBusCounts}" Spacing="2" Margin="0,8,0,0">
-            <TextBlock Text="{x:Static res:Strings.CountsTable}" FontWeight="Bold" />
+            <TextBlock Classes="head" Text="{x:Static res:Strings.CountsTable}" />
             <TextBlock Text="{Binding BusCountsHubs}" ToolTip.Tip="{x:Static res:Strings.CountsPerBusTip}" TextWrapping="Wrap" />
             <TextBlock Text="{Binding BusCountsDevices}" TextWrapping="Wrap" />
             <Grid ColumnDefinitions="3*,2*,3*" Opacity="0.7">
@@ -107,7 +112,7 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:BusCountsRow">
                   <Grid ColumnDefinitions="3*,2*,3*">
-                    <TextBlock Grid.Column="0" Text="{Binding Bus}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Classes="headsemi" Grid.Column="0" Text="{Binding Bus}" TextWrapping="Wrap" />
                     <TextBlock Grid.Column="1" Text="{Binding Hubs}" TextWrapping="Wrap" />
                     <TextBlock Grid.Column="2" Text="{Binding DeepestTier}" TextWrapping="Wrap" />
                   </Grid>
@@ -117,7 +122,7 @@
           </StackPanel>
 
           <!-- #399: a heading shows only when something is under it. -->
-          <TextBlock Text="{x:Static res:Strings.Disconnected}" FontWeight="Bold" Margin="0,8,0,0" IsVisible="{Binding HasDisconnected}" />
+          <TextBlock Classes="head" Text="{x:Static res:Strings.Disconnected}" Margin="0,8,0,0" IsVisible="{Binding HasDisconnected}" />
           <ItemsControl ItemsSource="{Binding Disconnected}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:DisconnectedItem">
@@ -129,12 +134,12 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
 
-          <TextBlock Text="{x:Static res:Strings.Findings}" FontWeight="Bold" Margin="0,8,0,0" IsVisible="{Binding HasFindings}" />
+          <TextBlock Classes="head" Text="{x:Static res:Strings.Findings}" Margin="0,8,0,0" IsVisible="{Binding HasFindings}" />
           <ItemsControl ItemsSource="{Binding Findings}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:FindingItem">
                 <StackPanel Margin="0,0,0,6">
-                  <TextBlock Text="{Binding Header}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <TextBlock Classes="headsemi" Text="{Binding Header}" TextWrapping="Wrap" />
                   <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
                 </StackPanel>
               </DataTemplate>

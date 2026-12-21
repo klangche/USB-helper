@@ -40,10 +40,10 @@
     <x:Double x:Key="BannerFontSize">13</x:Double>
     <!-- The header choices open as popups in the middle of the window, not as drop-down lists. -->
           <Flyout x:Key="GuidesFlyout" Placement="Center">
-            <ItemsControl ItemsSource="{Binding Guides}">
+            <ItemsControl ItemsSource="{Binding Guides}" MinWidth="560">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:GuideOption">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
+                  <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,3">
                     <RadioButton Classes="chip" GroupName="DesignGuides" IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsEnabled}" Content="{Binding Label}" />
                     <!-- The ProAV mark (#299) and the ⓘ with the philosophy's details (#397), as in the classic selector. -->
                     <Border IsVisible="{Binding IsProAv}" Background="{DynamicResource AppBadgeNeutral}" CornerRadius="2" Padding="3,0" VerticalAlignment="Center"
@@ -73,12 +73,12 @@
             <!-- Simulate laptop (#774): one list, laptops and machines with known issues, any number ticked; each ticked line is its own result row. Wide, wrapping text, never a sideways scroll.
                  Report laptop sits last (#189): the profile on the clipboard, the project's form in the browser (#487) and a popup. -->
             <!-- One menu (owner 2026-12-18): the systems on top, then the computers to simulate. A fixed size, so the menu never jumps while searching or ticking. -->
-            <StackPanel Spacing="4" Width="520">
+            <StackPanel Spacing="8" Width="720">
             <ItemsControl ItemsSource="{Binding PlatformGroups}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:PlatformGroup">
                     <DockPanel>
-                      <TextBlock Text="{Binding Name}" Width="120" DockPanel.Dock="Left" Margin="0,0,12,0" FontWeight="SemiBold" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Name}" Width="120" DockPanel.Dock="Left" Margin="0,0,12,0" FontWeight="Medium" VerticalAlignment="Center" />
                       <ItemsControl ItemsSource="{Binding Chips}">
                         <ItemsControl.ItemsPanel>
                           <ItemsPanelTemplate>
@@ -87,7 +87,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                           <DataTemplate x:DataType="vm:ProfileOption">
-                            <CheckBox Classes="chip" Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" Margin="0,0,8,6" />
+                            <CheckBox Classes="chip" Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" Margin="0,0,6,4" />
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
@@ -130,9 +130,9 @@
     </Style>
     <Style Selector="ToggleButton.thiscomputer">
       <Setter Property="CornerRadius" Value="12" />
-      <Setter Property="Padding" Value="14,6" />
-      <Setter Property="Height" Value="48" />
-      <Setter Property="MinHeight" Value="48" />
+      <Setter Property="Padding" Value="12,4" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="MinHeight" Value="44" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="Background" Value="{DynamicResource V2Surface}" />
       <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
@@ -140,17 +140,18 @@
       <Setter Property="FontSize" Value="14" />
     </Style>
     <Style Selector="FlyoutPresenter">
-      <Setter Property="CornerRadius" Value="20" />
-      <Setter Property="Padding" Value="20" />
+      <Setter Property="CornerRadius" Value="18" />
+      <Setter Property="Padding" Value="14" />
     </Style>
+    <!-- Measured: a soft blue tint with a blue edge and blue text, not a solid fill. -->
     <Style Selector="ToggleButton.thiscomputer:checked /template/ ContentPresenter">
-      <Setter Property="Background" Value="#007AFF" />
-      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Background" Value="#1F007AFF" />
+      <Setter Property="Foreground" Value="#007AFF" />
       <Setter Property="BorderBrush" Value="#007AFF" />
     </Style>
     <Style Selector="ToggleButton.thiscomputer:checked:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#0A84FF" />
-      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Background" Value="#33007AFF" />
+      <Setter Property="Foreground" Value="#007AFF" />
     </Style>
     <Style Selector="ToggleButton.thiscomputer:checked TextBlock.notmeasured">
       <Setter Property="IsVisible" Value="False" />
@@ -162,7 +163,7 @@
     <Style Selector="RadioButton.chip, CheckBox.chip">
       <Setter Property="Template">
         <ControlTemplate>
-          <Border x:Name="ChipBorder" CornerRadius="8" Padding="12,5" BorderThickness="1" Background="Transparent"
+          <Border x:Name="ChipBorder" CornerRadius="8" Padding="10,3" BorderThickness="1" Background="Transparent"
                   BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
             <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                               VerticalAlignment="Center" />
@@ -176,7 +177,7 @@
     </Style>
     <Style Selector="RadioButton.chip:checked /template/ ContentPresenter#PART_ContentPresenter, CheckBox.chip:checked /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Foreground" Value="White" />
-      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontWeight" Value="Medium" />
     </Style>
     <!-- Content lives on one white rounded surface; the header, sidebar and live line sit on the soft canvas. -->
     <Style Selector="TabControl#Tabs /template/ ContentPresenter#PART_SelectedContentHost">
@@ -187,9 +188,13 @@
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="BoxShadow" Value="0 8 30 0 #10142040" />
     </Style>
+    <!-- The status panel's headings are medium, not bold, in this design. -->
+    <Style Selector="app|ResultsArea TextBlock.head, app|ResultsArea TextBlock.headsemi">
+      <Setter Property="FontWeight" Value="Medium" />
+    </Style>
     <Style Selector="Button.popbtn">
-      <Setter Property="Padding" Value="14,6" />
-      <Setter Property="MinHeight" Value="48" />
+      <Setter Property="Padding" Value="12,4" />
+      <Setter Property="MinHeight" Value="44" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.popbtn:pointerover /template/ ContentPresenter">
@@ -206,15 +211,14 @@
       <Setter Property="CornerRadius" Value="12" />
       <Setter Property="Padding" Value="14,7" />
     </Style>
-    <!-- The rail's arrow: a quiet round button that only shows a soft fill on hover. -->
+    <!-- The rail's arrow: no ring, only a soft fill on hover. -->
     <Style Selector="ToggleButton.railtoggle">
       <Setter Property="Width" Value="30" />
       <Setter Property="Height" Value="30" />
       <Setter Property="Padding" Value="0" />
       <Setter Property="CornerRadius" Value="15" />
       <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
-      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderThickness" Value="0" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
@@ -316,22 +320,22 @@
           <DataTemplate x:DataType="x:String">
             <StackPanel>
               <TextBlock Text="Judged by" FontSize="11" Opacity="0.6" />
-              <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" FontWeight="Medium" />
             </StackPanel>
           </DataTemplate>
         </Button.ContentTemplate>      </Button>
       <Button Classes="popbtn" Click="OpenSystems" ToolTip.Tip="{x:Static res:Strings.SimulateLaptopTip}" HorizontalContentAlignment="Left">
         <StackPanel>
           <TextBlock Text="Compare against" FontSize="11" Opacity="0.6" />
-          <TextBlock Text="{x:Static res:Strings.SystemsAndComputers}" FontWeight="SemiBold" />
+          <TextBlock Text="{x:Static res:Strings.SystemsAndComputers}" FontWeight="Medium" />
         </StackPanel>      </Button>
       <!-- "This computer" is the most visible control in the header (owner 2026-12-21): a solid accent button when on, an outline when off. A highlight, no checkbox. -->
       <!-- The label says the state, "not measured" or "measured"; the button keeps one size. -->
       <ToggleButton Classes="thiscomputer" Width="236" IsChecked="{Binding IncludeThisComputer}" ToolTip.Tip="{x:Static res:Strings.IncludeThisComputerTip}" VerticalAlignment="Center"
                     HorizontalContentAlignment="Center">
         <Panel>
-          <TextBlock Classes="notmeasured" Text="This computer, not measured" FontWeight="SemiBold" HorizontalAlignment="Center" />
-          <TextBlock Classes="measured" Text="{x:Static res:Strings.IncludeThisComputer}" FontWeight="SemiBold" HorizontalAlignment="Center" IsVisible="False" />
+          <TextBlock Classes="notmeasured" Text="This computer, not measured" FontWeight="Medium" HorizontalAlignment="Center" />
+          <TextBlock Classes="measured" Text="{x:Static res:Strings.IncludeThisComputer}" FontWeight="Medium" HorizontalAlignment="Center" IsVisible="False" />
         </Panel>
       </ToggleButton>
       </StackPanel>
@@ -352,10 +356,10 @@
         </ToggleButton>
         <!-- The whole status lives here: the overall result, then everything the Results area has (status per system, hubs, devices and tiers, findings with Clear). -->
         <DockPanel x:Name="RailOpen" IsVisible="False" Width="400" Margin="6,4,0,0">
-          <TextBlock DockPanel.Dock="Top" Text="Overall status" FontWeight="SemiBold" FontSize="15" Opacity="0.7" Margin="0,0,0,8" />
-          <Border DockPanel.Dock="Top" CornerRadius="14" Padding="16,14" Margin="0,0,0,10"
+          <TextBlock DockPanel.Dock="Top" Text="Overall status" FontWeight="Medium" FontSize="13" Opacity="0.6" Margin="0,0,0,6" />
+          <Border DockPanel.Dock="Top" CornerRadius="10" Padding="12,8" Margin="0,0,0,8"
                   Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}">
-            <TextBlock Text="{Binding OverallText}" Foreground="White" FontWeight="Bold" FontSize="22" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding OverallText}" Foreground="White" FontWeight="Medium" FontSize="15" TextWrapping="Wrap" />
           </Border>
           <TextBlock DockPanel.Dock="Top" Text="{Binding ProfileMenuText}" Opacity="0.8" TextWrapping="Wrap" />
           <TextBlock DockPanel.Dock="Top" Text="{Binding DetectedComputer}" Opacity="0.8" TextWrapping="Wrap" Margin="0,0,0,8" />

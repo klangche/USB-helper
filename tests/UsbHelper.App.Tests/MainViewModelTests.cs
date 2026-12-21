@@ -2464,23 +2464,6 @@ public class MainViewModelTests
         Assert.Equal("Tick at least one part to export", options.Hint);
     }
 
-    // #695: the setting ticks the visual overview in the popup; the layout is Top to bottom until one is picked.
-    [Fact]
-    public void TheOverviewSettingTicksItInThePopup()
-    {
-        var (viewModel, _) = PdfViewModel();
-        viewModel.Load(Desk, monitors: []);
-
-        Assert.False(new ExportOptions(viewModel).IncludeOverview);
-        viewModel.Settings.OverviewInExport = true;
-        Assert.Equal(ExportParts.Overview, new ExportOptions(viewModel).Parts);
-        Assert.Equal(UsbHelper.App.Overview.OverviewLayoutKind.TopToBottom, viewModel.Settings.OverviewLayout);
-        viewModel.Settings.OverviewLayoutIndex = 0;
-        Assert.Equal(UsbHelper.App.Overview.OverviewLayoutKind.Circles, viewModel.Settings.OverviewLayout);
-        viewModel.Settings.OverviewLayoutIndex = 3; // Pyramid was removed (owner 2026-12-11): no fourth layout.
-        Assert.Equal(UsbHelper.App.Overview.OverviewLayoutKind.Circles, viewModel.Settings.OverviewLayout);
-    }
-
     // Open is enabled only with exactly one part ticked: that one file opens in its app from a temporary folder.
     [Fact]
     public void OpenNeedsExactlyOnePart()

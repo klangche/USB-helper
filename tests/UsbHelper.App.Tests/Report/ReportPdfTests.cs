@@ -1,6 +1,5 @@
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor;
-using UsbHelper.App.Overview;
 using UsbHelper.App.Report;
 using UsbHelper.App.ViewModels;
 using UsbHelper.Core.Detection;
@@ -284,20 +283,18 @@ public class ReportPdfTests
         Assert.True(all.IndexOf("\nUSB tree\n", StringComparison.Ordinal) < all.IndexOf("\nResults\n", StringComparison.Ordinal));
     }
 
-    // Owner 2026-12-10: page 1 has the summary and the tree, the results start a new page, and the overview is the last page.
+    // Owner 2026-12-10: page 1 has the summary and the tree, the results start a new page. Owner 2026-12-21: the tier ruler on
+    // the tree replaces the overview page, so there is no page for it.
     [Fact]
-    public void The_results_start_a_new_page_and_the_overview_is_last()
+    public void The_results_start_a_new_page_and_there_is_no_overview_page()
     {
-        var root = new OverviewNode("Host", 1, OverviewNodeKind.Computer, null,
-            [new OverviewNode("Dock", 2, OverviewNodeKind.Hub, StatusLabel.WithinLimits, [])]);
-        var pages = PageTexts(Pdf(ReportSamples.Full(null) with { Overview = root }));
+        var pages = PageTexts(Pdf(ReportSamples.Full(null)));
 
         Assert.Contains("\nSummary\n", pages[0]);
         Assert.Contains("\nUSB tree\n", pages[0]);
         Assert.DoesNotContain("\nResults\n", pages[0]);
         Assert.StartsWith("Results\n", pages[1]);
-        Assert.StartsWith("Visual overview\n", pages[^1]);
-        Assert.All(pages.Take(pages.Count - 1), page => Assert.DoesNotContain("Visual overview\n", page));
+        Assert.All(pages, page => Assert.DoesNotContain("Visual overview\n", page));
     }
 
     // With a logo, "The USB Report" is at the left margin and the logo against the right one.

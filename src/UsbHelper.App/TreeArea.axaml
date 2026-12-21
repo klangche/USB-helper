@@ -89,13 +89,17 @@
             <TreeDataTemplate x:DataType="vm:NodeViewModel" ItemsSource="{Binding Rows}">
               <StackPanel>
               <!-- The computer's label on its own line above the two dots (the Displays and USB lines). -->
-              <TextBlock Text="{Binding RowText}" IsVisible="{Binding IsHost}" FontWeight="SemiBold" Margin="8,2,0,0" Classes.simulated="{Binding IsSimulated}" ToolTip.Tip="{Binding HostTip}">
+              <DockPanel IsVisible="{Binding IsHost}">
+                <!-- The limit lines pass this line too, so they run unbroken from the numbers down the tree. -->
+                <app:TierBar DockPanel.Dock="Right" Width="126" Lines="{Binding BarLines}" />
+              <TextBlock Text="{Binding RowText}" FontWeight="SemiBold" Margin="8,2,0,0" VerticalAlignment="Center" Classes.simulated="{Binding IsSimulated}" ToolTip.Tip="{Binding HostTip}">
                 <TextBlock.Styles>
                   <Style Selector="TextBlock.simulated">
                     <Setter Property="Foreground" Value="{DynamicResource AppWarning}" />
                   </Style>
                 </TextBlock.Styles>
               </TextBlock>
+              </DockPanel>
               <DockPanel Height="24" ToolTip.Tip="{Binding RowTip}"
                          Background="{Binding RowTint, Converter={x:Static app:HexBrushConverter.Instance}}">
                 <app:TreeLines DockPanel.Dock="Left" Guides="{Binding Guides}" DisplayGuide="{Binding HasDisplayGuide}" HasLine="{Binding HasLine}" IsLast="{Binding IsLastRow}"
