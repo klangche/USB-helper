@@ -114,18 +114,19 @@ public sealed class TierBar : Control
         }
     }
 
-    protected override Size MeasureOverride(Size availableSize) => new(Width is > 0 ? Width : 124, IsHeader ? 18 : 26);
+    protected override Size MeasureOverride(Size availableSize) => new(Width is > 0 ? Width : 126, IsHeader ? 18 : 26);
 
-    private const double Pad = 12;
-
+    // One grid for everything: the ruler is seven equal columns. A tier's number and dot stand in the middle of its
+    // column, the bar track runs the full width, and a limit's line stands on the column's right edge, just after the tier.
     private double Span => Width is > 0 ? Width : Bounds.Width;
 
-    private double X(double tier) => Pad + (tier - 1) / (Tiers - 1) * (Span - 2 * Pad);
+    private double Column => Span / Tiers;
+
+    private double X(double tier) => (tier - 0.5) * Column;
 
     public override void Render(DrawingContext context)
     {
         var h = Bounds.Height;
-        var step = (Span - 2 * Pad) / (Tiers - 1);
         var ink = (this.TryFindResource("SystemControlForegroundBaseHighBrush", ActualThemeVariant, out var found) ? found as IBrush : null) ?? Brushes.Gray;
         if (IsHeader)
         {
@@ -146,11 +147,11 @@ public sealed class TierBar : Control
             {
                 using (context.PushOpacity(0.15))
                 {
-                    context.DrawLine(new Pen(ink, 3, lineCap: PenLineCap.Round), new Point(X(1), mid), new Point(X(Tiers), mid));
+                    context.DrawLine(new Pen(ink, 3, lineCap: PenLineCap.Round), new Point(2, mid), new Point(Span - 2, mid));
                 }
                 var shown = Math.Clamp(tier, 1, Tiers);
                 var fill = Fill ?? Brushes.Green;
-                context.DrawLine(new Pen(fill, 3, lineCap: PenLineCap.Round), new Point(X(1), mid), new Point(X(shown), mid));
+                context.DrawLine(new Pen(fill, 3, lineCap: PenLineCap.Round), new Point(2, mid), new Point(Math.Max(2, X(shown)), mid));
                 context.DrawEllipse(fill, null, new Point(X(shown), mid), 4.5, 4.5);
                 // With the computer's hubs: a dotted bar over the real one, in its own colour, ending in a ring.
                 if (WithComputer is { } with && with > tier)
@@ -158,7 +159,7 @@ public sealed class TierBar : Control
                     var upTo = Math.Clamp(with, 1, Tiers);
                     var colour = new SolidColorBrush(Color.Parse("#00A6C8"));
                     var y = mid - 6;
-                    context.DrawLine(new Pen(colour, 2.5, new DashStyle([1, 2], 0), PenLineCap.Round), new Point(X(1), y), new Point(X(upTo), y));
+                    context.DrawLine(new Pen(colour, 2.5, new DashStyle([1, 2], 0), PenLineCap.Round), new Point(2, y), new Point(X(upTo), y));
                     context.DrawEllipse(null, new Pen(colour, 1.75), new Point(X(upTo), y), 4, 4);
                 }
             }
@@ -171,7 +172,8 @@ public sealed class TierBar : Control
                 return;
             }
             // The line stands just after the tier the limit allows; a limit at tier 7 stands at the end of the ruler.
-            var x = at >= Tiers ? Span - 1 : X(at) + step / 2;
+            var x = Math.Min(at, Tiers) * Column;
+            x = Math.Min(x, Span - 0.75);
             context.DrawLine(new Pen(new SolidColorBrush(Color.Parse(StatusColors.Hex(colour))), 1.5, dash), new Point(x, 0), new Point(x, h));
         }
         // The lines for every device run straight down; a device kind with its own limit (audio, camera) adds its line on its row.

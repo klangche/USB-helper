@@ -9,7 +9,7 @@
              x:DataType="vm:MainViewModel">
       <DockPanel>
         <!-- The ruler's numbers above the bars (new design only). -->
-        <app:TierBar DockPanel.Dock="Top" IsHeader="True" Width="124" HorizontalAlignment="Right" Margin="0,0,8,2" />
+        <app:TierBar DockPanel.Dock="Top" IsHeader="True" Width="126" HorizontalAlignment="Right" Margin="0,0,8,2" />
         <TreeView ItemsSource="{Binding Roots}" SelectedItem="{Binding SelectedNode}" x:Name="Tree" ContextRequested="OpenCableMark"
                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <TreeView.Styles>
@@ -151,7 +151,7 @@
                 <!-- A hub's or device's depth at the right (#264): "Tier 4, 2 hubs in front" (#307), after a small grey badge
                      with a camera's or audio device's kind, as the ProAV mark; hovering the badge says why it is judged more strictly. -->
                 <!-- The tier on a 1 to 7 ruler with the philosophy's recommended (orange) and max (purple) lines (new design only). -->
-                <app:TierBar x:Name="RowBar" DockPanel.Dock="Right" Width="124" VerticalAlignment="Center"
+                <app:TierBar x:Name="RowBar" DockPanel.Dock="Right" Width="126" VerticalAlignment="Center"
                              Tier="{Binding BarTier}" WithComputer="{Binding BarWithComputer}" Recommended="{Binding BarRecommended}" Max="{Binding BarMax}"
                              GeneralRecommended="{Binding BarGeneralRecommended}" GeneralMax="{Binding BarGeneralMax}"
                              Fill="{Binding LineColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
