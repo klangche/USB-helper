@@ -187,6 +187,10 @@
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="BoxShadow" Value="0 8 30 0 #10142040" />
     </Style>
+    <!-- The status panel's headings are medium, not bold, in this design. -->
+    <Style Selector="app|ResultsArea TextBlock.head, app|ResultsArea TextBlock.headsemi">
+      <Setter Property="FontWeight" Value="Medium" />
+    </Style>
     <Style Selector="Button.popbtn">
       <Setter Property="Padding" Value="12,4" />
       <Setter Property="MinHeight" Value="44" />
