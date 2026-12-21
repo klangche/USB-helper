@@ -65,6 +65,20 @@ public sealed class AvTestsViewModel : ObservableObject
     /// <summary>The music files the speaker can play (the music branch), shown by name.</summary>
     public IReadOnlyList<string> Sounds { get; } = AudioDevices.Music.Select(name => Path.GetFileNameWithoutExtension(name)).ToList();
 
+    /// <summary>The speaker's volume, 0 to 100, the app's own gain on what the speaker tests play.</summary>
+    public double Volume
+    {
+        get => Math.Round(AudioDevices.Volume * 100);
+        set
+        {
+            AudioDevices.Volume = (float)(Math.Clamp(value, 0, 100) / 100);
+            OnPropertyChanged(nameof(Volume));
+        }
+    }
+
+    /// <summary>True once a recording was made: the timed run can loop it on the speaker.</summary>
+    public bool HasRecording => lastRecording != null;
+
     public bool HasSeveralSounds => Sounds.Count > 1;
 
     public string? ChosenSound
@@ -196,6 +210,7 @@ public sealed class AvTestsViewModel : ObservableObject
             if (samples is { Length: > 0 } && Output is { } speakerDevice)
             {
                 lastRecording = samples;
+                OnUi(() => OnPropertyChanged(nameof(HasRecording)));
                 await play(speakerDevice, samples, samples.Length / (double)AudioDevices.SampleRate, SpeakerChannel.Both, ShowPlayLevel, CancellationToken.None).ConfigureAwait(false);
             }
         }
@@ -873,7 +888,8 @@ public sealed class AvTestsViewModel : ObservableObject
         note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogPlaying, device.Name));
         try
         {
-            await play(device, source == SpeakerSource.Tone || lastRecording == null ? null : lastRecording, seconds, SpeakerChannel.Both, ShowPlayLevel, cancel);
+            // A recording is looped to fill the whole run, like the music.
+            await play(device, source == SpeakerSource.Tone || lastRecording == null ? null : AudioDevices.Repeated(lastRecording, (int)(seconds * AudioDevices.SampleRate)), seconds, SpeakerChannel.Both, ShowPlayLevel, cancel);
             PlayLevel = 0;
             PlayLevelRight = 0;
             SpeakerText = source == SpeakerSource.Tone || lastRecording == null

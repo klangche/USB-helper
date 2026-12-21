@@ -119,7 +119,7 @@ public static class AudioDevices
     }
 
     // The test sound repeated to fill the run, so the speaker keeps playing as long as the test does.
-    private static float[] Repeated(float[] samples, int length)
+    internal static float[] Repeated(float[] samples, int length)
     {
         if (samples.Length == 0 || samples.Length >= length)
         {
@@ -136,6 +136,9 @@ public static class AudioDevices
     /// <summary>The music files built into the app (the music branch): resource names such as <c>music/usb-helper-tune.wav</c>.</summary>
     public static IReadOnlyList<string> Music { get; } = typeof(AudioDevices).Assembly.GetManifestResourceNames()
         .Where(name => name.StartsWith("music/", StringComparison.Ordinal)).Order().ToList();
+
+    /// <summary>How loud the speaker tests play, 0 to 1 (the app's own gain; the computer's volume is untouched). 1 by default.</summary>
+    public static volatile float Volume = 1f;
 
     /// <summary>The music the speaker tests play, or null for the plain test tone; set from the Tests tab's dropdown.</summary>
     public static string? ChosenMusic { get; set; } = Music.Count > 0 ? Music[0] : null;
@@ -206,7 +209,7 @@ public static class AudioDevices
             float left = 0, right = 0;
             for (var frame = 0; frame < buffer.Length / channels; frame++)
             {
-                var value = next < samples.Length ? samples[next++] : 0f;
+                var value = next < samples.Length ? samples[next++] * AudioDevices.Volume : 0f;
                 var (gainLeft, gainRight) = SpeakerChannels.Gains(channel, samples.Length == 0 ? 1 : (double)next / samples.Length);
                 var slot = buffer.Slice(frame * channels, channels);
                 if (channels == 1)

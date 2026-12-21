@@ -28,6 +28,7 @@ public partial class TestsView : UserControl
             PreviewCard.IsVisible = preview;
             DurationCard.IsVisible = duration;
             IncludeCard.IsVisible = Section == "Duration";
+            SoundCard.IsVisible = Section == "Duration";
             ReconnectsCard.IsVisible = duration;
             SpeedCard.IsVisible = duration;
             DriveCard.IsVisible = duration;

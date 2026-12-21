@@ -45,6 +45,20 @@
       </StackPanel>
     </Border>
 
+    <!-- What the speaker plays in the timed run: the music, or one recording made here, looped for the whole run. -->
+    <Border x:Name="SoundCard" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10"
+            DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
+      <StackPanel Spacing="6" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
+        <TextBlock Text="{x:Static res:Strings.TestsRunSoundTitle}" FontWeight="SemiBold" />
+        <StackPanel Orientation="Horizontal" Spacing="16">
+          <RadioButton GroupName="RunSound" Content="{x:Static res:Strings.TestsRunSoundMusic}" IsChecked="{Binding PlayTone}" />
+          <RadioButton GroupName="RunSound" Content="{x:Static res:Strings.TestsRunSoundRecording}" IsChecked="{Binding PlayRecording}" IsEnabled="{Binding HasRecording}" />
+          <Button Content="{Binding RecordLabel}" Command="{Binding RecordCommand}" ToolTip.Tip="{x:Static res:Strings.TestsRecordTip}" />
+        </StackPanel>
+        <TextBlock Text="{x:Static res:Strings.TestsRunSoundHint}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" />
+      </StackPanel>
+    </Border>
+
       <Grid ColumnDefinitions="*,10,*" RowDefinitions="Auto,10,Auto,10,Auto,10,Auto,10,Auto">
 
         <!-- Speed: what drives and adapters move, from the system's own counters. -->
@@ -134,6 +148,11 @@
                 <ProgressBar Grid.Row="0" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding PlayLevel}" Height="8" />
                 <TextBlock Grid.Row="1" Text="{x:Static res:Strings.TestsRight}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
                 <ProgressBar Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding PlayLevelRight}" Height="8" Margin="0,2,0,0" />
+              </Grid>
+              <Grid ColumnDefinitions="Auto,*,Auto" ToolTip.Tip="{x:Static res:Strings.TestsVolumeTip}">
+                <TextBlock Text="{x:Static res:Strings.TestsVolume}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Volume}" />
+                <TextBlock Grid.Column="2" Text="{Binding Volume, StringFormat={}{0:0}}" Margin="8,0,0,0" MinWidth="28" VerticalAlignment="Center" />
               </Grid>
               <!-- Music for the speaker tests: one file shows no dropdown, several show one. The files come from the music branch. -->
               <ComboBox ItemsSource="{Binding Sounds}" SelectedItem="{Binding ChosenSound}" IsVisible="{Binding HasSeveralSounds}" HorizontalAlignment="Stretch" />

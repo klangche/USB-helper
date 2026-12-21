@@ -2385,6 +2385,24 @@ This version keeps running.</value>
   <data name="TestsCameras" xml:space="preserve">
     <value>Cameras</value>
   </data>
+  <data name="TestsVolume" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="TestsVolumeTip" xml:space="preserve">
+    <value>The app's own volume for the speaker tests. It does not change the computer's volume.</value>
+  </data>
+  <data name="TestsRunSoundTitle" xml:space="preserve">
+    <value>Speaker plays in the timed run</value>
+  </data>
+  <data name="TestsRunSoundMusic" xml:space="preserve">
+    <value>The music</value>
+  </data>
+  <data name="TestsRunSoundRecording" xml:space="preserve">
+    <value>My recording, looped</value>
+  </data>
+  <data name="TestsRunSoundHint" xml:space="preserve">
+    <value>Record once here (read the text aloud, a minute or more); the run then plays that recording on a loop for its whole length.</value>
+  </data>
   <data name="TestsMicrophone" xml:space="preserve">
     <value>Microphone</value>
   </data>
