@@ -41,6 +41,27 @@
       <Setter Property="Background" Value="#007AFF" />
       <Setter Property="Foreground" Value="White" />
     </Style>
+    <Style Selector="ToggleButton.thiscomputer">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="8,5" />
+      <Setter Property="FontSize" Value="14" />
+    </Style>
+    <Style Selector="ToggleButton.thiscomputer:checked /template/ ContentPresenter">
+      <Setter Property="Background" Value="#007AFF" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="BorderBrush" Value="#007AFF" />
+    </Style>
+    <Style Selector="ToggleButton.thiscomputer:checked:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#0A84FF" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="ToggleButton.thiscomputer:checked TextBlock.state">
+      <Setter Property="Text" Value="On" />
+      <Setter Property="Foreground" Value="#007AFF" />
+    </Style>
+    <Style Selector="ToggleButton.thiscomputer:checked Border">
+      <Setter Property="Background" Value="White" />
+    </Style>
     <!-- The tab strip is replaced by the sidebar list. -->
     <Style Selector="TabControl#Tabs /template/ ItemsPresenter#PART_ItemsPresenter">
       <Setter Property="IsVisible" Value="False" />
@@ -202,7 +223,15 @@
           </Flyout>
         </DropDownButton.Flyout>
       </DropDownButton>
-      <CheckBox Content="{x:Static res:Strings.IncludeThisComputer}" IsChecked="{Binding IncludeThisComputer}" FontSize="14" VerticalAlignment="Center" />
+      <!-- "This computer" is the most visible control in the header (owner 2026-12-21): a solid accent button when on, an outline when off. A highlight, no checkbox. -->
+      <ToggleButton Classes="thiscomputer" IsChecked="{Binding IncludeThisComputer}" ToolTip.Tip="{x:Static res:Strings.IncludeThisComputerTip}" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Border CornerRadius="5" Padding="6,1" Background="#22007AFF">
+            <TextBlock Classes="state" Text="Off" FontSize="11" FontWeight="SemiBold" />
+          </Border>
+          <TextBlock Text="{x:Static res:Strings.IncludeThisComputer}" FontWeight="SemiBold" />
+        </StackPanel>
+      </ToggleButton>
       </StackPanel>
       <TextBlock Text="{Binding DetectedComputer}" FontSize="13" Opacity="0.8" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
     </DockPanel>
