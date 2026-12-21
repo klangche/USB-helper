@@ -281,7 +281,7 @@
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="*" MaxWidth="400" />
                   <ColumnDefinition Width="12" />
-                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" MaxWidth="150" />
                 </Grid.ColumnDefinitions>
                 <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Center">
                   <Border Width="400" Height="225" Background="Black" CornerRadius="14" ClipToBounds="True">
