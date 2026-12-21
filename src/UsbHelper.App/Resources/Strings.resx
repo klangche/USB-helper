@@ -2395,7 +2395,7 @@ This version keeps running.</value>
     <value>Volume</value>
   </data>
   <data name="TestsVolumeTip" xml:space="preserve">
-    <value>The app's own volume for the speaker tests. It does not change the computer's volume.</value>
+    <value>The selected speaker's system volume, the same as in the computer's sound settings.</value>
   </data>
   <data name="TestsRunSoundTitle" xml:space="preserve">
     <value>Speaker plays in the timed run</value>
@@ -2441,6 +2441,9 @@ This version keeps running.</value>
   </data>
   <data name="TestsRecordingNow" xml:space="preserve">
     <value>Recording {0}. Speak now.</value>
+  </data>
+  <data name="TestsVolumeUncontrollable" xml:space="preserve">
+    <value>This speaker has no volume the computer can set. Use the speaker's own volume control.</value>
   </data>
   <data name="TestsMicrophone" xml:space="preserve">
     <value>Microphone</value>

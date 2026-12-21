@@ -112,15 +112,98 @@ public sealed class AvTestsViewModel : ObservableObject
     /// <summary>The music files the speaker can play (the music branch), shown by name.</summary>
     public IReadOnlyList<string> Sounds { get; } = AudioDevices.Music.Select(name => Path.GetFileNameWithoutExtension(name)).ToList();
 
-    /// <summary>The speaker's volume, 0 to 100, the app's own gain on what the speaker tests play.</summary>
+    /// <summary>Reads a speaker's system volume, 0 to 1, or null when it has none; replaced in tests.</summary>
+    public Func<string, double?> ReadSystemVolume { get; set; } = SystemVolume.Get;
+
+    /// <summary>Sets a speaker's system volume, 0 to 1; false when it cannot be set; replaced in tests.</summary>
+    public Func<string, double, bool> WriteSystemVolume { get; set; } = SystemVolume.Set;
+
+    private double volume = 100;
+    private bool volumeControllable;
+    private bool fromSystem;
+
+    /// <summary>The selected speaker's system volume, 0 to 100: the same volume as the computer's sound settings. Moving the slider sets it.</summary>
     public double Volume
     {
-        get => Math.Round(AudioDevices.Volume * 100);
+        get => volume;
         set
         {
-            AudioDevices.Volume = (float)(Math.Clamp(value, 0, 100) / 100);
-            OnPropertyChanged(nameof(Volume));
+            var clamped = Math.Round(Math.Clamp(value, 0, 100));
+            if (!SetField(ref volume, clamped) || fromSystem)
+            {
+                return;
+            }
+            if (output is { } device)
+            {
+                VolumeControllable = WriteSystemVolume(device.Name, clamped / 100);
+            }
         }
+    }
+
+    /// <summary>False when the selected speaker has no volume the computer can set (some USB speakers only have buttons).</summary>
+    public bool VolumeControllable
+    {
+        get => volumeControllable;
+        private set
+        {
+            if (SetField(ref volumeControllable, value))
+            {
+                OnPropertyChanged(nameof(VolumeNote));
+            }
+        }
+    }
+
+    /// <summary>Said honestly next to the slider when the speaker's volume cannot be set from here.</summary>
+    public string VolumeNote => volumeControllable || output == null ? "" : Strings.TestsVolumeUncontrollable;
+
+    // Reads the speaker's current volume into the slider, so it always shows what the speaker is set to.
+    private void ReadVolume()
+    {
+        var current = output is { } device ? ReadSystemVolume(device.Name) : null;
+        VolumeControllable = current != null;
+        OnPropertyChanged(nameof(VolumeNote));
+        if (current is { } level)
+        {
+            fromSystem = true;
+            Volume = level * 100;
+            fromSystem = false;
+        }
+    }
+
+    private CancellationTokenSource? volumeWatch;
+
+    // While the Tests tab is shown the slider follows the speaker's volume when it is changed outside the app.
+    private void WatchVolume()
+    {
+        volumeWatch?.Cancel();
+        volumeWatch = null;
+        if (!tabShown || output == null)
+        {
+            return;
+        }
+        var mine = volumeWatch = new CancellationTokenSource();
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (!mine.IsCancellationRequested)
+                {
+                    await Task.Delay(700, mine.Token).ConfigureAwait(false);
+                    if (output is { } device && ReadSystemVolume(device.Name) is { } level && Math.Round(level * 100) != volume)
+                    {
+                        OnUi(() =>
+                        {
+                            fromSystem = true;
+                            Volume = level * 100;
+                            fromSystem = false;
+                        });
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        });
     }
 
     /// <summary>True once a recording was made: the timed run can loop it on the speaker.</summary>
@@ -887,7 +970,14 @@ public sealed class AvTestsViewModel : ObservableObject
     public AudioDevice? Output
     {
         get => output;
-        set => SetField(ref output, value);
+        set
+        {
+            if (SetField(ref output, value))
+            {
+                ReadVolume();
+                WatchVolume();
+            }
+        }
     }
 
     /// <summary>Anything audio is ticked.</summary>
@@ -971,6 +1061,7 @@ public sealed class AvTestsViewModel : ObservableObject
         ui = SynchronizationContext.Current;
         tabShown = shown;
         UpdateLive();
+        WatchVolume();
     }
 
     /// <summary>Listens to a microphone and reports its levels until cancelled; replaced in tests.</summary>
