@@ -115,6 +115,14 @@ public sealed class TierBar : Control
     // column, the bar track runs the full width, and a limit's line stands on the column's right edge, just after the tier.
     private double Span => Width is > 0 ? Width : Bounds.Width;
 
+    // The header's top strip, for the tags of the camera's and audio's lines; the lines start below it.
+    private const double TagRow = 11;
+
+    // The colour of the card the ruler stands on, found among its parents.
+    private IBrush CardBrush() =>
+        this.GetVisualAncestors().OfType<Border>().Select(border => border.Background).FirstOrDefault(brush => brush is ISolidColorBrush { Color.A: > 200 })
+        ?? Brushes.Transparent;
+
     private double Column => Span / Tiers;
 
     private double X(double tier) => (tier - 0.5) * Column;
@@ -123,26 +131,14 @@ public sealed class TierBar : Control
     {
         var h = Bounds.Height;
         var ink = (this.TryFindResource("SystemControlForegroundBaseHighBrush", ActualThemeVariant, out var found) ? found as IBrush : null) ?? Brushes.Gray;
-        if (IsHeader)
-        {
-            for (var tier = 1; tier <= Tiers; tier++)
-            {
-                var text = new FormattedText(tier.ToString(System.Globalization.CultureInfo.CurrentCulture), System.Globalization.CultureInfo.CurrentCulture,
-                    FlowDirection.LeftToRight, Typeface.Default, 11, ink);
-                using (context.PushOpacity(0.6))
-                {
-                    context.DrawText(text, new Point(X(tier) - text.Width / 2, h - text.Height - 1));
-                }
-            }
-        }
-        else
+        if (!IsHeader)
         {
             var mid = h / 2;
             if (Tier is { } tier)
             {
                 using (context.PushOpacity(0.15))
                 {
-                    context.DrawLine(new Pen(ink, 3, lineCap: PenLineCap.Round), new Point(2, mid), new Point(Span - 2, mid));
+                    context.DrawLine(new Pen(ink, 3, lineCap: PenLineCap.Round), new Point(1.5, mid), new Point(Span - 1.5, mid));
                 }
                 var shown = Math.Clamp(tier, 1, Tiers);
                 var fill = tier > Tiers ? new SolidColorBrush(Color.Parse(StatusColors.Hex(ConnectionStatus.Red))) : Fill ?? Brushes.Green;
@@ -166,11 +162,32 @@ public sealed class TierBar : Control
             // The line stands on the right edge of the tier the limit allows; a limit at tier 7 stands at the end of the ruler.
             var x = Math.Min(Math.Min(line.Tier, Tiers) * Column, Span - 0.75);
             var colour = new SolidColorBrush(Color.Parse(StatusColors.Hex(line.IsMax ? ConnectionStatus.Purple : ConnectionStatus.Orange)));
-            context.DrawLine(new Pen(colour, 1.5, line.IsMax ? null : dash), new Point(x, 0), new Point(x, h));
-            if (IsHeader && line.Tag is { } tag)
+            context.DrawLine(new Pen(colour, 1.5, line.IsMax ? null : dash), new Point(x, IsHeader ? TagRow : 0), new Point(x, h));
+        }
+        if (IsHeader)
+        {
+            // The numbers stand on the card's own colour, so a dashed line runs behind a number without showing through it.
+            var card = CardBrush();
+            foreach (var tier in Enumerable.Range(1, Tiers))
             {
-                var label = new FormattedText(tag, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 8, colour);
-                context.DrawText(label, new Point(Math.Min(x - label.Width / 2, Span - label.Width), 0));
+                var text = new FormattedText(tier.ToString(System.Globalization.CultureInfo.CurrentCulture), System.Globalization.CultureInfo.CurrentCulture,
+                    FlowDirection.LeftToRight, Typeface.Default, 11, ink);
+                var at = new Point(X(tier) - text.Width / 2, h - text.Height - 1);
+                context.DrawRectangle(card, null, new Rect(at.X - 3, at.Y, text.Width + 6, text.Height));
+                using (context.PushOpacity(0.6))
+                {
+                    context.DrawText(text, at);
+                }
+            }
+            // The tags of the camera's and audio's lines, above the numbers.
+            foreach (var line in (Lines ?? []).Where(line => line.Tag != null))
+            {
+                var colour = new SolidColorBrush(Color.Parse(StatusColors.Hex(line.IsMax ? ConnectionStatus.Purple : ConnectionStatus.Orange)));
+                var x = Math.Min(Math.Min(line.Tier, Tiers) * Column, Span - 0.75);
+                var label = new FormattedText(line.Tag!, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 9, colour);
+                var left = Math.Min(Math.Max(0, x - label.Width / 2), Span - label.Width);
+                context.DrawRectangle(card, null, new Rect(left - 1, 0, label.Width + 2, label.Height));
+                context.DrawText(label, new Point(left, 0));
             }
         }
     }

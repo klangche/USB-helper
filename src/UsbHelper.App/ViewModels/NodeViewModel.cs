@@ -1131,10 +1131,11 @@ public sealed class NodeViewModel : ObservableObject
     private const string RouterPrefix = "usb4|";
 
     // "1" for "USB-C port 1": the port box shows the number, the row the name.
+    // "Port 2" gives 2, and so does "Port 5 on USB Root Hub (USB 3.0) (1)": the badge holds only the number, never the whole name again.
     private static string? TrailingNumber(string name) =>
         name.LastIndexOf(' ') is var at && at >= 0 && int.TryParse(name.AsSpan(at + 1), NumberStyles.None, CultureInfo.InvariantCulture, out _)
             ? name[(at + 1)..]
-            : null;
+            : System.Text.RegularExpressions.Regex.Match(name, @"^Port (\d+)\b") is { Success: true } match ? match.Groups[1].Value : null;
 
     // Top down, once every item knows its path status: the trunk colours and the guide columns of the window's rows.
     // On the host the Displays line is a trunk of its own (#828): the USB rows draw it as a guide column left of their
