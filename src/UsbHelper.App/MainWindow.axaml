@@ -47,9 +47,9 @@
     </DataTemplate>
   </Window.DataTemplates>
   <!-- Dialogs open on DialogLayer, inside this window (#634): a window of their own made the app lag (#632). -->
-  <Panel>
-  <app:DesignShell IsVisible="{Binding UsesDesign}" />
-  <DockPanel x:Name="WindowContent" IsVisible="{Binding !UsesDesign}">
+  <Panel x:Name="DesignSwitch">
+  <app:DesignShell x:Name="DesignRoot" />
+  <DockPanel x:Name="WindowContent">
 
     <!-- Menu bar (#125): Alt or an underlined access key opens it. Settings (#126) comes later. -->
     <Menu x:Name="MenuBar" DockPanel.Dock="Top">
