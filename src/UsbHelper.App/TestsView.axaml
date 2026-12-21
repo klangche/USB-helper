@@ -20,7 +20,7 @@
       <Setter Property="MinHeight" Value="0" />
     </Style>
   </UserControl.Styles>
-  <ScrollViewer>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
   <StackPanel Margin="12,12,22,12" Spacing="10">
 
     <!-- Preview (quick, by hand) or Duration test (timed run): one subtle switch, both views laid out the same way. -->
