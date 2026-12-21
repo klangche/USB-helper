@@ -120,7 +120,13 @@ public sealed class TierBar : Control
 
     // The colour of the card the ruler stands on, found among its parents.
     private IBrush CardBrush() =>
-        this.GetVisualAncestors().OfType<Border>().Select(border => border.Background).FirstOrDefault(brush => brush is ISolidColorBrush { Color.A: > 200 })
+        this.GetVisualAncestors().Select(ancestor => ancestor switch
+        {
+            Border border => border.Background,
+            ContentPresenter presenter => presenter.Background,
+            Panel panel => panel.Background,
+            _ => null,
+        }).FirstOrDefault(brush => brush is ISolidColorBrush { Color.A: > 200 })
         ?? Brushes.Transparent;
 
     private double Column => Span / Tiers;
