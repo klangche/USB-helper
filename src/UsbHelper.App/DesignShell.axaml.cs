@@ -268,7 +268,7 @@ public partial class DesignShell : UserControl
         {
             StopBlinking();
         }
-        if (e.Source == Tabs && Tabs.SelectedIndex == 4 && DataContext is MainViewModel exporting && TopLevel.GetTopLevel(this) is MainWindow exportWindow)
+        if (e.Source == Tabs && Tabs.SelectedIndex == 5 && DataContext is MainViewModel exporting && TopLevel.GetTopLevel(this) is MainWindow exportWindow)
         {
             ShowExport(exporting, exportWindow);
         }

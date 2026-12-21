@@ -62,6 +62,17 @@ public sealed class AvTestsViewModel : ObservableObject
         this.play = play;
     }
 
+    /// <summary>The music files the speaker can play (the music branch), shown by name.</summary>
+    public IReadOnlyList<string> Sounds { get; } = AudioDevices.Music.Select(name => Path.GetFileNameWithoutExtension(name)).ToList();
+
+    public bool HasSeveralSounds => Sounds.Count > 1;
+
+    public string? ChosenSound
+    {
+        get => AudioDevices.ChosenMusic is { } music ? Path.GetFileNameWithoutExtension(music) : null;
+        set => AudioDevices.ChosenMusic = value == null ? null : $"music/{value}.wav";
+    }
+
     /// <summary>Called when a tick changes, so Start can follow; set by the Tests view model.</summary>
     public Action? Changed { get; set; }
 

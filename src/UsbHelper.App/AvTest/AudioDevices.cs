@@ -133,6 +133,13 @@ public static class AudioDevices
         return all;
     }
 
+    /// <summary>The music files built into the app (the music branch): resource names such as <c>music/usb-helper-tune.wav</c>.</summary>
+    public static IReadOnlyList<string> Music { get; } = typeof(AudioDevices).Assembly.GetManifestResourceNames()
+        .Where(name => name.StartsWith("music/", StringComparison.Ordinal)).Order().ToList();
+
+    /// <summary>The music the speaker tests play, or null for the plain test tone; set from the Tests tab's dropdown.</summary>
+    public static string? ChosenMusic { get; set; } = Music.Count > 0 ? Music[0] : null;
+
     /// <summary>Plays the recording on the output, or with none the test tone (<see cref="TestTone"/>) for <paramref name="seconds"/>.</summary>
     public static async Task PlayAsync(AudioDevice output, float[]? recording, double seconds, SpeakerChannel channel, Action<double, double>? level, CancellationToken cancel)
     {
@@ -161,7 +168,7 @@ public static class AudioDevices
     /// </summary>
     public static float[] ToneSamples(double seconds)
     {
-        using var stream = typeof(AudioDevices).Assembly.GetManifestResourceStream("test-tone.wav");
+        using var stream = typeof(AudioDevices).Assembly.GetManifestResourceStream(ChosenMusic ?? "test-tone.wav");
         if (stream != null)
         {
             using var copy = new MemoryStream();

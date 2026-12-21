@@ -13,7 +13,7 @@
 
     <!-- The Duration test: a timer that runs every ticked test below, logs the start, the errors and the stop, and asks for a
          note when stopped. -->
-    <Border Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
+    <Border x:Name="DurationCard" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
       <StackPanel Spacing="6">
         <TextBlock Text="{x:Static res:Strings.TestsDurationTitle}" FontWeight="SemiBold" />
         <TextBlock Text="{x:Static res:Strings.TestsDurationHint}" Opacity="0.7" FontSize="12" TextWrapping="Wrap" />
@@ -35,10 +35,20 @@
       </StackPanel>
     </Border>
 
+    <!-- The Tests tab runs what is ticked here and below; the same ticks sit on the Preview tab. -->
+    <Border x:Name="IncludeCard" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10"
+            DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
+      <StackPanel Orientation="Horizontal" Spacing="24" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
+        <CheckBox Content="{x:Static res:Strings.TestsMicrophone}" IsChecked="{Binding Microphone}" />
+        <CheckBox Content="{x:Static res:Strings.TestsSpeaker}" IsChecked="{Binding Speaker}" />
+        <CheckBox Content="{x:Static res:Strings.TestsCamera}" IsChecked="{Binding Camera}" />
+      </StackPanel>
+    </Border>
+
       <Grid ColumnDefinitions="*,10,*" RowDefinitions="Auto,10,Auto,10,Auto,10,Auto,10,Auto">
 
         <!-- Speed: what drives and adapters move, from the system's own counters. -->
-        <Border Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
+        <Border x:Name="SpeedCard" Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
           <StackPanel Spacing="6">
             <CheckBox Content="{x:Static res:Strings.TestsSpeed}" IsChecked="{Binding Speed}" IsEnabled="{Binding IsIdle}"
                       FontWeight="SemiBold" ToolTip.Tip="{x:Static res:Strings.TestsSpeedTip}" />
@@ -80,7 +90,7 @@
           </StackPanel>
         </Border>
 
-        <Border Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
+        <Border x:Name="ReconnectsCard" Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
           <StackPanel Spacing="6">
             <CheckBox Content="{x:Static res:Strings.TestsReconnects}" IsChecked="{Binding Reconnects}" IsEnabled="{Binding IsIdle}"
                       FontWeight="SemiBold" />
@@ -101,7 +111,7 @@
 
         <!-- Like the Teams Peripherals page: Audio devices on the left, Cameras on the right. Each device has a label, a
              dropdown, its live bars or picture, and its tick underneath. -->
-        <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="16,14" DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
+        <Border x:Name="PreviewCard" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="16,14" DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
           <Grid ColumnDefinitions="*,40,*">
             <StackPanel Grid.Column="0" Spacing="6" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
               <TextBlock Text="{x:Static res:Strings.TestsAudioDevices}" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,6" />
@@ -125,6 +135,8 @@
                 <TextBlock Grid.Row="1" Text="{x:Static res:Strings.TestsRight}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
                 <ProgressBar Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding PlayLevelRight}" Height="8" Margin="0,2,0,0" />
               </Grid>
+              <!-- Music for the speaker tests: one file shows no dropdown, several show one. The files come from the music branch. -->
+              <ComboBox ItemsSource="{Binding Sounds}" SelectedItem="{Binding ChosenSound}" IsVisible="{Binding HasSeveralSounds}" HorizontalAlignment="Stretch" />
               <!-- Play is the speaker's quick test; Record starts a recording from the microphone, and pressing it again stops and plays it back. -->
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button Content="{Binding PlaySoundLabel}" Command="{Binding PlaySoundCommand}" />
@@ -153,7 +165,7 @@
         </Border>
 
         <!-- #848: the one-button speed test; it writes and reads a file on the chosen drive, unlike the live Speed above. -->
-        <Border Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
+        <Border x:Name="DriveCard" Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="3" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
           <StackPanel Spacing="6">
         <TextBlock Text="{x:Static res:Strings.TestSpeedHeading}" FontWeight="Bold" />
         <TextBlock Text="{x:Static res:Strings.TestSpeedNoDrives}" IsVisible="{Binding HasNoTestDrives}" TextWrapping="Wrap" Opacity="0.7" />
@@ -200,7 +212,7 @@
     <GridSplitter Grid.Row="2" ResizeDirection="Rows" />
 
     <!-- A card like the others above. -->
-    <Border Height="200" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
+    <Border x:Name="LogCard" Height="200" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="12,10">
     <DockPanel>
       <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.TestsLiveLog}" FontWeight="Bold" Margin="0,0,0,4" />
       <!-- Newest at the bottom; the view follows new lines. -->

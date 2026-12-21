@@ -55,6 +55,11 @@
     <EmbeddedResource Include="Resources\test-ton?.wav" LogicalName="test-tone.wav" />
   </ItemGroup>
 
+  <!-- The music the speaker tests play (the music branch): release/database.sh puts its WAV files in music/. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\music\*.wav" LogicalName="music/%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <!-- The icon in the About window. -->
   <ItemGroup>
     <AvaloniaResource Include="Assets\usb-helper.ico" />

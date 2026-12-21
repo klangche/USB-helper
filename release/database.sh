@@ -35,3 +35,14 @@ if [ ! -f "database/v$newest/base.yaml" ]; then
 fi
 git log -1 --format='%H%n%cI' "$ref" > database/.source
 echo "Hardware database formats$copied from $(git rev-parse --short "$ref")."
+
+# The music the speaker tests play comes from the music branch: every WAV in its root goes into music/ and is built in. A
+# missing branch only means no music (the plain test tone plays).
+rm -rf music
+mkdir music
+if [ -z "${DATABASE_REF:-}" ] && git fetch --quiet --depth 1 origin music 2>/dev/null; then
+  for file in $(git ls-tree --name-only FETCH_HEAD | grep -i '\.wav$'); do
+    git show "FETCH_HEAD:$file" > "music/$file"
+  done
+  echo "Music: $(ls music | wc -l) file(s) from the music branch."
+fi
