@@ -57,6 +57,21 @@ public partial class DesignShell : UserControl
                     HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
                 };
                 HideCloseButtons(settingsPage);
+                // In this design the options are highlighted buttons, and the visual overview section is gone (the tree and the tier bar replace it).
+                settingsPage.Loaded += (_, _) =>
+                {
+                    foreach (var control in settingsPage.GetVisualDescendants().OfType<Control>().Where(c => c.Classes.Contains("overview")).ToList())
+                    {
+                        control.IsVisible = false;
+                    }
+
+                    foreach (var box in settingsPage.GetVisualDescendants().OfType<CheckBox>())
+                    {
+                        box.Classes.Add("chip");
+                        box.Margin = new Thickness(0, 0, 8, 6);
+                        box.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
+                    }
+                };
                 SettingsHost.Content = settingsPage;
                 AboutHost.DataContext = new AboutViewModel { Database = viewModel.DatabaseVersion, DatabaseDetail = viewModel.DatabaseMarkerDetail };
             }
