@@ -250,6 +250,16 @@ public partial class DesignShell : UserControl
         var options = exportOptions = new ExportOptions(viewModel);
         var form = new ExportWindow { DataContext = options, Width = double.NaN, MaxWidth = 800, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
         HideCloseButtons(form);
+        // The export parts are highlighted buttons here, like the other choices in this design.
+        form.Loaded += (_, _) =>
+        {
+            foreach (var box in form.GetVisualDescendants().OfType<CheckBox>())
+            {
+                box.Classes.Add("chip");
+                box.Margin = new Thickness(0, 0, 8, 6);
+                box.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
+            }
+        };
         ExportHost.Content = form;
         form.Chosen += async action =>
         {

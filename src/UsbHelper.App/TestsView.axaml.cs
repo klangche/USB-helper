@@ -1,3 +1,4 @@
+using Avalonia.VisualTree;
 using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
@@ -24,6 +25,18 @@ public partial class TestsView : UserControl
         if (change.Property == SectionProperty)
         {
             Switch.IsVisible = Section == "Switch";
+            // The new design shows choices as highlighted buttons; the classic design keeps its dropdowns.
+            foreach (var panel in this.GetVisualDescendants().OfType<Panel>())
+            {
+                if (panel.Classes.Contains("v2only"))
+                {
+                    panel.IsVisible = Section == "Switch";
+                }
+                else if (panel.Classes.Contains("v1only"))
+                {
+                    panel.IsVisible = Section != "Switch";
+                }
+            }
             Apply(Section == "Switch" ? (Switch.SelectedIndex == 0 ? "Preview" : "Duration") : Section);
         }
     }
