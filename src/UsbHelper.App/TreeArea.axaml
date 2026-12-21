@@ -7,6 +7,9 @@
              xmlns:res="using:UsbHelper.App.Resources"
              x:Class="UsbHelper.App.TreeArea"
              x:DataType="vm:MainViewModel">
+      <DockPanel>
+        <!-- The ruler's numbers above the bars (new design only). -->
+        <app:TierBar DockPanel.Dock="Top" IsHeader="True" Width="124" HorizontalAlignment="Right" Margin="0,0,8,2" />
         <TreeView ItemsSource="{Binding Roots}" SelectedItem="{Binding SelectedNode}" x:Name="Tree" ContextRequested="OpenCableMark"
                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <TreeView.Styles>
@@ -147,6 +150,10 @@
                 </app:TreeLines>
                 <!-- A hub's or device's depth at the right (#264): "Tier 4, 2 hubs in front" (#307), after a small grey badge
                      with a camera's or audio device's kind, as the ProAV mark; hovering the badge says why it is judged more strictly. -->
+                <!-- The tier on a 1 to 7 ruler with the philosophy's recommended (orange) and max (purple) lines (new design only). -->
+                <app:TierBar x:Name="RowBar" DockPanel.Dock="Right" Width="124" VerticalAlignment="Center"
+                             Tier="{Binding BarTier}" Recommended="{Binding BarRecommended}" Max="{Binding BarMax}"
+                             Fill="{Binding LineColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" Margin="8,0" VerticalAlignment="Center">
                   <Border IsVisible="{Binding KindBadge, Converter={x:Static ObjectConverters.IsNotNull}}" Background="{DynamicResource AppBadgeNeutral}"
                           CornerRadius="{DynamicResource KindChipRadius}" Padding="{DynamicResource KindChipPadding}" MinWidth="{DynamicResource KindChipMinWidth}"
@@ -255,4 +262,5 @@
             </TreeDataTemplate>
           </TreeView.ItemTemplate>
         </TreeView>
+      </DockPanel>
 </UserControl>

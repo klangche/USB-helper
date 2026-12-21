@@ -14,6 +14,14 @@ public partial class DesignShell : UserControl
     public DesignShell()
     {
         InitializeComponent();
+        // The rail states the overall status, so the Results panel does not repeat it as a banner.
+        Results.Loaded += (_, _) =>
+        {
+            if (Results.FindControl<Border>("OverallBanner") is { } banner)
+            {
+                banner.IsVisible = false;
+            }
+        };
         if (MotionPolicy.Reduced)
         {
             // Reduce Motion: no page movement or fade (Controlroom rule 28), the tab simply changes.
@@ -63,6 +71,11 @@ public partial class DesignShell : UserControl
         RailToggle.IsChecked = open;
         RailOpen.IsVisible = open;
         RailClosed.IsVisible = !open;
+        // Open, the panel is wider than its slot and floats over the content with a soft shadow.
+        StatusRail.Width = open ? 440 : 44;
+        // In a wide window the open panel has its own room beside the tree; in a narrower one it floats over it.
+        RailSlot.Width = open && Bounds.Width >= 1500 ? 452 : 56;
+        StatusRail.BoxShadow = open ? BoxShadows.Parse("0 8 30 0 #30000000") : default;
         // The arrow points right when the panel can be closed, left when it can be opened.
         RailArrow.Data = Geometry.Parse(open ? "M 3,2 L 7,6 L 3,10" : "M 7,2 L 3,6 L 7,10");
     }
@@ -76,9 +89,10 @@ public partial class DesignShell : UserControl
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
         base.OnSizeChanged(e);
+        RailSlot.Width = RailOpen.IsVisible && e.NewSize.Width >= 1500 ? 452 : 56;
         if (!railChosen)
         {
-            SetRail(e.NewSize.Width >= 1300);
+            SetRail(e.NewSize.Width >= 1500);
         }
     }
 
@@ -130,10 +144,9 @@ public partial class DesignShell : UserControl
     /// <summary>Shows the tab with this header (for the CI screenshots); false when there is none.</summary>
     internal bool ShowTab(string header)
     {
-        // The old names still work for the screenshots: Tree is Setup as a list, Overview is Setup as a map, About is the end of Settings.
-        var map = string.Equals(header, "Overview", StringComparison.OrdinalIgnoreCase);
+        // The old names still work for the screenshots: Tree is Setup as a list, Overview is Setup too, About is the end of Settings.
         var about = string.Equals(header, "About", StringComparison.OrdinalIgnoreCase);
-        if (string.Equals(header, "Tree", StringComparison.OrdinalIgnoreCase) || map)
+        if (string.Equals(header, "Tree", StringComparison.OrdinalIgnoreCase) || string.Equals(header, "Overview", StringComparison.OrdinalIgnoreCase))
         {
             header = "Setup";
         }
@@ -147,11 +160,7 @@ public partial class DesignShell : UserControl
             return false;
         }
         Tabs.SelectedItem = item;
-        if (header == "Setup")
-        {
-            (map ? MapChoice : ListChoice).IsChecked = true;
-        }
-        else if (about)
+        if (about)
         {
             AboutHeading.BringIntoView();
         }
@@ -236,23 +245,5 @@ public partial class DesignShell : UserControl
         {
             ShowExport(exporting, exportWindow);
         }
-        ShowMap();
-    }
-
-    // The overview is drawn from the current tree each time the Map is shown.
-    private void ShowMap()
-    {
-        if (Tabs.SelectedIndex == 0 && MapChoice.IsChecked == true && DataContext is MainViewModel { Roots.Count: > 0 } viewModel)
-        {
-            OverviewHost.Show(viewModel.Overview(), viewModel.Settings.OverviewLayout);
-        }
-    }
-
-    private void SetupViewChanged(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
-    {
-        var map = MapChoice.IsChecked == true;
-        ListView.IsVisible = !map;
-        OverviewHost.IsVisible = map;
-        ShowMap();
     }
 }

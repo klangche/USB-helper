@@ -1,6 +1,7 @@
 using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using UsbHelper.App.ViewModels;
@@ -109,4 +110,26 @@ public partial class TestsView : UserControl
     // After layout, so the new line is measured before scrolling to it.
     private void ScrollToNewest(object? sender, NotifyCollectionChangedEventArgs e) =>
         Dispatcher.UIThread.Post(Live.ScrollToEnd, DispatcherPriority.Background);
+
+    // A choice picked in a popup closes the popup.
+    private void PickChosen(object? sender, SelectionChangedEventArgs e)
+    {
+        if (sender is Visual visual && TopLevel.GetTopLevel(visual) is PopupRoot { Parent: Popup popup })
+        {
+            popup.IsOpen = false;
+        }
+    }
+
+    // The live numbers sit beside the camera box when there is room for both; in a narrow column they go under it, so the box keeps its size.
+    private void CameraAreaResized(object? sender, SizeChangedEventArgs e)
+    {
+        var beside = e.NewSize.Width >= 562;
+        CameraArea.ColumnDefinitions[0].MaxWidth = 400;
+        CameraArea.ColumnDefinitions[1].Width = beside ? new GridLength(12) : new GridLength(0);
+        CameraArea.ColumnDefinitions[2].Width = beside ? GridLength.Auto : new GridLength(0);
+        CameraArea.ColumnDefinitions[2].MaxWidth = beside ? 150 : 0;
+        Grid.SetColumn(CameraNumbers, beside ? 2 : 0);
+        Grid.SetRow(CameraNumbers, beside ? 0 : 1);
+        CameraNumbers.Margin = beside ? default : new Thickness(0, 8, 0, 0);
+    }
 }
