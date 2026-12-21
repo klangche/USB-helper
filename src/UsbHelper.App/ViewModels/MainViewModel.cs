@@ -1643,6 +1643,33 @@ public sealed class MainViewModel : ObservableObject
             .Min(rule => rule.Max);
     }
 
+    /// <summary>
+    /// The selected philosophy's recommended and max tier for a row of <paramref name="kind"/>, for the tier bar: the lowest of
+    /// the rules that count tiers and apply to everything or to that kind (audio, camera), on this computer's platform (else
+    /// the first ticked system's). Null when the philosophy states none.
+    /// </summary>
+    internal (long? Recommended, long? Max) TierLimitsFor(UsbDeviceKind? kind)
+    {
+        var profile = ThisComputerProfile ?? Checked.Select(option => option.Profile).FirstOrDefault();
+        if (Guide is not { Format: >= 4 } guide)
+        {
+            return (GuideLimits.OnBus(profile, Guide, null, "tiers.recommended").Value, GuideLimits.OnBus(profile, Guide, null, "tiers.max").Value);
+        }
+        IReadOnlyList<string> kinds = kind switch
+        {
+            UsbDeviceKind.Camera => ["camera"],
+            UsbDeviceKind.Audio => ["audio"],
+            UsbDeviceKind.CameraAndAudio => ["camera", "audio"],
+            _ => [],
+        };
+        var rules = guide.Rules
+            .Where(rule => profile == null || rule.AppliesOn(profile.Platform, profile.Chip))
+            .Where(rule => rule.Devices.Count == 0 || kinds.Intersect(rule.Devices).Any())
+            .Where(rule => guide.MeasureDefinitions.TryGetValue(rule.Measure, out var measure) && LimitMarks.Unit(measure) == LimitUnit.Tiers)
+            .ToList();
+        return (rules.Where(rule => rule.Recommended != null).Min(rule => rule.Recommended), rules.Where(rule => rule.Max != null).Min(rule => rule.Max));
+    }
+
     /// <summary>File > Show log: opens the log window, which left the top bar for the export popup.</summary>
     public RelayCommand ShowLogCommand { get; }
 
@@ -2448,11 +2475,11 @@ public sealed class MainViewModel : ObservableObject
                     .Select(same => same.MaxBy(mark => mark.Count)!)]);
         if (Roots.Count == 0)
         {
-            Roots.Add(NodeViewModel.Host(HostLine(judged), judged, layout, lines, marks, Mark, ResetMarks, placement, limits, Guide));
+            Roots.Add(NodeViewModel.Host(HostLine(judged), judged, layout, lines, marks, Mark, ResetMarks, placement, limits, Guide, TierLimitsFor));
         }
         else
         {
-            Roots[0].UpdateHost(HostLine(judged), judged, layout, lines, marks, placement, limits, Guide);
+            Roots[0].UpdateHost(HostLine(judged), judged, layout, lines, marks, placement, limits, Guide, TierLimitsFor);
         }
         var simulated = options.Count(option => option.Laptop != null);
         Roots[0].SetHostMode(
