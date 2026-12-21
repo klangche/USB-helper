@@ -2379,6 +2379,12 @@ This version keeps running.</value>
   <data name="MenuSubmitBug" xml:space="preserve">
     <value>Submit _bug or request...</value>
   </data>
+  <data name="TestsAudioDevices" xml:space="preserve">
+    <value>Audio devices</value>
+  </data>
+  <data name="TestsCameras" xml:space="preserve">
+    <value>Cameras</value>
+  </data>
   <data name="TestsMicrophone" xml:space="preserve">
     <value>Microphone</value>
   </data>
