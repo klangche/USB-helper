@@ -246,4 +246,17 @@ public partial class DesignShell : UserControl
             ShowExport(exporting, exportWindow);
         }
     }
+
+    // The header choices open as popups in the middle of the content.
+    private void OpenGuides(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => OpenCentred("GuidesFlyout");
+
+    private void OpenSystems(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => OpenCentred("SystemsFlyout");
+
+    private void OpenCentred(string key)
+    {
+        if (this.TryFindResource(key, out var found) && found is Avalonia.Controls.Primitives.FlyoutBase flyout)
+        {
+            flyout.ShowAt(Tabs);
+        }
+    }
 }
