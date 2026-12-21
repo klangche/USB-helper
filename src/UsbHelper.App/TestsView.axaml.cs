@@ -1,8 +1,8 @@
 using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
-using Avalonia.VisualTree;
 using UsbHelper.App.ViewModels;
 
 namespace UsbHelper.App;
@@ -26,7 +26,7 @@ public partial class TestsView : UserControl
         {
             Switch.IsVisible = Section == "Switch";
             // The new design shows choices as highlighted buttons; the classic design keeps its dropdowns.
-            foreach (var panel in this.GetVisualDescendants().OfType<Panel>())
+            foreach (var panel in this.GetLogicalDescendants().OfType<Panel>())
             {
                 if (panel.Classes.Contains("v2only"))
                 {
