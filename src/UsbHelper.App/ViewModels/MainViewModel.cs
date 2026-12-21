@@ -2388,16 +2388,8 @@ public sealed class MainViewModel : ObservableObject
             Connections = all.Connections,
             NoMstMonitors = all.Profiles.SelectMany(each => each.Report.NoMstMonitors).ToHashSet(),
         };
-        if (MeasuringComputer)
-        {
-            // Measured: the computer's own hubs are tiers too, as the overview draws them, so a row says the same tier.
-            var computerHubs = TopologyCounts.Paths(judged, marks);
-            lines = lines with
-            {
-                Depths = lines.Depths.ToDictionary(entry => entry.Key,
-                    entry => entry.Value with { Tier = entry.Value.Tier + (computerHubs.TryGetValue(entry.Key, out var path) ? path.ComputerHubs.Count : 0) }),
-            };
-        }
+        // Owner 2026-12-21: measuring this computer or simulating a laptop never moves the real tree. The depths stay the raw
+        // ones; the computer's own hubs are added to a row's text as "Tier 3+1" and drawn as the dotted bar.
 
         // Owner decision in #68, since #399 only for which ports are open: at start, and when it is gone, the controller with the most connected hubs and devices (built-in hubs not counted) is selected; on a
         // tie the first.
