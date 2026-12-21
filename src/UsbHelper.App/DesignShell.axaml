@@ -62,6 +62,26 @@
     <Style Selector="ToggleButton.thiscomputer:checked Border">
       <Setter Property="Background" Value="White" />
     </Style>
+    <!-- Choices are buttons, not boxes (owner 2026-12-21): the chosen one is highlighted, the others are outlined. Same bindings as before. -->
+    <Style Selector="RadioButton.chip, CheckBox.chip">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border x:Name="ChipBorder" CornerRadius="8" Padding="12,5" BorderThickness="1" Background="Transparent"
+                  BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+            <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                              VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.chip:checked /template/ Border#ChipBorder, CheckBox.chip:checked /template/ Border#ChipBorder">
+      <Setter Property="Background" Value="#007AFF" />
+      <Setter Property="BorderBrush" Value="#007AFF" />
+    </Style>
+    <Style Selector="RadioButton.chip:checked /template/ ContentPresenter#PART_ContentPresenter, CheckBox.chip:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
     <!-- The tab strip is replaced by the sidebar list. -->
     <Style Selector="TabControl#Tabs /template/ ItemsPresenter#PART_ItemsPresenter">
       <Setter Property="IsVisible" Value="False" />
@@ -158,7 +178,7 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:GuideOption">
                   <StackPanel Orientation="Horizontal" Spacing="8">
-                    <RadioButton GroupName="DesignGuides" IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsEnabled}" Content="{Binding Label}" />
+                    <RadioButton Classes="chip" GroupName="DesignGuides" IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsEnabled}" Content="{Binding Label}" />
                     <!-- The ProAV mark (#299) and the ⓘ with the philosophy's details (#397), as in the classic selector. -->
                     <Border IsVisible="{Binding IsProAv}" Background="{DynamicResource AppBadgeNeutral}" CornerRadius="2" Padding="3,0" VerticalAlignment="Center"
                             ToolTip.Tip="{x:Static res:Strings.ProAvTip}">
@@ -205,7 +225,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                           <DataTemplate x:DataType="vm:ProfileOption">
-                            <CheckBox Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" Margin="0,0,12,0" />
+                            <CheckBox Classes="chip" Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" Margin="0,0,8,6" />
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
