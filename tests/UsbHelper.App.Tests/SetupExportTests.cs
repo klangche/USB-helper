@@ -102,11 +102,12 @@ public class SetupExportTests
         var files = Export(viewModel);
 
         Assert.Equal(["setup.json", "screenshot.png"], files.Keys);
-        // One JSON (owner 2026-12-17): the tree and the log are inside setup.json, which still loads.
-        var setup = SetupFile.FromJson(Text(files["setup.json"]));
-        Assert.Equal(TreeText.Render(viewModel.Roots[0], null, "Room 4.12", null), setup.Tree);
+        // One full JSON (owner 2026-12-22): the tree and the log are inside it, and it still loads as a setup.
+        SetupFile.FromJson(Text(files["setup.json"]));
+        var json = System.Text.Json.Nodes.JsonNode.Parse(Text(files["setup.json"]))!;
+        Assert.Equal(TreeText.Render(viewModel.Roots[0]), (string?)json["tree"]);
         Assert.Equal(Png, files["screenshot.png"]);
-        Assert.Contains("Tree:", setup.Log);
+        Assert.Contains("Tree:", (string?)json["log"]);
         Assert.Contains(log.Entries, entry => entry.Text == "Exported setup.json, screenshot.png");
     }
 
@@ -154,7 +155,7 @@ public class SetupExportTests
         var files = Export(viewModel);
 
         Assert.Equal(["setup.json", "screenshot.png"], files.Keys);
-        Assert.Contains("PDF report could not be made: broken font", SetupFile.FromJson(Text(files["setup.json"])).Log);
+        Assert.Contains("PDF report could not be made: broken font", (string?)System.Text.Json.Nodes.JsonNode.Parse(Text(files["setup.json"]))!["log"]);
     }
 
     // Owner 2026-12-21: the visual overview is gone, the PDF shows the tier ruler on its tree.
@@ -221,9 +222,9 @@ public class SetupExportTests
         Assert.DoesNotContain("SERIAL123", Text(Export(KnownSetup())["setup.json"]));
     }
 
-    // #538: the owner asked for the machine name in the exports, though it can be an asset or service tag.
+    // Owner 2026-12-22: the machine name often holds a person's name, so the full JSON leaves it out.
     [Fact]
-    public void SetupJsonHoldsTheMachineName()
+    public void SetupJsonLeavesOutTheMachineName()
     {
         var viewModel = new MainViewModel(null, [], new ComputerIdentity("Dell Inc.", "Latitude 7450", MachineName: "DESK-5CG1234XYZ"), Monitors);
         viewModel.IncludeThisComputer = true; // Off at every start.
@@ -231,7 +232,8 @@ public class SetupExportTests
 
         var json = Text(Export(viewModel)["setup.json"]);
 
-        Assert.Equal("DESK-5CG1234XYZ", SetupFile.FromJson(json).Computer.MachineName);
+        Assert.Null(SetupFile.FromJson(json).Computer.MachineName);
+        Assert.DoesNotContain("DESK-5CG1234XYZ", json, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -277,10 +279,12 @@ public class SetupExportTests
 
         // #523: the host system is the machine running the test, so it is checked apart and left out of the comparison.
         var loaded = SetupFile.FromJson(Text(files["setup.json"]));
-        var setup = Normalize((loaded with { Tree = null, Log = null }).ToJson());
+        // The full JSON leaves the room out (owner 2026-12-22), so the golden file's room is put back for the comparison.
+        var setup = Normalize((loaded with { Tree = null, Log = null, RoomName = "Room 4.12" }).ToJson());
         Assert.False(string.IsNullOrWhiteSpace(loaded.HostOs));
         Assert.Equal(Golden("golden-setup.json"), System.Text.RegularExpressions.Regex.Replace(setup, @"\n  ""host_os"": "".*"",", ""));
-        Assert.Equal(Golden("golden-tree.txt"), Normalize(loaded.Tree!));
+        var tree = (string?)System.Text.Json.Nodes.JsonNode.Parse(Text(files["setup.json"]))!["tree"];
+        Assert.Equal(Golden("golden-tree.txt").Replace("Room: Room 4.12\n\n", "", StringComparison.Ordinal), Normalize(tree!));
     }
 
     [Fact]

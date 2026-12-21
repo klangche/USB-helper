@@ -1527,15 +1527,19 @@ public sealed class MainViewModel : ObservableObject
     /// GitHub: no licence email, company, room or machine name, and no serial numbers. The licence email is in the PDF only.
     /// It goes to the user's own file and is attached by hand to the GitHub issue; the app sends nothing.
     /// </summary>
-    public void WriteReportJson(Stream output, ReportKind kind, string title, string notes, DateTime created, string? crashLog = null)
+    public void WriteReportJson(Stream output, ReportKind kind, string title, string notes, DateTime created, string? crashLog = null) =>
+        WriteReportJson(output, ReportOptions.Slug(kind), title, notes, created, crashLog);
+
+    /// <summary>The same JSON as <see cref="WriteReportJson(Stream, ReportKind, string, string, DateTime, string?)"/> with a free type: Export writes "export" (owner 2026-12-22: one full JSON everywhere).</summary>
+    public void WriteReportJson(Stream output, string type, string title, string notes, DateTime created, string? crashLog = null, string? appVersion = null)
     {
-        var version = RunningVersion;
+        var version = appVersion ?? RunningVersion;
         var setup = Setup(DateOnly.FromDateTime(created), version) with { Computer = identity with { MachineName = null } };
         setup = setup with { CompanyName = null, RoomName = null, LicensedTo = null };
         var report = new Dictionary<string, object?>
         {
             ["format"] = 2,
-            ["type"] = ReportOptions.Slug(kind),
+            ["type"] = type,
             ["title"] = title.Trim(),
             ["notes"] = notes.Trim(),
             ["created"] = created.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
@@ -1727,12 +1731,10 @@ public sealed class MainViewModel : ObservableObject
         var inSetup = parts.HasFlag(ExportParts.Setup);
         if (inSetup)
         {
-            var setup = Setup(DateOnly.FromDateTime(created), version) with
-            {
-                Tree = parts.HasFlag(ExportParts.Tree) ? TreeWithHeader() : null,
-                Log = parts.HasFlag(ExportParts.Log) ? WithoutEmail(log.Export()) : null,
-            };
-            files.Add(("setup.json", Encoding.UTF8.GetBytes(setup.ToJson())));
+            // The same full JSON as Report machine (owner 2026-12-22): tree, log, profile and proof inside, no personal data.
+            using var json = new MemoryStream();
+            WriteReportJson(json, "export", "", "", created, appVersion: version);
+            files.Add(("setup.json", json.ToArray()));
         }
         if (parts.HasFlag(ExportParts.Tree) && !inSetup)
         {
