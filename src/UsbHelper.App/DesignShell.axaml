@@ -113,7 +113,16 @@
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="BoxShadow" Value="0 8 30 0 #10142040" />
     </Style>
-    <Style Selector="DropDownButton">
+    <Style Selector="Button.popbtn">
+      <Setter Property="Padding" Value="14,6" />
+      <Setter Property="MinHeight" Value="48" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.popbtn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#14007AFF" />
+      <Setter Property="BorderBrush" Value="#55007AFF" />
+    </Style>
+    <Style Selector="Button.popbtn, DropDownButton">
       <Setter Property="CornerRadius" Value="12" />
       <Setter Property="Background" Value="{DynamicResource V2Surface}" />
       <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
@@ -215,13 +224,16 @@
       <!-- The philosophy, systems and "judge this computer" only matter for the Tree and Overview tabs. -->
       <StackPanel x:Name="Judging" DockPanel.Dock="Left" Orientation="Horizontal" Spacing="12" Margin="0,0,12,0">
       <!-- A fixed width: changing the philosophy (or the ticked systems) never changes the size of the buttons in the top row. -->
-      <DropDownButton Content="{Binding ProfileMenuText}" FontSize="14" Width="230" HorizontalContentAlignment="Left">
-        <DropDownButton.ContentTemplate>
+      <Button Classes="popbtn" Content="{Binding ProfileMenuText}" FontSize="14" Width="250" HorizontalContentAlignment="Left">
+        <Button.ContentTemplate>
           <DataTemplate x:DataType="x:String">
-            <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" />
+            <StackPanel>
+              <TextBlock Text="Judged by" FontSize="11" Opacity="0.6" />
+              <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+            </StackPanel>
           </DataTemplate>
-        </DropDownButton.ContentTemplate>
-        <DropDownButton.Flyout>
+        </Button.ContentTemplate>
+        <Button.Flyout>
           <Flyout>
             <ItemsControl ItemsSource="{Binding Guides}">
               <ItemsControl.ItemTemplate>
@@ -251,10 +263,14 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </Flyout>
-        </DropDownButton.Flyout>
-      </DropDownButton>
-      <DropDownButton Content="{x:Static res:Strings.SystemsAndComputers}" ToolTip.Tip="{x:Static res:Strings.SimulateLaptopTip}" HorizontalContentAlignment="Left">
-        <DropDownButton.Flyout>
+        </Button.Flyout>
+      </Button>
+      <Button Classes="popbtn" ToolTip.Tip="{x:Static res:Strings.SimulateLaptopTip}" HorizontalContentAlignment="Left">
+        <StackPanel>
+          <TextBlock Text="Compare against" FontSize="11" Opacity="0.6" />
+          <TextBlock Text="{x:Static res:Strings.SystemsAndComputers}" FontWeight="SemiBold" />
+        </StackPanel>
+        <Button.Flyout>
           <!-- A click outside also reaches what is under it, so the other menu opens in one click (#295). -->
           <Flyout Placement="BottomEdgeAlignedLeft" OverlayDismissEventPassThrough="True">
             <!-- Simulate laptop (#774): one list, laptops and machines with known issues, any number ticked; each ticked line is its own result row. Wide, wrapping text, never a sideways scroll.
@@ -290,8 +306,8 @@
               <Button Content="{x:Static res:Strings.ExportProfile}" Command="{Binding ExportProfileCommand}" HorizontalAlignment="Stretch" />
             </StackPanel>
           </Flyout>
-        </DropDownButton.Flyout>
-      </DropDownButton>
+        </Button.Flyout>
+      </Button>
       <!-- "This computer" is the most visible control in the header (owner 2026-12-21): a solid accent button when on, an outline when off. A highlight, no checkbox. -->
       <ToggleButton Classes="thiscomputer" IsChecked="{Binding IncludeThisComputer}" ToolTip.Tip="{x:Static res:Strings.IncludeThisComputerTip}" VerticalAlignment="Center">
         <StackPanel Orientation="Horizontal" Spacing="8">
