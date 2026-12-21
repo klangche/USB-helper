@@ -109,7 +109,7 @@ public sealed class TierBar : Control
         }
     }
 
-    protected override Size MeasureOverride(Size availableSize) => new(Width is > 0 ? Width : 126, IsHeader ? 18 : 26);
+    protected override Size MeasureOverride(Size availableSize) => new(Width is > 0 ? Width : 126, 26);
 
     // One grid for everything: the ruler is seven equal columns. A tier's number and dot stand in the middle of its
     // column, the bar track runs the full width, and a limit's line stands on the column's right edge, just after the tier.
@@ -131,7 +131,7 @@ public sealed class TierBar : Control
                     FlowDirection.LeftToRight, Typeface.Default, 11, ink);
                 using (context.PushOpacity(0.6))
                 {
-                    context.DrawText(text, new Point(X(tier) - text.Width / 2, (h - text.Height) / 2));
+                    context.DrawText(text, new Point(X(tier) - text.Width / 2, h - text.Height - 1));
                 }
             }
         }
