@@ -63,6 +63,9 @@ public partial class DesignShell : UserControl
         RailToggle.IsChecked = open;
         RailOpen.IsVisible = open;
         RailClosed.IsVisible = !open;
+        // Open, the panel is wider than its slot and floats over the content with a soft shadow.
+        StatusRail.Width = open ? 244 : 40;
+        StatusRail.BoxShadow = open ? BoxShadows.Parse("0 8 30 0 #30000000") : default;
         // The arrow points right when the panel can be closed, left when it can be opened.
         RailArrow.Data = Geometry.Parse(open ? "M 3,2 L 7,6 L 3,10" : "M 7,2 L 3,6 L 7,10");
     }

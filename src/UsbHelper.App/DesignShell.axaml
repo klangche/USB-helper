@@ -291,7 +291,9 @@
 
     <!-- The overall status, always in view and full height (owner 2026-12-21): a slim rail that opens to a panel, an arrow icon moves between the two.
          A wide window opens it by itself; a click on the arrow wins from then on. -->
-    <Border x:Name="StatusRail" DockPanel.Dock="Right" Padding="8,8" Margin="0,0,12,12" CornerRadius="16"
+    <!-- The slot keeps the closed rail's width; the open panel grows to the left, over the content, and never pushes it (owner 2026-12-21). -->
+    <Panel DockPanel.Dock="Right" Width="52" ZIndex="20">
+    <Border x:Name="StatusRail" HorizontalAlignment="Right" VerticalAlignment="Stretch" Width="40" Padding="8,8" Margin="0,0,12,12" CornerRadius="16"
             Background="{DynamicResource V2Surface}" BorderBrush="{DynamicResource V2Line}" BorderThickness="1">
       <DockPanel>
         <ToggleButton x:Name="RailToggle" DockPanel.Dock="Top" HorizontalAlignment="Right" Padding="6" Background="Transparent" IsChecked="False"
@@ -312,6 +314,7 @@
         </StackPanel>
       </DockPanel>
     </Border>
+    </Panel>
 
     <!-- Tabs, not windows or popups; the results always sit beside the tree. -->
     <TabControl x:Name="Tabs" Margin="20,0,20,16" SelectionChanged="TabChanged">
