@@ -58,6 +58,33 @@ public partial class DesignShell : UserControl
         };
     }
 
+    private bool railChosen;
+
+    // A wide window shows the status panel; a narrow one keeps the slim rail. A click on the arrow decides from then on.
+    private void SetRail(bool open)
+    {
+        RailToggle.IsChecked = open;
+        RailOpen.IsVisible = open;
+        RailClosed.IsVisible = !open;
+        // The arrow points right when the panel can be closed, left when it can be opened.
+        RailArrow.Data = Geometry.Parse(open ? "M 3,2 L 7,6 L 3,10" : "M 7,2 L 3,6 L 7,10");
+    }
+
+    private void RailToggleClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        railChosen = true;
+        SetRail(RailToggle.IsChecked == true);
+    }
+
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        if (!railChosen)
+        {
+            SetRail(e.NewSize.Width >= 1300);
+        }
+    }
+
     private readonly DispatcherTimer blink = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private int lastRank;
 
