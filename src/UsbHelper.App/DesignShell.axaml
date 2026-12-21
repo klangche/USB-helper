@@ -375,11 +375,7 @@
       </TabControl.PageTransition>
       <TabItem Header="Setup" FontSize="14">
         <DockPanel>
-          <!-- Tree and overview are one page (owner 2026-12-21): List is the tree with the results beside it, Map is the visual overview. -->
-          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
-            <RadioButton x:Name="ListChoice" Classes="chip" GroupName="SetupView" Content="List" IsChecked="True" IsCheckedChanged="SetupViewChanged" />
-            <RadioButton x:Name="MapChoice" Classes="chip" GroupName="SetupView" Content="Map" IsCheckedChanged="SetupViewChanged" />
-          </StackPanel>
+          <!-- The tree with the results beside it; the tier bar on each row replaces the visual overview (owner 2026-12-21). -->
           <Grid x:Name="ListView" ColumnDefinitions="*,6,280">
             <DockPanel>
               <TextBlock DockPanel.Dock="Top" Text="{Binding LoadingStage}" IsVisible="{Binding IsLoading}" Margin="0,0,0,8" />
@@ -389,7 +385,6 @@
             <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
             <app:ResultsArea x:Name="Results" Grid.Column="2" />
           </Grid>
-          <app:OverviewView x:Name="OverviewHost" IsVisible="False" Margin="0,8,0,0" />
         </DockPanel>
       </TabItem>
       <TabItem Header="Tests" FontSize="14">

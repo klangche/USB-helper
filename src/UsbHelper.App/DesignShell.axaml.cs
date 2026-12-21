@@ -141,10 +141,9 @@ public partial class DesignShell : UserControl
     /// <summary>Shows the tab with this header (for the CI screenshots); false when there is none.</summary>
     internal bool ShowTab(string header)
     {
-        // The old names still work for the screenshots: Tree is Setup as a list, Overview is Setup as a map, About is the end of Settings.
-        var map = string.Equals(header, "Overview", StringComparison.OrdinalIgnoreCase);
+        // The old names still work for the screenshots: Tree is Setup as a list, Overview is Setup too, About is the end of Settings.
         var about = string.Equals(header, "About", StringComparison.OrdinalIgnoreCase);
-        if (string.Equals(header, "Tree", StringComparison.OrdinalIgnoreCase) || map)
+        if (string.Equals(header, "Tree", StringComparison.OrdinalIgnoreCase) || string.Equals(header, "Overview", StringComparison.OrdinalIgnoreCase))
         {
             header = "Setup";
         }
@@ -158,11 +157,7 @@ public partial class DesignShell : UserControl
             return false;
         }
         Tabs.SelectedItem = item;
-        if (header == "Setup")
-        {
-            (map ? MapChoice : ListChoice).IsChecked = true;
-        }
-        else if (about)
+        if (about)
         {
             AboutHeading.BringIntoView();
         }
@@ -247,23 +242,5 @@ public partial class DesignShell : UserControl
         {
             ShowExport(exporting, exportWindow);
         }
-        ShowMap();
-    }
-
-    // The overview is drawn from the current tree each time the Map is shown.
-    private void ShowMap()
-    {
-        if (Tabs.SelectedIndex == 0 && MapChoice.IsChecked == true && DataContext is MainViewModel { Roots.Count: > 0 } viewModel)
-        {
-            OverviewHost.Show(viewModel.Overview(), viewModel.Settings.OverviewLayout);
-        }
-    }
-
-    private void SetupViewChanged(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
-    {
-        var map = MapChoice.IsChecked == true;
-        ListView.IsVisible = !map;
-        OverviewHost.IsVisible = map;
-        ShowMap();
     }
 }
