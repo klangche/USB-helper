@@ -1263,8 +1263,7 @@ public sealed class NodeViewModel : ObservableObject
         (long? Recommended, long? Max) Limits(UsbDeviceKind? of) => context.TierLimits?.Invoke(of) ?? (null, null);
         var general = Limits(null);
         var lines = new List<RulerLine>();
-        // The general lines have no tag; a limit only for a camera (C), audio (A) or both together, multimedia (M), gets its own
-        // line, and kinds with the same limit share one line, tagged "C/M" and so on.
+        // The general lines have no tag.
         void Add((long? Recommended, long? Max) limits, bool isMax)
         {
             if ((isMax ? limits.Max : limits.Recommended) is { } at && at >= 1)
@@ -1274,13 +1273,29 @@ public sealed class NodeViewModel : ObservableObject
         }
         Add(general, false);
         Add(general, true);
+        // A tag is one letter: C (camera) and A (audio) each get their own line where their limits differ; when both share the
+        // limit it is one line for the two together, M (multimedia). A limit equal to the general one needs no tag.
         foreach (var isMax in new[] { false, true })
         {
-            var kinds = new[] { ("C", Limits(UsbDeviceKind.Camera)), ("A", Limits(UsbDeviceKind.Audio)), ("M", Limits(UsbDeviceKind.CameraAndAudio)) }
-                .Select(kind => (kind.Item1, At: isMax ? kind.Item2.Max : kind.Item2.Recommended))
-                .Where(kind => kind.At is >= 1 && kind.At != (isMax ? general.Max : general.Recommended))
-                .GroupBy(kind => kind.At!.Value);
-            lines.AddRange(kinds.Select(group => new RulerLine(group.Key, isMax, string.Join("/", group.Select(kind => kind.Item1)))));
+            var generalAt = isMax ? general.Max : general.Recommended;
+            var camera = isMax ? Limits(UsbDeviceKind.Camera).Max : Limits(UsbDeviceKind.Camera).Recommended;
+            var audio = isMax ? Limits(UsbDeviceKind.Audio).Max : Limits(UsbDeviceKind.Audio).Recommended;
+            if (camera is >= 1 && camera == audio)
+            {
+                if (camera != generalAt)
+                {
+                    lines.Add(new RulerLine(camera.Value, isMax, "M"));
+                }
+                continue;
+            }
+            if (camera is >= 1 && camera != generalAt)
+            {
+                lines.Add(new RulerLine(camera.Value, isMax, "C"));
+            }
+            if (audio is >= 1 && audio != generalAt)
+            {
+                lines.Add(new RulerLine(audio.Value, isMax, "A"));
+            }
         }
         // A new list each time would tell every row it changed; only a different set of lines does.
         if (!lines.SequenceEqual(BarLines))
