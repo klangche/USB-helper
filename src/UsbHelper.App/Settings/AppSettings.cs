@@ -32,6 +32,9 @@ public sealed record AppSettings
     /// <summary>The export popup ticks the visual overview (overview.png) at first (#695).</summary>
     public bool OverviewInExport { get; set; }
 
+    /// <summary>Light or dark: "System" follows the operating system (the default), else "Light" or "Dark".</summary>
+    public string ColorMode { get; set; } = "System";
+
     /// <summary>The look (#756), an <see cref="Themes.AppTheme"/> id; the default for an unknown id.</summary>
     public string Theme { get; set; } = Themes.AppTheme.DesignId;
 
