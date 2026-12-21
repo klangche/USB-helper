@@ -976,7 +976,9 @@ public sealed class NodeViewModel : ObservableObject
             group = new NodeViewModel(DisplaysId, portId: null, isDisconnected: false, hasLine: true, mark, resetAll);
             Children.Add(group);
         }
-        UpdateGroups(layout, report, marks, new Context(new Dictionary<string, IReadOnlyList<DisplayMonitor>>(), layout, limits ?? new Dictionary<string, IReadOnlyList<LimitMark>>(), guide, controllers, tierLimits), group);
+        var context = new Context(new Dictionary<string, IReadOnlyList<DisplayMonitor>>(), layout, limits ?? new Dictionary<string, IReadOnlyList<LimitMark>>(), guide, controllers, tierLimits);
+        SetBar(context, null, null);
+        UpdateGroups(layout, report, marks, context, group);
         if (group != null)
         {
             group.Text = Strings.DisplaysGroup;
@@ -1067,6 +1069,7 @@ public sealed class NodeViewModel : ObservableObject
     // when it has any; the built-in devices; or what cannot be placed, with why in its tool tip.
     private void UpdateGroup(PortGroup group, DiagnosticReport report, IReadOnlyDictionary<string, CableMark> marks, Context context)
     {
+        SetBar(context, null, null);
         Text = group.Kind switch { PortGroupKind.BuiltIn => Strings.GroupBuiltIn, PortGroupKind.Other => Strings.GroupOther, _ => group.Name };
         isController = true; // Opened and closed as a controller was before.
         groupPortIds = [.. group.Nodes.Where(node => node.Kind == UsbNodeKind.Port).Select(node => node.Id)];
@@ -1256,6 +1259,19 @@ public sealed class NodeViewModel : ObservableObject
         _ => Strings.OutputOther,
     };
 
+    // The tier bar: this row's tier on a 1 to 7 ruler with the philosophy's recommended and max lines for its kind. Every row
+    // gets the lines, so they run straight down the tree.
+    private void SetBar(Context context, UsbDeviceKind? kind, int? tier)
+    {
+        var limitsFor = context.TierLimits?.Invoke(kind) ?? (null, null);
+        BarTier = tier;
+        BarRecommended = limitsFor.Item1;
+        BarMax = limitsFor.Item2;
+        var general = context.TierLimits?.Invoke(null) ?? (null, null);
+        BarGeneralRecommended = general.Item1;
+        BarGeneralMax = general.Item2;
+    }
+
     private void Update(UsbNode node, DiagnosticReport report, IReadOnlyDictionary<string, CableMark> marks, Context context, bool last)
     {
         IsLast = last;
@@ -1339,14 +1355,7 @@ public sealed class NodeViewModel : ObservableObject
         // "Audio Tier 3, 1 hub in front": a camera's or audio device's kind before its tier; the row shows the kind as a badge.
         TierText = !IsDisconnected && node.Kind is UsbNodeKind.Hub or UsbNodeKind.Device && depth != null ? DepthLine(depth) : null;
         Tier = TierText != null ? depth!.Tier : null;
-        // The tier bar: this row's tier on a 1 to 7 ruler with the philosophy's recommended and max lines for its kind.
-        var limitsFor = context.TierLimits?.Invoke(DeviceKind) ?? (null, null);
-        BarTier = Tier;
-        BarRecommended = limitsFor.Item1;
-        BarMax = limitsFor.Item2;
-        var general = context.TierLimits?.Invoke(null) ?? (null, null);
-        BarGeneralRecommended = general.Item1;
-        BarGeneralMax = general.Item2;
+        SetBar(context, DeviceKind, Tier);
         DepthText = TierText != null && KindWord(DeviceKind) is { } word ? word + " " + TierText : TierText;
         PortType = node.Kind == UsbNodeKind.Port && node.UsbC == true ? Strings.UsbCPort : null;
 
