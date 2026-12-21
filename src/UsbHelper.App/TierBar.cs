@@ -112,7 +112,7 @@ public sealed class TierBar : Control
     protected override Size MeasureOverride(Size availableSize) => new(Width is > 0 ? Width : 126, 26);
 
     // One grid for everything: the ruler is seven equal columns. A tier's number and dot stand in the middle of its
-    // column, the bar track runs the full width, and a limit's line stands on the column's right edge, just after the tier.
+    // column, the bar track runs the full width, and a limit's line runs through the middle of its tier's column, straight under the number: a dot on the line is within the limit, past it is over.
     private double Span => Width is > 0 ? Width : Bounds.Width;
 
     // The header's top strip, for the tags of the camera's and audio's lines; the lines start below it.
@@ -159,8 +159,8 @@ public sealed class TierBar : Control
         var dash = new DashStyle([3, 2], 0);
         foreach (var line in Lines ?? [])
         {
-            // The line stands on the right edge of the tier the limit allows; a limit at tier 7 stands at the end of the ruler.
-            var x = Math.Min(Math.Min(line.Tier, Tiers) * Column, Span - 0.75);
+            // The line runs through the middle of the tier the limit allows, under its number.
+            var x = X(Math.Min(line.Tier, Tiers));
             var colour = new SolidColorBrush(Color.Parse(StatusColors.Hex(line.IsMax ? ConnectionStatus.Purple : ConnectionStatus.Orange)));
             context.DrawLine(new Pen(colour, 1.5, line.IsMax ? null : dash), new Point(x, IsHeader ? TagRow : 0), new Point(x, h));
         }
@@ -183,7 +183,7 @@ public sealed class TierBar : Control
             foreach (var line in (Lines ?? []).Where(line => line.Tag != null))
             {
                 var colour = new SolidColorBrush(Color.Parse(StatusColors.Hex(line.IsMax ? ConnectionStatus.Purple : ConnectionStatus.Orange)));
-                var x = Math.Min(Math.Min(line.Tier, Tiers) * Column, Span - 0.75);
+                var x = X(Math.Min(line.Tier, Tiers));
                 var label = new FormattedText(line.Tag!, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 9, colour);
                 var left = Math.Min(Math.Max(0, x - label.Width / 2), Span - label.Width);
                 context.DrawRectangle(card, null, new Rect(left - 1, 0, label.Width + 2, label.Height));
