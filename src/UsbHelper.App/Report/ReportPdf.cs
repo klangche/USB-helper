@@ -3,7 +3,6 @@ using System.Xml;
 using SkiaSharp;
 using Svg;
 using Svg.Skia;
-using UsbHelper.App.Overview;
 using UsbHelper.App.Resources;
 using UsbHelper.App.ViewModels;
 using UsbHelper.Core.Diagnostics;

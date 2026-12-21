@@ -200,18 +200,6 @@ public class MenuTests
         Assert.Equal(["ConfirmRefresh"], fake.Calls);
     }
 
-    // Owner order 2026-11-17: on the right of the top bar, from the left, PDF, Export, Log, Unlock. They are docked to
-    // the right, so the file lists them from the right edge inwards.
-    [Fact]
-    public void TheRightHandButtonsAreExportOverview()
-    {
-        var docked = MainWindowXaml().Descendants(Avalonia + "Button")
-            .Where(element => (string?)element.Attribute(Avalonia + "DockPanel.Dock") == "Right" || (string?)element.Attribute("DockPanel.Dock") == "Right")
-            .Select(element => (string?)element.Attribute("Content")).Take(2).ToList(); // The top bar comes first in the file.
-
-        Assert.Equal(["{x:Static res:Strings.Export}", "{x:Static res:Strings.OverviewButton}"], docked);
-    }
-
     // #189: the toolbar button says "Export" and makes the full setup export, like File > Export full setup.
     [Fact]
     public void TheToolbarExportButtonMakesTheFullSetupExport()

@@ -1,6 +1,5 @@
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor;
-using UsbHelper.App.Overview;
 using UsbHelper.App.Report;
 using UsbHelper.App.ViewModels;
 using UsbHelper.Core.Detection;
@@ -289,9 +288,7 @@ public class ReportPdfTests
     [Fact]
     public void The_results_start_a_new_page_and_there_is_no_overview_page()
     {
-        var root = new OverviewNode("Host", 1, OverviewNodeKind.Computer, null,
-            [new OverviewNode("Dock", 2, OverviewNodeKind.Hub, StatusLabel.WithinLimits, [])]);
-        var pages = PageTexts(Pdf(ReportSamples.Full(null) with { Overview = root }));
+        var pages = PageTexts(Pdf(ReportSamples.Full(null)));
 
         Assert.Contains("\nSummary\n", pages[0]);
         Assert.Contains("\nUSB tree\n", pages[0]);

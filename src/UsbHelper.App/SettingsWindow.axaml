@@ -48,15 +48,6 @@
       <ListBox Classes="chips" ItemsSource="{Binding ThemeNames}" SelectedIndex="{Binding ThemeIndex}" />
     </StackPanel>
 
-    <!-- #695: the visual overview's layout, for the window, the PDF and the export, and whether those include it. -->
-    <TextBlock Classes="overview" Text="{x:Static res:Strings.OverviewTitle}" FontWeight="SemiBold" Margin="0,6,0,0" />
-    <StackPanel Classes="overview" Orientation="Horizontal" Spacing="8">
-      <TextBlock Text="{x:Static res:Strings.SettingsOverviewLayout}" VerticalAlignment="Center" />
-      <ComboBox ItemsSource="{x:Static vm:SettingsViewModel.OverviewLayouts}" SelectedIndex="{Binding OverviewLayoutIndex}" />
-    </StackPanel>
-    <CheckBox Classes="overview" Content="{x:Static res:Strings.SettingsOverviewInPdf}" IsChecked="{Binding OverviewInPdf}" />
-    <CheckBox Classes="overview" Content="{x:Static res:Strings.SettingsOverviewInExport}" IsChecked="{Binding OverviewInExport}" />
-
     <!-- Pro features (#234): beta updates and company branding together, shown but disabled while locked, with one
          Unlock button that opens the unlock popup (#238) and says it also unlocks PDF reports. Stored choices are kept. -->
     <TextBlock Text="{x:Static res:Strings.SettingsLockedTitle}" FontWeight="SemiBold" Margin="0,6,0,0" />

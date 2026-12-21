@@ -1263,28 +1263,24 @@ public sealed class NodeViewModel : ObservableObject
         (long? Recommended, long? Max) Limits(UsbDeviceKind? of) => context.TierLimits?.Invoke(of) ?? (null, null);
         var general = Limits(null);
         var lines = new List<RulerLine>();
-        void Add((long? Recommended, long? Max) limits, string? tag)
+        // The general lines have no tag; a limit only for a camera (C), audio (A) or both together, multimedia (M), gets its own
+        // line, and kinds with the same limit share one line, tagged "C/M" and so on.
+        void Add((long? Recommended, long? Max) limits, bool isMax)
         {
-            if (limits.Recommended is { } recommended && recommended >= 1 && (tag == null || recommended != general.Recommended))
+            if ((isMax ? limits.Max : limits.Recommended) is { } at && at >= 1)
             {
-                lines.Add(new RulerLine(recommended, false, tag));
-            }
-            if (limits.Max is { } max && max >= 1 && (tag == null || max != general.Max))
-            {
-                lines.Add(new RulerLine(max, true, tag));
+                lines.Add(new RulerLine(at, isMax, null));
             }
         }
-        Add(general, null);
-        var camera = Limits(UsbDeviceKind.Camera);
-        var audio = Limits(UsbDeviceKind.Audio);
-        if (camera == audio)
+        Add(general, false);
+        Add(general, true);
+        foreach (var isMax in new[] { false, true })
         {
-            Add(camera, "A+C");
-        }
-        else
-        {
-            Add(camera, "C");
-            Add(audio, "A");
+            var kinds = new[] { ("C", Limits(UsbDeviceKind.Camera)), ("A", Limits(UsbDeviceKind.Audio)), ("M", Limits(UsbDeviceKind.CameraAndAudio)) }
+                .Select(kind => (kind.Item1, At: isMax ? kind.Item2.Max : kind.Item2.Recommended))
+                .Where(kind => kind.At is >= 1 && kind.At != (isMax ? general.Max : general.Recommended))
+                .GroupBy(kind => kind.At!.Value);
+            lines.AddRange(kinds.Select(group => new RulerLine(group.Key, isMax, string.Join("/", group.Select(kind => kind.Item1)))));
         }
         // A new list each time would tell every row it changed; only a different set of lines does.
         if (!lines.SequenceEqual(BarLines))

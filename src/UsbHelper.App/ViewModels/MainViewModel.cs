@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
 using UsbHelper.App.Licensing;
-using UsbHelper.App.Overview;
 using UsbHelper.App.Report;
 using UsbHelper.App.Resources;
 using UsbHelper.App.Settings;
@@ -443,7 +442,6 @@ public sealed class MainViewModel : ObservableObject
             Window?.CopyText(TreeWithHeader());
         }, () => Roots.Count > 0);
         ExportSetupCommand = new RelayCommand(() => Window?.ExportSetup(), () => Roots.Count > 0);
-        ShowOverviewCommand = new RelayCommand(() => Window?.ShowOverview(), () => Roots.Count > 0);
         ShowLogCommand = new RelayCommand(() => Window?.ShowLog());
         ShowTestsCommand = new RelayCommand(() => Window?.ShowTests());
         RefreshCommand = new RelayCommand(() => Window?.ConfirmRefresh(), () => !IsLoading);
@@ -1610,39 +1608,6 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>File > Export full setup (#135).</summary>
     public RelayCommand ExportSetupCommand { get; }
 
-    /// <summary>The Visual overview button (#694): opens the USB tree drawn by tier in a popup.</summary>
-    public RelayCommand ShowOverviewCommand { get; }
-
-    /// <summary>
-    /// The visual overview (#694) of the tree as the window shows it: this computer on tier 1, its own hubs (measured, or
-    /// reported by the system) as their own tiers, then each hub and device on the tier the count uses.
-    /// </summary>
-    public OverviewNode Overview()
-    {
-        var paths = TopologyCounts.Paths(Judged, marks);
-        // The computer's own hubs are drawn only when this computer is measured; otherwise the systems are judged by the database.
-        return OverviewNode.Build(Roots[0], Strings.OverviewHost,
-            id => MeasuringComputer && paths.TryGetValue(id, out var path) ? path.ComputerHubs.Count : 0, OverviewMaxTier());
-    }
-
-    /// <summary>
-    /// The selected philosophy's maximum tier, for the overview's orange and red tiers: the lowest max of its rules that
-    /// count tiers, a device rule such as audio's included, on this computer's platform (else the first ticked system's);
-    /// in an older philosophy its <c>tiers.max</c>. Null when none is selected or it states none.
-    /// </summary>
-    internal long? OverviewMaxTier()
-    {
-        var profile = ThisComputerProfile ?? Checked.Select(option => option.Profile).FirstOrDefault();
-        if (Guide is not { Format: >= 4 } guide)
-        {
-            return GuideLimits.OnBus(profile, Guide, null, "tiers.max").Value;
-        }
-        return guide.Rules
-            .Where(rule => rule.Max != null && (profile == null || rule.AppliesOn(profile.Platform, profile.Chip)))
-            .Where(rule => guide.MeasureDefinitions.TryGetValue(rule.Measure, out var measure) && LimitMarks.Unit(measure) == LimitUnit.Tiers)
-            .Min(rule => rule.Max);
-    }
-
     /// <summary>
     /// The selected philosophy's recommended and max tier for a row of <paramref name="kind"/>, for the tier bar: the lowest of
     /// the rules that count tiers and apply to everything or to that kind (audio, camera), on this computer's platform (else
@@ -1715,7 +1680,7 @@ public sealed class MainViewModel : ObservableObject
     {
         ExportParts.Pdf => "pdf",
         ExportParts.Setup => "json",
-        ExportParts.Screenshot or ExportParts.Overview => "png",
+        ExportParts.Screenshot => "png",
         ExportParts.Tree or ExportParts.Log => "txt",
         _ => "zip",
     });
@@ -1777,10 +1742,6 @@ public sealed class MainViewModel : ObservableObject
         {
             files.Add(("screenshot.png", screenshot));
         }
-        if (parts.HasFlag(ExportParts.Overview) && Roots.Count > 0)
-        {
-            files.Add(("overview.png", OverviewDrawing.Png(Overview(), Settings.OverviewLayout, OverviewPictureWidth, OverviewPictureHeight, 2)));
-        }
         if (parts.HasFlag(ExportParts.Log) && !inSetup)
         {
             files.Add(("log.txt", Encoding.UTF8.GetBytes(WithoutEmail(log.Export()))));
@@ -1807,8 +1768,6 @@ public sealed class MainViewModel : ObservableObject
     }
 
     // The exported overview picture (#695), in points; drawn at two pixels a point.
-    private const float OverviewPictureWidth = 1200;
-    private const float OverviewPictureHeight = 800;
 
     /// <summary>Writes the PDF report; tests replace it to make it fail.</summary>
     internal Action<Stream, ReportModel> WriteReport { get; set; } = ReportPdf.Write;
@@ -1923,8 +1882,6 @@ public sealed class MainViewModel : ObservableObject
             profiles, displays, ReportRow.Of(Roots[0]), findings)
         {
             LicensedTo = Entitlements.LicensedTo,
-            Overview = Settings.OverviewInPdf ? Overview() : null,
-            OverviewLayout = Settings.OverviewLayout,
             // The issues read as the findings do in the report: check names and "Hardware database", no files (#247).
             Outcomes = OutcomeGroups.Lines(OutcomeGroups.Group(Systems(lastReport, Checked)),
                 message => ReportFindings.Readable(message, [.. Checked.SelectMany(option => option.Profile.Files).Concat(GuideFiles()).Distinct()]),
@@ -2352,7 +2309,6 @@ public sealed class MainViewModel : ObservableObject
         LogTree();
         CopyTreeCommand.Refresh();
         ExportSetupCommand.Refresh();
-        ShowOverviewCommand.Refresh();
         OnPropertyChanged(nameof(PdfTip));
     }
 

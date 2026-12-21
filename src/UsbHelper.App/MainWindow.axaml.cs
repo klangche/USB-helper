@@ -533,17 +533,6 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
     }
 
-    void IMainWindowActions.ShowOverview()
-    {
-        if (DataContext is MainViewModel viewModel && viewModel.Roots.Count > 0)
-        {
-            // #695: it opens in the layout the settings pick for the PDF and export; the buttons there change only the window.
-            var window = new OverviewWindow();
-            window.View.Show(viewModel.Overview(), viewModel.Settings.OverviewLayout);
-            _ = window.ShowDialog(this);
-        }
-    }
-
     // One Tests window at a time (#715): a second click brings the open one to the front.
     void IMainWindowActions.ShowTests()
     {
