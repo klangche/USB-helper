@@ -17,6 +17,15 @@
       <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
       <Setter Property="ItemsPanel"><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></Setter>
     </Style>
+    <!-- One calm button per choice; the choices open in a popup. -->
+    <Style Selector="Button.pick">
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="14,8" />
+      <Setter Property="Margin" Value="0,2,0,4" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
     <Style Selector="ListBox.chips > ListBoxItem">
       <Setter Property="CornerRadius" Value="8" />
       <Setter Property="Padding" Value="12,5" />
@@ -173,7 +182,17 @@
             <StackPanel Grid.Column="0" Spacing="6" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
               <TextBlock Text="{x:Static res:Strings.TestsAudioDevices}" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,6" />
               <TextBlock Text="{x:Static res:Strings.TestsMicrophone}" Opacity="0.7" />
-              <Panel Classes="v2only" IsVisible="False"><ListBox Classes="chips" ItemsSource="{Binding InputChoices}" SelectedItem="{Binding InputChoice}" HorizontalAlignment="Stretch" /></Panel>
+              <Panel Classes="v2only" IsVisible="False">
+                <Button Classes="pick" Content="{Binding InputChoice}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                  <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedLeft">
+                      <ListBox Classes="chips" Width="360" ItemsSource="{Binding InputChoices}" SelectedItem="{Binding InputChoice}" SelectionChanged="PickChosen">
+                        <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+                      </ListBox>
+                    </Flyout>
+                  </Button.Flyout>
+                </Button>
+              </Panel>
               <Panel Classes="v1only"><ComboBox ItemsSource="{Binding InputChoices}" SelectedItem="{Binding InputChoice}" HorizontalAlignment="Stretch" /></Panel>
               <!-- Left and right level bars (#918). -->
               <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ToolTip.Tip="{x:Static res:Strings.TestsMicLevelTip}">
@@ -185,7 +204,17 @@
               <TextBlock Text="{Binding MicrophoneText}" IsVisible="{Binding ShowsMicrophone}" TextWrapping="Wrap" FontSize="12" />
 
               <TextBlock Text="{x:Static res:Strings.TestsSpeaker}" Opacity="0.7" Margin="0,14,0,0" />
-              <Panel Classes="v2only" IsVisible="False"><ListBox Classes="chips" ItemsSource="{Binding OutputChoices}" SelectedItem="{Binding OutputChoice}" HorizontalAlignment="Stretch" /></Panel>
+              <Panel Classes="v2only" IsVisible="False">
+                <Button Classes="pick" Content="{Binding OutputChoice}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                  <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedLeft">
+                      <ListBox Classes="chips" Width="360" ItemsSource="{Binding OutputChoices}" SelectedItem="{Binding OutputChoice}" SelectionChanged="PickChosen">
+                        <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+                      </ListBox>
+                    </Flyout>
+                  </Button.Flyout>
+                </Button>
+              </Panel>
               <Panel Classes="v1only"><ComboBox ItemsSource="{Binding OutputChoices}" SelectedItem="{Binding OutputChoice}" HorizontalAlignment="Stretch" /></Panel>
               <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ToolTip.Tip="{x:Static res:Strings.TestsPlayLevelTip}">
                 <TextBlock Grid.Row="0" Text="{x:Static res:Strings.TestsLeft}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
@@ -199,21 +228,51 @@
                 <TextBlock Grid.Column="2" Text="{Binding Volume, StringFormat={}{0:0}}" Margin="8,0,0,0" MinWidth="28" VerticalAlignment="Center" />
               </Grid>
               <!-- Music for the speaker tests: one file shows no dropdown, several show one. The files come from the music branch. -->
-              <Panel Classes="v2only" IsVisible="False"><ListBox Classes="chips" ItemsSource="{Binding Sounds}" SelectedItem="{Binding ChosenSound}" IsVisible="{Binding HasSeveralSounds}" HorizontalAlignment="Stretch" /></Panel>
+              <Panel Classes="v2only" IsVisible="False">
+                <Button Classes="pick" IsVisible="{Binding HasSeveralSounds}" Content="{Binding ChosenSound}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                  <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedLeft">
+                      <ListBox Classes="chips" Width="360" ItemsSource="{Binding Sounds}" SelectedItem="{Binding ChosenSound}" SelectionChanged="PickChosen">
+                        <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+                      </ListBox>
+                    </Flyout>
+                  </Button.Flyout>
+                </Button>
+              </Panel>
               <Panel Classes="v1only"><ComboBox ItemsSource="{Binding Sounds}" SelectedItem="{Binding ChosenSound}" IsVisible="{Binding HasSeveralSounds}" HorizontalAlignment="Stretch" /></Panel>
               <!-- Play is the speaker's quick test; Record starts a recording from the microphone, and pressing it again stops and plays it back. -->
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button Content="{Binding PlaySoundLabel}" Command="{Binding PlaySoundCommand}" />
                 <Button Content="{Binding RecordLabel}" Command="{Binding RecordCommand}" ToolTip.Tip="{x:Static res:Strings.TestsRecordTip}" />
               </StackPanel>
-              <TextBlock Text="{x:Static res:Strings.TestsRecordHint}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" />
+              <Panel Classes="v1only"><TextBlock Text="{x:Static res:Strings.TestsRecordHint}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" /></Panel>
               <TextBlock Text="{Binding SpeakerText}" IsVisible="{Binding ShowsSpeaker}" TextWrapping="Wrap" FontSize="12" />
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="6" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
               <TextBlock Text="{x:Static res:Strings.TestsCameras}" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,6" />
-              <Panel Classes="v2only" IsVisible="False"><ListBox Classes="chips" ItemsSource="{Binding CameraChoices}" SelectedItem="{Binding CameraChoice}" HorizontalAlignment="Stretch" /></Panel>
+              <Panel Classes="v2only" IsVisible="False">
+                <Button Classes="pick" Content="{Binding CameraChoice}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                  <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedLeft">
+                      <ListBox Classes="chips" Width="360" ItemsSource="{Binding CameraChoices}" SelectedItem="{Binding CameraChoice}" SelectionChanged="PickChosen">
+                        <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+                      </ListBox>
+                    </Flyout>
+                  </Button.Flyout>
+                </Button>
+              </Panel>
               <Panel Classes="v1only"><ComboBox ItemsSource="{Binding CameraChoices}" SelectedItem="{Binding CameraChoice}" HorizontalAlignment="Stretch" /></Panel>
-              <Panel Classes="v2only" IsVisible="False"><ListBox Classes="chips" ItemsSource="{Binding CameraModes}" SelectedItem="{Binding ChosenMode}" HorizontalAlignment="Stretch" /></Panel>
+              <Panel Classes="v2only" IsVisible="False">
+                <Button Classes="pick" Content="{Binding ChosenMode}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                  <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedLeft">
+                      <ListBox Classes="chips" Width="360" ItemsSource="{Binding CameraModes}" SelectedItem="{Binding ChosenMode}" SelectionChanged="PickChosen">
+                        <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+                      </ListBox>
+                    </Flyout>
+                  </Button.Flyout>
+                </Button>
+              </Panel>
               <Panel Classes="v1only"><ComboBox ItemsSource="{Binding CameraModes}" SelectedItem="{Binding ChosenMode}" HorizontalAlignment="Stretch" /></Panel>
               <!-- A fixed 16:9 box that never changes size, with or without a picture; the picture is fitted inside, never stretched.
                    The live numbers sit beside it. -->

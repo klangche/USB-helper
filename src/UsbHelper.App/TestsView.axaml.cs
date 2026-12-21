@@ -1,6 +1,7 @@
 using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using UsbHelper.App.ViewModels;
@@ -109,4 +110,13 @@ public partial class TestsView : UserControl
     // After layout, so the new line is measured before scrolling to it.
     private void ScrollToNewest(object? sender, NotifyCollectionChangedEventArgs e) =>
         Dispatcher.UIThread.Post(Live.ScrollToEnd, DispatcherPriority.Background);
+
+    // A choice picked in a popup closes the popup.
+    private void PickChosen(object? sender, SelectionChangedEventArgs e)
+    {
+        if (sender is Visual visual && TopLevel.GetTopLevel(visual) is PopupRoot { Parent: Popup popup })
+        {
+            popup.IsOpen = false;
+        }
+    }
 }
