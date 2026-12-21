@@ -9,7 +9,7 @@ namespace UsbHelper.App.ViewModels;
 /// The update popup (#123, #131): shown while <see cref="IsOffered"/>. <see cref="CheckAsync"/> runs after the window
 /// shows and never blocks it; when a newer stable release or beta exists, the popup offers each with "Skip". Help > Check
 /// for updates (<see cref="CheckNow"/>) runs it again and also says when there is nothing newer or the check failed. A
-/// picked release: an .msi install downloads and verifies the .msi (#124), and the macOS app the .dmg (#450), and hands it to
+/// picked release: an .msi install downloads and verifies the .msi (#124), and the macOS app the .dmg (#450), and keeps it until the user presses "Restart and update", which hands it to
 /// <paramref name="restart"/>; the portable app, and a macOS app that cannot replace itself, open the release's page in the
 /// browser and do not download or replace themselves (#131, #163).
 /// </summary>
@@ -42,6 +42,9 @@ public sealed class UpdateViewModel(
     private bool isBusy;
     private string? status;
 
+    // The downloaded and verified file, waiting for the user to press "Restart and update"; null when none waits.
+    private string? readyFile;
+
     // The running download (#489), so Cancel can stop it; null when none runs. Cancel sets cancelled, so the download's
     // own timeout still reads as a failure.
     private CancellationTokenSource? downloading;
@@ -72,12 +75,26 @@ public sealed class UpdateViewModel(
         }
     }
 
-    public bool CanChoose => !IsBusy;
+    public bool CanChoose => !IsBusy && !IsReady;
 
-    /// <summary>True while a download runs: Cancel is shown (#489).</summary>
-    public bool CanCancel => IsBusy;
+    /// <summary>True once the download has finished (100%): "Restart and update" is shown, and Cancel still works.</summary>
+    public bool IsReady => readyFile != null;
 
-    /// <summary>Stops the running download (#489); the partial file is deleted and this version keeps running.</summary>
+    /// <summary>True while a download runs or waits for the restart: Cancel is shown (#489).</summary>
+    public bool CanCancel => IsBusy || IsReady;
+
+    /// <summary>Installs the downloaded file and closes this app; only after the user pressed it.</summary>
+    public RelayCommand RestartNow => new(() =>
+    {
+        if (readyFile is { } file)
+        {
+            Step?.Invoke(Strings.AlivenessUpdateInstalling);
+            log.Add($"Installing {file}");
+            restart(file);
+        }
+    });
+
+    /// <summary>Stops the running download (#489), or drops a finished one; the file is deleted and this version keeps running.</summary>
     public RelayCommand Cancel => new(() =>
     {
         if (downloading != null)
@@ -85,7 +102,29 @@ public sealed class UpdateViewModel(
             cancelled = true;
             downloading.Cancel();
         }
+        else if (readyFile is { } file)
+        {
+            SetReady(null);
+            try
+            {
+                File.Delete(file);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                log.Add($"Could not delete {file}: {e.Message}");
+            }
+            log.Add("Update cancelled before the restart");
+            Status = Strings.UpdateCancelled;
+        }
     });
+
+    private void SetReady(string? file)
+    {
+        readyFile = file;
+        OnPropertyChanged(nameof(IsReady));
+        OnPropertyChanged(nameof(CanChoose));
+        OnPropertyChanged(nameof(CanCancel));
+    }
 
     public string Message
     {
@@ -267,10 +306,11 @@ public sealed class UpdateViewModel(
                 }
             }
             await VerifiedDownload.DownloadAsync(http, release, file, ((IProgress<int>)progress).Report, cancel.Token);
-            log.Add($"Downloaded {release.Version} to {file}; installing it");
+            log.Add($"Downloaded {release.Version} to {file}; waiting for the restart");
             Step?.Invoke(Strings.AlivenessUpdateDownloaded);
-            Step?.Invoke(Strings.AlivenessUpdateInstalling);
-            restart(file);
+            IsBusy = false;
+            SetReady(file);
+            Status = string.Format(CultureInfo.CurrentCulture, Strings.UpdateReady, release.Version);
         }
         catch (OperationCanceledException) when (cancelled)
         {
