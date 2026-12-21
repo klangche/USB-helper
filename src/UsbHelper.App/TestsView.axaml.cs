@@ -9,6 +9,46 @@ namespace UsbHelper.App;
 /// <summary>The tests (#715), shared by the Tests window and the new design's Tests tab; the live log follows new lines.</summary>
 public partial class TestsView : UserControl
 {
+    /// <summary>"Preview" shows the devices, "Duration" the timed run with Speed and Reconnects; "All" (the Tests window) shows both.</summary>
+    public static readonly StyledProperty<string> SectionProperty = AvaloniaProperty.Register<TestsView, string>(nameof(Section), "All");
+
+    public string Section
+    {
+        get => GetValue(SectionProperty);
+        set => SetValue(SectionProperty, value);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == SectionProperty)
+        {
+            Switch.IsVisible = Section == "Switch";
+            Apply(Section == "Switch" ? (Switch.SelectedIndex == 0 ? "Preview" : "Duration") : Section);
+        }
+    }
+
+    private void SwitchChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (Section == "Switch")
+        {
+            Apply(Switch.SelectedIndex == 0 ? "Preview" : "Duration");
+        }
+    }
+
+    private void Apply(string section)
+    {
+        var preview = section != "Duration";
+        var duration = section != "Preview";
+        PreviewCard.IsVisible = preview;
+        DurationCard.IsVisible = duration;
+        IncludeCard.IsVisible = section == "Duration";
+        SoundCard.IsVisible = section == "Duration";
+        ReconnectsCard.IsVisible = duration;
+        SpeedCard.IsVisible = duration;
+        DriveCard.IsVisible = duration;
+    }
+
     private TestsViewModel? watched;
     private bool attached;
 

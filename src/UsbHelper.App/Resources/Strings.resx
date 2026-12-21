@@ -2379,6 +2379,33 @@ This version keeps running.</value>
   <data name="MenuSubmitBug" xml:space="preserve">
     <value>Submit _bug or request...</value>
   </data>
+  <data name="TestsAudioDevices" xml:space="preserve">
+    <value>Audio devices</value>
+  </data>
+  <data name="TestsCameras" xml:space="preserve">
+    <value>Cameras</value>
+  </data>
+  <data name="TestsVolume" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="TestsVolumeTip" xml:space="preserve">
+    <value>The app's own volume for the speaker tests. It does not change the computer's volume.</value>
+  </data>
+  <data name="TestsRunSoundTitle" xml:space="preserve">
+    <value>Speaker plays in the timed run</value>
+  </data>
+  <data name="TestsRunSoundMusic" xml:space="preserve">
+    <value>The music</value>
+  </data>
+  <data name="TestsRunSoundRecording" xml:space="preserve">
+    <value>My recording, looped</value>
+  </data>
+  <data name="TestsRunSoundHint" xml:space="preserve">
+    <value>Record once here (read the text aloud, a minute or more); the run then plays that recording on a loop for its whole length. The microphone is never recorded during the run, and a recording with no sound for 5 seconds is dropped.</value>
+  </data>
+  <data name="TestsRecordSilent" xml:space="preserve">
+    <value>The recording was stopped and thrown away: no sound above {1:0} dBFS for {0:0} seconds. Check the microphone and press Record to try again.</value>
+  </data>
   <data name="TestsMicrophone" xml:space="preserve">
     <value>Microphone</value>
   </data>

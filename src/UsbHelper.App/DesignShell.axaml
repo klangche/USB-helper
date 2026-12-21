@@ -228,7 +228,7 @@
         <app:OverviewView x:Name="OverviewHost" Margin="0,8,0,0" />
       </TabItem>
       <TabItem Header="Tests" FontSize="14">
-        <app:TestsView DataContext="{Binding Tests}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+        <app:TestsView Section="Switch" DataContext="{Binding Tests}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
       </TabItem>
       <TabItem Header="Log" FontSize="14">
         <app:LogView DataContext="{Binding Log}" />

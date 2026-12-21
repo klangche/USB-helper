@@ -17,6 +17,11 @@ public sealed class AvTestsViewModel : ObservableObject
     /// <summary>How long the microphone records.</summary>
     public const double MicrophoneSeconds = 5;
 
+    /// <summary>A recording with no sound louder than this for <see cref="SilentSeconds"/> is stopped and thrown away: the microphone is only ever used for the voice recording the person starts, never to keep the room.</summary>
+    public const double SilentBelowDb = -45;
+
+    public const double SilentSeconds = 5;
+
     /// <summary>How long the speaker plays.</summary>
     public const double SpeakerSeconds = 3;
 
@@ -57,9 +62,37 @@ public sealed class AvTestsViewModel : ObservableObject
     {
         this.measureCamera = measureCamera ?? CameraDevices.MeasureAsync;
         this.listCameras = listCameras ?? (() => Task.FromResult<IReadOnlyList<CameraDevice>>([]));
+        Inputs.CollectionChanged += (_, _) => OnPropertyChanged(nameof(InputChoices));
+        Outputs.CollectionChanged += (_, _) => OnPropertyChanged(nameof(OutputChoices));
+        Cameras.CollectionChanged += (_, _) => OnPropertyChanged(nameof(CameraChoices));
         this.list = list;
         this.record = record;
         this.play = play;
+    }
+
+    /// <summary>The music files the speaker can play (the music branch), shown by name.</summary>
+    public IReadOnlyList<string> Sounds { get; } = AudioDevices.Music.Select(name => Path.GetFileNameWithoutExtension(name)).ToList();
+
+    /// <summary>The speaker's volume, 0 to 100, the app's own gain on what the speaker tests play.</summary>
+    public double Volume
+    {
+        get => Math.Round(AudioDevices.Volume * 100);
+        set
+        {
+            AudioDevices.Volume = (float)(Math.Clamp(value, 0, 100) / 100);
+            OnPropertyChanged(nameof(Volume));
+        }
+    }
+
+    /// <summary>True once a recording was made: the timed run can loop it on the speaker.</summary>
+    public bool HasRecording => lastRecording != null;
+
+    public bool HasSeveralSounds => Sounds.Count > 1;
+
+    public string? ChosenSound
+    {
+        get => AudioDevices.ChosenMusic is { } music ? Path.GetFileNameWithoutExtension(music) : null;
+        set => AudioDevices.ChosenMusic = value == null ? null : $"music/{value}.wav";
     }
 
     /// <summary>Called when a tick changes, so Start can follow; set by the Tests view model.</summary>
@@ -157,14 +190,47 @@ public sealed class AvTestsViewModel : ObservableObject
         }
         var mine = manual = new CancellationTokenSource();
         discard = false;
+        var lastSound = System.Diagnostics.Stopwatch.StartNew();
+        MicrophoneText = "";
         SetRecording(true);
         RecordPopup?.Invoke();
+        // Nothing but silence or a very low level for a few seconds: no voice is coming, so stop, drop it and say why.
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (!mine.IsCancellationRequested)
+                {
+                    await Task.Delay(250, mine.Token).ConfigureAwait(false);
+                    if (lastSound.Elapsed.TotalSeconds >= SilentSeconds)
+                    {
+                        discard = true;
+                        OnUi(() =>
+                        {
+                            MicrophoneText = string.Format(CultureInfo.CurrentCulture, Strings.TestsRecordSilent, SilentSeconds, SilentBelowDb);
+                            Log?.Invoke(MicrophoneText);
+                        });
+                        mine.Cancel();
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        });
         _ = Task.Run(async () =>
         {
             float[]? samples = null;
             try
             {
-                samples = (await record(device, 600, ShowLevel, mine.Token).ConfigureAwait(false)).Samples;
+                samples = (await record(device, 600, (left, right) =>
+                {
+                    if (Math.Max(left, right) > SilentBelowDb)
+                    {
+                        lastSound.Restart();
+                    }
+                    ShowLevel(left, right);
+                }, mine.Token).ConfigureAwait(false)).Samples;
             }
             catch (Exception)
             {
@@ -185,6 +251,7 @@ public sealed class AvTestsViewModel : ObservableObject
             if (samples is { Length: > 0 } && Output is { } speakerDevice)
             {
                 lastRecording = samples;
+                OnUi(() => OnPropertyChanged(nameof(HasRecording)));
                 await play(speakerDevice, samples, samples.Length / (double)AudioDevices.SampleRate, SpeakerChannel.Both, ShowPlayLevel, CancellationToken.None).ConfigureAwait(false);
             }
         }
@@ -227,6 +294,70 @@ public sealed class AvTestsViewModel : ObservableObject
 
     public ObservableCollection<CameraDevice> Cameras { get; } = [];
 
+    // Preview: the dropdown is the switch. "None" turns the device off, any device turns it on; nothing is on by itself.
+    private static readonly AudioDevice NoAudio = new("None", false, default!);
+    private static readonly CameraDevice NoCamera = new("None", []);
+
+    public IReadOnlyList<AudioDevice> InputChoices => [NoAudio, .. Inputs];
+
+    public IReadOnlyList<AudioDevice> OutputChoices => [NoAudio, .. Outputs];
+
+    public IReadOnlyList<CameraDevice> CameraChoices => [NoCamera, .. Cameras];
+
+    public AudioDevice InputChoice
+    {
+        get => microphone && input != null ? input : NoAudio;
+        set
+        {
+            if (ReferenceEquals(value, NoAudio))
+            {
+                Microphone = false;
+            }
+            else if (value != null)
+            {
+                Input = value;
+                Microphone = true;
+            }
+            OnPropertyChanged(nameof(InputChoice));
+        }
+    }
+
+    public AudioDevice OutputChoice
+    {
+        get => speaker && output != null ? output : NoAudio;
+        set
+        {
+            if (ReferenceEquals(value, NoAudio))
+            {
+                Speaker = false;
+            }
+            else if (value != null)
+            {
+                Output = value;
+                Speaker = true;
+            }
+            OnPropertyChanged(nameof(OutputChoice));
+        }
+    }
+
+    public CameraDevice CameraChoice
+    {
+        get => camera && chosenCamera != null ? chosenCamera : NoCamera;
+        set
+        {
+            if (ReferenceEquals(value, NoCamera))
+            {
+                Camera = false;
+            }
+            else if (value != null)
+            {
+                ChosenCamera = value;
+                Camera = true;
+            }
+            OnPropertyChanged(nameof(CameraChoice));
+        }
+    }
+
     public bool Camera
     {
         get => camera;
@@ -234,6 +365,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref camera, value))
             {
+                OnPropertyChanged(nameof(CameraChoice));
                 UpdateLive();
                 Changed?.Invoke();
             }
@@ -463,6 +595,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref microphone, value))
             {
+                OnPropertyChanged(nameof(InputChoice));
                 UpdateListening();
                 Changed?.Invoke();
             }
@@ -476,6 +609,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref speaker, value))
             {
+                OnPropertyChanged(nameof(OutputChoice));
                 Changed?.Invoke();
             }
         }
@@ -862,7 +996,8 @@ public sealed class AvTestsViewModel : ObservableObject
         note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogPlaying, device.Name));
         try
         {
-            await play(device, source == SpeakerSource.Tone || lastRecording == null ? null : lastRecording, seconds, SpeakerChannel.Both, ShowPlayLevel, cancel);
+            // A recording is looped to fill the whole run, like the music.
+            await play(device, source == SpeakerSource.Tone || lastRecording == null ? null : AudioDevices.Repeated(lastRecording, (int)(seconds * AudioDevices.SampleRate)), seconds, SpeakerChannel.Both, ShowPlayLevel, cancel);
             PlayLevel = 0;
             PlayLevelRight = 0;
             SpeakerText = source == SpeakerSource.Tone || lastRecording == null
