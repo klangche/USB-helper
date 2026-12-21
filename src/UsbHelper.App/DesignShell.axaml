@@ -5,10 +5,30 @@
              xmlns:topology="using:UsbHelper.Core.Topology"
              xmlns:res="using:UsbHelper.App.Resources"
              x:Class="UsbHelper.App.DesignShell"
-             x:DataType="vm:MainViewModel">
+             x:DataType="vm:MainViewModel"
+             Background="{DynamicResource V2Canvas}">
   <!-- The new design (side track): a sidebar, an always-visible header and the live line around the same tree and the same
        view model. The sidebar list picks the tab. Same on Windows and Mac. -->
   <UserControl.Resources>
+    <!-- The V2 look (owner 2026-12-21): a soft canvas with white rounded surfaces, thin lines and quiet shadows, in light and dark. -->
+    <ResourceDictionary>
+    <ResourceDictionary.ThemeDictionaries>
+      <ResourceDictionary x:Key="Light">
+        <SolidColorBrush x:Key="V2Canvas" Color="#EEF2FB" />
+        <SolidColorBrush x:Key="V2Surface" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="V2Side" Color="#F8FAFF" />
+        <SolidColorBrush x:Key="V2Line" Color="#E3E8F3" />
+        <!-- The cards inside the tabs use this brush; here it is a soft tint of the page, not a grey. -->
+        <SolidColorBrush x:Key="SystemControlPageBackgroundBaseLowBrush" Color="#F4F7FC" />
+      </ResourceDictionary>
+      <ResourceDictionary x:Key="Dark">
+        <SolidColorBrush x:Key="V2Canvas" Color="#0F1218" />
+        <SolidColorBrush x:Key="V2Surface" Color="#1A1F29" />
+        <SolidColorBrush x:Key="V2Side" Color="#151A23" />
+        <SolidColorBrush x:Key="V2Line" Color="#2A3140" />
+        <SolidColorBrush x:Key="SystemControlPageBackgroundBaseLowBrush" Color="#202633" />
+      </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
     <!-- This design's sizes for the kind mark in the tree (a small rounded tag like the ProAV mark) and the Results banner (smaller, quieter). -->
     <CornerRadius x:Key="KindChipRadius">3</CornerRadius>
     <Thickness x:Key="KindChipPadding">5,1</Thickness>
@@ -18,6 +38,7 @@
     <CornerRadius x:Key="BannerRadius">10</CornerRadius>
     <Thickness x:Key="BannerPadding">8,3</Thickness>
     <x:Double x:Key="BannerFontSize">13</x:Double>
+    </ResourceDictionary>
   </UserControl.Resources>
   <UserControl.Styles>
     <!-- Sidebar tabs, System Settings style: a calm list, a rounded accent pill on the selected tab. Local to this shell. -->
@@ -28,18 +49,79 @@
     </Style>
     <Style Selector="ListBox.nav ListBoxItem">
       <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="Padding" Value="12,8" />
-      <Setter Property="Margin" Value="0,2" />
+      <Setter Property="Padding" Value="12,9" />
+      <Setter Property="Margin" Value="0,3" />
       <Setter Property="FontSize" Value="14" />
       <Setter Property="MinHeight" Value="32" />
     </Style>
     <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter">
-      <Setter Property="Background" Value="#007AFF" />
-      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Background" Value="#1F007AFF" />
+      <Setter Property="Foreground" Value="#007AFF" />
+      <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="ListBox.nav ListBoxItem:selected:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2B007AFF" />
+      <Setter Property="Foreground" Value="#007AFF" />
+    </Style>
+    <Style Selector="ToggleButton.thiscomputer">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="8,5" />
+      <Setter Property="FontSize" Value="14" />
+    </Style>
+    <Style Selector="ToggleButton.thiscomputer:checked /template/ ContentPresenter">
       <Setter Property="Background" Value="#007AFF" />
       <Setter Property="Foreground" Value="White" />
+      <Setter Property="BorderBrush" Value="#007AFF" />
+    </Style>
+    <Style Selector="ToggleButton.thiscomputer:checked:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#0A84FF" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="ToggleButton.thiscomputer:checked TextBlock.state">
+      <Setter Property="Text" Value="On" />
+      <Setter Property="Foreground" Value="#007AFF" />
+    </Style>
+    <Style Selector="ToggleButton.thiscomputer:checked Border">
+      <Setter Property="Background" Value="White" />
+    </Style>
+    <!-- Choices are buttons, not boxes (owner 2026-12-21): the chosen one is highlighted, the others are outlined. Same bindings as before. -->
+    <Style Selector="RadioButton.chip, CheckBox.chip">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border x:Name="ChipBorder" CornerRadius="8" Padding="12,5" BorderThickness="1" Background="Transparent"
+                  BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+            <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                              VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.chip:checked /template/ Border#ChipBorder, CheckBox.chip:checked /template/ Border#ChipBorder">
+      <Setter Property="Background" Value="#007AFF" />
+      <Setter Property="BorderBrush" Value="#007AFF" />
+    </Style>
+    <Style Selector="RadioButton.chip:checked /template/ ContentPresenter#PART_ContentPresenter, CheckBox.chip:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- Content lives on one white rounded surface; the header, sidebar and live line sit on the soft canvas. -->
+    <Style Selector="TabControl#Tabs /template/ ContentPresenter#PART_SelectedContentHost">
+      <Setter Property="Background" Value="{DynamicResource V2Surface}" />
+      <Setter Property="CornerRadius" Value="20" />
+      <Setter Property="Padding" Value="24" />
+      <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BoxShadow" Value="0 8 30 0 #10142040" />
+    </Style>
+    <Style Selector="DropDownButton">
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Background" Value="{DynamicResource V2Surface}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button">
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="14,7" />
     </Style>
     <!-- The tab strip is replaced by the sidebar list. -->
     <Style Selector="TabControl#Tabs /template/ ItemsPresenter#PART_ItemsPresenter">
@@ -47,8 +129,8 @@
     </Style>
   </UserControl.Styles>
   <DockPanel>
-    <Border DockPanel.Dock="Left" Width="160" Padding="8,12" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}"
-            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,0,1,0">
+    <Border DockPanel.Dock="Left" Width="160" Padding="8,12" Background="{DynamicResource V2Side}"
+            BorderBrush="{DynamicResource V2Line}" BorderThickness="0,0,1,0">
       <DockPanel>
       <!-- Refresh: just the text and its keys, at the bottom. -->
       <Button DockPanel.Dock="Bottom" Command="{Binding RefreshCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
@@ -62,22 +144,20 @@
         </DockPanel>
       </Button>
       <StackPanel Spacing="2">
-        <TextBlock Text="USB Helper" FontSize="16" FontWeight="SemiBold" Margin="12,0,0,12" />
+        <TextBlock Text="USB Helper" FontSize="18" FontWeight="Bold" Margin="12,4,0,16" />
         <ListBox x:Name="Nav" Classes="nav" SelectedIndex="{Binding #Tabs.SelectedIndex, Mode=TwoWay}">
           <ListBoxItem>
             <DockPanel>
               <!-- The overall status colour; it blinks when the result got worse while another tab is open. -->
-              <Ellipse x:Name="TreeDot" DockPanel.Dock="Right" Width="10" Height="10" VerticalAlignment="Center"
+              <Ellipse x:Name="TreeDot" IsVisible="False" DockPanel.Dock="Right" Width="10" Height="10" VerticalAlignment="Center"
                        Fill="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
-              <TextBlock Text="Tree" />
+              <TextBlock Text="Setup" />
             </DockPanel>
           </ListBoxItem>
-          <ListBoxItem Content="Overview" />
           <ListBoxItem Content="Tests" />
           <ListBoxItem Content="Log" />
           <ListBoxItem Content="Export" />
           <ListBoxItem Content="Settings" />
-          <ListBoxItem Content="About" />
         </ListBox>
       </StackPanel>
       </DockPanel>
@@ -103,7 +183,7 @@
     </Menu>
 
     <!-- The live line: proves the data is live and analysed. -->
-    <Border DockPanel.Dock="Bottom" Padding="12,2" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,1,0,0">
+    <Border DockPanel.Dock="Bottom" Padding="12,2" Background="{DynamicResource V2Surface}" BorderBrush="{DynamicResource V2Line}" BorderThickness="0,1,0,0">
       <DockPanel>
         <TextBlock DockPanel.Dock="Left" Text="{Binding Aliveness.StatusText}" FontSize="13" Opacity="0.8" VerticalAlignment="Center" Margin="0,0,12,0" />
         <TextBlock DockPanel.Dock="Right" Text="{Binding Aliveness.LastEventText}" FontSize="13" Opacity="0.8" VerticalAlignment="Center" Margin="12,0,0,0" />
@@ -114,13 +194,6 @@
     <!-- The header: what the result is judged by, always in view. -->
     <!-- ZIndex: the status bar rises across the tabs, so the header is drawn above them. -->
     <DockPanel DockPanel.Dock="Top" Margin="16,12,16,8" ZIndex="10">
-    <!-- The overall status: on the Tree tab it is the banner in the Results panel; on every other tab the same bar moves up
-         here, in the row the selectors leave free, and follows along. -->
-    <Border x:Name="StatusBadge" DockPanel.Dock="Right" CornerRadius="{DynamicResource BannerRadius}" Padding="{DynamicResource BannerPadding}" VerticalAlignment="Center" Margin="12,0,0,0"
-            Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}">
-      <Border.Transitions><Transitions><BrushTransition Property="Background" Duration="0:0:0.25" /></Transitions></Border.Transitions>
-      <TextBlock Text="{Binding OverallText}" Foreground="White" FontWeight="Bold" FontSize="{DynamicResource BannerFontSize}" TextWrapping="Wrap" />
-    </Border>
     <DockPanel>
       <!-- The philosophy, systems and "judge this computer" only matter for the Tree and Overview tabs. -->
       <StackPanel x:Name="Judging" DockPanel.Dock="Left" Orientation="Horizontal" Spacing="12" Margin="0,0,12,0">
@@ -137,7 +210,7 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:GuideOption">
                   <StackPanel Orientation="Horizontal" Spacing="8">
-                    <RadioButton GroupName="DesignGuides" IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsEnabled}" Content="{Binding Label}" />
+                    <RadioButton Classes="chip" GroupName="DesignGuides" IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsEnabled}" Content="{Binding Label}" />
                     <!-- The ProAV mark (#299) and the ⓘ with the philosophy's details (#397), as in the classic selector. -->
                     <Border IsVisible="{Binding IsProAv}" Background="{DynamicResource AppBadgeNeutral}" CornerRadius="2" Padding="3,0" VerticalAlignment="Center"
                             ToolTip.Tip="{x:Static res:Strings.ProAvTip}">
@@ -184,7 +257,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                           <DataTemplate x:DataType="vm:ProfileOption">
-                            <CheckBox Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" Margin="0,0,12,0" />
+                            <CheckBox Classes="chip" Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" Margin="0,0,8,6" />
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
@@ -202,30 +275,67 @@
           </Flyout>
         </DropDownButton.Flyout>
       </DropDownButton>
-      <CheckBox Content="{x:Static res:Strings.IncludeThisComputer}" IsChecked="{Binding IncludeThisComputer}" FontSize="14" VerticalAlignment="Center" />
+      <!-- "This computer" is the most visible control in the header (owner 2026-12-21): a solid accent button when on, an outline when off. A highlight, no checkbox. -->
+      <ToggleButton Classes="thiscomputer" IsChecked="{Binding IncludeThisComputer}" ToolTip.Tip="{x:Static res:Strings.IncludeThisComputerTip}" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Border CornerRadius="5" Padding="6,1" Background="#22007AFF">
+            <TextBlock Classes="state" Text="Off" FontSize="11" FontWeight="SemiBold" />
+          </Border>
+          <TextBlock Text="{x:Static res:Strings.IncludeThisComputer}" FontWeight="SemiBold" />
+        </StackPanel>
+      </ToggleButton>
       </StackPanel>
       <TextBlock Text="{Binding DetectedComputer}" FontSize="13" Opacity="0.8" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
     </DockPanel>
     </DockPanel>
 
+    <!-- The overall status, always in view and full height (owner 2026-12-21): a slim rail that opens to a panel, an arrow icon moves between the two.
+         A wide window opens it by itself; a click on the arrow wins from then on. -->
+    <Border x:Name="StatusRail" DockPanel.Dock="Right" Padding="8,8" Margin="0,0,12,12" CornerRadius="16"
+            Background="{DynamicResource V2Surface}" BorderBrush="{DynamicResource V2Line}" BorderThickness="1">
+      <DockPanel>
+        <ToggleButton x:Name="RailToggle" DockPanel.Dock="Top" HorizontalAlignment="Right" Padding="6" Background="Transparent" IsChecked="False"
+                      Click="RailToggleClicked" AutomationProperties.Name="Overall status" ToolTip.Tip="Overall status">
+          <Path x:Name="RailArrow" Stroke="{DynamicResource SystemControlForegroundBaseMediumBrush}" StrokeThickness="1.8" Data="M 7,2 L 3,6 L 7,10" />
+        </ToggleButton>
+        <StackPanel x:Name="RailOpen" IsVisible="False" Width="210" Spacing="6" Margin="4,4,0,0">
+          <TextBlock Text="Overall status" FontWeight="SemiBold" />
+          <Border CornerRadius="{DynamicResource BannerRadius}" Padding="{DynamicResource BannerPadding}"
+                  Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}">
+            <TextBlock Text="{Binding OverallText}" Foreground="White" FontWeight="Bold" FontSize="15" TextWrapping="Wrap" />
+          </Border>
+          <TextBlock Text="{Binding ProfileMenuText}" Opacity="0.8" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding DetectedComputer}" Opacity="0.8" TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel x:Name="RailClosed" Spacing="8" HorizontalAlignment="Center" Margin="0,6,0,0">
+          <Ellipse Width="12" Height="12" HorizontalAlignment="Center" Fill="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
     <!-- Tabs, not windows or popups; the results always sit beside the tree. -->
-    <TabControl x:Name="Tabs" Margin="16,0,16,12" SelectionChanged="TabChanged">
+    <TabControl x:Name="Tabs" Margin="20,0,20,16" SelectionChanged="TabChanged">
       <TabControl.PageTransition>
         <CrossFade Duration="0:0:0.2" />
       </TabControl.PageTransition>
-      <TabItem Header="Tree" FontSize="14">
-        <Grid ColumnDefinitions="*,6,280">
-          <DockPanel>
-            <TextBlock DockPanel.Dock="Top" Text="{Binding LoadingStage}" IsVisible="{Binding IsLoading}" Margin="0,0,0,8" />
-            <TextBlock DockPanel.Dock="Top" Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Margin="0,0,0,8" />
-            <app:TreeArea />
-          </DockPanel>
-          <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
-          <app:ResultsArea x:Name="Results" Grid.Column="2" />
-        </Grid>
-      </TabItem>
-      <TabItem Header="Overview" FontSize="14">
-        <app:OverviewView x:Name="OverviewHost" Margin="0,8,0,0" />
+      <TabItem Header="Setup" FontSize="14">
+        <DockPanel>
+          <!-- Tree and overview are one page (owner 2026-12-21): List is the tree with the results beside it, Map is the visual overview. -->
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+            <RadioButton x:Name="ListChoice" Classes="chip" GroupName="SetupView" Content="List" IsChecked="True" IsCheckedChanged="SetupViewChanged" />
+            <RadioButton x:Name="MapChoice" Classes="chip" GroupName="SetupView" Content="Map" IsCheckedChanged="SetupViewChanged" />
+          </StackPanel>
+          <Grid x:Name="ListView" ColumnDefinitions="*,6,280">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Top" Text="{Binding LoadingStage}" IsVisible="{Binding IsLoading}" Margin="0,0,0,8" />
+              <TextBlock DockPanel.Dock="Top" Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Margin="0,0,0,8" />
+              <app:TreeArea />
+            </DockPanel>
+            <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+            <app:ResultsArea x:Name="Results" Grid.Column="2" />
+          </Grid>
+          <app:OverviewView x:Name="OverviewHost" IsVisible="False" Margin="0,8,0,0" />
+        </DockPanel>
       </TabItem>
       <TabItem Header="Tests" FontSize="14">
         <app:TestsView Section="Switch" DataContext="{Binding Tests}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
@@ -256,11 +366,11 @@
               </StackPanel>
             </StackPanel>
             <ContentControl x:Name="SettingsHost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" />
+            <!-- About is the last section of Settings (owner 2026-12-21). -->
+            <TextBlock x:Name="AboutHeading" Text="About" FontWeight="SemiBold" Margin="16,16,16,0" />
+            <ContentControl x:Name="AboutHost" HorizontalAlignment="Center" />
           </StackPanel>
         </ScrollViewer>
-      </TabItem>
-      <TabItem Header="About" FontSize="14">
-        <ContentControl x:Name="AboutHost" HorizontalAlignment="Center" VerticalAlignment="Center" />
       </TabItem>
     </TabControl>
   </DockPanel>

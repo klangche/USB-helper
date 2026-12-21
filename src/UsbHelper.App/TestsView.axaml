@@ -9,6 +9,30 @@
        result, and the live log below. Everything scrolls, so nothing is hidden when the window is small. Facts only: no
        test changes a count or a rating. -->
   <UserControl.Styles>
+    <!-- Choices are highlighted buttons that wrap, not dropdowns (owner 2026-12-21): the chosen one is solid blue. Same bindings as the dropdowns had. -->
+    <Style Selector="ListBox.chips">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+      <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+      <Setter Property="ItemsPanel"><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></Setter>
+    </Style>
+    <Style Selector="ListBox.chips > ListBoxItem">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="12,5" />
+      <Setter Property="Margin" Value="0,0,6,6" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+    </Style>
+    <Style Selector="ListBox.chips > ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="#007AFF" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="ListBox.chips > ListBoxItem:selected:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#007AFF" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
     <!-- The Preview | Duration test switch: a quiet pill, the chosen half a little lighter. -->
     <Style Selector="ListBox.segmented">
       <Setter Property="Background" Value="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" />
@@ -149,7 +173,8 @@
             <StackPanel Grid.Column="0" Spacing="6" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
               <TextBlock Text="{x:Static res:Strings.TestsAudioDevices}" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,6" />
               <TextBlock Text="{x:Static res:Strings.TestsMicrophone}" Opacity="0.7" />
-              <ComboBox ItemsSource="{Binding InputChoices}" SelectedItem="{Binding InputChoice}" HorizontalAlignment="Stretch" />
+              <Panel Classes="v2only" IsVisible="False"><ListBox Classes="chips" ItemsSource="{Binding InputChoices}" SelectedItem="{Binding InputChoice}" HorizontalAlignment="Stretch" /></Panel>
+              <Panel Classes="v1only"><ComboBox ItemsSource="{Binding InputChoices}" SelectedItem="{Binding InputChoice}" HorizontalAlignment="Stretch" /></Panel>
               <!-- Left and right level bars (#918). -->
               <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ToolTip.Tip="{x:Static res:Strings.TestsMicLevelTip}">
                 <TextBlock Grid.Row="0" Text="{x:Static res:Strings.TestsLeft}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
@@ -160,7 +185,8 @@
               <TextBlock Text="{Binding MicrophoneText}" IsVisible="{Binding ShowsMicrophone}" TextWrapping="Wrap" FontSize="12" />
 
               <TextBlock Text="{x:Static res:Strings.TestsSpeaker}" Opacity="0.7" Margin="0,14,0,0" />
-              <ComboBox ItemsSource="{Binding OutputChoices}" SelectedItem="{Binding OutputChoice}" HorizontalAlignment="Stretch" />
+              <Panel Classes="v2only" IsVisible="False"><ListBox Classes="chips" ItemsSource="{Binding OutputChoices}" SelectedItem="{Binding OutputChoice}" HorizontalAlignment="Stretch" /></Panel>
+              <Panel Classes="v1only"><ComboBox ItemsSource="{Binding OutputChoices}" SelectedItem="{Binding OutputChoice}" HorizontalAlignment="Stretch" /></Panel>
               <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ToolTip.Tip="{x:Static res:Strings.TestsPlayLevelTip}">
                 <TextBlock Grid.Row="0" Text="{x:Static res:Strings.TestsLeft}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
                 <ProgressBar Grid.Row="0" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding PlayLevel}" Height="8" />
@@ -173,7 +199,8 @@
                 <TextBlock Grid.Column="2" Text="{Binding Volume, StringFormat={}{0:0}}" Margin="8,0,0,0" MinWidth="28" VerticalAlignment="Center" />
               </Grid>
               <!-- Music for the speaker tests: one file shows no dropdown, several show one. The files come from the music branch. -->
-              <ComboBox ItemsSource="{Binding Sounds}" SelectedItem="{Binding ChosenSound}" IsVisible="{Binding HasSeveralSounds}" HorizontalAlignment="Stretch" />
+              <Panel Classes="v2only" IsVisible="False"><ListBox Classes="chips" ItemsSource="{Binding Sounds}" SelectedItem="{Binding ChosenSound}" IsVisible="{Binding HasSeveralSounds}" HorizontalAlignment="Stretch" /></Panel>
+              <Panel Classes="v1only"><ComboBox ItemsSource="{Binding Sounds}" SelectedItem="{Binding ChosenSound}" IsVisible="{Binding HasSeveralSounds}" HorizontalAlignment="Stretch" /></Panel>
               <!-- Play is the speaker's quick test; Record starts a recording from the microphone, and pressing it again stops and plays it back. -->
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button Content="{Binding PlaySoundLabel}" Command="{Binding PlaySoundCommand}" />
@@ -184,8 +211,10 @@
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="6" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
               <TextBlock Text="{x:Static res:Strings.TestsCameras}" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,6" />
-              <ComboBox ItemsSource="{Binding CameraChoices}" SelectedItem="{Binding CameraChoice}" HorizontalAlignment="Stretch" />
-              <ComboBox ItemsSource="{Binding CameraModes}" SelectedItem="{Binding ChosenMode}" HorizontalAlignment="Stretch" />
+              <Panel Classes="v2only" IsVisible="False"><ListBox Classes="chips" ItemsSource="{Binding CameraChoices}" SelectedItem="{Binding CameraChoice}" HorizontalAlignment="Stretch" /></Panel>
+              <Panel Classes="v1only"><ComboBox ItemsSource="{Binding CameraChoices}" SelectedItem="{Binding CameraChoice}" HorizontalAlignment="Stretch" /></Panel>
+              <Panel Classes="v2only" IsVisible="False"><ListBox Classes="chips" ItemsSource="{Binding CameraModes}" SelectedItem="{Binding ChosenMode}" HorizontalAlignment="Stretch" /></Panel>
+              <Panel Classes="v1only"><ComboBox ItemsSource="{Binding CameraModes}" SelectedItem="{Binding ChosenMode}" HorizontalAlignment="Stretch" /></Panel>
               <!-- A fixed 16:9 box that never changes size, with or without a picture; the picture is fitted inside, never stretched.
                    The live numbers sit beside it. -->
               <Grid ColumnDefinitions="Auto,12,*">
