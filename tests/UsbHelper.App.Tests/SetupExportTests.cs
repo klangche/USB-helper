@@ -157,18 +157,16 @@ public class SetupExportTests
         Assert.Contains("PDF report could not be made: broken font", SetupFile.FromJson(Text(files["setup.json"])).Log);
     }
 
-    // #695: the overview picture is a PNG, and the PDF has its page unless the setting leaves it out.
+    // #695: the overview picture is a PNG. Owner 2026-12-21: the PDF has no overview page, the tier ruler on its tree stands for it.
     [Fact]
-    public void TheOverviewIsAPictureAndAPageOfTheReport()
+    public void TheOverviewIsAPictureAndNotAPageOfTheReport()
     {
         var viewModel = Unlocked("Room 4.12");
 
         var files = Export(viewModel);
 
         Assert.Equal([0x89, (byte)'P', (byte)'N', (byte)'G'], files["overview.png"][..4]);
-        Assert.Contains("Visual overview", PdfText(files["report.pdf"]));
-        viewModel.Settings.OverviewInPdf = false;
-        Assert.DoesNotContain("Visual overview", PdfText(Export(viewModel)["report.pdf"]));
+        Assert.DoesNotContain("Visual overview", PdfText(files["report.pdf"]));
     }
 
     [Fact]

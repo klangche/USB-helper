@@ -118,6 +118,17 @@ public sealed record ReportRow(
     /// <summary>"Tier 3, 1 hub in front", as at the right of the window's row; null when the row has no tier.</summary>
     public string? Tier { get; init; }
 
+    /// <summary>The row's tier on the 1 to 7 ruler, null when it has none; <see cref="BarWithComputer"/> adds the computer's own hubs.</summary>
+    public int? BarTier { get; init; }
+
+    public int? BarWithComputer { get; init; }
+
+    /// <summary>The bar's colour, as the line to the row in the window.</summary>
+    public string? BarColour { get; init; }
+
+    /// <summary>The philosophy's limit lines on the ruler, the same on every row.</summary>
+    public IReadOnlyList<RulerLine> BarLines { get; init; } = [];
+
     /// <summary>The limit markings and cable notes, each written under the row.</summary>
     public IReadOnlyList<string> Limits { get; init; } = [];
 
@@ -151,6 +162,10 @@ public sealed record ReportRow(
         // The kind word without "✎": the PDF font has no glyph for it.
         Kind = item.TierText != null ? NodeViewModel.KindWord(item.DeviceKind) : null,
         Tier = item.TierText,
+        BarTier = item.BarTier,
+        BarWithComputer = item.BarWithComputer,
+        BarColour = item.LineColor,
+        BarLines = item.BarLines,
         Limits = [.. item.LimitBadges.Select(badge => badge.Text).Concat(item.CableNoteLines)],
     };
 }
