@@ -2198,57 +2198,8 @@ This version keeps running.</value>
   <data name="TestsChartTip" xml:space="preserve">
     <value>Last 60 seconds: read in blue, write in orange, the link's signalling rate as the dashed line.</value>
   </data>
-  <data name="OverviewButton" xml:space="preserve">
-    <value>Overview</value>
-  </data>
-  <data name="OverviewButtonTip" xml:space="preserve">
-    <value>The USB tree drawn by tier, with the computer's own hubs as their own tiers</value>
-  </data>
-  <data name="OverviewTitle" xml:space="preserve">
-    <value>Visual overview</value>
-  </data>
-  <data name="OverviewTier" xml:space="preserve">
-    <value>Tier {0}</value>
-  </data>
-  <data name="OverviewTierPlus" xml:space="preserve">
-    <value>Tier {0}+</value>
-  </data>
-  <data name="OverviewDeathZone" xml:space="preserve">
-    <value>Death zone</value>
-  </data>
-  <data name="OverviewBuiltInHub" xml:space="preserve">
-    <value>Built-in hub</value>
-  </data>
-  <data name="OverviewHost" xml:space="preserve">
-    <value>Host</value>
-    <comment>The computer's box in the visual overview: short, so it fits any layout.</comment>
-  </data>
-  <data name="OverviewCircles" xml:space="preserve">
-    <value>Circles</value>
-  </data>
-  <data name="OverviewLeftToRight" xml:space="preserve">
-    <value>Left to right</value>
-  </data>
-  <data name="OverviewTopToBottom" xml:space="preserve">
-    <value>Top to bottom</value>
-  </data>
-  <data name="OverviewBuiltInNote" xml:space="preserve">
-    <value>Tiers here count the hubs inside the computer; the tree's rows do not</value>
-  </data>
-  <data name="SettingsOverviewLayout" xml:space="preserve">
-    <value>Layout:</value>
-  </data>
-  <data name="SettingsOverviewInPdf" xml:space="preserve">
-    <value>Include the visual overview in PDF reports</value>
-  </data>
-  <data name="SettingsOverviewInExport" xml:space="preserve">
-    <value>Tick the visual overview in the export</value>
-  </data>
   <data name="SettingsTheme" xml:space="preserve">
     <value>Theme</value>
-  </data>
-  <data name="ExportPartOverview" xml:space="preserve">
-    <value>Visual overview (PNG)</value>
   </data>
   <data name="DidOpen" xml:space="preserve">
     <value>Opened {0}</value>
