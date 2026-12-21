@@ -43,10 +43,40 @@ public sealed class TierBar : Control
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        IsVisible = this.FindAncestorOfType<DesignShell>() != null;
+        inDesign = this.FindAncestorOfType<DesignShell>() != null;
+        area = this.FindAncestorOfType<TreeArea>();
+        if (area != null)
+        {
+            area.PropertyChanged += AreaChanged;
+        }
+        UpdateVisible();
     }
 
-    protected override Size MeasureOverride(Size availableSize) => new(Width is > 0 ? Width : 168, IsHeader ? 18 : 22);
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        if (area != null)
+        {
+            area.PropertyChanged -= AreaChanged;
+            area = null;
+        }
+    }
+
+    private bool inDesign;
+    private TreeArea? area;
+
+    private void AreaChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == BoundsProperty)
+        {
+            UpdateVisible();
+        }
+    }
+
+    // Only in a tree wide enough to keep the row's text readable next to the bar.
+    private void UpdateVisible() => IsVisible = inDesign && (area == null || area.Bounds.Width >= 440);
+
+    protected override Size MeasureOverride(Size availableSize) => new(Width is > 0 ? Width : 124, IsHeader ? 18 : 22);
 
     private const double Pad = 12;
 
@@ -72,12 +102,12 @@ public sealed class TierBar : Control
         else
         {
             var mid = h / 2;
-            using (context.PushOpacity(0.15))
-            {
-                context.DrawLine(new Pen(ink, 3, lineCap: PenLineCap.Round), new Point(X(1), mid), new Point(X(Tiers), mid));
-            }
             if (Tier is { } tier)
             {
+                using (context.PushOpacity(0.15))
+                {
+                    context.DrawLine(new Pen(ink, 3, lineCap: PenLineCap.Round), new Point(X(1), mid), new Point(X(Tiers), mid));
+                }
                 var shown = Math.Clamp(tier, 1, Tiers);
                 var fill = Fill ?? Brushes.Green;
                 context.DrawLine(new Pen(fill, 3, lineCap: PenLineCap.Round), new Point(X(1), mid), new Point(X(shown), mid));
