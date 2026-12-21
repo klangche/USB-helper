@@ -337,7 +337,7 @@
     <!-- The overall status, always in view and full height (owner 2026-12-21): a slim rail that opens to a panel, an arrow icon moves between the two.
          A wide window opens it by itself; a click on the arrow wins from then on. -->
     <!-- The slot keeps the closed rail's width; the open panel grows to the left, over the content, and never pushes it (owner 2026-12-21). -->
-    <Panel DockPanel.Dock="Right" Width="56" ZIndex="20">
+    <Panel x:Name="RailSlot" DockPanel.Dock="Right" Width="56" ZIndex="20">
     <Border x:Name="StatusRail" HorizontalAlignment="Right" VerticalAlignment="Stretch" Width="44" Padding="8,8" Margin="0,0,12,12" CornerRadius="16"
             Background="{DynamicResource V2Surface}" BorderBrush="{DynamicResource V2Line}" BorderThickness="1">
       <DockPanel>
@@ -345,15 +345,17 @@
                       Click="RailToggleClicked" AutomationProperties.Name="Overall status" ToolTip.Tip="Overall status">
           <Path x:Name="RailArrow" Stroke="{DynamicResource SystemControlForegroundBaseMediumBrush}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center" Data="M 7,2 L 3,6 L 7,10" />
         </ToggleButton>
-        <StackPanel x:Name="RailOpen" IsVisible="False" Width="264" Spacing="10" Margin="6,4,0,0">
-          <TextBlock Text="Overall status" FontWeight="SemiBold" FontSize="15" Opacity="0.7" />
-          <Border CornerRadius="14" Padding="16,14"
+        <!-- The whole status lives here: the overall result, then everything the Results area has (status per system, hubs, devices and tiers, findings with Clear). -->
+        <DockPanel x:Name="RailOpen" IsVisible="False" Width="400" Margin="6,4,0,0">
+          <TextBlock DockPanel.Dock="Top" Text="Overall status" FontWeight="SemiBold" FontSize="15" Opacity="0.7" Margin="0,0,0,8" />
+          <Border DockPanel.Dock="Top" CornerRadius="14" Padding="16,14" Margin="0,0,0,10"
                   Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}">
             <TextBlock Text="{Binding OverallText}" Foreground="White" FontWeight="Bold" FontSize="22" TextWrapping="Wrap" />
           </Border>
-          <TextBlock Text="{Binding ProfileMenuText}" Opacity="0.8" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding DetectedComputer}" Opacity="0.8" TextWrapping="Wrap" />
-        </StackPanel>
+          <TextBlock DockPanel.Dock="Top" Text="{Binding ProfileMenuText}" Opacity="0.8" TextWrapping="Wrap" />
+          <TextBlock DockPanel.Dock="Top" Text="{Binding DetectedComputer}" Opacity="0.8" TextWrapping="Wrap" Margin="0,0,0,8" />
+          <app:ResultsArea x:Name="Results" />
+        </DockPanel>
         <StackPanel x:Name="RailClosed" Spacing="8" HorizontalAlignment="Center" Margin="0,6,0,0">
           <Ellipse Width="12" Height="12" HorizontalAlignment="Center" Fill="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
           <!-- The status word, turned 90 degrees so it reads down the slim rail. -->
@@ -375,15 +377,11 @@
       <TabItem Header="Setup" FontSize="14">
         <DockPanel>
           <!-- The tree with the results beside it; the tier bar on each row replaces the visual overview (owner 2026-12-21). -->
-          <Grid x:Name="ListView" ColumnDefinitions="*,6,280">
-            <DockPanel>
-              <TextBlock DockPanel.Dock="Top" Text="{Binding LoadingStage}" IsVisible="{Binding IsLoading}" Margin="0,0,0,8" />
-              <TextBlock DockPanel.Dock="Top" Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Margin="0,0,0,8" />
-              <app:TreeArea />
-            </DockPanel>
-            <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
-            <app:ResultsArea x:Name="Results" Grid.Column="2" />
-          </Grid>
+          <DockPanel x:Name="ListView">
+            <TextBlock DockPanel.Dock="Top" Text="{Binding LoadingStage}" IsVisible="{Binding IsLoading}" Margin="0,0,0,8" />
+            <TextBlock DockPanel.Dock="Top" Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <app:TreeArea />
+          </DockPanel>
         </DockPanel>
       </TabItem>
       <TabItem Header="Tests" FontSize="14">

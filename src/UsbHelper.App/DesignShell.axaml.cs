@@ -72,7 +72,9 @@ public partial class DesignShell : UserControl
         RailOpen.IsVisible = open;
         RailClosed.IsVisible = !open;
         // Open, the panel is wider than its slot and floats over the content with a soft shadow.
-        StatusRail.Width = open ? 300 : 44;
+        StatusRail.Width = open ? 440 : 44;
+        // In a wide window the open panel has its own room beside the tree; in a narrower one it floats over it.
+        RailSlot.Width = open && Bounds.Width >= 1500 ? 452 : 56;
         StatusRail.BoxShadow = open ? BoxShadows.Parse("0 8 30 0 #30000000") : default;
         // The arrow points right when the panel can be closed, left when it can be opened.
         RailArrow.Data = Geometry.Parse(open ? "M 3,2 L 7,6 L 3,10" : "M 7,2 L 3,6 L 7,10");
@@ -87,9 +89,10 @@ public partial class DesignShell : UserControl
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
         base.OnSizeChanged(e);
+        RailSlot.Width = RailOpen.IsVisible && e.NewSize.Width >= 1500 ? 452 : 56;
         if (!railChosen)
         {
-            SetRail(e.NewSize.Width >= 1300);
+            SetRail(e.NewSize.Width >= 1500);
         }
     }
 
