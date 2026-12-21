@@ -62,9 +62,9 @@ public sealed class AvTestsViewModel : ObservableObject
     {
         this.measureCamera = measureCamera ?? CameraDevices.MeasureAsync;
         this.listCameras = listCameras ?? (() => Task.FromResult<IReadOnlyList<CameraDevice>>([]));
-        Inputs.CollectionChanged += (_, _) => OnPropertyChanged(nameof(InputChoices));
-        Outputs.CollectionChanged += (_, _) => OnPropertyChanged(nameof(OutputChoices));
-        Cameras.CollectionChanged += (_, _) => OnPropertyChanged(nameof(CameraChoices));
+        Inputs.CollectionChanged += (_, _) => Sync(InputChoices, NoAudio, Inputs);
+        Outputs.CollectionChanged += (_, _) => Sync(OutputChoices, NoAudio, Outputs);
+        Cameras.CollectionChanged += (_, _) => Sync(CameraChoices, NoCamera, Cameras);
         this.list = list;
         this.record = record;
         this.play = play;
@@ -167,12 +167,15 @@ public sealed class AvTestsViewModel : ObservableObject
     }
 
     /// <summary>The speaker's own quick test: plays the test sound for a few seconds, with the bars moving.</summary>
-    public RelayCommand PlaySoundCommand => field ??= new RelayCommand(() => TogglePlay(null), () => playingNow || (!running && !recordingNow && output != null));
+    public RelayCommand PlaySoundCommand => field ??= new RelayCommand(() => TogglePlay(null), () => playingNow || (!running && !recordingNow && SpeakerPicked));
 
     public string PlaySoundLabel => playingNow && !playingRecording ? Strings.TestsPlayStop : Strings.TestsPlaySound;
 
     /// <summary>Plays the last recording on the speaker, after Record has made one.</summary>
-    public RelayCommand PlayRecordingCommand => field ??= new RelayCommand(() => TogglePlay(lastRecording), () => playingNow || (!running && !recordingNow && output != null && lastRecording != null));
+    public RelayCommand PlayRecordingCommand => field ??= new RelayCommand(() => TogglePlay(lastRecording), () => playingNow || (!running && !recordingNow && SpeakerPicked && lastRecording != null));
+
+    /// <summary>A speaker is selected in the Preview view (not None): only then can anything play.</summary>
+    private bool SpeakerPicked => owner == PreviewView && speaker && output != null;
 
     public string PlayRecordingLabel => playingNow && playingRecording ? Strings.TestsPlayStop : Strings.TestsPlayRecording;
 
@@ -363,11 +366,26 @@ public sealed class AvTestsViewModel : ObservableObject
     private static readonly AudioDevice NoAudio = new("None", false, default!);
     private static readonly CameraDevice NoCamera = new("None", []);
 
-    public IReadOnlyList<AudioDevice> InputChoices => [NoAudio, .. Inputs];
+    // The lists stay the same objects (None first, then what the system lists), so a popup's list is not swapped under the click.
+    public ObservableCollection<AudioDevice> InputChoices { get; } = [NoAudio];
 
-    public IReadOnlyList<AudioDevice> OutputChoices => [NoAudio, .. Outputs];
+    public ObservableCollection<AudioDevice> OutputChoices { get; } = [NoAudio];
 
-    public IReadOnlyList<CameraDevice> CameraChoices => [NoCamera, .. Cameras];
+    public ObservableCollection<CameraDevice> CameraChoices { get; } = [NoCamera];
+
+    private static void Sync<T>(ObservableCollection<T> choices, T none, IEnumerable<T> found)
+    {
+        var wanted = new List<T> { none };
+        wanted.AddRange(found);
+        if (!choices.SequenceEqual(wanted))
+        {
+            choices.Clear();
+            foreach (var item in wanted)
+            {
+                choices.Add(item);
+            }
+        }
+    }
 
     // The Preview view and the Duration test view have their own selections. Only one of them holds devices at a time: picking a
     // device in one view sets every device of the other to None.
@@ -386,6 +404,8 @@ public sealed class AvTestsViewModel : ObservableObject
         Speaker = false;
         Camera = false;
         RaiseChoices();
+        PlaySoundCommand.Refresh();
+        PlayRecordingCommand.Refresh();
     }
 
     private void RaiseChoices()
@@ -558,6 +578,56 @@ public sealed class AvTestsViewModel : ObservableObject
         private set => SetField(ref micRight, value);
     }
 
+    /// <summary>The recent peak of each channel, 0 to 1: the marker on the bar. It holds a moment, then falls slowly.</summary>
+    public double MicPeak
+    {
+        get => micPeak;
+        private set => SetField(ref micPeak, value);
+    }
+
+    public double MicPeakRight
+    {
+        get => micPeakRight;
+        private set => SetField(ref micPeakRight, value);
+    }
+
+    private double micPeak;
+    private double micPeakRight;
+    private double peakHoldLeft;
+    private double peakHoldRight;
+    private double lastMeter;
+    private readonly System.Diagnostics.Stopwatch meterClock = System.Diagnostics.Stopwatch.StartNew();
+
+    // Meter ballistics, for the display only (the recording and its checks use the raw levels): the bar rises at once and
+    // falls at a steady rate; the peak marker holds for a moment and then falls more slowly.
+    private const double MeterRelease = 0.5;
+    private const double PeakHoldSeconds = 1;
+    private const double PeakRelease = 0.25;
+
+    private void ResetMeter()
+    {
+        MicLevel = 0;
+        MicLevelRight = 0;
+        MicPeak = 0;
+        MicPeakRight = 0;
+    }
+
+    private void Ballistics(double left, double right)
+    {
+        var now = meterClock.Elapsed.TotalSeconds;
+        var elapsed = Math.Clamp(now - lastMeter, 0, 0.5);
+        lastMeter = now;
+        MicLevel = Math.Max(left, MicLevel - (MeterRelease * elapsed));
+        MicLevelRight = Math.Max(right, MicLevelRight - (MeterRelease * elapsed));
+        (MicPeak, peakHoldLeft) = Peaked(MicPeak, peakHoldLeft, MicLevel, now, elapsed);
+        (MicPeakRight, peakHoldRight) = Peaked(MicPeakRight, peakHoldRight, MicLevelRight, now, elapsed);
+    }
+
+    private static (double Peak, double HoldUntil) Peaked(double peak, double holdUntil, double level, double now, double elapsed) =>
+        level >= peak ? (level, now + PeakHoldSeconds)
+        : now < holdUntil ? (peak, holdUntil)
+        : (Math.Max(level, peak - (PeakRelease * elapsed)), holdUntil);
+
     /// <summary>The camera's latest picture; null before the first one.</summary>
     public Avalonia.Media.Imaging.WriteableBitmap? Preview
     {
@@ -606,8 +676,7 @@ public sealed class AvTestsViewModel : ObservableObject
 
     private void ShowLevel(double left, double right) => OnUi(() =>
     {
-        MicLevel = Scale(left);
-        MicLevelRight = Scale(right);
+        Ballistics(Scale(left), Scale(right));
     });
 
     private int previewPending;
@@ -764,6 +833,8 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref speaker, value))
             {
+                PlaySoundCommand.Refresh();
+                PlayRecordingCommand.Refresh();
                 RaiseChoices();
                 Changed?.Invoke();
             }
@@ -916,8 +987,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (!running)
             {
-                MicLevel = 0;
-                MicLevelRight = 0;
+                ResetMeter();
             }
             return;
         }
@@ -999,8 +1069,7 @@ public sealed class AvTestsViewModel : ObservableObject
         CameraText = "";
         MicrophoneText = "";
         SpeakerText = "";
-        MicLevel = 0;
-        MicLevelRight = 0;
+        ResetMeter();
         PlayLevel = 0;
         PlayLevelRight = 0;
         Refresh();
