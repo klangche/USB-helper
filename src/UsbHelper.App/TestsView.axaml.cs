@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using UsbHelper.App.ViewModels;
 
 namespace UsbHelper.App;
@@ -140,8 +141,13 @@ public partial class TestsView : UserControl
     }
 
     // A choice picked in a popup closes the popup.
-    private void PickChosen(object? sender, SelectionChangedEventArgs e)
+    // Closed when a list entry is tapped, so picking the entry already chosen closes it too, and opening the list never does.
+    private void PickChosen(object? sender, Avalonia.Input.TappedEventArgs e)
     {
+        if (e.Source is not Visual source || source.FindAncestorOfType<ListBoxItem>(true) == null)
+        {
+            return;
+        }
         // Which popup holds the list: a real popup window (its root) or, where popups are drawn in the window itself (macOS),
         // the Popup that is the list's logical ancestor. Closed once the click has settled.
         var popup = sender is Visual visual && TopLevel.GetTopLevel(visual) is PopupRoot { Parent: Popup root } ? root : null;

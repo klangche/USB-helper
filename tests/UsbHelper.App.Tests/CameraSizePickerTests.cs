@@ -80,4 +80,14 @@ public class CameraSizePickerTests
         Assert.False(vm.VolumeControllable);
         Assert.NotEmpty(vm.VolumeNote);
     }
+
+    [Fact]
+    public void The_dropdown_shows_its_own_name_until_a_device_is_chosen()
+    {
+        var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
+            (_, _, _, _, _, _) => Task.CompletedTask);
+        Assert.Equal("Microphone", vm.InputLabel);
+        Assert.Equal("Speaker", vm.OutputLabel);
+        Assert.Equal("None", vm.InputChoices[0].Name);
+    }
 }
