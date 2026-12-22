@@ -33,7 +33,7 @@ public class GuideInfoTests
             Assert.All(guide.Rules.Where(rule => rule.Quote != null), rule => Assert.Contains(lines, line => line.Contains(rule.Quote!, StringComparison.Ordinal)));
             Assert.All(guide.CableNotes, note => Assert.Contains(note.Text, lines));
         }
-        Assert.Contains("hub chain: the computer's own hubs + hubs + marked hubs", GuideInfo.Of(Db.Guides["ochno"])!.Lines.Select(line => line.Text));
+        Assert.Contains("hubs in front: the computer's own hubs + hubs + marked hubs", GuideInfo.Of(Db.Guides["ochno"])!.Lines.Select(line => line.Text));
     }
 
     [Fact]
