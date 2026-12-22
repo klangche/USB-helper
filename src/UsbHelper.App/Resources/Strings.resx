@@ -2387,6 +2387,21 @@ This version keeps running.</value>
   <data name="TestsOpenSettings" xml:space="preserve">
     <value>Open microphone settings</value>
   </data>
+  <data name="TestsPlaybackNoRecording" xml:space="preserve">
+    <value>Record something to play it back.</value>
+  </data>
+  <data name="TestsPlaybackNoSpeaker" xml:space="preserve">
+    <value>To play it back, select a speaker below.</value>
+  </data>
+  <data name="TestsDownloadRecording" xml:space="preserve">
+    <value>Download recording</value>
+  </data>
+  <data name="TestsSaveRecordingTitle" xml:space="preserve">
+    <value>Save the recording</value>
+  </data>
+  <data name="TestsWavFileType" xml:space="preserve">
+    <value>WAV audio</value>
+  </data>
   <data name="TestsPlayRecording" xml:space="preserve">
     <value>Play recording</value>
   </data>
