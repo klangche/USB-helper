@@ -210,10 +210,20 @@
       <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
       <Setter Property="BorderThickness" Value="1" />
     </Style>
+    <!-- The log text sits straight on the page card: no box of its own, lines wrap instead of running out of sight. -->
     <Style Selector="app|ContinuousLog">
       <Setter Property="FontSize" Value="12" />
       <Setter Property="Padding" Value="6,4" />
       <Setter Property="Opacity" Value="0.9" />
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+    </Style>
+    <Style Selector="app|ContinuousLog /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="app|ContinuousLog:pointerover /template/ Border#PART_BorderElement, app|ContinuousLog:focus /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
     </Style>
     <Style Selector="Button">
       <Setter Property="CornerRadius" Value="12" />
@@ -405,10 +415,7 @@
         <app:TestsView Section="Switch" DataContext="{Binding Tests}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
       </TabItem>
       <TabItem Header="Log" FontSize="14">
-        <!-- The log is one calm card, like About: its own surface and hairline, a quiet monospace text. -->
-        <Border Margin="16,8,16,16" CornerRadius="16" ClipToBounds="True" Background="{DynamicResource V2Side}" BorderBrush="{DynamicResource V2Line}" BorderThickness="1">
-          <app:LogView DataContext="{Binding Log}" />
-        </Border>
+        <app:LogView DataContext="{Binding Log}" />
       </TabItem>
       <TabItem Header="Export" FontSize="14">
         <StackPanel Spacing="8" HorizontalAlignment="Stretch" MaxWidth="800">

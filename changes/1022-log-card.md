@@ -1,3 +1,3 @@
 Type: Changed
-Summary: The Log page in the new design is one calm card with its own surface and hairline, and a quieter, smaller text.
+Summary: The Log page in the new design shows its text straight on the page card, smaller and calmer, with lines that wrap.
 Breaking: no
