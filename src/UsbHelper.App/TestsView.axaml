@@ -281,8 +281,12 @@
               </Grid>
               <Grid ColumnDefinitions="Auto,*,Auto" ToolTip.Tip="{x:Static res:Strings.TestsVolumeTip}">
                 <TextBlock Text="{x:Static res:Strings.TestsVolume}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Volume}" IsEnabled="{Binding VolumeEnabled}" />
-                <TextBlock Grid.Column="2" Text="{Binding Volume, StringFormat={}{0:0}}" IsVisible="{Binding VolumeEnabled}" Margin="8,0,0,0" MinWidth="28" VerticalAlignment="Center" />
+                <!-- The knob is where the volume is heading; the thin bar under it is what the speaker is at now. -->
+                <StackPanel Grid.Column="1">
+                  <Slider Minimum="0" Maximum="100" Value="{Binding Volume}" IsEnabled="{Binding VolumeEnabled}" />
+                  <ProgressBar Minimum="0" Maximum="100" Value="{Binding VolumeLevel}" IsVisible="{Binding VolumeEnabled}" Height="4" MinWidth="0" Margin="6,0" />
+                </StackPanel>
+                <TextBlock Grid.Column="2" Text="{Binding VolumeLevel, StringFormat={}{0:0}}" IsVisible="{Binding VolumeEnabled}" Margin="8,0,0,0" MinWidth="28" VerticalAlignment="Center" />
               </Grid>
               <TextBlock Text="{Binding VolumeNote}" IsVisible="{Binding VolumeNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" />
               <!-- Music for the speaker tests: one file shows no dropdown, several show one. The files come from the music branch. -->
