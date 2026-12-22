@@ -43,6 +43,11 @@ public static partial class MacVolume
             {
                 return level;
             }
+            var element0 = At("volm", "outp");
+            if (ReadFloat(device, ref element0) is { } whole)
+            {
+                return whole;
+            }
             var left = At("volm", "outp", 1);
             return ReadFloat(device, ref left);
         }
@@ -67,7 +72,12 @@ public static partial class MacVolume
             {
                 return true;
             }
-            // No main volume: the left and right channel volumes together.
+            // No main volume: the main element of the plain volume, then the left and right channel volumes together.
+            var element0 = At("volm", "outp");
+            if (WriteFloat(device, ref element0, value))
+            {
+                return true;
+            }
             var left = At("volm", "outp", 1);
             var right = At("volm", "outp", 2);
             var one = WriteFloat(device, ref left, value);
@@ -94,20 +104,27 @@ public static partial class MacVolume
             {
                 return null;
             }
+            uint? close = null;
             for (var index = 0; index < size / 4; index++)
             {
                 var device = (uint)Marshal.ReadInt32(list, index * 4);
-                if (NameOf(device) == name)
+                var found = NameOf(device);
+                if (found == name)
                 {
                     return device;
                 }
+                // The audio library may shorten or extend a name a little; the first device whose name contains it will do.
+                if (close == null && found != null && (found.Contains(name, StringComparison.OrdinalIgnoreCase) || name.Contains(found, StringComparison.OrdinalIgnoreCase)))
+                {
+                    close = device;
+                }
             }
+            return close;
         }
         finally
         {
             Marshal.FreeHGlobal(list);
         }
-        return null;
     }
 
     private static string? NameOf(uint device)
