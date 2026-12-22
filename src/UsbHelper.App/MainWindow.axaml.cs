@@ -86,6 +86,16 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         Activated += (_, _) => (DataContext as MainViewModel)?.SessionActivated();
         // A window (Settings, Tests, Report...) closed and this one is in front again: search for updates if the app is stale.
         Activated += (_, _) => _ = (DataContext as MainViewModel)?.Update?.CheckIfStaleAsync();
+        // Drag a report JSON onto the window to look at it (owner 2026-12-22).
+        DragDrop.SetAllowDrop(this, true);
+        AddHandler(DragDrop.DragOverEvent, (_, e) => e.DragEffects = DroppedJson(e) != null && !IsBlocked ? DragDropEffects.Copy : DragDropEffects.None);
+        AddHandler(DragDrop.DropEvent, async (_, e) =>
+        {
+            if (!IsBlocked && DroppedJson(e) is { } dropped)
+            {
+                await ViewFile(dropped);
+            }
+        });
         // The menu and the top bar buttons run the view model's commands, which call back here.
         DataContextChanged += (_, _) =>
         {
@@ -97,6 +107,10 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 ShowDesign(viewModel.UsesDesign, fade: false);
                 viewModel.PropertyChanged += (_, e) =>
                 {
+                    if (e.PropertyName == nameof(MainViewModel.IsViewing))
+                    {
+                        ShowViewBanner(viewModel.IsViewing);
+                    }
                     if (e.PropertyName == nameof(MainViewModel.UsesDesign))
                     {
                         ShowDesign(viewModel.UsesDesign, fade: true);
@@ -235,7 +249,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     }, fade);
 
     /// <summary>Makes <paramref name="change"/> between a fade out and a fade in.</summary>
-    internal async void FadeThrough(Action change, bool fade = true)
+    internal async void FadeThrough(Action change, bool fade = true) => await FadeThroughAsync(change, fade);
+
+    internal async Task FadeThroughAsync(Action change, bool fade = true)
     {
         if (!fade || MotionPolicy.Reduced)
         {
@@ -282,6 +298,87 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 break;
         }
     }
+
+    // Open file (owner 2026-12-22): a report JSON from the picker or dropped on the window is shown instead of the connected devices.
+    async void IMainWindowActions.OpenFile()
+    {
+        if (IsBlocked)
+        {
+            return;
+        }
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = Strings.OpenFileTitle,
+            FileTypeFilter = [new FilePickerFileType("JSON") { Patterns = ["*.json"] }],
+        });
+        if (files.Count > 0)
+        {
+            await ViewFile(files[0]);
+        }
+    }
+
+    private async Task ViewFile(IStorageFile file)
+    {
+        if (DataContext is not MainViewModel viewModel)
+        {
+            return;
+        }
+        string json;
+        try
+        {
+            await using var stream = await file.OpenReadAsync();
+            using var reader = new StreamReader(stream);
+            json = await reader.ReadToEndAsync();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            viewModel.Notice = string.Format(CultureInfo.CurrentCulture, Strings.ViewFileFailed, file.Name, e.Message);
+            return;
+        }
+        // The tree fades out, the file's tree fades in; the banner grows in. A file that cannot be read changes nothing.
+        string? error = null;
+        await FadeThroughAsync(() => error = viewModel.OpenFile(file.Name, json));
+        viewModel.Notice = error;
+    }
+
+    void IMainWindowActions.CloseFile()
+    {
+        if (DataContext is MainViewModel viewModel)
+        {
+            FadeThrough(viewModel.CloseFile, fade: true);
+        }
+    }
+
+    // The banner grows and fades with the file, and back; Reduce Motion: it just appears.
+    private void ShowViewBanner(bool open)
+    {
+        if (MotionPolicy.Reduced)
+        {
+            ViewBanner.IsVisible = open;
+            ViewBanner.MaxHeight = open ? 80 : 0;
+            ViewBanner.Opacity = open ? 1 : 0;
+            return;
+        }
+        ViewBanner.Transitions ??=
+        [
+            new Avalonia.Animation.DoubleTransition { Property = MaxHeightProperty, Duration = TimeSpan.FromMilliseconds(220) },
+            new Avalonia.Animation.DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(220) },
+        ];
+        if (open)
+        {
+            ViewBanner.IsVisible = true;
+        }
+        ViewBanner.MaxHeight = open ? 80 : 0;
+        ViewBanner.Opacity = open ? 1 : 0;
+        if (!open)
+        {
+            DispatcherTimer.RunOnce(() => ViewBanner.IsVisible = ViewBanner.MaxHeight > 0, TimeSpan.FromMilliseconds(240));
+        }
+    }
+
+    // A JSON file dropped anywhere on the window opens as Open file does.
+    private static IStorageFile? DroppedJson(DragEventArgs e) =>
+        e.DataTransfer.TryGetFiles()?.OfType<IStorageFile>().FirstOrDefault(file => file.Name.EndsWith(".json", StringComparison.OrdinalIgnoreCase));
 
     async void IMainWindowActions.ConfirmRefresh()
     {
@@ -351,6 +448,11 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     // Null when it cannot be read; the JSON is then made without it.
     private async Task<string?> ReadDiagnostics()
     {
+        // A file is open: its own raw data goes into the JSON (the view model has it), never this computer's.
+        if ((DataContext as MainViewModel)?.IsViewing == true)
+        {
+            return null;
+        }
         var dialog = new ProgressWindow(Strings.ExportSetupTitle, Strings.ExportReadingComputer);
         _ = dialog.ShowDialog(this);
         try

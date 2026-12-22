@@ -277,12 +277,12 @@
             BorderBrush="{DynamicResource V2Line}" BorderThickness="0,0,1,0">
       <DockPanel>
       <!-- Refresh: just the text and its keys, at the bottom. -->
-      <Button DockPanel.Dock="Bottom" Command="{Binding RefreshCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+      <Button DockPanel.Dock="Bottom" Command="{Binding RefreshOrCloseCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
               Background="Transparent" BorderThickness="0" Padding="12,6" MinHeight="32" Click="RefreshPulse">
         <DockPanel>
           <!-- The shortcuts (F5, Ctrl or Cmd+R) still work; the label is not shown. -->
           <TextBlock x:Name="RefreshKeys" DockPanel.Dock="Right" IsVisible="False" />
-          <TextBlock x:Name="RefreshLabel" Text="↻ Refresh">
+          <TextBlock x:Name="RefreshLabel" Text="{Binding RefreshOrCloseLabel}">
             <TextBlock.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.2" /></Transitions></TextBlock.Transitions>
           </TextBlock>
         </DockPanel>
@@ -298,7 +298,7 @@
               <TextBlock Text="Setup" />
             </DockPanel>
           </ListBoxItem>
-          <ListBoxItem Content="Tests" />
+          <ListBoxItem Content="Tests" IsEnabled="{Binding !IsViewing}" ToolTip.Tip="{Binding TestsTip}" />
           <ListBoxItem Content="Log" />
           <ListBoxItem Content="Export" />
           <ListBoxItem Content="Settings" />
@@ -311,6 +311,8 @@
     <Menu x:Name="MenuBar" DockPanel.Dock="Top">
       <MenuItem Header="{x:Static res:Strings.MenuFile}">
         <MenuItem Header="{x:Static res:Strings.MenuRefresh}" Command="{Binding RefreshCommand}" InputGesture="F5" />
+        <MenuItem Header="{x:Static res:Strings.MenuOpenFile}" Command="{Binding OpenFileCommand}" />
+        <MenuItem Header="{x:Static res:Strings.MenuCloseFile}" Command="{Binding CloseFileCommand}" IsVisible="{Binding IsViewing}" />
         <Separator />
         <MenuItem Header="{x:Static res:Strings.MenuExportProfile}" Command="{Binding ExportProfileCommand}" />
         <MenuItem Header="{x:Static res:Strings.MenuSubmitBug}" Command="{Binding SubmitBugCommand}" />

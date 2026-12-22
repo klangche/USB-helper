@@ -50,6 +50,16 @@ public interface IMainWindowActions
     /// </summary>
     void ConfirmRefresh();
 
+    /// <summary>File > Open file...: asks for a report JSON and shows it (view mode). Nothing by default, for views without it.</summary>
+    void OpenFile()
+    {
+    }
+
+    /// <summary>Closes the open file and shows this computer again. Nothing by default, for views without it.</summary>
+    void CloseFile()
+    {
+    }
+
     /// <summary>Puts <paramref name="text"/> on the clipboard.</summary>
     void CopyText(string text);
 
