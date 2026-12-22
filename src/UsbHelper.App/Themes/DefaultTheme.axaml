@@ -46,6 +46,14 @@
       </ResourceDictionary.ThemeDictionaries>
     </ResourceDictionary>
   </Styles.Resources>
+  <!-- The frame of a dialog (InAppDialog): the classic look. V2Theme.axaml overrides these in the new design. -->
+  <Style Selector="Border.dialogcard">
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="#40808080" />
+    <Setter Property="BoxShadow" Value="0 4 24 0 #50000000" />
+    <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+  </Style>
   <!-- Menus and popups are wide enough for their content: never a left-to-right scroll bar (owner rule). They may use up to the
        window's width; what does not fit wraps. -->
   <Style Selector="FlyoutPresenter">
