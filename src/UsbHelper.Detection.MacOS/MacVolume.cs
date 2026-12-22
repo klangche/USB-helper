@@ -5,9 +5,9 @@ using System.Text;
 namespace UsbHelper.Detection.MacOS;
 
 /// <summary>
-/// Reads the system volume and mute state of an output device by its name, through Core Audio (the same as the Sound
-/// settings). It never changes them. A device with no volume control (some USB DACs and HDMI outputs) gives null: the
-/// caller then says to set the volume on the device.
+/// Reads and sets the system volume of an output device by its name, through Core Audio (the same volume as the Sound
+/// settings). A device with no volume control (some USB DACs have none; their volume is on the device) gives null or false:
+/// the caller then says honestly that it cannot be set.
 /// </summary>
 [SupportedOSPlatform("macos")]
 public static partial class MacVolume
@@ -29,8 +29,8 @@ public static partial class MacVolume
 
     private static Address At(string selector, string scope, uint element = 0) => new() { Selector = Code(selector), Scope = Code(scope), Element = element };
 
-    /// <summary>The volume (0 to 1) and mute state of the output device called <paramref name="name"/>; null when they cannot be read.</summary>
-    public static (double Level, bool Muted)? Get(string name)
+    /// <summary>The volume of the output device called <paramref name="name"/>, 0 to 1; null when it cannot be read.</summary>
+    public static double? Get(string name)
     {
         try
         {
@@ -39,18 +39,54 @@ public static partial class MacVolume
                 return null;
             }
             var main = At("vmvc", "outp");
-            var element0 = At("volm", "outp");
-            var left = At("volm", "outp", 1);
-            if ((ReadFloat(device, ref main) ?? ReadFloat(device, ref element0) ?? ReadFloat(device, ref left)) is not { } level)
+            if (ReadFloat(device, ref main) is { } level)
             {
-                return null;
+                return level;
             }
-            var mute = At("mute", "outp");
-            return (level, ReadInt(device, ref mute) == 1);
+            var element0 = At("volm", "outp");
+            if (ReadFloat(device, ref element0) is { } whole)
+            {
+                return whole;
+            }
+            var left = At("volm", "outp", 1);
+            return ReadFloat(device, ref left);
         }
         catch (Exception e) when (e is EntryPointNotFoundException or DllNotFoundException)
         {
             return null;
+        }
+    }
+
+    /// <summary>Sets the volume of the output device called <paramref name="name"/> to <paramref name="level"/> (0 to 1); false when it cannot be set.</summary>
+    public static bool Set(string name, double level)
+    {
+        try
+        {
+            if (Find(name) is not { } device)
+            {
+                return false;
+            }
+            var value = (float)Math.Clamp(level, 0, 1);
+            var main = At("vmvc", "outp");
+            if (WriteFloat(device, ref main, value))
+            {
+                return true;
+            }
+            // No main volume: the main element of the plain volume, then the left and right channel volumes together.
+            var element0 = At("volm", "outp");
+            if (WriteFloat(device, ref element0, value))
+            {
+                return true;
+            }
+            var left = At("volm", "outp", 1);
+            var right = At("volm", "outp", 2);
+            var one = WriteFloat(device, ref left, value);
+            var two = WriteFloat(device, ref right, value);
+            return one || two;
+        }
+        catch (Exception e) when (e is EntryPointNotFoundException or DllNotFoundException)
+        {
+            return false;
         }
     }
 
@@ -141,17 +177,17 @@ public static partial class MacVolume
         }
     }
 
-    private static int? ReadInt(uint device, ref Address address)
+    private static bool WriteFloat(uint device, ref Address address, float value)
     {
-        if (AudioObjectHasProperty(device, ref address) == 0)
+        if (AudioObjectHasProperty(device, ref address) == 0 || AudioObjectIsPropertySettable(device, ref address, out var settable) != 0 || settable == 0)
         {
-            return null;
+            return false;
         }
-        var size = 4u;
         var holder = Marshal.AllocHGlobal(4);
         try
         {
-            return AudioObjectGetPropertyData(device, ref address, 0, IntPtr.Zero, ref size, holder) == 0 ? Marshal.ReadInt32(holder) : null;
+            Marshal.WriteInt32(holder, BitConverter.SingleToInt32Bits(value));
+            return AudioObjectSetPropertyData(device, ref address, 0, IntPtr.Zero, 4, holder) == 0;
         }
         finally
         {
@@ -166,7 +202,13 @@ public static partial class MacVolume
     private static partial int AudioObjectGetPropertyData(uint objectId, ref Address address, uint qualifierSize, IntPtr qualifier, ref uint size, IntPtr data);
 
     [LibraryImport(CoreAudio)]
+    private static partial int AudioObjectSetPropertyData(uint objectId, ref Address address, uint qualifierSize, IntPtr qualifier, uint size, IntPtr data);
+
+    [LibraryImport(CoreAudio)]
     private static partial byte AudioObjectHasProperty(uint objectId, ref Address address);
+
+    [LibraryImport(CoreAudio)]
+    private static partial int AudioObjectIsPropertySettable(uint objectId, ref Address address, out byte settable);
 
     [LibraryImport(CoreFoundation)]
     [return: MarshalAs(UnmanagedType.U1)]

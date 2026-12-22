@@ -56,35 +56,29 @@ public class CameraSizePickerTests
     }
 
     [Fact]
-    public void The_slider_sets_only_the_app_and_the_system_volume_is_shown()
+    public void The_slider_starts_at_the_speakers_system_volume_sets_it_and_says_when_it_cannot()
     {
-        var speaker = new AudioDevice("Speaker", true, default!);
-        var app = new List<float>();
-        var vm = new AvTestsViewModel(() => ([], [speaker]), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
-            (_, _, _, _, _, _) => Task.CompletedTask)
+        var speaker = new AudioDevice("Speaker", true, default);
+        var set = new List<double>();
+        var vm = new AvTestsViewModel(() => ([], [speaker]), (_, _, _, _) => Task.FromResult<AudioRecording>(null!), (_, _, _, _, _, _) => Task.CompletedTask)
         {
-            ReadSystemVolume = _ => (0.35, false),
-            SetTestVolume = app.Add,
+            ReadSystemVolume = _ => 0.35,
+            WriteSystemVolume = (_, level) =>
+            {
+                set.Add(level);
+                return true;
+            },
         };
         vm.Refresh();
-        Assert.Equal("System volume: 35 %", vm.SystemVolumeText);
+        Assert.Equal(35, vm.Volume);
+        Assert.True(vm.VolumeControllable);
         vm.Volume = 80;
-        Assert.Equal(0.8f, Assert.Single(app));
-        Assert.Equal("System volume: 35 %", vm.SystemVolumeText);
-        void Reread()
-        {
-            vm.Output = null;
-            vm.Output = speaker;
-        }
-        vm.ReadSystemVolume = _ => (0.05, false);
-        Reread();
-        Assert.Contains("very low", vm.SystemVolumeText);
-        vm.ReadSystemVolume = _ => (0.5, true);
-        Reread();
-        Assert.Equal("System volume: muted", vm.SystemVolumeText);
+        Assert.Equal([0.8], set);
+
         vm.ReadSystemVolume = _ => null;
-        Reread();
-        Assert.Contains("on the device", vm.SystemVolumeText);
+        vm.Output = new AudioDevice("USB speaker", false, default);
+        Assert.False(vm.VolumeControllable);
+        Assert.NotEmpty(vm.VolumeNote);
     }
 
     [Fact]
