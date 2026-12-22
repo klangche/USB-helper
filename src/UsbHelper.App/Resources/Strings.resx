@@ -88,6 +88,9 @@
   <data name="AlivenessUpdateInstalling" xml:space="preserve">
     <value>Installing update</value>
   </data>
+  <data name="AlivenessSimulating" xml:space="preserve">
+    <value>Simulating opened file</value>
+  </data>
   <data name="AlivenessNotAnswering" xml:space="preserve">
     <value>Not answering</value>
   </data>

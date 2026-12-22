@@ -318,13 +318,13 @@ public partial class App : Application
             viewModel.Notice = null;
             watch = await ReadTree(viewModel, log, platform, changes => Dispatcher.UIThread.Post(() =>
             {
-                if (current == generation)
+                if (current == generation && !viewModel.IsViewing)
                 {
                     viewModel.Apply(changes);
                 }
             }), answers => Dispatcher.UIThread.Post(() =>
             {
-                if (current == generation)
+                if (current == generation && !viewModel.IsViewing)
                 {
                     log.Add(answers ? "USB changes can be read again" : "USB changes cannot be read");
                     viewModel.Aliveness.Answering = answers;

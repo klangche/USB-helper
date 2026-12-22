@@ -13,6 +13,7 @@ public sealed class AlivenessViewModel(TimeProvider? clock = null) : ObservableO
 {
     private readonly TimeProvider clock = clock ?? TimeProvider.System;
     private bool answering = true;
+    private bool paused;
     private string lastEventText = "";
     private (OutcomeKind Rating, bool Measured, int External)? rated;
 
@@ -32,7 +33,21 @@ public sealed class AlivenessViewModel(TimeProvider? clock = null) : ObservableO
         }
     }
 
-    public string StatusText => answering ? Strings.AlivenessWatching : Strings.AlivenessNotAnswering;
+    /// <summary>A report file is open (owner 2026-12-22): the line stops and says so, and plugs, log lines and philosophy changes leave it alone.</summary>
+    public bool Paused
+    {
+        get => paused;
+        set
+        {
+            if (SetField(ref paused, value))
+            {
+                OnPropertyChanged(nameof(StatusText));
+                SetLevel();
+            }
+        }
+    }
+
+    public string StatusText => paused ? Strings.AlivenessSimulating : answering ? Strings.AlivenessWatching : Strings.AlivenessNotAnswering;
 
     /// <summary>"last event 09:30:05", in local time; empty before the first log line.</summary>
     public string LastEventText
@@ -51,6 +66,10 @@ public sealed class AlivenessViewModel(TimeProvider? clock = null) : ObservableO
     /// <summary>A log line: the last event, and a tick on the line.</summary>
     public void Logged(LogEntry entry)
     {
+        if (paused)
+        {
+            return;
+        }
         LastEventText = string.Format(CultureInfo.CurrentCulture, Strings.AlivenessLastEvent,
             TimeZoneInfo.ConvertTime(entry.Time, clock.LocalTimeZone).ToString("HH:mm:ss", CultureInfo.InvariantCulture));
         Trace.Mark(TraceMark.Tick);
@@ -62,6 +81,10 @@ public sealed class AlivenessViewModel(TimeProvider? clock = null) : ObservableO
     /// </summary>
     public void Changed(IReadOnlyList<UsbChange> changes)
     {
+        if (paused)
+        {
+            return;
+        }
         var kinds = changes.Select(change => change.Kind).ToHashSet();
         if (kinds.Contains(UsbChangeKind.Added))
         {
@@ -86,11 +109,17 @@ public sealed class AlivenessViewModel(TimeProvider? clock = null) : ObservableO
     /// A labelled moment: the user picked another philosophy (#618), or an update step (#633). The line restarts from the
     /// centre with the text beside it.
     /// </summary>
-    public void Switched(string name, bool restarts = true) => Trace.Switched(name, restarts);
+    public void Switched(string name, bool restarts = true)
+    {
+        if (!paused)
+        {
+            Trace.Switched(name, restarts);
+        }
+    }
 
     private void SetLevel()
     {
-        if (!answering)
+        if (paused || !answering)
         {
             Trace.SetLevel(null);
         }
