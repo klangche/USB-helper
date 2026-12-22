@@ -226,24 +226,26 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     }
 
     // The session popup (#341): modal, once per break. "Save the log first" opens the usual Save log before clearing it.
-    // V1 and V2 swap live, with no restart: the window fades out, the other design is shown, and it fades back in.
-    // Reduce Motion: the swap is immediate.
-    private async void ShowDesign(bool design, bool fade)
+    // V1 and V2, and light, dark or auto, swap live with no restart: the window fades out, the change is made, and it fades
+    // back in. Reduce Motion: the change is immediate.
+    private void ShowDesign(bool design, bool fade) => FadeThrough(() =>
     {
-        void Swap()
-        {
-            DesignRoot.IsVisible = design;
-            WindowContent.IsVisible = !design;
-        }
+        DesignRoot.IsVisible = design;
+        WindowContent.IsVisible = !design;
+    }, fade);
+
+    /// <summary>Makes <paramref name="change"/> between a fade out and a fade in.</summary>
+    internal async void FadeThrough(Action change, bool fade = true)
+    {
         if (!fade || MotionPolicy.Reduced)
         {
-            Swap();
+            change();
             return;
         }
         DesignSwitch.Transitions = [new Avalonia.Animation.DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(140) }];
         DesignSwitch.Opacity = 0;
         await Task.Delay(160);
-        Swap();
+        change();
         DesignSwitch.Opacity = 1;
     }
 

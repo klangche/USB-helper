@@ -78,7 +78,15 @@ public partial class App : Application
         {
             if (e.PropertyName == nameof(SettingsViewModel.ColorMode))
             {
-                Dispatcher.UIThread.Post(Apply);
+                // The main window fades through the change; with none open yet it is applied at once.
+                if ((ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow is MainWindow window)
+                {
+                    Dispatcher.UIThread.Post(() => window.FadeThrough(Apply));
+                }
+                else
+                {
+                    Dispatcher.UIThread.Post(Apply);
+                }
             }
         };
         Apply();
