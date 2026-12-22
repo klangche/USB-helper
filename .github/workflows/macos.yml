@@ -18,6 +18,9 @@ permissions:
 
 jobs:
   macos:
+    # Not on a push to dev (#1064): its pull request already ran this on Mac, and a second job that never gets a Mac
+    # runner only leaves a red cross.
+    if: github.event_name != 'push' || github.ref_name == 'main'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
