@@ -128,11 +128,12 @@ public static partial class DiagnosticsDump
     }
 
     /// <summary>This computer's dump: every command of <see cref="Commands"/>, run for real.</summary>
-    public static string Read()
+    public static string Read(IProgress<double>? progress = null)
     {
         // In parallel, a few at a time: the slowest commands set the time, not the sum.
         var commands = Commands();
         using var slots = new SemaphoreSlim(AtOnce);
+        var finished = 0;
         var results = commands.Select(command => Task.Run(() =>
         {
             slots.Wait();
@@ -147,6 +148,7 @@ public static partial class DiagnosticsDump
             finally
             {
                 slots.Release();
+                progress?.Report((double)Interlocked.Increment(ref finished) / commands.Count);
             }
         })).ToArray();
         return Write(commands, command =>

@@ -1527,11 +1527,11 @@ public sealed class MainViewModel : ObservableObject
     /// GitHub: no licence email, company, room or machine name, and no serial numbers. The licence email is in the PDF only.
     /// It goes to the user's own file and is attached by hand to the GitHub issue; the app sends nothing.
     /// </summary>
-    public void WriteReportJson(Stream output, ReportKind kind, string title, string notes, DateTime created, string? crashLog = null) =>
-        WriteReportJson(output, ReportOptions.Slug(kind), title, notes, created, crashLog);
+    public void WriteReportJson(Stream output, ReportKind kind, string title, string notes, DateTime created, string? crashLog = null, string? diagnostics = null) =>
+        WriteReportJson(output, ReportOptions.Slug(kind), title, notes, created, crashLog, diagnostics: diagnostics);
 
     /// <summary>The same JSON as <see cref="WriteReportJson(Stream, ReportKind, string, string, DateTime, string?)"/> with a free type: Export writes "export" (owner 2026-12-22: one full JSON everywhere).</summary>
-    public void WriteReportJson(Stream output, string type, string title, string notes, DateTime created, string? crashLog = null, string? appVersion = null)
+    public void WriteReportJson(Stream output, string type, string title, string notes, DateTime created, string? crashLog = null, string? appVersion = null, string? diagnostics = null)
     {
         var version = appVersion ?? RunningVersion;
         var setup = Setup(DateOnly.FromDateTime(created), version) with { Computer = identity with { MachineName = null } };
@@ -1561,6 +1561,9 @@ public sealed class MainViewModel : ObservableObject
             ["log"] = WithoutPersonalData(log.Export()),
             // The log of a run that ended abnormally (crash recovery), scrubbed like the rest; null when the last run ended normally.
             ["crash_log"] = crashLog == null ? null : WithoutPersonalData(crashLog),
+            // The raw system data (USB, USB4, drivers, power, displays, events) of this computer, read before the file is made
+            // (DiagnosticsDump: serial numbers and user names are already out); null when it could not be read.
+            ["diagnostics"] = diagnostics == null ? null : System.Text.Json.Nodes.JsonNode.Parse(diagnostics),
         };
         output.Write(Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(report, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })));
     }
@@ -1712,7 +1715,7 @@ public sealed class MainViewModel : ObservableObject
     /// allows it. A zip never fails because of the PDF: without it, the other files are still written.
     /// </summary>
     public void Export(Stream output, ExportParts parts, byte[] screenshot, DateTime created, string? appVersion = null,
-        IReadOnlyList<(string Name, byte[] Content)>? extra = null)
+        IReadOnlyList<(string Name, byte[] Content)>? extra = null, string? diagnostics = null)
     {
         var version = appVersion ?? AppVersion.Current;
         if (PdfTip != null)
@@ -1741,7 +1744,7 @@ public sealed class MainViewModel : ObservableObject
         {
             // The same full JSON as Report machine (owner 2026-12-22): tree, log, profile and proof inside, no personal data.
             using var json = new MemoryStream();
-            WriteReportJson(json, "export", "", "", created, appVersion: version);
+            WriteReportJson(json, "export", "", "", created, appVersion: version, diagnostics: diagnostics);
             files.Add(("setup.json", json.ToArray()));
         }
         if (parts.HasFlag(ExportParts.Tree) && !inSetup)

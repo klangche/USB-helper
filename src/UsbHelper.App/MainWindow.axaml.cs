@@ -340,11 +340,32 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     }
 
     // The export in memory: the file is opened only when it is finished.
-    private static byte[] MakeExport(MainViewModel viewModel, ExportParts parts, byte[] screenshot, DateTime now)
+    private static byte[] MakeExport(MainViewModel viewModel, ExportParts parts, byte[] screenshot, DateTime now, string? diagnostics = null)
     {
         using var buffer = new MemoryStream();
-        viewModel.Export(buffer, parts, screenshot, now);
+        viewModel.Export(buffer, parts, screenshot, now, diagnostics: diagnostics);
         return buffer.ToArray();
+    }
+
+    // The raw system data for the full JSON (owner 2026-12-22): read in the background with a bar that glides, as it can take a minute.
+    // Null when it cannot be read; the JSON is then made without it.
+    private async Task<string?> ReadDiagnostics()
+    {
+        var dialog = new ProgressWindow(Strings.ExportSetupTitle, Strings.ExportReadingComputer);
+        _ = dialog.ShowDialog(this);
+        try
+        {
+            var progress = new Progress<double>(dialog.Set);
+            return await Task.Run(() => Platform.DiagnosticsDump.Read(progress));
+        }
+        catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or IOException)
+        {
+            return null;
+        }
+        finally
+        {
+            dialog.Close();
+        }
     }
 
     // Smaller screens: a window that does not fit the screen's working area, title bar included, opens maximized.
@@ -374,8 +395,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 var folder = Path.Combine(Path.GetTempPath(), "USB-Helper export");
                 Directory.CreateDirectory(folder);
                 var path = Path.Combine(folder, name);
+                var diagnosticsForOpen = options.Parts.HasFlag(ExportParts.Setup) ? await ReadDiagnostics() : null;
                 ExportResult.Text = Strings.ExportSetupWorking;
-                var made = MakeExport(viewModel, options.Parts, screenshot, now);
+                var made = MakeExport(viewModel, options.Parts, screenshot, now, diagnosticsForOpen);
                 await File.WriteAllBytesAsync(path, made);
                 ExportResult.Text = await Launcher.LaunchFileInfoAsync(new FileInfo(path))
                     ? string.Format(CultureInfo.CurrentCulture, Strings.ExportSetupOpened, name)
@@ -394,8 +416,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             {
                 return;
             }
+            var diagnostics = options.Parts.HasFlag(ExportParts.Setup) ? await ReadDiagnostics() : null;
             ExportResult.Text = Strings.ExportSetupWorking;
-            var bytes = MakeExport(viewModel, options.Parts, screenshot, now);
+            var bytes = MakeExport(viewModel, options.Parts, screenshot, now, diagnostics);
             // Only now is the file opened and written, in one go: nothing holds it while the export is made.
             await using (var stream = await file.OpenWriteAsync())
             {
@@ -544,8 +567,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             {
                 return false;
             }
+            var diagnostics = await ReadDiagnostics();
             using var buffer = new MemoryStream();
-            viewModel.WriteReportJson(buffer, options.Kind, options.Title, options.Notes, DateTime.Now, crashLog);
+            viewModel.WriteReportJson(buffer, options.Kind, options.Title, options.Notes, DateTime.Now, crashLog, diagnostics);
             await using (var stream = await file.OpenWriteAsync())
             {
                 await stream.WriteAsync(buffer.ToArray());

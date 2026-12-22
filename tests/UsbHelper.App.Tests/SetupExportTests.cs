@@ -222,6 +222,19 @@ public class SetupExportTests
         Assert.DoesNotContain("SERIAL123", Text(Export(KnownSetup())["setup.json"]));
     }
 
+    // Owner 2026-12-22: the raw system data is inside the one JSON, and the JSON still loads as a setup.
+    [Fact]
+    public void TheFullJsonHoldsTheDiagnosticsWhenGiven()
+    {
+        using var buffer = new MemoryStream();
+
+        KnownSetup().WriteReportJson(buffer, "export", "", "", Created, diagnostics: "{\"schema_version\":1,\"sections\":{}}");
+
+        var json = Text(buffer.ToArray());
+        Assert.Equal(1, (int?)System.Text.Json.Nodes.JsonNode.Parse(json)!["diagnostics"]!["schema_version"]);
+        SetupFile.FromJson(json);
+    }
+
     // Owner 2026-12-22: the machine name often holds a person's name, so the full JSON leaves it out.
     [Fact]
     public void SetupJsonLeavesOutTheMachineName()
