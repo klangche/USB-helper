@@ -918,7 +918,7 @@ public sealed class MainViewModel : ObservableObject
     public string? TestsTip => IsViewing ? Strings.ViewingTestsOff : null;
 
     /// <summary>The label of the button that was Refresh: "Close file" while a file is open.</summary>
-    public string RefreshOrCloseLabel => IsViewing ? "✕ " + Strings.CloseFile : "↻ " + Strings.Refresh;
+    public string RefreshOrCloseLabel => IsViewing ? "✕ " + Strings.CloseFile : Strings.Refresh + (OperatingSystem.IsMacOS() ? " ⌘R" : " Ctrl+R");
 
     /// <summary>The sidebar's Refresh button: Refresh normally, Close file while a file is open.</summary>
     public RelayCommand RefreshOrCloseCommand { get; }
@@ -2184,6 +2184,7 @@ public sealed class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(CanExport)); // Not before the USB tree is known.
                 ExportProfileCommand.Refresh();
                 RefreshCommand.Refresh();
+                RefreshOrCloseCommand.Refresh(); // Or V2 stays grey after the first read.
             }
         }
     }

@@ -86,16 +86,11 @@
     <Border DockPanel.Dock="Left" Width="160" Padding="8,12" Background="{DynamicResource V2Side}"
             BorderBrush="{DynamicResource V2Line}" BorderThickness="0,0,1,0">
       <DockPanel>
-      <!-- Refresh: just the text and its keys, at the bottom. -->
-      <Button DockPanel.Dock="Bottom" Command="{Binding RefreshOrCloseCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-              Background="Transparent" BorderThickness="0" Padding="12,6" MinHeight="32" Click="RefreshPulse">
-        <DockPanel>
-          <!-- The shortcuts (F5, Ctrl or Cmd+R) still work; the label is not shown. -->
-          <TextBlock x:Name="RefreshKeys" DockPanel.Dock="Right" IsVisible="False" />
-          <TextBlock x:Name="RefreshLabel" Text="{Binding RefreshOrCloseLabel}">
-            <TextBlock.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.2" /></Transitions></TextBlock.Transitions>
-          </TextBlock>
-        </DockPanel>
+      <!-- Refresh: plain text with its keys, at the bottom. Close file while a report is open. -->
+      <Button DockPanel.Dock="Bottom" Classes="refresh" Command="{Binding RefreshOrCloseCommand}" Click="RefreshPulse">
+        <TextBlock x:Name="RefreshLabel" Text="{Binding RefreshOrCloseLabel}">
+          <TextBlock.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.2" /></Transitions></TextBlock.Transitions>
+        </TextBlock>
       </Button>
       <StackPanel Spacing="2">
         <TextBlock Text="USB Helper" FontSize="18" FontWeight="Bold" Margin="12,4,0,16" />
