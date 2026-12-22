@@ -105,7 +105,10 @@ public sealed class UpdateViewModelTests : IDisposable
         Assert.Empty(restarted);
         Assert.True(model.IsReady);
         Assert.True(model.CanCancel);
-        model.RestartNow.Execute(null);
+        // The same button that started the download now reads "Restart and update"; there is no extra button.
+        Assert.Equal("Restart and update", model.StableText);
+        Assert.True(model.CanPick);
+        model.UpdateToStable.Execute(null);
         Assert.Equal([msi], restarted);
         Assert.Equal("msi 0.6.0", File.ReadAllText(msi));
         Assert.Equal($"Installing {msi}", log.Entries[^1].Text);

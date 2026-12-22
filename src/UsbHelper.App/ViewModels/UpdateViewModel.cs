@@ -44,6 +44,7 @@ public sealed class UpdateViewModel(
 
     // The downloaded and verified file, waiting for the user to press "Restart and update"; null when none waits.
     private string? readyFile;
+    private Release? readyRelease;
 
     // The running download (#489), so Cancel can stop it; null when none runs. Cancel sets cancelled, so the download's
     // own timeout still reads as a failure.
@@ -70,12 +71,16 @@ public sealed class UpdateViewModel(
             if (SetField(ref isBusy, value))
             {
                 OnPropertyChanged(nameof(CanChoose));
+                OnPropertyChanged(nameof(CanPick));
                 OnPropertyChanged(nameof(CanCancel));
             }
         }
     }
 
     public bool CanChoose => !IsBusy && !IsReady;
+
+    /// <summary>The release buttons work unless a download runs; once it is ready, the chosen one reads "Restart and update".</summary>
+    public bool CanPick => !IsBusy;
 
     /// <summary>True once the download has finished (100%): "Restart and update" is shown, and Cancel still works.</summary>
     public bool IsReady => readyFile != null;
@@ -104,7 +109,7 @@ public sealed class UpdateViewModel(
         }
         else if (readyFile is { } file)
         {
-            SetReady(null);
+            SetReady(null, null);
             try
             {
                 File.Delete(file);
@@ -118,10 +123,13 @@ public sealed class UpdateViewModel(
         }
     });
 
-    private void SetReady(string? file)
+    private void SetReady(string? file, Release? release)
     {
         readyFile = file;
+        readyRelease = release;
         OnPropertyChanged(nameof(IsReady));
+        OnPropertyChanged(nameof(StableText));
+        OnPropertyChanged(nameof(BetaChoices));
         OnPropertyChanged(nameof(CanChoose));
         OnPropertyChanged(nameof(CanCancel));
     }
@@ -165,11 +173,15 @@ public sealed class UpdateViewModel(
     public RelayCommand CheckNow => new(() => Checking = CheckAsync(fromMenu: true));
 
     /// <summary>The stable choice's text, or null when no newer stable release exists.</summary>
-    public string? StableText => found?.Stable is { } stable ? string.Format(CultureInfo.CurrentCulture, Strings.UpdateToStable, stable.Version) : null;
+    public string? StableText => IsReady ? (readyRelease == found?.Stable ? Strings.UpdateRestart : null)
+        : found?.Stable is { } stable ? string.Format(CultureInfo.CurrentCulture, Strings.UpdateToStable, stable.Version) : null;
 
     /// <summary>One choice per newer beta line, newest line first (#511); empty when no newer beta exists.</summary>
     public IReadOnlyList<UpdateChoice> BetaChoices => found?.Betas
-        .Select(beta => new UpdateChoice(string.Format(CultureInfo.CurrentCulture, Strings.UpdateToBeta, beta.Version), new(() => _ = InstallAsync(beta))))
+        .Where(beta => !IsReady || beta == readyRelease)
+        .Select(beta => IsReady
+            ? new UpdateChoice(Strings.UpdateRestart, RestartNow)
+            : new UpdateChoice(string.Format(CultureInfo.CurrentCulture, Strings.UpdateToBeta, beta.Version), new(() => _ = InstallAsync(beta))))
         .ToList() ?? [];
 
     /// <summary>The hint that a choice opens the release page (portable, macOS that cannot replace itself); null when it installs or with nothing to choose.</summary>
@@ -183,7 +195,17 @@ public sealed class UpdateViewModel(
         private set => SetField(ref status, value);
     }
 
-    public RelayCommand UpdateToStable => new(() => _ = InstallAsync(stable: true));
+    public RelayCommand UpdateToStable => new(() =>
+    {
+        if (IsReady)
+        {
+            RestartNow.Execute(null);
+        }
+        else
+        {
+            _ = InstallAsync(stable: true);
+        }
+    });
 
     public RelayCommand Skip => new(() =>
     {
@@ -309,7 +331,7 @@ public sealed class UpdateViewModel(
             log.Add($"Downloaded {release.Version} to {file}; waiting for the restart");
             Step?.Invoke(Strings.AlivenessUpdateDownloaded);
             IsBusy = false;
-            SetReady(file);
+            SetReady(file, release);
             Status = string.Format(CultureInfo.CurrentCulture, Strings.UpdateReady, release.Version);
         }
         catch (OperationCanceledException) when (cancelled)
