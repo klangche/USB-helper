@@ -507,7 +507,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             nameof(InputChoice), nameof(OutputChoice), nameof(CameraChoice), nameof(RunInputChoice), nameof(RunOutputChoice), nameof(RunCameraChoice),
             nameof(InputQuality), nameof(OutputQuality), nameof(CameraQuality), nameof(ShowsPreviewPicture), nameof(ShowsRunPicture),
-            nameof(PlaybackHint), nameof(ShowsPlaybackHint),
+            nameof(PlaybackHint), nameof(ShowsPlaybackHint), nameof(InputLabel), nameof(OutputLabel), nameof(CameraLabel),
         })
         {
             OnPropertyChanged(name);
@@ -775,11 +775,49 @@ public sealed class AvTestsViewModel : ObservableObject
 
     private int previewPending;
 
+    /// <summary>What the dropdown shows: its own name while nothing is chosen, else the chosen device. The menu still lists None, so a choice can be undone.</summary>
+    public string InputLabel => ReferenceEquals(InputChoice, NoAudio) ? Strings.TestsMicrophone : InputChoice.Name;
+
+    public string OutputLabel => ReferenceEquals(OutputChoice, NoAudio) ? Strings.TestsSpeaker : OutputChoice.Name;
+
+    public string CameraLabel => ReferenceEquals(CameraChoice, NoCamera) ? Strings.TestsCameras : CameraChoice.Name;
+
+    public string FpsAverage { get; private set => SetField(ref field, value); } = "";
+
+    public string FpsMin { get; private set => SetField(ref field, value); } = "";
+
+    public string FpsMax { get; private set => SetField(ref field, value); } = "";
+
+    public string FpsDropped { get; private set => SetField(ref field, value); } = "";
+
+    public string FpsWorstGap { get; private set => SetField(ref field, value); } = "";
+
+    public bool ShowsFps => FpsText.Length > 0;
+
+    private void SetFps(CameraLive? live)
+    {
+        FpsAverage = live == null ? "" : live.Fps.ToString("0.0", CultureInfo.CurrentCulture);
+        FpsMin = live == null ? "" : live.MinFps.ToString("0.0", CultureInfo.CurrentCulture);
+        FpsMax = live == null ? "" : live.MaxFps.ToString("0.0", CultureInfo.CurrentCulture);
+        FpsDropped = live == null ? "" : live.Dropped.ToString(CultureInfo.CurrentCulture);
+        FpsWorstGap = live == null ? "" : string.Format(CultureInfo.CurrentCulture, "{0:0} ms", live.WorstGapMs);
+    }
+
     /// <summary>"29.8 fps, 0 dropped" for the last seconds while the picture is live; empty when not (#922).</summary>
     public string FpsText
     {
         get;
-        private set => SetField(ref field, value);
+        private set
+        {
+            if (SetField(ref field, value))
+            {
+                OnPropertyChanged(nameof(ShowsFps));
+                if (value.Length == 0)
+                {
+                    SetFps(null);
+                }
+            }
+        }
     } = "";
 
     // A picture that arrives while the last one is still being drawn is skipped, so the window always shows the newest
@@ -818,9 +856,15 @@ public sealed class AvTestsViewModel : ObservableObject
 
     private void Draw(CameraPreview picture)
     {
+        // A picture that arrives after the camera was switched off (or its view was left) is never kept on screen.
+        if (!camera)
+        {
+            return;
+        }
         if (picture.Live is { Fps: > 0 } live)
         {
             FpsText = string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraLive, live.Fps, live.MinFps, live.MaxFps, live.Dropped, live.WorstGapMs);
+            SetFps(live);
         }
         // Two bitmaps used in turn: the picture shown changes reference every frame, so the window really redraws it. Writing
         // into the one bitmap and raising the same value again does not repaint an image (#922).
@@ -1129,13 +1173,14 @@ public sealed class AvTestsViewModel : ObservableObject
         if (!tabShown || !camera || running || chosenCamera is not { } device)
         {
             FpsText = "";
-            if (!camera)
+            if (!running)
             {
-                // Camera off: no picture is left showing.
+                // Nothing is live: no picture is left showing, whatever the reason (camera off, other view, tab left).
                 Preview = null;
             }
             return;
         }
+        Preview = null;
         var mine = live = new CancellationTokenSource();
         var previous = livePicture;
         livePicture = Task.Run(async () =>
@@ -1143,7 +1188,7 @@ public sealed class AvTestsViewModel : ObservableObject
             await previous.ConfigureAwait(false);
             try
             {
-                await measureCamera(device, chosenMode, 3600, ShowPreview, mine.Token).ConfigureAwait(false);
+                await measureCamera(device, chosenMode, 3600, picture => { if (!mine.IsCancellationRequested) { ShowPreview(picture); } }, mine.Token).ConfigureAwait(false);
             }
             catch (Exception)
             {

@@ -2654,6 +2654,21 @@ This version keeps running.</value>
   <data name="TestsChannelRight" xml:space="preserve">
     <value>Right only</value>
   </data>
+  <data name="TestsFpsAverage" xml:space="preserve">
+    <value>Average</value>
+  </data>
+  <data name="TestsFpsMin" xml:space="preserve">
+    <value>Min</value>
+  </data>
+  <data name="TestsFpsMax" xml:space="preserve">
+    <value>Max</value>
+  </data>
+  <data name="TestsFpsDropped" xml:space="preserve">
+    <value>Dropped</value>
+  </data>
+  <data name="TestsFpsWorstGap" xml:space="preserve">
+    <value>Worst gap</value>
+  </data>
   <data name="TestsCameraLive" xml:space="preserve">
     <value>FPS&#10;Min: {1:0.0}&#10;Max: {2:0.0}&#10;Average: {0:0.0}&#10;Dropped: {3}&#10;Worst gap: {4:0} ms</value>
   </data>

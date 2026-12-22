@@ -97,7 +97,7 @@
             <Button Classes="pick" Content="{Binding RunInputChoice}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
               <Button.Flyout>
                 <Flyout Placement="BottomEdgeAlignedLeft">
-                  <ListBox Classes="chips" Width="360" ItemsSource="{Binding InputChoices}" SelectedItem="{Binding RunInputChoice}" SelectionChanged="PickChosen">
+                  <ListBox Classes="chips" Width="360" ItemsSource="{Binding InputChoices}" SelectedItem="{Binding RunInputChoice}" Tapped="PickChosen">
                     <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
                   </ListBox>
                 </Flyout>
@@ -113,7 +113,7 @@
             <Button Classes="pick" Content="{Binding RunOutputChoice}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
               <Button.Flyout>
                 <Flyout Placement="BottomEdgeAlignedLeft">
-                  <ListBox Classes="chips" Width="360" ItemsSource="{Binding OutputChoices}" SelectedItem="{Binding RunOutputChoice}" SelectionChanged="PickChosen">
+                  <ListBox Classes="chips" Width="360" ItemsSource="{Binding OutputChoices}" SelectedItem="{Binding RunOutputChoice}" Tapped="PickChosen">
                     <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
                   </ListBox>
                 </Flyout>
@@ -129,7 +129,7 @@
             <Button Classes="pick" Content="{Binding RunCameraChoice}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
               <Button.Flyout>
                 <Flyout Placement="BottomEdgeAlignedLeft">
-                  <ListBox Classes="chips" Width="360" ItemsSource="{Binding CameraChoices}" SelectedItem="{Binding RunCameraChoice}" SelectionChanged="PickChosen">
+                  <ListBox Classes="chips" Width="360" ItemsSource="{Binding CameraChoices}" SelectedItem="{Binding RunCameraChoice}" Tapped="PickChosen">
                     <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
                   </ListBox>
                 </Flyout>
@@ -231,12 +231,11 @@
           <Grid ColumnDefinitions="*,40,*">
             <StackPanel Grid.Column="0" Spacing="6" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
               <TextBlock Text="{x:Static res:Strings.TestsAudioDevices}" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,6" />
-              <TextBlock Text="{x:Static res:Strings.TestsMicrophone}" Opacity="0.7" />
               <Panel Classes="v2only" IsVisible="False">
-                <Button Classes="pick" Content="{Binding InputChoice}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                <Button Classes="pick" Content="{Binding InputLabel}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                   <Button.Flyout>
                     <Flyout Placement="BottomEdgeAlignedLeft">
-                      <ListBox Classes="chips" Width="360" ItemsSource="{Binding InputChoices}" SelectedItem="{Binding InputChoice}" SelectionChanged="PickChosen">
+                      <ListBox Classes="chips" Width="360" ItemsSource="{Binding InputChoices}" SelectedItem="{Binding InputChoice}" Tapped="PickChosen">
                         <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
                       </ListBox>
                     </Flyout>
@@ -262,12 +261,11 @@
               <Button Content="{x:Static res:Strings.TestsOpenSettings}" Command="{Binding OpenMicrophoneSettingsCommand}" IsVisible="{Binding MicrophoneDenied}" HorizontalAlignment="Left" />
               <Panel Classes="v1only"><TextBlock Text="{x:Static res:Strings.TestsRecordHint}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" /></Panel>
 
-              <TextBlock Text="{x:Static res:Strings.TestsSpeaker}" Opacity="0.7" Margin="0,14,0,0" />
-              <Panel Classes="v2only" IsVisible="False">
-                <Button Classes="pick" Content="{Binding OutputChoice}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+              <Panel Classes="v2only" IsVisible="False" Margin="0,14,0,0">
+                <Button Classes="pick" Content="{Binding OutputLabel}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                   <Button.Flyout>
                     <Flyout Placement="BottomEdgeAlignedLeft">
-                      <ListBox Classes="chips" Width="360" ItemsSource="{Binding OutputChoices}" SelectedItem="{Binding OutputChoice}" SelectionChanged="PickChosen">
+                      <ListBox Classes="chips" Width="360" ItemsSource="{Binding OutputChoices}" SelectedItem="{Binding OutputChoice}" Tapped="PickChosen">
                         <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
                       </ListBox>
                     </Flyout>
@@ -292,7 +290,7 @@
                 <Button Classes="pick" IsVisible="{Binding HasSeveralSounds}" Content="{Binding ChosenSound}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                   <Button.Flyout>
                     <Flyout Placement="BottomEdgeAlignedLeft">
-                      <ListBox Classes="chips" Width="360" ItemsSource="{Binding Sounds}" SelectedItem="{Binding ChosenSound}" SelectionChanged="PickChosen">
+                      <ListBox Classes="chips" Width="360" ItemsSource="{Binding Sounds}" SelectedItem="{Binding ChosenSound}" Tapped="PickChosen">
                         <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
                       </ListBox>
                     </Flyout>
@@ -307,10 +305,10 @@
             <StackPanel x:Name="CameraColumn" Grid.Column="2" Spacing="6" SizeChanged="CameraAreaResized" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
               <TextBlock Text="{x:Static res:Strings.TestsCameras}" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,6" />
               <Panel Classes="v2only" IsVisible="False">
-                <Button Classes="pick" Content="{Binding CameraChoice}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                <Button Classes="pick" Content="{Binding CameraLabel}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                   <Button.Flyout>
                     <Flyout Placement="BottomEdgeAlignedLeft">
-                      <ListBox Classes="chips" Width="360" ItemsSource="{Binding CameraChoices}" SelectedItem="{Binding CameraChoice}" SelectionChanged="PickChosen">
+                      <ListBox Classes="chips" Width="360" ItemsSource="{Binding CameraChoices}" SelectedItem="{Binding CameraChoice}" Tapped="PickChosen">
                         <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
                       </ListBox>
                     </Flyout>
@@ -322,7 +320,7 @@
                 <Button Classes="pick" IsVisible="{Binding ShowsModes}" Content="{Binding ChosenMode}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                   <Button.Flyout>
                     <Flyout Placement="BottomEdgeAlignedLeft">
-                      <ListBox Classes="chips" Width="360" ItemsSource="{Binding CameraModes}" SelectedItem="{Binding ChosenMode}" SelectionChanged="PickChosen">
+                      <ListBox Classes="chips" Width="360" ItemsSource="{Binding CameraModes}" SelectedItem="{Binding ChosenMode}" Tapped="PickChosen">
                         <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
                       </ListBox>
                     </Flyout>
@@ -350,9 +348,16 @@
                   </Border>
                 </Viewbox>
                 <StackPanel x:Name="CameraNumbers" Grid.Column="2" Spacing="6" VerticalAlignment="Center" Margin="12,0,0,0">
-                  <TextBlock Text="{Binding FpsText}" FontSize="12" TextWrapping="Wrap" ToolTip.Tip="{x:Static res:Strings.TestsCameraLiveTip}" />
                   <TextBlock Text="{Binding CameraText}" IsVisible="{Binding ShowsCamera}" TextWrapping="Wrap" FontSize="12" />
                 </StackPanel>
+              </Grid>
+              <!-- The five live numbers spread out in a row under the picture, each with its small label. -->
+              <Grid ColumnDefinitions="*,*,*,*,*" MaxWidth="400" Margin="0,8,0,0" HorizontalAlignment="Center" IsVisible="{Binding ShowsFps}" ToolTip.Tip="{x:Static res:Strings.TestsCameraLiveTip}">
+                <StackPanel Grid.Column="0" HorizontalAlignment="Center"><TextBlock Text="{Binding FpsAverage}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" /><TextBlock Text="{x:Static res:Strings.TestsFpsAverage}" FontSize="10" Opacity="0.6" HorizontalAlignment="Center" /></StackPanel>
+                <StackPanel Grid.Column="1" HorizontalAlignment="Center"><TextBlock Text="{Binding FpsMin}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" /><TextBlock Text="{x:Static res:Strings.TestsFpsMin}" FontSize="10" Opacity="0.6" HorizontalAlignment="Center" /></StackPanel>
+                <StackPanel Grid.Column="2" HorizontalAlignment="Center"><TextBlock Text="{Binding FpsMax}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" /><TextBlock Text="{x:Static res:Strings.TestsFpsMax}" FontSize="10" Opacity="0.6" HorizontalAlignment="Center" /></StackPanel>
+                <StackPanel Grid.Column="3" HorizontalAlignment="Center"><TextBlock Text="{Binding FpsDropped}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" /><TextBlock Text="{x:Static res:Strings.TestsFpsDropped}" FontSize="10" Opacity="0.6" HorizontalAlignment="Center" /></StackPanel>
+                <StackPanel Grid.Column="4" HorizontalAlignment="Center"><TextBlock Text="{Binding FpsWorstGap}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" /><TextBlock Text="{x:Static res:Strings.TestsFpsWorstGap}" FontSize="10" Opacity="0.6" HorizontalAlignment="Center" /></StackPanel>
               </Grid>
             </StackPanel>
           </Grid>
