@@ -111,6 +111,34 @@ public partial class TestsView : UserControl
     private void ScrollToNewest(object? sender, NotifyCollectionChangedEventArgs e) =>
         Dispatcher.UIThread.Post(Live.ScrollToEnd, DispatcherPriority.Background);
 
+    // Saves the kept recording as a WAV file the person picks.
+    private async void DownloadRecording(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (DataContext is not TestsViewModel { Av: { } av } || av.RecordingWav() is not { } bytes || TopLevel.GetTopLevel(this) is not { } top)
+        {
+            return;
+        }
+        try
+        {
+            var file = await top.StorageProvider.SaveFilePickerAsync(new Avalonia.Platform.Storage.FilePickerSaveOptions
+            {
+                Title = UsbHelper.App.Resources.Strings.TestsSaveRecordingTitle,
+                SuggestedFileName = "usb-helper-recording.wav",
+                DefaultExtension = "wav",
+                FileTypeChoices = [new Avalonia.Platform.Storage.FilePickerFileType(UsbHelper.App.Resources.Strings.TestsWavFileType) { Patterns = ["*.wav"] }],
+            });
+            if (file != null)
+            {
+                await using var stream = await file.OpenWriteAsync();
+                await stream.WriteAsync(bytes);
+            }
+        }
+        catch (Exception ex)
+        {
+            av.Log?.Invoke(ex.Message);
+        }
+    }
+
     // A choice picked in a popup closes the popup.
     private void PickChosen(object? sender, SelectionChangedEventArgs e)
     {

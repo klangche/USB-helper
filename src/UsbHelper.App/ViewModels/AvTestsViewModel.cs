@@ -209,6 +209,14 @@ public sealed class AvTestsViewModel : ObservableObject
     /// <summary>True once a recording was made: the timed run can loop it on the speaker.</summary>
     public bool HasRecording => lastRecording != null;
 
+    /// <summary>The kept recording as a WAV file's bytes; null when nothing is recorded.</summary>
+    public byte[]? RecordingWav() => lastRecording is { } samples ? WavWriter.Write(samples, AudioDevices.SampleRate) : null;
+
+    /// <summary>Under the recording buttons: why Play recording is grey, or nothing when it is ready.</summary>
+    public string PlaybackHint => !HasRecording ? Strings.TestsPlaybackNoRecording : !SpeakerPicked ? Strings.TestsPlaybackNoSpeaker : "";
+
+    public bool ShowsPlaybackHint => PlaybackHint.Length > 0;
+
     public bool HasSeveralSounds => Sounds.Count > 1;
 
     public string? ChosenSound
@@ -401,6 +409,8 @@ public sealed class AvTestsViewModel : ObservableObject
                 OnUi(() =>
                 {
                     OnPropertyChanged(nameof(HasRecording));
+                    OnPropertyChanged(nameof(PlaybackHint));
+                    OnPropertyChanged(nameof(ShowsPlaybackHint));
                     PlayRecordingCommand.Refresh();
                 });
             }
@@ -497,6 +507,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             nameof(InputChoice), nameof(OutputChoice), nameof(CameraChoice), nameof(RunInputChoice), nameof(RunOutputChoice), nameof(RunCameraChoice),
             nameof(InputQuality), nameof(OutputQuality), nameof(CameraQuality), nameof(ShowsPreviewPicture), nameof(ShowsRunPicture),
+            nameof(PlaybackHint), nameof(ShowsPlaybackHint),
         })
         {
             OnPropertyChanged(name);
