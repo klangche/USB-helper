@@ -603,6 +603,9 @@ This version keeps running.</value>
     <value>Wait until the USB tree is read</value>
   </data>
   <data name="RoomName" xml:space="preserve">
+    <value>Enter room or system name</value>
+  </data>
+  <data name="RoomNameLabel" xml:space="preserve">
     <value>Room or system name</value>
   </data>
   <data name="ExportSetupTitle" xml:space="preserve">
