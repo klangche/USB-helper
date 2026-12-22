@@ -156,8 +156,11 @@ public class TreeTextTests
         Assert.True(viewModel.CopyTreeCommand.CanExecute(null));
         viewModel.CopyTreeCommand.Execute(null);
 
-        Assert.Equal(TreeText.Render(viewModel.Roots[0]), Assert.Single(window.Copied));
-        Assert.EndsWith(window.Copied[0], TreeEntries(log)[^1]);
+        // The tree, then the verdict (owner 2026-12-22).
+        var copied = Assert.Single(window.Copied);
+        Assert.StartsWith(TreeText.Render(viewModel.Roots[0]), copied);
+        Assert.Contains(Environment.NewLine + "Summary" + Environment.NewLine, copied);
+        Assert.Contains("Overall result: ", copied);
     }
 
     [Fact]

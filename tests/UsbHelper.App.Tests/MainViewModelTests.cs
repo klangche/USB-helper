@@ -2906,7 +2906,7 @@ public class LogViewModelTests
         var logged = log.Entries.Skip(before).Select(entry => entry.Text).ToList();
         Assert.Equal(logged, viewModel.Aliveness.Trace.Switches.Select(mark => mark.Name));
         Assert.Equal(6, logged.Count);
-        Assert.Equal("Copied the tree", logged[0]);
+        Assert.Equal("Copied the tree and verdict", logged[0]);
         Assert.Equal("Saved the log", logged[1]);
         Assert.StartsWith("Setting changed: Check for updates at start, ", logged[2]);
         Assert.Equal("Unlock code refused", logged[3]);

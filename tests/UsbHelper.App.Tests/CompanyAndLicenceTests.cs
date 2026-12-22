@@ -59,17 +59,18 @@ public class CompanyAndLicenceTests
     {
         Unlock();
 
-        Assert.Equal(string.Join(Environment.NewLine, "Company: Acme AB", "Room: Room 4.12", "",
-            TreeText.Render(viewModel.Roots[0])), CopiedTree());
+        var copied = CopiedTree();
+        Assert.StartsWith(string.Join(Environment.NewLine, "Company: Acme AB", "Room: Room 4.12", "", TreeText.Render(viewModel.Roots[0])), copied);
+        Assert.DoesNotContain(TestEmail, copied, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
     public void WhileLockedOnlyTheRoomIsNamed()
     {
-        Assert.Equal(string.Join(Environment.NewLine, "Room: Room 4.12", "", TreeText.Render(viewModel.Roots[0])), CopiedTree());
+        Assert.StartsWith(string.Join(Environment.NewLine, "Room: Room 4.12", "", TreeText.Render(viewModel.Roots[0])), CopiedTree());
 
         viewModel.RoomName = "";
-        Assert.Equal(TreeText.Render(viewModel.Roots[0]), CopiedTree());
+        Assert.StartsWith(TreeText.Render(viewModel.Roots[0]), CopiedTree());
     }
 
     [Fact]

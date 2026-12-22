@@ -2052,7 +2052,7 @@ This version keeps running.</value>
     <value>Full data (JSON)</value>
   </data>
   <data name="ExportPartTree" xml:space="preserve">
-    <value>USB tree as text</value>
+    <value>USB tree and verdict as text</value>
   </data>
   <data name="ExportPartScreenshot" xml:space="preserve">
     <value>Screenshot</value>
@@ -2226,7 +2226,7 @@ This version keeps running.</value>
     <value>Closed {0}</value>
   </data>
   <data name="DidCopyTree" xml:space="preserve">
-    <value>Copied the tree</value>
+    <value>Copied the tree and verdict</value>
   </data>
   <data name="DidTestsStarted" xml:space="preserve">
     <value>Tests started: {0}</value>
