@@ -1271,7 +1271,7 @@ public sealed class NodeViewModel : ObservableObject
         }
         if (general.Max is >= 1 and < TierBar.Tiers)
         {
-            lines.Add(new RulerLine(general.Max.Value, true, "P"));
+            lines.Add(new RulerLine(general.Max.Value, true, "X"));
         }
         // A tag is one letter: C (camera) and A (audio) each get their own line where their limits differ; when both share the
         // limit it is one line for the two together, M (multimedia). A limit equal to the general one needs no tag.

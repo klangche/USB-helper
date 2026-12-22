@@ -208,7 +208,7 @@ internal static class ReportTree
     // The middle of a tier's column: a number, a dot and a limit line all stand there.
     private static float RulerX(float right, double tier) => RulerLeft(right) + (float)(tier - 0.5) * RulerColumn;
 
-    private static SKColor LimitColour(RulerLine line) => ReportPdf.Color(line.IsMax ? ConnectionStatus.Purple : ConnectionStatus.Orange);
+    private static SKColor LimitColour(RulerLine line) => line.IsMax ? SKColors.Black : ReportPdf.Color(ConnectionStatus.Orange);
 
     // The numbers 1 to 7 above the ruler, and the tags (A, C) of the limit lines that are for one kind of device.
     private static void DrawRulerHead(SKCanvas canvas, IReadOnlyList<RulerLine> lines, float top, float right)
@@ -219,7 +219,7 @@ internal static class ReportTree
         }
         foreach (var line in lines.Where(line => line.Tag != null))
         {
-            RulerTag.With(LimitColour(line)).Draw(canvas, line.Tag!, RulerX(right, Math.Min(line.Tier, 7)), top + 5, Align.Center);
+            RulerTag.With(LimitColour(line)).Draw(canvas, line.Tag!, RulerX(right, Math.Min(line.Tier, 7)), top + 4, Align.Center);
         }
     }
 
@@ -229,10 +229,11 @@ internal static class ReportTree
         foreach (var limit in row.BarLines)
         {
             var x = RulerX(right, Math.Min(limit.Tier, 7));
-            using var paint = ReportPdf.Line(LimitColour(limit), 0.9f);
+            using var paint = ReportPdf.Line(LimitColour(limit), limit.IsMax ? 0.5f : 1f);
             if (!limit.IsMax)
             {
-                paint.PathEffect = SKPathEffect.CreateDash([2.5f, 1.5f], 0);
+                paint.StrokeCap = SKStrokeCap.Round;
+                paint.PathEffect = SKPathEffect.CreateDash([0.01f, 2.4f], 0);
             }
             canvas.DrawLine(x, top, x, bottom, paint);
         }

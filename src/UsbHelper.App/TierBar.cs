@@ -110,14 +110,17 @@ public sealed class TierBar : Control
         }
     }
 
-    protected override Size MeasureOverride(Size availableSize) => new(Width is > 0 ? Width : 126, 26);
+    protected override Size MeasureOverride(Size availableSize) => new(Width is > 0 ? Width : 126, IsHeader ? 28 : 26);
 
     // One grid for everything: the ruler is seven equal columns. A tier's number and dot stand in the middle of its
     // column, the bar track runs the full width, and a limit's line runs through the middle of its tier's column, straight under the number: a dot on the line is within the limit, past it is over.
     private double Span => Width is > 0 ? Width : Bounds.Width;
 
     // The header's top strip, for the tags of the camera's and audio's lines; the lines start below it.
-    private const double TagRow = 11;
+    private const double TagRow = 12;
+
+    // The max line and its X: light grey on a dark card, black on a light one.
+    private IBrush MaxInk() => ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark ? new SolidColorBrush(Color.Parse("#C4C8D0")) : Brushes.Black;
 
     // The colour of the card the ruler stands on, found among its parents.
     private IBrush CardBrush() =>
@@ -162,13 +165,17 @@ public sealed class TierBar : Control
             }
         }
         // The philosophy's lines run through every row, so together they are one line down the tree.
-        var dash = new DashStyle([3, 2], 0);
+        var dotted = new DashStyle([0.01, 2.2], 0); // Round caps make these plain dots, all of one size.
         foreach (var line in Lines ?? [])
         {
             // The line runs through the middle of the tier the limit allows, under its number.
             var x = X(Math.Min(line.Tier, Tiers));
-            var colour = new SolidColorBrush(Color.Parse(StatusColors.Hex(line.IsMax ? ConnectionStatus.Purple : ConnectionStatus.Orange)));
-            context.DrawLine(new Pen(colour, 1.5, line.IsMax ? null : dash), new Point(x, IsHeader ? TagRow : 0), new Point(x, h));
+            // The max is a thin neutral line (tagged X), the recommended limits are light dots.
+            var colour = line.IsMax ? MaxInk() : new SolidColorBrush(Color.Parse(StatusColors.Hex(ConnectionStatus.Orange)));
+            using (context.PushOpacity(0.8))
+            {
+                context.DrawLine(line.IsMax ? new Pen(colour, 1) : new Pen(colour, 1.4, dotted, PenLineCap.Round), new Point(x, IsHeader ? TagRow : 0), new Point(x, h));
+            }
         }
         if (IsHeader)
         {
@@ -188,9 +195,9 @@ public sealed class TierBar : Control
             // The tags of the camera's and audio's lines, above the numbers.
             foreach (var line in (Lines ?? []).Where(line => line.Tag != null))
             {
-                var colour = new SolidColorBrush(Color.Parse(StatusColors.Hex(line.IsMax ? ConnectionStatus.Purple : ConnectionStatus.Orange)));
+                var colour = line.IsMax ? MaxInk() : new SolidColorBrush(Color.Parse(StatusColors.Hex(ConnectionStatus.Orange)));
                 var x = X(Math.Min(line.Tier, Tiers));
-                var label = new FormattedText(line.Tag!, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 9, colour);
+                var label = new FormattedText(line.Tag!, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 8, colour);
                 var left = Math.Min(Math.Max(0, x - label.Width / 2), Span - label.Width);
                 context.DrawRectangle(card, null, new Rect(left - 1, 0, label.Width + 2, label.Height));
                 context.DrawText(label, new Point(left, 0));
