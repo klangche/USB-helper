@@ -26,6 +26,15 @@ public static class AudioDevices
     /// <summary>The sample rate of both tests.</summary>
     public const int SampleRate = 48000;
 
+    /// <summary>The app's own volume for the test sound and the recording, 0 to 1; it applies while a sound plays.</summary>
+    public static float TestVolume
+    {
+        get => Volatile.Read(ref testVolume);
+        set => Volatile.Write(ref testVolume, Math.Clamp(value, 0f, 1f));
+    }
+
+    private static float testVolume = 1;
+
     private static readonly AudioFormat Format = new() { Format = SampleFormat.F32, Channels = 1, SampleRate = SampleRate };
 
     // Two channels for what the person hears and sees on the meters: left and right (#918).
@@ -225,7 +234,7 @@ public static class AudioDevices
             {
                 // Every sound fades in (one second, at most a quarter of a short sound), so a run never starts with a hard blast.
                 var fade = (float)Math.Min(1.0, next / (Math.Min(AudioDevices.FadeInSeconds, samples.Length / (double)SampleRate / 4) * SampleRate + 1));
-                var value = next < samples.Length ? samples[next++] * fade : 0f;
+                var value = next < samples.Length ? samples[next++] * fade * AudioDevices.TestVolume : 0f;
                 var (gainLeft, gainRight) = SpeakerChannels.Gains(channel, samples.Length == 0 ? 1 : (double)next / samples.Length);
                 var slot = buffer.Slice(frame * channels, channels);
                 if (channels == 1)

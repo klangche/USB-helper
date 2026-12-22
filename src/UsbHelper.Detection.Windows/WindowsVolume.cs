@@ -4,37 +4,24 @@ using System.Runtime.Versioning;
 namespace UsbHelper.Detection.Windows;
 
 /// <summary>
-/// Reads and sets the system volume of a playback device by its friendly name, through the Core Audio endpoint volume (the
-/// same volume as the Windows sound settings). A device without a volume control, or a name no device has, gives null or
-/// false: the caller then says honestly that it cannot be set.
+/// Reads the system volume and mute state of a playback device by its friendly name, through the Core Audio endpoint volume
+/// (the same as the Windows sound settings). It never changes them. A device without a volume control, or a name no device
+/// has, gives null: the caller then says to set the volume on the device.
 /// </summary>
 [SupportedOSPlatform("windows")]
 public static class WindowsVolume
 {
-    /// <summary>The volume of the playback device called <paramref name="name"/>, 0 to 1; null when it cannot be read.</summary>
-    public static double? Get(string name)
+    /// <summary>The volume (0 to 1) and mute state of the playback device called <paramref name="name"/>; null when they cannot be read.</summary>
+    public static (double Level, bool Muted)? Get(string name)
     {
         try
         {
-            return WithVolume(name, volume => volume.GetMasterVolumeLevelScalar(out var level) == 0 ? level : (double?)null);
+            return WithVolume<(double, bool)>(name, volume =>
+                volume.GetMasterVolumeLevelScalar(out var level) == 0 ? (level, volume.GetMute(out var muted) == 0 && muted) : null);
         }
         catch (Exception e) when (e is COMException or InvalidCastException or InvalidOperationException)
         {
             return null;
-        }
-    }
-
-    /// <summary>Sets the volume of the playback device called <paramref name="name"/> to <paramref name="level"/> (0 to 1); false when it cannot be set.</summary>
-    public static bool Set(string name, double level)
-    {
-        try
-        {
-            var context = Guid.Empty;
-            return WithVolume(name, volume => volume.SetMasterVolumeLevelScalar((float)Math.Clamp(level, 0, 1), ref context) == 0 ? true : (bool?)null) == true;
-        }
-        catch (Exception e) when (e is COMException or InvalidCastException or InvalidOperationException)
-        {
-            return false;
         }
     }
 
@@ -177,5 +164,24 @@ public static class WindowsVolume
 
         [PreserveSig]
         int GetMasterVolumeLevelScalar(out float level);
+
+        // The next five only hold their places in the interface's order, up to GetMute.
+        [PreserveSig]
+        int SetChannelVolumeLevel(uint channel, float level, ref Guid context);
+
+        [PreserveSig]
+        int SetChannelVolumeLevelScalar(uint channel, float level, ref Guid context);
+
+        [PreserveSig]
+        int GetChannelVolumeLevel(uint channel, out float level);
+
+        [PreserveSig]
+        int GetChannelVolumeLevelScalar(uint channel, out float level);
+
+        [PreserveSig]
+        int SetMute([MarshalAs(UnmanagedType.Bool)] bool muted, ref Guid context);
+
+        [PreserveSig]
+        int GetMute([MarshalAs(UnmanagedType.Bool)] out bool muted);
     }
 }

@@ -281,10 +281,10 @@
               </Grid>
               <Grid ColumnDefinitions="Auto,*,Auto" ToolTip.Tip="{x:Static res:Strings.TestsVolumeTip}">
                 <TextBlock Text="{x:Static res:Strings.TestsVolume}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Volume}" IsEnabled="{Binding VolumeControllable}" />
+                <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Volume}" />
                 <TextBlock Grid.Column="2" Text="{Binding Volume, StringFormat={}{0:0}}" Margin="8,0,0,0" MinWidth="28" VerticalAlignment="Center" />
               </Grid>
-              <TextBlock Text="{Binding VolumeNote}" IsVisible="{Binding VolumeNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" />
+              <TextBlock Text="{Binding SystemVolumeText}" IsVisible="{Binding SystemVolumeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" />
               <!-- Music for the speaker tests: one file shows no dropdown, several show one. The files come from the music branch. -->
               <Panel Classes="v2only" IsVisible="False">
                 <Button Classes="pick" IsVisible="{Binding HasSeveralSounds}" Content="{Binding ChosenSound}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">

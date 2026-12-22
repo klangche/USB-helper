@@ -2364,10 +2364,10 @@ This version keeps running.</value>
     <value>Cameras</value>
   </data>
   <data name="TestsVolume" xml:space="preserve">
-    <value>Volume</value>
+    <value>App volume</value>
   </data>
   <data name="TestsVolumeTip" xml:space="preserve">
-    <value>The selected speaker's system volume, the same as in the computer's sound settings.</value>
+    <value>The volume of this app's test sound and recording. The computer's volume is not changed.</value>
   </data>
   <data name="TestsRunSoundTitle" xml:space="preserve">
     <value>Speaker plays in the timed run</value>
@@ -2429,8 +2429,17 @@ This version keeps running.</value>
   <data name="TestsRecordingNow" xml:space="preserve">
     <value>Recording {0}. Speak now.</value>
   </data>
-  <data name="TestsVolumeUncontrollable" xml:space="preserve">
-    <value>This speaker has no volume the computer can set. Use the speaker's own volume control.</value>
+  <data name="TestsSystemVolume" xml:space="preserve">
+    <value>System volume: {0:0} %</value>
+  </data>
+  <data name="TestsSystemVolumeLow" xml:space="preserve">
+    <value>System volume: {0:0} %, very low</value>
+  </data>
+  <data name="TestsSystemVolumeMuted" xml:space="preserve">
+    <value>System volume: muted</value>
+  </data>
+  <data name="TestsSystemVolumeNone" xml:space="preserve">
+    <value>This output has no system volume to read. Set it on the device.</value>
   </data>
   <data name="TestsMicrophone" xml:space="preserve">
     <value>Microphone</value>

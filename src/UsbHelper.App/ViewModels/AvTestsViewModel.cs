@@ -112,67 +112,50 @@ public sealed class AvTestsViewModel : ObservableObject
     /// <summary>The music files the speaker can play (the music branch), shown by name.</summary>
     public IReadOnlyList<string> Sounds { get; } = AudioDevices.Music.Select(name => Path.GetFileNameWithoutExtension(name)).ToList();
 
-    /// <summary>Reads a speaker's system volume, 0 to 1, or null when it has none; replaced in tests.</summary>
-    public Func<string, double?> ReadSystemVolume { get; set; } = SystemVolume.Get;
+    /// <summary>Reads a speaker's system volume (0 to 1) and mute state, or null when it has none; replaced in tests.</summary>
+    public Func<string, (double Level, bool Muted)?> ReadSystemVolume { get; set; } = SystemVolume.Get;
 
-    /// <summary>Sets a speaker's system volume, 0 to 1; false when it cannot be set; replaced in tests.</summary>
-    public Func<string, double, bool> WriteSystemVolume { get; set; } = SystemVolume.Set;
+    /// <summary>Sets the app's own volume, 0 to 1; replaced in tests.</summary>
+    public Action<float> SetTestVolume { get; set; } = level => AudioDevices.TestVolume = level;
 
     private double volume = 100;
-    private bool volumeControllable;
-    private bool fromSystem;
 
-    /// <summary>The selected speaker's system volume, 0 to 100: the same volume as the computer's sound settings. Moving the slider sets it.</summary>
+    /// <summary>The volume of the app's own test sound and recording, 0 to 100. The computer's volume is never changed.</summary>
     public double Volume
     {
         get => volume;
         set
         {
             var clamped = Math.Round(Math.Clamp(value, 0, 100));
-            if (!SetField(ref volume, clamped) || fromSystem)
+            if (SetField(ref volume, clamped))
             {
-                return;
-            }
-            if (output is { } device)
-            {
-                VolumeControllable = WriteSystemVolume(device.Name, clamped / 100);
+                SetTestVolume((float)(clamped / 100));
             }
         }
     }
 
-    /// <summary>False when the selected speaker has no volume the computer can set (some USB speakers only have buttons).</summary>
-    public bool VolumeControllable
+    /// <summary>At or below this share of full, the computer's volume is called very low.</summary>
+    private const double LowSystemVolume = 0.1;
+
+    private (double Level, bool Muted)? systemVolume;
+
+    /// <summary>The selected speaker's system volume as the computer has it now, with a note when it is muted or very low; empty with no speaker.</summary>
+    public string SystemVolumeText => output == null ? ""
+        : systemVolume is not { } system ? Strings.TestsSystemVolumeNone
+        : system.Muted ? Strings.TestsSystemVolumeMuted
+        : string.Format(CultureInfo.CurrentCulture, system.Level <= LowSystemVolume ? Strings.TestsSystemVolumeLow : Strings.TestsSystemVolume, Math.Round(system.Level * 100));
+
+    private void ShowSystemVolume((double Level, bool Muted)? now)
     {
-        get => volumeControllable;
-        private set
-        {
-            if (SetField(ref volumeControllable, value))
-            {
-                OnPropertyChanged(nameof(VolumeNote));
-            }
-        }
+        systemVolume = now;
+        OnPropertyChanged(nameof(SystemVolumeText));
     }
 
-    /// <summary>Said honestly next to the slider when the speaker's volume cannot be set from here.</summary>
-    public string VolumeNote => volumeControllable || output == null ? "" : Strings.TestsVolumeUncontrollable;
-
-    // Reads the speaker's current volume into the slider, so it always shows what the speaker is set to.
-    private void ReadVolume()
-    {
-        var current = output is { } device ? ReadSystemVolume(device.Name) : null;
-        VolumeControllable = current != null;
-        OnPropertyChanged(nameof(VolumeNote));
-        if (current is { } level)
-        {
-            fromSystem = true;
-            Volume = level * 100;
-            fromSystem = false;
-        }
-    }
+    private void ReadVolume() => ShowSystemVolume(output is { } device ? ReadSystemVolume(device.Name) : null);
 
     private CancellationTokenSource? volumeWatch;
 
-    // While the Tests tab is shown the slider follows the speaker's volume when it is changed outside the app.
+    // While the Tests tab is shown the system volume line follows changes made outside the app.
     private void WatchVolume()
     {
         volumeWatch?.Cancel();
@@ -189,14 +172,9 @@ public sealed class AvTestsViewModel : ObservableObject
                 while (!mine.IsCancellationRequested)
                 {
                     await Task.Delay(700, mine.Token).ConfigureAwait(false);
-                    if (output is { } device && ReadSystemVolume(device.Name) is { } level && Math.Round(level * 100) != volume)
+                    if (output is { } device && ReadSystemVolume(device.Name) is var now && now != systemVolume)
                     {
-                        OnUi(() =>
-                        {
-                            fromSystem = true;
-                            Volume = level * 100;
-                            fromSystem = false;
-                        });
+                        OnUi(() => ShowSystemVolume(now));
                     }
                 }
             }
