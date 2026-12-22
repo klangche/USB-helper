@@ -62,6 +62,7 @@ public class CameraSizePickerTests
         var set = new List<double>();
         var vm = new AvTestsViewModel(() => ([], [speaker]), (_, _, _, _) => Task.FromResult<AudioRecording>(null!), (_, _, _, _, _, _) => Task.CompletedTask)
         {
+            ReduceMotion = () => true,
             ReadSystemVolume = _ => 0.35,
             WriteSystemVolume = (_, level) =>
             {
@@ -134,10 +135,12 @@ public class CameraSizePickerTests
         var vm = new AvTestsViewModel(() => ([], [usb, builtIn]), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
             (_, _, _, _, _, _) => Task.CompletedTask)
         {
+            ReduceMotion = () => true,
             ReadSystemVolume = name => levels[name],
             WriteSystemVolume = (name, level) =>
             {
                 set.Add((name, level));
+                levels[name] = level;
                 return true;
             },
         };
@@ -152,5 +155,37 @@ public class CameraSizePickerTests
         levels[builtIn.Name] = 0.9;
         vm.Refresh();
         Assert.Equal(30, vm.Volume);
+    }
+
+    [Fact]
+    public void The_volume_glides_after_the_knob_and_turning_back_never_reaches_the_first_target()
+    {
+        var speaker = new AudioDevice("Speaker", true, default!);
+        var system = 1.0;
+        var vm = new AvTestsViewModel(() => ([], [speaker]), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
+            (_, _, _, _, _, _) => Task.CompletedTask)
+        {
+            ReduceMotion = () => false,
+            GlidesByItself = false,
+            ReadSystemVolume = _ => system,
+            WriteSystemVolume = (_, level) =>
+            {
+                system = level;
+                return true;
+            },
+        };
+        vm.Refresh();
+        vm.OutputChoice = speaker;
+        vm.Volume = 20;
+        Assert.Equal(1.0, system);
+        Assert.True(vm.StepVolume(0.1));
+        Assert.InRange(vm.VolumeLevel, 40, 80);
+        vm.Volume = 50;
+        while (vm.StepVolume(0.1))
+        {
+            Assert.True(vm.VolumeLevel >= 50);
+        }
+        Assert.Equal(50, vm.VolumeLevel);
+        Assert.Equal(0.5, system);
     }
 }

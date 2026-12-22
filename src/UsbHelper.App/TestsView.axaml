@@ -9,6 +9,10 @@
        result, and the live log below. Everything scrolls, so nothing is hidden when the window is small. Facts only: no
        test changes a count or a rating. -->
   <UserControl.Styles>
+    <!-- The theme track is hidden; GlideSlider draws the bar. The hidden parts still take clicks. -->
+    <Style Selector="Slider.glide /template/ RepeatButton">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
     <!-- Choices are highlighted buttons that wrap, not dropdowns (owner 2026-12-21): the chosen one is solid blue. Same bindings as the dropdowns had. -->
     <Style Selector="ListBox.chips">
       <Setter Property="Background" Value="Transparent" />
@@ -281,8 +285,10 @@
               </Grid>
               <Grid ColumnDefinitions="Auto,*,Auto" ToolTip.Tip="{x:Static res:Strings.TestsVolumeTip}">
                 <TextBlock Text="{x:Static res:Strings.TestsVolume}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Volume}" IsEnabled="{Binding VolumeEnabled}" />
-                <TextBlock Grid.Column="2" Text="{Binding Volume, StringFormat={}{0:0}}" IsVisible="{Binding VolumeEnabled}" Margin="8,0,0,0" MinWidth="28" VerticalAlignment="Center" />
+                <!-- The knob is where the volume is heading; the filled track is what the speaker is at now. -->
+                <app:GlideSlider Grid.Column="1" Classes="glide" Minimum="0" Maximum="100" Value="{Binding Volume}" Level="{Binding VolumeLevel}" IsEnabled="{Binding VolumeEnabled}"
+                                 Fill="{DynamicResource SystemControlHighlightAccentBrush}" />
+                <TextBlock Grid.Column="2" Text="{Binding VolumeLevel, StringFormat={}{0:0}}" IsVisible="{Binding VolumeEnabled}" Margin="8,0,0,0" MinWidth="28" VerticalAlignment="Center" />
               </Grid>
               <TextBlock Text="{Binding VolumeNote}" IsVisible="{Binding VolumeNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" />
               <!-- Music for the speaker tests: one file shows no dropdown, several show one. The files come from the music branch. -->

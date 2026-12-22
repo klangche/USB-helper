@@ -120,24 +120,112 @@ public sealed class AvTestsViewModel : ObservableObject
 
     private double volume = 100;
     private bool volumeControllable;
-    private bool fromSystem;
+    private double volumeLevel = 100;
+    private double lastSystem = 100;
+    private bool gliding;
 
-    /// <summary>The selected speaker's system volume, 0 to 100: the same volume as the computer's sound settings. Moving the slider sets it.</summary>
+    /// <summary>How fast the speaker's volume follows the knob: the time it takes to cover about two thirds of the way.</summary>
+    private const double GlideSeconds = 0.2;
+
+    private const int GlideStepMs = 30;
+
+    /// <summary>With reduced motion the volume follows the knob at once; replaced in tests.</summary>
+    public Func<bool> ReduceMotion { get; set; } = () => MotionPolicy.Reduced;
+
+    /// <summary>Off in tests, which call <see cref="StepVolume"/> themselves.</summary>
+    public bool GlidesByItself { get; set; } = true;
+
+    /// <summary>Where the knob is, 0 to 100: the volume asked for. The selected speaker's system volume glides to it.</summary>
     public double Volume
     {
         get => volume;
         set
         {
             var clamped = Math.Round(Math.Clamp(value, 0, 100));
-            if (!SetField(ref volume, clamped) || fromSystem)
+            if (!SetField(ref volume, clamped))
             {
                 return;
             }
-            if (output is { } device)
+            if (ReduceMotion())
             {
-                VolumeControllable = WriteSystemVolume(device.Name, clamped / 100);
+                StepVolume(double.PositiveInfinity);
+            }
+            else if (!gliding && GlidesByItself)
+            {
+                _ = Glide();
             }
         }
+    }
+
+    /// <summary>The speaker's system volume as it is now, 0 to 100: what the bar shows.</summary>
+    public double VolumeLevel
+    {
+        get => volumeLevel;
+        private set => SetField(ref volumeLevel, value);
+    }
+
+    private async Task Glide()
+    {
+        gliding = true;
+        try
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var last = 0.0;
+            do
+            {
+                await Task.Delay(GlideStepMs);
+                var now = clock.Elapsed.TotalSeconds;
+                var elapsed = now - last;
+                last = now;
+                if (!StepVolume(elapsed))
+                {
+                    break;
+                }
+            }
+            while (true);
+        }
+        finally
+        {
+            gliding = false;
+        }
+    }
+
+    /// <summary>Moves the speaker's volume part of the way to the knob; true while there is still a way to go.</summary>
+    public bool StepVolume(double seconds)
+    {
+        if (!SpeakerPicked || output is not { } device)
+        {
+            // No speaker any more: nothing is changed, and the knob rests where the volume is.
+            SetField(ref volume, Math.Round(volumeLevel), nameof(Volume));
+            return false;
+        }
+        var next = volumeLevel + ((volume - volumeLevel) * (1 - Math.Exp(-seconds / GlideSeconds)));
+        if (Math.Abs(volume - next) < 0.5)
+        {
+            next = volume;
+        }
+        VolumeControllable = WriteSystemVolume(device.Name, next / 100);
+        VolumeLevel = next;
+        lastSystem = next;
+        if (!VolumeControllable)
+        {
+            return false;
+        }
+        if (next != volume)
+        {
+            return true;
+        }
+        // Some speakers have only a few steps: what they settled on is not an outside change.
+        lastSystem = ReadSystemVolume(device.Name) * 100 ?? next;
+        return false;
+    }
+
+    // Takes over a level read from the system: knob and bar both show it, and nothing is written back.
+    private void ShowVolume(double level)
+    {
+        lastSystem = level;
+        VolumeLevel = level;
+        SetField(ref volume, Math.Round(level), nameof(Volume));
     }
 
     /// <summary>False when the selected speaker has no volume the computer can set (some USB speakers only have buttons).</summary>
@@ -169,9 +257,7 @@ public sealed class AvTestsViewModel : ObservableObject
         // With no speaker selected the slider stays where it is.
         if (current is { } level && SpeakerPicked)
         {
-            fromSystem = true;
-            Volume = level * 100;
-            fromSystem = false;
+            ShowVolume(level * 100);
         }
     }
 
@@ -194,13 +280,15 @@ public sealed class AvTestsViewModel : ObservableObject
                 while (!mine.IsCancellationRequested)
                 {
                     await Task.Delay(700, mine.Token).ConfigureAwait(false);
-                    if (output is { } device && SpeakerPicked && ReadSystemVolume(device.Name) is { } level && Math.Round(level * 100) != volume)
+                    if (output is { } device && SpeakerPicked && ReadSystemVolume(device.Name) is { } level)
                     {
                         OnUi(() =>
                         {
-                            fromSystem = true;
-                            Volume = level * 100;
-                            fromSystem = false;
+                            // Not while the app itself is moving the volume.
+                            if (volumeLevel == volume && Math.Abs((level * 100) - lastSystem) >= 1)
+                            {
+                                ShowVolume(level * 100);
+                            }
                         });
                     }
                 }
