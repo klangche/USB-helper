@@ -123,7 +123,19 @@ public partial class TestsView : UserControl
         }
         if (popup != null)
         {
-            Dispatcher.UIThread.Post(() => popup.IsOpen = false);
+            // Closed through its flyout, so the flyout knows it is closed and the button opens it again; shutting the popup behind
+            // the flyout's back left the flyout "open", and the next click on the button did nothing.
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (popup.PlacementTarget is Button { Flyout: { } flyout })
+                {
+                    flyout.Hide();
+                }
+                else
+                {
+                    popup.IsOpen = false;
+                }
+            });
         }
     }
 

@@ -1087,7 +1087,20 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             try
             {
-                await Monitor(device, ShowLevel, mine.Token).ConfigureAwait(false);
+                await Monitor(
+                    device,
+                    (left, right) =>
+                    {
+                        // A level that arrives after the listening was stopped is dropped, so it cannot show on the reset bars.
+                        OnUi(() =>
+                        {
+                            if (!mine.IsCancellationRequested)
+                            {
+                                Ballistics(Scale(left), Scale(right));
+                            }
+                        });
+                    },
+                    mine.Token).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
