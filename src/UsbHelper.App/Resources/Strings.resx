@@ -1071,6 +1071,9 @@ This version keeps running.</value>
   <data name="ReportTree" xml:space="preserve">
     <value>USB tree</value>
   </data>
+  <data name="ReportTiers" xml:space="preserve">
+    <value>Tiers</value>
+  </data>
   <data name="ReportTreeContinued" xml:space="preserve">
     <value>USB tree (continued)</value>
   </data>

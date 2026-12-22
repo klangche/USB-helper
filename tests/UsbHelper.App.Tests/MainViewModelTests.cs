@@ -826,6 +826,35 @@ public class MainViewModelTests
         Assert.False(Group(viewModel, "C1")!.IsOnHoveredPath);
     }
 
+    // Owner 2026-12-22: the report is always the same as the app. Its rows are made from the app's own rows, so the names, the
+    // tier text, the bars and the status words are the same ones, in the same order.
+    [Fact]
+    public void TheReportTreeIsTheAppsTreeRowForRow()
+    {
+        var viewModel = new MainViewModel(new ComputerIdentity(null, null));
+        viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "C1", [Hub("ROOT", Device("CAM") with { DeviceKind = UsbDeviceKind.Camera }, Device("KEYBOARD"))])]);
+        var app = new List<NodeViewModel>();
+        void Walk(NodeViewModel item)
+        {
+            app.Add(item);
+            foreach (var (child, _) in item.WrittenChildren)
+            {
+                Walk(child);
+            }
+        }
+        Walk(viewModel.Roots[0]);
+
+        var report = viewModel.Report(DateTime.Now, null, null, "0").Tree;
+
+        Assert.Equal(app.Count, report.Count);
+        Assert.Equal(app.Select(item => item.Text), report.Select(row => row.Text));
+        Assert.Equal(app.Select(item => item.TierText), report.Select(row => row.Tier));
+        Assert.Equal(app.Select(item => item.BarTier), report.Select(row => row.BarTier));
+        Assert.Equal(app.Select(item => item.BarWithComputer), report.Select(row => row.BarWithComputer));
+        Assert.Equal(app.Select(item => item.Label), report.Select(row => row.Status));
+        Assert.All(report, row => Assert.Equal(app[0].BarLines, row.BarLines));
+    }
+
     // #276: a reported camera has its symbol and a hover that says why; a kind selected by hand is marked as such, logged,
     // and can be removed.
     [Fact]
