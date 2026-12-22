@@ -7,7 +7,12 @@ using UsbHelper.App.ViewModels;
 
 namespace UsbHelper.App.Tests;
 
+/// <summary>Runs alone: a headless app takes over Avalonia's one UI thread while it is up.</summary>
+[CollectionDefinition("Headless", DisableParallelization = true)]
+public class HeadlessCollection;
+
 /// <summary>Follow system, Light and Dark in Settings really change the app (the choice was once dropped as "no change").</summary>
+[Collection("Headless")]
 public class ColorModeTests
 {
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
