@@ -967,6 +967,7 @@ public sealed class MainViewModel : ObservableObject
         controllerSizes = [];
         selectedControllerId = null;
         following = true;
+        Aliveness.Paused = true; // the live line stops; plugging and unplugging are ignored until the file is closed
         log.Add($"Viewing file {fileName}");
         tree = setup.Controllers;
         history.Record(tree);
@@ -999,9 +1000,12 @@ public sealed class MainViewModel : ObservableObject
         selectedControllerId = null;
         following = true;
         tree = saved.Tree;
+        Aliveness.Paused = false;
         log.Add("Closed the file; back to this computer");
         OnViewingChanged();
         Refresh(saved.Monitors);
+        // Watching starts again with what is plugged in now, not with what was plugged in when the file was opened.
+        RequestRefresh(clearLog: false, logged: false);
     }
 
     private void OnViewingChanged()

@@ -91,4 +91,48 @@ public class ViewFileTests
         Assert.NotNull(error);
         Assert.False(live.IsViewing);
     }
+
+    // Owner 2026-12-22: while a file is open, plugging and unplugging change nothing (tree, log, status, the live line). The
+    // Windows and macOS watchers both end in MainViewModel.Apply, so this is the one path for both.
+    [Fact]
+    public void PluggingAndUnpluggingChangeNothingWhileAFileIsOpen()
+    {
+        var other = NewViewModel(new ComputerIdentity("Other Inc.", "Model X", Platform: "os-p"));
+        other.Load([Controller("FILE")]);
+        var log = new UsbHelper.Core.Diagnostics.EventLog();
+        var live = new MainViewModel(DatabaseFolder.Load("Dell Inc.", "Latitude 7450", status: "verified"), [],
+            new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: "os-p"), () => null, log);
+        var device = new UsbNode("DEV", UsbNodeKind.Device, "Mouse", []);
+        live.Load([Controller("LIVE")]);
+        live.OpenFile("other.json", Json(other));
+        var treeBefore = TreeText.Render(live.Roots[0]);
+        var logBefore = log.Entries.Count;
+        var marksBefore = live.Aliveness.Trace.Marks.Count;
+
+        live.Apply([new UsbChange(UsbChangeKind.Added, "LIVE", device)]);
+        live.Apply([new UsbChange(UsbChangeKind.Removed, "LIVE", device)]);
+        live.Apply([new UsbChange(UsbChangeKind.Reconnected, "LIVE", device)]);
+
+        Assert.Equal(treeBefore, TreeText.Render(live.Roots[0]));
+        Assert.Equal(logBefore, log.Entries.Count);
+        Assert.Equal(marksBefore, live.Aliveness.Trace.Marks.Count);
+        Assert.Equal("Simulating opened file", live.Aliveness.StatusText);
+    }
+
+    [Fact]
+    public void ClosingTheFileStartsWatchingAgainFromWhatIsPluggedInNow()
+    {
+        var other = NewViewModel(new ComputerIdentity("Other Inc.", "Model X", Platform: "os-p"));
+        other.Load([Controller("FILE")]);
+        var live = NewViewModel(new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: "os-p"));
+        live.Load([Controller("LIVE")]);
+        var reads = 0;
+        live.RefreshRequested += () => reads++;
+        live.OpenFile("other.json", Json(other));
+
+        live.CloseFile();
+
+        Assert.Equal(1, reads);
+        Assert.Equal("Watching", live.Aliveness.StatusText);
+    }
 }
