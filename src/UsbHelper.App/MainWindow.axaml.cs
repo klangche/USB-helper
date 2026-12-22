@@ -246,7 +246,28 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     {
         DesignRoot.IsVisible = design;
         WindowContent.IsVisible = !design;
+        ThemeDialogs(design);
     }, fade);
+
+    private Avalonia.Markup.Xaml.Styling.StyleInclude? dialogTheme;
+
+    // The new design's look reaches every dialog, wizard and popup drawn on the dialog layer, not only the page (owner 2026-12-22).
+    // The classic design keeps its own look: the file is on the layer only while the new design is on.
+    internal void ThemeDialogs(bool design)
+    {
+        if (design && dialogTheme == null)
+        {
+            dialogTheme = new Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://UsbHelper/")) { Source = new Uri("avares://UsbHelper/V2Theme.axaml") };
+            DialogLayer.Styles.Add(dialogTheme);
+        }
+        else if (!design && dialogTheme != null)
+        {
+            DialogLayer.Styles.Remove(dialogTheme);
+            dialogTheme = null;
+        }
+    }
+
+    internal bool DialogsAreThemed => dialogTheme != null;
 
     /// <summary>Makes <paramref name="change"/> between a fade out and a fade in.</summary>
     internal async void FadeThrough(Action change, bool fade = true) => await FadeThroughAsync(change, fade);

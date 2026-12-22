@@ -106,6 +106,7 @@ public class InAppDialog : UserControl
         }
         layer = (TopLevel.GetTopLevel(owner) as MainWindow)?.Dialogs
             ?? throw new InvalidOperationException("An in-app dialog needs the main window");
+        CloseOpenPopups(owner);
         done = new TaskCompletionSource<object?>();
         // The size it asks for, once: later Fits change Width and Height.
         preferred ??= new Size(Width, Height);
@@ -117,6 +118,34 @@ public class InAppDialog : UserControl
         Fit(null, null);
         FocusFirst();
         Dispatcher.UIThread.Post(() => Opened?.Invoke(this, EventArgs.Empty), DispatcherPriority.Loaded);
+    }
+
+    /// <summary>
+    /// A popup (a header flyout, a drop-down, a context menu) is drawn above everything in the window, so a dialog opened from
+    /// one, or while one is open, would be behind it. Every dialog closes them first and so is always on top (owner 2026-12-22).
+    /// </summary>
+    internal static void CloseOpenPopups(Visual owner)
+    {
+        if (TopLevel.GetTopLevel(owner) is not { } top)
+        {
+            return;
+        }
+        foreach (var element in top.GetVisualDescendants().ToList())
+        {
+            switch (element)
+            {
+                case Button { Flyout: { } flyout }:
+                    flyout.Hide();
+                    break;
+                case ComboBox { IsDropDownOpen: true } combo:
+                    combo.IsDropDownOpen = false;
+                    break;
+            }
+            if (element is Control { ContextMenu: { IsOpen: true } menu })
+            {
+                menu.Close();
+            }
+        }
     }
 
     // Like a window: the first control that takes focus has it.
@@ -209,10 +238,11 @@ public class InAppDialog : UserControl
     // that takes every click.
     private Panel Frame(bool modal)
     {
-        var title = new TextBlock { FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
+        var title = new TextBlock { Classes = { "dialogtitle" }, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
         title.Bind(TextBlock.TextProperty, this.GetObservable(TitleProperty));
         var close = new Button
         {
+            Classes = { "dialogclose" },
             Content = "✕",
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
@@ -223,18 +253,15 @@ public class InAppDialog : UserControl
         var bar = new DockPanel { Children = { close, title } };
         DockPanel.SetDock(close, Dock.Right);
         DockPanel.SetDock(bar, Dock.Top);
+        // The look is in styles, not here: Border.dialogcard in Themes/DefaultTheme.axaml for the classic design and in V2Theme.axaml for the new one.
         var card = new Border
         {
-            CornerRadius = new CornerRadius(6),
-            BorderThickness = new Thickness(1),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, 0x80, 0x80, 0x80)),
-            BoxShadow = BoxShadows.Parse("0 4 24 0 #50000000"),
+            Classes = { "dialogcard" },
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(24),
             Child = body = new DockPanel { Children = { bar, Scrolls ? new ScrollViewer { Content = this } : this } },
         };
-        card.Bind(Border.BackgroundProperty, card.GetResourceObservable("SystemControlBackgroundAltHighBrush"));
         var dim = new Border { Background = modal ? new SolidColorBrush(Color.FromArgb(0x60, 0, 0, 0)) : null };
         if (modal && ClosesOnClickOutside)
         {

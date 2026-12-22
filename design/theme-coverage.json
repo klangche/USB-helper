@@ -1,0 +1,135 @@
+{
+  "_code": {
+    "TreeArea.axaml.cs": 1
+  },
+  "AboutWindow.axaml": {
+    "kind": "dialog",
+    "popups": 0,
+    "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
+  },
+  "App.axaml": {
+    "kind": "app",
+    "popups": 0,
+    "how": "Loads the default theme."
+  },
+  "ComputerPickerView.axaml": {
+    "kind": "view",
+    "popups": 0,
+    "how": "Shared view inside the shell or a dialog; inherits V2Theme.axaml from where it is drawn."
+  },
+  "CrashPromptWindow.axaml": {
+    "kind": "dialog",
+    "popups": 0,
+    "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
+  },
+  "CustomGuideWindow.axaml": {
+    "kind": "dialog",
+    "popups": 0,
+    "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
+  },
+  "DesignShell.axaml": {
+    "kind": "shell",
+    "popups": 3,
+    "how": "The new design page. Includes V2Theme.axaml; its flyouts inherit it."
+  },
+  "ExportWindow.axaml": {
+    "kind": "dialog",
+    "popups": 0,
+    "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
+  },
+  "LogView.axaml": {
+    "kind": "view",
+    "popups": 0,
+    "how": "Shared view inside the shell or a dialog; inherits V2Theme.axaml from where it is drawn."
+  },
+  "LogWindow.axaml": {
+    "kind": "dialog",
+    "popups": 0,
+    "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
+  },
+  "LogoCropWindow.axaml": {
+    "kind": "dialog",
+    "popups": 0,
+    "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
+  },
+  "MainWindow.axaml": {
+    "kind": "window",
+    "popups": 5,
+    "how": "The one native window; hosts the shell and the dialog layer."
+  },
+  "PdfViewerWindow.axaml": {
+    "kind": "dialog",
+    "popups": 0,
+    "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
+  },
+  "PhilosophyWizardWindow.axaml": {
+    "kind": "dialog",
+    "popups": 7,
+    "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
+  },
+  "ProgressWindow.axaml": {
+    "kind": "dialog",
+    "popups": 0,
+    "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
+  },
+  "RefreshWindow.axaml": {
+    "kind": "dialog",
+    "popups": 0,
+    "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
+  },
+  "ReportWindow.axaml": {
+    "kind": "dialog",
+    "popups": 0,
+    "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
+  },
+  "ResultsArea.axaml": {
+    "kind": "view",
+    "popups": 1,
+    "how": "Shared view inside the shell or a dialog; inherits V2Theme.axaml from where it is drawn."
+  },
+  "SessionWindow.axaml": {
+    "kind": "dialog",
+    "popups": 0,
+    "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
+  },
+  "SettingsWindow.axaml": {
+    "kind": "dialog",
+    "popups": 0,
+    "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
+  },
+  "TestsView.axaml": {
+    "kind": "view",
+    "popups": 18,
+    "how": "Shared view inside the shell or a dialog; inherits V2Theme.axaml from where it is drawn."
+  },
+  "TestsWindow.axaml": {
+    "kind": "dialog",
+    "popups": 0,
+    "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
+  },
+  "Themes/DefaultTheme.axaml": {
+    "kind": "theme",
+    "popups": 0,
+    "how": "The classic look and the semantic colour names."
+  },
+  "TreeArea.axaml": {
+    "kind": "view",
+    "popups": 4,
+    "how": "Shared view inside the shell or a dialog; inherits V2Theme.axaml from where it is drawn."
+  },
+  "UnlockWindow.axaml": {
+    "kind": "dialog",
+    "popups": 0,
+    "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
+  },
+  "UpdateWindow.axaml": {
+    "kind": "dialog",
+    "popups": 0,
+    "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
+  },
+  "V2Theme.axaml": {
+    "kind": "theme",
+    "popups": 0,
+    "how": "The new design: all its colours, sizes and styles. Included by the shell and the dialog layer."
+  }
+}
