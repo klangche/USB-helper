@@ -3,7 +3,7 @@ name: Retry jobs without a runner
 # A job that never got a runner (macOS most often, Windows too) fails with no step started.
 # Re-run those jobs, up to 3 re-runs, then let the run fail (#792).
 # GitHub can also report such a job as cancelled. It counts only with its "not acquired by Runner" note,
-# so a run cancelled by hand or replaced by a newer one stays cancelled.
+# and a run cancelled by hand or replaced by a newer one stays cancelled.
 # A job where a step ran and failed is a real failure and is never re-run.
 # This file only works from the default branch (workflow_run).
 
@@ -31,14 +31,20 @@ jobs:
         run: |
           never_started=0
           jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" \
-            --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out") | select((.steps | map(select(.conclusion != null and .conclusion != "skipped")) | length) == 0) | "\(.id) \(.conclusion)"')
-          while read -r id conclusion; do
+            --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out") | "\(.id) \(.conclusion) \(.steps | map(select(.conclusion != null and .conclusion != "skipped")) | length)"')
+          while read -r id conclusion steps; do
             [ -n "$id" ] || continue
             if [ "$conclusion" = cancelled ]; then
               notes=$(gh api "repos/$GITHUB_REPOSITORY/check-runs/$id/annotations" --jq '.[].message')
-              case "$notes" in *"was not acquired by Runner"*) ;; *) continue ;; esac
+              case "$notes" in
+                *"higher priority waiting request"* | *"run was canceled by"*)
+                  echo "The run was replaced by a newer one or cancelled by hand, no re-run."
+                  exit 0 ;;
+                *"was not acquired by Runner"*) ;;
+                *) continue ;;
+              esac
             fi
-            never_started=$((never_started + 1))
+            [ "$steps" -eq 0 ] && never_started=$((never_started + 1))
           done <<< "$jobs"
           if [ "$never_started" -eq 0 ]; then
             echo "No job was left without a runner, no re-run."
