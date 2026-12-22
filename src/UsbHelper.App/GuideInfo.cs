@@ -12,7 +12,7 @@ public sealed record GuideInfoLine(string Text, bool IsHeading = false, bool IsQ
 }
 
 /// <summary>
-/// A philosophy's details behind its ⓘ button (#397): a short hover (its menu line, who signed it off, its source) and a
+/// A philosophy's details behind its ⓘ button (#397): a short hover (its limit lines, who signed it off, its source) and a
 /// panel with everything: what it counts in words, every limit with its quote and source, its cable notes and models,
 /// and its source files. The window shows only the result; this is where the philosophy is explained.
 /// </summary>
@@ -25,7 +25,7 @@ public sealed class GuideInfo
         Sources = sources;
     }
 
-    /// <summary>The hover: the menu line, the sign-off with the file (#389) and the source titles, one per line.</summary>
+    /// <summary>The hover: the limit lines, the sign-off with the file (#389) and the source titles, one per line.</summary>
     public string Summary { get; }
 
     public IReadOnlyList<GuideInfoLine> Lines { get; }
@@ -56,19 +56,17 @@ public sealed class GuideInfo
             lines.Add(new(Strings.GuideNeedsNewer));
             return new GuideInfo(summary, lines, []);
         }
-        lines.Add(new(Strings.GuideInfoCountsHeading, IsHeading: true));
-        lines.AddRange(guide.MeasureDefinitions.Values.Select(measure => new GuideInfoLine(GuideLine.Counts(measure))));
         lines.Add(new(Strings.GuideInfoLimitsHeading, IsHeading: true));
-        foreach (var rule in guide.Rules)
+        foreach (var (rules, text) in GuideLine.Lines(guide, platforms))
         {
-            lines.Add(new(GuideLine.Part(rule, platforms)));
-            var source = rule.Source is { } id && guide.SourceDefinitions.GetValueOrDefault(id) is { } found ? found.Title ?? id : null;
-            if (rule.Quote != null || source != null)
+            lines.Add(new(text));
+            foreach (var quoted in rules.Select(rule => Quoted(guide, rule)).OfType<string>().Distinct())
             {
-                lines.Add(new(rule.Quote == null ? $"({source})"
-                    : source == null ? $"\u201c{rule.Quote}\u201d" : $"\u201c{rule.Quote}\u201d ({source})", IsQuote: true));
+                lines.Add(new(quoted, IsQuote: true));
             }
         }
+        lines.Add(new(Strings.GuideInfoCountsHeading, IsHeading: true));
+        lines.AddRange(guide.MeasureDefinitions.Values.Select(measure => new GuideInfoLine(GuideLine.Counts(measure))));
         if (guide.CableNotes.Count > 0 || guide.CableModels.Count > 0)
         {
             lines.Add(new(Strings.GuideInfoCablesHeading, IsHeading: true));
@@ -78,5 +76,13 @@ public sealed class GuideInfo
         }
         lines.Add(new(guide.VersionHover, IsHeading: true));
         return new GuideInfo(summary, lines, SourceRouter.EntriesOf(guide));
+    }
+
+    // A rule's quote and source, or null when it has neither.
+    private static string? Quoted(Guide guide, GuideRule rule)
+    {
+        var source = rule.Source is { } id && guide.SourceDefinitions.GetValueOrDefault(id) is { } found ? found.Title ?? id : null;
+        return rule.Quote == null ? source == null ? null : $"({source})"
+            : source == null ? $"\u201c{rule.Quote}\u201d" : $"\u201c{rule.Quote}\u201d ({source})";
     }
 }

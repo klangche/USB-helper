@@ -2306,15 +2306,9 @@ public sealed class MainViewModel : ObservableObject
     private string KindLimits(UsbDeviceKind? kind)
     {
         string[] names = kind switch { UsbDeviceKind.Camera => ["camera"], UsbDeviceKind.Audio => ["audio"], UsbDeviceKind.CameraAndAudio => ["camera", "audio"], _ => [] };
-        var rules = Guide?.Rules.Where(rule => rule.Devices.Intersect(names).Any()).ToList() ?? [];
-        if (rules.Count == 0)
-        {
-            return Strings.KindLimitsNone;
-        }
-        string Number(long? value, bool none) => none ? Strings.KindLimitNone : value?.ToString(CultureInfo.CurrentCulture) ?? Strings.WordUnknown;
-        return string.Join(Environment.NewLine, rules.Select(rule => string.Format(CultureInfo.CurrentCulture, Strings.KindLimitLine,
-            rule.Bus is { } bus ? $"{rule.Measure} ({bus})" : rule.Measure, Number(rule.Recommended, rule.RecommendedNone), Number(rule.Max, rule.MaxNone))
-            + (rule.Source is { } source ? string.Format(CultureInfo.CurrentCulture, Strings.KindLimitSource, source) : "")).Prepend(Strings.KindLimitsTitle));
+        var lines = Guide is null ? [] : GuideLine.Lines(Guide, database?.Platforms)
+            .Where(line => line.Rules[0].Devices.Intersect(names).Any()).Select(line => line.Text).ToList();
+        return lines.Count == 0 ? Strings.KindLimitsNone : string.Join(Environment.NewLine, lines.Prepend(Strings.KindLimitsTitle));
     }
 
     /// <summary>The tree as judged: each device kind selected by hand replaces what the system reports (#276).</summary>

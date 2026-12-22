@@ -49,13 +49,13 @@ public class GuideLineTests
 
     [Theory]
     // Ochno: one hard limit on the chain.
-    [InlineData("  - { measure: chain, max: 5 }", "hub chain max 5")]
+    [InlineData("  - { measure: chain, max: 5 }", "Hub chain: max 5")]
     // Crestron: tiers.
-    [InlineData("  - { measure: tiers, max: 7 }", "tiers max 7")]
+    [InlineData("  - { measure: tiers, max: 7 }", "Tiers: max 7")]
     // PureLink: a recommendation and a maximum.
-    [InlineData("  - { measure: tiers, recommended: 4, max: 7 }", "tiers recommended 4, max 7")]
+    [InlineData("  - { measure: tiers, recommended: 4, max: 7 }", "Tiers: recommended ≤4, max 7")]
     // Ochno's room recommendation next to its chain limit.
-    [InlineData("  - { measure: chain, max: 5 }\n  - { measure: room, recommended: 4 }", "hub chain max 5; hubs in the room recommended 4")]
+    [InlineData("  - { measure: chain, max: 5 }\n  - { measure: room, recommended: 4 }", "Hub chain: max 5\nHubs in the room: recommended ≤4")]
     public void EachSampleGuideHasItsLine(string rules, string line)
     {
         Assert.Equal(line, Line(rules));
@@ -64,33 +64,33 @@ public class GuideLineTests
     [Fact]
     public void ABusThatDiffersIsNamed()
     {
-        Assert.Equal("hub chain max 5; USB 2: hub chain max 3", Line("  - { measure: chain, max: 5 }\n  - { measure: chain, bus: usb2, max: 3 }"));
+        Assert.Equal("Hub chain: max 5\nUSB 2, hub chain: max 3", Line("  - { measure: chain, max: 5 }\n  - { measure: chain, bus: usb2, max: 3 }"));
     }
 
     [Fact]
     public void CameraAndAudioWithTheSameNumbersAreOnePart()
     {
-        Assert.Equal("tiers max 7; cameras and audio: tiers recommended 3, max 4",
+        Assert.Equal("Tiers: max 7\nCamera and audio: recommended ≤3, max 4",
             Line("  - { measure: tiers, max: 7 }\n  - { measure: tiers, devices: [camera], recommended: 3, max: 4 }\n  - { measure: tiers, devices: [audio], recommended: 3, max: 4 }"));
     }
 
     [Fact]
     public void CameraAndAudioWithDifferentNumbersAreTwoParts()
     {
-        Assert.Equal("cameras: tiers max 4; audio: tiers max 5",
+        Assert.Equal("Camera: max 4\nAudio: max 5",
             Line("  - { measure: tiers, devices: [camera], max: 4 }\n  - { measure: tiers, devices: [audio], max: 5 }"));
     }
 
     [Fact]
     public void NoneSaysNoLimit()
     {
-        Assert.Equal("cameras: hub chain no limit", Line("  - { measure: chain, devices: [camera], recommended: none, max: none }"));
+        Assert.Equal("Camera, hub chain: no limit", Line("  - { measure: chain, devices: [camera], recommended: none, max: none }"));
     }
 
     [Fact]
     public void AChipOverrideNamesThePlatformAndChip()
     {
-        Assert.Equal("hub chain max 5; Windows AMD: hub chain max 4", Line("  - { measure: chain, max: 5 }\n  - { measure: chain, on: windows/amd, max: 4 }"));
+        Assert.Equal("Hub chain: max 5\nWindows AMD, hub chain: max 4", Line("  - { measure: chain, max: 5 }\n  - { measure: chain, on: windows/amd, max: 4 }"));
     }
 
     // Unisynk counts the hub chain and the room as Ochno does, cameras and audio warned one lower (#457). Until the
@@ -101,26 +101,22 @@ public class GuideLineTests
         var db = DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]);
         var line = GuideLine.For(db.Guides["unisynk"], db.Platforms);
 
-        Assert.True(line == "hub chain max 5; cameras and audio: hub chain recommended 4; hubs in the room max 4; cameras and audio: hubs in the room recommended 3"
-            || line.StartsWith("tiers recommended 4, max 6; cameras and audio: tiers recommended 3, max 4; ", StringComparison.Ordinal), line);
+        Assert.True(line == "Hub chain: max 5\nCamera and audio, hub chain: recommended ≤4\nHubs in the room: max 4\nCamera and audio, hubs in the room: recommended ≤3"
+            || line.StartsWith("Tiers: recommended ≤4, max 6\nCamera and audio: recommended ≤3, max 4\n", StringComparison.Ordinal), line);
     }
 
     // The generated line of each real v4 guide (#329).
     [Theory]
-    [InlineData("ochno", "hub chain max 5; hubs in the room max 4")]
-    [InlineData("extron", "hub chain max 5")]
-    [InlineData("crestron", "tiers max 7")]
-    [InlineData("purelink", "tiers recommended 4, max 7")]
-    [InlineData("desktop", "tiers max 7")]
+    [InlineData("ochno", "Hub chain: max 5\nHubs in the room: max 4")]
+    [InlineData("extron", "Hub chain: max 5")]
+    [InlineData("crestron", "Tiers: max 7")]
+    [InlineData("purelink", "Tiers: recommended ≤4, max 7")]
+    [InlineData("desktop", "Tiers: max 7")]
     public void EachRealGuideHasItsLine(string guide, string line)
     {
         var db = DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]);
 
-        Assert.StartsWith(line, GuideLine.For(db.Guides[guide], db.Platforms), StringComparison.Ordinal);
-        if (!line.EndsWith("; ", StringComparison.Ordinal))
-        {
-            Assert.Equal(line, GuideLine.For(db.Guides[guide], db.Platforms));
-        }
+        Assert.Equal(line, GuideLine.For(db.Guides[guide], db.Platforms));
     }
 
     // USB-Helper 2026-12-07 dropped the iPhone and Android limits (#516). Until that file is on the database branch (#554),
@@ -130,9 +126,9 @@ public class GuideLineTests
     {
         var db = DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]);
         var line = GuideLine.For(db.Guides["usb-helper"], db.Platforms);
-        const string Common = "tiers recommended 5, max 7; cameras and audio: tiers recommended 3, max 5";
+        const string Common = "Tiers: recommended ≤5, max 7\nCamera and audio: recommended ≤3, max 5";
 
-        Assert.True(line == Common || (!db.Platforms.ContainsKey("linux-intel") && line.StartsWith(Common + "; ", StringComparison.Ordinal)), line);
+        Assert.True(line == Common || (!db.Platforms.ContainsKey("linux-intel") && line.StartsWith(Common + "\n", StringComparison.Ordinal)), line);
     }
 
     [Fact]
