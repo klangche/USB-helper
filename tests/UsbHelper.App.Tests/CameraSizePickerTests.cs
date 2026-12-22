@@ -70,6 +70,10 @@ public class CameraSizePickerTests
             },
         };
         vm.Refresh();
+        // Nothing selected yet: the slider cannot touch any speaker.
+        Assert.False(vm.VolumeEnabled);
+        vm.OutputChoice = vm.OutputChoices[1];
+        Assert.True(vm.VolumeEnabled);
         Assert.Equal(35, vm.Volume);
         Assert.True(vm.VolumeControllable);
         vm.Volume = 80;
