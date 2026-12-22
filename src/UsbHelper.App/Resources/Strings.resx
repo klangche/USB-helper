@@ -584,17 +584,11 @@ This version keeps running.</value>
   <data name="ExportSetupTitle" xml:space="preserve">
     <value>Export</value>
   </data>
+  <data name="ExportReadingComputer" xml:space="preserve">
+    <value>Reading this computer…</value>
+  </data>
   <data name="ExportSetupWorking" xml:space="preserve">
     <value>Making the export, one moment…</value>
-  </data>
-  <data name="SettingsDiagnosticsButton" xml:space="preserve">
-    <value>Export diagnostics…</value>
-  </data>
-  <data name="SettingsDiagnosticsTip" xml:space="preserve">
-    <value>Saves diagnostics.json: this computer's USB, USB4, driver, power, display and event data, without serial numbers or user names. For support and development. It can take a minute.</value>
-  </data>
-  <data name="SettingsDiagnosticsWorking" xml:space="preserve">
-    <value>Reading this computer, one moment…</value>
   </data>
   <data name="ExportSetupSaved" xml:space="preserve">
     <value>Saved {0}.</value>
@@ -2031,7 +2025,7 @@ This version keeps running.</value>
     <value>Log</value>
   </data>
   <data name="ExportPartSetup" xml:space="preserve">
-    <value>Detected setup (setup.json)</value>
+    <value>Full data (JSON)</value>
   </data>
   <data name="ExportPartTree" xml:space="preserve">
     <value>USB tree as text</value>

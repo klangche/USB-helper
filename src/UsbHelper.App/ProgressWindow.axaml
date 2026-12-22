@@ -1,0 +1,12 @@
+<app:InAppDialog xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:UsbHelper.App"
+        x:Class="UsbHelper.App.ProgressWindow"
+        Width="420" ClosesOnClickOutside="False">
+
+  <!-- A slow step (reading this computer for the export): a bar that glides to each new value, never jumps. -->
+  <StackPanel Margin="16" Spacing="12">
+    <TextBlock x:Name="Message" TextWrapping="Wrap" />
+    <ProgressBar x:Name="Bar" Minimum="0" Maximum="1" Value="0" Height="6" />
+  </StackPanel>
+</app:InAppDialog>
