@@ -70,6 +70,10 @@ public class CameraSizePickerTests
             },
         };
         vm.Refresh();
+        // Nothing selected yet: the slider cannot touch any speaker.
+        Assert.False(vm.VolumeEnabled);
+        vm.OutputChoice = vm.OutputChoices[1];
+        Assert.True(vm.VolumeEnabled);
         Assert.Equal(35, vm.Volume);
         Assert.True(vm.VolumeControllable);
         vm.Volume = 80;
@@ -118,5 +122,35 @@ public class CameraSizePickerTests
         await Task.Delay(TimeSpan.FromSeconds(6));
         Assert.False(vm.IsRecording);
         Assert.Single(lines);
+    }
+
+    [Fact]
+    public void The_slider_moves_only_for_the_selected_speaker_also_when_another_is_the_default()
+    {
+        var usb = new AudioDevice("USB speaker", true, default!);
+        var builtIn = new AudioDevice("Built-in speakers", false, default!);
+        var levels = new Dictionary<string, double> { [usb.Name] = 0.2, [builtIn.Name] = 0.6 };
+        var set = new List<(string, double)>();
+        var vm = new AvTestsViewModel(() => ([], [usb, builtIn]), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
+            (_, _, _, _, _, _) => Task.CompletedTask)
+        {
+            ReadSystemVolume = name => levels[name],
+            WriteSystemVolume = (name, level) =>
+            {
+                set.Add((name, level));
+                return true;
+            },
+        };
+        vm.Refresh();
+        // No speaker selected: the slider does not move, though the default has its own level.
+        Assert.Equal(100, vm.Volume);
+        vm.OutputChoice = builtIn;
+        Assert.Equal(60, vm.Volume);
+        vm.Volume = 30;
+        Assert.Equal((builtIn.Name, 0.3), Assert.Single(set));
+        vm.OutputChoice = vm.OutputChoices[0];
+        levels[builtIn.Name] = 0.9;
+        vm.Refresh();
+        Assert.Equal(30, vm.Volume);
     }
 }

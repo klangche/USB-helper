@@ -149,12 +149,16 @@ public sealed class AvTestsViewModel : ObservableObject
             if (SetField(ref volumeControllable, value))
             {
                 OnPropertyChanged(nameof(VolumeNote));
+                OnPropertyChanged(nameof(VolumeEnabled));
             }
         }
     }
 
     /// <summary>Said honestly next to the slider when the speaker's volume cannot be set from here.</summary>
-    public string VolumeNote => volumeControllable || output == null ? "" : Strings.TestsVolumeUncontrollable;
+    public string VolumeNote => volumeControllable || !SpeakerPicked ? "" : Strings.TestsVolumeUncontrollable;
+
+    /// <summary>The slider works only on a speaker the person has selected, so it never changes one they did not pick.</summary>
+    public bool VolumeEnabled => SpeakerPicked && volumeControllable;
 
     // Reads the speaker's current volume into the slider, so it always shows what the speaker is set to.
     private void ReadVolume()
@@ -162,7 +166,8 @@ public sealed class AvTestsViewModel : ObservableObject
         var current = output is { } device ? ReadSystemVolume(device.Name) : null;
         VolumeControllable = current != null;
         OnPropertyChanged(nameof(VolumeNote));
-        if (current is { } level)
+        // With no speaker selected the slider stays where it is.
+        if (current is { } level && SpeakerPicked)
         {
             fromSystem = true;
             Volume = level * 100;
@@ -189,7 +194,7 @@ public sealed class AvTestsViewModel : ObservableObject
                 while (!mine.IsCancellationRequested)
                 {
                     await Task.Delay(700, mine.Token).ConfigureAwait(false);
-                    if (output is { } device && ReadSystemVolume(device.Name) is { } level && Math.Round(level * 100) != volume)
+                    if (output is { } device && SpeakerPicked && ReadSystemVolume(device.Name) is { } level && Math.Round(level * 100) != volume)
                     {
                         OnUi(() =>
                         {
@@ -524,7 +529,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             nameof(InputChoice), nameof(OutputChoice), nameof(CameraChoice), nameof(RunInputChoice), nameof(RunOutputChoice), nameof(RunCameraChoice),
             nameof(InputQuality), nameof(OutputQuality), nameof(CameraQuality), nameof(ShowsPreviewPicture), nameof(ShowsRunPicture),
-            nameof(PlaybackHint), nameof(ShowsPlaybackHint), nameof(InputLabel), nameof(OutputLabel), nameof(CameraLabel),
+            nameof(PlaybackHint), nameof(ShowsPlaybackHint), nameof(InputLabel), nameof(OutputLabel), nameof(CameraLabel), nameof(VolumeEnabled), nameof(VolumeNote),
         })
         {
             OnPropertyChanged(name);
@@ -988,6 +993,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref speaker, value))
             {
+                ReadVolume();
                 PlaySoundCommand.Refresh();
                 PlayRecordingCommand.Refresh();
                 RaiseChoices();
