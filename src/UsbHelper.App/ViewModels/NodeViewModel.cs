@@ -1263,16 +1263,16 @@ public sealed class NodeViewModel : ObservableObject
         (long? Recommended, long? Max) Limits(UsbDeviceKind? of) => context.TierLimits?.Invoke(of) ?? (null, null);
         var general = Limits(null);
         var lines = new List<RulerLine>();
-        // The general lines have no tag.
-        void Add((long? Recommended, long? Max) limits, bool isMax)
+        // The philosophy's own limits only: a max at tier 7 is the USB-IF's own, which needs no line (nothing is set by the
+        // philosophy), while a lower max gets the purple line, tagged P for the philosophy.
+        if (general.Recommended is >= 1)
         {
-            if ((isMax ? limits.Max : limits.Recommended) is { } at && at >= 1)
-            {
-                lines.Add(new RulerLine(at, isMax, null));
-            }
+            lines.Add(new RulerLine(general.Recommended.Value, false, null));
         }
-        Add(general, false);
-        Add(general, true);
+        if (general.Max is >= 1 and < TierBar.Tiers)
+        {
+            lines.Add(new RulerLine(general.Max.Value, true, "X"));
+        }
         // A tag is one letter: C (camera) and A (audio) each get their own line where their limits differ; when both share the
         // limit it is one line for the two together, M (multimedia). A limit equal to the general one needs no tag.
         foreach (var isMax in new[] { false, true })
@@ -1297,6 +1297,7 @@ public sealed class NodeViewModel : ObservableObject
                 lines.Add(new RulerLine(audio.Value, isMax, "A"));
             }
         }
+        lines.RemoveAll(line => line.IsMax && line.Tier >= TierBar.Tiers); // The USB-IF max: no line.
         // A new list each time would tell every row it changed; only a different set of lines does.
         if (!lines.SequenceEqual(BarLines))
         {

@@ -153,6 +153,9 @@
       <Setter Property="Background" Value="#33007AFF" />
       <Setter Property="Foreground" Value="#007AFF" />
     </Style>
+    <Style Selector="ToggleButton.thiscomputer TextBlock.measured">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
     <Style Selector="ToggleButton.thiscomputer:checked TextBlock.notmeasured">
       <Setter Property="IsVisible" Value="False" />
     </Style>
@@ -335,7 +338,7 @@
                     HorizontalContentAlignment="Center">
         <Panel>
           <TextBlock Classes="notmeasured" Text="This computer, not measured" FontWeight="Medium" HorizontalAlignment="Center" />
-          <TextBlock Classes="measured" Text="{x:Static res:Strings.IncludeThisComputer}" FontWeight="Medium" HorizontalAlignment="Center" IsVisible="False" />
+          <TextBlock Classes="measured" Text="{x:Static res:Strings.IncludeThisComputer}" FontWeight="Medium" HorizontalAlignment="Center" />
         </Panel>
       </ToggleButton>
       </StackPanel>
