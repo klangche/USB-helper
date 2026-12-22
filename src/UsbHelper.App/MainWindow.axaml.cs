@@ -32,6 +32,12 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     public MainWindow()
     {
         InitializeComponent();
+        // Refresh: F5 (in the XAML) plus Cmd+R on macOS and Ctrl+R on Windows.
+        KeyBindings.Add(new KeyBinding
+        {
+            Gesture = new KeyGesture(Key.R, OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control),
+            Command = new RelayCommand(() => (DataContext as MainViewModel)?.RefreshCommand.Execute(null)),
+        });
         // A monitor connected or removed (#133): Windows sends WM_DISPLAYCHANGE, which Avalonia passes on as this event.
         Screens.Changed += (_, _) => (DataContext as MainViewModel)?.DisplaysChanged();
         Closed += (_, _) => (BrandingLogo.Source as Bitmap)?.Dispose();

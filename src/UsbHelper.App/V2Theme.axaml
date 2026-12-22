@@ -183,6 +183,21 @@
       <Setter Property="CornerRadius" Value="12" />
       <Setter Property="Padding" Value="14,7" />
     </Style>
+    <!-- Refresh is just text: no fill, also on hover, press and while reading. -->
+    <Style Selector="Button.refresh">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.refresh /template/ ContentPresenter, Button.refresh:pointerover /template/ ContentPresenter, Button.refresh:pressed /template/ ContentPresenter, Button.refresh:disabled /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.refresh:pointerover">
+      <Setter Property="Opacity" Value="0.75" />
+    </Style>
     <!-- The rail's arrow: no ring, only a soft fill on hover. -->
     <Style Selector="ToggleButton.railtoggle">
       <Setter Property="Width" Value="30" />

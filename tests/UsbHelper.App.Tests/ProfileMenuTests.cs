@@ -123,7 +123,7 @@ public class ProfileMenuTests
         var v4 = new MainViewModel(UsbHelper.Core.Database.DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: "windows-intel"));
 
         Assert.All(v3.Guides, option => Assert.Null(option.Detail));
-        Assert.StartsWith("hub chain max 5", v4.Guides.Single(option => option.Guide?.Id == "ochno").Detail, StringComparison.Ordinal);
+        Assert.StartsWith("Hubs in front: max 5", v4.Guides.Single(option => option.Guide?.Id == "ochno").Detail, StringComparison.Ordinal);
     }
 
     // #418, #453: an operating system the selected philosophy does not cover stays ticked and clickable, is left out of the

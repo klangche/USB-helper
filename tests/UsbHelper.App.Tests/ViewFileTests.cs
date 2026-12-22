@@ -48,7 +48,20 @@ public class ViewFileTests
 
         Assert.False(live.IsViewing);
         Assert.Contains("Latitude 7450", live.DetectedComputer);
-        Assert.Equal("↻ Refresh", live.RefreshOrCloseLabel);
+        Assert.Equal(OperatingSystem.IsMacOS() ? "Refresh ⌘R" : "Refresh Ctrl+R", live.RefreshOrCloseLabel);
+    }
+
+    [Fact]
+    public void RefreshIsOfferedAgainWhenTheReadEnds()
+    {
+        var viewModel = NewViewModel(new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: "os-p"));
+        var offered = false;
+        viewModel.IsLoading = true;
+        viewModel.RefreshOrCloseCommand.CanExecuteChanged += (_, _) => offered = viewModel.RefreshOrCloseCommand.CanExecute(null);
+
+        viewModel.IsLoading = false;
+
+        Assert.True(offered);
     }
 
     [Fact]
