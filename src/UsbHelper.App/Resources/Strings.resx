@@ -213,6 +213,30 @@
   <data name="HostRow" xml:space="preserve">
     <value>HOST</value>
   </data>
+  <data name="HostModeFile" xml:space="preserve">
+    <value>HOST - From file: {0}</value>
+  </data>
+  <data name="ViewingFile" xml:space="preserve">
+    <value>Viewing file from {0}, {1}</value>
+  </data>
+  <data name="ViewFileFailed" xml:space="preserve">
+    <value>{0} could not be opened: {1}</value>
+  </data>
+  <data name="CloseFile" xml:space="preserve">
+    <value>Close file</value>
+  </data>
+  <data name="MenuOpenFile" xml:space="preserve">
+    <value>_Open file...</value>
+  </data>
+  <data name="MenuCloseFile" xml:space="preserve">
+    <value>Close _file</value>
+  </data>
+  <data name="OpenFileTitle" xml:space="preserve">
+    <value>Open a report JSON</value>
+  </data>
+  <data name="ViewingTestsOff" xml:space="preserve">
+    <value>Tests are off while a file is open</value>
+  </data>
   <data name="HostModeRaw" xml:space="preserve">
     <value>HOST - Raw tree, computer excluded</value>
   </data>

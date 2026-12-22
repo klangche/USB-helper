@@ -42,6 +42,8 @@ public static class MacNativeMenu
     [
         Top(Strings.MenuFile,
             Item(Strings.MenuRefresh, viewModel.RefreshCommand),
+            Item(Strings.MenuOpenFile, viewModel.OpenFileCommand),
+            Item(Strings.MenuCloseFile, viewModel.CloseFileCommand),
             new NativeMenuItemSeparator(),
             Item(Strings.MenuExportProfile, viewModel.ExportProfileCommand),
             Item(Strings.MenuSubmitBug, viewModel.SubmitBugCommand),

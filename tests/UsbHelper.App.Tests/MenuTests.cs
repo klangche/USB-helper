@@ -245,7 +245,7 @@ public class MenuTests
         var top = menu.Items.OfType<NativeMenuItem>().ToList();
         Assert.Equal(["File", MacNativeMenu.HelpTitle], top.Select(item => item.Header));
         List<string> Headers(int index) => top[index].Menu!.Items.OfType<NativeMenuItem>().Select(item => item.Header!).ToList();
-        Assert.Equal(["Refresh...", "-", "Report computer...", "Submit bug or request...", "Export log...", "Export...", "Show log", "-", "Copy tree as text", "-", "Settings..."], Headers(0));
+        Assert.Equal(["Refresh...", "Open file...", "Close file", "-", "Report computer...", "Submit bug or request...", "Export log...", "Export...", "Show log", "-", "Copy tree as text", "-", "Settings..."], Headers(0));
         Assert.Equal(["Check for updates", "-", "Unlock...", "About USB-helper"], Headers(1));
         // #238: Help > Unlock... opens the unlock popup.
         var unlock = top[1].Menu!.Items.OfType<NativeMenuItem>().Single(item => item.Header == "Unlock...");
@@ -301,7 +301,7 @@ public class MenuTests
         var top = menu.Elements(Avalonia + "MenuItem").Select(Key).ToList();
         // No Edit menu, as on macOS (#179): "Copy tree as text" was its only item, so it sits in File.
         Assert.Equal(["MenuFile", "MenuHelp"], top);
-        Assert.Equal(["MenuRefresh", "MenuExportProfile", "MenuSubmitBug", "MenuExportLog", "MenuExportSetup", "MenuShowLog", "MenuCopyTree", "MenuSettings", "MenuExit"], Items(menu, "MenuFile"));
+        Assert.Equal(["MenuRefresh", "MenuOpenFile", "MenuCloseFile", "MenuExportProfile", "MenuSubmitBug", "MenuExportLog", "MenuExportSetup", "MenuShowLog", "MenuCopyTree", "MenuSettings", "MenuExit"], Items(menu, "MenuFile"));
         Assert.Equal("{Binding CopyTreeCommand}", (string?)MenuItem(MainWindowXaml(), "MenuCopyTree").Attribute("Command"));
         Assert.Equal(["MenuCheckForUpdates", "MenuUnlock", "MenuAbout"], Items(menu, "MenuHelp"));
         Assert.Equal("{Binding UnlockCommand}", (string?)MenuItem(MainWindowXaml(), "MenuUnlock").Attribute("Command"));

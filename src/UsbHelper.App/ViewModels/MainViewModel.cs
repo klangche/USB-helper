@@ -302,10 +302,10 @@ public sealed record DisconnectedItem(string Text, RelayCommand Clear);
 /// </summary>
 public sealed class MainViewModel : ObservableObject
 {
-    private readonly SessionHistory history = new();
+    private SessionHistory history = new();
 
     // The setup on each of the computer's ports this session (#342).
-    private readonly PortTesting ports = new();
+    private PortTesting ports = new();
     private IReadOnlyList<Finding> portFindings = [];
     private readonly EventLog log;
 
@@ -333,8 +333,8 @@ public sealed class MainViewModel : ObservableObject
 
     // The USB 2 halves of hubs shown as one, from the last tree shown, for the hub sums of the Speed test.
     private IReadOnlyDictionary<string, HubHalf> otherHalves = new Dictionary<string, HubHalf>();
-    private readonly Func<IReadOnlyList<DisplayMonitor>?> readMonitors;
-    private readonly ComputerIdentity identity;
+    private Func<IReadOnlyList<DisplayMonitor>?> readMonitors;
+    private ComputerIdentity identity;
     // The user's marks for active cables and extenders per port id: each adds its hubs and tiers (#307). They last
     // while the app runs.
     private readonly Dictionary<string, CableMark> marks = [];
@@ -423,12 +423,7 @@ public sealed class MainViewModel : ObservableObject
         Log = new LogViewModel(this.log) { Did = UserDid };
         this.readMonitors = readMonitors ?? (() => null);
         this.identity = identity;
-        ShortHostName = ShortHostNameFor(null, identity);
-        HostName = HostNameFor(null, identity);
-        DetectedComputerDetail = string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer,
-            $"{identity.Manufacturer ?? Strings.UnknownValue} {identity.Model ?? Strings.UnknownValue}");
-        DetectedComputer = string.IsNullOrWhiteSpace(identity.Manufacturer) || string.IsNullOrWhiteSpace(identity.Model) ? DetectedComputerDetail
-            : string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer, BrandAndModel(identity.Manufacturer, identity.Model));
+        SetIdentity(identity);
         ExportProfileCommand = new RelayCommand(ReportMachine, () => CanExport);
         SubmitBugCommand = new RelayCommand(() => Window?.ShowReport(ReportKind.Bug));
         ExportLogCommand = new RelayCommand(() => Window?.ExportLog());
@@ -444,7 +439,20 @@ public sealed class MainViewModel : ObservableObject
         ExportSetupCommand = new RelayCommand(() => Window?.ExportSetup(), () => Roots.Count > 0);
         ShowLogCommand = new RelayCommand(() => Window?.ShowLog());
         ShowTestsCommand = new RelayCommand(() => Window?.ShowTests());
-        RefreshCommand = new RelayCommand(() => Window?.ConfirmRefresh(), () => !IsLoading);
+        RefreshCommand = new RelayCommand(() => Window?.ConfirmRefresh(), () => !IsLoading && !IsViewing);
+        RefreshOrCloseCommand = new RelayCommand(() =>
+        {
+            if (IsViewing)
+            {
+                Window?.CloseFile();
+            }
+            else
+            {
+                Window?.ConfirmRefresh();
+            }
+        }, () => IsViewing || !IsLoading);
+        OpenFileCommand = new RelayCommand(() => Window?.OpenFile());
+        CloseFileCommand = new RelayCommand(() => Window?.CloseFile(), () => IsViewing);
     }
 
     /// <summary>File > Refresh and the toolbar's Refresh button (#206): the window asks what to clear.</summary>
@@ -740,8 +748,7 @@ public sealed class MainViewModel : ObservableObject
             AddCustomOption(custom, custom != null && custom == picked);
             ShowsConversionOffer = custom?.File == CustomGuide.FileName && !Settings.CustomConversionOffered;
         }
-        ShortHostName = ShortHostNameFor(loaded, identity);
-        HostName = HostNameFor(loaded, identity);
+        SetIdentity(identity);
         guide = picked;
         OnPropertyChanged(nameof(Guide));
         OnGuideChanged();
@@ -860,6 +867,154 @@ public sealed class MainViewModel : ObservableObject
             log.Add($"Philosophy file tested: {fileName} has {e.Errors.Count} problem(s)");
             return string.Format(CultureInfo.CurrentCulture, Strings.TestPhilosophyProblems, fileName, e.Errors.Count, string.Join('\n', e.Errors));
         }
+    }
+
+    // The computer the window judges for: this one, or the one in the file being viewed.
+    private void SetIdentity(ComputerIdentity value)
+    {
+        identity = value;
+        ShortHostName = ShortHostNameFor(database, value);
+        HostName = HostNameFor(database, value);
+        DetectedComputerDetail = string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer,
+            $"{value.Manufacturer ?? Strings.UnknownValue} {value.Model ?? Strings.UnknownValue}");
+        DetectedComputer = string.IsNullOrWhiteSpace(value.Manufacturer) || string.IsNullOrWhiteSpace(value.Model) ? DetectedComputerDetail
+            : string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer, BrandAndModel(value.Manufacturer, value.Model));
+        OnPropertyChanged(nameof(DetectedComputer));
+        OnPropertyChanged(nameof(DetectedComputerDetail));
+        OnPropertyChanged(nameof(ShortHostName));
+        OnPropertyChanged(nameof(StatusScope));
+    }
+
+    // What this computer had when a file was opened, put back when it is closed. Live changes during the view are kept up to date in it.
+    private sealed record LiveState(
+        IReadOnlyList<UsbNode> Tree, IReadOnlyList<DisplayMonitor>? Monitors, Func<IReadOnlyList<DisplayMonitor>?> ReadMonitors,
+        ComputerIdentity Identity, Dictionary<string, CableMark> Marks, SessionHistory History, PortTesting Ports)
+    {
+        public IReadOnlyList<UsbNode> Tree { get; set; } = Tree;
+        public IReadOnlyList<DisplayMonitor>? Monitors { get; set; } = Monitors;
+    }
+
+    private LiveState? live;
+    private string? viewedLog;
+    private string? viewedDiagnostics;
+
+    /// <summary>True while a report JSON is open (owner 2026-12-22): the tree is the file's, and everything connected is ignored. Tests are off.</summary>
+    public bool IsViewing => live != null;
+
+    /// <summary>The banner: "Viewing file from ASUS ROG Strix G713RW, 2026-12-22"; null when no file is open.</summary>
+    public string? ViewingText
+    {
+        get;
+        private set => SetField(ref field, value);
+    }
+
+    /// <summary>File > Open file...: asks the window for a report JSON.</summary>
+    public RelayCommand OpenFileCommand { get; }
+
+    /// <summary>Close file, in place of Refresh while a file is open: back to this computer, live.</summary>
+    public RelayCommand CloseFileCommand { get; }
+
+    /// <summary>Why Tests is greyed out: a file is open. Null otherwise.</summary>
+    public string? TestsTip => IsViewing ? Strings.ViewingTestsOff : null;
+
+    /// <summary>The label of the button that was Refresh: "Close file" while a file is open.</summary>
+    public string RefreshOrCloseLabel => IsViewing ? "✕ " + Strings.CloseFile : "↻ " + Strings.Refresh;
+
+    /// <summary>The sidebar's Refresh button: Refresh normally, Close file while a file is open.</summary>
+    public RelayCommand RefreshOrCloseCommand { get; }
+
+    /// <summary>
+    /// Opens a report or setup JSON for viewing. Returns null when it worked, else the reason it did not (the file is then not
+    /// opened and nothing changes). Old files load: <see cref="SetupFile.FromJson"/> reads every format of the file.
+    /// </summary>
+    public string? OpenFile(string fileName, string json)
+    {
+        if (database == null)
+        {
+            return Strings.CompareSetupNoDatabase;
+        }
+        SetupFile setup;
+        try
+        {
+            setup = SetupFile.FromJson(json);
+        }
+        catch (Exception e) when (e is System.Text.Json.JsonException or NotSupportedException or ArgumentException or InvalidOperationException or KeyNotFoundException or FormatException)
+        {
+            return string.Format(CultureInfo.CurrentCulture, Strings.ViewFileFailed, fileName, e.Message);
+        }
+        if (live == null)
+        {
+            live = new LiveState(tree, monitors, readMonitors, identity, new Dictionary<string, CableMark>(marks), history, ports);
+        }
+        // The log and the raw data of the file travel with it, so saving it again keeps them (null when the file has none).
+        using (var document = System.Text.Json.JsonDocument.Parse(json))
+        {
+            var root = document.RootElement;
+            viewedLog = root.ValueKind == System.Text.Json.JsonValueKind.Object && root.TryGetProperty("log", out var logText) && logText.ValueKind == System.Text.Json.JsonValueKind.String ? logText.GetString() : setup.Log;
+            viewedDiagnostics = root.ValueKind == System.Text.Json.JsonValueKind.Object && root.TryGetProperty("diagnostics", out var raw) && raw.ValueKind == System.Text.Json.JsonValueKind.Object ? raw.GetRawText() : null;
+        }
+        history = new SessionHistory();
+        ports = new PortTesting();
+        marks.Clear();
+        foreach (var (id, mark) in setup.Marks)
+        {
+            marks[id] = mark;
+        }
+        var displays = setup.Displays;
+        readMonitors = () => displays;
+        SetIdentity(setup.Computer);
+        ViewingText = string.Format(CultureInfo.CurrentCulture, Strings.ViewingFile, HostName, setup.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        controllerSizes = [];
+        selectedControllerId = null;
+        following = true;
+        log.Add($"Viewing file {fileName}");
+        tree = setup.Controllers;
+        history.Record(tree);
+        OnViewingChanged();
+        Refresh(displays);
+        return null;
+    }
+
+    /// <summary>Closes the open file and shows this computer again, with what happened meanwhile.</summary>
+    public void CloseFile()
+    {
+        if (live is not { } saved)
+        {
+            return;
+        }
+        live = null;
+        viewedLog = null;
+        viewedDiagnostics = null;
+        ViewingText = null;
+        history = saved.History;
+        ports = saved.Ports;
+        marks.Clear();
+        foreach (var (id, mark) in saved.Marks)
+        {
+            marks[id] = mark;
+        }
+        readMonitors = saved.ReadMonitors;
+        SetIdentity(saved.Identity);
+        controllerSizes = [];
+        selectedControllerId = null;
+        following = true;
+        tree = saved.Tree;
+        log.Add("Closed the file; back to this computer");
+        OnViewingChanged();
+        Refresh(saved.Monitors);
+    }
+
+    private void OnViewingChanged()
+    {
+        OnPropertyChanged(nameof(IsViewing));
+        OnPropertyChanged(nameof(RefreshOrCloseLabel));
+        OnPropertyChanged(nameof(TestsTip));
+        RefreshCommand.Refresh();
+        RefreshOrCloseCommand.Refresh();
+        CloseFileCommand.Refresh();
+        CopyTreeCommand.Refresh();
+        ExportSetupCommand.Refresh();
+        ExportProfileCommand.Refresh();
     }
 
     /// <summary>
@@ -1301,7 +1456,7 @@ public sealed class MainViewModel : ObservableObject
     {
         get;
         private set => SetField(ref field, value);
-    }
+    } = "";
 
     /// <summary>Platform profiles: generic limits, for computers without a profile of their own. Empty until the database is loaded.</summary>
     public ObservableCollection<ProfileOption> OperatingSystems { get; } = [];
@@ -1487,10 +1642,10 @@ public sealed class MainViewModel : ObservableObject
     public string NothingCheckedText => string.Format(CultureInfo.CurrentCulture, Strings.NothingChecked, ProfileMenuText);
 
     /// <summary>"Detected: ASUSTeK ROG Strix G713RW_G713RW": brand and model, short; the hover has <see cref="DetectedComputerDetail"/>.</summary>
-    public string DetectedComputer { get; }
+    public string DetectedComputer { get; private set; } = "";
 
     /// <summary>"Detected: ASUSTeK COMPUTER INC. ROG Strix G713RW_G713RW": manufacturer and model as the computer reports them.</summary>
-    public string DetectedComputerDetail { get; }
+    public string DetectedComputerDetail { get; private set; } = "";
 
     /// <summary>A profile can only be exported when the computer reports manufacturer and model: its id comes from them.</summary>
     public bool CanExport => !IsLoading && !string.IsNullOrWhiteSpace(identity.Manufacturer) && !string.IsNullOrWhiteSpace(identity.Model);
@@ -1558,12 +1713,12 @@ public sealed class MainViewModel : ObservableObject
             ["proof"] = Proof(),
             ["setup"] = System.Text.Json.Nodes.JsonNode.Parse(setup.ToJson()),
             ["tree"] = TreeText.Render(Roots[0]),
-            ["log"] = WithoutPersonalData(log.Export()),
+            ["log"] = WithoutPersonalData(viewedLog ?? log.Export()),
             // The log of a run that ended abnormally (crash recovery), scrubbed like the rest; null when the last run ended normally.
             ["crash_log"] = crashLog == null ? null : WithoutPersonalData(crashLog),
             // The raw system data (USB, USB4, drivers, power, displays, events) of this computer, read before the file is made
             // (DiagnosticsDump: serial numbers and user names are already out); null when it could not be read.
-            ["diagnostics"] = diagnostics == null ? null : System.Text.Json.Nodes.JsonNode.Parse(diagnostics),
+            ["diagnostics"] = (diagnostics ?? viewedDiagnostics) is { } dump ? System.Text.Json.Nodes.JsonNode.Parse(dump) : null,
         };
         output.Write(Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(report, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })));
     }
@@ -2313,6 +2468,14 @@ public sealed class MainViewModel : ObservableObject
     public void Load(IReadOnlyList<UsbNode> detected, IReadOnlyList<DisplayMonitor>? monitors)
     {
         IsLoading = false;
+        if (live != null)
+        {
+            // A file is open: the connected devices are ignored until it is closed, then this tree is shown.
+            live.Tree = detected;
+            live.Monitors = monitors;
+            live.History.Record(detected);
+            return;
+        }
         log.TreeRead(detected);
         var before = tree;
         tree = detected;
@@ -2327,6 +2490,12 @@ public sealed class MainViewModel : ObservableObject
 
     public void Apply(IReadOnlyList<UsbChange> changes)
     {
+        if (live != null)
+        {
+            live.Tree = UsbTree.Apply(live.Tree, changes);
+            live.History.Record(live.Tree);
+            return;
+        }
         Aliveness.Changed(changes);
         Tests.Changed(changes, tree);
         log.Changes(tree, changes);
@@ -2348,7 +2517,7 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>A monitor was connected or removed (#133): the Displays group, the display count and the log follow.</summary>
     public void DisplaysChanged()
     {
-        if (!IsLoading && Roots.Count > 0)
+        if (!IsLoading && Roots.Count > 0 && live == null)
         {
             var before = TreeText.Render(Roots[0]);
             Refresh();
@@ -2459,6 +2628,7 @@ public sealed class MainViewModel : ObservableObject
         }
         var simulated = options.Count(option => option.Laptop != null);
         Roots[0].SetHostMode(
+            IsViewing ? string.Format(CultureInfo.CurrentCulture, Strings.HostModeFile, ViewingText) :
             simulated == 0 ? (MeasuringComputer ? Strings.HostModeThis : Strings.HostModeRaw)
             : MeasuringComputer ? Strings.HostModeMixed
             : simulated == 1 ? Strings.HostModeSimulated : Strings.HostModeSimulatedMany,

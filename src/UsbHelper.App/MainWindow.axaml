@@ -47,6 +47,16 @@
     </DataTemplate>
   </Window.DataTemplates>
   <!-- Dialogs open on DialogLayer, inside this window (#634): a window of their own made the app lag (#632). -->
+  <DockPanel>
+  <!-- A report JSON is open (owner 2026-12-22): the banner says whose file it is and closes it. It grows and fades in, and out again; the tree below shows the file. -->
+  <Border x:Name="ViewBanner" DockPanel.Dock="Top" IsVisible="False" Opacity="0" MaxHeight="0" ClipToBounds="True"
+          Background="{DynamicResource AppNoticeBackground}" Padding="16,0">
+    <DockPanel Margin="0,8">
+      <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.CloseFile}" Command="{Binding CloseFileCommand}" VerticalAlignment="Center" />
+      <TextBlock Text="{Binding ViewingText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontWeight="Medium"
+                 Foreground="{DynamicResource AppNoticeText}" Margin="0,0,12,0" />
+    </DockPanel>
+  </Border>
   <Panel x:Name="DesignSwitch">
   <app:DesignShell x:Name="DesignRoot" />
   <DockPanel x:Name="WindowContent">
@@ -55,6 +65,8 @@
     <Menu x:Name="MenuBar" DockPanel.Dock="Top">
       <MenuItem Header="{x:Static res:Strings.MenuFile}">
         <MenuItem Header="{x:Static res:Strings.MenuRefresh}" Command="{Binding RefreshCommand}" InputGesture="F5" />
+        <MenuItem Header="{x:Static res:Strings.MenuOpenFile}" Command="{Binding OpenFileCommand}" />
+        <MenuItem Header="{x:Static res:Strings.MenuCloseFile}" Command="{Binding CloseFileCommand}" IsVisible="{Binding IsViewing}" />
         <Separator />
         <MenuItem Header="{x:Static res:Strings.MenuExportProfile}" Command="{Binding ExportProfileCommand}" />
         <MenuItem Header="{x:Static res:Strings.MenuSubmitBug}" Command="{Binding SubmitBugCommand}" />
@@ -280,4 +292,5 @@
   </DockPanel>
   <Panel x:Name="DialogLayer" />
   </Panel>
+  </DockPanel>
 </Window>
