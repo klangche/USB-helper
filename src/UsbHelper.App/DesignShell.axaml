@@ -211,7 +211,7 @@
       <Setter Property="BorderThickness" Value="1" />
     </Style>
     <!-- The log text sits straight on the page card: no box of its own, lines wrap instead of running out of sight. -->
-    <Style Selector="app|ContinuousLog">
+    <Style Selector="app|LogView TextBox">
       <Setter Property="FontSize" Value="12" />
       <Setter Property="Padding" Value="6,4,26,4" />
       <Setter Property="Opacity" Value="0.9" />
@@ -226,11 +226,11 @@
       </Style.Resources>
       <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
     </Style>
-    <Style Selector="app|ContinuousLog /template/ Border#PART_BorderElement">
+    <Style Selector="app|LogView TextBox /template/ Border#PART_BorderElement">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
     </Style>
-    <Style Selector="app|ContinuousLog:pointerover /template/ Border#PART_BorderElement, app|ContinuousLog:focus /template/ Border#PART_BorderElement">
+    <Style Selector="app|LogView TextBox:pointerover /template/ Border#PART_BorderElement, app|LogView TextBox:focus /template/ Border#PART_BorderElement">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
     </Style>
