@@ -2,6 +2,8 @@ name: Retry jobs without a runner
 
 # A job that never got a runner (macOS most often, Windows too) fails with no step started.
 # Re-run those jobs, up to 3 re-runs, then let the run fail (#792).
+# GitHub can also report such a job as cancelled. It counts only with its "not acquired by Runner" note,
+# and a run cancelled by hand or replaced by a newer one stays cancelled.
 # A job where a step ran and failed is a real failure and is never re-run.
 # This file only works from the default branch (workflow_run).
 
@@ -12,11 +14,12 @@ on:
 
 permissions:
   actions: write
+  checks: read # the job's annotations
   contents: read
 
 jobs:
   retry:
-    if: ${{ github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt <= 3 }}
+    if: ${{ contains(fromJSON('["failure","cancelled"]'), github.event.workflow_run.conclusion) && github.event.workflow_run.run_attempt <= 3 }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -26,10 +29,25 @@ jobs:
           RUN_ID: ${{ github.event.workflow_run.id }}
           ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |
-          never_started=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" \
-            --jq '[.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out") | select((.steps | map(select(.conclusion != null and .conclusion != "skipped")) | length) == 0)] | length')
+          never_started=0
+          jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out") | "\(.id) \(.conclusion) \(.steps | map(select(.conclusion != null and .conclusion != "skipped")) | length)"')
+          while read -r id conclusion steps; do
+            [ -n "$id" ] || continue
+            if [ "$conclusion" = cancelled ]; then
+              notes=$(gh api "repos/$GITHUB_REPOSITORY/check-runs/$id/annotations" --jq '.[].message')
+              case "$notes" in
+                *"higher priority waiting request"* | *"run was canceled by"*)
+                  echo "The run was replaced by a newer one or cancelled by hand, no re-run."
+                  exit 0 ;;
+                *"was not acquired by Runner"*) ;;
+                *) continue ;;
+              esac
+            fi
+            [ "$steps" -eq 0 ] && never_started=$((never_started + 1))
+          done <<< "$jobs"
           if [ "$never_started" -eq 0 ]; then
-            echo "A step ran in every failed job: a real failure, no re-run."
+            echo "No job was left without a runner, no re-run."
             exit 0
           fi
           echo "$never_started job(s) never got a runner. Re-run $ATTEMPT of 3."
