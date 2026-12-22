@@ -94,8 +94,13 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 viewModel.Window = this;
                 viewModel.Theme = ThemeOf(ActualThemeVariant);
                 ShowBrandingLogo(viewModel);
+                ShowDesign(viewModel.UsesDesign, fade: false);
                 viewModel.PropertyChanged += (_, e) =>
                 {
+                    if (e.PropertyName == nameof(MainViewModel.UsesDesign))
+                    {
+                        ShowDesign(viewModel.UsesDesign, fade: true);
+                    }
                     if (e.PropertyName == nameof(MainViewModel.BrandingLogo))
                     {
                         ShowBrandingLogo(viewModel);
@@ -221,6 +226,27 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     }
 
     // The session popup (#341): modal, once per break. "Save the log first" opens the usual Save log before clearing it.
+    // V1 and V2 swap live, with no restart: the window fades out, the other design is shown, and it fades back in.
+    // Reduce Motion: the swap is immediate.
+    private async void ShowDesign(bool design, bool fade)
+    {
+        void Swap()
+        {
+            DesignRoot.IsVisible = design;
+            WindowContent.IsVisible = !design;
+        }
+        if (!fade || MotionPolicy.Reduced)
+        {
+            Swap();
+            return;
+        }
+        DesignSwitch.Transitions = [new Avalonia.Animation.DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(140) }];
+        DesignSwitch.Opacity = 0;
+        await Task.Delay(160);
+        Swap();
+        DesignSwitch.Opacity = 1;
+    }
+
     private async void ShowSessionOffer(MainViewModel viewModel, SessionOffer offer)
     {
         var choice = await new SessionWindow(offer).ShowDialog<SessionChoice?>(this);
