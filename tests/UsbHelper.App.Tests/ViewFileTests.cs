@@ -135,4 +135,38 @@ public class ViewFileTests
         Assert.Equal(1, reads);
         Assert.Equal("Watching", live.Aliveness.StatusText);
     }
+
+    // Owner 2026-12-22: an opened file shows 100% what was plugged in on the other computer, and nothing from this one.
+    [Fact]
+    public void AnOpenedFileShowsNothingFromThisComputer()
+    {
+        var other = NewViewModel(new ComputerIdentity("Other Inc.", "Model X", Platform: "os-p"));
+        other.Load([Controller("FILE")]);
+        var node = System.Text.Json.Nodes.JsonNode.Parse(Json(other))!;
+        node["computer"]!["os"] = "Windows 99.0.0";
+        node["setup"]!["host_os"] = "Windows 99.0.0";
+        var log = new UsbHelper.Core.Diagnostics.EventLog();
+        var live = new MainViewModel(DatabaseFolder.Load("Dell Inc.", "Latitude 7450", status: "verified"), [],
+            new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: "os-p"), () => null, log);
+        live.Load([Controller("LIVE")]);
+        log.Add("LOCAL-ONLY-LINE");
+        live.OpenFile("other.json", node.ToJsonString());
+
+        var saved = Json(live);
+
+        // The system, the log and the tests are the file's; nothing of this computer's is in what is saved or shown.
+        Assert.Contains("Windows 99.0.0", saved);
+        Assert.DoesNotContain(System.Runtime.InteropServices.RuntimeInformation.OSDescription, saved);
+        Assert.DoesNotContain("LOCAL-ONLY-LINE", saved);
+        Assert.DoesNotContain("LOCAL-ONLY-LINE", live.Log.Export());
+        Assert.DoesNotContain(live.Log.Lines, line => line.Contains("LOCAL-ONLY-LINE", StringComparison.Ordinal));
+        Assert.DoesNotContain("LIVE", saved.Replace("LIVE-", "", StringComparison.Ordinal).Split("\"tree\"")[1].Split("\"log\"")[0]);
+
+        live.CloseFile();
+
+        // Back: this computer's log again, without a line the file's judging wrote.
+        Assert.Contains("LOCAL-ONLY-LINE", live.Log.Export());
+        Assert.DoesNotContain("FILE", live.Log.Export());
+        Assert.Contains(live.Log.Lines, line => line.Contains("LOCAL-ONLY-LINE", StringComparison.Ordinal));
+    }
 }
