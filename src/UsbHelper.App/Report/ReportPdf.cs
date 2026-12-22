@@ -52,10 +52,11 @@ public static class ReportPdf
         var layout = new ReportLayout();
         // Drawn after the layout, so it lives until the document is written.
         using var logo = model.LogoPath == null ? null : Logo.Load(model.LogoPath);
-        // Owner 2026-12-10: the summary and tree first; the results on a page of their own. The tier ruler on the tree stands where the overview page was.
+        // Owner 2026-12-10: the summary and tree first; the results on a page of their own. The tier ruler stands in a Tiers section under the tree, where the overview page was.
         Header(layout, model, logo);
         Summary(layout, model);
         ReportTree.Place(layout, model.Tree);
+        ReportTree.PlaceTiers(layout, model.Tree);
         layout.NewPage();
         Results(layout, model);
         Displays(layout, model);

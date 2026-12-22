@@ -24,11 +24,12 @@ internal static class ReportTree
     private static float? statusWidth;
     private const float MinScale = 0.7f;
 
-    // The tier ruler (the window's bar), seven columns, left of the status word: its numbers above the tree, a bar and dot
-    // per row, and the philosophy's limit lines straight down the tree under their numbers.
-    private const float RulerColumn = 9;
+    // The tier ruler (the window's bar), seven columns, in the Tiers section under the tree: its numbers above, a bar and dot per
+    // row, and the philosophy's limit lines straight down the section under their numbers. The tree itself keeps its rows.
+    private const float RulerColumn = 22;
     private const float RulerWidth = RulerColumn * 7;
     private const float RulerHead = 16;
+    private const float TierRow = 16;
     private static readonly TextStyle RulerText = new(ReportFace.Regular, 6.5f, ReportPdf.Muted);
     private static readonly TextStyle RulerTag = new(ReportFace.Medium, 5, ReportPdf.Muted);
     private static readonly SKColor Connector = SKColor.Parse(StatusColors.Trunk);
@@ -42,19 +43,9 @@ internal static class ReportTree
         // The height a page holds below the heading, a little less, so rounding never pushes the last row over.
         var room = ReportLayout.Bottom - ReportLayout.Top - ReportPdf.HeadingHeight - 0.5f;
         var scale = Math.Clamp(room / Height(rows, 1), MinScale, 1);
-        var lines = rows.Count > 0 ? rows[0].BarLines : [];
         // Drawn scaled about the left margin over a wider page, so the scaled tree still spans the text width.
         var right = Right(scale);
         ReportPdf.Heading(layout, Strings.ReportTree, Math.Min(Height(rows, scale), room));
-        layout.Place(RulerHead * scale, (canvas, top) =>
-        {
-            canvas.Save();
-            canvas.Translate(ReportLayout.Left, top);
-            canvas.Scale(scale);
-            canvas.Translate(-ReportLayout.Left, -top);
-            DrawRulerHead(canvas, lines, top, right);
-            canvas.Restore();
-        });
         for (var i = 0; i < rows.Count; i++)
         {
             var row = rows[i];
@@ -86,7 +77,7 @@ internal static class ReportTree
     private static float Right(float scale) => ReportLayout.Left + ReportLayout.Width / scale;
 
     // The tree's height on the page at <paramref name="scale"/>.
-    private static float Height(IReadOnlyList<ReportRow> rows, float scale) => (RulerHead + rows.Sum(row => RowHeight(Lines(row, Right(scale))))) * scale;
+    private static float Height(IReadOnlyList<ReportRow> rows, float scale) => rows.Sum(row => RowHeight(Lines(row, Right(scale)))) * scale;
 
     private static float RowHeight(RowText text) => Row + (text.Name.Count - 1 + text.Below.Count) * NoteLine;
 
@@ -101,7 +92,7 @@ internal static class ReportTree
         var inline = notes.Length == 0
             || (name.Count == 1 && TextX(row) + Name(row).Measure(row.Text) + BadgesWidth(row) + 8 + Note.Measure(notes) <= NameEnd(row, right));
         IEnumerable<string> below = inline ? row.Limits : [notes, .. row.Limits];
-        return new(name, inline ? notes : "", [.. below.SelectMany(line => Note.Wrap(line, right - StatusWidth - RulerWidth - 8 - TextX(row)))]);
+        return new(name, inline ? notes : "", [.. below.SelectMany(line => Note.Wrap(line, right - StatusWidth - 8 - TextX(row)))]);
     }
 
     // The centre of a row's mark at tree level <paramref name="level"/>.
@@ -110,7 +101,7 @@ internal static class ReportTree
     private static float TextX(ReportRow row) => MarkX(row.Level) + 7;
 
     // Where the name, badges and notes end: the kind, the tier and the status word are right of it.
-    private static float NameEnd(ReportRow row, float right) => right - StatusWidth - RulerWidth - 8 - (TierWidth(row) is var tier and > 0 ? tier + 8 : 0);
+    private static float NameEnd(ReportRow row, float right) => right - StatusWidth - 8 - (TierWidth(row) is var tier and > 0 ? tier + 8 : 0);
 
     // The kind badge and the tier, as at the right of the window's row.
     private static float TierWidth(ReportRow row) =>
@@ -156,8 +147,6 @@ internal static class ReportTree
             canvas.DrawCircle(x, middle, Mark - 0.4f, ring);
         }
 
-        DrawRuler(canvas, row, top, bottom, middle, right);
-
         var baseline = middle + ReportPdf.Table.CapHalf;
         var textX = TextX(row);
         textX += Name(row).Draw(canvas, text.Name[0], textX, baseline);
@@ -186,7 +175,7 @@ internal static class ReportTree
         // The kind badge, filled grey as in the window, and the tier, left of the status word.
         if (row.Tier is { } tier)
         {
-            var tierEnd = right - StatusWidth - RulerWidth - 8;
+            var tierEnd = right - StatusWidth - 8;
             var tierStart = tierEnd - Note.Draw(canvas, tier, tierEnd, baseline, Align.Right);
             if (row.Kind is { } kind)
             {
@@ -203,32 +192,62 @@ internal static class ReportTree
         }
     }
 
-    private static float RulerLeft(float right) => right - StatusWidth - RulerWidth;
-
-    // The middle of a tier's column: a number, a dot and a limit line all stand there.
-    private static float RulerX(float right, double tier) => RulerLeft(right) + (float)(tier - 0.5) * RulerColumn;
-
     private static SKColor LimitColour(RulerLine line) => line.IsMax ? SKColors.Black : ReportPdf.Color(ConnectionStatus.Orange);
 
-    // The numbers 1 to 7 above the ruler, and the tags (A, C) of the limit lines that are for one kind of device.
-    private static void DrawRulerHead(SKCanvas canvas, IReadOnlyList<RulerLine> lines, float top, float right)
+    // The middle of a tier's column, with the ruler's left edge at <paramref name="left"/>: a number, a dot and a limit line stand there.
+    private static float RulerX(float left, double tier) => left + (float)(tier - 0.5) * RulerColumn;
+
+    /// <summary>
+    /// The Tiers section under the tree: one line per device with its name, its tier text ("Tier 3+1, 1 hub in front") and its
+    /// bar on the 1 to 7 ruler, with the philosophy's limit lines running down it. The tree above is not changed.
+    /// </summary>
+    public static void PlaceTiers(ReportLayout layout, IReadOnlyList<ReportRow> rows)
     {
-        for (var tier = 1; tier <= 7; tier++)
+        var bars = rows.Where(row => row.BarTier != null && row.Tier != null).ToList();
+        if (bars.Count == 0)
         {
-            RulerText.Draw(canvas, tier.ToString(CultureInfo.InvariantCulture), RulerX(right, tier), top + RulerHead - 3, Align.Center);
+            return;
         }
-        foreach (var line in lines.Where(line => line.Tag != null))
+        var lines = bars[0].BarLines;
+        var left = ReportLayout.Right - RulerWidth;
+        ReportPdf.Heading(layout, Strings.ReportTiers, RulerHead + TierRow * Math.Min(bars.Count, 8));
+        layout.Place(RulerHead, (canvas, top) => DrawRulerHead(canvas, lines, top, left));
+        foreach (var row in bars)
         {
-            RulerTag.With(LimitColour(line)).Draw(canvas, line.Tag!, RulerX(right, Math.Min(line.Tier, 7)), top + 4, Align.Center);
+            layout.Place(TierRow, (canvas, top) =>
+            {
+                var middle = top + TierRow / 2;
+                var baseline = middle + ReportPdf.Table.CapHalf;
+                using var rule = ReportPdf.Line(ReportPdf.Rule, 0.4f);
+                canvas.DrawLine(ReportLayout.Left, top, ReportLayout.Right, top, rule);
+                var nameRoom = left - ReportLayout.Left - 150;
+                ReportPdf.Table.Draw(canvas, ReportPdf.Table.Fit(row.Text, nameRoom), ReportLayout.Left, baseline);
+                Note.Draw(canvas, row.Tier ?? "", ReportLayout.Left + nameRoom + 8, baseline);
+                DrawRuler(canvas, row, top, top + TierRow, middle, left);
+            }, () => layout.Place(24,
+                (canvas, top) => ReportPdf.Strong.With(ReportPdf.Muted).Draw(canvas, Strings.ReportTiers, ReportLayout.Left, top + 10)));
         }
     }
 
-    // One row's bar and dot, and the limit lines through the whole row so they run unbroken down the tree.
-    private static void DrawRuler(SKCanvas canvas, ReportRow row, float top, float bottom, float middle, float right)
+    // The numbers 1 to 7 above the ruler, and the tags (C, A, M, X) of the limit lines.
+    private static void DrawRulerHead(SKCanvas canvas, IReadOnlyList<RulerLine> lines, float top, float left)
+    {
+        for (var tier = 1; tier <= 7; tier++)
+        {
+            RulerText.Draw(canvas, tier.ToString(CultureInfo.InvariantCulture), RulerX(left, tier), top + RulerHead - 3, Align.Center);
+        }
+        foreach (var line in lines.Where(line => line.Tag != null))
+        {
+            RulerTag.With(LimitColour(line)).Draw(canvas, line.Tag!, RulerX(left, Math.Min(line.Tier, 7)), top + 4, Align.Center);
+        }
+    }
+
+    // One row's bar and dot, and the limit lines through the whole row so they run unbroken down the section.
+    private static void DrawRuler(SKCanvas canvas, ReportRow row, float top, float bottom, float middle, float rulerLeft)
     {
         foreach (var limit in row.BarLines)
         {
-            var x = RulerX(right, Math.Min(limit.Tier, 7));
+            var x = RulerX(rulerLeft, Math.Min(limit.Tier, 7));
             using var paint = ReportPdf.Line(LimitColour(limit), limit.IsMax ? 0.5f : 1f);
             if (!limit.IsMax)
             {
@@ -241,22 +260,22 @@ internal static class ReportTree
         {
             return;
         }
-        var left = RulerLeft(right) + 1;
-        var end = RulerLeft(right) + RulerWidth - 1;
+        var left = rulerLeft + 1;
+        var end = rulerLeft + RulerWidth - 1;
         using var track = ReportPdf.Line(ReportPdf.Rule, 2);
         track.StrokeCap = SKStrokeCap.Round;
         canvas.DrawLine(left, middle, end, middle, track);
         var colour = tier > 7 ? ReportPdf.Color(ConnectionStatus.Red) : row.BarColour is { } hex ? SKColor.Parse(hex) : ReportPdf.Accent;
         using var fill = ReportPdf.Line(colour, 2);
         fill.StrokeCap = SKStrokeCap.Round;
-        var at = RulerX(right, Math.Clamp(tier, 1, 7));
+        var at = RulerX(rulerLeft, Math.Clamp(tier, 1, 7));
         canvas.DrawLine(left, middle, at, middle, fill);
         ReportPdf.Dot(canvas, at, middle, 3, colour);
         // The computer's own hubs: the same line goes on from the real tier, dotted in another colour, ending in a ring.
         if (row.BarWithComputer is { } with && with > tier)
         {
             var teal = SKColor.Parse("#00A6C8");
-            var to = RulerX(right, Math.Clamp(with, 1, 7));
+            var to = RulerX(rulerLeft, Math.Clamp(with, 1, 7));
             using var dotted = ReportPdf.Line(teal, 2);
             dotted.PathEffect = SKPathEffect.CreateDash([0.8f, 2], 0);
             canvas.DrawLine(at + 3, middle, to, middle, dotted);
