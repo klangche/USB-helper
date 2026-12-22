@@ -2052,7 +2052,7 @@ This version keeps running.</value>
     <value>Full data (JSON)</value>
   </data>
   <data name="ExportPartTree" xml:space="preserve">
-    <value>USB tree and verdict as text</value>
+    <value>Report as text (tree and verdict)</value>
   </data>
   <data name="ExportPartScreenshot" xml:space="preserve">
     <value>Screenshot</value>
