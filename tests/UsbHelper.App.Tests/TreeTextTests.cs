@@ -163,6 +163,48 @@ public class TreeTextTests
         Assert.Contains("Overall result: ", copied);
     }
 
+    // Owner 2026-12-22: the text, the PDF and the window say the same. The text is built from the same rows and the same
+    // report model as the PDF, so every row and every verdict line must match.
+    [Fact]
+    public void CopiedTextMatchesTheReportModelRowForRow()
+    {
+        var window = new FakeWindow();
+        var viewModel = Loaded(new EventLog(), window);
+        viewModel.CopyTreeCommand.Execute(null);
+        var lines = Assert.Single(window.Copied).Split(Environment.NewLine);
+        var model = viewModel.Report(DateTime.Now, null, null, viewModel.RunningVersion);
+
+        var rows = model.Tree;
+        Assert.Equal(TreeText.Render(viewModel.Roots[0]).Split(Environment.NewLine).Length, rows.Count);
+        for (var i = 0; i < rows.Count; i++)
+        {
+            Assert.Contains(rows[i].Text, lines[i], StringComparison.Ordinal);
+            if (rows[i].Status is { } status)
+            {
+                Assert.Contains(" - " + StatusColors.Word(status), lines[i], StringComparison.Ordinal);
+            }
+            foreach (var note in rows[i].Notes.Concat(rows[i].Limits))
+            {
+                Assert.Contains("(" + note + ")", lines[i], StringComparison.Ordinal);
+            }
+        }
+
+        var verdict = string.Join(Environment.NewLine, lines[rows.Count..]);
+        Assert.Contains(StatusColors.Word(model.Overall), verdict, StringComparison.OrdinalIgnoreCase);
+        foreach (var profile in model.Profiles)
+        {
+            Assert.Contains(profile.Label + " - " + StatusColors.Word(profile.Overall), verdict, StringComparison.Ordinal);
+            foreach (var check in profile.Checks)
+            {
+                Assert.Contains("  " + check.Name + ": ", verdict, StringComparison.Ordinal);
+            }
+        }
+        foreach (var outcome in model.Outcomes)
+        {
+            Assert.Contains(outcome, verdict, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public void ThereIsNothingToCopyBeforeTheTreeIsRead()
     {
