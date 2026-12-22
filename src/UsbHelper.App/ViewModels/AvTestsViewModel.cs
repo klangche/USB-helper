@@ -1118,6 +1118,7 @@ public sealed class AvTestsViewModel : ObservableObject
     public Func<AudioDevice, Action<double, double>, CancellationToken, Task> Monitor { get; set; } = AudioDevices.MonitorAsync;
 
     private CancellationTokenSource? listening;
+    private readonly Lock meterGate = new();
     private Task listeningDone = Task.CompletedTask;
 
     // The microphone's bars move at once when it is ticked and the tab is shown, so the app never looks dead (#959).
@@ -1129,7 +1130,10 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (!running)
             {
-                ResetMeter();
+                lock (meterGate)
+                {
+                    ResetMeter();
+                }
             }
             return;
         }
@@ -1145,9 +1149,13 @@ public sealed class AvTestsViewModel : ObservableObject
                         // A level that arrives after the listening was stopped is dropped, so it cannot show on the reset bars.
                         OnUi(() =>
                         {
-                            if (!mine.IsCancellationRequested)
+                            // Under the same lock as the reset, so a level cannot land between the check and the reset.
+                            lock (meterGate)
                             {
-                                Ballistics(Scale(left), Scale(right));
+                                if (!mine.IsCancellationRequested)
+                                {
+                                    Ballistics(Scale(left), Scale(right));
+                                }
                             }
                         });
                     },
