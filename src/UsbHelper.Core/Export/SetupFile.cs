@@ -170,6 +170,11 @@ public sealed record SetupFile(
     {
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
+        // The full report JSON (format 2) carries the setup file under "setup".
+        if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("setup", out var inner) && inner.ValueKind == JsonValueKind.Object)
+        {
+            return FromJson(inner.GetRawText());
+        }
         var format = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("format_version", out var value)
             && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) ? number : 0;
         if (format != CurrentFormat)

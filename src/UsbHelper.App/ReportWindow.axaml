@@ -5,19 +5,45 @@
         xmlns:vm="using:UsbHelper.App.ViewModels"
         x:Class="UsbHelper.App.ReportWindow"
         x:DataType="vm:ReportOptions"
-        Width="460" ClosesOnClickOutside="False"
+        Width="560" ClosesOnClickOutside="False"
         Title="{x:Static res:Strings.ReportTitle}">
 
-  <!-- Report laptop and Submit bug or request: the type of issue, a title and notes. The zip is saved by the window, then the GitHub form opens. -->
+  <!-- Report laptop and Submit bug or request: the type of issue, a title and notes. The JSON file is saved by the window, then the GitHub form opens. -->
   <StackPanel Margin="16" Spacing="10">
+    <StackPanel.Styles>
+      <!-- The type is highlighted buttons, not a dropdown (V2). -->
+      <Style Selector="ListBox.chips">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ItemsPanel"><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></Setter>
+      </Style>
+      <Style Selector="ListBox.chips > ListBoxItem">
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="12,5" />
+        <Setter Property="Margin" Value="0,0,6,6" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      </Style>
+      <Style Selector="ListBox.chips > ListBoxItem:selected /template/ ContentPresenter">
+        <Setter Property="Background" Value="#007AFF" />
+        <Setter Property="Foreground" Value="White" />
+      </Style>
+      <Style Selector="ListBox.chips > ListBoxItem:selected:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="#007AFF" />
+        <Setter Property="Foreground" Value="White" />
+      </Style>
+    </StackPanel.Styles>
     <TextBlock Text="{x:Static res:Strings.ReportKindLabel}" />
-    <ComboBox SelectedIndex="{Binding KindIndex}" HorizontalAlignment="Stretch">
-      <ComboBoxItem Content="{x:Static res:Strings.ReportKindMachine}" />
-      <ComboBoxItem Content="{x:Static res:Strings.ReportKindWrong}" />
-      <ComboBoxItem Content="{x:Static res:Strings.ReportKindPhilosophy}" />
-      <ComboBoxItem Content="{x:Static res:Strings.ReportKindBug}" />
-      <ComboBoxItem Content="{x:Static res:Strings.ReportKindFeature}" />
-    </ComboBox>
+    <ListBox Classes="chips" SelectedIndex="{Binding KindIndex}">
+      <ListBoxItem Content="{x:Static res:Strings.ReportKindMachine}" />
+      <ListBoxItem Content="{x:Static res:Strings.ReportKindWrong}" />
+      <ListBoxItem Content="{x:Static res:Strings.ReportKindPhilosophy}" />
+      <ListBoxItem Content="{x:Static res:Strings.ReportKindBug}" />
+      <ListBoxItem Content="{x:Static res:Strings.ReportKindFeature}" />
+    </ListBox>
     <TextBox Text="{Binding Title}" PlaceholderText="{x:Static res:Strings.ReportTitleHint}" />
     <TextBox Text="{Binding Notes}" PlaceholderText="{Binding NotesHint}" AcceptsReturn="True" TextWrapping="Wrap" Height="120" />
     <TextBlock Text="{x:Static res:Strings.ReportIncludes}" TextWrapping="Wrap" Opacity="0.7" />

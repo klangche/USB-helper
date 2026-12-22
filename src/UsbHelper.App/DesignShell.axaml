@@ -100,7 +100,7 @@
                 <app:ComputerPickerView DataContext="{Binding ComputerList}" />
               </ScrollViewer>
               <Separator />
-              <Button Content="{x:Static res:Strings.ExportProfile}" Command="{Binding ExportProfileCommand}" HorizontalAlignment="Stretch" />
+              <Button Content="{x:Static res:Strings.ExportProfile}" Command="{Binding ExportProfileCommand}" Click="ReportMachineClick" HorizontalAlignment="Stretch" />
             </StackPanel>
           </Flyout>
     </ResourceDictionary>
