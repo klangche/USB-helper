@@ -90,4 +90,33 @@ public class CameraSizePickerTests
         Assert.Equal("Speaker", vm.OutputLabel);
         Assert.Equal("None", vm.InputChoices[0].Name);
     }
+
+    [Fact]
+    public void Record_is_grey_until_a_microphone_is_chosen_in_that_view()
+    {
+        var mic = new AudioDevice("Mic", true, default!);
+        var vm = new AvTestsViewModel(() => ([mic], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
+            (_, _, _, _, _, _) => Task.CompletedTask);
+        vm.Refresh();
+        Assert.False(vm.RecordCommand.CanExecute(null));
+        vm.InputChoice = mic;
+        Assert.True(vm.RecordCommand.CanExecute(null));
+        Assert.False(vm.RunRecordCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task A_recording_that_fails_at_once_is_not_later_called_silent()
+    {
+        var mic = new AudioDevice("Mic", true, default!);
+        var vm = new AvTestsViewModel(() => ([mic], []), (_, _, _, _) => Task.FromException<AudioRecording>(new InvalidOperationException("NoDevice")),
+            (_, _, _, _, _, _) => Task.CompletedTask);
+        var lines = new List<string>();
+        vm.Log = line => { lock (lines) { lines.Add(line); } };
+        vm.Refresh();
+        vm.InputChoice = mic;
+        vm.RecordCommand.Execute(null);
+        await Task.Delay(TimeSpan.FromSeconds(6));
+        Assert.False(vm.IsRecording);
+        Assert.Single(lines);
+    }
 }

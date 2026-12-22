@@ -2457,7 +2457,7 @@ This version keeps running.</value>
     <value>{0}: playing the test tone</value>
   </data>
   <data name="TestsAudioFailed" xml:space="preserve">
-    <value>{0}: could not open the device ({1}). On macOS, allow the microphone in System Settings, Privacy and Security.</value>
+    <value>{0}: could not open the device ({1}).</value>
   </data>
   <data name="TestsMicrophoneSilent" xml:space="preserve">
     <value>{0}: {1:0.0} s recorded, but every sample is zero. The microphone is muted, blocked or not allowed.</value>
@@ -2732,14 +2732,14 @@ This version keeps running.</value>
   <data name="TestsCameraFormatOnly" xml:space="preserve">
     <value>Format {0}.</value>
   </data>
-  <data name="TestsCameraRaw" xml:space="preserve">
-    <value>Format {0}, raw, needs about {1:0} Mbit/s.</value>
+  <data name="TestsCameraDecoded" xml:space="preserve">
+    <value>Format {0} as delivered to the app. Calculated uncompressed picture data: {1:0} Mbit/s. What the cable carries is not known.</value>
   </data>
   <data name="TestsCameraRawOnLink" xml:space="preserve">
-    <value>Format {0}, raw, needs about {1:0} Mbit/s of a {2:0} Mbit/s link.</value>
+    <value>Format {0}, uncompressed. Calculated picture data: {1:0} Mbit/s of a {2:0} Mbit/s link.</value>
   </data>
   <data name="TestsCameraRawTooBig" xml:space="preserve">
-    <value>Format {0}, raw, needs about {1:0} Mbit/s, more than a {2:0} Mbit/s link carries.</value>
+    <value>Format {0}, uncompressed. Calculated picture data: {1:0} Mbit/s, more than a {2:0} Mbit/s link carries.</value>
   </data>
   <data name="TestsWarnBandwidth" xml:space="preserve">
     <value>Camera format needs more than the link carries</value>

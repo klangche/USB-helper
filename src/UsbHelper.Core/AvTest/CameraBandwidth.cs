@@ -13,7 +13,13 @@ public sealed record CameraBandwidth(string Format, bool Compressed, double? Req
     public const double Usb2StreamShare = 0.8;
 
     /// <summary>True when the raw picture cannot fit the link at all; null when not known.</summary>
-    public bool? TooBig => RequiredMbps is { } need && LinkMbps is { } link ? need > link * Share(link) : null;
+    public bool? TooBig => SentUncompressed && RequiredMbps is { } need && LinkMbps is { } link ? need > link * Share(link) : null;
+
+    /// <summary>
+    /// True when the format also is what the cable carries. The operating system may decode a camera's compressed stream
+    /// into NV12 or RGB before the app sees it, so only YUY2 and UYVY are taken to be sent as they arrive.
+    /// </summary>
+    public bool SentUncompressed => Format is "YUY2" or "UYVY";
 
     private static double Share(double link) => link <= 480 ? Usb2StreamShare : 1;
 

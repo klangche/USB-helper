@@ -53,7 +53,7 @@ public static class AudioDevices
         using var engine = new MiniAudioEngine();
         engine.UpdateAudioDevicesInfo();
         var recorded = new List<float>((int)(seconds * SampleRate));
-        using var capture = engine.InitializeCaptureDevice(input.Info, Stereo, new MiniAudioDeviceConfig { PeriodSizeInMilliseconds = 10 });
+        using var capture = engine.InitializeCaptureDevice(Current(engine.CaptureDevices, input), Stereo, new MiniAudioDeviceConfig { PeriodSizeInMilliseconds = 10 });
         capture.OnAudioProcessed += (samples, _) =>
         {
             // Left and right come interleaved; the recording and its analysis are the two mixed to one channel.
@@ -96,7 +96,7 @@ public static class AudioDevices
         await AllowMicrophone();
         using var engine = new MiniAudioEngine();
         engine.UpdateAudioDevicesInfo();
-        using var capture = engine.InitializeCaptureDevice(input.Info, Stereo, new MiniAudioDeviceConfig { PeriodSizeInMilliseconds = 10 });
+        using var capture = engine.InitializeCaptureDevice(Current(engine.CaptureDevices, input), Stereo, new MiniAudioDeviceConfig { PeriodSizeInMilliseconds = 10 });
         capture.OnAudioProcessed += (samples, _) =>
         {
             float left = 0, right = 0;
@@ -148,7 +148,7 @@ public static class AudioDevices
     {
         using var engine = new MiniAudioEngine();
         engine.UpdateAudioDevicesInfo();
-        using var playback = engine.InitializePlaybackDevice(output.Info, Stereo, new MiniAudioDeviceConfig { PeriodSizeInMilliseconds = 10 });
+        using var playback = engine.InitializePlaybackDevice(Current(engine.PlaybackDevices, output), Stereo, new MiniAudioDeviceConfig { PeriodSizeInMilliseconds = 10 });
         using var player = new TonePlayer(engine, Stereo, recording ?? Repeated(ToneSamples(seconds), (int)(seconds * SampleRate)), channel, level);
         playback.MasterMixer.AddComponent(player);
         playback.Start();
@@ -185,6 +185,20 @@ public static class AudioDevices
     }
 
     // macOS shows its own prompt the first time (the text is in Info.plist); a refusal is a plain message.
+    // A device's info points into the memory of the engine that listed it, and that engine is gone when the list returns, so
+    // opening with it can fail with "NoDevice". The engine that opens the device lists it again and uses its own entry.
+    private static DeviceInfo Current(IEnumerable<DeviceInfo> found, AudioDevice device)
+    {
+        foreach (var info in found)
+        {
+            if (info.Name == device.Name)
+            {
+                return info;
+            }
+        }
+        throw new InvalidOperationException("the device is no longer connected");
+    }
+
     private static async Task AllowMicrophone()
     {
         if (OperatingSystem.IsMacOS() && !await UsbHelper.Detection.MacOS.MacPermissions.RequestAsync(UsbHelper.Detection.MacOS.MacPermissions.Microphone))
