@@ -153,7 +153,7 @@
         <StackPanel Orientation="Horizontal" Spacing="16">
           <RadioButton GroupName="RunSound" Content="{x:Static res:Strings.TestsRunSoundMusic}" IsChecked="{Binding PlayTone}" />
           <RadioButton GroupName="RunSound" Content="{x:Static res:Strings.TestsRunSoundRecording}" IsChecked="{Binding PlayRecording}" IsEnabled="{Binding HasRecording}" />
-          <Button Content="{Binding RecordLabel}" Command="{Binding RecordCommand}" ToolTip.Tip="{x:Static res:Strings.TestsRecordTip}" />
+          <Button Content="{Binding RecordLabel}" Command="{Binding RunRecordCommand}" ToolTip.Tip="{x:Static res:Strings.TestsRecordTip}" />
         </StackPanel>
         <TextBlock Text="{x:Static res:Strings.TestsRunSoundHint}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" />
         <TextBlock Text="{Binding MicrophoneText}" IsVisible="{Binding ShowsMicrophone}" TextWrapping="Wrap" FontSize="12" />
@@ -352,12 +352,12 @@
                 </StackPanel>
               </Grid>
               <!-- The five live numbers spread out in a row under the picture, each with its small label. -->
-              <Grid ColumnDefinitions="*,*,*,*,*" MaxWidth="400" Margin="0,8,0,0" HorizontalAlignment="Center" IsVisible="{Binding ShowsFps}" ToolTip.Tip="{x:Static res:Strings.TestsCameraLiveTip}">
+              <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="28" RowSpacing="16" MaxWidth="400" Margin="0,14,0,0" HorizontalAlignment="Center" IsVisible="{Binding ShowsFps}" ToolTip.Tip="{x:Static res:Strings.TestsCameraLiveTip}">
                 <StackPanel Grid.Column="0" HorizontalAlignment="Center"><TextBlock Text="{Binding FpsAverage}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" /><TextBlock Text="{x:Static res:Strings.TestsFpsAverage}" FontSize="10" Opacity="0.6" HorizontalAlignment="Center" /></StackPanel>
                 <StackPanel Grid.Column="1" HorizontalAlignment="Center"><TextBlock Text="{Binding FpsMin}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" /><TextBlock Text="{x:Static res:Strings.TestsFpsMin}" FontSize="10" Opacity="0.6" HorizontalAlignment="Center" /></StackPanel>
                 <StackPanel Grid.Column="2" HorizontalAlignment="Center"><TextBlock Text="{Binding FpsMax}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" /><TextBlock Text="{x:Static res:Strings.TestsFpsMax}" FontSize="10" Opacity="0.6" HorizontalAlignment="Center" /></StackPanel>
-                <StackPanel Grid.Column="3" HorizontalAlignment="Center"><TextBlock Text="{Binding FpsDropped}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" /><TextBlock Text="{x:Static res:Strings.TestsFpsDropped}" FontSize="10" Opacity="0.6" HorizontalAlignment="Center" /></StackPanel>
-                <StackPanel Grid.Column="4" HorizontalAlignment="Center"><TextBlock Text="{Binding FpsWorstGap}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" /><TextBlock Text="{x:Static res:Strings.TestsFpsWorstGap}" FontSize="10" Opacity="0.6" HorizontalAlignment="Center" /></StackPanel>
+                <StackPanel Grid.Row="1" Grid.Column="0" HorizontalAlignment="Center"><TextBlock Text="{Binding FpsDropped}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" /><TextBlock Text="{x:Static res:Strings.TestsFpsDropped}" FontSize="10" Opacity="0.6" HorizontalAlignment="Center" /></StackPanel>
+                <StackPanel Grid.Row="1" Grid.Column="1" HorizontalAlignment="Center"><TextBlock Text="{Binding FpsWorstGap}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" /><TextBlock Text="{x:Static res:Strings.TestsFpsWorstGap}" FontSize="10" Opacity="0.6" HorizontalAlignment="Center" /></StackPanel>
               </Grid>
             </StackPanel>
           </Grid>

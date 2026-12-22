@@ -33,6 +33,10 @@ public class CameraBandwidthTests
     }
 
     [Fact]
+    public void A_format_the_system_may_have_decoded_is_never_called_too_big() =>
+        Assert.Null(CameraBandwidth.Of("420v", 1920, 1080, 30, UsbLinkSpeed.High).TooBig);
+
+    [Fact]
     public void An_unknown_link_is_not_judged() => Assert.Null(CameraBandwidth.Of("NV12", 1280, 720, 30, null).TooBig);
 
     // #922: the computer's own load, measured the same way on every system.

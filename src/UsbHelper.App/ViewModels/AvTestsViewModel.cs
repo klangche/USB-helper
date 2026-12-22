@@ -232,7 +232,12 @@ public sealed class AvTestsViewModel : ObservableObject
     public Func<double?>? RemainingSeconds { get; set; }
 
     /// <summary>Record starts a recording from the microphone; pressed again it stops and plays the recording back.</summary>
-    public RelayCommand RecordCommand => field ??= new RelayCommand(ToggleRecord, () => recordingNow || (!running && !playingNow && input != null));
+    public RelayCommand RecordCommand => field ??= new RelayCommand(ToggleRecord, () => CanRecord(PreviewView));
+
+    /// <summary>The Duration test view's Record, grey until that view has a microphone.</summary>
+    public RelayCommand RunRecordCommand => field ??= new RelayCommand(ToggleRecord, () => CanRecord(RunView));
+
+    private bool CanRecord(string view) => recordingNow || (!running && !playingNow && !ReferenceEquals(PickedInput(view), NoAudio));
 
     public string RecordLabel => recordingNow ? Strings.TestsRecordStop : Strings.TestsRecordStart;
 
@@ -326,6 +331,7 @@ public sealed class AvTestsViewModel : ObservableObject
         PlaySoundCommand.Refresh();
         PlayRecordingCommand.Refresh();
         RecordCommand.Refresh();
+        RunRecordCommand.Refresh();
     }
 
     private void ToggleRecord()
@@ -371,11 +377,14 @@ public sealed class AvTestsViewModel : ObservableObject
             {
             }
         });
+        var meter = listeningDone;
         _ = Task.Run(async () =>
         {
             float[]? samples = null;
             try
             {
+                // The live meter has the microphone open; it is let go before the recording opens it.
+                await meter.ConfigureAwait(false);
                 samples = (await record(device, 600, (left, right) =>
                 {
                     if (Math.Max(left, right) > SilentBelowDb)
@@ -389,6 +398,11 @@ public sealed class AvTestsViewModel : ObservableObject
             {
                 // No permission or no microphone: nothing to keep, and the person is told why.
                 ReportMicError(device, ex);
+            }
+            finally
+            {
+                // The recording has ended, however it ended: its silence watcher ends with it, so it cannot report later.
+                mine.Cancel();
             }
             if (discard)
             {
@@ -438,6 +452,7 @@ public sealed class AvTestsViewModel : ObservableObject
         PlayRecordingCommand.Refresh();
         PlaySoundCommand.Refresh();
         RecordCommand.Refresh();
+        RunRecordCommand.Refresh();
         UpdateListening();
     }
 
@@ -503,6 +518,8 @@ public sealed class AvTestsViewModel : ObservableObject
 
     private void RaiseChoices()
     {
+        RecordCommand.Refresh();
+        RunRecordCommand.Refresh();
         foreach (var name in new[]
         {
             nameof(InputChoice), nameof(OutputChoice), nameof(CameraChoice), nameof(RunInputChoice), nameof(RunOutputChoice), nameof(RunCameraChoice),
@@ -1123,6 +1140,7 @@ public sealed class AvTestsViewModel : ObservableObject
     public Func<AudioDevice, Action<double, double>, CancellationToken, Task> Monitor { get; set; } = AudioDevices.MonitorAsync;
 
     private CancellationTokenSource? listening;
+    private Task listeningDone = Task.CompletedTask;
 
     // The microphone's bars move at once when it is ticked and the tab is shown, so the app never looks dead (#959).
     private void UpdateListening()
@@ -1138,7 +1156,7 @@ public sealed class AvTestsViewModel : ObservableObject
             return;
         }
         var mine = listening = new CancellationTokenSource();
-        _ = Task.Run(async () =>
+        listeningDone = Task.Run(async () =>
         {
             try
             {
@@ -1156,6 +1174,10 @@ public sealed class AvTestsViewModel : ObservableObject
                         });
                     },
                     mine.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (mine.IsCancellationRequested)
+            {
+                // Stopped on purpose (another device, a recording or a run): nothing to report.
             }
             catch (Exception ex)
             {
@@ -1340,7 +1362,7 @@ public sealed class AvTestsViewModel : ObservableObject
             ? CameraBandwidth.Of(result.Format, result.Width, result.Height, result.Fps, LinkOf?.Invoke(device.Name))
             : null;
 
-    /// <summary>" Format YUY2, raw: needs about 995 Mbit/s of a 480 Mbit/s link, too much for it." or "" when the format is unknown.</summary>
+    /// <summary>The format, and for a camera on USB the calculated picture data; "" when the format is unknown.</summary>
     public static string Describe(CameraBandwidth? info)
     {
         if (info == null || info.Format.Length == 0)
@@ -1351,13 +1373,14 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             return " " + string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraCompressed, info.Format);
         }
-        if (info.RequiredMbps is not { } need)
+        // No rate for a camera not found on USB (a built-in one): there is no cable it would describe.
+        if (info.RequiredMbps is not { } need || info.LinkMbps is not { } link)
         {
             return " " + string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraFormatOnly, info.Format);
         }
-        if (info.LinkMbps is not { } link)
+        if (!info.SentUncompressed)
         {
-            return " " + string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraRaw, info.Format, need);
+            return " " + string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraDecoded, info.Format, need);
         }
         return " " + string.Format(CultureInfo.CurrentCulture, info.TooBig == true ? Strings.TestsCameraRawTooBig : Strings.TestsCameraRawOnLink, info.Format, need, link);
     }
