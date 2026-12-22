@@ -14,6 +14,7 @@
     <StackPanel Spacing="4">
       <CheckBox Content="{Binding PdfLabel}" IsChecked="{Binding IncludePdf}" IsEnabled="{Binding PdfAvailable}"
                 ToolTip.Tip="{Binding PdfTip}" ToolTip.ShowOnDisabled="True" />
+      <CheckBox Content="{x:Static res:Strings.ExportPartTree}" IsChecked="{Binding IncludeTree}" />
       <CheckBox Content="{x:Static res:Strings.ExportPartSetup}" IsChecked="{Binding IncludeSetup}" />
       <CheckBox Content="{x:Static res:Strings.ExportPartScreenshot}" IsChecked="{Binding IncludeScreenshot}" />
     </StackPanel>

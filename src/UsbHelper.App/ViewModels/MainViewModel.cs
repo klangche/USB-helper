@@ -2006,7 +2006,8 @@ public sealed class MainViewModel : ObservableObject
 
     // The tree for the clipboard and tree.txt, headed by the company and room (#230). The licensed email is in the PDF only
     // (owner 2026-12-17): exported files get shared.
-    private string TreeWithHeader() => TreeText.Render(Roots[0], CompanyName, Room);
+    // The verdict follows the tree (owner 2026-12-22): free for everyone, the short text version of the PDF.
+    private string TreeWithHeader() => VerdictText.WithTree(TreeText.Render(Roots[0], CompanyName, Room), Report(DateTime.Now, null, null, RunningVersion));
 
     private void LogCompanyAndLicence() => log.CompanyAndLicence(CompanyName, Entitlements.LicensedTo);
 
