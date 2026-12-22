@@ -488,11 +488,11 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     // The lists are compared by content, so an unchanged choice writes nothing.
-    private static bool Same(AppSettings a, AppSettings b) =>
+    internal static bool Same(AppSettings a, AppSettings b) =>
         a.CheckForUpdatesAtStart == b.CheckForUpdatesAtStart && a.DownloadDatabaseUpdates == b.DownloadDatabaseUpdates && a.OfferBetas == b.OfferBetas && a.OfferCrashReport == b.OfferCrashReport
         && a.RememberCheckedProfiles == b.RememberCheckedProfiles && a.CompanyName == b.CompanyName
         && a.LicenceEmail == b.LicenceEmail && a.LicenceCode == b.LicenceCode && a.StoreProOwned == b.StoreProOwned
         && a.CheckedOperatingSystems.SequenceEqual(b.CheckedOperatingSystems) && a.CheckedComputers.SequenceEqual(b.CheckedComputers)
         && a.CheckedGuide == b.CheckedGuide && a.CustomConversionOffered == b.CustomConversionOffered
-        && a.Theme == b.Theme;
+        && a.Theme == b.Theme && a.ColorMode == b.ColorMode;
 }

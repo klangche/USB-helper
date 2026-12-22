@@ -66,7 +66,7 @@ public partial class App : Application
     }
 
     // Light, dark or the system's own (the default), live when the choice changes.
-    private void FollowColorMode(SettingsViewModel settings)
+    internal void FollowColorMode(SettingsViewModel settings)
     {
         void Apply() => RequestedThemeVariant = settings.ColorMode switch
         {
