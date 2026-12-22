@@ -896,6 +896,7 @@ public sealed class MainViewModel : ObservableObject
 
     private LiveState? live;
     private string? viewedLog;
+    private string? viewedOs;
     private string? viewedDiagnostics;
 
     /// <summary>True while a report JSON is open (owner 2026-12-22): the tree is the file's, and everything connected is ignored. Tests are off.</summary>
@@ -951,6 +952,8 @@ public sealed class MainViewModel : ObservableObject
         {
             var root = document.RootElement;
             viewedLog = root.ValueKind == System.Text.Json.JsonValueKind.Object && root.TryGetProperty("log", out var logText) && logText.ValueKind == System.Text.Json.JsonValueKind.String ? logText.GetString() : setup.Log;
+            viewedOs = setup.HostOs ?? (root.ValueKind == System.Text.Json.JsonValueKind.Object && root.TryGetProperty("computer", out var machine) && machine.ValueKind == System.Text.Json.JsonValueKind.Object
+                && machine.TryGetProperty("os", out var system) && system.ValueKind == System.Text.Json.JsonValueKind.String ? system.GetString() : null);
             viewedDiagnostics = root.ValueKind == System.Text.Json.JsonValueKind.Object && root.TryGetProperty("diagnostics", out var raw) && raw.ValueKind == System.Text.Json.JsonValueKind.Object ? raw.GetRawText() : null;
         }
         history = new SessionHistory();
@@ -969,6 +972,9 @@ public sealed class MainViewModel : ObservableObject
         following = true;
         Aliveness.Paused = true; // the live line stops; plugging and unplugging are ignored until the file is closed
         log.Add($"Viewing file {fileName}");
+        // The log shows the file's, and what judging the file writes is not kept: this computer's log stays its own.
+        log.Hold();
+        Log.Show(viewedLog ?? "");
         tree = setup.Controllers;
         history.Record(tree);
         OnViewingChanged();
@@ -985,6 +991,7 @@ public sealed class MainViewModel : ObservableObject
         }
         live = null;
         viewedLog = null;
+        viewedOs = null;
         viewedDiagnostics = null;
         ViewingText = null;
         history = saved.History;
@@ -1001,6 +1008,8 @@ public sealed class MainViewModel : ObservableObject
         following = true;
         tree = saved.Tree;
         Aliveness.Paused = false;
+        log.Release();
+        Log.Show(null);
         log.Add("Closed the file; back to this computer");
         OnViewingChanged();
         Refresh(saved.Monitors);
@@ -1660,7 +1669,10 @@ public sealed class MainViewModel : ObservableObject
             OperatingSystemName());
 
     // #525: the operating system and version for the computer file, "macOS 26.2.0" or "Windows 10.0.26100".
-    private static string OperatingSystemName() =>
+    // A file being viewed reports the system it was recorded on, never this computer's (an old file without one has none).
+    private string OperatingSystemName() => live != null ? viewedOs ?? "" : LocalOperatingSystemName();
+
+    private static string LocalOperatingSystemName() =>
         OperatingSystem.IsMacOS() ? $"macOS {Environment.OSVersion.Version.ToString(3)}"
         : OperatingSystem.IsWindows() ? $"Windows {Environment.OSVersion.Version.ToString(3)}"
         : System.Runtime.InteropServices.RuntimeInformation.OSDescription;
@@ -1709,7 +1721,7 @@ public sealed class MainViewModel : ObservableObject
                 ["model"] = identity.Model,
                 ["chip"] = identity.Chip,
                 ["platform"] = identity.Platform,
-                ["os"] = OperatingSystemName(),
+                ["os"] = OperatingSystemName() is { Length: > 0 } hostOs ? hostOs : null,
             },
             // The same text as a computer file in the database, when the computer reports its model.
             ["profile"] = CanExport ? ExportProfile() : null,
@@ -1916,7 +1928,7 @@ public sealed class MainViewModel : ObservableObject
         }
         if (parts.HasFlag(ExportParts.Log) && !inSetup)
         {
-            files.Add(("log.txt", Encoding.UTF8.GetBytes(WithoutEmail(log.Export()))));
+            files.Add(("log.txt", Encoding.UTF8.GetBytes(WithoutEmail(viewedLog ?? log.Export()))));
         }
         if (report != null)
         {
@@ -1997,7 +2009,8 @@ public sealed class MainViewModel : ObservableObject
     // the report it says what is plugged in now, so a run on other devices is left out.
     private List<string> TestsRunLines()
     {
-        if (Tests.LastRun is not { } run || run.Fingerprint != Tests.CurrentFingerprint())
+        // The tests of this computer say nothing about a file's computer.
+        if (IsViewing || Tests.LastRun is not { } run || run.Fingerprint != Tests.CurrentFingerprint())
         {
             return [];
         }
