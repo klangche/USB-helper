@@ -166,7 +166,8 @@ public sealed class AvTestsViewModel : ObservableObject
         var current = output is { } device ? ReadSystemVolume(device.Name) : null;
         VolumeControllable = current != null;
         OnPropertyChanged(nameof(VolumeNote));
-        if (current is { } level)
+        // With no speaker selected the slider stays where it is.
+        if (current is { } level && SpeakerPicked)
         {
             fromSystem = true;
             Volume = level * 100;
@@ -193,7 +194,7 @@ public sealed class AvTestsViewModel : ObservableObject
                 while (!mine.IsCancellationRequested)
                 {
                     await Task.Delay(700, mine.Token).ConfigureAwait(false);
-                    if (output is { } device && ReadSystemVolume(device.Name) is { } level && Math.Round(level * 100) != volume)
+                    if (output is { } device && SpeakerPicked && ReadSystemVolume(device.Name) is { } level && Math.Round(level * 100) != volume)
                     {
                         OnUi(() =>
                         {
@@ -992,6 +993,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref speaker, value))
             {
+                ReadVolume();
                 PlaySoundCommand.Refresh();
                 PlayRecordingCommand.Refresh();
                 RaiseChoices();
