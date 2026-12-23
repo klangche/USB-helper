@@ -21,7 +21,8 @@ runs:
       run: |
         mkdir -p shots
         $APP --screenshot "$PWD/shots/$FILE" --theme "$THEME" --design --tab Tree,Overview,Tests,Log,Export,Settings,About
-        test -s "shots/${FILE%.png}-tree.png"
+        # The README shows the plain name, so it follows the Setup tab (the tree).
+        cp "shots/${FILE%.png}-tree.png" "shots/$FILE"
     - uses: actions/upload-artifact@v7
       with:
         name: screenshot-${{ inputs.file }}
