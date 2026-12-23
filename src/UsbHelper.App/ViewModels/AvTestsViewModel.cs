@@ -914,7 +914,7 @@ public sealed class AvTestsViewModel : ObservableObject
         FpsWorstGap = Shown(l => string.Format(CultureInfo.CurrentCulture, "{0:0} ms", l.WorstGapMs));
     }
 
-    /// <summary>"29.8 fps, 0 dropped" for the last seconds while the picture is live; empty when not (#922).</summary>
+    /// <summary>"29.8 fps, 0 dropped" since the camera was opened while the picture is live; empty when not (#922).</summary>
     public string FpsText
     {
         get;
@@ -1189,10 +1189,44 @@ public sealed class AvTestsViewModel : ObservableObject
     /// <summary>Reads the inputs and outputs the system has now into the pickers, keeping a choice that is still there.</summary>
     public void Refresh()
     {
-        var (inputs, outputs) = list();
+        IReadOnlyList<AudioDevice> inputs = [], outputs = [];
+        var problem = "";
+        try
+        {
+            (inputs, outputs) = list();
+            if (inputs.Count == 0 && outputs.Count == 0)
+            {
+                problem = Strings.TestsAudioNone;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            problem = string.Format(CultureInfo.CurrentCulture, Strings.TestsAudioUnreadable, $"{ex.GetType().Name}: {ex.Message}");
+        }
+        // Only a failure goes to the log; a system with no devices is said on the tab.
+        if (problem != AudioProblem && problem.Length > 0 && problem != Strings.TestsAudioNone)
+        {
+            Log?.Invoke(problem);
+        }
+        AudioProblem = problem;
         Fill(Inputs, inputs, input, chosen => Input = chosen);
         Fill(Outputs, outputs, output, chosen => Output = chosen);
     }
+
+    /// <summary>Why no audio device is offered: the system lists none, or it could not be asked. Empty when there are some.</summary>
+    public string AudioProblem
+    {
+        get;
+        private set
+        {
+            if (SetField(ref field, value))
+            {
+                OnPropertyChanged(nameof(HasAudioProblem));
+            }
+        }
+    } = "";
+
+    public bool HasAudioProblem => AudioProblem.Length > 0;
 
     /// <summary>Reads the cameras the system lists now into the picker, keeping a choice that is still there.</summary>
     public async Task RefreshCamerasAsync()
@@ -1201,10 +1235,12 @@ public sealed class AvTestsViewModel : ObservableObject
         Cameras.Clear();
         foreach (var device in found)
         {
-            Cameras.Add(device);
+            // The open camera, listed unchanged, stays the same one: a refresh must not reopen it and restart its numbers.
+            var same = chosenCamera is { } open && open.Name == device.Name && open.Id == device.Id && open.Modes.SequenceEqual(device.Modes);
+            Cameras.Add(same ? chosenCamera! : device);
         }
         OnPropertyChanged(nameof(NoPictureText));
-        ChosenCamera = found.FirstOrDefault(device => device.Name == chosenCamera?.Name) ?? found.FirstOrDefault();
+        ChosenCamera = Cameras.FirstOrDefault(device => device.Name == chosenCamera?.Name) ?? Cameras.FirstOrDefault();
     }
 
     private static void Fill(ObservableCollection<AudioDevice> target, IReadOnlyList<AudioDevice> found, AudioDevice? current, Action<AudioDevice?> choose)
@@ -1228,6 +1264,11 @@ public sealed class AvTestsViewModel : ObservableObject
     public void TabShown(bool shown)
     {
         ui = SynchronizationContext.Current;
+        // A microphone or speaker plugged in since the last look is offered when the tab is opened again.
+        if (shown && !tabShown && !running && !IsRecording)
+        {
+            Refresh();
+        }
         tabShown = shown;
         UpdateLive();
         WatchVolume();

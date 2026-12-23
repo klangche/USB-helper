@@ -75,28 +75,23 @@ public class CameraPreviewTests
         Assert.Empty(new CameraDevice("none", []).CommonModes);
     }
 
-    // #922: the live meter reads only the last seconds.
     [Fact]
-    public void The_live_rate_and_dropped_frames_cover_only_the_last_two_seconds()
+    public void The_live_numbers_cover_the_whole_time_the_camera_is_open()
     {
-        var times = new List<double>();
-        for (var i = 0; i < 90; i++)
-        {
-            times.Add(i / 30.0); // 30 fps, then a gap of three frames, then 30 fps again
-        }
-        times.AddRange(Enumerable.Range(0, 60).Select(i => 3 + (3.0 / 30) + (i / 30.0)));
+        // Two seconds at 15 fps, then a minute at 30: the slow start is still the minimum.
+        var times = Enumerable.Range(0, 30).Select(i => i / 15.0).Concat(Enumerable.Range(0, 1800).Select(i => 2 + (i / 30.0))).ToList();
         var live = CameraFrameAnalysis.Live(times);
-        Assert.InRange(live.Fps, 29, 31);
-        Assert.Equal(0, live.Dropped);
+        Assert.Equal(15, live.MinFps, 0);
+        Assert.Equal(30, live.MaxFps, 0);
         Assert.Equal(new CameraLive(0, 0), CameraFrameAnalysis.Live([0, 1]));
     }
 
-    // #922: the slowest and fastest rate between two frames.
     [Fact]
-    public void Min_and_max_rates_come_from_the_longest_and_shortest_gap()
+    public void Frames_bunched_together_do_not_make_an_impossible_maximum()
     {
-        var measured = CameraFrameAnalysis.Analyze([0, 0.025, 0.05, 0.1, 0.125], 640, 480);
-        Assert.Equal(20, measured.MinFps, 3);
-        Assert.Equal(40, measured.MaxFps, 3);
+        // 30 fps, with two frames a tenth of a millisecond apart.
+        var times = Enumerable.Range(0, 120).Select(i => i == 60 ? (59 / 30.0) + 0.0001 : i / 30.0).ToArray();
+        var measured = CameraFrameAnalysis.Analyze(times, 640, 480);
+        Assert.InRange(measured.MaxFps, 30, 32);
     }
 }

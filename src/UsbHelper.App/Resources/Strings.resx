@@ -663,7 +663,7 @@ This version keeps running.</value>
     <value>Mozilla Public License 2.0 (MPL-2.0). Copyright (c) 2026 Linus Klang.</value>
   </data>
   <data name="AboutIconAttribution" xml:space="preserve">
-    <value>The app icon is the "usb" icon from Font Awesome Free by Fonticons, Inc., licensed under CC BY 4.0. Changed: square view box and drawn white. USB is a trademark of its owner; the icon stands for USB connections, and no endorsement is implied. Company and brand names, such as Crestron, Extron, Lightware and Ochno, belong to their owners. The guides are USB-Helper's own summaries of the documents they link to; no endorsement or affiliation is implied. Device names come from the public ID lists usb.ids (the Linux USB ID repository, maintained by Stephen J. Gowdy) and pci.ids (the PCI ID Project), used under the 3-clause BSD license.</value>
+    <value>The app icon is the "usb" icon from Font Awesome Free by Fonticons, Inc., licensed under CC BY 4.0. Changed: square view box and drawn white. USB is a trademark of its owner; the icon stands for USB connections, and no endorsement is implied. Company and brand names, such as Crestron, Extron, Lightware and Ochno, belong to their owners. The guides are USB-Helper's own summaries of the documents they link to; no endorsement or affiliation is implied. Device names come from the public ID lists usb.ids (the Linux USB ID repository, maintained by Stephen J. Gowdy) and pci.ids (the PCI ID Project), used under the 3-clause BSD license. Licences of the other open source components: https://github.com/klangche/USB-helper/blob/main/THIRD-PARTY-NOTICES.txt</value>
   </data>
   <data name="AboutQuirks" xml:space="preserve">
     <value>Quirk: the tree shows the names devices give themselves. A USB 3 hub is two hubs, one on each bus, and many hub chips call their USB 2 half "USB2.1 Hub" and their USB 3 half "USB3.1 Hub" or "USB3.2 Hub". There is no USB 2.1: the "2.1" means a USB 2.0 hub with extra power saving.</value>
@@ -2351,6 +2351,12 @@ This version keeps running.</value>
   <data name="MenuSubmitBug" xml:space="preserve">
     <value>Submit _bug or request...</value>
   </data>
+  <data name="TestsAudioNone" xml:space="preserve">
+    <value>The system lists no microphone or speaker.</value>
+  </data>
+  <data name="TestsAudioUnreadable" xml:space="preserve">
+    <value>The audio devices could not be read: {0}</value>
+  </data>
   <data name="TestsAudioDevices" xml:space="preserve">
     <value>Audio devices</value>
   </data>
@@ -2718,7 +2724,7 @@ This version keeps running.</value>
     <value>The North Wind and the Sun argued about which of them was stronger. They saw a traveller in a warm cloak and agreed that whoever made him take it off would win. The wind blew hard, but the traveller only pulled his cloak tighter. Then the sun shone gently, and soon the traveller grew warm and took the cloak off. So the wind had to admit that kindness works better than force. Keep reading, slowly and clearly, until you have said enough.</value>
   </data>
   <data name="TestsCameraLiveTip" xml:space="preserve">
-    <value>Measured as each frame arrives from the camera, not as it is drawn: the rate it delivers and the frames it dropped over the last two seconds. A slow window cannot change it.</value>
+    <value>Counted from the camera's own capture times, not from what is drawn, since the camera was opened. Min and max are the slowest and fastest second. A slow window cannot change it.</value>
   </data>
   <data name="TestsCameraCompressed" xml:space="preserve">
     <value>Format {0}, compressed by the camera.</value>

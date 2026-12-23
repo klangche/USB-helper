@@ -21,6 +21,8 @@ public partial class DesignShell : UserControl
             StatusRail.Transitions = new Transitions { new DoubleTransition { Property = WidthProperty, Duration = TimeSpan.FromMilliseconds(220), Easing = new Avalonia.Animation.Easings.CubicEaseInOut() } };
         }
         // The rail states the overall status, so the Results panel does not repeat it as a banner.
+        // After the window has shown and taken its size.
+        Loaded += (_, _) => DispatcherTimer.RunOnce(Peek, TimeSpan.FromMilliseconds(900));
         Results.Loaded += (_, _) =>
         {
             if (Results.FindControl<Border>("OverallBanner") is { } banner)
@@ -90,6 +92,34 @@ public partial class DesignShell : UserControl
     {
         railChosen = true;
         SetRail(RailToggle.IsChecked == true);
+    }
+
+    // Once per start, a closed rail slides out a few pixels and back, to show that it opens (owner 2026-12-23). It grows
+    // over the content inside its slot, so nothing moves. Reduce Motion: no hint.
+    internal void Peek()
+    {
+        if (RailOpen.IsVisible || MotionPolicy.Reduced)
+        {
+            return;
+        }
+        StatusRail.Width = 56;
+        DispatcherTimer.RunOnce(() =>
+        {
+            if (!RailOpen.IsVisible)
+            {
+                StatusRail.Width = 44;
+            }
+        }, TimeSpan.FromMilliseconds(320));
+    }
+
+    // The closed rail is one big button; the arrow's own click never gets here.
+    private void RailReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (!RailOpen.IsVisible && e.InitialPressMouseButton == MouseButton.Left)
+        {
+            railChosen = true;
+            SetRail(true);
+        }
     }
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)

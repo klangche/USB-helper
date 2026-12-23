@@ -1,0 +1,116 @@
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
+using Avalonia.Threading;
+
+namespace UsbHelper.App.Tests;
+
+/// <summary>A button never changes size between its states: off, on, hover, pressed, focus (owner 2026-12-23).</summary>
+[Collection("Headless")]
+public partial class ButtonSizeTests
+{
+    private static readonly string[] States = ["", ":pointerover", ":pressed", ":focus", ":focus-visible"];
+
+    [Fact]
+    public async Task EveryKindOfButtonInTheNewDesignKeepsItsSizeInEveryState()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            const string Label = "Intel and AMD computers";
+            Button Styled(Button button, string? style)
+            {
+                button.Content = Label;
+                if (style != null)
+                {
+                    button.Classes.Add(style);
+                }
+                return button;
+            }
+            Control[] buttons =
+            [
+                Styled(new Button(), null), Styled(new Button(), "popbtn"), Styled(new Button(), "refresh"), Styled(new DropDownButton(), null),
+                Styled(new ToggleButton(), null), Styled(new ToggleButton(), "thiscomputer"), Styled(new ToggleButton(), "railtoggle"),
+                Styled(new RadioButton(), "chip"), Styled(new CheckBox(), "chip"), Styled(new RadioButton(), null), Styled(new CheckBox(), null),
+            ];
+            var panel = new WrapPanel();
+            panel.Children.AddRange(buttons);
+            var window = new Window { Content = panel, Width = 900, Height = 700 };
+            window.Styles.Add(new StyleInclude(new Uri("avares://UsbHelper/")) { Source = new Uri("avares://UsbHelper/V2Theme.axaml") });
+            window.Show();
+
+            (Size, ITransform?) Look(Control button)
+            {
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                return (button.DesiredSize, button.RenderTransform);
+            }
+
+            foreach (var button in buttons)
+            {
+                var (size, _) = Look(button);
+                foreach (var on in button is ToggleButton ? new[] { false, true } : [false])
+                {
+                    if (button is ToggleButton toggle)
+                    {
+                        toggle.IsChecked = on;
+                    }
+                    foreach (var state in States)
+                    {
+                        if (state.Length > 0)
+                        {
+                            ((IPseudoClasses)button.Classes).Set(state, true);
+                        }
+                        var (now, transform) = Look(button);
+                        var where = $"{button.GetType().Name}.{string.Join('.', button.Classes)} checked={on} {state}";
+                        Assert.True(size == now, $"{where}: {size} became {now}");
+                        Assert.True(transform == null || transform.Value == Matrix.Identity, $"{where}: scaled");
+                        if (state.Length > 0)
+                        {
+                            ((IPseudoClasses)button.Classes).Set(state, false);
+                        }
+                    }
+                }
+            }
+            window.Close();
+        }, CancellationToken.None);
+    }
+
+    // The same rule for the styles that only apply inside a page or popup (the chips in Settings, Tests and Report):
+    // no style for a state may set anything that takes room.
+    [Fact]
+    public void NoStateStyleSetsASizeOrAHeavierText()
+    {
+        var app = Path.Combine(Repository(), "src", "UsbHelper.App");
+        string[] sizes = ["FontWeight", "FontSize", "Padding", "Margin", "Width", "Height", "MinWidth", "MinHeight", "RenderTransform"];
+        var wrong = Directory.EnumerateFiles(app, "*.axaml", SearchOption.AllDirectories)
+            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .SelectMany(file => XDocument.Load(file).Descendants().Where(element => element.Name.LocalName == "Style"
+                    && State().IsMatch((string?)element.Attribute("Selector") ?? "") && Buttonish().IsMatch((string?)element.Attribute("Selector") ?? ""))
+                .SelectMany(style => style.Elements().Where(setter => sizes.Contains((string?)setter.Attribute("Property")) && (string?)setter.Attribute("Value") != "none")
+                    .Select(setter => $"{Path.GetFileName(file)}: {(string?)style.Attribute("Selector")} sets {(string?)setter.Attribute("Property")}")));
+
+        Assert.Empty(wrong);
+    }
+
+    private static string Repository()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(folder!.FullName, "UsbHelper.slnx")))
+        {
+            folder = folder.Parent;
+        }
+        return folder.FullName;
+    }
+
+    [GeneratedRegex(":(checked|selected|pointerover|pressed|focus)")]
+    private static partial Regex State();
+
+    [GeneratedRegex("Button|CheckBox|ListBoxItem|TabItem|MenuItem")]
+    private static partial Regex Buttonish();
+}

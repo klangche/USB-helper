@@ -1,0 +1,65 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+
+namespace UsbHelper.App.Tests;
+
+/// <summary>The closed status rail is one big button; the open panel closes only from its arrow.</summary>
+[Collection("Headless")]
+public class StatusRailTests
+{
+    [Fact]
+    public async Task AClickAnywhereOpensTheRailAndOnlyTheArrowClosesIt()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var shell = new DesignShell();
+            var window = new Window { Content = shell, Width = 900, Height = 700 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var rail = shell.FindControl<Border>("StatusRail")!;
+            var arrow = shell.FindControl<ToggleButton>("RailToggle")!;
+            var open = shell.FindControl<DockPanel>("RailOpen")!;
+
+            void Click(Visual target, double x, double y)
+            {
+                var point = target.TranslatePoint(new Point(x, y), window)!.Value;
+                window.MouseDown(point, MouseButton.Left);
+                window.MouseUp(point, MouseButton.Left);
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+            }
+
+            Assert.False(open.IsVisible);
+            Assert.Null(rail.Cursor); // the normal arrow, not a hand
+
+            // The hint: out a few pixels and back, without taking room from the content.
+            var slot = shell.FindControl<Panel>("RailSlot")!;
+            rail.Transitions = null;
+            shell.Peek();
+            Assert.Equal(MotionPolicy.Reduced ? 44 : 56, rail.Width);
+            Assert.Equal(64, slot.Width);
+            Thread.Sleep(500);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(44, rail.Width);
+
+            Click(rail, rail.Bounds.Width / 2, rail.Bounds.Height - 30); // far below the arrow
+            Assert.True(open.IsVisible);
+
+            Click(rail, 20, rail.Bounds.Height - 10); // the open panel itself does not close
+            Assert.True(open.IsVisible);
+
+            Click(arrow, arrow.Bounds.Width / 2, arrow.Bounds.Height / 2);
+            Assert.False(open.IsVisible);
+
+            Click(arrow, arrow.Bounds.Width / 2, arrow.Bounds.Height / 2); // the arrow opens once, not twice
+            Assert.True(open.IsVisible);
+            window.Close();
+        }, CancellationToken.None);
+    }
+}
