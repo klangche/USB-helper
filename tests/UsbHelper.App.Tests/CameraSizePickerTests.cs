@@ -14,11 +14,14 @@ public class CameraSizePickerTests
             () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]));
         await vm.RefreshCamerasAsync();
         Assert.False(vm.ShowsModes);
+        Assert.Equal("", vm.ModeLabel);
         vm.CameraChoice = camera;
         Assert.True(vm.ShowsModes);
+        Assert.NotEqual("", vm.ModeLabel);
         Assert.Equal(1920, vm.ChosenMode!.Width);
         vm.CameraChoice = vm.CameraChoices[0];
         Assert.False(vm.ShowsModes);
+        Assert.Equal("", vm.ModeLabel);
     }
 
     [Fact]
