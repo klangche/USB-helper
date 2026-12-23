@@ -60,6 +60,11 @@
     <EmbeddedResource Include="..\..\music\*.wav" LogicalName="music/%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <!-- The licences of what the app ships with: next to the app in every package (zip, .msi, Store .msix, Mac bundle). -->
+  <ItemGroup>
+    <None Include="..\..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <!-- The icon in the About window. -->
   <ItemGroup>
     <AvaloniaResource Include="Assets\usb-helper.ico" />
