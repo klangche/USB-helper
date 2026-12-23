@@ -117,6 +117,8 @@ internal static class WindowsCameras
         using var reader = await capture.CreateFrameReaderAsync(source);
         var lastPreview = TimeSpan.Zero;
         var previewBusy = 0;
+        CameraLive? latest = null;
+        var latestAt = TimeSpan.Zero;
         reader.FrameArrived += (sender, arrived) =>
         {
             var frame = sender.TryAcquireLatestFrame();
@@ -127,7 +129,12 @@ internal static class WindowsCameras
             {
                 lock (times)
                 {
-                    times.Add(clock.Elapsed.TotalSeconds);
+                    // The camera's own capture time, not when the frame reached us; the same frame is never counted twice.
+                    var at = (frame.SystemRelativeTime ?? clock.Elapsed).TotalSeconds;
+                    if (times.Count == 0 || at > times[^1])
+                    {
+                        times.Add(at);
+                    }
                     width = (int)video.VideoFormat.Width;
                     height = (int)video.VideoFormat.Height;
                 }
@@ -148,10 +155,17 @@ internal static class WindowsCameras
                             using var converted = Windows.Graphics.Imaging.SoftwareBitmap.Convert(bitmap, Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, Windows.Graphics.Imaging.BitmapAlphaMode.Ignore);
                             var pixels = new byte[converted.PixelWidth * converted.PixelHeight * 4];
                             converted.CopyToBuffer(System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsBuffer(pixels));
-                            CameraLive live;
-                            lock (times)
+                            // Worked out twice a second, from a copy, so a long run never holds up the camera's frames.
+                            var live = latest;
+                            if (live == null || clock.Elapsed - latestAt >= TimeSpan.FromMilliseconds(500))
                             {
-                                live = CameraFrameAnalysis.Live(times);
+                                double[] copy;
+                                lock (times)
+                                {
+                                    copy = [.. times];
+                                }
+                                latest = live = CameraFrameAnalysis.Live(copy);
+                                latestAt = clock.Elapsed;
                             }
                             preview(CameraPreview.Shrink(pixels, converted.PixelWidth, converted.PixelHeight, converted.PixelWidth * 4) with { Live = live });
                         }

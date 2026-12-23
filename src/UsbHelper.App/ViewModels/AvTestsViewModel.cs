@@ -914,7 +914,7 @@ public sealed class AvTestsViewModel : ObservableObject
         FpsWorstGap = Shown(l => string.Format(CultureInfo.CurrentCulture, "{0:0} ms", l.WorstGapMs));
     }
 
-    /// <summary>"29.8 fps, 0 dropped" for the last seconds while the picture is live; empty when not (#922).</summary>
+    /// <summary>"29.8 fps, 0 dropped" since the camera was opened while the picture is live; empty when not (#922).</summary>
     public string FpsText
     {
         get;
@@ -1201,10 +1201,12 @@ public sealed class AvTestsViewModel : ObservableObject
         Cameras.Clear();
         foreach (var device in found)
         {
-            Cameras.Add(device);
+            // The open camera, listed unchanged, stays the same one: a refresh must not reopen it and restart its numbers.
+            var same = chosenCamera is { } open && open.Name == device.Name && open.Id == device.Id && open.Modes.SequenceEqual(device.Modes);
+            Cameras.Add(same ? chosenCamera! : device);
         }
         OnPropertyChanged(nameof(NoPictureText));
-        ChosenCamera = found.FirstOrDefault(device => device.Name == chosenCamera?.Name) ?? found.FirstOrDefault();
+        ChosenCamera = Cameras.FirstOrDefault(device => device.Name == chosenCamera?.Name) ?? Cameras.FirstOrDefault();
     }
 
     private static void Fill(ObservableCollection<AudioDevice> target, IReadOnlyList<AudioDevice> found, AudioDevice? current, Action<AudioDevice?> choose)
