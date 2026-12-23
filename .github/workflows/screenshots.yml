@@ -132,9 +132,7 @@ jobs:
   # One Mac for both Mac pictures: the app in light mode and the opened disk image.
   dmg:
     needs: [find, find-dmg]
-    # A retry moves to the Intel pool (#1070): Apple Silicon Macs are sometimes all taken for hours, and a job that
-    # never got one shows as a red cross. retry-no-runner.yml starts the retry; a real test failure is not retried.
-    runs-on: ${{ github.run_attempt == 1 && 'macos-latest' || 'macos-15-intel' }}
+    runs-on: macos-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7

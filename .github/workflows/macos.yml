@@ -21,9 +21,7 @@ jobs:
     # Pull requests only (and runs by hand): a push is a merged pull request that already ran this, and the dmg job
     # below takes the push's screenshots, so a push needs one Mac, not three.
     if: github.event_name != 'push'
-    # A retry moves to the Intel pool (#1070): Apple Silicon Macs are sometimes all taken for hours, and a job that
-    # never got one shows as a red cross. retry-no-runner.yml starts the retry; a real test failure is not retried.
-    runs-on: ${{ github.run_attempt == 1 && 'macos-latest' || 'macos-15-intel' }}
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
 
@@ -153,7 +151,7 @@ jobs:
   dmg:
     needs: find-release
     if: needs.find-release.outputs.tag != ''
-    runs-on: ${{ github.run_attempt == 1 && 'macos-latest' || 'macos-15-intel' }}
+    runs-on: macos-latest
     timeout-minutes: 30
     permissions:
       contents: write
@@ -203,7 +201,7 @@ jobs:
         timeout-minutes: 5
         uses: ./.github/actions/screenshot
         with:
-          app: publish/osx-${{ runner.arch == 'X64' && 'x64' || 'arm64' }}/UsbHelper
+          app: publish/osx-arm64/UsbHelper
           file: macos-light.png
           theme: light
 
