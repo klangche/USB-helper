@@ -34,6 +34,7 @@ Microsoft.NET.ILLink.Tasks 10.0.16: MIT. © Microsoft Corporation. All rights re
 PDFtoImage 5.2.1: MIT. Copyright David Sungaila
 runtime.osx-arm64.Microsoft.DotNet.ILCompiler 10.0.16: MIT. © Microsoft Corporation. All rights reserved.
 runtime.osx-x64.Microsoft.DotNet.ILCompiler 10.0.16: MIT. © Microsoft Corporation. All rights reserved.
+runtime.win-arm64.Microsoft.DotNet.ILCompiler 10.0.16: MIT. © Microsoft Corporation. All rights reserved.
 runtime.win-x64.Microsoft.DotNet.ILCompiler 10.0.16: MIT. © Microsoft Corporation. All rights reserved.
 ShimSkiaSharp 5.1.1: MIT. Copyright © Wiesław Šoltés 2026
 SkiaSharp 3.119.4: MIT. © Microsoft Corporation. All rights reserved.
