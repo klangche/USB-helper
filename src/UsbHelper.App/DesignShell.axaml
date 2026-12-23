@@ -177,12 +177,14 @@
     </DockPanel>
     </DockPanel>
 
-    <!-- The overall status, always in view and full height (owner 2026-12-21): a slim rail that opens to a panel, an arrow icon moves between the two.
+    <!-- The overall status, always in view and full height (owner 2026-12-21): a slim rail that opens to a panel. Closed, it shows only the arrow and a click
+         anywhere on it opens it; open, only the arrow closes it (owner 2026-12-23).
          A wide window opens it by itself; a click on the arrow wins from then on. -->
     <!-- The slot keeps the closed rail's width; the open panel grows to the left, over the content, and never pushes it (owner 2026-12-21). -->
     <Panel x:Name="RailSlot" DockPanel.Dock="Right" Width="64" ZIndex="20">
     <Border x:Name="StatusRail" HorizontalAlignment="Right" VerticalAlignment="Stretch" Width="44" Padding="8,8" Margin="0,0,20,16" CornerRadius="20"
-            Background="{DynamicResource V2Surface}" BorderBrush="{DynamicResource V2Line}" BorderThickness="1">
+            Background="{DynamicResource V2Surface}" BorderBrush="{DynamicResource V2Line}" BorderThickness="1"
+            Cursor="Hand" PointerReleased="RailReleased">
       <Border ClipToBounds="True"><DockPanel>
         <ToggleButton x:Name="RailToggle" Classes="railtoggle" DockPanel.Dock="Top" HorizontalAlignment="Right" IsChecked="False"
                       Click="RailToggleClicked" AutomationProperties.Name="Overall status" ToolTip.Tip="Overall status">

@@ -77,6 +77,7 @@ public partial class DesignShell : UserControl
         RailToggle.IsChecked = open;
         RailOpen.IsVisible = open;
         RailClosed.IsVisible = !open;
+        StatusRail.Cursor = open ? Cursor.Default : new Cursor(StandardCursorType.Hand);
         // Open, the panel is wider than its slot and floats over the content with a soft shadow.
         StatusRail.Width = open ? 440 : 44;
         // In a wide window the open panel has its own room beside the tree; in a narrower one it floats over it.
@@ -90,6 +91,16 @@ public partial class DesignShell : UserControl
     {
         railChosen = true;
         SetRail(RailToggle.IsChecked == true);
+    }
+
+    // The closed rail is one big button; the arrow's own click never gets here.
+    private void RailReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (!RailOpen.IsVisible && e.InitialPressMouseButton == MouseButton.Left)
+        {
+            railChosen = true;
+            SetRail(true);
+        }
     }
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)
