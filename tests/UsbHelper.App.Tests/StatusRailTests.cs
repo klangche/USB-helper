@@ -36,6 +36,18 @@ public class StatusRailTests
             }
 
             Assert.False(open.IsVisible);
+            Assert.Null(rail.Cursor); // the normal arrow, not a hand
+
+            // The hint: out a few pixels and back, without taking room from the content.
+            var slot = shell.FindControl<Panel>("RailSlot")!;
+            rail.Transitions = null;
+            shell.Peek();
+            Assert.Equal(MotionPolicy.Reduced ? 44 : 56, rail.Width);
+            Assert.Equal(64, slot.Width);
+            Thread.Sleep(500);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(44, rail.Width);
+
             Click(rail, rail.Bounds.Width / 2, rail.Bounds.Height - 30); // far below the arrow
             Assert.True(open.IsVisible);
 
