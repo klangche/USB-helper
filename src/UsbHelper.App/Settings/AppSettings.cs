@@ -14,23 +14,20 @@ public sealed record AppSettings
     /// <summary>Newer database files are downloaded from the database branch at start (#290).</summary>
     public bool DownloadDatabaseUpdates { get; set; } = true;
 
+    /// <summary>After a run that ended abnormally, the next start offers to report it; nothing is sent without a click.</summary>
+    public bool OfferCrashReport { get; set; } = true;
+
     /// <summary>Betas are offered next to stable releases.</summary>
     public bool OfferBetas { get; set; } = true;
 
     /// <summary>The checked profiles are kept for the next start.</summary>
     public bool RememberCheckedProfiles { get; set; }
 
-    /// <summary>The visual overview's layout (#695), an <see cref="Overview.OverviewLayoutKind"/> name, for the window, the PDF and the export.</summary>
-    public string OverviewLayout { get; set; } = nameof(Overview.OverviewLayoutKind.TopToBottom);
-
-    /// <summary>The PDF report has a page with the visual overview (#695).</summary>
-    public bool OverviewInPdf { get; set; } = true;
-
-    /// <summary>The export popup ticks the visual overview (overview.png) at first (#695).</summary>
-    public bool OverviewInExport { get; set; }
+    /// <summary>Light or dark: "System" follows the operating system (the default), else "Light" or "Dark".</summary>
+    public string ColorMode { get; set; } = "System";
 
     /// <summary>The look (#756), an <see cref="Themes.AppTheme"/> id; the default for an unknown id.</summary>
-    public string Theme { get; set; } = Themes.AppTheme.DefaultId;
+    public string Theme { get; set; } = Themes.AppTheme.DesignId;
 
     /// <summary>Platform profile ids checked when the app closed; kept only while <see cref="RememberCheckedProfiles"/> is on.</summary>
     public IReadOnlyList<string> CheckedOperatingSystems { get; set; } = [];

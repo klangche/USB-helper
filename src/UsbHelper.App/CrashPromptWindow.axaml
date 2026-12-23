@@ -1,0 +1,18 @@
+<app:InAppDialog xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:UsbHelper.App"
+        xmlns:res="using:UsbHelper.App.Resources"
+        x:Class="UsbHelper.App.CrashPromptWindow"
+        Width="460" ClosesOnClickOutside="False"
+        Title="{x:Static res:Strings.CrashTitle}">
+
+  <!-- Offered at the start after a run that ended abnormally. Nothing is sent: Report opens the report popup. -->
+  <StackPanel Margin="16" Spacing="12">
+    <TextBlock Text="{x:Static res:Strings.CrashText}" TextWrapping="Wrap" />
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button Content="{x:Static res:Strings.CrashReport}" IsDefault="True" Click="ReportClick" />
+      <Button Content="{x:Static res:Strings.CrashNotNow}" IsCancel="True" Click="NotNowClick" />
+      <Button Content="{x:Static res:Strings.CrashNever}" Click="NeverClick" />
+    </StackPanel>
+  </StackPanel>
+</app:InAppDialog>

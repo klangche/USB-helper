@@ -35,10 +35,11 @@ model; macOS: the model identifier such as `MacBookPro18,2`) and judges the
 setup by that model's profile from a reviewed, cited hardware database: how
 many hubs, how deep the tiers, and how many displays.
 
+<!-- The two image paths below: "dev/" on the dev branch, "main/" on main. dev never edits these lines, so a dev to main merge keeps main's. -->
 <table>
   <tr>
-    <td width="50%"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/windows-dark.png" alt="USB-helper on Windows in dark mode"></td>
-    <td width="50%"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/macos-light.png" alt="USB-helper on macOS in light mode"></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows-dark.png" alt="USB-helper on Windows in dark mode"></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/macos-light.png" alt="USB-helper on macOS in light mode"></td>
   </tr>
   <tr>
     <td align="center">Windows, dark mode</td>
@@ -46,8 +47,8 @@ many hubs, how deep the tiers, and how many displays.
   </tr>
 </table>
 
-The app follows the system's dark or light mode. Screenshots from the latest
-stable release.
+The app follows the system's dark or light mode. The screenshots are taken by CI
+from the latest `dev`, so they show the app as it is being built.
 
 ## Features
 
@@ -96,7 +97,11 @@ A code from the project owner, for one email address, unlocks:
 
 ## Install
 
-Download from the [releases page](https://github.com/klangche/USB-helper/releases):
+Download from the [releases page](https://github.com/klangche/USB-helper/releases).
+The downloads badge counts GitHub installer downloads (.msi, .zip, .dmg) of stable releases and betas. It leaves out the
+first download of every file, which automated scanners make right after publishing, and our own screenshot job. That
+is an estimate: GitHub does not say who downloads. Microsoft Store installs are not included.
+
 
 - **Windows, Microsoft Store**: [get it from the Store](https://apps.microsoft.com/detail/9NN2Q52KGX2H).
   The Store signs the app and updates it, so it also runs with Smart App
@@ -146,6 +151,13 @@ updates at start and can update an installed `.msi` and the macOS app by itself.
 | [Hardware database](docs/database.md) | The YAML profiles, adding a computer, how hubs and tiers are counted, how each status is decided. |
 | [Development](docs/development.md) | Build, tests, releases and source layout. Contributors and AI agents follow [AGENTS.md](AGENTS.md). |
 
+## Support
+
+Supporting the project is coming soon, through GitHub Sponsors. USB-helper is
+free and stays free, and it is not a way to make money. Support will only cover
+real costs: platform and Microsoft Store fees, and the extra maintenance each
+platform and Store release brings. It will be optional and unlock nothing.
+
 ## License
 
 USB-helper is licensed under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/) (MPL-2.0). See the [LICENSE](LICENSE) file for the full terms.
@@ -157,5 +169,7 @@ In short: you may use, copy, modify and distribute the code, also in commercial 
 **Copyright © 2026 Linus Klang. Licensed under MPL-2.0.**
 
 **The app icon uses the "usb" icon from [Font Awesome Free](https://fontawesome.com) by Fonticons, Inc., licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([Font Awesome Free license](https://fontawesome.com/license/free)). Modified with a square view box and white drawing. USB is a trademark of its owner. No endorsement is implied.**
+
+**Company and brand names, such as Crestron, Extron, Lightware and Ochno, belong to their owners. The manufacturer guides are USB-Helper's own summaries of the documents they link to. No endorsement or affiliation is implied.**
 
 **Device names come from the public ID lists [`usb.ids`](http://www.linux-usb.org/usb-ids.html) (the Linux USB ID repository, maintained by Stephen J. Gowdy) and [`pci.ids`](https://pci-ids.ucw.cz/) (the PCI ID Project), used under the 3-clause BSD license.**

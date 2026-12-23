@@ -5,8 +5,16 @@ namespace UsbHelper.App;
 class Program
 {
     [STAThread]
-    public static int Main(string[] args) => BuildAvaloniaApp()
-        .StartWithClassicDesktopLifetime(args);
+    public static int Main(string[] args)
+    {
+        // The log on disk: a run that ends without reaching the line below is offered as a crash report at the next start.
+        var crash = CrashLog.Current = CrashLog.Open();
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => crash.Unhandled(e.ExceptionObject);
+        TaskScheduler.UnobservedTaskException += (_, e) => crash.Unobserved(e.Exception);
+        var code = BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        crash.Clean();
+        return code;
+    }
 
     // Also used by the Avalonia designer.
     public static AppBuilder BuildAvaloniaApp()

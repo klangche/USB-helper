@@ -32,9 +32,6 @@ public sealed class SettingsFileTests : IDisposable
         Assert.Empty(settings.CheckedOperatingSystems);
         Assert.Empty(settings.CheckedComputers);
         Assert.Equal("", settings.CompanyName);
-        Assert.Equal("TopToBottom", settings.OverviewLayout); // #695: the overview in the PDF, not ticked in the export.
-        Assert.True(settings.OverviewInPdf);
-        Assert.False(settings.OverviewInExport);
         Assert.False(File.Exists(FilePath)); // Nothing is written until a setting changes.
     }
 
@@ -50,9 +47,6 @@ public sealed class SettingsFileTests : IDisposable
             CheckedOperatingSystems = ["windows-amd"],
             CheckedComputers = ["lenovo-21k5", "dell-xps"],
             CompanyName = "Acme AB",
-            OverviewLayout = "Circles",
-            OverviewInPdf = false,
-            OverviewInExport = true,
         };
 
         file.Save(saved);
@@ -64,7 +58,6 @@ public sealed class SettingsFileTests : IDisposable
         Assert.Equal(["windows-amd"], loaded.CheckedOperatingSystems);
         Assert.Equal(["lenovo-21k5", "dell-xps"], loaded.CheckedComputers);
         Assert.Equal("Acme AB", loaded.CompanyName);
-        Assert.Equal(("Circles", false, true), (loaded.OverviewLayout, loaded.OverviewInPdf, loaded.OverviewInExport));
     }
 
     [Fact]

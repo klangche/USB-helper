@@ -12,7 +12,7 @@ using static UsbHelper.App.Tests.Licensing.UnlockCodeTests;
 
 namespace UsbHelper.App.Tests;
 
-// #135: File > Export full setup saves one zip with setup.json, tree.txt, screenshot.png, overview.png (#695) and log.txt.
+// #135: File > Export full setup saves one zip with setup.json, tree.txt, screenshot.png and log.txt.
 public class SetupExportTests
 {
     private static readonly DateTime Created = new(2026, 11, 3, 9, 30, 0);
@@ -101,11 +101,14 @@ public class SetupExportTests
 
         var files = Export(viewModel);
 
-        Assert.Equal(["setup.json", "tree.txt", "screenshot.png", "overview.png", "log.txt"], files.Keys);
-        Assert.Equal(TreeText.Render(viewModel.Roots[0], null, "Room 4.12", null), Text(files["tree.txt"]));
+        Assert.Equal(["setup.json", "screenshot.png"], files.Keys);
+        // One full JSON (owner 2026-12-22): the tree and the log are inside it, and it still loads as a setup.
+        SetupFile.FromJson(Text(files["setup.json"]));
+        var json = System.Text.Json.Nodes.JsonNode.Parse(Text(files["setup.json"]))!;
+        Assert.Equal(TreeText.Render(viewModel.Roots[0]), (string?)json["tree"]);
         Assert.Equal(Png, files["screenshot.png"]);
-        Assert.Contains("Tree:", Text(files["log.txt"]));
-        Assert.Contains(log.Entries, entry => entry.Text == "Exported setup.json, tree.txt, screenshot.png, overview.png, log.txt");
+        Assert.Contains("Tree:", (string?)json["log"]);
+        Assert.Contains(log.Entries, entry => entry.Text == "Exported setup.json, screenshot.png");
     }
 
     // #232: unlocked, the zip also holds the PDF report, with or without a room name.
@@ -136,7 +139,7 @@ public class SetupExportTests
     {
         var files = Export(Unlocked(room));
 
-        Assert.Equal(["setup.json", "tree.txt", "screenshot.png", "overview.png", "log.txt", "report.pdf"], files.Keys);
+        Assert.Equal(["setup.json", "screenshot.png", "report.pdf"], files.Keys);
         var text = PdfText(files["report.pdf"]);
         Assert.Contains(header, text);
         Assert.Contains($"Licensed to {TestEmail}", text);
@@ -151,22 +154,18 @@ public class SetupExportTests
 
         var files = Export(viewModel);
 
-        Assert.Equal(["setup.json", "tree.txt", "screenshot.png", "overview.png", "log.txt"], files.Keys);
-        Assert.Contains("PDF report could not be made: broken font", Text(files["log.txt"]));
+        Assert.Equal(["setup.json", "screenshot.png"], files.Keys);
+        Assert.Contains("PDF report could not be made: broken font", (string?)System.Text.Json.Nodes.JsonNode.Parse(Text(files["setup.json"]))!["log"]);
     }
 
-    // #695: the overview picture is a PNG, and the PDF has its page unless the setting leaves it out.
+    // Owner 2026-12-21: the visual overview is gone, the PDF shows the tier ruler on its tree.
     [Fact]
-    public void TheOverviewIsAPictureAndAPageOfTheReport()
+    public void TheReportHasNoOverviewPage()
     {
-        var viewModel = Unlocked("Room 4.12");
+        var files = Export(Unlocked("Room 4.12"));
 
-        var files = Export(viewModel);
-
-        Assert.Equal([0x89, (byte)'P', (byte)'N', (byte)'G'], files["overview.png"][..4]);
-        Assert.Contains("Visual overview", PdfText(files["report.pdf"]));
-        viewModel.Settings.OverviewInPdf = false;
-        Assert.DoesNotContain("Visual overview", PdfText(Export(viewModel)["report.pdf"]));
+        Assert.DoesNotContain("overview.png", files.Keys);
+        Assert.DoesNotContain("Visual overview", PdfText(files["report.pdf"]));
     }
 
     [Fact]
@@ -223,9 +222,22 @@ public class SetupExportTests
         Assert.DoesNotContain("SERIAL123", Text(Export(KnownSetup())["setup.json"]));
     }
 
-    // #538: the owner asked for the machine name in the exports, though it can be an asset or service tag.
+    // Owner 2026-12-22: the raw system data is inside the one JSON, and the JSON still loads as a setup.
     [Fact]
-    public void SetupJsonHoldsTheMachineName()
+    public void TheFullJsonHoldsTheDiagnosticsWhenGiven()
+    {
+        using var buffer = new MemoryStream();
+
+        KnownSetup().WriteReportJson(buffer, "export", "", "", Created, diagnostics: "{\"schema_version\":1,\"sections\":{}}");
+
+        var json = Text(buffer.ToArray());
+        Assert.Equal(1, (int?)System.Text.Json.Nodes.JsonNode.Parse(json)!["diagnostics"]!["schema_version"]);
+        SetupFile.FromJson(json);
+    }
+
+    // Owner 2026-12-22: the machine name often holds a person's name, so the full JSON leaves it out.
+    [Fact]
+    public void SetupJsonLeavesOutTheMachineName()
     {
         var viewModel = new MainViewModel(null, [], new ComputerIdentity("Dell Inc.", "Latitude 7450", MachineName: "DESK-5CG1234XYZ"), Monitors);
         viewModel.IncludeThisComputer = true; // Off at every start.
@@ -233,7 +245,8 @@ public class SetupExportTests
 
         var json = Text(Export(viewModel)["setup.json"]);
 
-        Assert.Equal("DESK-5CG1234XYZ", SetupFile.FromJson(json).Computer.MachineName);
+        Assert.Null(SetupFile.FromJson(json).Computer.MachineName);
+        Assert.DoesNotContain("DESK-5CG1234XYZ", json, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -243,7 +256,8 @@ public class SetupExportTests
 
         var again = SetupFile.FromJson(Text(Export(LoadSetup(exported))["setup.json"]));
 
-        Assert.Equal(exported.ToJson(), again.ToJson());
+        // The log inside the file has timestamps; the round trip is about the setup.
+        Assert.Equal((exported with { Log = null }).ToJson(), (again with { Log = null }).ToJson());
     }
 
     // A reported setup becomes a test case: its setup.json is loaded as fake detector input.
@@ -257,16 +271,33 @@ public class SetupExportTests
         Assert.Equal(Golden("golden-tree.txt"), Normalize(TreeText.Render(viewModel.Roots[0], setup.CompanyName, setup.RoomName, setup.LicensedTo)));
     }
 
+    // #826: a real MacBook Pro M1 Max setup from "Report this machine", without the company, licence and machine name.
+    [Fact]
+    public void ARealMacSetupLoadsAsATestCase()
+    {
+        var setup = SetupFile.FromJson(Golden("macbook-pro-m1-max/setup.json"));
+
+        var viewModel = LoadSetup(setup);
+
+        Assert.Equal("MacBookPro18,2", setup.Computer.Model);
+        // The test's database names the computer and judges the devices, so only the tree below it is compared, without the verdicts.
+        static string Below(string tree) => string.Join("\n", Normalize(tree).Split('\n').Skip(1).Select(line => line.Split(" - ")[0]));
+        Assert.Equal(Below(Golden("macbook-pro-m1-max/tree.txt")), Below(TreeText.Render(viewModel.Roots[0])));
+    }
+
     [Fact]
     public void AnExportOfTheKnownSetupMatchesTheGoldenFiles()
     {
         var files = Export(KnownSetup());
 
         // #523: the host system is the machine running the test, so it is checked apart and left out of the comparison.
-        var setup = Normalize(Text(files["setup.json"]));
-        Assert.False(string.IsNullOrWhiteSpace(SetupFile.FromJson(setup).HostOs));
+        var loaded = SetupFile.FromJson(Text(files["setup.json"]));
+        // The full JSON leaves the room out (owner 2026-12-22), so the golden file's room is put back for the comparison.
+        var setup = Normalize((loaded with { Tree = null, Log = null, RoomName = "Room 4.12" }).ToJson());
+        Assert.False(string.IsNullOrWhiteSpace(loaded.HostOs));
         Assert.Equal(Golden("golden-setup.json"), System.Text.RegularExpressions.Regex.Replace(setup, @"\n  ""host_os"": "".*"",", ""));
-        Assert.Equal(Golden("golden-tree.txt"), Normalize(Text(files["tree.txt"])));
+        var tree = (string?)System.Text.Json.Nodes.JsonNode.Parse(Text(files["setup.json"]))!["tree"];
+        Assert.Equal(Golden("golden-tree.txt").Replace("Room: Room 4.12\n\n", "", StringComparison.Ordinal), Normalize(tree!));
     }
 
     [Fact]

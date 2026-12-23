@@ -1,0 +1,28 @@
+name: Screenshot
+description: One PNG per V2 tab from an app that is already built (#830), uploaded for screenshots-publish.yml.
+inputs:
+  app:
+    description: Command that starts the built app.
+    required: true
+  file:
+    description: windows-dark.png or macos-light.png.
+    required: true
+  theme:
+    description: dark or light.
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        APP: ${{ inputs.app }}
+        FILE: ${{ inputs.file }}
+        THEME: ${{ inputs.theme }}
+      run: |
+        mkdir -p shots
+        $APP --screenshot "$PWD/shots/$FILE" --theme "$THEME" --design --tab Tree,Overview,Tests,Log,Export,Settings,About
+        test -s "shots/${FILE%.png}-tree.png"
+    - uses: actions/upload-artifact@v7
+      with:
+        name: screenshot-${{ inputs.file }}
+        path: shots/*.png

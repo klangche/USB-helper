@@ -1,0 +1,42 @@
+# Controlroom: when a pull request merges into the release branch (`Release
+# branch:` in `## Project`, default main), opens one issue with a checkbox and
+# a direct link for each step listed in .controlroom/release-steps.json
+# {"steps": [{"title": "...", "url": "..."}]}. No steps file: does nothing.
+name: release-steps
+on:
+  pull_request:
+    types: [closed]
+permissions:
+  issues: write
+  contents: read
+jobs:
+  steps:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          PR: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          release=$(sed -n 's/^- Release branch: *//p' AGENTS.md | head -1)
+          release=${release:-main}
+          [ "$BASE" = "$release" ] || exit 0
+          f=.controlroom/release-steps.json
+          [ -f "$f" ] && [ "$(jq '.steps | length' "$f")" -gt 0 ] || exit 0
+          version=$(printf '%s' "$TITLE" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)
+          title="After release ${version:-#$PR}: manual steps"
+          [ -z "$(gh issue list --state all --search "\"$title\" in:title" --json title --jq ".[] | select(.title == \"$title\") | .title")" ] || exit 0
+          {
+            printf 'Steps only a person can do after release #%s (%s):\n\n' "$PR" "$TITLE"
+            jq -r '.steps[] | "- [ ] " + .title + (if .url then ": " + .url else "" end)' "$f"
+          } > body.md
+          gh label create release --color 0e8a16 --description "Release" 2>/dev/null || true
+          gh issue create --title "$title" --body-file body.md --label release --assignee "$OWNER" ||
+            gh issue create --title "$title" --body-file body.md --label release

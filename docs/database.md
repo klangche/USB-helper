@@ -189,7 +189,8 @@ limits:  # the numbers, for every device unless a scope below says otherwise
   menu greys out the others while the philosophy is selected; a tick on one of them is kept but not judged.
   A name that is not in `platforms/` is an error with the file and line.
 - The line shown when hovering the ⓘ next to a guide in the menu (#397) is generated from its rules, with the words from the strings file, for example
-  "hub chain max 5; USB 2: hub chain max 2; cameras and audio: tiers recommended 3, max 4".
+  one line per limit, "Hubs in front: max 5" then "Camera and audio: recommended ≤3, max 4". The details panel and a camera or audio
+  symbol's hover use the same lines.
 
 ```yaml
 name: Ochno

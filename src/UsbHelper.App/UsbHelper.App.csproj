@@ -45,6 +45,24 @@
     <PackageReference Include="PDFtoImage" Version="5.2.1" />
     <!-- Reads company logos in SVG (#228) and draws them in the PDF report (#231). -->
     <PackageReference Include="Svg.Skia" Version="5.1.1" />
+    <!-- Plays and records audio for the microphone and speaker tests (#872): miniaudio, one code path on Windows and macOS (#605). -->
+    <PackageReference Include="SoundFlow" Version="1.4.2" />
+  </ItemGroup>
+
+  <!-- A musical test tone, when there is one (#900): drop a WAV named test-tone.wav into Resources and the speaker's Test tone
+       plays it instead of the plain tone. No such file, no change. The wildcard keeps the build working without it. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\test-ton?.wav" LogicalName="test-tone.wav" />
+  </ItemGroup>
+
+  <!-- The music the speaker tests play (the music branch): release/database.sh puts its WAV files in music/. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\music\*.wav" LogicalName="music/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- The licences of what the app ships with: next to the app in every package (zip, .msi, Store .msix, Mac bundle). -->
+  <ItemGroup>
+    <None Include="..\..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- The icon in the About window. -->

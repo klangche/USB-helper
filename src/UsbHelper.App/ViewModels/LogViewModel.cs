@@ -24,11 +24,28 @@ public sealed class LogViewModel
     /// <summary>Called with each user action here, for the log and the aliveness strip (#714); set by the main view model.</summary>
     public Action<string>? Did { get; set; }
 
+    /// <summary>Empties the log, as a refresh that clears it does; the entries are logged again as they happen.</summary>
+    public void Clear() => log.Clear();
+
     /// <summary>The log was written to a file: from the menu, the log window or the session popup alike (#714).</summary>
     public void Saved() => Did?.Invoke(Strings.DidSavedLog);
 
     public string ExportFileName => $"usb-helper-log-{DateTime.Now.ToString("yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture)}.txt";
 
     /// <summary>The whole log as plain text, unknown findings included.</summary>
-    public string Export() => log.Export();
+    public string Export() => shown ?? log.Export();
+
+    // A report file's log, while one is open: shown and saved in place of this computer's.
+    private string? shown;
+
+    /// <summary>Shows <paramref name="fileLog"/> (an opened file's log text) in place of this computer's log; null brings this computer's back.</summary>
+    public void Show(string? fileLog)
+    {
+        shown = fileLog;
+        Lines.Clear();
+        foreach (var line in fileLog == null ? log.Entries.Select(entry => entry.ToString()) : fileLog.Split('\n', StringSplitOptions.TrimEntries))
+        {
+            Lines.Add(line);
+        }
+    }
 }

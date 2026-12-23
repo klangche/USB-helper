@@ -150,7 +150,7 @@ public class PortTestingTests
         Assert.Equal(first.From.Id, second.From.Id);
         Assert.Empty(second.NotBack);
         Assert.Empty(history.Missing(Asus(dock: true)));
-        Assert.Empty(history.Reconnected(Asus(dock: true)));
+        Assert.NotEmpty(history.Reconnected(Asus(dock: true))); // Back on the same port is a drop that returned, not a move.
     }
 
     [Fact]
@@ -191,6 +191,22 @@ public class PortTestingTests
 
         Assert.Empty(history.Reconnected(Computer(1)));
         Assert.Empty(history.Missing(Computer(1)));
+    }
+
+    // A setup that drops and comes back on the same port (jitter, a flaky cable) keeps its reconnect warning;
+    // only a move to another port clears it.
+    [Fact]
+    public void BackOnTheSamePortStaysReconnected()
+    {
+        var history = new SessionHistory();
+        var testing = new PortTesting();
+        history.Record(Computer(1));
+        testing.Note(Computer(1), Empty);
+        history.Record(Empty);
+        history.Record(Computer(1));
+        history.ApplyMove(testing.Note(Empty, Computer(1))!);
+
+        Assert.NotEmpty(history.Reconnected(Computer(1)));
     }
 
     [Fact]

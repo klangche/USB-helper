@@ -34,11 +34,6 @@ public interface IMainWindowActions
     /// </summary>
     void ExportSetup();
 
-    /// <summary>Opens the visual overview (#694) in a popup. Nothing by default, for views without it.</summary>
-    void ShowOverview()
-    {
-    }
-
     /// <summary>Opens the Tests window (#715). Nothing by default, for views without it.</summary>
     void ShowTests()
     {
@@ -55,6 +50,16 @@ public interface IMainWindowActions
     /// </summary>
     void ConfirmRefresh();
 
+    /// <summary>File > Open file...: asks for a report JSON and shows it (view mode). Nothing by default, for views without it.</summary>
+    void OpenFile()
+    {
+    }
+
+    /// <summary>Closes the open file and shows this computer again. Nothing by default, for views without it.</summary>
+    void CloseFile()
+    {
+    }
+
     /// <summary>Puts <paramref name="text"/> on the clipboard.</summary>
     void CopyText(string text);
 
@@ -63,7 +68,7 @@ public interface IMainWindowActions
     {
     }
 
-    /// <summary>Opens the report popup (type, title, notes), saves the report zip and opens the GitHub form. Nothing by default, for views without it.</summary>
+    /// <summary>Opens the report popup (type, title, notes), saves the report file and opens the GitHub form. Nothing by default, for views without it.</summary>
     void ShowReport(ReportKind kind)
     {
     }

@@ -60,16 +60,7 @@ jobs:
   shoot:
     needs: find
     if: needs.find.outputs.ref != ''
-    strategy:
-      matrix:
-        include:
-          - os: windows-latest
-            file: windows-dark.png
-            theme: dark
-          - os: macos-latest
-            file: macos-light.png
-            theme: light
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
         with:
@@ -96,13 +87,13 @@ jobs:
         shell: bash
         timeout-minutes: 5
         run: |
-          dotnet src/UsbHelper.App/bin/Release/net10.0/UsbHelper.dll --screenshot "$PWD/${{ matrix.file }}" --theme ${{ matrix.theme }}
-          test -s "${{ matrix.file }}"
+          dotnet src/UsbHelper.App/bin/Release/net10.0/UsbHelper.dll --screenshot "$PWD/windows-dark.png" --theme dark
+          test -s windows-dark.png
 
       - uses: actions/upload-artifact@v7
         with:
-          name: screenshot-${{ matrix.theme }}
-          path: ${{ matrix.file }}
+          name: screenshot-dark
+          path: windows-dark.png
 
   # The opened disk image (#711), from the .dmg of the release: macos.yml attaches it some minutes after the Release run,
   # so a stable tag waits for it (up to an hour). Any other ref takes the newest release, beta or stable, that has one.
@@ -138,16 +129,34 @@ jobs:
           echo "Disk image of $tag"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
+  # One Mac for both Mac pictures: the app in light mode and the opened disk image.
   dmg:
-    needs: find-dmg
+    needs: [find, find-dmg]
     runs-on: macos-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: release
+          ref: ${{ needs.find.outputs.ref }}
 
-      - name: Screenshot
+      - run: bash release/database.sh
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Screenshot of the app
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          REF: ${{ needs.find.outputs.ref }}
+        run: |
+          version=()
+          if [[ "$REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then version=("-p:Version=${REF#v}"); fi
+          dotnet build src/UsbHelper.App -c Release -f net10.0 ${version[@]+"${version[@]}"}
+          dotnet src/UsbHelper.App/bin/Release/net10.0/UsbHelper.dll --screenshot "$PWD/macos-light.png" --theme light
+
+      - name: Screenshot of the disk image
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -158,8 +167,8 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: screenshot-dmg
-          path: macos-dmg.png
+          name: screenshot-mac
+          path: macos-*.png
 
   # Only this job can write to the repository: the screenshots branch, never main or dev.
   publish:
@@ -181,4 +190,4 @@ jobs:
       - name: Push to the screenshots branch
         env:
           TAG: ${{ needs.find.outputs.ref }}
-        run: release/screenshots-update.sh shots/windows-dark.png shots/macos-light.png shots/macos-dmg.png
+        run: release/screenshots-update.sh shots/*.png

@@ -2,8 +2,10 @@ name: Clean up branches
 
 # Started by hand from the Actions tab (#323), so the owner can tidy branches from GitHub web alone.
 # Deletes a branch only when its work is already in dev or main, or its pull request was merged.
-# main, dev and database are never touched; every other branch is listed in the run summary, not deleted.
+# Also runs every Monday at 06:00 UTC. main, dev, database, screenshots, downloads and design are never touched; every other branch is listed in the run summary, not deleted.
 on:
+  schedule:
+    - cron: "0 6 * * 1"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -33,7 +35,7 @@ jobs:
           git fetch --quiet --prune origin '+refs/heads/*:refs/remotes/origin/*'
           deleted=() kept=()
           while read -r branch; do
-            case "$branch" in main|dev|database|HEAD) continue ;; esac
+            case "$branch" in main|dev|database|screenshots|downloads|design|HEAD) continue ;; esac
             reason=""
             if git merge-base --is-ancestor "origin/$branch" origin/dev; then
               reason="its work is in dev"

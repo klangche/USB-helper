@@ -38,22 +38,39 @@ public class CompanyAndLicenceTests
         return copied[^1];
     }
 
+    // Owner 2026-12-17: a report goes public on GitHub, so the licence email, company and room are never in it.
     [Fact]
-    public void TheCopiedTreeNamesCompanyRoomAndEmailWhenUnlocked()
+    public void TheReportFileLeavesOutEmailCompanyAndRoom()
+    {
+        Unlock();
+        using var buffer = new MemoryStream();
+
+        viewModel.WriteReportJson(buffer, ReportKind.NewMachine, "Mine", "", new DateTime(2026, 12, 17, 12, 0, 0), $"crashed for {TestEmail} in Acme AB");
+
+        var text = Encoding.UTF8.GetString(buffer.ToArray());
+        Assert.Contains("crash_log", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(TestEmail, text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Acme AB", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Room 4.12", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheCopiedTreeNamesCompanyAndRoomButNeverTheEmail()
     {
         Unlock();
 
-        Assert.Equal(string.Join(Environment.NewLine, "Company: Acme AB", "Room: Room 4.12", $"Licensed to: {TestEmail}", "",
-            TreeText.Render(viewModel.Roots[0])), CopiedTree());
+        var copied = CopiedTree();
+        Assert.StartsWith(string.Join(Environment.NewLine, "Company: Acme AB", "Room: Room 4.12", "", TreeText.Render(viewModel.Roots[0])), copied);
+        Assert.DoesNotContain(TestEmail, copied, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
     public void WhileLockedOnlyTheRoomIsNamed()
     {
-        Assert.Equal(string.Join(Environment.NewLine, "Room: Room 4.12", "", TreeText.Render(viewModel.Roots[0])), CopiedTree());
+        Assert.StartsWith(string.Join(Environment.NewLine, "Room: Room 4.12", "", TreeText.Render(viewModel.Roots[0])), CopiedTree());
 
         viewModel.RoomName = "";
-        Assert.Equal(TreeText.Render(viewModel.Roots[0]), CopiedTree());
+        Assert.StartsWith(TreeText.Render(viewModel.Roots[0]), CopiedTree());
     }
 
     [Fact]
@@ -84,24 +101,24 @@ public class CompanyAndLicenceTests
     }
 
     [Fact]
-    public void TheSetupExportHoldsCompanyRoomAndEmail()
+    public void TheFullJsonHoldsNeitherCompanyRoomNorEmail()
     {
         Unlock();
 
         var files = Export();
 
         var setup = SetupFile.FromJson(files["setup.json"]);
-        Assert.Equal(("Acme AB", "Room 4.12", TestEmail), (setup.CompanyName, setup.RoomName, setup.LicensedTo));
-        Assert.StartsWith("Company: Acme AB", files["tree.txt"], StringComparison.Ordinal);
-        Assert.StartsWith($"Company: Acme AB{Environment.NewLine}Licensed to: {TestEmail}", files["log.txt"], StringComparison.Ordinal);
+        Assert.Equal((null, null, null), (setup.CompanyName, setup.RoomName, setup.LicensedTo));
+        Assert.DoesNotContain("Acme", files["setup.json"], StringComparison.Ordinal);
+        Assert.DoesNotContain(TestEmail, files["setup.json"], StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
-    public void WhileLockedTheSetupExportHasOnlyTheRoom()
+    public void WhileLockedTheFullJsonHasNoRoomEither()
     {
         var setup = SetupFile.FromJson(Export()["setup.json"]);
 
-        Assert.Equal((null, "Room 4.12", null), (setup.CompanyName, setup.RoomName, setup.LicensedTo));
+        Assert.Equal((null, null, null), (setup.CompanyName, setup.RoomName, setup.LicensedTo));
     }
 
     // The computer profile is database data: company-neutral and free of personal data.

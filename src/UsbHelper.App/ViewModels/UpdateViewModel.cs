@@ -9,7 +9,7 @@ namespace UsbHelper.App.ViewModels;
 /// The update popup (#123, #131): shown while <see cref="IsOffered"/>. <see cref="CheckAsync"/> runs after the window
 /// shows and never blocks it; when a newer stable release or beta exists, the popup offers each with "Skip". Help > Check
 /// for updates (<see cref="CheckNow"/>) runs it again and also says when there is nothing newer or the check failed. A
-/// picked release: an .msi install downloads and verifies the .msi (#124), and the macOS app the .dmg (#450), and hands it to
+/// picked release: an .msi install downloads and verifies the .msi (#124), and the macOS app the .dmg (#450), and keeps it until the user presses "Restart and update", which hands it to
 /// <paramref name="restart"/>; the portable app, and a macOS app that cannot replace itself, open the release's page in the
 /// browser and do not download or replace themselves (#131, #163).
 /// </summary>
@@ -42,6 +42,10 @@ public sealed class UpdateViewModel(
     private bool isBusy;
     private string? status;
 
+    // The downloaded and verified file, waiting for the user to press "Restart and update"; null when none waits.
+    private string? readyFile;
+    private Release? readyRelease;
+
     // The running download (#489), so Cancel can stop it; null when none runs. Cancel sets cancelled, so the download's
     // own timeout still reads as a failure.
     private CancellationTokenSource? downloading;
@@ -67,17 +71,35 @@ public sealed class UpdateViewModel(
             if (SetField(ref isBusy, value))
             {
                 OnPropertyChanged(nameof(CanChoose));
+                OnPropertyChanged(nameof(CanPick));
                 OnPropertyChanged(nameof(CanCancel));
             }
         }
     }
 
-    public bool CanChoose => !IsBusy;
+    public bool CanChoose => !IsBusy && !IsReady;
 
-    /// <summary>True while a download runs: Cancel is shown (#489).</summary>
-    public bool CanCancel => IsBusy;
+    /// <summary>The release buttons work unless a download runs; once it is ready, the chosen one reads "Restart and update".</summary>
+    public bool CanPick => !IsBusy;
 
-    /// <summary>Stops the running download (#489); the partial file is deleted and this version keeps running.</summary>
+    /// <summary>True once the download has finished (100%): "Restart and update" is shown, and Cancel still works.</summary>
+    public bool IsReady => readyFile != null;
+
+    /// <summary>True while a download runs or waits for the restart: Cancel is shown (#489).</summary>
+    public bool CanCancel => IsBusy || IsReady;
+
+    /// <summary>Installs the downloaded file and closes this app; only after the user pressed it.</summary>
+    public RelayCommand RestartNow => new(() =>
+    {
+        if (readyFile is { } file)
+        {
+            Step?.Invoke(Strings.AlivenessUpdateInstalling);
+            log.Add($"Installing {file}");
+            restart(file);
+        }
+    });
+
+    /// <summary>Stops the running download (#489), or drops a finished one; the file is deleted and this version keeps running.</summary>
     public RelayCommand Cancel => new(() =>
     {
         if (downloading != null)
@@ -85,7 +107,32 @@ public sealed class UpdateViewModel(
             cancelled = true;
             downloading.Cancel();
         }
+        else if (readyFile is { } file)
+        {
+            SetReady(null, null);
+            try
+            {
+                File.Delete(file);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                log.Add($"Could not delete {file}: {e.Message}");
+            }
+            log.Add("Update cancelled before the restart");
+            Status = Strings.UpdateCancelled;
+        }
     });
+
+    private void SetReady(string? file, Release? release)
+    {
+        readyFile = file;
+        readyRelease = release;
+        OnPropertyChanged(nameof(IsReady));
+        OnPropertyChanged(nameof(StableText));
+        OnPropertyChanged(nameof(BetaChoices));
+        OnPropertyChanged(nameof(CanChoose));
+        OnPropertyChanged(nameof(CanCancel));
+    }
 
     public string Message
     {
@@ -100,6 +147,25 @@ public sealed class UpdateViewModel(
         private set => SetField(ref closeText, value);
     }
 
+    /// <summary>How long after the last check a closing window or dialog starts a new one.</summary>
+    public TimeSpan StaleAfter { get; set; } = TimeSpan.FromMinutes(30);
+
+    private DateTime lastCheck = DateTime.UtcNow;
+
+    /// <summary>
+    /// Called when a window or dialog inside the app closes. When the app has been open longer than <see cref="StaleAfter"/>
+    /// since its last check, it checks again, quietly like the check at start; never while a popup or download is open,
+    /// and never when checking is off in the settings.
+    /// </summary>
+    public Task CheckIfStaleAsync()
+    {
+        if (IsOffered || IsBusy || !settings.CheckForUpdatesAtStart || DateTime.UtcNow - lastCheck < StaleAfter)
+        {
+            return Task.CompletedTask;
+        }
+        return CheckAsync();
+    }
+
     /// <summary>The last check started from the menu.</summary>
     public Task Checking { get; private set; } = Task.CompletedTask;
 
@@ -107,11 +173,15 @@ public sealed class UpdateViewModel(
     public RelayCommand CheckNow => new(() => Checking = CheckAsync(fromMenu: true));
 
     /// <summary>The stable choice's text, or null when no newer stable release exists.</summary>
-    public string? StableText => found?.Stable is { } stable ? string.Format(CultureInfo.CurrentCulture, Strings.UpdateToStable, stable.Version) : null;
+    public string? StableText => IsReady ? (readyRelease == found?.Stable ? Strings.UpdateRestart : null)
+        : found?.Stable is { } stable ? string.Format(CultureInfo.CurrentCulture, Strings.UpdateToStable, stable.Version) : null;
 
     /// <summary>One choice per newer beta line, newest line first (#511); empty when no newer beta exists.</summary>
     public IReadOnlyList<UpdateChoice> BetaChoices => found?.Betas
-        .Select(beta => new UpdateChoice(string.Format(CultureInfo.CurrentCulture, Strings.UpdateToBeta, beta.Version), new(() => _ = InstallAsync(beta))))
+        .Where(beta => !IsReady || beta == readyRelease)
+        .Select(beta => IsReady
+            ? new UpdateChoice(Strings.UpdateRestart, RestartNow)
+            : new UpdateChoice(string.Format(CultureInfo.CurrentCulture, Strings.UpdateToBeta, beta.Version), new(() => _ = InstallAsync(beta))))
         .ToList() ?? [];
 
     /// <summary>The hint that a choice opens the release page (portable, macOS that cannot replace itself); null when it installs or with nothing to choose.</summary>
@@ -125,7 +195,17 @@ public sealed class UpdateViewModel(
         private set => SetField(ref status, value);
     }
 
-    public RelayCommand UpdateToStable => new(() => _ = InstallAsync(stable: true));
+    public RelayCommand UpdateToStable => new(() =>
+    {
+        if (IsReady)
+        {
+            RestartNow.Execute(null);
+        }
+        else
+        {
+            _ = InstallAsync(stable: true);
+        }
+    });
 
     public RelayCommand Skip => new(() =>
     {
@@ -157,6 +237,7 @@ public sealed class UpdateViewModel(
         {
             return; // a download runs; its popup stays
         }
+        lastCheck = DateTime.UtcNow;
         Step?.Invoke(Strings.AlivenessUpdateSearching);
         UpdateCheckResult result;
         try
@@ -175,10 +256,8 @@ public sealed class UpdateViewModel(
             log.Add(settings.BetasUnlocked ? "Betas are off in the settings: the beta is not offered" : "Beta updates need an unlock code: the beta is not offered");
         }
         var newer = result.Stable != null || result.Betas.Count > 0;
-        if (newer)
-        {
-            Step?.Invoke(Strings.AlivenessUpdateFound);
-        }
+        // The strip always says how the check ended, also at start and when nothing is shown.
+        Step?.Invoke(newer ? Strings.AlivenessUpdateFound : result.SkippedBecause != null ? Strings.AlivenessUpdateFailed : Strings.AlivenessUpdateNone);
         if (!newer && !fromMenu)
         {
             return; // nothing to show; a popup the menu's check opened meanwhile stays
@@ -249,10 +328,11 @@ public sealed class UpdateViewModel(
                 }
             }
             await VerifiedDownload.DownloadAsync(http, release, file, ((IProgress<int>)progress).Report, cancel.Token);
-            log.Add($"Downloaded {release.Version} to {file}; installing it");
+            log.Add($"Downloaded {release.Version} to {file}; waiting for the restart");
             Step?.Invoke(Strings.AlivenessUpdateDownloaded);
-            Step?.Invoke(Strings.AlivenessUpdateInstalling);
-            restart(file);
+            IsBusy = false;
+            SetReady(file, release);
+            Status = string.Format(CultureInfo.CurrentCulture, Strings.UpdateReady, release.Version);
         }
         catch (OperationCanceledException) when (cancelled)
         {

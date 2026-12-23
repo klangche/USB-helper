@@ -78,7 +78,27 @@ public sealed class EventLog(TimeProvider? clock = null)
     {
         var entry = new LogEntry(clock.GetLocalNow(), text);
         entries.Add(entry);
-        Added?.Invoke(entry);
+        if (heldAt < 0)
+        {
+            Added?.Invoke(entry);
+        }
+    }
+
+    // While a report file is viewed (owner 2026-12-22) what judging it writes is held back: not shown, not announced, and dropped
+    // again by Release, so this computer's log never holds the file's lines.
+    private int heldAt = -1;
+
+    /// <summary>Starts holding back new entries (see above); does nothing when already holding.</summary>
+    public void Hold() => heldAt = heldAt < 0 ? entries.Count : heldAt;
+
+    /// <summary>Drops the entries made since <see cref="Hold"/> and shows new ones again.</summary>
+    public void Release()
+    {
+        if (heldAt >= 0)
+        {
+            entries.RemoveRange(heldAt, entries.Count - heldAt);
+            heldAt = -1;
+        }
     }
 
     /// <summary>
@@ -95,7 +115,10 @@ public sealed class EventLog(TimeProvider? clock = null)
                 : $"System log: {node.Name} {SystemLogEvent.Text(item.Kind)}";
             var entry = new LogEntry(TimeZoneInfo.ConvertTime(item.Time, clock.LocalTimeZone), text);
             entries.Add(entry);
-            Added?.Invoke(entry);
+            if (heldAt < 0)
+            {
+                Added?.Invoke(entry);
+            }
         }
     }
 

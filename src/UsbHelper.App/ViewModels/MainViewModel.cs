@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
 using UsbHelper.App.Licensing;
-using UsbHelper.App.Overview;
 using UsbHelper.App.Report;
 using UsbHelper.App.Resources;
 using UsbHelper.App.Settings;
@@ -19,18 +18,30 @@ namespace UsbHelper.App.ViewModels;
 /// A platform or computer profile in one of the checkbox lists. Unchecked at start, except the platform profile of the
 /// detected operating system and processor.
 /// </summary>
-public sealed class ProfileOption(string label, ResolvedProfile profile) : ObservableObject
+public sealed class ProfileOption(string label, ResolvedProfile profile, SimulatedLaptop? laptop = null) : ObservableObject
 {
+    /// <summary>The simulated laptop this line stands for (#774), or null for a system or a database computer.</summary>
+    public SimulatedLaptop? Laptop { get; } = laptop;
+
+    /// <summary>The hover: where a simulated laptop's hub count comes from; null for the others.</summary>
+    public string? Tip => Laptop?.Source;
+
     private bool isChecked;
 
     public string Label { get; } = label;
+
+    /// <summary>The name in the Computers menu: without the bracket ("ASUS ExpertBook B5402"); <see cref="MenuTip"/> has the rest.</summary>
+    public string MenuLabel => Laptop != null && Label.IndexOf(" (", StringComparison.Ordinal) is > 0 and var cut ? Label[..cut] : ShortLabel;
+
+    /// <summary>The hover in the Computers menu: the full name, then where its numbers come from.</summary>
+    public string MenuTip => Tip is { Length: > 0 } source ? $"{Label}{Environment.NewLine}{source}" : Label;
 
     /// <summary>
     /// The name in the window: "macOS M-series" for an operating system, brand and model, "ASUSTeK ROG Strix G713RW", for
     /// a computer; <see cref="Label"/> when another option has the same short name, as two Macs can. Exports and the log
     /// keep <see cref="Label"/>.
     /// </summary>
-    public string ShortLabel { get; private set; } = ShortName(profile) ?? label;
+    public string ShortLabel { get; private set; } = laptop?.Name ?? ShortName(profile) ?? label;
 
     private static string? ShortName(ResolvedProfile profile) => profile.Find("manufacturer")?.Scalar is string manufacturer
             ? MainViewModel.BrandAndModel(manufacturer, profile.Find("name")?.Scalar as string ?? profile.Find("model")?.Scalar as string)
@@ -56,6 +67,9 @@ public sealed class ProfileOption(string label, ResolvedProfile profile) : Obser
         get => isChecked;
         set => SetField(ref isChecked, value);
     }
+
+    /// <summary>The chip's cross in the Computers menu: unticks this line.</summary>
+    public RelayCommand Untick => field ??= new RelayCommand(() => IsChecked = false);
 
     /// <summary>The chip's name in the profile menu, for example <c>M-series</c>; the computer's label for a computer.</summary>
     public string ChipLabel => Profile.ChipName is { Length: > 0 } chip ? chip : Label;
@@ -288,10 +302,10 @@ public sealed record DisconnectedItem(string Text, RelayCommand Clear);
 /// </summary>
 public sealed class MainViewModel : ObservableObject
 {
-    private readonly SessionHistory history = new();
+    private SessionHistory history = new();
 
     // The setup on each of the computer's ports this session (#342).
-    private readonly PortTesting ports = new();
+    private PortTesting ports = new();
     private IReadOnlyList<Finding> portFindings = [];
     private readonly EventLog log;
 
@@ -299,7 +313,7 @@ public sealed class MainViewModel : ObservableObject
     public AlivenessViewModel Aliveness { get; } = new();
 
     /// <summary>The Tests window (#587, #715): Speed and Reconnects between Start and Stop, with a live log.</summary>
-    public TestsViewModel Tests => field ??= new TestsViewModel(() => new TestsSnapshot(tree, otherHalves)) { Did = UserDid };
+    public TestsViewModel Tests => field ??= new TestsViewModel(() => new TestsSnapshot(tree, otherHalves)) { Did = UserDid, RoomName = () => RoomName, WarningsChanged = ApplyTestWarnings };
 
     /// <summary>
     /// A user action (#714): one log line, and the same text as a label on the aliveness strip, so the two never disagree.
@@ -319,8 +333,8 @@ public sealed class MainViewModel : ObservableObject
 
     // The USB 2 halves of hubs shown as one, from the last tree shown, for the hub sums of the Speed test.
     private IReadOnlyDictionary<string, HubHalf> otherHalves = new Dictionary<string, HubHalf>();
-    private readonly Func<IReadOnlyList<DisplayMonitor>?> readMonitors;
-    private readonly ComputerIdentity identity;
+    private Func<IReadOnlyList<DisplayMonitor>?> readMonitors;
+    private ComputerIdentity identity;
     // The user's marks for active cables and extenders per port id: each adds its hubs and tiers (#307). They last
     // while the app runs.
     private readonly Dictionary<string, CableMark> marks = [];
@@ -384,6 +398,10 @@ public sealed class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(BrandingName));
                 OnPropertyChanged(nameof(BrandingLogo)); // Also when a new logo replaced the old one under the same path.
             }
+            if (e.PropertyName == nameof(SettingsViewModel.ActiveTheme))
+            {
+                OnPropertyChanged(nameof(UsesDesign));
+            }
             if (e.PropertyName == nameof(SettingsViewModel.CompanyName))
             {
                 LogCompanyAndLicence();
@@ -405,12 +423,7 @@ public sealed class MainViewModel : ObservableObject
         Log = new LogViewModel(this.log) { Did = UserDid };
         this.readMonitors = readMonitors ?? (() => null);
         this.identity = identity;
-        ShortHostName = ShortHostNameFor(null, identity);
-        HostName = HostNameFor(null, identity);
-        DetectedComputerDetail = string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer,
-            $"{identity.Manufacturer ?? Strings.UnknownValue} {identity.Model ?? Strings.UnknownValue}");
-        DetectedComputer = string.IsNullOrWhiteSpace(identity.Manufacturer) || string.IsNullOrWhiteSpace(identity.Model) ? DetectedComputerDetail
-            : string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer, BrandAndModel(identity.Manufacturer, identity.Model));
+        SetIdentity(identity);
         ExportProfileCommand = new RelayCommand(ReportMachine, () => CanExport);
         SubmitBugCommand = new RelayCommand(() => Window?.ShowReport(ReportKind.Bug));
         ExportLogCommand = new RelayCommand(() => Window?.ExportLog());
@@ -424,10 +437,22 @@ public sealed class MainViewModel : ObservableObject
             Window?.CopyText(TreeWithHeader());
         }, () => Roots.Count > 0);
         ExportSetupCommand = new RelayCommand(() => Window?.ExportSetup(), () => Roots.Count > 0);
-        ShowOverviewCommand = new RelayCommand(() => Window?.ShowOverview(), () => Roots.Count > 0);
         ShowLogCommand = new RelayCommand(() => Window?.ShowLog());
         ShowTestsCommand = new RelayCommand(() => Window?.ShowTests());
-        RefreshCommand = new RelayCommand(() => Window?.ConfirmRefresh(), () => !IsLoading);
+        RefreshCommand = new RelayCommand(() => Window?.ConfirmRefresh(), () => !IsLoading && !IsViewing);
+        RefreshOrCloseCommand = new RelayCommand(() =>
+        {
+            if (IsViewing)
+            {
+                Window?.CloseFile();
+            }
+            else
+            {
+                Window?.ConfirmRefresh();
+            }
+        }, () => IsViewing || !IsLoading);
+        OpenFileCommand = new RelayCommand(() => Window?.OpenFile());
+        CloseFileCommand = new RelayCommand(() => Window?.CloseFile(), () => IsViewing);
     }
 
     /// <summary>File > Refresh and the toolbar's Refresh button (#206): the window asks what to clear.</summary>
@@ -643,34 +668,8 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// The laptop simulated (#774), or null: the connected setup is judged as if plugged into it, its built-in hubs counted
-    /// as tiers, as when this computer is measured. Off at every start.
-    /// </summary>
-    public SimulatedLaptop? SimulatedLaptop
-    {
-        get;
-        set
-        {
-            if (SetField(ref field, value))
-            {
-                OnPropertyChanged(nameof(MeasuringComputer));
-                if (Roots.Count > 0)
-                {
-                    Refresh();
-                }
-            }
-        }
-    }
-
-    /// <summary>Stops simulating a laptop (#774).</summary>
-    public RelayCommand ClearSimulatedLaptop => field ??= new RelayCommand(() => SimulatedLaptop = null);
-
-    /// <summary>The laptops to pick from, for the menu (#774).</summary>
-    public IReadOnlyList<SimulatedLaptop> SimulatedLaptops => SimulatedLaptop.All;
-
-    /// <summary>The computer's own hubs are counted: this computer is measured, or a laptop is simulated (#774).</summary>
-    private bool MeasuringComputer => IncludeThisComputer || SimulatedLaptop != null;
+    /// <summary>The computer's own hubs are counted: this computer is measured. A simulated laptop is its own result row (#774).</summary>
+    private bool MeasuringComputer => IncludeThisComputer;
 
     /// <summary>The database format in use (#334), set at start: an update of this format replaces the database.</summary>
     public int DatabaseFormat { get; set; } = DatabaseFormats.Newest;
@@ -707,11 +706,25 @@ public sealed class MainViewModel : ObservableObject
         {
             IsChecked = platformTicked(profile.Id),
         }));
-        AddOptions(Computers, (loaded?.Computers.Values ?? []).Select(profile => new ProfileOption(ComputerLabel(profile), profile)
+        // One list (owner 2026-12-17): the laptops to simulate (#774), then the machines with known issues. Each ticked line is
+        // its own result row; a laptop is judged like its platform, with its built-in hubs counted as tiers.
+        var laptopOptions = SimulatedLaptop.All
+            .Where(laptop => loaded?.Platforms.ContainsKey(laptop.PlatformId) == true)
+            .Select(laptop =>
+            {
+                var id = $"simulated-{string.Concat(laptop.Name.ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : '-'))}";
+                return new ProfileOption(laptop.Name, loaded!.Platforms[laptop.PlatformId].WithId(id), laptop) { IsChecked = computerTicked(id) };
+            });
+        // A machine a measured laptop already stands for (same model identifier in its name) is listed once, as the laptop.
+        var listed = laptopOptions.ToList();
+        var fromDatabase = (loaded?.Computers.Values ?? []).Where(profile => profile.Find("model")?.Scalar is not string model
+            || !listed.Any(option => option.Label.Contains($"({model},", StringComparison.OrdinalIgnoreCase)));
+        AddOptions(Computers, listed.Concat(fromDatabase.Select(profile => new ProfileOption(ComputerLabel(profile), profile)
         {
             IsChecked = computerTicked(profile.Id),
-        }));
+        })));
         ProfileOption.KeepShortLabelsUnique([.. OperatingSystems, .. Computers]);
+        ComputerList = new ComputerPicker([.. Computers], Batch);
         foreach (var group in OperatingSystems.GroupBy(option => option.Profile.Platform)
             .OrderBy(group => PlatformOrder(group.Key)).ThenBy(group => group.First().Profile.PlatformName, StringComparer.CurrentCultureIgnoreCase))
         {
@@ -739,8 +752,7 @@ public sealed class MainViewModel : ObservableObject
             AddCustomOption(custom, custom != null && custom == picked);
             ShowsConversionOffer = custom?.File == CustomGuide.FileName && !Settings.CustomConversionOffered;
         }
-        ShortHostName = ShortHostNameFor(loaded, identity);
-        HostName = HostNameFor(loaded, identity);
+        SetIdentity(identity);
         guide = picked;
         OnPropertyChanged(nameof(Guide));
         OnGuideChanged();
@@ -859,6 +871,167 @@ public sealed class MainViewModel : ObservableObject
             log.Add($"Philosophy file tested: {fileName} has {e.Errors.Count} problem(s)");
             return string.Format(CultureInfo.CurrentCulture, Strings.TestPhilosophyProblems, fileName, e.Errors.Count, string.Join('\n', e.Errors));
         }
+    }
+
+    // The computer the window judges for: this one, or the one in the file being viewed.
+    private void SetIdentity(ComputerIdentity value)
+    {
+        identity = value;
+        ShortHostName = ShortHostNameFor(database, value);
+        HostName = HostNameFor(database, value);
+        DetectedComputerDetail = string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer,
+            $"{value.Manufacturer ?? Strings.UnknownValue} {value.Model ?? Strings.UnknownValue}");
+        DetectedComputer = string.IsNullOrWhiteSpace(value.Manufacturer) || string.IsNullOrWhiteSpace(value.Model) ? DetectedComputerDetail
+            : string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer, BrandAndModel(value.Manufacturer, value.Model));
+        OnPropertyChanged(nameof(DetectedComputer));
+        OnPropertyChanged(nameof(DetectedComputerDetail));
+        OnPropertyChanged(nameof(ShortHostName));
+        OnPropertyChanged(nameof(StatusScope));
+    }
+
+    // What this computer had when a file was opened, put back when it is closed. Live changes during the view are kept up to date in it.
+    private sealed record LiveState(
+        IReadOnlyList<UsbNode> Tree, IReadOnlyList<DisplayMonitor>? Monitors, Func<IReadOnlyList<DisplayMonitor>?> ReadMonitors,
+        ComputerIdentity Identity, Dictionary<string, CableMark> Marks, SessionHistory History, PortTesting Ports)
+    {
+        public IReadOnlyList<UsbNode> Tree { get; set; } = Tree;
+        public IReadOnlyList<DisplayMonitor>? Monitors { get; set; } = Monitors;
+    }
+
+    private LiveState? live;
+    private string? viewedLog;
+    private string? viewedOs;
+    private string? viewedDiagnostics;
+
+    /// <summary>True while a report JSON is open (owner 2026-12-22): the tree is the file's, and everything connected is ignored. Tests are off.</summary>
+    public bool IsViewing => live != null;
+
+    /// <summary>The banner: "Viewing file from ASUS ROG Strix G713RW, 2026-12-22"; null when no file is open.</summary>
+    public string? ViewingText
+    {
+        get;
+        private set => SetField(ref field, value);
+    }
+
+    /// <summary>File > Open file...: asks the window for a report JSON.</summary>
+    public RelayCommand OpenFileCommand { get; }
+
+    /// <summary>Close file, in place of Refresh while a file is open: back to this computer, live.</summary>
+    public RelayCommand CloseFileCommand { get; }
+
+    /// <summary>Why Tests is greyed out: a file is open. Null otherwise.</summary>
+    public string? TestsTip => IsViewing ? Strings.ViewingTestsOff : null;
+
+    /// <summary>The label of the button that was Refresh: "Close file" while a file is open.</summary>
+    public string RefreshOrCloseLabel => IsViewing ? "✕ " + Strings.CloseFile : Strings.Refresh + (OperatingSystem.IsMacOS() ? " ⌘R" : " Ctrl+R");
+
+    /// <summary>The sidebar's Refresh button: Refresh normally, Close file while a file is open.</summary>
+    public RelayCommand RefreshOrCloseCommand { get; }
+
+    /// <summary>
+    /// Opens a report or setup JSON for viewing. Returns null when it worked, else the reason it did not (the file is then not
+    /// opened and nothing changes). Old files load: <see cref="SetupFile.FromJson"/> reads every format of the file.
+    /// </summary>
+    public string? OpenFile(string fileName, string json)
+    {
+        if (database == null)
+        {
+            return Strings.CompareSetupNoDatabase;
+        }
+        SetupFile setup;
+        try
+        {
+            setup = SetupFile.FromJson(json);
+        }
+        catch (Exception e) when (e is System.Text.Json.JsonException or NotSupportedException or ArgumentException or InvalidOperationException or KeyNotFoundException or FormatException)
+        {
+            return string.Format(CultureInfo.CurrentCulture, Strings.ViewFileFailed, fileName, e.Message);
+        }
+        if (live == null)
+        {
+            live = new LiveState(tree, monitors, readMonitors, identity, new Dictionary<string, CableMark>(marks), history, ports);
+        }
+        // The log and the raw data of the file travel with it, so saving it again keeps them (null when the file has none).
+        using (var document = System.Text.Json.JsonDocument.Parse(json))
+        {
+            var root = document.RootElement;
+            viewedLog = root.ValueKind == System.Text.Json.JsonValueKind.Object && root.TryGetProperty("log", out var logText) && logText.ValueKind == System.Text.Json.JsonValueKind.String ? logText.GetString() : setup.Log;
+            viewedOs = setup.HostOs ?? (root.ValueKind == System.Text.Json.JsonValueKind.Object && root.TryGetProperty("computer", out var machine) && machine.ValueKind == System.Text.Json.JsonValueKind.Object
+                && machine.TryGetProperty("os", out var system) && system.ValueKind == System.Text.Json.JsonValueKind.String ? system.GetString() : null);
+            viewedDiagnostics = root.ValueKind == System.Text.Json.JsonValueKind.Object && root.TryGetProperty("diagnostics", out var raw) && raw.ValueKind == System.Text.Json.JsonValueKind.Object ? raw.GetRawText() : null;
+        }
+        history = new SessionHistory();
+        ports = new PortTesting();
+        marks.Clear();
+        foreach (var (id, mark) in setup.Marks)
+        {
+            marks[id] = mark;
+        }
+        var displays = setup.Displays;
+        readMonitors = () => displays;
+        SetIdentity(setup.Computer);
+        ViewingText = string.Format(CultureInfo.CurrentCulture, Strings.ViewingFile, HostName, setup.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        controllerSizes = [];
+        selectedControllerId = null;
+        following = true;
+        Aliveness.Paused = true; // the live line stops; plugging and unplugging are ignored until the file is closed
+        log.Add($"Viewing file {fileName}");
+        // The log shows the file's, and what judging the file writes is not kept: this computer's log stays its own.
+        log.Hold();
+        Log.Show(viewedLog ?? "");
+        tree = setup.Controllers;
+        history.Record(tree);
+        OnViewingChanged();
+        Refresh(displays);
+        return null;
+    }
+
+    /// <summary>Closes the open file and shows this computer again, with what happened meanwhile.</summary>
+    public void CloseFile()
+    {
+        if (live is not { } saved)
+        {
+            return;
+        }
+        live = null;
+        viewedLog = null;
+        viewedOs = null;
+        viewedDiagnostics = null;
+        ViewingText = null;
+        history = saved.History;
+        ports = saved.Ports;
+        marks.Clear();
+        foreach (var (id, mark) in saved.Marks)
+        {
+            marks[id] = mark;
+        }
+        readMonitors = saved.ReadMonitors;
+        SetIdentity(saved.Identity);
+        controllerSizes = [];
+        selectedControllerId = null;
+        following = true;
+        tree = saved.Tree;
+        Aliveness.Paused = false;
+        log.Release();
+        Log.Show(null);
+        log.Add("Closed the file; back to this computer");
+        OnViewingChanged();
+        Refresh(saved.Monitors);
+        // Watching starts again with what is plugged in now, not with what was plugged in when the file was opened.
+        RequestRefresh(clearLog: false, logged: false);
+    }
+
+    private void OnViewingChanged()
+    {
+        OnPropertyChanged(nameof(IsViewing));
+        OnPropertyChanged(nameof(RefreshOrCloseLabel));
+        OnPropertyChanged(nameof(TestsTip));
+        RefreshCommand.Refresh();
+        RefreshOrCloseCommand.Refresh();
+        CloseFileCommand.Refresh();
+        CopyTreeCommand.Refresh();
+        ExportSetupCommand.Refresh();
+        ExportProfileCommand.Refresh();
     }
 
     /// <summary>
@@ -1268,8 +1441,8 @@ public sealed class MainViewModel : ObservableObject
         !MeasuringComputer ? HostName
         : tree.Where(controller => controller.HiddenHubs > 0).DistinctBy(controller => controller.TierLimit).ToList() is [var measured]
             && tree.All(controller => controller.HiddenHubs == measured.HiddenHubs)
-            ? string.Format(CultureInfo.CurrentCulture, Strings.HostBuiltInHubs, SimulatedLaptop?.Name ?? HostName, measured.HiddenHubs, measured.TierLimit)
-            : SimulatedLaptop?.Name ?? HostName;
+            ? string.Format(CultureInfo.CurrentCulture, Strings.HostBuiltInHubs, HostName, measured.HiddenHubs, measured.TierLimit)
+            : HostName;
 
     /// <summary>"MacBook Pro (16-inch, 2021), measured" (#368): this computer's result, wherever it is listed.</summary>
     private string ThisComputerLabel => string.Format(CultureInfo.CurrentCulture, Strings.ThisComputerMeasured, HostName);
@@ -1300,12 +1473,19 @@ public sealed class MainViewModel : ObservableObject
     {
         get;
         private set => SetField(ref field, value);
-    }
+    } = "";
 
     /// <summary>Platform profiles: generic limits, for computers without a profile of their own. Empty until the database is loaded.</summary>
     public ObservableCollection<ProfileOption> OperatingSystems { get; } = [];
 
     public ObservableCollection<ProfileOption> Computers { get; } = [];
+
+    /// <summary>The Computers menu: grouped by brand, with a search and a tick-all per brand. Built again with the database.</summary>
+    public ComputerPicker ComputerList
+    {
+        get;
+        private set => SetField(ref field, value);
+    } = new([], change => change());
 
     /// <summary>The operating systems of the profile menu (#286), each with a tick per chip.</summary>
     public ObservableCollection<PlatformGroup> PlatformGroups { get; } = [];
@@ -1362,6 +1542,9 @@ public sealed class MainViewModel : ObservableObject
         name.EndsWith(" philosophy", StringComparison.OrdinalIgnoreCase) ? name[..^" philosophy".Length] : name;
 
     /// <summary>The profile menu's button (#625, #628): always "&lt;name&gt; philosophy" for the picked guide; "Philosophy" before one is picked.</summary>
+    /// <summary>The new design is chosen (owner-only test): the window shows <see cref="DesignShell"/> instead of the classic layout.</summary>
+    public bool UsesDesign => Settings.ActiveTheme.Id == Themes.AppTheme.DesignId;
+
     public string ProfileMenuText => guide is null
         ? Strings.ProfileMenu
         : string.Format(CultureInfo.CurrentCulture, Strings.ProfileMenuFor, GuideName);
@@ -1476,10 +1659,10 @@ public sealed class MainViewModel : ObservableObject
     public string NothingCheckedText => string.Format(CultureInfo.CurrentCulture, Strings.NothingChecked, ProfileMenuText);
 
     /// <summary>"Detected: ASUSTeK ROG Strix G713RW_G713RW": brand and model, short; the hover has <see cref="DetectedComputerDetail"/>.</summary>
-    public string DetectedComputer { get; }
+    public string DetectedComputer { get; private set; } = "";
 
     /// <summary>"Detected: ASUSTeK COMPUTER INC. ROG Strix G713RW_G713RW": manufacturer and model as the computer reports them.</summary>
-    public string DetectedComputerDetail { get; }
+    public string DetectedComputerDetail { get; private set; } = "";
 
     /// <summary>A profile can only be exported when the computer reports manufacturer and model: its id comes from them.</summary>
     public bool CanExport => !IsLoading && !string.IsNullOrWhiteSpace(identity.Manufacturer) && !string.IsNullOrWhiteSpace(identity.Model);
@@ -1490,7 +1673,10 @@ public sealed class MainViewModel : ObservableObject
             OperatingSystemName());
 
     // #525: the operating system and version for the computer file, "macOS 26.2.0" or "Windows 10.0.26100".
-    private static string OperatingSystemName() =>
+    // A file being viewed reports the system it was recorded on, never this computer's (an old file without one has none).
+    private string OperatingSystemName() => live != null ? viewedOs ?? "" : LocalOperatingSystemName();
+
+    private static string LocalOperatingSystemName() =>
         OperatingSystem.IsMacOS() ? $"macOS {Environment.OSVersion.Version.ToString(3)}"
         : OperatingSystem.IsWindows() ? $"Windows {Environment.OSVersion.Version.ToString(3)}"
         : System.Runtime.InteropServices.RuntimeInformation.OSDescription;
@@ -1511,42 +1697,78 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand SubmitBugCommand { get; }
 
     /// <summary>
-    /// The report zip: report.json (type, title, notes, versions, this computer's model and chip, its profile) next to
-    /// setup.json, tree.txt, screenshot.png and log.txt. It goes to the user's own file and is attached by hand to the
-    /// GitHub issue; the app sends nothing.
+    /// The report: one JSON file (owner 2026-12-17) with the type, title and notes, versions, this computer's model and chip,
+    /// its profile, the proof, the setup, the tree and the log. Personal data is left out, because a report goes public on
+    /// GitHub: no licence email, company, room or machine name, and no serial numbers. The licence email is in the PDF only.
+    /// It goes to the user's own file and is attached by hand to the GitHub issue; the app sends nothing.
     /// </summary>
-    public void WriteReportZip(Stream output, ReportKind kind, string title, string notes, byte[] screenshot, DateTime created)
+    public void WriteReportJson(Stream output, ReportKind kind, string title, string notes, DateTime created, string? crashLog = null, string? diagnostics = null) =>
+        WriteReportJson(output, ReportOptions.Slug(kind), title, notes, created, crashLog, diagnostics: diagnostics);
+
+    /// <summary>The same JSON as <see cref="WriteReportJson(Stream, ReportKind, string, string, DateTime, string?)"/> with a free type: Export writes "export" (owner 2026-12-22: one full JSON everywhere).</summary>
+    public void WriteReportJson(Stream output, string type, string title, string notes, DateTime created, string? crashLog = null, string? appVersion = null, string? diagnostics = null)
     {
+        var version = appVersion ?? RunningVersion;
+        var setup = Setup(DateOnly.FromDateTime(created), version) with { Computer = identity with { MachineName = null } };
+        setup = setup with { CompanyName = null, RoomName = null, LicensedTo = null };
         var report = new Dictionary<string, object?>
         {
-            ["format"] = 1,
-            ["type"] = ReportOptions.Slug(kind),
+            ["format"] = 2,
+            ["type"] = type,
             ["title"] = title.Trim(),
             ["notes"] = notes.Trim(),
             ["created"] = created.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
-            ["app"] = new Dictionary<string, object?> { ["version"] = RunningVersion, ["database"] = DatabaseMarker },
+            ["app"] = new Dictionary<string, object?> { ["version"] = version, ["database"] = DatabaseMarker },
             ["computer"] = new Dictionary<string, object?>
             {
                 ["manufacturer"] = identity.Manufacturer,
                 ["model"] = identity.Model,
                 ["chip"] = identity.Chip,
                 ["platform"] = identity.Platform,
-                ["os"] = OperatingSystemName(),
+                ["os"] = OperatingSystemName() is { Length: > 0 } hostOs ? hostOs : null,
             },
             // The same text as a computer file in the database, when the computer reports its model.
             ["profile"] = CanExport ? ExportProfile() : null,
+            // What the system reported, so a reported laptop can be checked: the same text the issue form carries.
+            ["proof"] = Proof(),
+            ["setup"] = System.Text.Json.Nodes.JsonNode.Parse(setup.ToJson()),
+            ["tree"] = TreeText.Render(Roots[0]),
+            ["log"] = WithoutPersonalData(viewedLog ?? log.Export()),
+            // The log of a run that ended abnormally (crash recovery), scrubbed like the rest; null when the last run ended normally.
+            ["crash_log"] = crashLog == null ? null : WithoutPersonalData(crashLog),
+            // The raw system data (USB, USB4, drivers, power, displays, events) of this computer, read before the file is made
+            // (DiagnosticsDump: serial numbers and user names are already out); null when it could not be read.
+            ["diagnostics"] = (diagnostics ?? viewedDiagnostics) is { } dump ? System.Text.Json.Nodes.JsonNode.Parse(dump) : null,
         };
-        var json = System.Text.Json.JsonSerializer.Serialize(report, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
-        Export(output, ExportParts.Setup | ExportParts.Tree | ExportParts.Screenshot | ExportParts.Log, screenshot, created,
-            extra: [("report.json", Encoding.UTF8.GetBytes(json))]);
+        output.Write(Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(report, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })));
     }
+
+    // The licence email is in the PDF only (owner 2026-12-17): an exported log leaves it out.
+    private string WithoutEmail(string text) =>
+        Entitlements.LicensedTo is { Length: > 0 } email ? text.Replace(email.Trim(), "(left out)", StringComparison.OrdinalIgnoreCase) : text;
+
+    // The log names the company, licence email, room and machine name; a report leaves them out.
+    private string WithoutPersonalData(string text)
+    {
+        foreach (var value in new[] { CompanyName, Entitlements.LicensedTo, Room, identity.MachineName })
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                text = text.Replace(value.Trim(), "(left out)", StringComparison.OrdinalIgnoreCase);
+            }
+        }
+        return text;
+    }
+
+    /// <summary>The measured facts of this computer, in plain lines (see <see cref="ReportProof"/>).</summary>
+    private string Proof() => ReportProof.Text(tree, OperatingSystemName(), RunningVersion, DatabaseMarker);
 
     /// <summary>The GitHub issue form for a report, with the type and title filled in and the model and platform when known.</summary>
     public Uri ReportLink(ReportKind kind, string title)
     {
         var model = $"{identity.Manufacturer} {identity.Model}".Trim();
         var platform = string.Join(", ", new[] { identity.Platform, identity.Chip }.Where(each => !string.IsNullOrWhiteSpace(each)));
-        return Submissions.Report(kind, title, model, platform, RunningVersion);
+        return Submissions.Report(kind, title, model, platform, RunningVersion, kind == ReportKind.NewMachine ? Proof() : null);
     }
 
     /// <summary>File > Export log: the same export as the log window's button.</summary>
@@ -1568,38 +1790,55 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>File > Export full setup (#135).</summary>
     public RelayCommand ExportSetupCommand { get; }
 
-    /// <summary>The Visual overview button (#694): opens the USB tree drawn by tier in a popup.</summary>
-    public RelayCommand ShowOverviewCommand { get; }
-
     /// <summary>
-    /// The visual overview (#694) of the tree as the window shows it: this computer on tier 1, its own hubs (measured, or
-    /// reported by the system) as their own tiers, then each hub and device on the tier the count uses.
+    /// The selected philosophy's recommended and max tier for a row of <paramref name="kind"/>, for the tier bar: the lowest of
+    /// the rules that count tiers and apply to everything or to that kind (audio, camera), on this computer's platform (else
+    /// the first ticked system's). Null when the philosophy states none.
     /// </summary>
-    public OverviewNode Overview()
-    {
-        var paths = TopologyCounts.Paths(Judged, marks);
-        // The computer's own hubs are drawn only when this computer is measured; otherwise the systems are judged by the database.
-        return OverviewNode.Build(Roots[0], Strings.OverviewHost,
-            id => MeasuringComputer && paths.TryGetValue(id, out var path) ? path.ComputerHubs.Count : 0, OverviewMaxTier());
-    }
-
-    /// <summary>
-    /// The selected philosophy's maximum tier, for the overview's orange and red tiers: the lowest max of its rules that
-    /// count tiers, a device rule such as audio's included, on this computer's platform (else the first ticked system's);
-    /// in an older philosophy its <c>tiers.max</c>. Null when none is selected or it states none.
-    /// </summary>
-    internal long? OverviewMaxTier()
+    internal (long? Recommended, long? Max) TierLimitsFor(UsbDeviceKind? kind)
     {
         var profile = ThisComputerProfile ?? Checked.Select(option => option.Profile).FirstOrDefault();
         if (Guide is not { Format: >= 4 } guide)
         {
-            return GuideLimits.OnBus(profile, Guide, null, "tiers.max").Value;
+            return (GuideLimits.OnBus(profile, Guide, null, "tiers.recommended").Value, GuideLimits.OnBus(profile, Guide, null, "tiers.max").Value);
         }
-        return guide.Rules
-            .Where(rule => rule.Max != null && (profile == null || rule.AppliesOn(profile.Platform, profile.Chip)))
+        IReadOnlyList<string> kinds = kind switch
+        {
+            UsbDeviceKind.Camera => ["camera"],
+            UsbDeviceKind.Audio => ["audio"],
+            UsbDeviceKind.CameraAndAudio => ["camera", "audio"],
+            _ => [],
+        };
+        var rules = guide.Rules
+            .Where(rule => profile == null || rule.AppliesOn(profile.Platform, profile.Chip))
+            .Where(rule => rule.Devices.Count == 0 || kinds.Intersect(rule.Devices).Any())
             .Where(rule => guide.MeasureDefinitions.TryGetValue(rule.Measure, out var measure) && LimitMarks.Unit(measure) == LimitUnit.Tiers)
-            .Min(rule => rule.Max);
+            .ToList();
+        return (rules.Where(rule => rule.Recommended != null).Min(rule => rule.Recommended), rules.Where(rule => rule.Max != null).Min(rule => rule.Max));
     }
+
+    /// <summary>
+    /// How many tiers the computer's own hubs add in front of a row, for the tier bar's second, dotted bar: this computer's hubs
+    /// on its real path when it is measured, else the most built-in hubs of a simulated laptop that is ticked; 0 for none.
+    /// </summary>
+    private Func<string, int> ComputerHubsFunc(IReadOnlyList<UsbNode> judged)
+    {
+        if (MeasuringComputer)
+        {
+            var paths = TopologyCounts.Paths(judged, marks);
+            return id => paths.TryGetValue(id, out var path) ? path.ComputerHubs.Count : 0;
+        }
+        // A ticked system counts its own hubs in its verdict, so the tree shows them too: a simulated laptop's built-in hubs, or the
+        // hubs its chip's file gives (the strictest of the ticked ones).
+        var simulated = Checked
+            .Select(option => option.Laptop?.BuiltInHubs ?? ChipHubs(option.Profile))
+            .DefaultIfEmpty(0).Max();
+        return _ => simulated;
+    }
+
+    private static int ChipHubs(ResolvedProfile profile) => profile.Find("computer_hubs") is { } value
+        ? (int)(value.Kind == ValueKind.Mapping ? value.Fields.Values.Select(each => each.Scalar as long?).Max() ?? 0 : value.Scalar as long? ?? 0)
+        : 0;
 
     /// <summary>File > Show log: opens the log window, which left the top bar for the export popup.</summary>
     public RelayCommand ShowLogCommand { get; }
@@ -1631,7 +1870,7 @@ public sealed class MainViewModel : ObservableObject
     {
         ExportParts.Pdf => "pdf",
         ExportParts.Setup => "json",
-        ExportParts.Screenshot or ExportParts.Overview => "png",
+        ExportParts.Screenshot => "png",
         ExportParts.Tree or ExportParts.Log => "txt",
         _ => "zip",
     });
@@ -1651,7 +1890,7 @@ public sealed class MainViewModel : ObservableObject
     /// allows it. A zip never fails because of the PDF: without it, the other files are still written.
     /// </summary>
     public void Export(Stream output, ExportParts parts, byte[] screenshot, DateTime created, string? appVersion = null,
-        IReadOnlyList<(string Name, byte[] Content)>? extra = null)
+        IReadOnlyList<(string Name, byte[] Content)>? extra = null, string? diagnostics = null)
     {
         var version = appVersion ?? AppVersion.Current;
         if (PdfTip != null)
@@ -1674,11 +1913,16 @@ public sealed class MainViewModel : ObservableObject
             }
         }
         List<(string Name, byte[] Content)> files = [];
-        if (parts.HasFlag(ExportParts.Setup))
+        // One JSON (owner 2026-12-17): with the setup ticked, the tree and the log are inside it, so setup.json stays loadable.
+        var inSetup = parts.HasFlag(ExportParts.Setup);
+        if (inSetup)
         {
-            files.Add(("setup.json", Encoding.UTF8.GetBytes(Setup(DateOnly.FromDateTime(created), version).ToJson())));
+            // The same full JSON as Report machine (owner 2026-12-22): tree, log, profile and proof inside, no personal data.
+            using var json = new MemoryStream();
+            WriteReportJson(json, "export", "", "", created, appVersion: version, diagnostics: diagnostics);
+            files.Add(("setup.json", json.ToArray()));
         }
-        if (parts.HasFlag(ExportParts.Tree))
+        if (parts.HasFlag(ExportParts.Tree) && !inSetup)
         {
             files.Add(("tree.txt", Encoding.UTF8.GetBytes(TreeWithHeader())));
         }
@@ -1686,13 +1930,9 @@ public sealed class MainViewModel : ObservableObject
         {
             files.Add(("screenshot.png", screenshot));
         }
-        if (parts.HasFlag(ExportParts.Overview) && Roots.Count > 0)
+        if (parts.HasFlag(ExportParts.Log) && !inSetup)
         {
-            files.Add(("overview.png", OverviewDrawing.Png(Overview(), Settings.OverviewLayout, OverviewPictureWidth, OverviewPictureHeight, 2)));
-        }
-        if (parts.HasFlag(ExportParts.Log))
-        {
-            files.Add(("log.txt", Encoding.UTF8.GetBytes(log.Export())));
+            files.Add(("log.txt", Encoding.UTF8.GetBytes(WithoutEmail(viewedLog ?? log.Export()))));
         }
         if (report != null)
         {
@@ -1716,8 +1956,6 @@ public sealed class MainViewModel : ObservableObject
     }
 
     // The exported overview picture (#695), in points; drawn at two pixels a point.
-    private const float OverviewPictureWidth = 1200;
-    private const float OverviewPictureHeight = 800;
 
     /// <summary>Writes the PDF report; tests replace it to make it fail.</summary>
     internal Action<Stream, ReportModel> WriteReport { get; set; } = ReportPdf.Write;
@@ -1752,7 +1990,6 @@ public sealed class MainViewModel : ObservableObject
             CompanyName = CompanyName,
             RoomName = Room,
             ComputerProfile = ThisComputerProfile is { } judgedWith ? $"{judgedWith.Id} ({judgedWith.Files[^1]})" : null,
-            LicensedTo = Entitlements.LicensedTo,
             Database = DatabaseMarker,
             HostOs = OperatingSystemName(),
             Philosophy = guide is { Format: >= 4 } used ? used.ReportLine : guide?.Name,
@@ -1762,10 +1999,36 @@ public sealed class MainViewModel : ObservableObject
     // #230: the company name only while branding is unlocked; the room whenever one is entered.
     private string? CompanyName => Settings.Branding?.CompanyName;
 
+    // #916: every device the tests measured wrong gets a warning in the tree, matched by name; Clear removes them.
+    private void ApplyTestWarnings()
+    {
+        foreach (var item in Roots.SelectMany(Flat).Where(item => item.IsDevice))
+        {
+            var texts = Tests.Warnings.Where(warning => warning.Device.Length > 0 && item.Text.Contains(warning.Device, StringComparison.OrdinalIgnoreCase)).Select(warning => warning.Text).ToList();
+            item.ShowTestWarning(texts.Count == 0 ? null : string.Join(", ", texts));
+        }
+    }
+
+    // The last finished test run as report lines, only while its devices are still connected (#906): like the rest of
+    // the report it says what is plugged in now, so a run on other devices is left out.
+    private List<string> TestsRunLines()
+    {
+        // The tests of this computer say nothing about a file's computer.
+        if (IsViewing || Tests.LastRun is not { } run || run.Fingerprint != Tests.CurrentFingerprint())
+        {
+            return [];
+        }
+        var head = string.Format(CultureInfo.CurrentCulture, Strings.ReportTestsRunHead, run.Start.LocalDateTime.ToString("g", CultureInfo.CurrentCulture),
+            run.Target, UsbHelper.Core.AvTest.TestRun.Duration(run.Total));
+        return [head, .. run.Lines];
+    }
+
     private string? Room => RoomName.Trim() is { Length: > 0 } room ? room : null;
 
-    // The tree for the clipboard and tree.txt, headed by the company, room and licensed email (#230).
-    private string TreeWithHeader() => TreeText.Render(Roots[0], CompanyName, Room, Entitlements.LicensedTo);
+    // The tree for the clipboard and tree.txt, headed by the company and room (#230). The licensed email is in the PDF only
+    // (owner 2026-12-17): exported files get shared.
+    // The verdict follows the tree (owner 2026-12-22): free for everyone, the short text version of the PDF.
+    private string TreeWithHeader() => VerdictText.WithTree(TreeText.Render(Roots[0], CompanyName, Room), Report(DateTime.Now, null, null, RunningVersion));
 
     private void LogCompanyAndLicence() => log.CompanyAndLicence(CompanyName, Entitlements.LicensedTo);
 
@@ -1809,12 +2072,11 @@ public sealed class MainViewModel : ObservableObject
             profiles, displays, ReportRow.Of(Roots[0]), findings)
         {
             LicensedTo = Entitlements.LicensedTo,
-            Overview = Settings.OverviewInPdf ? Overview() : null,
-            OverviewLayout = Settings.OverviewLayout,
             // The issues read as the findings do in the report: check names and "Hardware database", no files (#247).
             Outcomes = OutcomeGroups.Lines(OutcomeGroups.Group(Systems(lastReport, Checked)),
                 message => ReportFindings.Readable(message, [.. Checked.SelectMany(option => option.Profile.Files).Concat(GuideFiles()).Distinct()]),
                 OutcomeTitle),
+            TestsRun = TestsRunLines(),
             PortsTested = ports.Tried.Count == 0 ? null : PortTesting.LogText(ports.Summary(PortsProfile(Checked.Select(option => option.Profile))), ports.Differences()),
             DatabaseFiles = [.. Checked.SelectMany(option => option.Profile.Files).Concat(GuideFiles()).Distinct()],
             Database = setup.Database,
@@ -1943,6 +2205,7 @@ public sealed class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(CanExport)); // Not before the USB tree is known.
                 ExportProfileCommand.Refresh();
                 RefreshCommand.Refresh();
+                RefreshOrCloseCommand.Refresh(); // Or V2 stays grey after the first read.
             }
         }
     }
@@ -2064,19 +2327,13 @@ public sealed class MainViewModel : ObservableObject
     private string KindLimits(UsbDeviceKind? kind)
     {
         string[] names = kind switch { UsbDeviceKind.Camera => ["camera"], UsbDeviceKind.Audio => ["audio"], UsbDeviceKind.CameraAndAudio => ["camera", "audio"], _ => [] };
-        var rules = Guide?.Rules.Where(rule => rule.Devices.Intersect(names).Any()).ToList() ?? [];
-        if (rules.Count == 0)
-        {
-            return Strings.KindLimitsNone;
-        }
-        string Number(long? value, bool none) => none ? Strings.KindLimitNone : value?.ToString(CultureInfo.CurrentCulture) ?? Strings.WordUnknown;
-        return string.Join(Environment.NewLine, rules.Select(rule => string.Format(CultureInfo.CurrentCulture, Strings.KindLimitLine,
-            rule.Bus is { } bus ? $"{rule.Measure} ({bus})" : rule.Measure, Number(rule.Recommended, rule.RecommendedNone), Number(rule.Max, rule.MaxNone))
-            + (rule.Source is { } source ? string.Format(CultureInfo.CurrentCulture, Strings.KindLimitSource, source) : "")).Prepend(Strings.KindLimitsTitle));
+        var lines = Guide is null ? [] : GuideLine.Lines(Guide, database?.Platforms)
+            .Where(line => line.Rules[0].Devices.Intersect(names).Any()).Select(line => line.Text).ToList();
+        return lines.Count == 0 ? Strings.KindLimitsNone : string.Join(Environment.NewLine, lines.Prepend(Strings.KindLimitsTitle));
     }
 
     /// <summary>The tree as judged: each device kind selected by hand replaces what the system reports (#276).</summary>
-    private IReadOnlyList<UsbNode> Judged => SimulatedLaptop is { } laptop ? laptop.Apply(WithKindsIfAny(tree)) : WithKindsIfAny(tree);
+    private IReadOnlyList<UsbNode> Judged => WithKindsIfAny(tree);
 
     private IReadOnlyList<UsbNode> WithKindsIfAny(IReadOnlyList<UsbNode> nodes) => kinds.Count == 0 ? nodes : WithKinds(nodes);
 
@@ -2144,6 +2401,19 @@ public sealed class MainViewModel : ObservableObject
             // #468: grey because the philosophy does not define a ticked system.
             : lastReport.Overall == ConnectionStatus.Grey && lastReport.Profiles.Any(profile => profile.Report.NotDefined) ? Strings.StatusNotDefined
             : StatusColors.Text(OverallLabel));
+
+    /// <summary>The overall result as one short word, for the badge that is always in view (new design).</summary>
+    public string OverallWord => StatusColors.Word(OverallLabel);
+
+    /// <summary>How bad the overall result is, from 0 (green) up; a rise is a change for the worse (new design: the Tree tab blinks).</summary>
+    public int OverallRank => lastReport.Overall switch
+    {
+        ConnectionStatus.Green => 0,
+        ConnectionStatus.Grey => 1,
+        ConnectionStatus.Orange => 2,
+        ConnectionStatus.Purple => 3,
+        _ => 4,
+    };
 
     public string OverallColor => StatusColors.Hex(lastReport.Overall);
 
@@ -2215,6 +2485,14 @@ public sealed class MainViewModel : ObservableObject
     public void Load(IReadOnlyList<UsbNode> detected, IReadOnlyList<DisplayMonitor>? monitors)
     {
         IsLoading = false;
+        if (live != null)
+        {
+            // A file is open: the connected devices are ignored until it is closed, then this tree is shown.
+            live.Tree = detected;
+            live.Monitors = monitors;
+            live.History.Record(detected);
+            return;
+        }
         log.TreeRead(detected);
         var before = tree;
         tree = detected;
@@ -2224,12 +2502,17 @@ public sealed class MainViewModel : ObservableObject
         LogTree();
         CopyTreeCommand.Refresh();
         ExportSetupCommand.Refresh();
-        ShowOverviewCommand.Refresh();
         OnPropertyChanged(nameof(PdfTip));
     }
 
     public void Apply(IReadOnlyList<UsbChange> changes)
     {
+        if (live != null)
+        {
+            live.Tree = UsbTree.Apply(live.Tree, changes);
+            live.History.Record(live.Tree);
+            return;
+        }
         Aliveness.Changed(changes);
         Tests.Changed(changes, tree);
         log.Changes(tree, changes);
@@ -2251,7 +2534,7 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>A monitor was connected or removed (#133): the Displays group, the display count and the log follow.</summary>
     public void DisplaysChanged()
     {
-        if (!IsLoading && Roots.Count > 0)
+        if (!IsLoading && Roots.Count > 0 && live == null)
         {
             var before = TreeText.Render(Roots[0]);
             Refresh();
@@ -2281,7 +2564,8 @@ public sealed class MainViewModel : ObservableObject
         var missing = history.Missing(judged);
         var thisComputer = ThisComputerProfile;
         var all = DiagnosticEvaluator.EvaluateAll(judged, profiles, missing, displays, reconnectedIds, marks, monitors: monitors, guide: Guide,
-            thisComputer: thisComputer);
+            thisComputer: thisComputer,
+            laptops: options.Where(option => option.Laptop != null).ToDictionary(option => option.Profile.Id, option => option.Laptop!));
         lastReport = all;
         // Each port tried keeps its last result (#342); how the ports differ is a finding, and the summary goes to the
         // exported log and the report.
@@ -2303,16 +2587,8 @@ public sealed class MainViewModel : ObservableObject
             Connections = all.Connections,
             NoMstMonitors = all.Profiles.SelectMany(each => each.Report.NoMstMonitors).ToHashSet(),
         };
-        if (MeasuringComputer)
-        {
-            // Measured: the computer's own hubs are tiers too, as the overview draws them, so a row says the same tier.
-            var computerHubs = TopologyCounts.Paths(judged, marks);
-            lines = lines with
-            {
-                Depths = lines.Depths.ToDictionary(entry => entry.Key,
-                    entry => entry.Value with { Tier = entry.Value.Tier + (computerHubs.TryGetValue(entry.Key, out var path) ? path.ComputerHubs.Count : 0) }),
-            };
-        }
+        // Owner 2026-12-21: measuring this computer or simulating a laptop never moves the real tree. The depths stay the raw
+        // ones; the computer's own hubs are added to a row's text as "Tier 3+1" and drawn as the dotted bar.
 
         // Owner decision in #68, since #399 only for which ports are open: at start, and when it is gone, the controller with the most connected hubs and devices (built-in hubs not counted) is selected; on a
         // tie the first.
@@ -2361,12 +2637,19 @@ public sealed class MainViewModel : ObservableObject
                     .Select(same => same.MaxBy(mark => mark.Count)!)]);
         if (Roots.Count == 0)
         {
-            Roots.Add(NodeViewModel.Host(HostLine(judged), judged, layout, lines, marks, Mark, ResetMarks, placement, limits, Guide));
+            Roots.Add(NodeViewModel.Host(HostLine(judged), judged, layout, lines, marks, Mark, ResetMarks, placement, limits, Guide, TierLimitsFor, ComputerHubsFunc(judged)));
         }
         else
         {
-            Roots[0].UpdateHost(HostLine(judged), judged, layout, lines, marks, placement, limits, Guide);
+            Roots[0].UpdateHost(HostLine(judged), judged, layout, lines, marks, placement, limits, Guide, TierLimitsFor, ComputerHubsFunc(judged));
         }
+        var simulated = options.Count(option => option.Laptop != null);
+        Roots[0].SetHostMode(
+            IsViewing ? string.Format(CultureInfo.CurrentCulture, Strings.HostModeFile, ViewingText) :
+            simulated == 0 ? (MeasuringComputer ? Strings.HostModeThis : Strings.HostModeRaw)
+            : MeasuringComputer ? Strings.HostModeMixed
+            : simulated == 1 ? Strings.HostModeSimulated : Strings.HostModeSimulatedMany,
+            simulated > 0);
         foreach (var row in Flat(Roots[0]).Where(row => row.KindSymbol != null && row.DeviceKind != UsbDeviceKind.Neither))
         {
             row.KindLimits = KindLimits(row.DeviceKind);
@@ -2397,6 +2680,8 @@ public sealed class MainViewModel : ObservableObject
             };
         }
         OnPropertyChanged(nameof(OverallText));
+        OnPropertyChanged(nameof(OverallWord));
+        OnPropertyChanged(nameof(OverallRank));
         OnPropertyChanged(nameof(OverallColor));
 
         StatusRows.Clear();

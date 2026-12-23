@@ -1,123 +1,16 @@
 name: Branch screenshots
 
-# Screenshots of every push to main and dev, and of every pull request (#830): the app of that commit is started on
-# Windows (dark) and macOS (light) with --screenshot. They go to the screenshots branch in main/, dev/ and pr/<n>/;
-# a pull request also gets one comment that shows its screenshots next to dev's. The README screenshots stay with
-# screenshots.yml (stable releases only). Pull requests from forks are skipped: they cannot write.
+# A closed pull request's screenshots leave the screenshots branch. The screenshots themselves are taken by the jobs
+# that build the app anyway and published by screenshots-publish.yml (#830).
 on:
-  push:
-    branches: [main, dev]
   pull_request:
-    types: [opened, synchronize, reopened, closed]
+    types: [closed]
     branches-ignore: [database]
-  workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: branch-screenshots-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  shoot:
-    if: github.event.action != 'closed' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-    strategy:
-      matrix:
-        include:
-          - os: windows-latest
-            file: windows-dark.png
-            theme: dark
-          - os: macos-latest
-            file: macos-light.png
-            theme: light
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-
-      - shell: bash
-        run: bash release/database.sh
-
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-
-      - run: dotnet build src/UsbHelper.App -c Release -f net10.0
-        shell: bash
-
-      - name: Screenshot
-        shell: bash
-        timeout-minutes: 5
-        run: |
-          dotnet src/UsbHelper.App/bin/Release/net10.0/UsbHelper.dll --screenshot "$PWD/${{ matrix.file }}" --theme ${{ matrix.theme }}
-          test -s "${{ matrix.file }}"
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: screenshot-${{ matrix.theme }}
-          path: ${{ matrix.file }}
-
-  # Only this job writes: the screenshots branch (never main or dev) and the pull request comment.
-  # Runs with whichever screenshots exist, so a Mac runner that never starts does not hide the Windows one.
-  publish:
-    needs: shoot
-    if: ${{ !cancelled() && needs.shoot.result != 'skipped' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          sparse-checkout: release
-
-      - uses: actions/download-artifact@v7
-        with:
-          pattern: screenshot-*
-          merge-multiple: true
-          path: shots
-
-      - name: Push to the screenshots branch
-        env:
-          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          PR: ${{ github.event.pull_request.number }}
-          BRANCH: ${{ github.ref_name }}
-        run: |
-          if [ -n "$PR" ]; then dest="pr/$PR"; else dest="$BRANCH"; fi
-          [ "$dest" = main ] || [ "$dest" = dev ] || [ -n "$PR" ] || { echo "Only main, dev and pull requests."; exit 0; }
-          release/screenshots-branch.sh "$dest" shots/*.png
-
-      - name: Comment on the pull request
-        if: github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-          BASE: ${{ github.event.pull_request.base.ref }}
-        run: |
-          raw="https://raw.githubusercontent.com/$GH_REPO/screenshots"
-          v=${SHA:0:7}
-          cat > comment.md <<MD
-          <!-- branch-screenshots -->
-          ### Screenshots of ${v}
-
-          | This pull request | \`$BASE\` (latest) |
-          |---|---|
-          | <img src="$raw/pr/$PR/windows-dark.png?v=$v" alt="Windows, dark"> | <img src="$raw/$BASE/windows-dark.png?v=$(date +%s)" alt="Windows, dark, $BASE"> |
-          | <img src="$raw/pr/$PR/macos-light.png?v=$v" alt="macOS, light"> | <img src="$raw/$BASE/macos-light.png?v=$(date +%s)" alt="macOS, light, $BASE"> |
-
-          The runners are VMs, so the tree shows their own few USB devices.
-          MD
-          sed -i 's/^          //' comment.md
-          id=$(gh api "repos/$GH_REPO/issues/$PR/comments" --paginate --jq '[.[] | select(.body | startswith("<!-- branch-screenshots -->"))] | first | .id // empty')
-          if [ -n "$id" ]; then
-            gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -F body=@comment.md
-          else
-            gh api -X POST "repos/$GH_REPO/issues/$PR/comments" -F body=@comment.md
-          fi
-
   # A closed pull request's screenshots leave the branch.
   cleanup:
     if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository

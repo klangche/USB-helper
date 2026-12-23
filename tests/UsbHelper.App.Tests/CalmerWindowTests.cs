@@ -70,6 +70,25 @@ public class CalmerWindowTests
         Assert.Contains("built-in hubs: 1 (measured: tier limit 6)", window.Roots[0].Text, StringComparison.Ordinal);
     }
 
+    // Owner 2026-12-21: measuring this computer never moves the real tree. The rows keep their tier; the computer's own hubs
+    // are added to the text as "3+1" and drawn as the dotted bar.
+    [Fact]
+    public void MeasuringTheComputerKeepsTheTierAndAddsItsHubsAsPlusN()
+    {
+        var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: "macos-apple-silicon"), () => Monitors);
+        window.Load([Desk[0] with { TierLimit = 6 }]);
+        var raw = Flat(window.Roots[0]).Where(row => row.Tier != null).ToDictionary(row => row.Id, row => (row.Tier, row.TierText));
+        Assert.NotEmpty(raw);
+
+        window.IncludeThisComputer = true; // Off at every start.
+        var measured = Flat(window.Roots[0]).Where(row => row.Tier != null).ToList();
+
+        Assert.Equal(raw.Keys.Order(), measured.Select(row => row.Id).Order());
+        Assert.All(measured, row => Assert.Equal(raw[row.Id].Tier, row.Tier));
+        Assert.All(measured, row => Assert.Equal(row.Tier + 1, row.BarWithComputer));
+        Assert.All(measured, row => Assert.Contains($"Tier {row.Tier}+1", row.TierText, StringComparison.Ordinal));
+    }
+
     // Controllers that measure different hidden hubs: no single number holds for every tier, so none is named.
     [Fact]
     public void ControllersThatDisagreeNameNoHiddenHubs()
@@ -92,6 +111,25 @@ public class CalmerWindowTests
         window.Load(Desk);
 
         Assert.Equal(window.HostName, window.Roots[0].Text);
+    }
+
+    // Owner 2026-12-17: laptops and machines with known issues are one list, any number ticked, each its own result line.
+    [Fact]
+    public void EachTickedLaptopIsItsOwnResultLine()
+    {
+        var window = Window();
+        var before = window.StatusRows.Count;
+        var laptops = window.Computers.Where(option => option.Laptop != null).ToList();
+        Assert.True(laptops.Count >= 2);
+
+        laptops[0].IsChecked = true;
+        laptops[1].IsChecked = true;
+
+        Assert.Equal(before + 2, window.StatusRows.Count);
+        Assert.Contains(window.StatusRows, row => row.Label == laptops[0].ShortLabel);
+        Assert.Contains(window.StatusRows, row => row.Label == laptops[1].ShortLabel);
+        // Off at every start, and a laptop never changes the tree itself.
+        Assert.All(Window().Computers, option => Assert.False(option.IsChecked));
     }
 
     [Fact]

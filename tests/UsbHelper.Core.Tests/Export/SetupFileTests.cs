@@ -20,6 +20,17 @@ public class SetupFileTests
         return [Controller("PCI\\VEN_8086", root) with { Name = "Intel USB 3.2" }];
     }
 
+    // The full report JSON wraps the setup; fields a newer app adds are ignored, so the format stays readable both ways.
+    [Fact]
+    public void AReportJsonLoadsItsSetupAndIgnoresUnknownFields()
+    {
+        var inner = """{"format_version":1,"future_field":{"a":1},"app_version":"9.9","date":"2026-12-22","computer":{"manufacturer":"X","model":"Y"},"checked_profiles":[],"controllers":[],"results":[]}""";
+        var report = "{\"format\":2,\"something_new\":true,\"setup\":" + inner + "}";
+
+        Assert.Equal("9.9", SetupFile.FromJson(report).AppVersion);
+        Assert.Equal("9.9", SetupFile.FromJson(inner).AppVersion);
+    }
+
     [Fact]
     public void IdsArePositionsInTheTreeWithoutSerialNumbers()
     {

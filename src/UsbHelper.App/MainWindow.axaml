@@ -17,7 +17,7 @@
   <!-- A philosophy's details panel (#397), behind its ⓘ button in the menu and over the results. -->
   <Window.DataTemplates>
     <DataTemplate x:DataType="app:GuideInfo">
-      <ScrollViewer MaxHeight="440" MaxWidth="460">
+      <ScrollViewer MaxHeight="440" MaxWidth="700" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="2">
           <ItemsControl ItemsSource="{Binding Lines}">
             <ItemsControl.ItemTemplate>
@@ -47,13 +47,26 @@
     </DataTemplate>
   </Window.DataTemplates>
   <!-- Dialogs open on DialogLayer, inside this window (#634): a window of their own made the app lag (#632). -->
-  <Panel>
+  <DockPanel>
+  <!-- A report JSON is open (owner 2026-12-22): the banner says whose file it is and closes it. It grows and fades in, and out again; the tree below shows the file. -->
+  <Border x:Name="ViewBanner" DockPanel.Dock="Top" IsVisible="False" Opacity="0" MaxHeight="0" ClipToBounds="True"
+          Background="{DynamicResource AppNoticeBackground}" Padding="16,0">
+    <DockPanel Margin="0,8">
+      <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.CloseFile}" Command="{Binding CloseFileCommand}" VerticalAlignment="Center" />
+      <TextBlock Text="{Binding ViewingText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontWeight="Medium"
+                 Foreground="{DynamicResource AppNoticeText}" Margin="0,0,12,0" />
+    </DockPanel>
+  </Border>
+  <Panel x:Name="DesignSwitch">
+  <app:DesignShell x:Name="DesignRoot" />
   <DockPanel x:Name="WindowContent">
 
     <!-- Menu bar (#125): Alt or an underlined access key opens it. Settings (#126) comes later. -->
     <Menu x:Name="MenuBar" DockPanel.Dock="Top">
       <MenuItem Header="{x:Static res:Strings.MenuFile}">
         <MenuItem Header="{x:Static res:Strings.MenuRefresh}" Command="{Binding RefreshCommand}" InputGesture="F5" />
+        <MenuItem Header="{x:Static res:Strings.MenuOpenFile}" Command="{Binding OpenFileCommand}" />
+        <MenuItem Header="{x:Static res:Strings.MenuCloseFile}" Command="{Binding CloseFileCommand}" IsVisible="{Binding IsViewing}" />
         <Separator />
         <MenuItem Header="{x:Static res:Strings.MenuExportProfile}" Command="{Binding ExportProfileCommand}" />
         <MenuItem Header="{x:Static res:Strings.MenuSubmitBug}" Command="{Binding SubmitBugCommand}" />
@@ -94,7 +107,7 @@
         <DropDownButton.Flyout>
           <!-- A click outside also reaches what is under it, so the other menu opens in one click (#295). -->
           <Flyout Placement="BottomEdgeAlignedLeft" OverlayDismissEventPassThrough="True">
-            <ScrollViewer MaxHeight="480">
+            <ScrollViewer MaxHeight="480" HorizontalScrollBarVisibility="Disabled">
               <StackPanel Spacing="4">
                 <ItemsControl ItemsSource="{Binding Guides}">
                   <ItemsControl.ItemTemplate>
@@ -132,27 +145,13 @@
                 <!-- This computer is judged with what it measures; untick for general troubleshooting by the ticked systems only. -->
                 <CheckBox Content="{x:Static res:Strings.IncludeThisComputer}" IsChecked="{Binding IncludeThisComputer}"
                           ToolTip.Tip="{x:Static res:Strings.IncludeThisComputerTip}" />
-                <!-- Simulate a laptop (#774): its built-in hubs are counted as tiers, as when this computer is measured. -->
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                  <TextBlock Text="{x:Static res:Strings.SimulateLaptop}" VerticalAlignment="Center" />
-                  <ComboBox ItemsSource="{Binding SimulatedLaptops}" SelectedItem="{Binding SimulatedLaptop}"
-                            PlaceholderText="{x:Static res:Strings.SimulateLaptopNone}" MinWidth="260"
-                            ToolTip.Tip="{x:Static res:Strings.SimulateLaptopTip}">
-                    <ComboBox.ItemTemplate>
-                      <DataTemplate x:DataType="topology:SimulatedLaptop">
-                        <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Source}" />
-                      </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                  </ComboBox>
-                  <Button Content="✕" Command="{Binding ClearSimulatedLaptop}" Padding="6,0" ToolTip.Tip="{x:Static res:Strings.SimulateLaptopOff}" />
-                </StackPanel>
                 <ItemsControl ItemsSource="{Binding PlatformGroups}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:PlatformGroup">
                       <!-- An operating system or chip the selected philosophy does not cover stays clickable; the results name it (#453). -->
-                      <StackPanel Orientation="Horizontal" Spacing="12">
+                      <DockPanel>
                         <!-- The name ticks or unticks all of its chips (#295); a plain word, not a button look. -->
-                        <Button Classes="word" Content="{Binding Name}" Command="{Binding ToggleAll}" Width="120" FontWeight="SemiBold"
+                        <Button Classes="word" Content="{Binding Name}" DockPanel.Dock="Left" Margin="0,0,12,0" Command="{Binding ToggleAll}" Width="120" FontWeight="SemiBold"
                                 VerticalAlignment="Center" Cursor="Hand">
                           <Button.Styles>
                             <!-- Plain text in every state: no box, no hover or pressed background. -->
@@ -171,17 +170,17 @@
                         </Button>
                         <ItemsControl ItemsSource="{Binding Chips}">
                           <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                              <StackPanel Orientation="Horizontal" Spacing="12" />
-                            </ItemsPanelTemplate>
-                          </ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <WrapPanel />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
                           <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:ProfileOption">
-                              <CheckBox Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" />
+                              <CheckBox Content="{Binding ChipLabel}" IsChecked="{Binding IsChecked}" Margin="0,0,12,0" />
                             </DataTemplate>
                           </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                      </StackPanel>
+                      </DockPanel>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -190,24 +189,18 @@
           </Flyout>
         </DropDownButton.Flyout>
       </DropDownButton>
-      <DropDownButton Content="{x:Static res:Strings.Computers}">
+      <DropDownButton Content="{x:Static res:Strings.Computers}" ToolTip.Tip="{x:Static res:Strings.SimulateLaptopTip}">
         <DropDownButton.Flyout>
           <!-- A click outside also reaches what is under it, so the other menu opens in one click (#295). -->
           <Flyout Placement="BottomEdgeAlignedLeft" OverlayDismissEventPassThrough="True">
-            <!-- Reporting this computer sits on top of the list (#189): the profile on the clipboard, the project's form in
-                 the browser (#487) and a popup showing the profile. -->
-            <StackPanel Spacing="4">
-              <Button Content="{x:Static res:Strings.ExportProfile}" Command="{Binding ExportProfileCommand}" HorizontalAlignment="Stretch" />
-              <Separator />
-              <ScrollViewer MaxHeight="480">
-                <ItemsControl ItemsSource="{Binding Computers}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:ProfileOption">
-                      <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" />
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
+            <!-- Simulate laptop (#774): one list, laptops and machines with known issues, any number ticked; each ticked line is its own result row. Wide, wrapping text, never a sideways scroll.
+                 Report laptop sits last (#189): the profile on the clipboard, the project's form in the browser (#487) and a popup. -->
+            <StackPanel Spacing="4" Width="520">
+              <ScrollViewer Height="420" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <app:ComputerPickerView DataContext="{Binding ComputerList}" />
               </ScrollViewer>
+              <Separator />
+              <Button Content="{x:Static res:Strings.ExportProfile}" Command="{Binding ExportProfileCommand}" HorizontalAlignment="Stretch" />
             </StackPanel>
           </Flyout>
         </DropDownButton.Flyout>
@@ -218,8 +211,6 @@
       <!-- The room name, PDF and log are in the export popup; the log window is in the File menu; Refresh is in the File menu and on F5. -->
       <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.Export}" Command="{Binding ExportSetupCommand}" />
       <!-- #694: the USB tree drawn by tier, in a popup, in a layout of the user's choice. -->
-      <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.OverviewButton}" Command="{Binding ShowOverviewCommand}"
-              ToolTip.Tip="{x:Static res:Strings.OverviewButtonTip}" />
       <!-- #587, #715: the Tests window, about the size of the app. Hidden for now (#730); the window and backends stay. -->
       <Button DockPanel.Dock="Right" IsVisible="False" Content="{Binding Tests.ButtonText}" Command="{Binding ShowTestsCommand}"
               ToolTip.Tip="{x:Static res:Strings.TestsButtonTip}" />
@@ -291,384 +282,15 @@
         <!-- A port with something on it is no row of its own (#264): its hub or device shows the port number in a small
              box and the USB-C badge. A row shows a light background only when it is not stable; its status is the coloured dot. -->
         <!-- Smaller screens: no sideways scrolling; a long row is cut at the tier text on the right. -->
-        <TreeView ItemsSource="{Binding Roots}" SelectedItem="{Binding SelectedNode}" x:Name="Tree" ContextRequested="OpenCableMark"
-                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-          <TreeView.Styles>
-            <!-- The "+" on a connection line: a small ring and cross in the line's own colour, so the colour stays visible. -->
-            <Style Selector="Button.cable">
-              <Setter Property="Width" Value="10" />
-              <Setter Property="Height" Value="10" />
-              <Setter Property="Padding" Value="0" />
-              <Setter Property="Cursor" Value="Hand" />
-              <Setter Property="Template">
-                <ControlTemplate>
-                  <Border Name="ring" Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
-                          BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="5">
-                    <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                  </Border>
-                </ControlTemplate>
-              </Setter>
-            </Style>
-            <Style Selector="Button.cable:pointerover /template/ Border#ring">
-              <Setter Property="BorderThickness" Value="2" />
-            </Style>
-            <Style Selector="Button.cable:focus-visible /template/ Border#ring">
-              <Setter Property="BorderThickness" Value="2" />
-            </Style>
-            <!-- Expand/collapse (#91): a boxed chevron, right when collapsed and down when open. Not a "+", so it is not
-                 taken for the active-cable "+" on the lines. -->
-            <Style Selector="ToggleButton.expander">
-              <Setter Property="Width" Value="16" />
-              <Setter Property="Height" Value="16" />
-              <Setter Property="Padding" Value="0" />
-              <Setter Property="Cursor" Value="Hand" />
-              <Setter Property="Focusable" Value="False" />
-              <Setter Property="Template">
-                <ControlTemplate>
-                  <Border Name="box" Background="Transparent" BorderBrush="{DynamicResource AppBorderStrong}" BorderThickness="1" CornerRadius="3">
-                    <Path Name="chevron" Data="M0,0 L3,3 L0,6" Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}"
-                          StrokeThickness="1.5" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                  </Border>
-                </ControlTemplate>
-              </Setter>
-            </Style>
-            <Style Selector="ToggleButton.expander:checked /template/ Path#chevron">
-              <Setter Property="Data" Value="M0,0 L3,3 L6,0" />
-            </Style>
-            <Style Selector="ToggleButton.expander:pointerover /template/ Border#box">
-              <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
-            </Style>
-            <Style Selector="TextBlock.collapsed">
-              <Setter Property="FontWeight" Value="Bold" />
-            </Style>
-            <Style Selector="TreeViewItem" x:DataType="vm:NodeViewModel">
-              <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
-              <Setter Property="MinHeight" Value="0" />
-              <!-- A border would add height to the row and break the lines between rows. -->
-              <Setter Property="BorderThickness" Value="0" />
-              <Setter Property="Padding" Value="0" />
-              <!-- The lines draw the indentation, so the item has none of its own and no expand arrow. -->
-              <Setter Property="Template">
-                <ControlTemplate>
-                  <StackPanel>
-                    <Border Name="PART_LayoutRoot" Classes="TreeViewItemLayoutRoot" Focusable="True"
-                            Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
-                            TemplatedControl.IsTemplateFocusTarget="True">
-                      <ContentPresenter Name="PART_HeaderPresenter" Focusable="False" Background="Transparent"
-                                        Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}"
-                                        HorizontalContentAlignment="Stretch" />
-                    </Border>
-                    <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}"
-                                    IsVisible="{TemplateBinding IsExpanded}" />
-                  </StackPanel>
-                </ControlTemplate>
-              </Setter>
-            </Style>
-          </TreeView.Styles>
-          <TreeView.ItemTemplate>
-            <TreeDataTemplate x:DataType="vm:NodeViewModel" ItemsSource="{Binding Rows}">
-              <DockPanel Height="24" ToolTip.Tip="{Binding RowTip}"
-                         Background="{Binding RowTint, Converter={x:Static app:HexBrushConverter.Instance}}">
-                <app:TreeLines DockPanel.Dock="Left" Guides="{Binding Guides}" DisplayGuide="{Binding HasDisplayGuide}" HasLine="{Binding HasLine}" IsLast="{Binding IsLastRow}"
-                               HasChildren="{Binding ShowsChildren}" HasStatus="{Binding HasStatus}" IsDashed="{Binding IsUserMarked}"
-                               TrunkAbove="{Binding TrunkAboveColor}" TrunkBelow="{Binding TrunkBelowColor}" Trunk="{Binding TrunkColor}" SecondTrunk="{Binding DisplayTrunkColor}"
-                               ElbowBrush="{Binding ElbowColor, Converter={x:Static app:HexBrushConverter.Instance}}">
-                  <Button Name="CableMark" Classes="cable" IsVisible="{Binding CanMark}" ToolTip.Tip="{x:Static res:Strings.CableMarkTip}"
-                          AutomationProperties.Name="{x:Static res:Strings.CableMarkTitle}"
-                          BorderBrush="{Binding ElbowColor, Converter={x:Static app:HexBrushConverter.Instance}}">
-                    <Path Data="M0,2.5 H5 M2.5,0 V5" StrokeThickness="1.2"
-                          Stroke="{Binding ElbowColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
-                    <Button.Flyout>
-                      <!-- A plain menu (owner 2026-11-17): None, +1 / +2 (active extender) / +3 Hub, +1 / +2 Tier. A hub
-                           mark adds as many tiers itself. A click outside also reaches what is under it (#295). -->
-                      <MenuFlyout Placement="BottomEdgeAlignedLeft" OverlayDismissEventPassThrough="True">
-                        <MenuItem Header="{Binding Source={x:Static vm:NodeViewModel.MarkChoices}, Path=[0]}" Command="{Binding SetMark}" CommandParameter="0" />
-                        <MenuItem Header="{Binding Source={x:Static vm:NodeViewModel.MarkChoices}, Path=[1]}" Command="{Binding SetMark}" CommandParameter="1" />
-                        <MenuItem Header="{Binding Source={x:Static vm:NodeViewModel.MarkChoices}, Path=[2]}" Command="{Binding SetMark}" CommandParameter="2" />
-                        <MenuItem Header="{Binding Source={x:Static vm:NodeViewModel.MarkChoices}, Path=[3]}" Command="{Binding SetMark}" CommandParameter="3" />
-                        <MenuItem Header="{Binding Source={x:Static vm:NodeViewModel.MarkChoices}, Path=[4]}" Command="{Binding SetMark}" CommandParameter="4" />
-                        <MenuItem Header="{Binding Source={x:Static vm:NodeViewModel.MarkChoices}, Path=[5]}" Command="{Binding SetMark}" CommandParameter="5" />
-                        <!-- An active cable with its length and bus (#331): each guide works out its tiers. -->
-                        <Separator />
-                        <MenuItem StaysOpenOnClick="True">
-                          <MenuItem.Header>
-                            <StackPanel Spacing="4">
-                              <TextBlock Text="{x:Static res:Strings.MarkCableTitle}" />
-                              <StackPanel Orientation="Horizontal" Spacing="6">
-                                <!-- A typed length in metres: 3.5 and 3,5 are the same. -->
-                                <TextBox Text="{Binding CableMetresText}" Width="70" />
-                                <ComboBox ItemsSource="{x:Static vm:NodeViewModel.CableBuses}" SelectedIndex="{Binding CableBusIndex}" />
-                                <Button Content="{x:Static res:Strings.MarkCableSet}" Command="{Binding SetCable}" CommandParameter="0" />
-                              </StackPanel>
-                              <!-- #372: the cable's type, an approved model of the selected philosophy, and whether it is the host cable. -->
-                              <StackPanel Orientation="Horizontal" Spacing="6">
-                                <ComboBox ItemsSource="{x:Static vm:NodeViewModel.CableKinds}" SelectedIndex="{Binding CableKindIndex}" />
-                                <ComboBox ItemsSource="{Binding CableModels}" SelectedIndex="{Binding CableModelIndex}" />
-                                <!-- Only the first cable, from a computer port, can be the host cable. -->
-                                <CheckBox Content="{x:Static res:Strings.CableHost}" IsChecked="{Binding CableHost}" IsEnabled="{Binding CanBeHostCable}" />
-                              </StackPanel>
-                              <!-- Reset removes this line's mark; Reset all removes every manually added cable. -->
-                              <StackPanel Orientation="Horizontal" Spacing="6">
-                                <Button Content="{x:Static res:Strings.MarkReset}" Command="{Binding ResetMark}" />
-                                <Button Content="{x:Static res:Strings.MarkResetAll}" Command="{Binding ResetAllMarks}" />
-                              </StackPanel>
-                            </StackPanel>
-                          </MenuItem.Header>
-                        </MenuItem>
-                      </MenuFlyout>
-                    </Button.Flyout>
-                  </Button>
-                </app:TreeLines>
-                <!-- A hub's or device's depth at the right (#264): "Tier 4, 2 hubs in front" (#307), after a small grey badge
-                     with a camera's or audio device's kind, as the ProAV mark; hovering the badge says why it is judged more strictly. -->
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" Margin="8,0" VerticalAlignment="Center">
-                  <Border IsVisible="{Binding KindBadge, Converter={x:Static ObjectConverters.IsNotNull}}" Background="{DynamicResource AppBadgeNeutral}"
-                          CornerRadius="2" Padding="3,0" VerticalAlignment="Center" ToolTip.Tip="{Binding KindTip}">
-                    <TextBlock Text="{Binding KindBadge}" Foreground="White" FontSize="8" FontWeight="SemiBold" />
-                  </Border>
-                  <TextBlock Text="{Binding TierText}" Opacity="0.7" VerticalAlignment="Center" />
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,0,8,0" VerticalAlignment="Center" ClipToBounds="True">
-                  <ToggleButton Classes="expander" IsVisible="{Binding CanExpand}" IsChecked="{Binding IsExpanded, Mode=TwoWay}"
-                                ToolTip.Tip="{x:Static res:Strings.ExpandTip}" AutomationProperties.Name="{x:Static res:Strings.ExpandTip}" />
-                  <!-- The number of the port this hub or device is on. -->
-                  <Border Background="{DynamicResource AppBadgeSubtle}" CornerRadius="3" Padding="4,0" MinWidth="16" VerticalAlignment="Center"
-                          IsVisible="{Binding PortNumber, Converter={x:Static ObjectConverters.IsNotNull}}"
-                          PointerEntered="PortBoxEntered" PointerExited="PortBoxExited">
-                    <!-- #266: hovering the port shows its connector and the lines in use, and highlights its path. -->
-                    <ToolTip.Tip>
-                      <StackPanel x:DataType="vm:PortHover" DataContext="{Binding PortHover}" Spacing="4" MaxWidth="360">
-                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
-                        <!-- The connector: rounded for USB-C; the USB 2 pair and the USB 3 lanes, green when in use, grey when
-                             not, an empty outline when not detected. -->
-                        <Border Width="64" Height="22" BorderThickness="1.5" HorizontalAlignment="Left"
-                                CornerRadius="{Binding CornerRadius}" BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}">
-                          <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <Border Width="20" Height="8" CornerRadius="2" BorderThickness="1"
-                                    BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}"
-                                    Background="{Binding Usb2Fill, Converter={x:Static app:HexBrushConverter.Instance}}" />
-                            <Border Width="20" Height="8" CornerRadius="2" BorderThickness="1"
-                                    BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}"
-                                    Background="{Binding Usb3Fill, Converter={x:Static app:HexBrushConverter.Instance}}" />
-                          </StackPanel>
-                        </Border>
-                        <ItemsControl ItemsSource="{Binding Lines}">
-                          <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                              <TextBlock Text="{Binding}" TextWrapping="Wrap" />
-                            </DataTemplate>
-                          </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                      </StackPanel>
-                    </ToolTip.Tip>
-                    <TextBlock Text="{Binding PortNumber}" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                  </Border>
-                  <!-- A marked line's "+2 hubs" or "+1 tier" badge, in the line's colour, so it is clear the user added it. A
-                       cable says only its length, "3 m"; the hover says what it is. A click opens the "+" menu. -->
-                  <Border BorderThickness="1" CornerRadius="3" Padding="4,0" VerticalAlignment="Center" IsVisible="{Binding IsUserMarked}"
-                          BorderBrush="{Binding ElbowColor, Converter={x:Static app:HexBrushConverter.Instance}}"
-                          ToolTip.Tip="{Binding MarkBadge}" Cursor="Hand" PointerPressed="OpenCableMarkByBadge">
-                    <TextBlock Text="{Binding MarkShort}" FontWeight="SemiBold" AutomationProperties.Name="{Binding MarkBadge}"
-                               Foreground="{Binding ElbowColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
-                  </Border>
-                  <!-- A DisplayLink device is a display (#92): a badge and its message before its name, so a long row never
-                       cuts the message off. -->
-                  <Border BorderThickness="1" CornerRadius="3" Padding="4,0" VerticalAlignment="Center" IsVisible="{Binding IsDisplay}"
-                          BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}">
-                    <TextBlock Text="{x:Static res:Strings.DisplayBadge}" FontWeight="SemiBold" />
-                  </Border>
-                  <TextBlock Text="{Binding DisplayNote}" IsVisible="{Binding IsDisplay}" />
-                  <!-- The status dot, in the same colour as the elbow. -->
-                  <Ellipse Width="8" Height="8" VerticalAlignment="Center" IsVisible="{Binding HasStatus}"
-                           AutomationProperties.Name="{Binding StatusWord}"
-                           Fill="{Binding LineColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
-                  <!-- A collapsed item's name is bold (#100). -->
-                  <TextBlock Text="{Binding RowText}" Classes.collapsed="{Binding IsCollapsed}" />
-                  <!-- A port Windows reports as USB-C (#114). -->
-                  <Border BorderThickness="1" CornerRadius="3" Padding="4,0" VerticalAlignment="Center"
-                          IsVisible="{Binding PortBadge, Converter={x:Static ObjectConverters.IsNotNull}}"
-                          BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}">
-                    <TextBlock Text="{Binding PortBadge}" />
-                  </Border>
-                  <!-- A warning that is not a status (#296): "⚠ MST" on a display duplicated for lack of MST. -->
-                  <!-- The triangle at the text's size, "MST" smaller, in the warning's orange; hovering the row explains it. -->
-                  <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center"
-                              IsVisible="{Binding WarningBadge, Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <TextBlock Text="⚠" Foreground="{DynamicResource AppWarning}" VerticalAlignment="Center" />
-                    <TextBlock Text="{x:Static res:Strings.NoMstShort}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource AppWarning}"
-                               VerticalAlignment="Center" />
-                  </StackPanel>
-                  <!-- The philosophy's limit, the same warning the overview draws: "Over limit" (passed). -->
-                  <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center"
-                              IsVisible="{Binding LimitWarning, Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <TextBlock Text="⚠" Foreground="{DynamicResource AppWarning}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding LimitWarning}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource AppWarning}"
-                               VerticalAlignment="Center" />
-                  </StackPanel>
-                  <!-- No result word on the row: the status dot before the name shows it, and the row's hover says it. -->
-                  <TextBlock Text="{Binding DisplayNote}" IsVisible="{Binding HasDisplayBelow}" />
-                  <!-- #399: a row shows its status only; the philosophy's limits are in the log, the tree text and the report.
-                       The tier and the hubs in front are on the row's hover. -->
-                  <!-- "Hubs: 4 (3+1), ...": the hubs per bus in brackets, USB 2, USB 3 (#217, #298), then any USB4 routers (#359); hovering
-                       shows the text and which bus is which. -->
-                  <StackPanel Orientation="Horizontal" Opacity="0.7" ToolTip.Tip="{Binding CountsTip}"
-                              IsVisible="{Binding Counts, Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <TextBlock Text="{Binding CountsHead}" />
-                    <StackPanel Orientation="Horizontal" IsVisible="{Binding HasCountsPerBus}">
-                      <TextBlock Text="{Binding CountsUsb2}" FontWeight="SemiBold" />
-                      <TextBlock Text="+" />
-                      <TextBlock Text="{Binding CountsUsb3}" FontWeight="SemiBold" />
-                    </StackPanel>
-                    <TextBlock Text="{Binding CountsTail}" />
-                  </StackPanel>
-                </StackPanel>
-              </DockPanel>
-            </TreeDataTemplate>
-          </TreeView.ItemTemplate>
-        </TreeView>
+        <app:TreeArea />
       </DockPanel>
 
       <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
 
-      <ScrollViewer Grid.Column="2">
-        <StackPanel Spacing="10" Margin="8,0,18,0">
-
-          <StackPanel IsVisible="{Binding HasDatabaseErrors}" Spacing="4">
-            <TextBlock Text="{x:Static res:Strings.DatabaseErrors}" FontWeight="Bold" TextWrapping="Wrap" Foreground="{DynamicResource AppDanger}" />
-            <ItemsControl ItemsSource="{Binding DatabaseErrors}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
-                  <TextBlock Text="{Binding}" TextWrapping="Wrap" FontFamily="monospace" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
-
-          <Border Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}" CornerRadius="4" Padding="8">
-            <TextBlock Text="{Binding OverallText}" Foreground="White" FontWeight="Bold" TextWrapping="Wrap" />
-          </Border>
-
-          <!-- Status field: every checked profile with its result word in its colour, for the selected controller. -->
-          <TextBlock Text="{x:Static res:Strings.StatusField}" FontWeight="Bold" Margin="0,8,0,0" />
-          <TextBlock Text="{Binding StatusScope}" TextWrapping="Wrap" />
-          <!-- The setup moved to another of the computer's ports (#342). -->
-          <TextBlock Text="{Binding PortStatus}" IsVisible="{Binding HasPortStatus}" TextWrapping="Wrap" FontStyle="Italic" />
-          <!-- Which guide every result is judged by (#286). -->
-          <!-- The guide's name links to its page when its file lists one. -->
-          <WrapPanel Opacity="0.7" IsVisible="{Binding Guide, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <TextBlock Text="{Binding GuideTextBefore}" VerticalAlignment="Center" />
-            <HyperlinkButton Content="{Binding GuideName}" NavigateUri="{Binding GuideLink}" IsVisible="{Binding HasGuideLink}"
-                             Padding="0" VerticalAlignment="Center" ToolTip.Tip="{Binding GuideLink}" />
-            <TextBlock Text="{Binding GuideName}" IsVisible="{Binding HasGuideNoLink}" VerticalAlignment="Center" />
-            <TextBlock Text="{Binding GuideTextAfter}" VerticalAlignment="Center" />
-            <!-- #397: the philosophy's details, its sources among them, behind its ⓘ. -->
-            <Button Content="ⓘ" IsVisible="{Binding HasGuideInfo}" Padding="4,0" Background="Transparent" BorderThickness="0"
-                    VerticalAlignment="Center" ToolTip.Tip="{Binding GuideInfo.Summary}"
-                    AutomationProperties.Name="{x:Static res:Strings.GuideInfoButtonTip}" AutomationProperties.HelpText="{Binding GuideInfo.Summary}">
-              <Button.Flyout>
-                <Flyout Placement="BottomEdgeAlignedLeft">
-                  <ContentControl Content="{Binding GuideInfo}" />
-                </Flyout>
-              </Button.Flyout>
-            </Button>
-          </WrapPanel>
-          <TextBlock Text="{Binding NothingCheckedText}" IsVisible="{Binding NothingChecked}" TextWrapping="Wrap" />
-          <!-- #453: the ticked systems the philosophy has no data for, left out of the results below. -->
-          <TextBlock Text="{Binding UncoveredText}" IsVisible="{Binding HasUncovered}" TextWrapping="Wrap" Opacity="0.7" />
-          <!-- #369, #397, #399: the results, worst first, each system on one line only: "Not within limits on:", "No MST on:",
-               "Within limits on:" (#543), then one quiet line for the systems with not enough evidence (why is in its hover). A line opens on
-               click to show its issues, each said once; clicking an issue selects its device in the tree and opens what
-               was counted. -->
-          <ItemsControl ItemsSource="{Binding OutcomeRows}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:OutcomeRow">
-                <StackPanel Margin="0,0,0,6" Spacing="2">
-                  <Button Command="{Binding Toggle}" IsHitTestVisible="{Binding CanExpand}" Focusable="{Binding CanExpand}" Background="Transparent" BorderThickness="0"
-                          Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                          ToolTip.Tip="{Binding Hint}" AutomationProperties.HelpText="{Binding Hint}">
-                    <DockPanel>
-                      <TextBlock DockPanel.Dock="Right" Text="{Binding Chevron}" FontWeight="Bold" Margin="8,0,0,0" VerticalAlignment="Center" />
-                      <TextBlock DockPanel.Dock="Right" Text="ⓘ" IsVisible="{Binding IsQuiet}" Opacity="0.7" Margin="8,0,0,0" VerticalAlignment="Center" />
-                      <TextBlock DockPanel.Dock="Left" Text="{Binding Mark}" Foreground="{Binding Color, Converter={x:Static app:HexBrushConverter.Instance}}"
-                                 Margin="0,0,6,0" VerticalAlignment="Center" />
-                      <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Opacity="{Binding TitleOpacity}">
-                        <Run Text="{Binding Title}" FontWeight="SemiBold" />
-                        <Run Text="{Binding Systems}" />
-                      </TextBlock>
-                    </DockPanel>
-                  </Button>
-                  <TextBlock Text="{Binding Hint}" IsVisible="{Binding ShowsHint}" TextWrapping="Wrap" Opacity="0.7" Margin="16,0,0,0" />
-                  <ItemsControl ItemsSource="{Binding Issues}" IsVisible="{Binding ShowsIssues}" Margin="16,0,0,0">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="vm:OutcomeIssue">
-                        <StackPanel>
-                          <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Cursor="Hand" TextDecorations="Underline"
-                                     PointerPressed="SelectOutcomeIssue" />
-                          <!-- What was counted, part by part with its origin (#326): once the issue is opened. -->
-                          <TextBlock Text="{Binding Counted}" TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="12,0,0,0"
-                                     IsVisible="{Binding ShowsCounted}" />
-                        </StackPanel>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-
-          <!-- Counts table (#265), for what the status field covers: "Hubs: 3 (2+1)" (#298) and "Devices: 7" (#307), then one line per bus with
-               its own hubs and deepest tier; one combined line when no bus is reported. Not shown when nothing is connected. -->
-          <StackPanel IsVisible="{Binding HasBusCounts}" Spacing="2" Margin="0,8,0,0">
-            <TextBlock Text="{x:Static res:Strings.CountsTable}" FontWeight="Bold" />
-            <TextBlock Text="{Binding BusCountsHubs}" ToolTip.Tip="{x:Static res:Strings.CountsPerBusTip}" TextWrapping="Wrap" />
-            <TextBlock Text="{Binding BusCountsDevices}" TextWrapping="Wrap" />
-            <Grid ColumnDefinitions="3*,2*,3*" Opacity="0.7">
-              <TextBlock Grid.Column="1" Text="{x:Static res:Strings.CountsColumnHubs}" TextWrapping="Wrap" />
-              <TextBlock Grid.Column="2" Text="{x:Static res:Strings.LimitTiers}" TextWrapping="Wrap" />
-            </Grid>
-            <ItemsControl ItemsSource="{Binding BusCountsRows}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:BusCountsRow">
-                  <Grid ColumnDefinitions="3*,2*,3*">
-                    <TextBlock Grid.Column="0" Text="{Binding Bus}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                    <TextBlock Grid.Column="1" Text="{Binding Hubs}" TextWrapping="Wrap" />
-                    <TextBlock Grid.Column="2" Text="{Binding DeepestTier}" TextWrapping="Wrap" />
-                  </Grid>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
-
-          <!-- #399: a heading shows only when something is under it. -->
-          <TextBlock Text="{x:Static res:Strings.Disconnected}" FontWeight="Bold" Margin="0,8,0,0" IsVisible="{Binding HasDisconnected}" />
-          <ItemsControl ItemsSource="{Binding Disconnected}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:DisconnectedItem">
-                <DockPanel Margin="0,2">
-                  <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.Clear}" Command="{Binding Clear}" />
-                  <TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                </DockPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-
-          <TextBlock Text="{x:Static res:Strings.Findings}" FontWeight="Bold" Margin="0,8,0,0" IsVisible="{Binding HasFindings}" />
-          <ItemsControl ItemsSource="{Binding Findings}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:FindingItem">
-                <StackPanel Margin="0,0,0,6">
-                  <TextBlock Text="{Binding Header}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                  <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
-                </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-
-        </StackPanel>
-      </ScrollViewer>
+      <app:ResultsArea Grid.Column="2" />
     </Grid>
   </DockPanel>
   <Panel x:Name="DialogLayer" />
   </Panel>
+  </DockPanel>
 </Window>

@@ -10,15 +10,18 @@
 
   <!-- The export popup: the room or system name and what to include. One part is saved alone, several as a zip. -->
   <StackPanel Margin="16" Spacing="12">
-    <TextBox Text="{Binding Name}" PlaceholderText="{x:Static res:Strings.RoomName}" />
+    <!-- A label and a field that stands out: testers missed it (owner 2026-12-22). -->
+    <StackPanel Spacing="4">
+      <TextBlock Text="{x:Static res:Strings.RoomNameLabel}" FontWeight="SemiBold" />
+      <TextBox Classes="roomname" Text="{Binding Name}" PlaceholderText="{x:Static res:Strings.RoomName}"
+               AutomationProperties.Name="{x:Static res:Strings.RoomNameLabel}" />
+    </StackPanel>
     <StackPanel Spacing="4">
       <CheckBox Content="{Binding PdfLabel}" IsChecked="{Binding IncludePdf}" IsEnabled="{Binding PdfAvailable}"
                 ToolTip.Tip="{Binding PdfTip}" ToolTip.ShowOnDisabled="True" />
-      <CheckBox Content="{x:Static res:Strings.ExportPartLog}" IsChecked="{Binding IncludeLog}" />
-      <CheckBox Content="{x:Static res:Strings.ExportPartSetup}" IsChecked="{Binding IncludeSetup}" />
       <CheckBox Content="{x:Static res:Strings.ExportPartTree}" IsChecked="{Binding IncludeTree}" />
+      <CheckBox Content="{x:Static res:Strings.ExportPartSetup}" IsChecked="{Binding IncludeSetup}" />
       <CheckBox Content="{x:Static res:Strings.ExportPartScreenshot}" IsChecked="{Binding IncludeScreenshot}" />
-      <CheckBox Content="{x:Static res:Strings.ExportPartOverview}" IsChecked="{Binding IncludeOverview}" />
     </StackPanel>
     <!-- Both lines keep one line's height whatever they say (a blank when there is no hint): on macOS a dialog that
          changes its own height while open took clicks at the wrong place, and its buttons stopped working. -->

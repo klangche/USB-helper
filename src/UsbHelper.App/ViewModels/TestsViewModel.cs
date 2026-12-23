@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using UsbHelper.App.Resources;
+using UsbHelper.Core.AvTest;
 using UsbHelper.Core.Detection;
 using UsbHelper.Core.Throughput;
 using UsbHelper.Core.Topology;
@@ -28,7 +29,8 @@ public sealed class TestsViewModel : ObservableObject
     private ThroughputHistory history;
     private IDisposable? ticker;
     private DateTimeOffset started;
-    private bool speed = true;
+    // Speed is the least important test: never ticked from the start (owner, 2026-12-17).
+    private bool speed;
     private bool reconnectsTicked = true;
     private bool running;
     private bool sampling;
@@ -39,15 +41,172 @@ public sealed class TestsViewModel : ObservableObject
         this.snapshot = snapshot;
         this.clock = clock ?? TimeProvider.System;
         history = new ThroughputHistory(this.clock);
-        StartCommand = new RelayCommand(Start, () => !running && (speed || reconnectsTicked));
-        StopCommand = new RelayCommand(Stop, () => running);
+        StartCommand = new RelayCommand(Start, () => !running && (speed || reconnectsTicked || Av.AnyTicked));
+        StopCommand = new RelayCommand(() => _ = StopWithNotesAsync(), () => running);
+        Av.Changed = StartCommand.Refresh;
+        Av.RemainingSeconds = () => deadline is { } end ? Math.Max(0, (end - this.clock.GetUtcNow()).TotalSeconds) : null;
+        Av.Log = Note;
+        Av.LinkOf = LinkOf;
+        Av.Refresh();
+        _ = Av.RefreshCamerasAsync();
+        RunSpeedTestCommand = new RelayCommand(() => _ = RunSpeedTest(), () => !testRunning && TestDrives.Any(choice => choice.IsChecked));
+        CancelSpeedTestCommand = new RelayCommand(() => testCancel?.Cancel(), () => testRunning);
+        ClearCommand = new RelayCommand(Clear, () => !running && !testRunning);
     }
+
+    private CancellationTokenSource? testCancel;
+    private bool testRunning;
+    private IDisposable? awake;
+
+    /// <summary>
+    /// Keeps the system from pausing the app while a test runs (macOS App Nap would stop the counters and the timer as
+    /// soon as the window is covered, #848); set by the app where the system needs it. Returns null where it has none.
+    /// </summary>
+    public Func<IDisposable?>? KeepAwake { get; set; }
+
+    /// <summary>One checkbox per drive the Speed test can use.</summary>
+    public ObservableCollection<DriveChoice> TestDrives { get; } = [];
+
+    /// <summary>One line per drive tested: its numbers and verdict, or why it could not be tested.</summary>
+    public ObservableCollection<SpeedTestRow> SpeedTestRows { get; } = [];
+
+    public RelayCommand RunSpeedTestCommand { get; }
+
+    public RelayCommand CancelSpeedTestCommand { get; }
+
+    public RelayCommand ClearCommand { get; }
+
+    public bool IsTestRunning => testRunning;
+
+    public bool HasTestDrives => TestDrives.Count > 0;
+
+    public bool HasNoTestDrives => TestDrives.Count == 0;
+
+    /// <summary>Looks for drives again; the window calls it when it opens. Drives found before keep their tick; new ones start unticked: a test writes to a drive, so it is never pre-ticked.</summary>
+    public void RefreshDrives()
+    {
+        var before = TestDrives.ToDictionary(choice => choice.Drive.Path, choice => choice.IsChecked);
+        TestDrives.Clear();
+        foreach (var drive in DriveLister())
+        {
+            TestDrives.Add(new DriveChoice(drive, before.GetValueOrDefault(drive.Path, false), RunSpeedTestCommand.Refresh));
+        }
+        RunSpeedTestCommand.Refresh();
+        OnPropertyChanged(nameof(HasTestDrives));
+        OnPropertyChanged(nameof(HasNoTestDrives));
+    }
+
+    /// <summary>Tests every ticked drive one after the other (#848), each with a file sized to its free space; cancellable.</summary>
+    public async Task RunSpeedTest()
+    {
+        var chosen = TestDrives.Where(choice => choice.IsChecked).Select(choice => choice.Drive).ToList();
+        if (testRunning || chosen.Count == 0)
+        {
+            return;
+        }
+        SpeedTestRows.Clear();
+        testRunning = true;
+        testCancel = new CancellationTokenSource();
+        awake = KeepAwake?.Invoke();
+        NotifyTest();
+        try
+        {
+            foreach (var drive in chosen)
+            {
+                var row = new SpeedTestRow(drive.Name);
+                SpeedTestRows.Add(row);
+                Note(string.Format(CultureInfo.CurrentCulture, Strings.TestSpeedLogStart, drive.Name));
+                try
+                {
+                    var token = testCancel.Token;
+                    var result = await Task.Run(() => SpeedTestRunner(drive.Path, drive.FreeBytes, part => row.Status = part switch
+                    {
+                        0 => Strings.TestSpeedWriting,
+                        1 => Strings.TestSpeedReading,
+                        2 => Strings.TestSpeedMedium,
+                        _ => Strings.TestSpeedTiny,
+                    }, token), token);
+                    row.Finish(result, DiskSpeedTest.Verdict(result) switch
+                    {
+                        SpeedVerdict.Slow => Strings.TestSpeedVerdictSlow,
+                        SpeedVerdict.Moderate => Strings.TestSpeedVerdictModerate,
+                        _ => Strings.TestSpeedVerdictFast,
+                    });
+                    Note(string.Format(CultureInfo.CurrentCulture, Strings.TestSpeedLogDone, drive.Name, row.Write, row.Read, row.Medium, row.Tiny));
+                }
+                catch (OperationCanceledException)
+                {
+                    row.Status = Strings.TestSpeedCancelled;
+                    break;
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    row.Status = string.Format(CultureInfo.CurrentCulture, Strings.TestSpeedFailed, exception.Message);
+                    Note(row.Status);
+                }
+            }
+        }
+        finally
+        {
+            testRunning = false;
+            testCancel.Dispose();
+            testCancel = null;
+            if (!running)
+            {
+                awake?.Dispose();
+                awake = null;
+            }
+            NotifyTest();
+        }
+    }
+
+    /// <summary>Empties every result and the live log, so the next run starts clean. Not while a test runs.</summary>
+    private void Clear()
+    {
+        SpeedRows.Clear();
+        ReconnectRows.Clear();
+        reconnects.Clear();
+        NotMeasured.Clear();
+        found.Clear();
+        SpeedTestRows.Clear();
+        LiveLog.Clear();
+        LastRun = null;
+        Av.Warnings.Clear();
+        WarningsChanged?.Invoke();
+        history = new ThroughputHistory(clock);
+        readings = 0;
+        speedRan = false;
+        reconnectsRan = false;
+        ElapsedText = "";
+        Notify();
+        ClearCommand.Refresh();
+    }
+
+    private void NotifyTest()
+    {
+        RunSpeedTestCommand.Refresh();
+        CancelSpeedTestCommand.Refresh();
+        ClearCommand.Refresh();
+        OnPropertyChanged(nameof(IsTestRunning));
+    }
+
+    /// <summary>The drives the Speed test offers (#848); set by the app, empty means none.</summary>
+    public Func<IReadOnlyList<TestDrive>> DriveLister { get; set; } = DiskSpeedTest.Drives;
+
+    /// <summary>Runs the Speed test on a drive (path, free bytes, which part is running); replaced in tests.</summary>
+    public Func<string, long, Action<int>, CancellationToken, SpeedTestResult> SpeedTestRunner { get; set; } = DiskSpeedTest.Run;
 
     /// <summary>Reads the counters; null where the system has none, and Speed then shows nothing.</summary>
     public IThroughputReader? Reader { get; set; }
 
     /// <summary>Calls the given work every <see cref="Interval"/> on the UI thread until disposed; set by the app.</summary>
     public Func<TimeSpan, Func<Task>, IDisposable>? Ticker { get; set; }
+
+    /// <summary>The microphone and speaker tests (#872).</summary>
+    public AvTestsViewModel Av { get; set; } = new();
+
+    /// <summary>The network adapter the user picked: in, out, ping and link, from the system's own numbers.</summary>
+    public NetworkMonitor Network { get; set; } = new();
 
     public RelayCommand StartCommand { get; }
 
@@ -69,6 +228,10 @@ public sealed class TestsViewModel : ObservableObject
         {
             if (SetField(ref speed, value))
             {
+                if (value)
+                {
+                    Network.Refresh();
+                }
                 StartCommand.Refresh();
             }
         }
@@ -96,6 +259,7 @@ public sealed class TestsViewModel : ObservableObject
                 StartCommand.Refresh();
                 StopCommand.Refresh();
                 OnPropertyChanged(nameof(IsIdle));
+                ClearCommand.Refresh();
                 OnPropertyChanged(nameof(ButtonText));
             }
         }
@@ -195,7 +359,15 @@ public sealed class TestsViewModel : ObservableObject
         speedRan = speed;
         reconnectsRan = reconnectsTicked;
         started = clock.GetUtcNow();
+        deadline = Target.Deadline(started);
+        runLines.Clear();
+        LastRun = null;
+        if (speed)
+        {
+            Network.Refresh();
+        }
         IsRunning = true;
+        awake ??= KeepAwake?.Invoke();
         Notify();
         ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsRunning, Elapsed());
         var ticked = new List<string>();
@@ -206,6 +378,18 @@ public sealed class TestsViewModel : ObservableObject
         if (reconnectsTicked)
         {
             ticked.Add(Strings.TestsReconnectsHeading);
+        }
+        if (Av.Camera)
+        {
+            ticked.Add(Strings.TestsCamera);
+        }
+        if (Av.Microphone)
+        {
+            ticked.Add(Strings.TestsMicrophone);
+        }
+        if (Av.Speaker)
+        {
+            ticked.Add(Strings.TestsSpeaker);
         }
         var startedText = string.Format(CultureInfo.CurrentCulture, Strings.DidTestsStarted, string.Join(", ", ticked));
         Note(startedText);
@@ -218,20 +402,163 @@ public sealed class TestsViewModel : ObservableObject
             Note(Strings.TestsReconnectsUnavailable);
         }
         Did?.Invoke(startedText);
+        if (Av.AnyTicked)
+        {
+            _ = RunAudio();
+        }
         // The first step reads the baseline; rates follow from the second.
         ticker = Ticker?.Invoke(Interval, Sample);
     }
 
+    private CancellationTokenSource? audioRun;
+
+    // The target time and what the run keeps for the PDF (#901).
+    private int targetKind;
+    private int targetMinutes = 15;
+    private TimeSpan targetEndAt = TimeSpan.FromHours(12);
+    private DateTimeOffset? deadline;
+    private readonly List<string> runLines = [];
+    private TestRun? lastRun;
+
+    /// <summary>The target kind as the picker's index: 0 none, 1 minutes, 2 end at a time of day (#901).</summary>
+    public int TargetKindIndex
+    {
+        get => targetKind;
+        set
+        {
+            if (SetField(ref targetKind, Math.Clamp(value, 0, 2)))
+            {
+                OnPropertyChanged(nameof(TargetIsMinutes));
+                OnPropertyChanged(nameof(TargetIsEndAt));
+            }
+        }
+    }
+
+    public bool TargetIsMinutes => targetKind == 1;
+
+    public bool TargetIsEndAt => targetKind == 2;
+
+    /// <summary>The minutes of a minutes target, 1 to a day.</summary>
+    public decimal TargetMinutes
+    {
+        get => targetMinutes;
+        set => SetField(ref targetMinutes, (int)Math.Clamp(value, 1, TestTarget.MaxMinutes));
+    }
+
+    /// <summary>The time of day an end-at target stops at.</summary>
+    public TimeSpan? TargetEndAt
+    {
+        get => targetEndAt;
+        set => SetField(ref targetEndAt, value ?? TimeSpan.Zero);
+    }
+
+    /// <summary>The chosen target.</summary>
+    public TestTarget Target => targetKind switch
+    {
+        1 => new TestTarget(TestTargetKind.Minutes, targetMinutes, TimeSpan.Zero),
+        2 => new TestTarget(TestTargetKind.EndAt, 0, targetEndAt),
+        _ => TestTarget.None,
+    };
+
+    /// <summary>The last finished run, kept for the PDF until Clear or the next run; null when none.</summary>
+    public TestRun? LastRun
+    {
+        get => lastRun;
+        private set => SetField(ref lastRun, value);
+    }
+
+    /// <summary>The room name now, for the run's fingerprint; set by the main view model.</summary>
+    public Func<string?>? RoomName { get; set; }
+
+    /// <summary>Called when the measured errors change, for the tree's warnings (#916).</summary>
+    public Action? WarningsChanged { get; set; }
+
+    /// <summary>The measured errors by device name.</summary>
+    public IReadOnlyList<(string Device, string Text)> Warnings => Av.Warnings;
+
+    /// <summary>The fingerprint of the setup and room as they are now (#901).</summary>
+    public string CurrentFingerprint() => TestRun.Code(
+        null,
+        Nodes(snapshot().Tree).Where(node => node.Kind is UsbNodeKind.Device or UsbNodeKind.Hub).Select(node => (node.Id, node.Name)));
+
+    /// <summary>Runs the audio tests; a run with only audio ticked ends when they do.</summary>
+    private async Task RunAudio()
+    {
+        audioRun = new CancellationTokenSource();
+        var mine = audioRun;
+        try
+        {
+            // With a target the tests go round again until it is reached; without one they run once.
+            var round = 0;
+            do
+            {
+                round++;
+                // Between rounds the live picture stays closed, so the window does not reload every few seconds.
+                await Av.RunAsync(Note, mine.Token, another: deadline != null);
+                WarningsChanged?.Invoke();
+                if (!mine.IsCancellationRequested)
+                {
+                    foreach (var text in new[] { Av.CameraText, Av.MicrophoneText, Av.SpeakerText }.Where(text => text.Length > 0))
+                    {
+                        runLines.Add(deadline == null ? text : string.Format(CultureInfo.CurrentCulture, Strings.TestsRound, round, text));
+                    }
+                }
+            }
+            while (deadline is { } end && clock.GetUtcNow() < end && !mine.IsCancellationRequested);
+        }
+        finally
+        {
+            Av.ResumeLive();
+            if (running && audioRun == mine && !speed && !reconnectsTicked)
+            {
+                Stop();
+            }
+        }
+    }
+
+    /// <summary>Asks the user for notes on the run (a lagging sound, say); null or empty when none. Set by the view.</summary>
+    public Func<Task<string?>>? AskNotes { get; set; }
+
+    // Stop by the user: saves the run, then asks what they noticed and adds it to the run for the report.
+    private async Task StopWithNotesAsync()
+    {
+        Stop();
+        if (AskNotes is not { } ask || LastRun is not { } run || await ask() is not { Length: > 0 } notes)
+        {
+            return;
+        }
+        var line = string.Format(CultureInfo.CurrentCulture, Strings.TestsNotesLine, notes.Trim());
+        Note(line);
+        LastRun = run with { Lines = [.. run.Lines, line] };
+    }
+
     private void Stop()
     {
+        audioRun?.Cancel();
+        audioRun = null;
         ticker?.Dispose();
         ticker = null;
+        if (!testRunning)
+        {
+            awake?.Dispose();
+            awake = null;
+        }
         IsRunning = false;
+        LastRun = Finished();
         ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsStopped, Elapsed());
         var stoppedText = string.Format(CultureInfo.CurrentCulture, Strings.DidTestsStopped, Elapsed());
         Note(stoppedText);
         Notify();
         Did?.Invoke(stoppedText);
+    }
+
+    // What the run found, for the PDF: the audio and camera rounds, the latest speed of each drive, the reconnects.
+    private TestRun Finished()
+    {
+        var lines = new List<string>(runLines);
+        lines.AddRange(SpeedRows.Where(row => !row.IsHub && row.NowText.Length > 0).Select(row => $"{row.Name}: {row.NowText}"));
+        lines.AddRange(ReconnectRows.Select(row => $"{row.Name} {row.Text}"));
+        return new TestRun(started, clock.GetUtcNow(), Target.Describe(), lines, CurrentFingerprint(), RoomName?.Invoke());
     }
 
     /// <summary>One step of a run: the time, and with Speed ticked, the counters of every drive and adapter.</summary>
@@ -241,7 +568,16 @@ public sealed class TestsViewModel : ObservableObject
         {
             return;
         }
+        if (deadline is { } end && clock.GetUtcNow() >= end)
+        {
+            Stop();
+            return;
+        }
         ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsRunning, Elapsed());
+        if (speed)
+        {
+            await Network.SampleAsync();
+        }
         if (!speed || Reader is not { } reader || sampling)
         {
             return;
@@ -408,6 +744,12 @@ public sealed class TestsViewModel : ObservableObject
     private static bool IsRootHub(IReadOnlyList<UsbNode> tree, UsbNode hub) =>
         tree.Any(controller => controller.Kind == UsbNodeKind.Controller && controller.Children.Any(child => child.Id == hub.Id));
 
+    // The link speed of the connected device whose name holds (or is held by) <paramref name="name"/>, for the camera's bandwidth (#922).
+    private UsbLinkSpeed? LinkOf(string name) =>
+        Nodes(snapshot().Tree).Where(node => node.Kind == UsbNodeKind.Device && node.LinkSpeed != null && node.Name.Length > 0
+            && (node.Name.Contains(name, StringComparison.OrdinalIgnoreCase) || name.Contains(node.Name, StringComparison.OrdinalIgnoreCase)))
+            .Select(node => node.LinkSpeed).FirstOrDefault();
+
     private static IEnumerable<UsbNode> Nodes(IEnumerable<UsbNode> nodes) =>
         nodes.SelectMany(node => Nodes(node.Children).Prepend(node));
 
@@ -513,5 +855,69 @@ public sealed class ReconnectRow(string name) : ObservableObject
                 return;
         }
         OnPropertyChanged(nameof(Text));
+    }
+}
+
+/// <summary>A drive with its checkbox in the Speed test.</summary>
+public sealed class DriveChoice(TestDrive drive, bool isChecked, Action changed) : ObservableObject
+{
+    private bool isChecked = isChecked;
+
+    public TestDrive Drive { get; } = drive;
+
+    /// <summary>"SanDisk · 100 GB free of 128 GB".</summary>
+    public string Text => string.Format(CultureInfo.CurrentCulture, Strings.TestSpeedDrive, Drive.Name,
+        Math.Round(Drive.FreeBytes / 1e9), Math.Round(Drive.TotalBytes / 1e9));
+
+    public bool IsChecked
+    {
+        get => isChecked;
+        set
+        {
+            if (SetField(ref isChecked, value))
+            {
+                changed();
+            }
+        }
+    }
+}
+
+/// <summary>One drive's line in the Speed test results.</summary>
+public sealed class SpeedTestRow(string name) : ObservableObject
+{
+    private string status = Strings.TestSpeedWaiting;
+
+    public string Name { get; } = name;
+
+    /// <summary>What it is doing now, the verdict when done, or why it could not run.</summary>
+    public string Status
+    {
+        get => status;
+        set => SetField(ref status, value);
+    }
+
+    public string Write { get; private set; } = "";
+
+    public string Read { get; private set; } = "";
+
+    public string Medium { get; private set; } = "";
+
+    public string Tiny { get; private set; } = "";
+
+    public bool HasNumbers { get; private set; }
+
+    internal void Finish(SpeedTestResult result, string verdict)
+    {
+        Write = TestsViewModel.Rate(result.WriteBytesPerSecond);
+        Read = TestsViewModel.Rate(result.ReadBytesPerSecond);
+        Medium = TestsViewModel.Rate(result.MediumBytesPerSecond);
+        Tiny = TestsViewModel.Rate(result.TinyBytesPerSecond);
+        HasNumbers = true;
+        OnPropertyChanged(nameof(Write));
+        OnPropertyChanged(nameof(Read));
+        OnPropertyChanged(nameof(Medium));
+        OnPropertyChanged(nameof(Tiny));
+        OnPropertyChanged(nameof(HasNumbers));
+        Status = verdict;
     }
 }

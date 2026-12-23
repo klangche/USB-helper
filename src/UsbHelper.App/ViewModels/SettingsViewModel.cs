@@ -1,6 +1,5 @@
 using System.Globalization;
 using UsbHelper.App.Licensing;
-using UsbHelper.App.Overview;
 using UsbHelper.App.Resources;
 using UsbHelper.App.Settings;
 using UsbHelper.App.Themes;
@@ -105,6 +104,13 @@ public sealed class SettingsViewModel : ObservableObject
     /// </summary>
     public bool AppUpdates { get; set; } = true;
 
+    /// <summary>Whether the next start offers to report a run that ended abnormally.</summary>
+    public bool OfferCrashReport
+    {
+        get => current.OfferCrashReport;
+        set => Change(current with { OfferCrashReport = value }, Strings.SettingsOfferCrashReport, OnOff(value));
+    }
+
     /// <summary>The stored choice; it is kept while locked and used again on unlock (#246).</summary>
     public bool OfferBetas
     {
@@ -131,6 +137,23 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
+    /// <summary>Light, dark, or follow the operating system (default).</summary>
+    public string ColorMode => current.ColorMode is "Light" or "Dark" ? current.ColorMode : "System";
+
+    public bool FollowsSystem { get => ColorMode == "System"; set => SetColorMode(value, "System"); }
+
+    public bool IsLightMode { get => ColorMode == "Light"; set => SetColorMode(value, "Light"); }
+
+    public bool IsDarkMode { get => ColorMode == "Dark"; set => SetColorMode(value, "Dark"); }
+
+    private void SetColorMode(bool chosen, string mode)
+    {
+        if (chosen)
+        {
+            Change(current with { ColorMode = mode }, "Colour mode", mode);
+        }
+    }
+
     /// <summary>Turning it off forgets the kept profiles; the main window keeps the current ones when it is turned on.</summary>
     public bool RememberCheckedProfiles
     {
@@ -140,41 +163,19 @@ public sealed class SettingsViewModel : ObservableObject
             Strings.SettingsRememberProfiles, OnOff(value));
     }
 
-    /// <summary>The visual overview's layout (#695), for the window, the PDF and the export; Top to bottom when the file has another word.</summary>
-    public OverviewLayoutKind OverviewLayout
-    {
-        get => Enum.TryParse<OverviewLayoutKind>(current.OverviewLayout, out var kind) && Enum.IsDefined(kind) ? kind : OverviewLayoutKind.TopToBottom;
-        set => Change(current with { OverviewLayout = value.ToString() }, Strings.OverviewTitle, OverviewLayouts[(int)value]);
-    }
-
-    /// <summary>The layouts in the settings window's list, in <see cref="OverviewLayoutKind"/> order.</summary>
-    public static IReadOnlyList<string> OverviewLayouts { get; } =
-        [Strings.OverviewCircles, Strings.OverviewLeftToRight, Strings.OverviewTopToBottom];
-
-    /// <summary><see cref="OverviewLayout"/> as its place in <see cref="OverviewLayouts"/>, for the settings window.</summary>
-    public int OverviewLayoutIndex
-    {
-        get => (int)OverviewLayout;
-        set
-        {
-            if (value >= 0 && value < OverviewLayouts.Count)
-            {
-                OverviewLayout = (OverviewLayoutKind)value;
-            }
-        }
-    }
-
-    /// <summary>The PDF report has a page with the visual overview (#695).</summary>
-    public bool OverviewInPdf
-    {
-        get => current.OverviewInPdf;
-        set => Change(current with { OverviewInPdf = value }, Strings.SettingsOverviewInPdf, OnOff(value));
-    }
-
     private IReadOnlyList<AppTheme> OfferedThemes => AppTheme.Offered(DesignTester.Allows(entitlements?.LicensedTo));
 
     /// <summary>The theme in use (#755): the saved one while this licence may use it, else the default.</summary>
-    public AppTheme ActiveTheme => AppTheme.Resolve(current.Theme, DesignTester.Allows(entitlements?.LicensedTo));
+    public AppTheme ActiveTheme => forceDesign ? AppTheme.Design : AppTheme.Resolve(current.Theme, DesignTester.Allows(entitlements?.LicensedTo));
+
+    private bool forceDesign;
+
+    /// <summary>Shows the new design whatever the saved theme or licence; only the CI screenshots (<c>--design</c>) set it.</summary>
+    public void ForceDesign()
+    {
+        forceDesign = true;
+        OnPropertyChanged(nameof(ActiveTheme));
+    }
 
     /// <summary>The names in the settings window's theme list.</summary>
     public IReadOnlyList<string> ThemeNames => [.. OfferedThemes.Select(theme => theme.Name)];
@@ -193,13 +194,6 @@ public sealed class SettingsViewModel : ObservableObject
                 Change(current with { Theme = OfferedThemes[value].Id }, Strings.SettingsTheme, OfferedThemes[value].Name);
             }
         }
-    }
-
-    /// <summary>The export popup ticks the visual overview at first (#695).</summary>
-    public bool OverviewInExport
-    {
-        get => current.OverviewInExport;
-        set => Change(current with { OverviewInExport = value }, Strings.SettingsOverviewInExport, OnOff(value));
     }
 
     public IReadOnlyList<string> CheckedOperatingSystems => current.CheckedOperatingSystems;
@@ -454,6 +448,13 @@ public sealed class SettingsViewModel : ObservableObject
         {
             log?.Add($"Settings could not be saved to {file!.Path}: {e.Message}");
         }
+        if (before.ColorMode != current.ColorMode)
+        {
+            OnPropertyChanged(nameof(ColorMode));
+            OnPropertyChanged(nameof(FollowsSystem));
+            OnPropertyChanged(nameof(IsLightMode));
+            OnPropertyChanged(nameof(IsDarkMode));
+        }
         if (before.CheckForUpdatesAtStart != current.CheckForUpdatesAtStart)
         {
             OnPropertyChanged(nameof(CheckForUpdatesAtStart));
@@ -467,27 +468,18 @@ public sealed class SettingsViewModel : ObservableObject
             OnPropertyChanged(nameof(OfferBetas));
             OnPropertyChanged(nameof(BetasOffered));
         }
+        if (before.OfferCrashReport != current.OfferCrashReport)
+        {
+            OnPropertyChanged(nameof(OfferCrashReport));
+        }
         if (before.RememberCheckedProfiles != current.RememberCheckedProfiles)
         {
             OnPropertyChanged(nameof(RememberCheckedProfiles));
-        }
-        if (before.OverviewLayout != current.OverviewLayout)
-        {
-            OnPropertyChanged(nameof(OverviewLayout));
-            OnPropertyChanged(nameof(OverviewLayoutIndex));
-        }
-        if (before.OverviewInPdf != current.OverviewInPdf)
-        {
-            OnPropertyChanged(nameof(OverviewInPdf));
         }
         if (before.Theme != current.Theme)
         {
             OnPropertyChanged(nameof(ThemeIndex));
             OnPropertyChanged(nameof(ActiveTheme));
-        }
-        if (before.OverviewInExport != current.OverviewInExport)
-        {
-            OnPropertyChanged(nameof(OverviewInExport));
         }
         if (before.CompanyName != current.CompanyName)
         {
@@ -496,12 +488,11 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     // The lists are compared by content, so an unchanged choice writes nothing.
-    private static bool Same(AppSettings a, AppSettings b) =>
-        a.CheckForUpdatesAtStart == b.CheckForUpdatesAtStart && a.DownloadDatabaseUpdates == b.DownloadDatabaseUpdates && a.OfferBetas == b.OfferBetas
+    internal static bool Same(AppSettings a, AppSettings b) =>
+        a.CheckForUpdatesAtStart == b.CheckForUpdatesAtStart && a.DownloadDatabaseUpdates == b.DownloadDatabaseUpdates && a.OfferBetas == b.OfferBetas && a.OfferCrashReport == b.OfferCrashReport
         && a.RememberCheckedProfiles == b.RememberCheckedProfiles && a.CompanyName == b.CompanyName
         && a.LicenceEmail == b.LicenceEmail && a.LicenceCode == b.LicenceCode && a.StoreProOwned == b.StoreProOwned
         && a.CheckedOperatingSystems.SequenceEqual(b.CheckedOperatingSystems) && a.CheckedComputers.SequenceEqual(b.CheckedComputers)
         && a.CheckedGuide == b.CheckedGuide && a.CustomConversionOffered == b.CustomConversionOffered
-        && a.OverviewLayout == b.OverviewLayout && a.OverviewInPdf == b.OverviewInPdf && a.OverviewInExport == b.OverviewInExport
-        && a.Theme == b.Theme;
+        && a.Theme == b.Theme && a.ColorMode == b.ColorMode;
 }

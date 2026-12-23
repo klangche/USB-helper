@@ -1,4 +1,3 @@
-using UsbHelper.App.Overview;
 using UsbHelper.App.Resources;
 using UsbHelper.App.ViewModels;
 using UsbHelper.Core.Detection;
@@ -55,14 +54,11 @@ public sealed record ReportModel(
     /// <summary>The results grouped by outcome (#369), as lines: a group's title and systems, then its issues indented.</summary>
     public IReadOnlyList<string> Outcomes { get; init; } = [];
 
-    /// <summary>The visual overview (#695), on a page of its own after the tree; null when the setting leaves it out.</summary>
-    public OverviewNode? Overview { get; init; }
-
-    /// <summary>The layout of <see cref="Overview"/>.</summary>
-    public OverviewLayoutKind OverviewLayout { get; init; } = OverviewLayoutKind.TopToBottom;
-
     /// <summary>"Ports tested" (#342): the summary of the ports the setup was tried on, or null when it was tried on none.</summary>
     public string? PortsTested { get; init; }
+
+    /// <summary>"Tests run" (#901): when the tests ran, the target and total time, then what they found; empty when none counts.</summary>
+    public IReadOnlyList<string> TestsRun { get; init; } = [];
 }
 
 /// <summary>The setup's counts over all controllers.</summary>
@@ -115,6 +111,17 @@ public sealed record ReportRow(
     /// <summary>"Tier 3, 1 hub in front", as at the right of the window's row; null when the row has no tier.</summary>
     public string? Tier { get; init; }
 
+    /// <summary>The row's tier on the 1 to 7 ruler, null when it has none; <see cref="BarWithComputer"/> adds the computer's own hubs.</summary>
+    public int? BarTier { get; init; }
+
+    public int? BarWithComputer { get; init; }
+
+    /// <summary>The bar's colour, as the line to the row in the window.</summary>
+    public string? BarColour { get; init; }
+
+    /// <summary>The philosophy's limit lines on the ruler, the same on every row.</summary>
+    public IReadOnlyList<RulerLine> BarLines { get; init; } = [];
+
     /// <summary>The limit markings and cable notes, each written under the row.</summary>
     public IReadOnlyList<string> Limits { get; init; } = [];
 
@@ -148,6 +155,10 @@ public sealed record ReportRow(
         // The kind word without "✎": the PDF font has no glyph for it.
         Kind = item.TierText != null ? NodeViewModel.KindWord(item.DeviceKind) : null,
         Tier = item.TierText,
+        BarTier = item.BarTier,
+        BarWithComputer = item.BarWithComputer,
+        BarColour = item.LineColor,
+        BarLines = item.BarLines,
         Limits = [.. item.LimitBadges.Select(badge => badge.Text).Concat(item.CableNoteLines)],
     };
 }

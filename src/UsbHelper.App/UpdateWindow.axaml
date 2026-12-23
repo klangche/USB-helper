@@ -16,10 +16,10 @@
     <TextBlock Text="{Binding Status}" TextWrapping="Wrap"
                IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
     <WrapPanel HorizontalAlignment="Right">
-      <Button Content="{Binding StableText}" Command="{Binding UpdateToStable}" IsEnabled="{Binding CanChoose}"
+      <Button Content="{Binding StableText}" Command="{Binding UpdateToStable}" IsEnabled="{Binding CanPick}"
               IsVisible="{Binding StableText, Converter={x:Static ObjectConverters.IsNotNull}}" Margin="0,0,8,0" />
       <!-- #511: one button per newer beta line (0.12.x, 0.11.x, ...), newest line first. -->
-      <ItemsControl ItemsSource="{Binding BetaChoices}" IsEnabled="{Binding CanChoose}">
+      <ItemsControl ItemsSource="{Binding BetaChoices}" IsEnabled="{Binding CanPick}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
             <WrapPanel />

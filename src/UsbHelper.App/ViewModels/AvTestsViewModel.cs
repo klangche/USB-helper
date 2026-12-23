@@ -1,0 +1,1596 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using UsbHelper.App.AvTest;
+using UsbHelper.App.Resources;
+using UsbHelper.Core.AvTest;
+using UsbHelper.Core.Detection;
+
+namespace UsbHelper.App.ViewModels;
+
+/// <summary>
+/// The microphone and speaker tests of the Tests tab (#872): a tick and a device picker each. The microphone records a
+/// few seconds and shows level, clipping and silence; the speaker plays the test tone. Facts only, the same on Windows
+/// and macOS. The audio calls are given in, so tests need no sound card.
+/// </summary>
+public sealed class AvTestsViewModel : ObservableObject
+{
+    /// <summary>How long the microphone records.</summary>
+    public const double MicrophoneSeconds = 5;
+
+    /// <summary>A recording with no sound louder than this for <see cref="SilentSeconds"/> is stopped and thrown away: the microphone is only ever used for the voice recording the person starts, never to keep the room.</summary>
+    public const double SilentBelowDb = -45;
+
+    public const double SilentSeconds = 5;
+
+    /// <summary>How long the speaker plays.</summary>
+    public const double SpeakerSeconds = 3;
+
+    private readonly Func<(IReadOnlyList<AudioDevice> Inputs, IReadOnlyList<AudioDevice> Outputs)> list;
+    private readonly Func<AudioDevice, double, Action<double, double>?, CancellationToken, Task<AudioRecording>> record;
+    private readonly Func<AudioDevice, float[]?, double, SpeakerChannel, Action<double, double>?, CancellationToken, Task> play;
+    private readonly Func<Task<IReadOnlyList<CameraDevice>>> listCameras;
+    private bool camera;
+    private CameraDevice? chosenCamera;
+    private CameraMode? chosenMode;
+    private double micLevel;
+    private double micRight;
+    private double playLevel;
+    private double playRight;
+    private Avalonia.Media.Imaging.WriteableBitmap? preview;
+    private readonly Func<CameraDevice, CameraMode?, double, Action<CameraPreview>?, CancellationToken, Task<CameraMeasurement>> measureCamera;
+    private string cameraText = "";
+    private bool microphone;
+    private bool speaker;
+    private SpeakerSource source = SpeakerSource.Tone;
+    private float[]? lastRecording;
+    private AudioDevice? input;
+    private AudioDevice? output;
+    private string microphoneText = "";
+    private string speakerText = "";
+
+    public AvTestsViewModel()
+        : this(AudioDevices.List, AudioDevices.RecordAsync, AudioDevices.PlayAsync, CameraDevices.ListAsync)
+    {
+    }
+
+    public AvTestsViewModel(
+        Func<(IReadOnlyList<AudioDevice> Inputs, IReadOnlyList<AudioDevice> Outputs)> list,
+        Func<AudioDevice, double, Action<double, double>?, CancellationToken, Task<AudioRecording>> record,
+        Func<AudioDevice, float[]?, double, SpeakerChannel, Action<double, double>?, CancellationToken, Task> play,
+        Func<Task<IReadOnlyList<CameraDevice>>>? listCameras = null,
+        Func<CameraDevice, CameraMode?, double, Action<CameraPreview>?, CancellationToken, Task<CameraMeasurement>>? measureCamera = null)
+    {
+        this.measureCamera = measureCamera ?? CameraDevices.MeasureAsync;
+        this.listCameras = listCameras ?? (() => Task.FromResult<IReadOnlyList<CameraDevice>>([]));
+        Inputs.CollectionChanged += (_, _) => Sync(InputChoices, NoAudio, Inputs);
+        Outputs.CollectionChanged += (_, _) => Sync(OutputChoices, NoAudio, Outputs);
+        Cameras.CollectionChanged += (_, _) => Sync(CameraChoices, NoCamera, Cameras);
+        this.list = list;
+        this.record = record;
+        this.play = play;
+    }
+
+    /// <summary>True when the system refused the microphone: the view then offers to open the system's privacy settings.</summary>
+    public bool MicrophoneDenied
+    {
+        get => micDenied;
+        private set => SetField(ref micDenied, value);
+    }
+
+    private bool micDenied;
+
+    private void ReportMicError(AudioDevice device, Exception ex) => OnUi(() =>
+    {
+        MicrophoneDenied = ex is InvalidOperationException && ex.Message.Contains("not allowed", StringComparison.Ordinal);
+        MicrophoneText = MicrophoneDenied
+            ? Strings.TestsMicDenied
+            : string.Format(CultureInfo.CurrentCulture, Strings.TestsAudioFailed, device.Name, ex.Message);
+        Log?.Invoke(MicrophoneText);
+    });
+
+    /// <summary>Opens the system's microphone privacy page (System Settings on macOS, Settings on Windows).</summary>
+    public RelayCommand OpenMicrophoneSettingsCommand => field ??= new RelayCommand(() =>
+    {
+        var target = OperatingSystem.IsMacOS() ? "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone" : "ms-settings:privacy-microphone";
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target) { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+            // Nothing opens it here: the message already says where it is.
+        }
+    });
+
+    /// <summary>What the chosen microphone, speaker and camera can do, and whether that is good enough for video conferencing.</summary>
+    public string InputQuality => owner == RunView && microphone && input != null ? DeviceQuality.Audio(input) : "";
+
+    public string OutputQuality => owner == RunView && speaker && output != null ? DeviceQuality.Audio(output) : "";
+
+    public string CameraQuality => owner == RunView && camera && chosenCamera != null ? DeviceQuality.Camera(chosenCamera) : "";
+
+    /// <summary>The music files the speaker can play (the music branch), shown by name.</summary>
+    public IReadOnlyList<string> Sounds { get; } = AudioDevices.Music.Select(name => Path.GetFileNameWithoutExtension(name)).ToList();
+
+    /// <summary>Reads a speaker's system volume, 0 to 1, or null when it has none; replaced in tests.</summary>
+    public Func<string, double?> ReadSystemVolume { get; set; } = SystemVolume.Get;
+
+    /// <summary>Sets a speaker's system volume, 0 to 1; false when it cannot be set; replaced in tests.</summary>
+    public Func<string, double, bool> WriteSystemVolume { get; set; } = SystemVolume.Set;
+
+    private double volume = 100;
+    private bool volumeControllable;
+    private double volumeLevel = 100;
+    private double lastSystem = 100;
+    private bool gliding;
+
+    /// <summary>How fast the speaker's volume follows the knob: the time it takes to cover about two thirds of the way.</summary>
+    private const double GlideSeconds = 0.2;
+
+    private const int GlideStepMs = 30;
+
+    /// <summary>With reduced motion the volume follows the knob at once; replaced in tests.</summary>
+    public Func<bool> ReduceMotion { get; set; } = () => MotionPolicy.Reduced;
+
+    /// <summary>Off in tests, which call <see cref="StepVolume"/> themselves.</summary>
+    public bool GlidesByItself { get; set; } = true;
+
+    /// <summary>Where the knob is, 0 to 100: the volume asked for. The selected speaker's system volume glides to it.</summary>
+    public double Volume
+    {
+        get => volume;
+        set
+        {
+            var clamped = Math.Round(Math.Clamp(value, 0, 100));
+            if (!SetField(ref volume, clamped))
+            {
+                return;
+            }
+            if (ReduceMotion())
+            {
+                StepVolume(double.PositiveInfinity);
+            }
+            else if (!gliding && GlidesByItself)
+            {
+                _ = Glide();
+            }
+        }
+    }
+
+    /// <summary>The speaker's system volume as it is now, 0 to 100: what the bar shows.</summary>
+    public double VolumeLevel
+    {
+        get => volumeLevel;
+        private set => SetField(ref volumeLevel, value);
+    }
+
+    private async Task Glide()
+    {
+        gliding = true;
+        try
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var last = 0.0;
+            do
+            {
+                await Task.Delay(GlideStepMs);
+                var now = clock.Elapsed.TotalSeconds;
+                var elapsed = now - last;
+                last = now;
+                if (!StepVolume(elapsed))
+                {
+                    break;
+                }
+            }
+            while (true);
+        }
+        finally
+        {
+            gliding = false;
+        }
+    }
+
+    /// <summary>Moves the speaker's volume part of the way to the knob; true while there is still a way to go.</summary>
+    public bool StepVolume(double seconds)
+    {
+        if (!SpeakerPicked || output is not { } device)
+        {
+            // No speaker any more: nothing is changed, and the knob rests where the volume is.
+            SetField(ref volume, Math.Round(volumeLevel), nameof(Volume));
+            return false;
+        }
+        var next = volumeLevel + ((volume - volumeLevel) * (1 - Math.Exp(-seconds / GlideSeconds)));
+        if (Math.Abs(volume - next) < 0.5)
+        {
+            next = volume;
+        }
+        VolumeControllable = WriteSystemVolume(device.Name, next / 100);
+        VolumeLevel = next;
+        lastSystem = next;
+        if (!VolumeControllable)
+        {
+            return false;
+        }
+        if (next != volume)
+        {
+            return true;
+        }
+        // Some speakers have only a few steps: what they settled on is not an outside change.
+        lastSystem = ReadSystemVolume(device.Name) * 100 ?? next;
+        return false;
+    }
+
+    // Takes over a level read from the system: knob and bar both show it, and nothing is written back.
+    private void ShowVolume(double level)
+    {
+        lastSystem = level;
+        VolumeLevel = level;
+        SetField(ref volume, Math.Round(level), nameof(Volume));
+    }
+
+    /// <summary>False when the selected speaker has no volume the computer can set (some USB speakers only have buttons).</summary>
+    public bool VolumeControllable
+    {
+        get => volumeControllable;
+        private set
+        {
+            if (SetField(ref volumeControllable, value))
+            {
+                OnPropertyChanged(nameof(VolumeNote));
+                OnPropertyChanged(nameof(VolumeEnabled));
+            }
+        }
+    }
+
+    /// <summary>Said honestly next to the slider when the speaker's volume cannot be set from here.</summary>
+    public string VolumeNote => volumeControllable || !SpeakerPicked ? "" : Strings.TestsVolumeUncontrollable;
+
+    /// <summary>The slider works only on a speaker the person has selected, so it never changes one they did not pick.</summary>
+    public bool VolumeEnabled => SpeakerPicked && volumeControllable;
+
+    // Reads the speaker's current volume into the slider, so it always shows what the speaker is set to.
+    private void ReadVolume()
+    {
+        var current = output is { } device ? ReadSystemVolume(device.Name) : null;
+        VolumeControllable = current != null;
+        OnPropertyChanged(nameof(VolumeNote));
+        // With no speaker selected the slider stays where it is.
+        if (current is { } level && SpeakerPicked)
+        {
+            ShowVolume(level * 100);
+        }
+    }
+
+    private CancellationTokenSource? volumeWatch;
+
+    // While the Tests tab is shown the slider follows the speaker's volume when it is changed outside the app.
+    private void WatchVolume()
+    {
+        volumeWatch?.Cancel();
+        volumeWatch = null;
+        if (!tabShown || output == null)
+        {
+            return;
+        }
+        var mine = volumeWatch = new CancellationTokenSource();
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (!mine.IsCancellationRequested)
+                {
+                    await Task.Delay(700, mine.Token).ConfigureAwait(false);
+                    if (output is { } device && SpeakerPicked && ReadSystemVolume(device.Name) is { } level)
+                    {
+                        OnUi(() =>
+                        {
+                            // Not while the app itself is moving the volume. The knob is in whole numbers, the system's level is not.
+                            if (Math.Round(volumeLevel) == volume && Math.Abs((level * 100) - lastSystem) >= 1)
+                            {
+                                ShowVolume(level * 100);
+                            }
+                        });
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        });
+    }
+
+    /// <summary>True once a recording was made: the timed run can loop it on the speaker.</summary>
+    public bool HasRecording => lastRecording != null;
+
+    /// <summary>The kept recording as a WAV file's bytes; null when nothing is recorded.</summary>
+    public byte[]? RecordingWav() => lastRecording is { } samples ? WavWriter.Write(samples, AudioDevices.SampleRate) : null;
+
+    /// <summary>Under the recording buttons: why Play recording is grey, or nothing when it is ready.</summary>
+    public string PlaybackHint => !HasRecording ? Strings.TestsPlaybackNoRecording : !SpeakerPicked ? Strings.TestsPlaybackNoSpeaker : "";
+
+    public bool ShowsPlaybackHint => PlaybackHint.Length > 0;
+
+    public bool HasSeveralSounds => Sounds.Count > 1;
+
+    public string? ChosenSound
+    {
+        get => AudioDevices.ChosenMusic is { } music ? Path.GetFileNameWithoutExtension(music) : null;
+        set => AudioDevices.ChosenMusic = value == null ? null : $"music/{value}.wav";
+    }
+
+    /// <summary>Called when a tick changes, so Start can follow; set by the Tests view model.</summary>
+    public Action? Changed { get; set; }
+
+    /// <summary>Seconds left of the run's target time, or null when it has none; the speaker plays that long.</summary>
+    public Func<double?>? RemainingSeconds { get; set; }
+
+    /// <summary>Record starts a recording from the microphone; pressed again it stops and plays the recording back.</summary>
+    public RelayCommand RecordCommand => field ??= new RelayCommand(ToggleRecord, () => CanRecord(PreviewView));
+
+    /// <summary>The Duration test view's Record, grey until that view has a microphone.</summary>
+    public RelayCommand RunRecordCommand => field ??= new RelayCommand(ToggleRecord, () => CanRecord(RunView));
+
+    private bool CanRecord(string view) => recordingNow || (!running && !playingNow && !ReferenceEquals(PickedInput(view), NoAudio));
+
+    public string RecordLabel => recordingNow ? Strings.TestsRecordStop : Strings.TestsRecordStart;
+
+    private bool recordingNow;
+    private bool discard;
+    private bool playingNow;
+    private CancellationTokenSource? manual;
+    private CancellationTokenSource? sound;
+
+    /// <summary>Raised when a recording starts: the view shows the story to read, with Cancel and Stop recording.</summary>
+    public Action? RecordPopup { get; set; }
+
+    public bool IsRecording => recordingNow;
+
+    /// <summary>Stops the recording; it is played back on the speaker.</summary>
+    public void StopRecording() => manual?.Cancel();
+
+    /// <summary>Stops the recording and throws it away.</summary>
+    public void CancelRecording()
+    {
+        discard = true;
+        manual?.Cancel();
+    }
+
+    /// <summary>The speaker's own quick test: plays the test sound for a few seconds, with the bars moving.</summary>
+    public RelayCommand PlaySoundCommand => field ??= new RelayCommand(() => TogglePlay(null), () => playingNow || (!running && !recordingNow && SpeakerPicked));
+
+    public string PlaySoundLabel => playingNow && !playingRecording ? Strings.TestsPlayStop : Strings.TestsPlaySound;
+
+    /// <summary>Plays the last recording on the speaker, after Record has made one.</summary>
+    public RelayCommand PlayRecordingCommand => field ??= new RelayCommand(() => TogglePlay(lastRecording), () => playingNow || (!running && !recordingNow && SpeakerPicked && lastRecording != null));
+
+    /// <summary>A speaker is selected in the Preview view (not None): only then can anything play.</summary>
+    private bool SpeakerPicked => owner == PreviewView && speaker && output != null;
+
+    public string PlayRecordingLabel => playingNow && playingRecording ? Strings.TestsPlayStop : Strings.TestsPlayRecording;
+
+    private bool playingRecording;
+
+    private void TogglePlay(float[]? samples)
+    {
+        ui = SynchronizationContext.Current ?? ui;
+        if (playingNow)
+        {
+            sound?.Cancel();
+            return;
+        }
+        if (Output is not { } device)
+        {
+            return;
+        }
+        var mine = sound = new CancellationTokenSource();
+        playingRecording = samples != null;
+        SpeakerText = "";
+        SetPlaying(true);
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await play(device, samples, samples == null ? SpeakerSeconds : samples.Length / (double)AudioDevices.SampleRate, SpeakerChannel.Both, ShowPlayLevel, mine.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // Stopped by the person: the bars simply stop.
+            }
+            catch (Exception ex)
+            {
+                OnUi(() =>
+                {
+                    SpeakerText = string.Format(CultureInfo.CurrentCulture, Strings.TestsAudioFailed, device.Name, ex.Message);
+                    Log?.Invoke(SpeakerText);
+                });
+            }
+            finally
+            {
+                OnUi(() =>
+                {
+                    PlayLevel = 0;
+                    PlayLevelRight = 0;
+                    SetPlaying(false);
+                });
+            }
+        });
+    }
+
+    private void SetPlaying(bool on)
+    {
+        playingNow = on;
+        OnPropertyChanged(nameof(PlaySoundLabel));
+        OnPropertyChanged(nameof(PlayRecordingLabel));
+        PlaySoundCommand.Refresh();
+        PlayRecordingCommand.Refresh();
+        RecordCommand.Refresh();
+        RunRecordCommand.Refresh();
+    }
+
+    private void ToggleRecord()
+    {
+        ui = SynchronizationContext.Current ?? ui;
+        if (recordingNow)
+        {
+            manual?.Cancel();
+            return;
+        }
+        if (Input is not { } device)
+        {
+            return;
+        }
+        var mine = manual = new CancellationTokenSource();
+        discard = false;
+        var lastSound = System.Diagnostics.Stopwatch.StartNew();
+        MicrophoneText = "";
+        MicrophoneDenied = false;
+        SetRecording(true);
+        RecordPopup?.Invoke();
+        // Nothing but silence or a very low level for a few seconds: no voice is coming, so stop, drop it and say why.
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (!mine.IsCancellationRequested)
+                {
+                    await Task.Delay(250, mine.Token).ConfigureAwait(false);
+                    if (lastSound.Elapsed.TotalSeconds >= SilentSeconds)
+                    {
+                        discard = true;
+                        OnUi(() =>
+                        {
+                            MicrophoneText = string.Format(CultureInfo.CurrentCulture, Strings.TestsRecordSilent, SilentSeconds, SilentBelowDb);
+                            Log?.Invoke(MicrophoneText);
+                        });
+                        mine.Cancel();
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        });
+        var meter = listeningDone;
+        _ = Task.Run(async () =>
+        {
+            float[]? samples = null;
+            try
+            {
+                // The live meter has the microphone open; it is let go before the recording opens it.
+                await meter.ConfigureAwait(false);
+                samples = (await record(device, 600, (left, right) =>
+                {
+                    if (Math.Max(left, right) > SilentBelowDb)
+                    {
+                        lastSound.Restart();
+                    }
+                    ShowLevel(left, right);
+                }, mine.Token).ConfigureAwait(false)).Samples;
+            }
+            catch (Exception ex)
+            {
+                // No permission or no microphone: nothing to keep, and the person is told why.
+                ReportMicError(device, ex);
+            }
+            finally
+            {
+                // The recording has ended, however it ended: its silence watcher ends with it, so it cannot report later.
+                mine.Cancel();
+            }
+            if (discard)
+            {
+                samples = null;
+            }
+            await PlayBack(samples).ConfigureAwait(false);
+        });
+    }
+
+    private async Task PlayBack(float[]? samples)
+    {
+        try
+        {
+            if (samples is { Length: > 0 })
+            {
+                // Kept for the Play recording button and for the timed run; nothing plays by itself.
+                lastRecording = samples;
+                OnUi(() =>
+                {
+                    OnPropertyChanged(nameof(HasRecording));
+                    OnPropertyChanged(nameof(PlaybackHint));
+                    OnPropertyChanged(nameof(ShowsPlaybackHint));
+                    PlayRecordingCommand.Refresh();
+                });
+            }
+        }
+        catch (Exception)
+        {
+            // The speaker could not play it: the bars simply stop.
+        }
+        finally
+        {
+            OnUi(() =>
+            {
+                PlayLevel = 0;
+                PlayLevelRight = 0;
+                SetRecording(false);
+            });
+        }
+    }
+
+    private void SetRecording(bool on)
+    {
+        recordingNow = on;
+        OnPropertyChanged(nameof(RecordLabel));
+        OnPropertyChanged(nameof(IsRecording));
+        PlayRecordingCommand.Refresh();
+        PlaySoundCommand.Refresh();
+        RecordCommand.Refresh();
+        RunRecordCommand.Refresh();
+        UpdateListening();
+    }
+
+    /// <summary>Writes a line to the live log, also outside a test run.</summary>
+    public Action<string>? Log { get; set; }
+
+    /// <summary>How many live pictures could not be drawn and were skipped (#944).</summary>
+    public int SkippedPictures { get; private set; }
+
+    private string lastSkipReason = "";
+
+    public ObservableCollection<AudioDevice> Inputs { get; } = [];
+
+    public ObservableCollection<AudioDevice> Outputs { get; } = [];
+
+    public ObservableCollection<CameraDevice> Cameras { get; } = [];
+
+    // Preview: the dropdown is the switch. "None" turns the device off, any device turns it on; nothing is on by itself.
+    private static readonly AudioDevice NoAudio = new("None", false, default!);
+    private static readonly CameraDevice NoCamera = new("None", []);
+
+    // The lists stay the same objects (None first, then what the system lists), so a popup's list is not swapped under the click.
+    public ObservableCollection<AudioDevice> InputChoices { get; } = [NoAudio];
+
+    public ObservableCollection<AudioDevice> OutputChoices { get; } = [NoAudio];
+
+    public ObservableCollection<CameraDevice> CameraChoices { get; } = [NoCamera];
+
+    private static void Sync<T>(ObservableCollection<T> choices, T none, IEnumerable<T> found)
+    {
+        var wanted = new List<T> { none };
+        wanted.AddRange(found);
+        if (!choices.SequenceEqual(wanted))
+        {
+            choices.Clear();
+            foreach (var item in wanted)
+            {
+                choices.Add(item);
+            }
+        }
+    }
+
+    // The Preview view and the Duration test view have their own selections. Only one of them holds devices at a time: picking a
+    // device in one view sets every device of the other to None.
+    private const string PreviewView = "Preview";
+    private const string RunView = "Duration";
+    private string owner = PreviewView;
+
+    private void Claim(string view)
+    {
+        if (owner == view)
+        {
+            return;
+        }
+        owner = view;
+        Microphone = false;
+        Speaker = false;
+        Camera = false;
+        RaiseChoices();
+        PlaySoundCommand.Refresh();
+        PlayRecordingCommand.Refresh();
+    }
+
+    private void RaiseChoices()
+    {
+        RecordCommand.Refresh();
+        RunRecordCommand.Refresh();
+        foreach (var name in new[]
+        {
+            nameof(InputChoice), nameof(OutputChoice), nameof(CameraChoice), nameof(RunInputChoice), nameof(RunOutputChoice), nameof(RunCameraChoice),
+            nameof(InputQuality), nameof(OutputQuality), nameof(CameraQuality), nameof(ShowsPreviewPicture), nameof(ShowsRunPicture),
+            nameof(PlaybackHint), nameof(ShowsPlaybackHint), nameof(InputLabel), nameof(OutputLabel), nameof(CameraLabel), nameof(VolumeEnabled), nameof(VolumeNote),
+        })
+        {
+            OnPropertyChanged(name);
+        }
+    }
+
+    private AudioDevice PickedInput(string view) => owner == view && microphone && input != null ? input : NoAudio;
+
+    private AudioDevice PickedOutput(string view) => owner == view && speaker && output != null ? output : NoAudio;
+
+    private CameraDevice PickedCamera(string view) => owner == view && camera && chosenCamera != null ? chosenCamera : NoCamera;
+
+    private void PickInput(string view, AudioDevice? value)
+    {
+        if (value == null || (owner != view && ReferenceEquals(value, NoAudio)))
+        {
+            return;
+        }
+        Claim(view);
+        if (ReferenceEquals(value, NoAudio))
+        {
+            Microphone = false;
+        }
+        else
+        {
+            Input = value;
+            Microphone = true;
+        }
+        RaiseChoices();
+    }
+
+    private void PickOutput(string view, AudioDevice? value)
+    {
+        if (value == null || (owner != view && ReferenceEquals(value, NoAudio)))
+        {
+            return;
+        }
+        Claim(view);
+        if (ReferenceEquals(value, NoAudio))
+        {
+            Speaker = false;
+        }
+        else
+        {
+            Output = value;
+            Speaker = true;
+        }
+        RaiseChoices();
+    }
+
+    private void PickCamera(string view, CameraDevice? value)
+    {
+        if (value == null || (owner != view && ReferenceEquals(value, NoCamera)))
+        {
+            return;
+        }
+        Claim(view);
+        if (ReferenceEquals(value, NoCamera))
+        {
+            Camera = false;
+        }
+        else
+        {
+            ChosenCamera = value;
+            Camera = true;
+        }
+        RaiseChoices();
+    }
+
+    /// <summary>The Preview view's devices.</summary>
+    public AudioDevice InputChoice
+    {
+        get => PickedInput(PreviewView);
+        set => PickInput(PreviewView, value);
+    }
+
+    public AudioDevice OutputChoice
+    {
+        get => PickedOutput(PreviewView);
+        set => PickOutput(PreviewView, value);
+    }
+
+    public CameraDevice CameraChoice
+    {
+        get => PickedCamera(PreviewView);
+        set => PickCamera(PreviewView, value);
+    }
+
+    /// <summary>The Duration test view's own devices.</summary>
+    public AudioDevice RunInputChoice
+    {
+        get => PickedInput(RunView);
+        set => PickInput(RunView, value);
+    }
+
+    public AudioDevice RunOutputChoice
+    {
+        get => PickedOutput(RunView);
+        set => PickOutput(RunView, value);
+    }
+
+    public CameraDevice RunCameraChoice
+    {
+        get => PickedCamera(RunView);
+        set => PickCamera(RunView, value);
+    }
+
+    /// <summary>The live picture belongs to the view that holds the camera.</summary>
+    public bool ShowsPreviewPicture => ShowsPreview && owner == PreviewView;
+
+    public bool ShowsRunPicture => ShowsPreview && owner == RunView;
+
+    public bool Camera
+    {
+        get => camera;
+        set
+        {
+            if (SetField(ref camera, value))
+            {
+                OnPropertyChanged(nameof(ShowsModes));
+                OnPropertyChanged(nameof(ModeLabel));
+                RaiseChoices();
+                UpdateLive();
+                Changed?.Invoke();
+            }
+        }
+    }
+
+    public CameraDevice? ChosenCamera
+    {
+        get => chosenCamera;
+        set
+        {
+            if (SetField(ref chosenCamera, value))
+            {
+                FillModes();
+                UpdateLive();
+            }
+        }
+    }
+
+    private void FillModes()
+    {
+        CameraModes.Clear();
+        foreach (var mode in chosenCamera == null ? [] : chosenCamera.CommonModes)
+        {
+            CameraModes.Add(mode);
+        }
+        ChosenMode = CameraModes.FirstOrDefault();
+    }
+
+    /// <summary>The microphone's loudest level in the last buffer, 0 to 1 on a scale from −60 to 0 dBFS; drawn as a bar (#885).</summary>
+    public double MicLevel
+    {
+        get => micLevel;
+        private set => SetField(ref micLevel, value);
+    }
+
+    /// <summary>The microphone's right channel level, as <see cref="MicLevel"/> is the left one (#918).</summary>
+    public double MicLevelRight
+    {
+        get => micRight;
+        private set => SetField(ref micRight, value);
+    }
+
+    /// <summary>The recent peak of each channel, 0 to 1: the marker on the bar. It holds a moment, then falls slowly.</summary>
+    public double MicPeak
+    {
+        get => micPeak;
+        private set => SetField(ref micPeak, value);
+    }
+
+    public double MicPeakRight
+    {
+        get => micPeakRight;
+        private set => SetField(ref micPeakRight, value);
+    }
+
+    private double micPeak;
+    private double micPeakRight;
+    private double peakHoldLeft;
+    private double peakHoldRight;
+    private double lastMeter;
+    private readonly System.Diagnostics.Stopwatch meterClock = System.Diagnostics.Stopwatch.StartNew();
+
+    // Meter ballistics, for the display only (the recording and its checks use the raw levels): the bar rises at once and
+    // falls at a steady rate; the peak marker holds for a moment and then falls more slowly.
+    private const double MeterRelease = 0.5;
+    private const double PeakHoldSeconds = 1;
+    private const double PeakRelease = 0.25;
+
+    private void ResetMeter()
+    {
+        MicLevel = 0;
+        MicLevelRight = 0;
+        MicPeak = 0;
+        MicPeakRight = 0;
+    }
+
+    private void Ballistics(double left, double right)
+    {
+        var now = meterClock.Elapsed.TotalSeconds;
+        var elapsed = Math.Clamp(now - lastMeter, 0, 0.5);
+        lastMeter = now;
+        MicLevel = Math.Max(left, MicLevel - (MeterRelease * elapsed));
+        MicLevelRight = Math.Max(right, MicLevelRight - (MeterRelease * elapsed));
+        (MicPeak, peakHoldLeft) = Peaked(MicPeak, peakHoldLeft, MicLevel, now, elapsed);
+        (MicPeakRight, peakHoldRight) = Peaked(MicPeakRight, peakHoldRight, MicLevelRight, now, elapsed);
+    }
+
+    private static (double Peak, double HoldUntil) Peaked(double peak, double holdUntil, double level, double now, double elapsed) =>
+        level >= peak ? (level, now + PeakHoldSeconds)
+        : now < holdUntil ? (peak, holdUntil)
+        : (Math.Max(level, peak - (PeakRelease * elapsed)), holdUntil);
+
+    /// <summary>The camera's latest picture; null before the first one.</summary>
+    public Avalonia.Media.Imaging.WriteableBitmap? Preview
+    {
+        get => preview;
+        private set
+        {
+            if (SetField(ref preview, value))
+            {
+                OnPropertyChanged(nameof(ShowsPreview));
+                OnPropertyChanged(nameof(ShowsPreviewPicture));
+                OnPropertyChanged(nameof(ShowsRunPicture));
+                OnPropertyChanged(nameof(ShowsNoPicture));
+            }
+        }
+    }
+
+    public bool ShowsPreview => preview != null;
+
+    /// <summary>No picture is showing: the text under the picture says why, and that the system may ask to allow the camera.</summary>
+    public bool ShowsNoPicture => preview == null;
+
+    public string NoPictureText => Cameras.Count == 0 ? Strings.TestsNoCameraFound : Strings.TestsNoPictureAllow;
+
+    // The audio and camera callbacks run on their own threads; the window is changed on its own.
+    private static double Scale(double db) => double.IsNegativeInfinity(db) ? 0 : Math.Clamp((db + 60) / 60, 0, 1);
+
+    /// <summary>The loudest level of the sound now playing, 0 to 1 on a scale from −60 to 0 dBFS (#900).</summary>
+    public double PlayLevel
+    {
+        get => playLevel;
+        private set => SetField(ref playLevel, value);
+    }
+
+    /// <summary>The right channel of the sound now playing, as <see cref="PlayLevel"/> is the left one (#918).</summary>
+    public double PlayLevelRight
+    {
+        get => playRight;
+        private set => SetField(ref playRight, value);
+    }
+
+    private void ShowPlayLevel(double left, double right) => OnUi(() =>
+    {
+        PlayLevel = Scale(left);
+        PlayLevelRight = Scale(right);
+    });
+
+    private void ShowLevel(double left, double right) => OnUi(() =>
+    {
+        Ballistics(Scale(left), Scale(right));
+    });
+
+    private int previewPending;
+
+    /// <summary>What the dropdown shows: its own name while nothing is chosen, else the chosen device. The menu still lists None, so a choice can be undone.</summary>
+    public string InputLabel => ReferenceEquals(InputChoice, NoAudio) ? Strings.TestsMicrophone : InputChoice.Name;
+
+    public string OutputLabel => ReferenceEquals(OutputChoice, NoAudio) ? Strings.TestsSpeaker : OutputChoice.Name;
+
+    public string CameraLabel => ReferenceEquals(CameraChoice, NoCamera) ? Strings.TestsCameras : CameraChoice.Name;
+
+    public string FpsAverage { get; private set => SetField(ref field, value); } = Strings.TestsNotAvailable;
+
+    public string FpsMin { get; private set => SetField(ref field, value); } = Strings.TestsNotAvailable;
+
+    public string FpsMax { get; private set => SetField(ref field, value); } = Strings.TestsNotAvailable;
+
+    public string FpsDropped { get; private set => SetField(ref field, value); } = Strings.TestsNotAvailable;
+
+    public string FpsWorstGap { get; private set => SetField(ref field, value); } = Strings.TestsNotAvailable;
+
+    // The five numbers are always shown; with nothing measured (no camera, or no picture yet) each says so.
+    private void SetFps(CameraLive? live)
+    {
+        string Shown(Func<CameraLive, string> value) => live == null ? Strings.TestsNotAvailable : value(live);
+        FpsAverage = Shown(l => l.Fps.ToString("0.0", CultureInfo.CurrentCulture));
+        FpsMin = Shown(l => l.MinFps.ToString("0.0", CultureInfo.CurrentCulture));
+        FpsMax = Shown(l => l.MaxFps.ToString("0.0", CultureInfo.CurrentCulture));
+        FpsDropped = Shown(l => l.Dropped.ToString(CultureInfo.CurrentCulture));
+        FpsWorstGap = Shown(l => string.Format(CultureInfo.CurrentCulture, "{0:0} ms", l.WorstGapMs));
+    }
+
+    /// <summary>"29.8 fps, 0 dropped" since the camera was opened while the picture is live; empty when not (#922).</summary>
+    public string FpsText
+    {
+        get;
+        private set
+        {
+            if (SetField(ref field, value))
+            {
+                if (value.Length == 0)
+                {
+                    SetFps(null);
+                }
+            }
+        }
+    } = "";
+
+    // A picture that arrives while the last one is still being drawn is skipped, so the window always shows the newest
+    // one and never falls behind (#922).
+    private void ShowPreview(CameraPreview picture)
+    {
+        if (Interlocked.Exchange(ref previewPending, 1) == 1)
+        {
+            return;
+        }
+        OnUi(() =>
+        {
+            try
+            {
+                Draw(picture);
+            }
+            catch (Exception ex)
+            {
+                // One picture that cannot be drawn is skipped: the camera is measured as frames arrive, not by what is drawn,
+                // and an error on the window's own thread would end the whole app (#944). It is counted and named in the
+                // live log, once per kind of error, so it is never silent.
+                SkippedPictures++;
+                var reason = $"{ex.GetType().Name}: {ex.Message}";
+                if (reason != lastSkipReason)
+                {
+                    lastSkipReason = reason;
+                    Log?.Invoke(string.Format(CultureInfo.CurrentCulture, Strings.TestsPictureSkipped, SkippedPictures, reason));
+                }
+            }
+            finally
+            {
+                Volatile.Write(ref previewPending, 0);
+            }
+        });
+    }
+
+    private void Draw(CameraPreview picture)
+    {
+        // A picture that arrives after the camera was switched off (or its view was left) is never kept on screen.
+        if (!camera)
+        {
+            return;
+        }
+        if (picture.Live is { Fps: > 0 } live)
+        {
+            FpsText = string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraLive, live.Fps, live.MinFps, live.MaxFps, live.Dropped, live.WorstGapMs);
+            SetFps(live);
+        }
+        // Two bitmaps used in turn: the picture shown changes reference every frame, so the window really redraws it. Writing
+        // into the one bitmap and raising the same value again does not repaint an image (#922).
+        if (spare == null || spare.PixelSize.Width != picture.Width || spare.PixelSize.Height != picture.Height)
+        {
+            spare = NewBitmap(picture);
+        }
+        var target = spare;
+        spare = preview != null && preview.PixelSize == target.PixelSize ? preview : NewBitmap(picture);
+        using (var buffer = target.Lock())
+        {
+            if (buffer.RowBytes == picture.Width * 4)
+            {
+                System.Runtime.InteropServices.Marshal.Copy(picture.Bgra, 0, buffer.Address, picture.Bgra.Length);
+            }
+            else
+            {
+                for (var y = 0; y < picture.Height; y++)
+                {
+                    System.Runtime.InteropServices.Marshal.Copy(picture.Bgra, y * picture.Width * 4, buffer.Address + (y * buffer.RowBytes), picture.Width * 4);
+                }
+            }
+        }
+        Preview = target;
+    }
+
+    private Avalonia.Media.Imaging.WriteableBitmap? spare;
+
+    private static Avalonia.Media.Imaging.WriteableBitmap NewBitmap(CameraPreview picture) => new(
+        new Avalonia.PixelSize(picture.Width, picture.Height), new Avalonia.Vector(96, 96),
+        Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Opaque);
+
+    private SynchronizationContext? ui;
+
+    private void OnUi(Action action)
+    {
+        if (ui == null || SynchronizationContext.Current == ui)
+        {
+            action();
+        }
+        else
+        {
+            ui.Post(_ => action(), null);
+        }
+    }
+
+    /// <summary>The sizes the chosen camera lists, biggest first.</summary>
+    public ObservableCollection<CameraMode> CameraModes { get; } = [];
+
+    /// <summary>The size picker works only once a camera is selected (not None): until then there is nothing to size.</summary>
+    public bool ShowsModes => camera && chosenMode != null;
+
+    /// <summary>The size the picker shows, the biggest by default; empty while no camera is selected.</summary>
+    public string ModeLabel => ShowsModes ? chosenMode!.ToString() : "";
+
+    public CameraMode? ChosenMode
+    {
+        get => chosenMode;
+        set
+        {
+            if (SetField(ref chosenMode, value))
+            {
+                OnPropertyChanged(nameof(ShowsModes));
+                OnPropertyChanged(nameof(ModeLabel));
+                UpdateLive();
+            }
+        }
+    }
+
+    /// <summary>How long the camera is watched at each size.</summary>
+    public const double CameraSeconds = 5;
+
+    /// <summary>The camera's sizes and frame rates, or why there are none; empty before a run.</summary>
+    public string CameraText
+    {
+        get => cameraText;
+        private set
+        {
+            if (SetField(ref cameraText, value))
+            {
+                OnPropertyChanged(nameof(ShowsCamera));
+                OnPropertyChanged(nameof(AnyShown));
+            }
+        }
+    }
+
+    public bool ShowsCamera => cameraText.Length > 0;
+
+    public bool Microphone
+    {
+        get => microphone;
+        set
+        {
+            if (SetField(ref microphone, value))
+            {
+                RaiseChoices();
+                UpdateListening();
+                Changed?.Invoke();
+            }
+        }
+    }
+
+    public bool Speaker
+    {
+        get => speaker;
+        set
+        {
+            if (SetField(ref speaker, value))
+            {
+                ReadVolume();
+                PlaySoundCommand.Refresh();
+                PlayRecordingCommand.Refresh();
+                RaiseChoices();
+                Changed?.Invoke();
+            }
+        }
+    }
+
+    /// <summary>What the speaker plays: false (the default) is the microphone's recording played back, true the test tone (#876).</summary>
+    public bool PlayTone
+    {
+        get => source == SpeakerSource.Tone;
+        set => Choose(SpeakerSource.Tone, value);
+    }
+
+    /// <summary>The speaker plays back a recording: the default.</summary>
+    public bool PlayRecording
+    {
+        get => source == SpeakerSource.Record;
+        set => Choose(SpeakerSource.Record, value);
+    }
+
+    private void Choose(SpeakerSource chosen, bool on)
+    {
+        if (on && source != chosen)
+        {
+            source = chosen;
+            OnPropertyChanged(nameof(PlayTone));
+            OnPropertyChanged(nameof(PlayRecording));
+        }
+    }
+
+    /// <summary>What the speaker plays (#876).</summary>
+    private enum SpeakerSource
+    {
+        Record,
+        Tone,
+    }
+
+    public AudioDevice? Input
+    {
+        get => input;
+        set
+        {
+            if (SetField(ref input, value))
+            {
+                UpdateListening();
+            }
+        }
+    }
+
+    public AudioDevice? Output
+    {
+        get => output;
+        set
+        {
+            if (SetField(ref output, value))
+            {
+                ReadVolume();
+                WatchVolume();
+            }
+        }
+    }
+
+    /// <summary>Anything audio is ticked.</summary>
+    public bool AnyTicked => camera || microphone || speaker;
+
+    /// <summary>The microphone's result, or why there is none; empty before a run.</summary>
+    public string MicrophoneText
+    {
+        get => microphoneText;
+        private set
+        {
+            if (SetField(ref microphoneText, value))
+            {
+                OnPropertyChanged(nameof(ShowsMicrophone));
+                OnPropertyChanged(nameof(AnyShown));
+            }
+        }
+    }
+
+    public bool ShowsMicrophone => microphoneText.Length > 0;
+
+    public string SpeakerText
+    {
+        get => speakerText;
+        private set
+        {
+            if (SetField(ref speakerText, value))
+            {
+                OnPropertyChanged(nameof(ShowsSpeaker));
+                OnPropertyChanged(nameof(AnyShown));
+            }
+        }
+    }
+
+    public bool ShowsSpeaker => speakerText.Length > 0;
+
+    /// <summary>Either result has something to show.</summary>
+    public bool AnyShown => ShowsCamera || ShowsMicrophone || ShowsSpeaker;
+
+    /// <summary>Reads the inputs and outputs the system has now into the pickers, keeping a choice that is still there.</summary>
+    public void Refresh()
+    {
+        IReadOnlyList<AudioDevice> inputs = [], outputs = [];
+        var problem = "";
+        try
+        {
+            (inputs, outputs) = list();
+            if (inputs.Count == 0 && outputs.Count == 0)
+            {
+                problem = Strings.TestsAudioNone;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            problem = string.Format(CultureInfo.CurrentCulture, Strings.TestsAudioUnreadable, $"{ex.GetType().Name}: {ex.Message}");
+        }
+        // Only a failure goes to the log; a system with no devices is said on the tab.
+        if (problem != AudioProblem && problem.Length > 0 && problem != Strings.TestsAudioNone)
+        {
+            Log?.Invoke(problem);
+        }
+        AudioProblem = problem;
+        Fill(Inputs, inputs, input, chosen => Input = chosen);
+        Fill(Outputs, outputs, output, chosen => Output = chosen);
+    }
+
+    /// <summary>Why no audio device is offered: the system lists none, or it could not be asked. Empty when there are some.</summary>
+    public string AudioProblem
+    {
+        get;
+        private set
+        {
+            if (SetField(ref field, value))
+            {
+                OnPropertyChanged(nameof(HasAudioProblem));
+            }
+        }
+    } = "";
+
+    public bool HasAudioProblem => AudioProblem.Length > 0;
+
+    /// <summary>Reads the cameras the system lists now into the picker, keeping a choice that is still there.</summary>
+    public async Task RefreshCamerasAsync()
+    {
+        var found = await listCameras();
+        Cameras.Clear();
+        foreach (var device in found)
+        {
+            // The open camera, listed unchanged, stays the same one: a refresh must not reopen it and restart its numbers.
+            var same = chosenCamera is { } open && open.Name == device.Name && open.Id == device.Id && open.Modes.SequenceEqual(device.Modes);
+            Cameras.Add(same ? chosenCamera! : device);
+        }
+        OnPropertyChanged(nameof(NoPictureText));
+        ChosenCamera = Cameras.FirstOrDefault(device => device.Name == chosenCamera?.Name) ?? Cameras.FirstOrDefault();
+    }
+
+    private static void Fill(ObservableCollection<AudioDevice> target, IReadOnlyList<AudioDevice> found, AudioDevice? current, Action<AudioDevice?> choose)
+    {
+        target.Clear();
+        foreach (var device in found)
+        {
+            target.Add(device);
+        }
+        choose(found.FirstOrDefault(device => device.Name == current?.Name) ?? found.FirstOrDefault(device => device.IsDefault) ?? found.FirstOrDefault());
+    }
+
+    // The live picture (#919): while the Tests tab is shown, the camera is ticked and no test runs, the camera is open
+    // and its picture is shown, at the camera's default size. A test run, leaving the tab or unticking closes it.
+    private CancellationTokenSource? live;
+    private Task livePicture = Task.CompletedTask;
+    private bool tabShown;
+    private bool running;
+
+    /// <summary>The Tests tab was shown or hidden; call it on the window's thread.</summary>
+    public void TabShown(bool shown)
+    {
+        ui = SynchronizationContext.Current;
+        // A microphone or speaker plugged in since the last look is offered when the tab is opened again.
+        if (shown && !tabShown && !running && !IsRecording)
+        {
+            Refresh();
+        }
+        tabShown = shown;
+        UpdateLive();
+        WatchVolume();
+    }
+
+    /// <summary>Listens to a microphone and reports its levels until cancelled; replaced in tests.</summary>
+    public Func<AudioDevice, Action<double, double>, CancellationToken, Task> Monitor { get; set; } = AudioDevices.MonitorAsync;
+
+    private CancellationTokenSource? listening;
+    private readonly Lock meterGate = new();
+    private Task listeningDone = Task.CompletedTask;
+
+    // The microphone's bars move at once when it is ticked and the tab is shown, so the app never looks dead (#959).
+    private void UpdateListening()
+    {
+        listening?.Cancel();
+        listening = null;
+        if (!tabShown || !microphone || running || recordingNow || Input is not { } device)
+        {
+            if (!running)
+            {
+                lock (meterGate)
+                {
+                    ResetMeter();
+                }
+            }
+            return;
+        }
+        var mine = listening = new CancellationTokenSource();
+        listeningDone = Task.Run(async () =>
+        {
+            try
+            {
+                await Monitor(
+                    device,
+                    (left, right) =>
+                    {
+                        // A level that arrives after the listening was stopped is dropped, so it cannot show on the reset bars.
+                        OnUi(() =>
+                        {
+                            // Under the same lock as the reset, so a level cannot land between the check and the reset.
+                            lock (meterGate)
+                            {
+                                if (!mine.IsCancellationRequested)
+                                {
+                                    Ballistics(Scale(left), Scale(right));
+                                }
+                            }
+                        });
+                    },
+                    mine.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (mine.IsCancellationRequested)
+            {
+                // Stopped on purpose (another device, a recording or a run): nothing to report.
+            }
+            catch (Exception ex)
+            {
+                // No permission or no microphone: no bars, and the person is told why.
+                ReportMicError(device, ex);
+            }
+        });
+    }
+
+    private void UpdateLive()
+    {
+        UpdateListening();
+        live?.Cancel();
+        live = null;
+        if (!tabShown || !camera || running || chosenCamera is not { } device)
+        {
+            FpsText = "";
+            if (!running)
+            {
+                // Nothing is live: no picture is left showing, whatever the reason (camera off, other view, tab left).
+                Preview = null;
+            }
+            return;
+        }
+        Preview = null;
+        var mine = live = new CancellationTokenSource();
+        var previous = livePicture;
+        livePicture = Task.Run(async () =>
+        {
+            await previous.ConfigureAwait(false);
+            try
+            {
+                await measureCamera(device, chosenMode, 3600, picture => { if (!mine.IsCancellationRequested) { ShowPreview(picture); } }, mine.Token).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // No permission, no camera or it is in use: no picture, and the tests say why when they run.
+            }
+        });
+    }
+
+    /// <summary>Runs the ticked tests one after the other; each line it would log goes to <paramref name="note"/>.</summary>
+    public async Task RunAsync(Action<string> note, CancellationToken cancel, bool another = false)
+    {
+        running = true;
+        listening?.Cancel();
+        listening = null;
+        live?.Cancel();
+        live = null;
+        await livePicture.ConfigureAwait(true);
+        try
+        {
+            await RunRoundAsync(note, cancel);
+        }
+        finally
+        {
+            running = false;
+            if (!another)
+            {
+                UpdateLive();
+            }
+        }
+    }
+
+    /// <summary>Opens the live picture and the microphone bars again after a run of rounds (#959).</summary>
+    public void ResumeLive() => UpdateLive();
+
+    private async Task RunRoundAsync(Action<string> note, CancellationToken cancel)
+    {
+        ui = SynchronizationContext.Current;
+        CameraText = "";
+        MicrophoneText = "";
+        SpeakerText = "";
+        ResetMeter();
+        PlayLevel = 0;
+        PlayLevelRight = 0;
+        Refresh();
+        if (camera)
+        {
+            await RefreshCamerasAsync();
+            await WithLoad(() => RunCamera(note, cancel), () => CameraText, text => CameraText = text, ChosenCamera?.Name);
+        }
+        if (speaker && !cancel.IsCancellationRequested)
+        {
+            await WithLoad(() => RunSpeaker(note, cancel), () => SpeakerText, text => SpeakerText = text, Output?.Name);
+        }
+    }
+
+    /// <summary>How the computer's processor time is read; replaced in tests.</summary>
+    public Func<CpuTimes?> Cpu { get; set; } = SystemLoad.Read;
+
+    /// <summary>A test shorter than this is not judged for computer load.</summary>
+    public double MinLoadSeconds { get; set; } = 1;
+
+    // Runs one test and, when the computer itself was busy while it ran, says so next to the result and as a tree
+    // warning: a slow computer must not be blamed on USB (#922).
+    private async Task WithLoad(Func<Task> run, Func<string> text, Action<string> set, string? device)
+    {
+        var start = Cpu();
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        await run();
+        // A reading over a very short time says nothing, so a test that ended at once is not judged.
+        var percent = timer.Elapsed.TotalSeconds >= MinLoadSeconds ? CpuLoad.Percent(start, Cpu()) : null;
+        if (CpuLoad.IsBusy(percent) && text().Length > 0)
+        {
+            set(text() + "\n" + string.Format(CultureInfo.CurrentCulture, Strings.TestsComputerBusy, percent));
+            if (!string.IsNullOrEmpty(device))
+            {
+                Warn(device, Strings.TestsWarnComputerBusy);
+            }
+        }
+    }
+
+    /// <summary>The errors the tests measured, one per device and kind, for the tree (#916). Kept until Clear.</summary>
+    public List<(string Device, string Text)> Warnings { get; } = [];
+
+    private void Warn(string device, string text)
+    {
+        if (!Warnings.Contains((device, text)))
+        {
+            Warnings.Add((device, text));
+        }
+    }
+
+    private async Task RunCamera(Action<string> note, CancellationToken cancel)
+    {
+        if (ChosenCamera is not { } device)
+        {
+            CameraText = Strings.TestsNoCamera;
+            note(CameraText);
+            return;
+        }
+        // What the camera says it can do first, then what it does at each size tested.
+        var lines = new List<string> { DescribeCamera(device) };
+        CameraText = lines[0];
+        note(lines[0]);
+        var modes = chosenMode == null ? new List<CameraMode>() : [chosenMode];
+        if (modes.Count == 0)
+        {
+            modes.Add(null!);
+        }
+        foreach (var mode in modes)
+        {
+            note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogCameraOpen, device.Name, mode?.ToString() ?? ""));
+            try
+            {
+                var measured = await measureCamera(device, mode, CameraSeconds, ShowPreview, cancel);
+                var bandwidth = BandwidthOf(device, measured);
+                lines.Add(DescribeMeasurement(device, measured) + Describe(bandwidth));
+                if (bandwidth?.TooBig == true)
+                {
+                    Warn(device.Name, Strings.TestsWarnBandwidth);
+                }
+                if (!measured.HasFrames)
+                {
+                    Warn(device.Name, Strings.TestsWarnNoFrames);
+                }
+                else if (measured.Dropped > 0)
+                {
+                    Warn(device.Name, string.Format(CultureInfo.CurrentCulture, Strings.TestsWarnDropped, measured.Dropped));
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                lines.Add(string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraFailed, device.Name, ex.Message));
+                Warn(device.Name, Strings.TestsWarnFailed);
+            }
+            CameraText = string.Join('\n', lines);
+            note(lines[^1]);
+        }
+    }
+
+    /// <summary>The link speed of a connected device by its name, from the tree; null when not found. Set by the tests panel.</summary>
+    public Func<string, UsbLinkSpeed?>? LinkOf { get; set; }
+
+    private CameraBandwidth? BandwidthOf(CameraDevice device, CameraMeasurement result) =>
+        result.HasFrames && !string.IsNullOrEmpty(result.Format)
+            ? CameraBandwidth.Of(result.Format, result.Width, result.Height, result.Fps, LinkOf?.Invoke(device.Name))
+            : null;
+
+    /// <summary>The format, and for a camera on USB the calculated picture data; "" when the format is unknown.</summary>
+    public static string Describe(CameraBandwidth? info)
+    {
+        if (info == null || info.Format.Length == 0)
+        {
+            return "";
+        }
+        if (info.Compressed)
+        {
+            return " " + string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraCompressed, info.Format);
+        }
+        // No rate for a camera not found on USB (a built-in one): there is no cable it would describe.
+        if (info.RequiredMbps is not { } need || info.LinkMbps is not { } link)
+        {
+            return " " + string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraFormatOnly, info.Format);
+        }
+        if (!info.SentUncompressed)
+        {
+            return " " + string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraDecoded, info.Format, need);
+        }
+        return " " + string.Format(CultureInfo.CurrentCulture, info.TooBig == true ? Strings.TestsCameraRawTooBig : Strings.TestsCameraRawOnLink, info.Format, need, link);
+    }
+
+    /// <summary>"BRIO: 1920×1080, 29.8 fps over 5.0 s, 0 dropped frames, longest gap 41 ms."</summary>
+    public static string DescribeMeasurement(CameraDevice device, CameraMeasurement result) => result.HasFrames
+        ? string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraMeasured, device.Name, result.Width, result.Height, result.Fps, result.Seconds, result.Dropped, result.WorstGapMs, result.MinFps, result.MaxFps)
+        : string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraNoFrames, device.Name);
+
+    /// <summary>"BRIO: 3840×2160 up to 30 fps, 1920×1080 up to 60 fps."</summary>
+    public static string DescribeCamera(CameraDevice device) => device.Modes.Count == 0
+        ? string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraNoModes, device.Name)
+        : string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraModes, device.Name, string.Join(", ", device.Modes));
+
+    private async Task RunSpeaker(Action<string> note, CancellationToken cancel)
+    {
+        if (Output is not { } device)
+        {
+            SpeakerText = Strings.TestsNoSpeaker;
+            note(SpeakerText);
+            return;
+        }
+        // The full test never records: nobody may be at the computer. It plays the test sound for the whole run, or for a
+        // few seconds when the run has no target time. A recording is made and played back with the Record button.
+        var seconds = Math.Max(SpeakerSeconds, RemainingSeconds?.Invoke() ?? 0);
+        note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogPlaying, device.Name));
+        try
+        {
+            // A recording is looped to fill the whole run, like the music.
+            await play(device, source == SpeakerSource.Tone || lastRecording == null ? null : AudioDevices.Repeated(lastRecording, (int)(seconds * AudioDevices.SampleRate)), seconds, SpeakerChannel.Both, ShowPlayLevel, cancel);
+            PlayLevel = 0;
+            PlayLevelRight = 0;
+            SpeakerText = source == SpeakerSource.Tone || lastRecording == null
+                ? string.Format(CultureInfo.CurrentCulture, Strings.TestsSpeakerPlayed, device.Name, TestTone.Frequency, seconds)
+                : string.Format(CultureInfo.CurrentCulture, Strings.TestsSpeakerPlayedBack, device.Name);
+            note(SpeakerText);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            SpeakerText = string.Format(CultureInfo.CurrentCulture, Strings.TestsAudioFailed, device.Name, ex.Message);
+            Warn(device.Name, Strings.TestsWarnFailed);
+            note(SpeakerText);
+        }
+    }
+
+    /// <summary>"Jabra: 5.0 s at 48 kHz, peak −6.1 dBFS, average −21.4 dBFS, 0 clipped." or the silence note.</summary>
+    public static string Describe(AudioDevice device, MicrophoneResult result)
+    {
+        if (result.IsSilent)
+        {
+            return string.Format(CultureInfo.CurrentCulture, Strings.TestsMicrophoneSilent, device.Name, result.Seconds);
+        }
+        return string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.TestsMicrophoneResult,
+            device.Name,
+            result.Seconds,
+            AudioDevices.SampleRate / 1000,
+            result.PeakDb,
+            result.RmsDb,
+            result.ClippedSamples,
+            result.SilentSeconds);
+    }
+}

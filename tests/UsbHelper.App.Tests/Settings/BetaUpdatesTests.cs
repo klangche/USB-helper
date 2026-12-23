@@ -58,6 +58,30 @@ public sealed class BetaUpdatesTests
     }
 
     [Fact]
+    public async Task ClosingAWindowChecksOnlyWhenTheAppIsStale()
+    {
+        var update = Update(Gated(unlocked: false, offerBetas: false));
+
+        await update.CheckIfStaleAsync(); // just started: not stale
+        Assert.False(update.IsOffered);
+
+        update.StaleAfter = TimeSpan.Zero;
+        await update.CheckIfStaleAsync();
+        Assert.True(update.IsOffered);
+    }
+
+    [Fact]
+    public async Task ClosingAWindowDoesNotCheckWhenCheckingIsOff()
+    {
+        var update = Update(new SettingsViewModel { CheckForUpdatesAtStart = false });
+        update.StaleAfter = TimeSpan.Zero;
+
+        await update.CheckIfStaleAsync();
+
+        Assert.False(update.IsOffered);
+    }
+
+    [Fact]
     public async Task UnlockedWithBetasOnOffersTheBeta()
     {
         var update = Update(Gated(unlocked: true, offerBetas: true));

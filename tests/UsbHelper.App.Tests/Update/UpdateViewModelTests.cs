@@ -101,9 +101,17 @@ public sealed class UpdateViewModelTests : IDisposable
         await model.InstallAsync(stable: true);
 
         var msi = Path.Combine(parent, "download", "usb-helper-0.6.0-windows-x64.msi");
+        // At 100% nothing restarts by itself: the user presses "Restart and update", and can still cancel.
+        Assert.Empty(restarted);
+        Assert.True(model.IsReady);
+        Assert.True(model.CanCancel);
+        // The same button that started the download now reads "Restart and update"; there is no extra button.
+        Assert.Equal("Restart and update", model.StableText);
+        Assert.True(model.CanPick);
+        model.UpdateToStable.Execute(null);
         Assert.Equal([msi], restarted);
         Assert.Equal("msi 0.6.0", File.ReadAllText(msi));
-        Assert.Equal($"Downloaded 0.6.0 to {msi}; installing it", log.Entries[^1].Text);
+        Assert.Equal($"Installing {msi}", log.Entries[^1].Text);
         // The installed app is never unzipped next to itself.
         Assert.Equal(["USB-helper", "download"], Directory.GetDirectories(parent).Select(Path.GetFileName).Order(StringComparer.Ordinal));
     }
@@ -117,6 +125,8 @@ public sealed class UpdateViewModelTests : IDisposable
         model.Step = steps.Add;
         await model.CheckAsync();
         await model.InstallAsync(stable: true);
+        Assert.Equal(["Searching for updates", "Update found", "Update downloaded"], steps);
+        model.RestartNow.Execute(null);
 
         Assert.Equal(["Searching for updates", "Update found", "Update downloaded", "Installing update"], steps);
     }
@@ -129,7 +139,7 @@ public sealed class UpdateViewModelTests : IDisposable
         var model = new UpdateViewModel(GitHub().Client(), "0.6.0", UpdateKind.Portable, app, restarted.Add, opened.Add, log, TimeSpan.FromSeconds(60)) { Step = steps.Add };
         await model.CheckAsync();
 
-        Assert.Equal(["Searching for updates"], steps);
+        Assert.Equal(["Searching for updates", "No update found"], steps);
     }
 
     [Fact]
@@ -140,7 +150,7 @@ public sealed class UpdateViewModelTests : IDisposable
         model.Step = steps.Add;
         await model.CheckAsync();
 
-        Assert.Equal(["Searching for updates"], steps);
+        Assert.Equal(["Searching for updates", "No update found"], steps);
     }
 
     [Fact]
@@ -238,6 +248,30 @@ public sealed class UpdateViewModelTests : IDisposable
 
         Assert.False(model.IsOffered);
         Assert.StartsWith("Update check: 0.7.0-beta.1 is up to date", log.Entries[^1].Text);
+    }
+
+    [Fact]
+    public async Task TheStripSaysWhenNothingNewerWasFound()
+    {
+        var steps = new List<string>();
+        var model = Model(GitHub(), current: "0.7.0-beta.1");
+        model.Step = steps.Add;
+
+        await model.CheckAsync();
+
+        Assert.Equal(["Searching for updates", "No update found"], steps);
+    }
+
+    [Fact]
+    public async Task TheStripSaysWhenTheCheckFailed()
+    {
+        var steps = new List<string>();
+        var model = Model(new FakeHttp((_, _) => throw new HttpRequestException("No such host is known.")));
+        model.Step = steps.Add;
+
+        await model.CheckAsync();
+
+        Assert.Equal(["Searching for updates", "Update check failed"], steps);
     }
 
     [Fact]
@@ -378,6 +412,8 @@ public sealed class UpdateViewModelTests : IDisposable
         await model.InstallAsync(stable: false);
 
         var dmg = Path.Combine(download, "usb-helper-0.7.0-beta.1-macos-universal.dmg");
+        Assert.Empty(restarted);
+        model.RestartNow.Execute(null);
         Assert.Equal([dmg], restarted);
         Assert.Equal("dmg 0.7.0-beta.1", File.ReadAllText(dmg));
         Assert.Empty(opened);
@@ -453,6 +489,24 @@ public sealed class UpdateViewModelTests : IDisposable
         // Cancel with nothing running does nothing.
         model.Cancel.Execute(null);
         Assert.False(model.IsBusy);
+    }
+
+    [Fact]
+    public async Task CancelAfterTheDownloadDeletesTheFileAndNothingRestarts()
+    {
+        var model = MsiModel(GitHub());
+        await model.CheckAsync();
+        await model.InstallAsync(stable: true);
+        var msi = Path.Combine(parent, "download", "usb-helper-0.6.0-windows-x64.msi");
+
+        model.Cancel.Execute(null);
+
+        Assert.Empty(restarted);
+        Assert.False(model.IsReady);
+        Assert.True(model.CanChoose);
+        Assert.False(File.Exists(msi));
+        model.RestartNow.Execute(null);
+        Assert.Empty(restarted);
     }
 
     [Fact]

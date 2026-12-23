@@ -1,9 +1,6 @@
-using System.Collections.Specialized;
 using System.Globalization;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
-using Avalonia.Threading;
 using UsbHelper.App.Resources;
 using UsbHelper.App.ViewModels;
 
@@ -19,21 +16,6 @@ public partial class LogWindow : InAppDialog
     public LogWindow(LogViewModel viewModel) : this()
     {
         DataContext = viewModel;
-        Opened += (_, _) => Entries.ScrollToEnd();
-        viewModel.Lines.CollectionChanged += ScrollToNewest;
-        Closed += (_, _) => viewModel.Lines.CollectionChanged -= ScrollToNewest;
-    }
-
-    // After layout, so the new line is measured before scrolling to it.
-    private void ScrollToNewest(object? sender, NotifyCollectionChangedEventArgs e) =>
-        Dispatcher.UIThread.Post(Entries.ScrollToEnd, DispatcherPriority.Background);
-
-    private async void ExportLog(object? sender, RoutedEventArgs e)
-    {
-        if (DataContext is LogViewModel viewModel && await SaveLog(TopLevel.GetTopLevel(this)!, viewModel) is { } result)
-        {
-            ExportResult.Text = result;
-        }
     }
 
     /// <summary>

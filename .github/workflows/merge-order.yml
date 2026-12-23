@@ -1,0 +1,31 @@
+# Controlroom: fails while a pull request names another pull request that has
+# not merged yet (`after #N` or `depends on #N` in the body). Re-checked by
+# merge-order-recheck.yml when any pull request merges. Also requires a
+# `Merge order: N of M` line while other pull requests are open.
+name: merge-order
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+permissions:
+  pull-requests: read
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          deps=$(printf '%s' "$BODY" | grep -oiE '(after|depends on) #[0-9]+' | grep -oE '[0-9]+' | sort -u || true)
+          bad=""
+          for n in $deps; do
+            [ "$(gh pr view "$n" --json state --jq .state)" = "MERGED" ] || bad="$bad #$n"
+          done
+          [ -z "$bad" ] || { echo "Merge these first:$bad"; exit 1; }
+          # Numbering: with other open pull requests, the body needs `Merge order: N of M`.
+          others=$(gh pr list --state open --json number,author --jq "[.[] | select(.number != $PR_NUMBER and .author.login != \"app/github-actions\")] | length")
+          if [ "$others" -gt 0 ] && ! printf '%s' "$BODY" | grep -qiE '^merge order: *[0-9]+ of [0-9]+'; then
+            echo "$others other pull request(s) are open. Add a line 'Merge order: N of M' (1 merges first) to the body and renumber the others."; exit 1
+          fi

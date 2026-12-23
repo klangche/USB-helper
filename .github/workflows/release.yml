@@ -19,7 +19,6 @@ on:
       - installer/**
       - src/UsbHelper.Starter/**
       - .config/dotnet-tools.json
-      - src/UsbHelper.App/**
       - Directory.Build.props
       - "**/packages.lock.json"
 
@@ -138,6 +137,16 @@ jobs:
           dotnet publish src/UsbHelper.Starter --no-restore -c Release -r win-x64
           -p:DebugType=none
           -p:Version=${{ needs.version.outputs.version }} -o starter
+
+      - name: Screenshots
+        if: github.event_name == 'push'
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: ./.github/actions/screenshot
+        with:
+          app: publish/UsbHelper.exe
+          file: windows-dark.png
+          theme: dark
 
       # Signing (#112) adds one step here: sign USB-helper.exe, UsbHelper.exe and the project's own DLLs before they are
       # packaged, and one after "MSI": sign the .msi.
@@ -346,6 +355,14 @@ jobs:
             ${{ env.NAME }}.msi.sha256
 
   # Only this job can write to the repository, and never for pull requests.
+  screenshots:
+    needs: windows
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.windows.result != 'skipped' }}
+    uses: ./.github/workflows/screenshots-publish.yml
+    permissions:
+      contents: write
+      pull-requests: write
+
   github-release:
     needs: [version, windows]
     if: github.event_name != 'pull_request'
@@ -447,7 +464,7 @@ jobs:
         run: |
           body="Release v$VERSION is out. Submit it to the Microsoft Store:
 
-          1. Download the artifact \`msix\` from the bottom of [this run]($RUN_URL).
+          1. Download the artifact \`msix\` without a browser, because Chrome and Edge can flag the unsigned package inside the zip as malicious (a Safe Browsing false alarm): \`gh run download ${{ github.run_id }} -R $GH_REPO -n msix\`. Or open [this run]($RUN_URL) and keep the file when the browser warns.
           2. Partner Center > USB-Helper > Update > Packages: upload it, then submit for certification.
 
           Close this issue when the submission is sent."

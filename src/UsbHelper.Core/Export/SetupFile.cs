@@ -54,6 +54,14 @@ public sealed record SetupFile(
     [JsonPropertyOrder(-1)]
     public string? LicensedTo { get; init; }
 
+    /// <summary>The tree as text (tree.txt), when the export is one JSON file (owner 2026-12-17); null otherwise. Not read back.</summary>
+    [JsonPropertyOrder(98)]
+    public string? Tree { get; init; }
+
+    /// <summary>The log as text (log.txt), when the export is one JSON file (owner 2026-12-17); null otherwise. Not read back.</summary>
+    [JsonPropertyOrder(99)]
+    public string? Log { get; init; }
+
     /// <summary>The database in use (#389), for example "Database v4 · 2026-11-24 (abc1234)"; null in older files.</summary>
     [JsonPropertyOrder(-1)]
     public string? Database { get; init; }
@@ -162,6 +170,11 @@ public sealed record SetupFile(
     {
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
+        // The full report JSON (format 2) carries the setup file under "setup".
+        if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("setup", out var inner) && inner.ValueKind == JsonValueKind.Object)
+        {
+            return FromJson(inner.GetRawText());
+        }
         var format = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("format_version", out var value)
             && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) ? number : 0;
         if (format != CurrentFormat)

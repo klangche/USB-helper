@@ -1,0 +1,315 @@
+using UsbHelper.App.AvTest;
+using UsbHelper.App.ViewModels;
+using UsbHelper.Core.AvTest;
+using UsbHelper.Core.Detection;
+
+namespace UsbHelper.App.Tests;
+
+public class AvTestsViewModelTests
+{
+    private static readonly AudioDevice Mic = new("USB Mic", true, default);
+    private static readonly AudioDevice Speaker = new("USB Speaker", true, default);
+
+    private static AvTestsViewModel Make(List<string>? played = null, Func<AudioDevice, double, Action<double, double>?, CancellationToken, Task<AudioRecording>>? record = null)
+    {
+        var vm = new AvTestsViewModel(
+            () => ([Mic], [Speaker]),
+            record ?? ((_, seconds, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(seconds, -6, -20, 0, 0), [0.1f]))),
+            (device, samples, _, _, _, _) =>
+            {
+                played?.Add(samples == null ? device.Name : $"{device.Name} recording");
+                return Task.CompletedTask;
+            });
+        vm.Refresh();
+        return vm;
+    }
+
+    private static string Strings() => UsbHelper.App.Resources.Strings.TestsWarnSilent;
+
+    // #918: the speaker plays on the chosen channel, left then right by default.
+    [Fact]
+    public async Task The_speaker_always_plays_both_channels()
+    {
+        var channels = new List<SpeakerChannel>();
+        var vm = new AvTestsViewModel(() => ([Mic], [Speaker]),
+            (_, seconds, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(seconds, -6, -20, 0, 0), [0.1f])),
+            (_, _, _, channel, _, _) =>
+            {
+                channels.Add(channel);
+                return Task.CompletedTask;
+            });
+        vm.Refresh();
+        vm.Speaker = true;
+        vm.PlayTone = true;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.Equal([SpeakerChannel.Both], channels);
+    }
+
+    // #919: with the Camera ticked and the tab shown, the camera is open and showing its picture; hiding the tab closes it.
+    [Fact]
+    public async Task The_camera_shows_live_while_the_tab_is_shown_and_it_is_ticked()
+    {
+        var camera = new CameraDevice("Cam", [new CameraMode(1280, 720, 30)]);
+        var opened = new TaskCompletionSource();
+        var closed = new TaskCompletionSource();
+        var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [0.1f])),
+            (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]),
+            async (_, _, _, _, cancel) =>
+            {
+                opened.TrySetResult();
+                try
+                {
+                    await Task.Delay(Timeout.Infinite, cancel);
+                }
+                finally
+                {
+                    closed.TrySetResult();
+                }
+                return new CameraMeasurement(0, 0, 0, 0, 0, 0, 0);
+            });
+        await vm.RefreshCamerasAsync();
+        vm.Camera = true;
+        vm.TabShown(true);
+        await opened.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        vm.TabShown(false);
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(30));
+    }
+
+    // #922: a raw format that needs more than the camera's link carries is said so and kept as a tree warning.
+    [Fact]
+    public async Task A_raw_format_too_big_for_the_link_is_reported_and_warned()
+    {
+        var camera = new CameraDevice("Cam", [new CameraMode(1920, 1080, 30)]);
+        var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [0.1f])),
+            (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]),
+            (_, mode, _, _, _) => Task.FromResult(new CameraMeasurement(1920, 1080, 150, 5, 29.8, 0, 40) { Format = "YUY2" }))
+        {
+            LinkOf = _ => UsbLinkSpeed.High,
+        };
+        await vm.RefreshCamerasAsync();
+        vm.Camera = true;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.Contains("YUY2", vm.CameraText);
+        Assert.Contains("more than a 480 Mbit/s link carries", vm.CameraText);
+        Assert.Contains(("Cam", UsbHelper.App.Resources.Strings.TestsWarnBandwidth), vm.Warnings);
+    }
+
+    // #922: when the computer itself was busy during a test, the result says so and the device gets a warning.
+    [Fact]
+    public async Task A_busy_computer_is_said_next_to_the_result()
+    {
+        var readings = new Queue<CpuTimes?>([new CpuTimes(0, 0), new CpuTimes(950, 1000)]);
+        var vm = Make();
+        vm.Cpu = () => readings.Count > 0 ? readings.Dequeue() : null;
+        vm.MinLoadSeconds = 0;
+        vm.Speaker = true;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.Contains("computer itself was busy", vm.SpeakerText);
+        Assert.Contains(("USB Speaker", UsbHelper.App.Resources.Strings.TestsWarnComputerBusy), vm.Warnings);
+    }
+
+    [Fact]
+    public async Task A_quiet_computer_adds_nothing()
+    {
+        var readings = new Queue<CpuTimes?>([new CpuTimes(0, 0), new CpuTimes(100, 1000)]);
+        var vm = Make();
+        vm.Cpu = () => readings.Count > 0 ? readings.Dequeue() : null;
+        vm.MinLoadSeconds = 0;
+        vm.Speaker = true;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.DoesNotContain("busy", vm.SpeakerText);
+    }
+
+    [Fact]
+    public void The_default_device_is_chosen()
+    {
+        var vm = Make();
+        Assert.Equal(Mic, vm.Input);
+        Assert.Equal(Speaker, vm.Output);
+    }
+
+    [Fact]
+    public async Task The_speaker_plays_the_test_tone_on_the_chosen_output()
+    {
+        var played = new List<string>();
+        var vm = Make(played);
+        vm.Speaker = true;
+        vm.PlayTone = true;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.Equal(["USB Speaker"], played);
+        Assert.True(vm.ShowsSpeaker);
+    }
+
+    [Fact]
+    public void A_silent_recording_says_so()
+    {
+        var text = AvTestsViewModel.Describe(Mic, new MicrophoneResult(5, double.NegativeInfinity, double.NegativeInfinity, 0, 5));
+        Assert.Contains("every sample is zero", text);
+    }
+
+    [Fact]
+    public async Task The_camera_test_lists_sizes_then_measures_the_chosen_one()
+    {
+        var camera = new CameraDevice("BRIO", [new CameraMode(1920, 1080, 60), new CameraMode(1280, 720, 30)]);
+        var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [0.1f])), (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]),
+            (_, mode, _, _, _) => Task.FromResult(new CameraMeasurement(mode!.Width, mode.Height, 150, 5, 29.8, 1, 90)));
+        vm.Camera = true;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.Contains("1920×1080 delivered, 29.8 fps", vm.CameraText);
+        Assert.Contains("1 dropped frames", vm.CameraText);
+        Assert.DoesNotContain("1280×720 delivered", vm.CameraText);
+        Assert.StartsWith("BRIO: 1920×1080 up to 60 fps, 1280×720 up to 30 fps.", vm.CameraText);
+    }
+
+    [Fact]
+    public void Summarize_keeps_each_size_once_with_its_best_rate_biggest_first()
+    {
+        var modes = CameraDevice.Summarize([new CameraMode(640, 480, 30), new CameraMode(1920, 1080, 30), new CameraMode(1920, 1080, 60), new CameraMode(0, 0, 5)]);
+        Assert.Equal([new CameraMode(1920, 1080, 60) { IsNative = true }, new CameraMode(640, 480, 30)], modes);
+    }
+
+    [Fact]
+    public async Task The_native_size_is_offered_first_and_chosen()
+    {
+        var camera = new CameraDevice("BRIO", [new CameraMode(1920, 1080, 60), new CameraMode(1600, 896, 30), new CameraMode(1280, 720, 30)]);
+        var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
+            (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]));
+        await vm.RefreshCamerasAsync();
+        Assert.Equal([(1920, 1080), (1280, 720)], vm.CameraModes.Select(mode => (mode.Width, mode.Height)));
+        Assert.Equal(1920, vm.ChosenMode!.Width);
+        Assert.True(vm.ChosenMode.IsNative);
+    }
+
+    // #959: ticking the microphone with the tab shown starts the bars at once, without a test run.
+    [Fact]
+    public async Task Ticking_the_microphone_starts_its_bars_at_once()
+    {
+        var started = new TaskCompletionSource();
+        var vm = new AvTestsViewModel(() => ([Mic], [Speaker]), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
+            (_, _, _, _, _, _) => Task.CompletedTask)
+        {
+            Monitor = (_, level, cancel) =>
+            {
+                level(-20, -20);
+                started.TrySetResult();
+                return Task.Delay(Timeout.Infinite, cancel);
+            },
+        };
+        vm.Refresh();
+        vm.TabShown(true);
+        vm.Microphone = true;
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        vm.Microphone = false;
+        Assert.Equal(0, vm.MicLevel);
+    }
+
+    // #963: the full test never records, the microphone is only a live meter; the speaker plays the test sound.
+    [Fact]
+    public async Task The_full_test_skips_the_microphone()
+    {
+        var recorded = false;
+        var vm = Make(record: (_, seconds, _, _) =>
+        {
+            recorded = true;
+            return Task.FromResult(new AudioRecording(new MicrophoneResult(seconds, -6, -20, 0, 0), [0.1f]));
+        });
+        vm.Microphone = true;
+        vm.Speaker = true;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.False(recorded);
+        Assert.Equal("", vm.MicrophoneText);
+    }
+
+    // Record starts a recording; pressed again it stops and keeps it. Nothing plays by itself: Play recording does.
+    [Fact]
+    public async Task Record_then_stop_keeps_the_recording_and_Play_recording_plays_it()
+    {
+        var played = new TaskCompletionSource<string>();
+        var vm = new AvTestsViewModel(() => ([Mic], [Speaker]),
+            async (_, _, _, cancel) =>
+            {
+                try
+                {
+                    await Task.Delay(Timeout.Infinite, cancel);
+                }
+                catch (OperationCanceledException)
+                {
+                }
+                return new AudioRecording(new MicrophoneResult(1, -6, -20, 0, 0), [0.1f, 0.2f]);
+            },
+            (device, samples, _, _, _, _) =>
+            {
+                played.TrySetResult(samples == null ? device.Name : $"{device.Name} recording");
+                return Task.CompletedTask;
+            });
+        vm.Refresh();
+        vm.RecordCommand.Execute(null);
+        Assert.Equal(UsbHelper.App.Resources.Strings.TestsRecordStop, vm.RecordLabel);
+        vm.RecordCommand.Execute(null);
+        for (var wait = 0; !vm.HasRecording && wait < 300; wait++)
+        {
+            await Task.Delay(100);
+        }
+        Assert.True(vm.HasRecording);
+        Assert.False(played.Task.IsCompleted);
+        vm.PlayRecordingCommand.Execute(null);
+        Assert.Equal("USB Speaker recording", await played.Task.WaitAsync(TimeSpan.FromSeconds(30)));
+    }
+
+    private AvTestsViewModel Recorder(Func<AudioDevice, float[]?, CancellationToken, Task> played)
+    {
+        var vm = new AvTestsViewModel(() => ([Mic], [Speaker]),
+            async (_, _, _, cancel) =>
+            {
+                try
+                {
+                    await Task.Delay(Timeout.Infinite, cancel);
+                }
+                catch (OperationCanceledException)
+                {
+                }
+                return new AudioRecording(new MicrophoneResult(1, -6, -20, 0, 0), [0.1f, 0.2f]);
+            },
+            (device, samples, _, _, _, cancel) => played(device, samples, cancel));
+        vm.Refresh();
+        return vm;
+    }
+
+    // Record opens the popup; Cancel in it throws the recording away: nothing is played back.
+    [Fact]
+    public async Task Cancelling_a_recording_plays_nothing_and_the_popup_is_raised()
+    {
+        var plays = 0;
+        var vm = Recorder((_, _, _) =>
+        {
+            plays++;
+            return Task.CompletedTask;
+        });
+        var popups = 0;
+        vm.RecordPopup = () => popups++;
+        vm.RecordCommand.Execute(null);
+        Assert.Equal(1, popups);
+        Assert.True(vm.IsRecording);
+        vm.CancelRecording();
+        for (var wait = 0; vm.IsRecording && wait < 100; wait++)
+        {
+            await Task.Delay(50);
+        }
+        Assert.False(vm.IsRecording);
+        Assert.Equal(0, plays);
+    }
+
+    // The speaker's own quick test plays the test sound.
+    [Fact]
+    public async Task Play_sound_plays_the_test_sound_on_the_chosen_speaker()
+    {
+        var played = new TaskCompletionSource<string>();
+        var vm = Recorder((device, samples, _) =>
+        {
+            played.TrySetResult(samples == null ? device.Name : "recording");
+            return Task.CompletedTask;
+        });
+        vm.PlaySoundCommand.Execute(null);
+        Assert.Equal("USB Speaker", await played.Task.WaitAsync(TimeSpan.FromSeconds(30)));
+    }
+}

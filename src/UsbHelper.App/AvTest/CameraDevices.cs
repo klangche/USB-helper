@@ -1,0 +1,220 @@
+using UsbHelper.Core.AvTest;
+using UsbHelper.Detection.MacOS;
+
+namespace UsbHelper.App.AvTest;
+
+/// <summary>
+/// The cameras of this computer with their sizes and frame rates (#872), read without opening any camera: Windows
+/// through the Windows Runtime's device list and video profiles, macOS through AVFoundation. Empty where the system
+/// lists none or cannot be asked.
+/// </summary>
+public static class CameraDevices
+{
+    public static async Task<IReadOnlyList<CameraDevice>> ListAsync()
+    {
+        try
+        {
+#if WINDOWS
+            if (OperatingSystem.IsWindows())
+            {
+                return await WindowsCameras.ListAsync();
+            }
+#endif
+            if (OperatingSystem.IsMacOS())
+            {
+                return await Task.Run(MacCameraReader.Read);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return [];
+        }
+        return [];
+    }
+
+    /// <summary>
+    /// Opens the camera, at <paramref name="mode"/> when given, and counts its frames for <paramref name="seconds"/> (#876).
+    /// Nothing is shown or saved. Throws with a plain reason when the camera cannot be opened (in use, no permission).
+    /// </summary>
+    public static async Task<CameraMeasurement> MeasureAsync(CameraDevice camera, CameraMode? mode, double seconds, Action<CameraPreview>? preview, CancellationToken cancel)
+    {
+#if WINDOWS
+        if (OperatingSystem.IsWindows())
+        {
+            return await WindowsCameras.MeasureAsync(camera, mode, seconds, preview, cancel);
+        }
+#endif
+        if (OperatingSystem.IsMacOS())
+        {
+            return await MacCameraMeter.MeasureAsync(camera, mode, seconds, preview, cancel);
+        }
+        throw new PlatformNotSupportedException();
+    }
+}
+
+#if WINDOWS
+[System.Runtime.Versioning.SupportedOSPlatform("windows10.0.17763.0")]
+internal static class WindowsCameras
+{
+    public static async Task<IReadOnlyList<CameraDevice>> ListAsync()
+    {
+        var found = await Windows.Devices.Enumeration.DeviceInformation.FindAllAsync(Windows.Devices.Enumeration.DeviceClass.VideoCapture);
+        var cameras = new List<CameraDevice>();
+        foreach (var device in found)
+        {
+            var modes = new List<CameraMode>();
+            try
+            {
+                // The known profiles are read from the driver's list; the camera is not opened.
+                foreach (var profile in Windows.Media.Capture.MediaCapture.FindAllVideoProfiles(device.Id))
+                {
+                    foreach (var description in profile.SupportedRecordMediaDescription)
+                    {
+                        modes.Add(new CameraMode((int)description.Width, (int)description.Height, description.FrameRate));
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+            {
+                // No profile list for this camera: it is still listed, with no sizes.
+            }
+            cameras.Add(new CameraDevice(device.Name, CameraDevice.Summarize(modes), device.Id));
+        }
+        return cameras;
+    }
+
+    public static async Task<CameraMeasurement> MeasureAsync(CameraDevice camera, CameraMode? mode, double seconds, Action<CameraPreview>? preview, CancellationToken cancel)
+    {
+        var groups = await Windows.Media.Capture.Frames.MediaFrameSourceGroup.FindAllAsync();
+        var group = groups.FirstOrDefault(found => found.SourceInfos.Any(info => info.DeviceInformation?.Id == camera.Id))
+            ?? throw new InvalidOperationException("the camera was not found");
+        using var capture = new Windows.Media.Capture.MediaCapture();
+        await capture.InitializeAsync(new Windows.Media.Capture.MediaCaptureInitializationSettings
+        {
+            SourceGroup = group,
+            SharingMode = Windows.Media.Capture.MediaCaptureSharingMode.SharedReadOnly,
+            StreamingCaptureMode = Windows.Media.Capture.StreamingCaptureMode.Video,
+            MemoryPreference = Windows.Media.Capture.MediaCaptureMemoryPreference.Cpu,
+        });
+        var source = capture.FrameSources.Values.FirstOrDefault(found => found.Info.SourceKind == Windows.Media.Capture.Frames.MediaFrameSourceKind.Color)
+            ?? throw new InvalidOperationException("the camera gives no colour pictures");
+        if (mode != null)
+        {
+            var format = source.SupportedFormats
+                .Where(found => found.VideoFormat.Width == mode.Width && found.VideoFormat.Height == mode.Height)
+                .OrderByDescending(found => (double)found.FrameRate.Numerator / Math.Max(1, found.FrameRate.Denominator)).FirstOrDefault();
+            if (format != null)
+            {
+                await source.SetFormatAsync(format);
+            }
+        }
+        // The format on the wire (NV12, YUY2, MJPG...), as the camera is set now (#922).
+        var wireFormat = source.CurrentFormat?.Subtype ?? "";
+        var times = new List<double>();
+        var width = 0;
+        var height = 0;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        using var reader = await capture.CreateFrameReaderAsync(source);
+        var lastPreview = TimeSpan.Zero;
+        var previewBusy = 0;
+        CameraLive? latest = null;
+        var latestAt = TimeSpan.Zero;
+        reader.FrameArrived += (sender, arrived) =>
+        {
+            var frame = sender.TryAcquireLatestFrame();
+            var keep = false;
+            try
+            {
+            if (frame?.VideoMediaFrame is { } video)
+            {
+                lock (times)
+                {
+                    // The camera's own capture time, not when the frame reached us; the same frame is never counted twice.
+                    var at = (frame.SystemRelativeTime ?? clock.Elapsed).TotalSeconds;
+                    if (times.Count == 0 || at > times[^1])
+                    {
+                        times.Add(at);
+                    }
+                    width = (int)video.VideoFormat.Width;
+                    height = (int)video.VideoFormat.Height;
+                }
+                // Up to sixty pictures a second, shrunk, to the window (#922).
+                // The measurement above is taken as the frame arrives. The picture is made on another thread from the held
+                // frame, and a frame that comes while it is busy is not shown, so drawing can never delay or drop the
+                // camera's frames (#922).
+                if (preview != null && video.SoftwareBitmap is { } bitmap && clock.Elapsed - lastPreview > TimeSpan.FromMilliseconds(16)
+                    && Interlocked.Exchange(ref previewBusy, 1) == 0)
+                {
+                    lastPreview = clock.Elapsed;
+                    keep = true;
+                    var held = frame;
+                    _ = Task.Run(() =>
+                    {
+                        try
+                        {
+                            using var converted = Windows.Graphics.Imaging.SoftwareBitmap.Convert(bitmap, Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, Windows.Graphics.Imaging.BitmapAlphaMode.Ignore);
+                            var pixels = new byte[converted.PixelWidth * converted.PixelHeight * 4];
+                            converted.CopyToBuffer(System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsBuffer(pixels));
+                            // Worked out twice a second, from a copy, so a long run never holds up the camera's frames.
+                            var live = latest;
+                            if (live == null || clock.Elapsed - latestAt >= TimeSpan.FromMilliseconds(500))
+                            {
+                                double[] copy;
+                                lock (times)
+                                {
+                                    copy = [.. times];
+                                }
+                                latest = live = CameraFrameAnalysis.Live(copy);
+                                latestAt = clock.Elapsed;
+                            }
+                            preview(CameraPreview.Shrink(pixels, converted.PixelWidth, converted.PixelHeight, converted.PixelWidth * 4) with { Live = live });
+                        }
+                        finally
+                        {
+                            held.Dispose();
+                            Volatile.Write(ref previewBusy, 0);
+                        }
+                    });
+                }
+            }
+            }
+            finally
+            {
+                if (!keep)
+                {
+                    frame?.Dispose();
+                }
+            }
+        };
+        if (await reader.StartAsync() != Windows.Media.Capture.Frames.MediaFrameReaderStartStatus.Success)
+        {
+            throw new InvalidOperationException("the camera is in use or not allowed (Windows Settings, Privacy and security, Camera)");
+        }
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(seconds), cancel);
+        }
+        finally
+        {
+            await reader.StopAsync();
+        }
+        lock (times)
+        {
+            return CameraFrameAnalysis.Analyze(times, width, height) with { Format = wireFormat };
+        }
+    }
+}
+#endif
+
+/// <summary>Adapts <see cref="MacCameraMeter"/> to the camera test.</summary>
+[System.Runtime.Versioning.SupportedOSPlatform("macos")]
+internal static class MacCameraMeter
+{
+    public static Task<CameraMeasurement> MeasureAsync(CameraDevice camera, CameraMode? mode, double seconds, Action<CameraPreview>? preview, CancellationToken cancel) =>
+        UsbHelper.Detection.MacOS.MacCameraMeter.MeasureAsync(
+            camera.Id ?? throw new InvalidOperationException("the camera was not found"),
+            mode == null ? null : (mode.Width, mode.Height),
+            seconds,
+            preview,
+            cancel);
+}

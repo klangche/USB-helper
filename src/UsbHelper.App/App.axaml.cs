@@ -39,13 +39,21 @@ public partial class App : Application
                 RequestedThemeVariant = screenshot.Theme;
             }
             var viewModel = Start(desktop);
+            if (screenshot is { Design: true })
+            {
+                viewModel.Settings.ForceDesign();
+            }
             FollowTheme(viewModel.Settings);
+            if (screenshot == null)
+            {
+                FollowColorMode(viewModel.Settings);
+            }
             var window = new MainWindow { DataContext = viewModel };
             desktop.MainWindow = window;
             if (screenshot != null)
             {
                 // #709: no update check, so no popup covers the window.
-                window.SaveScreenshotWhenLoaded(screenshot.File, desktop.Shutdown);
+                window.SaveScreenshotWhenLoaded(screenshot.File, desktop.Shutdown, screenshot.Tabs);
             }
             else if (viewModel.Update is { } update) // not on unsupported systems or in the Store app (#721)
             {
@@ -55,6 +63,33 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    // Light, dark or the system's own (the default), live when the choice changes.
+    internal void FollowColorMode(SettingsViewModel settings)
+    {
+        void Apply() => RequestedThemeVariant = settings.ColorMode switch
+        {
+            "Light" => Avalonia.Styling.ThemeVariant.Light,
+            "Dark" => Avalonia.Styling.ThemeVariant.Dark,
+            _ => Avalonia.Styling.ThemeVariant.Default,
+        };
+        settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsViewModel.ColorMode))
+            {
+                // The main window fades through the change; with none open yet it is applied at once.
+                if ((ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow is MainWindow window)
+                {
+                    Dispatcher.UIThread.Post(() => window.FadeThrough(Apply));
+                }
+                else
+                {
+                    Dispatcher.UIThread.Post(Apply);
+                }
+            }
+        };
+        Apply();
     }
 
     // #756: the chosen theme is one Styles file after DefaultTheme.axaml; it is swapped live when the choice or the licence changes.
@@ -97,6 +132,11 @@ public partial class App : Application
     private static MainViewModel Start(IClassicDesktopStyleApplicationLifetime desktop)
     {
         var log = new EventLog();
+        // Every line also goes to the log on disk, so a crash leaves it behind.
+        if (CrashLog.Current is { } onDisk)
+        {
+            log.Added += onDisk.Append;
+        }
         log.SessionStarted(AppVersion.Current);
         var settings = SettingsViewModel.Load(SettingsFile.Default, log);
         var cache = new DatabaseCache(DatabaseCache.NextTo(SettingsFile.Default.Path));
@@ -152,6 +192,10 @@ public partial class App : Application
         // #587: the Speed test reads counters only while a test runs, once a second, on a timer of the UI thread.
         viewModel.Tests.Reader = platform.Throughput;
         viewModel.Tests.Ticker = Tick;
+        if (OperatingSystem.IsMacOS())
+        {
+            viewModel.Tests.KeepAwake = UsbHelper.Detection.MacOS.MacThroughputReader.KeepAwake; // #848: no App Nap during a test
+        }
         // #341: "Restart" starts the installed version, then this one closes.
         viewModel.RestartRequested = () => Restart(desktop, log);
         var databaseUpdate = new DatabaseUpdate(http, AppVersion.Current, cache, viewModel, log, DatabaseUpdateTimeout, settings, EmbeddedDatabase.Version());
@@ -274,13 +318,13 @@ public partial class App : Application
             viewModel.Notice = null;
             watch = await ReadTree(viewModel, log, platform, changes => Dispatcher.UIThread.Post(() =>
             {
-                if (current == generation)
+                if (current == generation && !viewModel.IsViewing)
                 {
                     viewModel.Apply(changes);
                 }
             }), answers => Dispatcher.UIThread.Post(() =>
             {
-                if (current == generation)
+                if (current == generation && !viewModel.IsViewing)
                 {
                     log.Add(answers ? "USB changes can be read again" : "USB changes cannot be read");
                     viewModel.Aliveness.Answering = answers;

@@ -13,8 +13,7 @@ public enum ExportParts
     Screenshot = 4,
     Log = 8,
     Pdf = 16,
-    Overview = 32,
-    All = Setup | Tree | Screenshot | Log | Pdf | Overview,
+    All = Setup | Tree | Screenshot | Log | Pdf,
 }
 
 /// <summary>What the export popup was closed with: save the ticked parts, or open the one ticked part.</summary>
@@ -25,8 +24,7 @@ public enum ExportAction
 }
 
 /// <summary>
-/// The export popup: the optional room or system name and the ticked parts. The PDF is ticked at first when it can be made, and
-/// the visual overview when the setting says so (#695); one part is saved as that file alone, several as a zip.
+/// The export popup: the optional room or system name and the ticked parts. The PDF is ticked at first when it can be made,; one part is saved as that file alone, several as a zip.
 /// </summary>
 public sealed class ExportOptions : ObservableObject
 {
@@ -36,7 +34,7 @@ public sealed class ExportOptions : ObservableObject
     public ExportOptions(MainViewModel main)
     {
         this.main = main;
-        parts = (PdfAvailable ? ExportParts.Pdf : ExportParts.None) | (main.Settings.OverviewInExport ? ExportParts.Overview : ExportParts.None);
+        parts = (PdfAvailable ? ExportParts.Pdf : ExportParts.None);
         main.PropertyChanged += PdfTipChanged;
     }
 
@@ -88,9 +86,6 @@ public sealed class ExportOptions : ObservableObject
 
     public bool IncludeScreenshot { get => Has(ExportParts.Screenshot); set => Set(ExportParts.Screenshot, value); }
 
-    /// <summary>The visual overview as a picture (#695), ticked at first when the setting says so.</summary>
-    public bool IncludeOverview { get => Has(ExportParts.Overview); set => Set(ExportParts.Overview, value); }
-
     public ExportParts Parts => parts;
 
     /// <summary>Why Save is disabled; null when it is enabled. A name is optional, also for the PDF: the file then has the date and time.</summary>
@@ -99,7 +94,7 @@ public sealed class ExportOptions : ObservableObject
     /// <summary>"Export all": every part ticked, the PDF too when it can be made.</summary>
     public void TickAll()
     {
-        foreach (var part in new[] { ExportParts.Pdf, ExportParts.Log, ExportParts.Setup, ExportParts.Tree, ExportParts.Screenshot, ExportParts.Overview })
+        foreach (var part in new[] { ExportParts.Pdf, ExportParts.Log, ExportParts.Setup, ExportParts.Tree, ExportParts.Screenshot })
         {
             Set(part, true, part switch
             {
@@ -107,8 +102,7 @@ public sealed class ExportOptions : ObservableObject
                 ExportParts.Log => nameof(IncludeLog),
                 ExportParts.Setup => nameof(IncludeSetup),
                 ExportParts.Tree => nameof(IncludeTree),
-                ExportParts.Screenshot => nameof(IncludeScreenshot),
-                _ => nameof(IncludeOverview),
+                _ => nameof(IncludeScreenshot),
             });
         }
     }

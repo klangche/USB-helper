@@ -44,7 +44,7 @@
     <value>Judged by the {0} philosophy</value>
   </data>
   <data name="Computers" xml:space="preserve">
-    <value>Known issues</value>
+    <value>Simulate computer</value>
   </data>
   <data name="StatusField" xml:space="preserve">
     <value>Status</value>
@@ -56,7 +56,7 @@
     <value>OS and/or chip is not defined in the {0} philosophy: {1}. Stability is not judged on this philosophy.</value>
   </data>
   <data name="NothingChecked" xml:space="preserve">
-    <value>Nothing checked: tick one or more operating systems under "{0}", or a machine under "Known issues", to judge this setup by.</value>
+    <value>Nothing checked: tick one or more operating systems under "{0}", or a computer under "Simulate computer", to judge this setup by.</value>
   </data>
   <data name="FindingHeaderForProfile" xml:space="preserve">
     <value>{0} · {1} · {2}</value>
@@ -76,11 +76,20 @@
   <data name="AlivenessUpdateFound" xml:space="preserve">
     <value>Update found</value>
   </data>
+  <data name="AlivenessUpdateNone" xml:space="preserve">
+    <value>No update found</value>
+  </data>
+  <data name="AlivenessUpdateFailed" xml:space="preserve">
+    <value>Update check failed</value>
+  </data>
   <data name="AlivenessUpdateDownloaded" xml:space="preserve">
     <value>Update downloaded</value>
   </data>
   <data name="AlivenessUpdateInstalling" xml:space="preserve">
     <value>Installing update</value>
+  </data>
+  <data name="AlivenessSimulating" xml:space="preserve">
+    <value>Simulating opened file</value>
   </data>
   <data name="AlivenessNotAnswering" xml:space="preserve">
     <value>Not answering</value>
@@ -137,7 +146,7 @@
     <value>Export</value>
   </data>
   <data name="ExportProfile" xml:space="preserve">
-    <value>Report this machine</value>
+    <value>Report computer...</value>
   </data>
   <data name="DetectedComputer" xml:space="preserve">
     <value>Detected: {0}</value>
@@ -206,6 +215,72 @@
   </data>
   <data name="HostRow" xml:space="preserve">
     <value>HOST</value>
+  </data>
+  <data name="HostModeFile" xml:space="preserve">
+    <value>HOST - From file: {0}</value>
+  </data>
+  <data name="ViewingFile" xml:space="preserve">
+    <value>Viewing file from {0}, {1}</value>
+  </data>
+  <data name="ViewFileFailed" xml:space="preserve">
+    <value>{0} could not be opened: {1}</value>
+  </data>
+  <data name="CloseFile" xml:space="preserve">
+    <value>Close file</value>
+  </data>
+  <data name="MenuOpenFile" xml:space="preserve">
+    <value>_Open file...</value>
+  </data>
+  <data name="MenuCloseFile" xml:space="preserve">
+    <value>Close _file</value>
+  </data>
+  <data name="OpenFileTitle" xml:space="preserve">
+    <value>Open a report JSON</value>
+  </data>
+  <data name="ViewingTestsOff" xml:space="preserve">
+    <value>Tests are off while a file is open</value>
+  </data>
+  <data name="HostModeRaw" xml:space="preserve">
+    <value>HOST - Raw tree, computer excluded</value>
+  </data>
+  <data name="HostModeThis" xml:space="preserve">
+    <value>HOST - This computer</value>
+  </data>
+  <data name="HostModeSimulated" xml:space="preserve">
+    <value>HOST - Simulated computer</value>
+  </data>
+  <data name="HostModeSimulatedMany" xml:space="preserve">
+    <value>HOST - Simulated computers</value>
+  </data>
+  <data name="HostModeMixed" xml:space="preserve">
+    <value>HOST - This and simulated computers</value>
+  </data>
+  <data name="SimulatedBadge" xml:space="preserve">
+    <value>SIMULATED</value>
+  </data>
+  <data name="SimulatedBadgeTip" xml:space="preserve">
+    <value>The tree is real, but at least one computer shown here is simulated: its built-in hubs are added by the app, not read from this machine.</value>
+  </data>
+  <data name="ComputersSelected" xml:space="preserve">
+    <value>{0} selected</value>
+  </data>
+  <data name="ComputersSearch" xml:space="preserve">
+    <value>Search {0} computers, e.g. ASUS Apple M1 AMD</value>
+  </data>
+  <data name="ComputersCount" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="ComputersNothing" xml:space="preserve">
+    <value>No computer matches</value>
+  </data>
+  <data name="ComputersClearAll" xml:space="preserve">
+    <value>Clear all</value>
+  </data>
+  <data name="ComputersTickFound" xml:space="preserve">
+    <value>Tick or untick all found</value>
+  </data>
+  <data name="SystemsAndComputers" xml:space="preserve">
+    <value>Systems and computers</value>
   </data>
   <data name="ThisComputer" xml:space="preserve">
     <value>This computer</value>
@@ -468,6 +543,12 @@ Keep USB-helper.exe together with the "app" folder next to it, or download USB-h
   <data name="UpdateCancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="UpdateReady" xml:space="preserve">
+    <value>{0} is downloaded and verified. Restart to finish the update, or cancel to keep this version.</value>
+  </data>
+  <data name="UpdateRestart" xml:space="preserve">
+    <value>Restart and update</value>
+  </data>
   <data name="UpdateCancelled" xml:space="preserve">
     <value>The update was cancelled. This version keeps running.</value>
   </data>
@@ -489,7 +570,7 @@ This version keeps running.</value>
     <value>Send to the project...</value>
   </data>
   <data name="ProfileTitle" xml:space="preserve">
-    <value>Report this machine</value>
+    <value>Report computer</value>
   </data>
   <data name="ProfileCopied" xml:space="preserve">
     <value>This computer's profile is copied. Paste it into the "Computer profile" form that opened in your browser.</value>
@@ -501,7 +582,7 @@ This version keeps running.</value>
     <value>Close</value>
   </data>
   <data name="MenuExportProfile" xml:space="preserve">
-    <value>Report this _machine...</value>
+    <value>Report co_mputer...</value>
   </data>
   <data name="MenuExportLog" xml:space="preserve">
     <value>Export _log...</value>
@@ -525,22 +606,19 @@ This version keeps running.</value>
     <value>Wait until the USB tree is read</value>
   </data>
   <data name="RoomName" xml:space="preserve">
+    <value>Enter room or system name</value>
+  </data>
+  <data name="RoomNameLabel" xml:space="preserve">
     <value>Room or system name</value>
   </data>
   <data name="ExportSetupTitle" xml:space="preserve">
     <value>Export</value>
   </data>
+  <data name="ExportReadingComputer" xml:space="preserve">
+    <value>Reading this computer…</value>
+  </data>
   <data name="ExportSetupWorking" xml:space="preserve">
     <value>Making the export, one moment…</value>
-  </data>
-  <data name="SettingsDiagnosticsButton" xml:space="preserve">
-    <value>Export diagnostics…</value>
-  </data>
-  <data name="SettingsDiagnosticsTip" xml:space="preserve">
-    <value>Saves diagnostics.json: this computer's USB, USB4, driver, power, display and event data, without serial numbers or user names. For support and development. It can take a minute.</value>
-  </data>
-  <data name="SettingsDiagnosticsWorking" xml:space="preserve">
-    <value>Reading this computer, one moment…</value>
   </data>
   <data name="ExportSetupSaved" xml:space="preserve">
     <value>Saved {0}.</value>
@@ -585,10 +663,13 @@ This version keeps running.</value>
     <value>Mozilla Public License 2.0 (MPL-2.0). Copyright (c) 2026 Linus Klang.</value>
   </data>
   <data name="AboutIconAttribution" xml:space="preserve">
-    <value>The app icon is the "usb" icon from Font Awesome Free by Fonticons, Inc., licensed under CC BY 4.0. Changed: square view box and drawn white. USB is a trademark of its owner; the icon stands for USB connections, and no endorsement is implied. Device names come from the public ID lists usb.ids (the Linux USB ID repository, maintained by Stephen J. Gowdy) and pci.ids (the PCI ID Project), used under the 3-clause BSD license.</value>
+    <value>The app icon is the "usb" icon from Font Awesome Free by Fonticons, Inc., licensed under CC BY 4.0. Changed: square view box and drawn white. USB is a trademark of its owner; the icon stands for USB connections, and no endorsement is implied. Company and brand names, such as Crestron, Extron, Lightware and Ochno, belong to their owners. The guides are USB-Helper's own summaries of the documents they link to; no endorsement or affiliation is implied. Device names come from the public ID lists usb.ids (the Linux USB ID repository, maintained by Stephen J. Gowdy) and pci.ids (the PCI ID Project), used under the 3-clause BSD license. Licences of the other open source components: https://github.com/klangche/USB-helper/blob/main/THIRD-PARTY-NOTICES.txt</value>
   </data>
   <data name="AboutQuirks" xml:space="preserve">
     <value>Quirk: the tree shows the names devices give themselves. A USB 3 hub is two hubs, one on each bus, and many hub chips call their USB 2 half "USB2.1 Hub" and their USB 3 half "USB3.1 Hub" or "USB3.2 Hub". There is no USB 2.1: the "2.1" means a USB 2.0 hub with extra power saving.</value>
+  </data>
+  <data name="AboutSupportNote" xml:space="preserve">
+    <value>Supporting the project: coming soon. USB-helper is free and open source and not a way to make money. If support opens, it will only cover real costs such as platform and Store fees and the extra maintenance each platform brings. It will always be optional.</value>
   </data>
   <data name="AboutClose" xml:space="preserve">
     <value>Close</value>
@@ -604,6 +685,27 @@ This version keeps running.</value>
   </data>
   <data name="SettingsOfferBetas" xml:space="preserve">
     <value>Offer beta versions</value>
+  </data>
+  <data name="SettingsOfferCrashReport" xml:space="preserve">
+    <value>Offer to report a crash at the next start</value>
+  </data>
+  <data name="CrashTitle" xml:space="preserve">
+    <value>USB-helper closed unexpectedly</value>
+  </data>
+  <data name="CrashText" xml:space="preserve">
+    <value>The last run did not end normally. You can report it with its log. Nothing is sent: you save a zip and attach it to a GitHub issue yourself. Home folder and user name are removed from the log; look through it before you attach it.</value>
+  </data>
+  <data name="CrashReport" xml:space="preserve">
+    <value>Report...</value>
+  </data>
+  <data name="CrashNotNow" xml:space="preserve">
+    <value>Not now</value>
+  </data>
+  <data name="CrashNever" xml:space="preserve">
+    <value>Never ask again</value>
+  </data>
+  <data name="CrashReportTitle" xml:space="preserve">
+    <value>USB-helper closed unexpectedly</value>
   </data>
   <data name="MarkCableShort" xml:space="preserve">
     <value>{0:0.#} m</value>
@@ -666,7 +768,7 @@ This version keeps running.</value>
     <value>needs a newer USB-Helper</value>
   </data>
   <data name="GuideLineRecommended" xml:space="preserve">
-    <value>recommended {0}</value>
+    <value>recommended ≤{0}</value>
   </data>
   <data name="GuideLineMax" xml:space="preserve">
     <value>max {0}</value>
@@ -681,7 +783,7 @@ This version keeps running.</value>
     <value>USB 3</value>
   </data>
   <data name="GuideLineCameras" xml:space="preserve">
-    <value>cameras</value>
+    <value>camera</value>
   </data>
   <data name="GuideLineAudio" xml:space="preserve">
     <value>audio</value>
@@ -695,15 +797,12 @@ This version keeps running.</value>
   <data name="GuideLineScope" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>
-  <data name="GuideLineSeparator" xml:space="preserve">
-    <value>; </value>
-  </data>
   <data name="GuideMeasureOther" xml:space="preserve">
     <value>{0}</value>
     <comment>A measure or device kind the strings file has no word for: its id from the guide.</comment>
   </data>
   <data name="GuideMeasureChain" xml:space="preserve">
-    <value>hub chain</value>
+    <value>hubs in front</value>
   </data>
   <data name="GuideMeasureTiers" xml:space="preserve">
     <value>tiers</value>
@@ -975,6 +1074,9 @@ This version keeps running.</value>
   <data name="ReportTree" xml:space="preserve">
     <value>USB tree</value>
   </data>
+  <data name="ReportTiers" xml:space="preserve">
+    <value>Tiers</value>
+  </data>
   <data name="ReportTreeContinued" xml:space="preserve">
     <value>USB tree (continued)</value>
   </data>
@@ -1209,15 +1311,6 @@ This version keeps running.</value>
   <data name="KindNeither" xml:space="preserve">
     <value>Neither a camera nor an audio device.</value>
   </data>
-  <data name="KindLimitLine" xml:space="preserve">
-    <value>• {0}: recommended {1}, max {2}</value>
-  </data>
-  <data name="KindLimitNone" xml:space="preserve">
-    <value>none</value>
-  </data>
-  <data name="KindLimitSource" xml:space="preserve">
-    <value> — {0}</value>
-  </data>
   <data name="IncludeThisComputer" xml:space="preserve">
     <value>This computer, measured</value>
   </data>
@@ -1225,16 +1318,10 @@ This version keeps running.</value>
     <value>Off: only the ticked systems are judged, by the database, for troubleshooting in general. On: this computer is measured too. Off at every start.</value>
   </data>
   <data name="SimulateLaptop" xml:space="preserve">
-    <value>Simulate laptop</value>
-  </data>
-  <data name="SimulateLaptopNone" xml:space="preserve">
-    <value>None</value>
+    <value>Simulate computer</value>
   </data>
   <data name="SimulateLaptopTip" xml:space="preserve">
-    <value>Judge the connected setup as if it were plugged into this laptop: the hubs inside it count as tiers. Off at every start.</value>
-  </data>
-  <data name="SimulateLaptopOff" xml:space="preserve">
-    <value>Stop simulating</value>
+    <value>Tick computers to judge the connected setup as if plugged into each: the hubs inside it count as tiers, and each gets its own result line. Machines with known issues are in the same list. Off at every start.</value>
   </data>
   <data name="ThisComputerMeasured" xml:space="preserve">
     <value>{0}, measured</value>
@@ -1959,10 +2046,10 @@ This version keeps running.</value>
     <value>Log</value>
   </data>
   <data name="ExportPartSetup" xml:space="preserve">
-    <value>Detected setup (setup.json)</value>
+    <value>Full data (JSON)</value>
   </data>
   <data name="ExportPartTree" xml:space="preserve">
-    <value>USB tree as text</value>
+    <value>Report as text (tree and verdict)</value>
   </data>
   <data name="ExportPartScreenshot" xml:space="preserve">
     <value>Screenshot</value>
@@ -2043,7 +2130,7 @@ This version keeps running.</value>
     <value>Tests</value>
   </data>
   <data name="TestsSpeed" xml:space="preserve">
-    <value>Speed: read and write of drives and network adapters (watch only)</value>
+    <value>Live speed: read and write of drives and network adapters (watch only)</value>
   </data>
   <data name="TestsSpeedTip" xml:space="preserve">
     <value>Shows the traffic that is already happening, about once a second. It never reads from or writes to a drive itself: copy a file to see it.</value>
@@ -2053,6 +2140,21 @@ This version keeps running.</value>
   </data>
   <data name="TestsStart" xml:space="preserve">
     <value>Start</value>
+  </data>
+  <data name="TestsNotesTitle" xml:space="preserve">
+    <value>Notes on this test</value>
+  </data>
+  <data name="TestsNotesPrompt" xml:space="preserve">
+    <value>Anything you noticed? For example lagging sound or a flickering picture. It goes into the report.</value>
+  </data>
+  <data name="TestsNotesSave" xml:space="preserve">
+    <value>Save notes</value>
+  </data>
+  <data name="TestsNotesSkip" xml:space="preserve">
+    <value>No notes</value>
+  </data>
+  <data name="TestsNotesLine" xml:space="preserve">
+    <value>Notes: {0}</value>
   </data>
   <data name="TestsStop" xml:space="preserve">
     <value>Stop</value>
@@ -2078,6 +2180,21 @@ This version keeps running.</value>
   <data name="TestsSpeedNow" xml:space="preserve">
     <value>Read {0} · Write {1}</value>
   </data>
+  <data name="TestsNetworkTitle" xml:space="preserve">
+    <value>Network adapter</value>
+  </data>
+  <data name="TestsNetworkNow" xml:space="preserve">
+    <value>In {0} · Out {1} · Ping {2}</value>
+  </data>
+  <data name="TestsNetworkNoPing" xml:space="preserve">
+    <value>no answer</value>
+  </data>
+  <data name="TestsNetworkLink" xml:space="preserve">
+    <value>Link {0}</value>
+  </data>
+  <data name="TestsNetworkNote" xml:space="preserve">
+    <value>From the system's own counters. Ping is one small echo a second to the adapter's gateway. Nothing is captured or listened to.</value>
+  </data>
   <data name="TestsLink" xml:space="preserve">
     <value>Link {0} (signalling rate, not usable speed)</value>
   </data>
@@ -2096,57 +2213,8 @@ This version keeps running.</value>
   <data name="TestsChartTip" xml:space="preserve">
     <value>Last 60 seconds: read in blue, write in orange, the link's signalling rate as the dashed line.</value>
   </data>
-  <data name="OverviewButton" xml:space="preserve">
-    <value>Overview</value>
-  </data>
-  <data name="OverviewButtonTip" xml:space="preserve">
-    <value>The USB tree drawn by tier, with the computer's own hubs as their own tiers</value>
-  </data>
-  <data name="OverviewTitle" xml:space="preserve">
-    <value>Visual overview</value>
-  </data>
-  <data name="OverviewTier" xml:space="preserve">
-    <value>Tier {0}</value>
-  </data>
-  <data name="OverviewTierPlus" xml:space="preserve">
-    <value>Tier {0}+</value>
-  </data>
-  <data name="OverviewDeathZone" xml:space="preserve">
-    <value>Death zone</value>
-  </data>
-  <data name="OverviewBuiltInHub" xml:space="preserve">
-    <value>Built-in hub</value>
-  </data>
-  <data name="OverviewHost" xml:space="preserve">
-    <value>Host</value>
-    <comment>The computer's box in the visual overview: short, so it fits any layout.</comment>
-  </data>
-  <data name="OverviewCircles" xml:space="preserve">
-    <value>Circles</value>
-  </data>
-  <data name="OverviewLeftToRight" xml:space="preserve">
-    <value>Left to right</value>
-  </data>
-  <data name="OverviewTopToBottom" xml:space="preserve">
-    <value>Top to bottom</value>
-  </data>
-  <data name="OverviewBuiltInNote" xml:space="preserve">
-    <value>Tiers here count the hubs inside the computer; the tree's rows do not</value>
-  </data>
-  <data name="SettingsOverviewLayout" xml:space="preserve">
-    <value>Layout:</value>
-  </data>
-  <data name="SettingsOverviewInPdf" xml:space="preserve">
-    <value>Include the visual overview in PDF reports</value>
-  </data>
-  <data name="SettingsOverviewInExport" xml:space="preserve">
-    <value>Tick the visual overview in the export</value>
-  </data>
   <data name="SettingsTheme" xml:space="preserve">
     <value>Theme</value>
-  </data>
-  <data name="ExportPartOverview" xml:space="preserve">
-    <value>Visual overview (PNG)</value>
   </data>
   <data name="DidOpen" xml:space="preserve">
     <value>Opened {0}</value>
@@ -2155,7 +2223,7 @@ This version keeps running.</value>
     <value>Closed {0}</value>
   </data>
   <data name="DidCopyTree" xml:space="preserve">
-    <value>Copied the tree</value>
+    <value>Copied the tree and verdict</value>
   </data>
   <data name="DidTestsStarted" xml:space="preserve">
     <value>Tests started: {0}</value>
@@ -2262,11 +2330,14 @@ This version keeps running.</value>
   <data name="ReportNotesHint" xml:space="preserve">
     <value>Details (optional): what you expected, what you saw, steps to repeat</value>
   </data>
+  <data name="ReportNotesHintMachine" xml:space="preserve">
+    <value>What this computer does that the standard limits do not allow: for example fewer tiers or displays than its platform, or a port that fails. Say which port and what you connected.</value>
+  </data>
   <data name="ReportIncludes" xml:space="preserve">
-    <value>The zip holds report.json (the type, your text, versions, this computer's model and chip, the profile), setup.json, tree.txt, a screenshot and the log. Serial numbers are left out. Look through it before you attach it. It is sent nowhere by the app.</value>
+    <value>The report is one JSON file: the type, your text, versions, this computer\'s model and chip, its profile, the proof, the setup, the tree and the log. No licence email, company, room or machine name, and no serial numbers. Look through it before you attach it. It is sent nowhere by the app.</value>
   </data>
   <data name="ReportSave" xml:space="preserve">
-    <value>Save zip and open GitHub</value>
+    <value>Save JSON and open GitHub</value>
   </data>
   <data name="ReportSaveTitle" xml:space="preserve">
     <value>Save the report</value>
@@ -2279,5 +2350,404 @@ This version keeps running.</value>
   </data>
   <data name="MenuSubmitBug" xml:space="preserve">
     <value>Submit _bug or request...</value>
+  </data>
+  <data name="TestsAudioNone" xml:space="preserve">
+    <value>The system lists no microphone or speaker.</value>
+  </data>
+  <data name="TestsAudioUnreadable" xml:space="preserve">
+    <value>The audio devices could not be read: {0}</value>
+  </data>
+  <data name="TestsAudioDevices" xml:space="preserve">
+    <value>Audio devices</value>
+  </data>
+  <data name="TestsCameras" xml:space="preserve">
+    <value>Cameras</value>
+  </data>
+  <data name="TestsVolume" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="TestsVolumeTip" xml:space="preserve">
+    <value>The selected speaker's system volume, the same as in the computer's sound settings.</value>
+  </data>
+  <data name="TestsRunSoundTitle" xml:space="preserve">
+    <value>Speaker plays in the timed run</value>
+  </data>
+  <data name="TestsRunSoundMusic" xml:space="preserve">
+    <value>The music</value>
+  </data>
+  <data name="TestsRunSoundRecording" xml:space="preserve">
+    <value>My recording, looped</value>
+  </data>
+  <data name="TestsRunSoundHint" xml:space="preserve">
+    <value>Record once here (read the text aloud, a minute or more); the run then plays that recording on a loop for its whole length. The microphone is never recorded during the run, and a recording with no sound for 5 seconds is dropped.</value>
+  </data>
+  <data name="TestsRecordSilent" xml:space="preserve">
+    <value>The recording was stopped and thrown away: no sound above {1:0} dBFS for {0:0} seconds. Check the microphone and press Record to try again.</value>
+  </data>
+  <data name="TestsMicDenied" xml:space="preserve">
+    <value>The system does not allow the microphone for this app. Allow it in Privacy and Security, Microphone, then press Record again.</value>
+  </data>
+  <data name="TestsOpenSettings" xml:space="preserve">
+    <value>Open microphone settings</value>
+  </data>
+  <data name="TestsPlaybackNoRecording" xml:space="preserve">
+    <value>Record something to play it back.</value>
+  </data>
+  <data name="TestsPlaybackNoSpeaker" xml:space="preserve">
+    <value>To play it back, select a speaker below.</value>
+  </data>
+  <data name="TestsDownloadRecording" xml:space="preserve">
+    <value>Download recording</value>
+  </data>
+  <data name="TestsSaveRecordingTitle" xml:space="preserve">
+    <value>Save the recording</value>
+  </data>
+  <data name="TestsWavFileType" xml:space="preserve">
+    <value>WAV audio</value>
+  </data>
+  <data name="TestsPlayRecording" xml:space="preserve">
+    <value>Play recording</value>
+  </data>
+  <data name="TestsQualityNone" xml:space="preserve">
+    <value>What it can do is not reported by the system.</value>
+  </data>
+  <data name="TestsQualityGood" xml:space="preserve">
+    <value>Good for video conferencing.</value>
+  </data>
+  <data name="TestsQualityAudioPoor" xml:space="preserve">
+    <value>Too low for video conferencing (speech needs at least 16 kHz).</value>
+  </data>
+  <data name="TestsQualityCameraPoor" xml:space="preserve">
+    <value>Weak for video conferencing (below 720p at 30 fps).</value>
+  </data>
+  <data name="TestsQualityAudio" xml:space="preserve">
+    <value>Up to {0:0.#} kHz. {1}</value>
+  </data>
+  <data name="TestsQualityCamera" xml:space="preserve">
+    <value>Up to {0}×{1} at {2:0.#} fps. {3}</value>
+  </data>
+  <data name="TestsRecordingNow" xml:space="preserve">
+    <value>Recording {0}. Speak now.</value>
+  </data>
+  <data name="TestsVolumeUncontrollable" xml:space="preserve">
+    <value>This speaker has no volume the computer can set. Use the speaker's own volume control.</value>
+  </data>
+  <data name="TestsMicrophone" xml:space="preserve">
+    <value>Microphone</value>
+  </data>
+  <data name="TestsSpeaker" xml:space="preserve">
+    <value>Speaker</value>
+  </data>
+  <data name="TestsAudioHeading" xml:space="preserve">
+    <value>Microphone and speaker</value>
+  </data>
+  <data name="TestsNoMicrophone" xml:space="preserve">
+    <value>Microphone: no input device found.</value>
+  </data>
+  <data name="TestsNoSpeaker" xml:space="preserve">
+    <value>Speaker: no output device found.</value>
+  </data>
+  <data name="TestsLogRecording" xml:space="preserve">
+    <value>{0}: recording the microphone</value>
+  </data>
+  <data name="TestsLogPlaying" xml:space="preserve">
+    <value>{0}: playing the test tone</value>
+  </data>
+  <data name="TestsAudioFailed" xml:space="preserve">
+    <value>{0}: could not open the device ({1}).</value>
+  </data>
+  <data name="TestsMicrophoneSilent" xml:space="preserve">
+    <value>{0}: {1:0.0} s recorded, but every sample is zero. The microphone is muted, blocked or not allowed.</value>
+  </data>
+  <data name="TestsMicrophoneResult" xml:space="preserve">
+    <value>{0}: {1:0.0} s at {2} kHz, peak {3:0.0} dBFS, average {4:0.0} dBFS, {5} clipped samples, longest digital silence {6:0.00} s.</value>
+  </data>
+  <data name="TestsSpeakerPlayed" xml:space="preserve">
+    <value>{0}: played a {1:0} Hz test tone for {2:0} s. Listen: it should be steady, with no gaps or crackle.</value>
+  </data>
+  <data name="TestSpeedHeading" xml:space="preserve">
+    <value>Test speed</value>
+  </data>
+  <data name="TestSpeedButton" xml:space="preserve">
+    <value>Test speed (30 s at most)</value>
+  </data>
+  <data name="TestSpeedCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="TestSpeedNoDrives" xml:space="preserve">
+    <value>No drive to test. Plug one in; it is listed here when the window opens.</value>
+  </data>
+  <data name="TestSpeedWriting" xml:space="preserve">
+    <value>Writing a big file…</value>
+  </data>
+  <data name="TestSpeedReading" xml:space="preserve">
+    <value>Reading it back…</value>
+  </data>
+  <data name="TestSpeedMedium" xml:space="preserve">
+    <value>Writing and reading smaller files…</value>
+  </data>
+  <data name="TestSpeedWrite" xml:space="preserve">
+    <value>Big file, write</value>
+  </data>
+  <data name="TestSpeedRead" xml:space="preserve">
+    <value>Big file, read</value>
+  </data>
+  <data name="TestSpeedMediumLabel" xml:space="preserve">
+    <value>Smaller files</value>
+  </data>
+  <data name="TestSpeedVerdictSlow" xml:space="preserve">
+    <value>Slow: typical of a USB 2 connection or a slow drive. Large copies take a while.</value>
+  </data>
+  <data name="TestSpeedVerdictModerate" xml:space="preserve">
+    <value>Moderate: fine for documents and photos; large video files take a while.</value>
+  </data>
+  <data name="TestSpeedVerdictFast" xml:space="preserve">
+    <value>Fast: good for large files and video.</value>
+  </data>
+  <data name="TestSpeedCancelled" xml:space="preserve">
+    <value>Cancelled. The test files are removed.</value>
+  </data>
+  <data name="TestSpeedFailed" xml:space="preserve">
+    <value>The test could not run: {0}</value>
+  </data>
+  <data name="TestSpeedLogStart" xml:space="preserve">
+    <value>Speed test started on {0}</value>
+  </data>
+  <data name="TestSpeedLogDone" xml:space="preserve">
+    <value>Speed test on {0}: big write {1}, big read {2}, smaller files {3}, tiny files {4}</value>
+  </data>
+  <data name="TestsClear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="TestSpeedDrive" xml:space="preserve">
+    <value>{0} · {1} GB free of {2} GB</value>
+  </data>
+  <data name="TestSpeedWaiting" xml:space="preserve">
+    <value>Waiting…</value>
+  </data>
+  <data name="TestsCamera" xml:space="preserve">
+    <value>Camera</value>
+  </data>
+  <data name="TestsNoCamera" xml:space="preserve">
+    <value>Camera: no camera found.</value>
+  </data>
+  <data name="TestsCameraModes" xml:space="preserve">
+    <value>{0}: {1}.</value>
+  </data>
+  <data name="TestsCameraNoModes" xml:space="preserve">
+    <value>{0}: the system lists this camera but gives no sizes.</value>
+  </data>
+  <data name="TestsSourceRecord" xml:space="preserve">
+    <value>Record</value>
+  </data>
+  <data name="TestsSourceTone" xml:space="preserve">
+    <value>Test tone</value>
+  </data>
+  <data name="TestsSpeakerPlayedBack" xml:space="preserve">
+    <value>{0}: played back the recording. Listen: it should sound like what the microphone heard, with no gaps or crackle.</value>
+  </data>
+  <data name="TestsSourceMeasure" xml:space="preserve">
+    <value>Measure</value>
+  </data>
+  <data name="TestsSourceMeasureTip" xml:space="preserve">
+    <value>Plays the test signal on the speaker and records it with the chosen microphone, then compares them. Needs a loopback cable, or a speakerphone in a quiet room.</value>
+  </data>
+  <data name="TestsLogMeasuring" xml:space="preserve">
+    <value>Measuring: playing on {0}, recording on {1}</value>
+  </data>
+  <data name="TestsMeasureNotFound" xml:space="preserve">
+    <value>{0} to {1}: the test signal was not found in the recording. Sound must get from the speaker to the microphone (a loopback cable, or a speakerphone in a quiet room), and the volume must be up.</value>
+  </data>
+  <data name="TestsMeasureResult" xml:space="preserve">
+    <value>{0} to {1}: level {2:0.0} dB, delay {3:0.0} ms, clock drift {4:0} ppm, distortion and noise {5:0.0} dB, {6} dropouts, {7} clicks, {8} level drops, {9} weak tones.</value>
+  </data>
+  <data name="TestsCameraAllSizes" xml:space="preserve">
+    <value>Every size</value>
+  </data>
+  <data name="TestsLogCameraOpen" xml:space="preserve">
+    <value>{0}: opening the camera {1}</value>
+  </data>
+  <data name="TestsCameraFailed" xml:space="preserve">
+    <value>{0}: could not measure the camera ({1}).</value>
+  </data>
+  <data name="TestsCameraNoFrames" xml:space="preserve">
+    <value>{0}: no frames came. The camera may be covered, in use by another app, or not allowed.</value>
+  </data>
+  <data name="TestsCameraMeasured" xml:space="preserve">
+    <value>{0}: {1}×{2} delivered, {3:0.0} fps avg (min {7:0.0}, max {8:0.0}) over {4:0.0} s, {5} dropped frames, longest gap {6:0} ms.</value>
+  </data>
+  <data name="TestsCameraOtherSizes" xml:space="preserve">
+    <value>Other sizes</value>
+  </data>
+  <data name="TestsMicLevelTip" xml:space="preserve">
+    <value>The microphone level while it records: from -60 dBFS (left) to full scale (right).</value>
+  </data>
+  <data name="TestSpeedTiny" xml:space="preserve">
+    <value>Writing and reading many tiny files…</value>
+  </data>
+  <data name="TestSpeedTinyLabel" xml:space="preserve">
+    <value>Tiny files</value>
+  </data>
+  <data name="TestsPlayLevelTip" xml:space="preserve">
+    <value>The level of the sound playing now: from -60 dBFS (left) to full scale (right).</value>
+  </data>
+  <data name="TestsRound" xml:space="preserve">
+    <value>Round {0}: {1}</value>
+  </data>
+  <data name="TestsTargetNone" xml:space="preserve">
+    <value>No target time</value>
+  </data>
+  <data name="TestsTargetMinutes" xml:space="preserve">
+    <value>Minutes</value>
+  </data>
+  <data name="TestsTargetEndAt" xml:space="preserve">
+    <value>End at</value>
+  </data>
+  <data name="TestsTargetTip" xml:space="preserve">
+    <value>A walk-away run: the tests go round again until the target time. The drive speed test is never repeated.</value>
+  </data>
+  <data name="ReportTestsRun" xml:space="preserve">
+    <value>Tests run</value>
+  </data>
+  <data name="ReportTestsRunHead" xml:space="preserve">
+    <value>Started {0}. Target: {1}. Ran for {2}.</value>
+  </data>
+  <data name="TestsWarnNoFrames" xml:space="preserve">
+    <value>Camera gave no frames</value>
+  </data>
+  <data name="TestsWarnDropped" xml:space="preserve">
+    <value>Camera dropped {0} frames</value>
+  </data>
+  <data name="TestsWarnFailed" xml:space="preserve">
+    <value>Test failed</value>
+  </data>
+  <data name="TestsWarnSilent" xml:space="preserve">
+    <value>Microphone heard nothing</value>
+  </data>
+  <data name="TestsWarnClipped" xml:space="preserve">
+    <value>Microphone clipped</value>
+  </data>
+  <data name="TestsWarnNoSignal" xml:space="preserve">
+    <value>Speaker signal not heard</value>
+  </data>
+  <data name="TestsWarnGlitches" xml:space="preserve">
+    <value>Speaker dropouts or clicks</value>
+  </data>
+  <data name="TestsLeft" xml:space="preserve">
+    <value>L</value>
+  </data>
+  <data name="TestsRight" xml:space="preserve">
+    <value>R</value>
+  </data>
+  <data name="TestsChannelTip" xml:space="preserve">
+    <value>Which speaker channel plays</value>
+  </data>
+  <data name="TestsChannelLeftRight" xml:space="preserve">
+    <value>Left, then right</value>
+  </data>
+  <data name="TestsChannelBoth" xml:space="preserve">
+    <value>Both channels</value>
+  </data>
+  <data name="TestsChannelLeft" xml:space="preserve">
+    <value>Left only</value>
+  </data>
+  <data name="TestsChannelRight" xml:space="preserve">
+    <value>Right only</value>
+  </data>
+  <data name="TestsNotAvailable" xml:space="preserve">
+    <value>n/a</value>
+  </data>
+  <data name="TestsFpsAverage" xml:space="preserve">
+    <value>Average</value>
+  </data>
+  <data name="TestsFpsMin" xml:space="preserve">
+    <value>Min</value>
+  </data>
+  <data name="TestsFpsMax" xml:space="preserve">
+    <value>Max</value>
+  </data>
+  <data name="TestsFpsDropped" xml:space="preserve">
+    <value>Dropped</value>
+  </data>
+  <data name="TestsFpsWorstGap" xml:space="preserve">
+    <value>Worst gap</value>
+  </data>
+  <data name="TestsCameraLive" xml:space="preserve">
+    <value>FPS&#10;Min: {1:0.0}&#10;Max: {2:0.0}&#10;Average: {0:0.0}&#10;Dropped: {3}&#10;Worst gap: {4:0} ms</value>
+  </data>
+  <data name="TestsPictureSkipped" xml:space="preserve">
+    <value>Camera picture not drawn and skipped (skipped so far: {0}): {1}</value>
+  </data>
+  <data name="TestsDurationTitle" xml:space="preserve">
+    <value>Duration test</value>
+  </data>
+  <data name="TestsDurationHint" xml:space="preserve">
+    <value>Runs every ticked test below under one timer. The log shows when it started, every error and when it stopped, and Stop asks for a note for the report.</value>
+  </data>
+  <data name="TestsPlaySound" xml:space="preserve">
+    <value>Play sound</value>
+  </data>
+  <data name="TestsPlayStop" xml:space="preserve">
+    <value>Stop sound</value>
+  </data>
+  <data name="TestsRecordingTitle" xml:space="preserve">
+    <value>Recording</value>
+  </data>
+  <data name="TestsRecordingCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="TestsRecordingStop" xml:space="preserve">
+    <value>Stop recording</value>
+  </data>
+  <data name="TestsRecordingNote" xml:space="preserve">
+    <value>Read the story aloud for as long as you like. Closing this window keeps recording; Stop recording ends it and plays it back.</value>
+  </data>
+  <data name="TestsRecordStart" xml:space="preserve">
+    <value>Record</value>
+  </data>
+  <data name="TestsRecordStop" xml:space="preserve">
+    <value>Stop and play back</value>
+  </data>
+  <data name="TestsRecordTip" xml:space="preserve">
+    <value>Records from the chosen microphone until you press it again, then plays the recording on the chosen speaker.</value>
+  </data>
+  <data name="TestsNoCameraFound" xml:space="preserve">
+    <value>No camera found. Plug one in. If the system asks, you have to allow the camera for this app.</value>
+  </data>
+  <data name="TestsNoPictureAllow" xml:space="preserve">
+    <value>No picture yet. Tick Camera and, if the system asks, allow this app to use the camera. You can also allow it in the system privacy settings.</value>
+  </data>
+  <data name="TestsRecordHint" xml:space="preserve">
+    <value>Press Record and read the story below aloud. Record as long as you like and press Stop to hear it back. A recording longer than one minute is recommended, so a dropout has time to show.</value>
+  </data>
+  <data name="TestsRecordStory" xml:space="preserve">
+    <value>The North Wind and the Sun argued about which of them was stronger. They saw a traveller in a warm cloak and agreed that whoever made him take it off would win. The wind blew hard, but the traveller only pulled his cloak tighter. Then the sun shone gently, and soon the traveller grew warm and took the cloak off. So the wind had to admit that kindness works better than force. Keep reading, slowly and clearly, until you have said enough.</value>
+  </data>
+  <data name="TestsCameraLiveTip" xml:space="preserve">
+    <value>Counted from the camera's own capture times, not from what is drawn, since the camera was opened. Min and max are the slowest and fastest second. A slow window cannot change it.</value>
+  </data>
+  <data name="TestsCameraCompressed" xml:space="preserve">
+    <value>Format {0}, compressed by the camera.</value>
+  </data>
+  <data name="TestsCameraFormatOnly" xml:space="preserve">
+    <value>Format {0}.</value>
+  </data>
+  <data name="TestsCameraDecoded" xml:space="preserve">
+    <value>Format {0} as delivered to the app. Calculated uncompressed picture data: {1:0} Mbit/s. What the cable carries is not known.</value>
+  </data>
+  <data name="TestsCameraRawOnLink" xml:space="preserve">
+    <value>Format {0}, uncompressed. Calculated picture data: {1:0} Mbit/s of a {2:0} Mbit/s link.</value>
+  </data>
+  <data name="TestsCameraRawTooBig" xml:space="preserve">
+    <value>Format {0}, uncompressed. Calculated picture data: {1:0} Mbit/s, more than a {2:0} Mbit/s link carries.</value>
+  </data>
+  <data name="TestsWarnBandwidth" xml:space="preserve">
+    <value>Camera format needs more than the link carries</value>
+  </data>
+  <data name="TestsComputerBusy" xml:space="preserve">
+    <value>The computer itself was busy during this test ({0:0}% of its processor time), so a weak result may not be USB.</value>
+  </data>
+  <data name="TestsWarnComputerBusy" xml:space="preserve">
+    <value>Computer busy during the test</value>
   </data>
 </root>

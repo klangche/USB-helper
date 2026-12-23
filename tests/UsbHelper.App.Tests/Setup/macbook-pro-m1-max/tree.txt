@@ -1,0 +1,7 @@
+MacBook Pro (16-inch, 2021) (Hubs: 1 (1+0), devices: 1, deepest tier: 3)
+|-- USB-C port 2 [USB-C] (Hubs: 1 (1+0), devices: 1, deepest tier: 3)
+|   `-- HUB Cambridge (0A12:4010, USB 2) - within limits (USB-Helper: tiers recommended 5 tiers · 1 more fit behind) (USB-Helper: tiers max 7 tiers · 3 more fit behind)
+|       `-- Port 1
+|           `-- Poly BT700 (047F:02E6, USB 2) - within limits (USB-Helper: tiers recommended 4 tiers (audio) · reached here) (USB-Helper: tiers max 7 tiers (audio) · 3 more hubs fit in front)
+`-- Displays
+    `-- Color LCD (built-in)

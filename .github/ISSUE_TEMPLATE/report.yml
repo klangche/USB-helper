@@ -1,13 +1,13 @@
 name: Report (machine, wrong result, philosophy, bug, feature)
-description: Evidence from File > Report this machine or File > Submit bug or request
+description: Evidence from File > Report computer or File > Submit bug or request
 title: "Report: <what happened>"
 labels: [report]
 body:
   - type: markdown
     attributes:
       value: >
-        Thank you! USB-helper saved a zip (report.json, setup.json, tree.txt, screenshot, log) and opened this form.
-        Drag the zip into the box below. Look through it first: it has device and monitor names and the log, and no serial numbers.
+        Thank you! USB-helper saved one JSON file (setup, tree, proof, log) and opened this form.
+        Drag the file into the box below. Look through it first: it has device and monitor names and the log, and no serial numbers, licence email, company, room or machine name.
   - type: input
     id: type
     attributes:
@@ -28,10 +28,15 @@ body:
     attributes:
       label: USB-helper version
   - type: textarea
+    id: proof
+    attributes:
+      label: Proof from the app (laptop reports)
+      description: What the app measured, filled in for you. The same text is in the file under "proof"; the file holds the rest.
+  - type: textarea
     id: zip
     attributes:
-      label: The report zip
-      description: Drag the saved zip here.
+      label: The report file
+      description: Drag the saved JSON file here.
     validations:
       required: true
   - type: textarea
@@ -44,5 +49,5 @@ body:
     attributes:
       label: Privacy
       options:
-        - label: I looked through the zip and it holds nothing I do not want to share.
+        - label: I looked through the file and it holds nothing I do not want to share.
           required: true

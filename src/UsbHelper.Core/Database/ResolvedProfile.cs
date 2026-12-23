@@ -42,4 +42,13 @@ public sealed class ResolvedProfile(string id, IReadOnlyList<string> files, Prof
     /// from a platform keeps the platform's status. Null when the file is not in the chain or writes none.
     /// </summary>
     public string? StatusOf(string file) => statuses.GetValueOrDefault(file);
+
+    /// <summary>The same profile under another id, with the same values and verification: a simulated laptop is judged like its platform, as its own row.</summary>
+    public ResolvedProfile WithId(string newId) => new(newId, Files, Root, statuses)
+    {
+        Platform = Platform,
+        PlatformName = PlatformName,
+        Chip = Chip,
+        ChipName = ChipName,
+    };
 }

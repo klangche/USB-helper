@@ -512,7 +512,8 @@ public class MainViewModelTests
 
         viewModel.Load(Desk);
 
-        Assert.Equal(Strings.HostRow, viewModel.Roots[0].RowText);
+        Assert.StartsWith(Strings.HostRow, viewModel.Roots[0].RowText); // "HOST - This computer" or "HOST - Raw tree, computer excluded".
+        Assert.False(viewModel.Roots[0].IsSimulated);
         Assert.Equal(viewModel.HostName, viewModel.Roots[0].Text); // Copied tree and report keep the name.
         Assert.Equal("KEYBOARD", Item(viewModel, "KEYBOARD").RowText);
     }
@@ -823,6 +824,35 @@ public class MainViewModelTests
         viewModel.HoverPort(null);
         Assert.False(keyboard.IsOnHoveredPath);
         Assert.False(Group(viewModel, "C1")!.IsOnHoveredPath);
+    }
+
+    // Owner 2026-12-22: the report is always the same as the app. Its rows are made from the app's own rows, so the names, the
+    // tier text, the bars and the status words are the same ones, in the same order.
+    [Fact]
+    public void TheReportTreeIsTheAppsTreeRowForRow()
+    {
+        var viewModel = new MainViewModel(new ComputerIdentity(null, null));
+        viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "C1", [Hub("ROOT", Device("CAM") with { DeviceKind = UsbDeviceKind.Camera }, Device("KEYBOARD"))])]);
+        var app = new List<NodeViewModel>();
+        void Walk(NodeViewModel item)
+        {
+            app.Add(item);
+            foreach (var (child, _) in item.WrittenChildren)
+            {
+                Walk(child);
+            }
+        }
+        Walk(viewModel.Roots[0]);
+
+        var report = viewModel.Report(DateTime.Now, null, null, "0").Tree;
+
+        Assert.Equal(app.Count, report.Count);
+        Assert.Equal(app.Select(item => item.Text), report.Select(row => row.Text));
+        Assert.Equal(app.Select(item => item.TierText), report.Select(row => row.Tier));
+        Assert.Equal(app.Select(item => item.BarTier), report.Select(row => row.BarTier));
+        Assert.Equal(app.Select(item => item.BarWithComputer), report.Select(row => row.BarWithComputer));
+        Assert.Equal(app.Select(item => item.Label), report.Select(row => row.Status));
+        Assert.All(report, row => Assert.Equal(app[0].BarLines, row.BarLines));
     }
 
     // #276: a reported camera has its symbol and a hover that says why; a kind selected by hand is marked as such, logged,
@@ -2463,23 +2493,6 @@ public class MainViewModelTests
         Assert.Equal("Tick at least one part to export", options.Hint);
     }
 
-    // #695: the setting ticks the visual overview in the popup; the layout is Top to bottom until one is picked.
-    [Fact]
-    public void TheOverviewSettingTicksItInThePopup()
-    {
-        var (viewModel, _) = PdfViewModel();
-        viewModel.Load(Desk, monitors: []);
-
-        Assert.False(new ExportOptions(viewModel).IncludeOverview);
-        viewModel.Settings.OverviewInExport = true;
-        Assert.Equal(ExportParts.Overview, new ExportOptions(viewModel).Parts);
-        Assert.Equal(UsbHelper.App.Overview.OverviewLayoutKind.TopToBottom, viewModel.Settings.OverviewLayout);
-        viewModel.Settings.OverviewLayoutIndex = 0;
-        Assert.Equal(UsbHelper.App.Overview.OverviewLayoutKind.Circles, viewModel.Settings.OverviewLayout);
-        viewModel.Settings.OverviewLayoutIndex = 3; // Pyramid was removed (owner 2026-12-11): no fourth layout.
-        Assert.Equal(UsbHelper.App.Overview.OverviewLayoutKind.Circles, viewModel.Settings.OverviewLayout);
-    }
-
     // Open is enabled only with exactly one part ticked: that one file opens in its app from a temporary folder.
     [Fact]
     public void OpenNeedsExactlyOnePart()
@@ -2914,6 +2927,7 @@ public class LogViewModelTests
         viewModel.Unlock.Email = "a@b.c";
         viewModel.Unlock.Code = "nope";
         viewModel.Unlock.UnlockCommand.Execute(null);
+        viewModel.Tests.Speed = true;
         viewModel.Tests.Reconnects = false;
         viewModel.Tests.StartCommand.Execute(null);
         viewModel.Tests.StopCommand.Execute(null);
@@ -2921,7 +2935,7 @@ public class LogViewModelTests
         var logged = log.Entries.Skip(before).Select(entry => entry.Text).ToList();
         Assert.Equal(logged, viewModel.Aliveness.Trace.Switches.Select(mark => mark.Name));
         Assert.Equal(6, logged.Count);
-        Assert.Equal("Copied the tree", logged[0]);
+        Assert.Equal("Copied the tree and verdict", logged[0]);
         Assert.Equal("Saved the log", logged[1]);
         Assert.StartsWith("Setting changed: Check for updates at start, ", logged[2]);
         Assert.Equal("Unlock code refused", logged[3]);
