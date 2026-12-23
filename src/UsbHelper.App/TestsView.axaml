@@ -235,6 +235,7 @@
           <Grid ColumnDefinitions="*,40,*">
             <StackPanel Grid.Column="0" Spacing="6" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
               <TextBlock Text="{x:Static res:Strings.TestsAudioDevices}" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,6" />
+              <TextBlock Text="{Binding AudioProblem}" IsVisible="{Binding HasAudioProblem}" TextWrapping="Wrap" FontSize="12" />
               <Panel Classes="v2only" IsVisible="False">
                 <Button Classes="pick" Content="{Binding InputLabel}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                   <Button.Flyout>

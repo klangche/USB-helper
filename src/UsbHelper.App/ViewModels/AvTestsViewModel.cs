@@ -1189,10 +1189,46 @@ public sealed class AvTestsViewModel : ObservableObject
     /// <summary>Reads the inputs and outputs the system has now into the pickers, keeping a choice that is still there.</summary>
     public void Refresh()
     {
-        var (inputs, outputs) = list();
+        IReadOnlyList<AudioDevice> inputs = [], outputs = [];
+        var problem = "";
+        try
+        {
+            (inputs, outputs) = list();
+            if (inputs.Count == 0 && outputs.Count == 0)
+            {
+                problem = Strings.TestsAudioNone;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            problem = string.Format(CultureInfo.CurrentCulture, Strings.TestsAudioUnreadable, $"{ex.GetType().Name}: {ex.Message}");
+        }
+        if (problem != AudioProblem)
+        {
+            AudioProblem = problem;
+            if (problem.Length > 0)
+            {
+                Log?.Invoke(problem);
+            }
+        }
         Fill(Inputs, inputs, input, chosen => Input = chosen);
         Fill(Outputs, outputs, output, chosen => Output = chosen);
     }
+
+    /// <summary>Why no audio device is offered: the system lists none, or it could not be asked. Empty when there are some.</summary>
+    public string AudioProblem
+    {
+        get;
+        private set
+        {
+            if (SetField(ref field, value))
+            {
+                OnPropertyChanged(nameof(HasAudioProblem));
+            }
+        }
+    } = "";
+
+    public bool HasAudioProblem => AudioProblem.Length > 0;
 
     /// <summary>Reads the cameras the system lists now into the picker, keeping a choice that is still there.</summary>
     public async Task RefreshCamerasAsync()
@@ -1230,6 +1266,11 @@ public sealed class AvTestsViewModel : ObservableObject
     public void TabShown(bool shown)
     {
         ui = SynchronizationContext.Current;
+        // A microphone or speaker plugged in since the last look is offered when the tab is opened again.
+        if (shown && !tabShown && !running && !IsRecording)
+        {
+            Refresh();
+        }
         tabShown = shown;
         UpdateLive();
         WatchVolume();
