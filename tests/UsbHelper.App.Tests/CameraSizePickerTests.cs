@@ -14,11 +14,14 @@ public class CameraSizePickerTests
             () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]));
         await vm.RefreshCamerasAsync();
         Assert.False(vm.ShowsModes);
+        Assert.Equal("", vm.ModeLabel);
         vm.CameraChoice = camera;
         Assert.True(vm.ShowsModes);
+        Assert.NotEqual("", vm.ModeLabel);
         Assert.Equal(1920, vm.ChosenMode!.Width);
         vm.CameraChoice = vm.CameraChoices[0];
         Assert.False(vm.ShowsModes);
+        Assert.Equal("", vm.ModeLabel);
     }
 
     [Fact]
@@ -92,6 +95,8 @@ public class CameraSizePickerTests
         var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
             (_, _, _, _, _, _) => Task.CompletedTask);
         Assert.Equal("Microphone", vm.InputLabel);
+        Assert.Equal("n/a", vm.FpsAverage);
+        Assert.Equal("n/a", vm.FpsWorstGap);
         Assert.Equal("Speaker", vm.OutputLabel);
         Assert.Equal("None", vm.InputChoices[0].Name);
     }
@@ -187,5 +192,34 @@ public class CameraSizePickerTests
         }
         Assert.Equal(50, vm.VolumeLevel);
         Assert.Equal(0.5, system);
+    }
+
+    [Fact]
+    public async Task The_slider_follows_every_change_made_outside_the_app_not_only_the_first()
+    {
+        var speaker = new AudioDevice("Speaker", true, default!);
+        var system = 0.5;
+        var vm = new AvTestsViewModel(() => ([], [speaker]), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
+            (_, _, _, _, _, _) => Task.CompletedTask)
+        {
+            ReadSystemVolume = _ => Volatile.Read(ref system),
+            WriteSystemVolume = (_, _) => true,
+        };
+        vm.Refresh();
+        vm.OutputChoice = speaker;
+        vm.TabShown(true);
+        // Levels between whole numbers, as macOS gives them.
+        foreach (var level in new[] { 0.4375, 0.8125, 0.1875 })
+        {
+            Volatile.Write(ref system, level);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (vm.VolumeLevel != level * 100 && clock.Elapsed < TimeSpan.FromSeconds(20))
+            {
+                await Task.Delay(50);
+            }
+            Assert.Equal(level * 100, vm.VolumeLevel);
+            Assert.Equal(Math.Round(level * 100), vm.Volume);
+        }
+        vm.TabShown(false);
     }
 }

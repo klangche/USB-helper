@@ -284,8 +284,8 @@ public sealed class AvTestsViewModel : ObservableObject
                     {
                         OnUi(() =>
                         {
-                            // Not while the app itself is moving the volume.
-                            if (volumeLevel == volume && Math.Abs((level * 100) - lastSystem) >= 1)
+                            // Not while the app itself is moving the volume. The knob is in whole numbers, the system's level is not.
+                            if (Math.Round(volumeLevel) == volume && Math.Abs((level * 100) - lastSystem) >= 1)
                             {
                                 ShowVolume(level * 100);
                             }
@@ -738,6 +738,7 @@ public sealed class AvTestsViewModel : ObservableObject
             if (SetField(ref camera, value))
             {
                 OnPropertyChanged(nameof(ShowsModes));
+                OnPropertyChanged(nameof(ModeLabel));
                 RaiseChoices();
                 UpdateLive();
                 Changed?.Invoke();
@@ -892,25 +893,25 @@ public sealed class AvTestsViewModel : ObservableObject
 
     public string CameraLabel => ReferenceEquals(CameraChoice, NoCamera) ? Strings.TestsCameras : CameraChoice.Name;
 
-    public string FpsAverage { get; private set => SetField(ref field, value); } = "";
+    public string FpsAverage { get; private set => SetField(ref field, value); } = Strings.TestsNotAvailable;
 
-    public string FpsMin { get; private set => SetField(ref field, value); } = "";
+    public string FpsMin { get; private set => SetField(ref field, value); } = Strings.TestsNotAvailable;
 
-    public string FpsMax { get; private set => SetField(ref field, value); } = "";
+    public string FpsMax { get; private set => SetField(ref field, value); } = Strings.TestsNotAvailable;
 
-    public string FpsDropped { get; private set => SetField(ref field, value); } = "";
+    public string FpsDropped { get; private set => SetField(ref field, value); } = Strings.TestsNotAvailable;
 
-    public string FpsWorstGap { get; private set => SetField(ref field, value); } = "";
+    public string FpsWorstGap { get; private set => SetField(ref field, value); } = Strings.TestsNotAvailable;
 
-    public bool ShowsFps => FpsText.Length > 0;
-
+    // The five numbers are always shown; with nothing measured (no camera, or no picture yet) each says so.
     private void SetFps(CameraLive? live)
     {
-        FpsAverage = live == null ? "" : live.Fps.ToString("0.0", CultureInfo.CurrentCulture);
-        FpsMin = live == null ? "" : live.MinFps.ToString("0.0", CultureInfo.CurrentCulture);
-        FpsMax = live == null ? "" : live.MaxFps.ToString("0.0", CultureInfo.CurrentCulture);
-        FpsDropped = live == null ? "" : live.Dropped.ToString(CultureInfo.CurrentCulture);
-        FpsWorstGap = live == null ? "" : string.Format(CultureInfo.CurrentCulture, "{0:0} ms", live.WorstGapMs);
+        string Shown(Func<CameraLive, string> value) => live == null ? Strings.TestsNotAvailable : value(live);
+        FpsAverage = Shown(l => l.Fps.ToString("0.0", CultureInfo.CurrentCulture));
+        FpsMin = Shown(l => l.MinFps.ToString("0.0", CultureInfo.CurrentCulture));
+        FpsMax = Shown(l => l.MaxFps.ToString("0.0", CultureInfo.CurrentCulture));
+        FpsDropped = Shown(l => l.Dropped.ToString(CultureInfo.CurrentCulture));
+        FpsWorstGap = Shown(l => string.Format(CultureInfo.CurrentCulture, "{0:0} ms", l.WorstGapMs));
     }
 
     /// <summary>"29.8 fps, 0 dropped" for the last seconds while the picture is live; empty when not (#922).</summary>
@@ -921,7 +922,6 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref field, value))
             {
-                OnPropertyChanged(nameof(ShowsFps));
                 if (value.Length == 0)
                 {
                     SetFps(null);
@@ -1024,9 +1024,11 @@ public sealed class AvTestsViewModel : ObservableObject
     /// <summary>The sizes the chosen camera lists, biggest first.</summary>
     public ObservableCollection<CameraMode> CameraModes { get; } = [];
 
-    /// <summary>The size to test; the biggest by default.</summary>
-    /// <summary>The size picker shows only once a camera is selected (not None): until then there is nothing to size.</summary>
+    /// <summary>The size picker works only once a camera is selected (not None): until then there is nothing to size.</summary>
     public bool ShowsModes => camera && chosenMode != null;
+
+    /// <summary>The size the picker shows, the biggest by default; empty while no camera is selected.</summary>
+    public string ModeLabel => ShowsModes ? chosenMode!.ToString() : "";
 
     public CameraMode? ChosenMode
     {
@@ -1036,6 +1038,7 @@ public sealed class AvTestsViewModel : ObservableObject
             if (SetField(ref chosenMode, value))
             {
                 OnPropertyChanged(nameof(ShowsModes));
+                OnPropertyChanged(nameof(ModeLabel));
                 UpdateLive();
             }
         }

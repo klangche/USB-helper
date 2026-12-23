@@ -2648,6 +2648,9 @@ This version keeps running.</value>
   <data name="TestsChannelRight" xml:space="preserve">
     <value>Right only</value>
   </data>
+  <data name="TestsNotAvailable" xml:space="preserve">
+    <value>n/a</value>
+  </data>
   <data name="TestsFpsAverage" xml:space="preserve">
     <value>Average</value>
   </data>
