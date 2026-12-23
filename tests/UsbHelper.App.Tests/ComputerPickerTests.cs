@@ -95,3 +95,19 @@ public class ComputerPickerTests
         Assert.All(picker.Selected, option => Assert.Contains("M4", option.Label));
     }
 }
+
+public class MacListTests
+{
+    [Fact]
+    public void EachMeasuredMacIsListedOnceWithItsRealSize()
+    {
+        var database = UsbHelper.Core.Database.DatabaseFormats.Read(UsbHelper.Core.Database.DatabaseFormats.Newest,
+            UsbHelper.App.EmbeddedDatabase.Files()[UsbHelper.Core.Database.DatabaseFormats.Newest]);
+        var labels = new MainViewModel(database, [], new UsbHelper.Core.Detection.ComputerIdentity("Dell Inc.", "Latitude 7450"))
+            .Computers.Select(option => option.Label).ToList();
+
+        Assert.Single(labels, label => label.Contains("MacBookPro18,2"));
+        Assert.Contains("MacBook Pro 16-inch, M1 Max (MacBookPro18,2, measured)", labels);
+        Assert.Contains("MacBook Air 15-inch, M4 (Mac16,13, measured)", labels);
+    }
+}
