@@ -184,7 +184,7 @@
     <Panel x:Name="RailSlot" DockPanel.Dock="Right" Width="64" ZIndex="20">
     <Border x:Name="StatusRail" HorizontalAlignment="Right" VerticalAlignment="Stretch" Width="44" Padding="8,8" Margin="0,0,20,16" CornerRadius="20"
             Background="{DynamicResource V2Surface}" BorderBrush="{DynamicResource V2Line}" BorderThickness="1"
-            Cursor="Hand" PointerReleased="RailReleased">
+            PointerReleased="RailReleased">
       <Border ClipToBounds="True"><DockPanel>
         <ToggleButton x:Name="RailToggle" Classes="railtoggle" DockPanel.Dock="Top" HorizontalAlignment="Right" IsChecked="False"
                       Click="RailToggleClicked" AutomationProperties.Name="Overall status" ToolTip.Tip="Overall status">

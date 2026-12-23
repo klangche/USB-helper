@@ -67,7 +67,6 @@
     <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter">
       <Setter Property="Background" Value="#1F007AFF" />
       <Setter Property="Foreground" Value="#007AFF" />
-      <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="ListBox.nav ListBoxItem:selected:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="#2B007AFF" />
@@ -125,7 +124,6 @@
     </Style>
     <Style Selector="RadioButton.chip:checked /template/ ContentPresenter#PART_ContentPresenter, CheckBox.chip:checked /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Foreground" Value="White" />
-      <Setter Property="FontWeight" Value="Medium" />
     </Style>
     <!-- Content lives on one white rounded surface; the header, sidebar and live line sit on the soft canvas. -->
     <Style Selector="TabControl#Tabs /template/ ContentPresenter#PART_SelectedContentHost">
@@ -182,6 +180,11 @@
     <Style Selector="Button">
       <Setter Property="CornerRadius" Value="12" />
       <Setter Property="Padding" Value="14,7" />
+    </Style>
+    <!-- A button keeps its size in every state (owner 2026-12-23): no heavier text when chosen, and no shrinking while pressed
+         (Fluent scales a pressed button down). ButtonSizeTests holds this. -->
+    <Style Selector="Button:pressed, ToggleButton:pressed, RepeatButton:pressed, DropDownButton:pressed">
+      <Setter Property="RenderTransform" Value="none" />
     </Style>
     <!-- Refresh is just text: no fill, also on hover, press and while reading. -->
     <Style Selector="Button.refresh">

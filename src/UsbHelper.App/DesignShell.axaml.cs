@@ -21,6 +21,8 @@ public partial class DesignShell : UserControl
             StatusRail.Transitions = new Transitions { new DoubleTransition { Property = WidthProperty, Duration = TimeSpan.FromMilliseconds(220), Easing = new Avalonia.Animation.Easings.CubicEaseInOut() } };
         }
         // The rail states the overall status, so the Results panel does not repeat it as a banner.
+        // After the window has shown and taken its size.
+        Loaded += (_, _) => DispatcherTimer.RunOnce(Peek, TimeSpan.FromMilliseconds(900));
         Results.Loaded += (_, _) =>
         {
             if (Results.FindControl<Border>("OverallBanner") is { } banner)
@@ -77,7 +79,6 @@ public partial class DesignShell : UserControl
         RailToggle.IsChecked = open;
         RailOpen.IsVisible = open;
         RailClosed.IsVisible = !open;
-        StatusRail.Cursor = open ? Cursor.Default : new Cursor(StandardCursorType.Hand);
         // Open, the panel is wider than its slot and floats over the content with a soft shadow.
         StatusRail.Width = open ? 440 : 44;
         // In a wide window the open panel has its own room beside the tree; in a narrower one it floats over it.
@@ -91,6 +92,24 @@ public partial class DesignShell : UserControl
     {
         railChosen = true;
         SetRail(RailToggle.IsChecked == true);
+    }
+
+    // Once per start, a closed rail slides out a few pixels and back, to show that it opens (owner 2026-12-23). It grows
+    // over the content inside its slot, so nothing moves. Reduce Motion: no hint.
+    internal void Peek()
+    {
+        if (RailOpen.IsVisible || MotionPolicy.Reduced)
+        {
+            return;
+        }
+        StatusRail.Width = 56;
+        DispatcherTimer.RunOnce(() =>
+        {
+            if (!RailOpen.IsVisible)
+            {
+                StatusRail.Width = 44;
+            }
+        }, TimeSpan.FromMilliseconds(320));
     }
 
     // The closed rail is one big button; the arrow's own click never gets here.
