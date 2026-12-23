@@ -10,19 +10,19 @@ It reads your computer's USB, display and system information (model, ports, devi
 
 ## Camera and microphone
 
-The tests on the Tests tab use the camera or microphone only while you run them, after your computer's own permission prompt where it has one. The camera test counts frames and can show a live preview. The microphone test measures the level and can play the sound back through a speaker you choose; the sound is held in memory only. The app does not write camera images or sound to files and sends neither anywhere. A screenshot you export shows what is on screen at that moment.
+The tests on the Tests tab use the camera or microphone only while a test is ticked and the Tests tab is shown, or while a test runs, after your computer's own permission prompt where it has one. The camera test counts frames and can show a live preview. The microphone test measures the level and can play the sound back through a speaker you choose; the sound is held in memory only. The app sends neither images nor sound anywhere and never saves camera images by itself. Sound is written to a file only if you choose to save the recording, where you pick. A screenshot you export shows what is on screen at that moment.
 
 ## What is stored on your computer
 
-- **Settings** (`settings.json`): your choices, and, if you unlock extra features with a code, the email address and code you typed.
+- **Settings** (`settings.json`): your choices, your company logo if you add one, and, if you unlock extra features with a code, the email address and code you typed.
 - **Your own files**: custom guides and the cache of source PDFs you opened.
 - **Log**: kept in memory, and copied to a `log` folder next to the settings while the app runs. It can contain device names, the company name and the licensed email. The copy is deleted when the app closes normally. After a crash, at most three copies are kept so the app can offer to include one in a report, until you answer that prompt.
 
-You can delete all of this by removing the app's settings folder.
+You can delete all of this by removing the app's settings folder. Opening an export directly ("Open") also leaves a copy in a `USB-Helper export` folder in your temporary folder.
 
 ## What the app sends
 
-Only these web requests, all to public servers, with no personal data. Each one shows your IP address to that server and sends the app name and version (`USB-helper/<version>`):
+Only these web requests, all to public servers, with no personal data. Each one shows your IP address to that server; the update and database checks also send the app name and version (`USB-helper/<version>`):
 
 - **Update check** at start (can be switched off in Settings) and database updates: to GitHub (`api.github.com`, `raw.githubusercontent.com`, `github.com`). GitHub's privacy statement applies.
 - **A source PDF**, only when you click it, from the manufacturer's website.
@@ -36,9 +36,9 @@ Exports (PDF, text, JSON, PNG, zip, log) are saved only where you choose and sen
 
 ## Licence emails
 
-This is the only personal data the developer (Linus Klang, who is responsible for it) keeps. When you get a personal unlock code, your email address, the date and the code (the code sealed) are stored in a private repository on GitHub (GitHub, Inc., United States; see GitHub's privacy statement). The address is used only to make, deliver and look up your code, because you asked for it (GDPR Article 6(1)(b)). It is not shared or used for anything else.
+This is the only personal data the developer (Linus Klang, who is responsible for it) keeps. When you get a personal unlock code, your email address, the date and the code (the code sealed) are stored in a private repository on GitHub (GitHub, Inc., United States; see GitHub's privacy statement). The address also appears in that repository's records of the runs that made the code. The address is used only to make, deliver and look up your code, because you asked for it (GDPR Article 6(1)(b)). It is not shared or used for anything else.
 
-It is kept while your code is in use. You can ask to see it, correct it or have it deleted: reply to the message that gave you the code. You can also open an issue (issues are public, so leave your email address out). Deleting removes you from the list; older versions of the list remain in that private repository's history, which only the developer can read. You can complain to your data protection authority; in Sweden that is IMY (<https://www.imy.se>).
+It is kept while your code is in use. You can ask to see it, correct it or have it deleted: reply to the message that gave you the code. You can also open an issue (issues are public, so leave your email address out). Deleting removes you from the list and from those run records; older versions of the list remain in that private repository's history, which only the developer can read. You can complain to your data protection authority; in Sweden that is IMY (<https://www.imy.se>).
 
 ## Children
 
