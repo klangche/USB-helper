@@ -18,9 +18,9 @@ permissions:
 
 jobs:
   macos:
-    # Not on a push to dev (#1064): its pull request already ran this on Mac, and a second job that never gets a Mac
-    # runner only leaves a red cross.
-    if: github.event_name != 'push' || github.ref_name == 'main'
+    # Pull requests only (and runs by hand): a push is a merged pull request that already ran this, and the dmg job
+    # below takes the push's screenshots, so a push needs one Mac, not three.
+    if: github.event_name != 'push'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -42,6 +42,15 @@ jobs:
       # A hung test fails within minutes, not after the six-hour job limit (#245).
       - run: dotnet test --no-build -c Release --blame-hang-timeout 5m
         timeout-minutes: 20
+
+      - name: Screenshots
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: ./.github/actions/screenshot
+        with:
+          app: dotnet src/UsbHelper.App/bin/Release/net10.0/UsbHelper.dll
+          file: macos-light.png
+          theme: light
 
       - name: Publish ARM64 app
         run: >-
@@ -65,6 +74,14 @@ jobs:
           path: |
             package/usb-helper-*.dmg
             package/usb-helper-*.dmg.sha256
+
+  screenshots:
+    needs: macos
+    if: ${{ !cancelled() && needs.macos.result != 'skipped' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    uses: ./.github/workflows/screenshots-publish.yml
+    permissions:
+      contents: write
+      pull-requests: write
 
   # The dmg of a beta (push to dev) or a release (push to main). It is attached to the release of this commit after
   # the Windows release workflow has published it, in its own workflow so a macOS runner queue never delays or fails
@@ -178,6 +195,16 @@ jobs:
           USBH_LICENCE_KEY_1: ${{ secrets.USBH_LICENCE_KEY_1 }}
           USBH_FREE_UNLOCK: ${{ contains(needs.find-release.outputs.tag, '-beta.') && vars.USBH_FREE_UNLOCK || '' }}
 
+      - name: Screenshots
+        if: github.event_name == 'push'
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: ./.github/actions/screenshot
+        with:
+          app: publish/osx-arm64/UsbHelper
+          file: macos-light.png
+          theme: light
+
       - name: Build and test the disk image
         env:
           TAG: ${{ needs.find-release.outputs.tag }}
@@ -191,3 +218,11 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.find-release.outputs.tag }}
         run: gh release upload "$TAG" package/usb-helper-*-macos-universal.dmg package/usb-helper-*-macos-universal.dmg.sha256 --clobber
+
+  dmg-screenshots:
+    needs: dmg
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.dmg.result != 'skipped' }}
+    uses: ./.github/workflows/screenshots-publish.yml
+    permissions:
+      contents: write
+      pull-requests: write
