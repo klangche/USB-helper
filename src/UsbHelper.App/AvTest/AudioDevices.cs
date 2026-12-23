@@ -31,19 +31,18 @@ public static class AudioDevices
     // Two channels for what the person hears and sees on the meters: left and right (#918).
     private static readonly AudioFormat Stereo = new() { Format = SampleFormat.F32, Channels = 2, SampleRate = SampleRate };
 
-    /// <summary>The inputs and outputs the system has now; empty lists where the audio system cannot be opened.</summary>
-    public static (IReadOnlyList<AudioDevice> Inputs, IReadOnlyList<AudioDevice> Outputs) List()
+    /// <summary>
+    /// The inputs and outputs the system has now. Throws when the audio system cannot be read, so the caller can say so:
+    /// an empty list means the system really lists none. Read on a thread-pool thread, which on Windows is not tied to the
+    /// window's own COM apartment.
+    /// </summary>
+    public static (IReadOnlyList<AudioDevice> Inputs, IReadOnlyList<AudioDevice> Outputs) List() => Task.Run(Read).GetAwaiter().GetResult();
+
+    private static (IReadOnlyList<AudioDevice>, IReadOnlyList<AudioDevice>) Read()
     {
-        try
-        {
-            using var engine = new MiniAudioEngine();
-            engine.UpdateAudioDevicesInfo();
-            return ([.. engine.CaptureDevices.Select(Wrap)], [.. engine.PlaybackDevices.Select(Wrap)]);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            return ([], []);
-        }
+        using var engine = new MiniAudioEngine();
+        engine.UpdateAudioDevicesInfo();
+        return ([.. engine.CaptureDevices.Select(Wrap)], [.. engine.PlaybackDevices.Select(Wrap)]);
     }
 
     /// <summary>Records <paramref name="seconds"/> from the input and measures it; the samples are kept for playback.</summary>

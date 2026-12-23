@@ -2351,6 +2351,12 @@ This version keeps running.</value>
   <data name="MenuSubmitBug" xml:space="preserve">
     <value>Submit _bug or request...</value>
   </data>
+  <data name="TestsAudioNone" xml:space="preserve">
+    <value>The system lists no microphone or speaker.</value>
+  </data>
+  <data name="TestsAudioUnreadable" xml:space="preserve">
+    <value>The audio devices could not be read: {0}</value>
+  </data>
   <data name="TestsAudioDevices" xml:space="preserve">
     <value>Audio devices</value>
   </data>
