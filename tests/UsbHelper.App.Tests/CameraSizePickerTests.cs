@@ -92,6 +92,8 @@ public class CameraSizePickerTests
         var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
             (_, _, _, _, _, _) => Task.CompletedTask);
         Assert.Equal("Microphone", vm.InputLabel);
+        Assert.Equal("n/a", vm.FpsAverage);
+        Assert.Equal("n/a", vm.FpsWorstGap);
         Assert.Equal("Speaker", vm.OutputLabel);
         Assert.Equal("None", vm.InputChoices[0].Name);
     }

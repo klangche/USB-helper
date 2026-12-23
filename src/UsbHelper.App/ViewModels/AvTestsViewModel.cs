@@ -892,25 +892,25 @@ public sealed class AvTestsViewModel : ObservableObject
 
     public string CameraLabel => ReferenceEquals(CameraChoice, NoCamera) ? Strings.TestsCameras : CameraChoice.Name;
 
-    public string FpsAverage { get; private set => SetField(ref field, value); } = "";
+    public string FpsAverage { get; private set => SetField(ref field, value); } = Strings.TestsNotAvailable;
 
-    public string FpsMin { get; private set => SetField(ref field, value); } = "";
+    public string FpsMin { get; private set => SetField(ref field, value); } = Strings.TestsNotAvailable;
 
-    public string FpsMax { get; private set => SetField(ref field, value); } = "";
+    public string FpsMax { get; private set => SetField(ref field, value); } = Strings.TestsNotAvailable;
 
-    public string FpsDropped { get; private set => SetField(ref field, value); } = "";
+    public string FpsDropped { get; private set => SetField(ref field, value); } = Strings.TestsNotAvailable;
 
-    public string FpsWorstGap { get; private set => SetField(ref field, value); } = "";
+    public string FpsWorstGap { get; private set => SetField(ref field, value); } = Strings.TestsNotAvailable;
 
-    public bool ShowsFps => FpsText.Length > 0;
-
+    // The five numbers are always shown; with nothing measured (no camera, or no picture yet) each says so.
     private void SetFps(CameraLive? live)
     {
-        FpsAverage = live == null ? "" : live.Fps.ToString("0.0", CultureInfo.CurrentCulture);
-        FpsMin = live == null ? "" : live.MinFps.ToString("0.0", CultureInfo.CurrentCulture);
-        FpsMax = live == null ? "" : live.MaxFps.ToString("0.0", CultureInfo.CurrentCulture);
-        FpsDropped = live == null ? "" : live.Dropped.ToString(CultureInfo.CurrentCulture);
-        FpsWorstGap = live == null ? "" : string.Format(CultureInfo.CurrentCulture, "{0:0} ms", live.WorstGapMs);
+        string Shown(Func<CameraLive, string> value) => live == null ? Strings.TestsNotAvailable : value(live);
+        FpsAverage = Shown(l => l.Fps.ToString("0.0", CultureInfo.CurrentCulture));
+        FpsMin = Shown(l => l.MinFps.ToString("0.0", CultureInfo.CurrentCulture));
+        FpsMax = Shown(l => l.MaxFps.ToString("0.0", CultureInfo.CurrentCulture));
+        FpsDropped = Shown(l => l.Dropped.ToString(CultureInfo.CurrentCulture));
+        FpsWorstGap = Shown(l => string.Format(CultureInfo.CurrentCulture, "{0:0} ms", l.WorstGapMs));
     }
 
     /// <summary>"29.8 fps, 0 dropped" for the last seconds while the picture is live; empty when not (#922).</summary>
@@ -921,7 +921,6 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref field, value))
             {
-                OnPropertyChanged(nameof(ShowsFps));
                 if (value.Length == 0)
                 {
                     SetFps(null);
