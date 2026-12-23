@@ -715,7 +715,11 @@ public sealed class MainViewModel : ObservableObject
                 var id = $"simulated-{string.Concat(laptop.Name.ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : '-'))}";
                 return new ProfileOption(laptop.Name, loaded!.Platforms[laptop.PlatformId].WithId(id), laptop) { IsChecked = computerTicked(id) };
             });
-        AddOptions(Computers, laptopOptions.Concat((loaded?.Computers.Values ?? []).Select(profile => new ProfileOption(ComputerLabel(profile), profile)
+        // A machine a measured laptop already stands for (same model identifier in its name) is listed once, as the laptop.
+        var listed = laptopOptions.ToList();
+        var fromDatabase = (loaded?.Computers.Values ?? []).Where(profile => profile.Find("model")?.Scalar is not string model
+            || !listed.Any(option => option.Label.Contains($"({model},", StringComparison.OrdinalIgnoreCase)));
+        AddOptions(Computers, listed.Concat(fromDatabase.Select(profile => new ProfileOption(ComputerLabel(profile), profile)
         {
             IsChecked = computerTicked(profile.Id),
         })));
