@@ -780,8 +780,7 @@ File > Settings opens the settings. Each change is saved at once:
   the file loads, with its name and sign-off, or lists every problem with its
   line. Name the file `<name>-<YYYY-MM-DD>.yaml`, with the date of its sign-off.
   For manufacturers, [philosophy-guide.md](philosophy-guide.md) explains what
-  goes in the file; each release also has it as a PDF,
-  `usb-helper-<version>-philosophy-guide.pdf`.
+  goes in the file.
 
 - **Check for updates at start** (on by default; also when a window inside the app closes after 30 minutes without a check): off, the app does not ask
   GitHub after it starts; Help > Check for updates still works.

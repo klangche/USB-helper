@@ -1,0 +1,38 @@
+name: Restore dev
+
+# Merging a release pull request (dev into main) deletes dev: the repository deletes merged head branches,
+# and an admin's merge passes the deletion rule. This brings dev back at main's head (#1084).
+# Both triggers read this file from the default branch, main. A branch made with GITHUB_TOKEN starts no workflows.
+
+on:
+  push:
+    branches: [main]
+  delete:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: restore-dev
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    if: github.event_name == 'push' || (github.event.ref_type == 'branch' && github.event.ref == 'dev')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Create dev from main when it is missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sleep 60 # the deletion can come a moment after the merge's push
+          # matching-refs answers an empty list for a missing branch, so an API error still fails the job.
+          found=$(gh api "repos/$GH_REPO/git/matching-refs/heads/dev" --jq '[.[] | select(.ref == "refs/heads/dev")] | length')
+          if [ "$found" -gt 0 ]; then
+            echo "dev exists."
+            exit 0
+          fi
+          sha=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          gh api -X POST "repos/$GH_REPO/git/refs" -f ref=refs/heads/dev -f sha="$sha"
