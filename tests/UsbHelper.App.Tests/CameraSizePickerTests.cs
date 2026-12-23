@@ -193,4 +193,33 @@ public class CameraSizePickerTests
         Assert.Equal(50, vm.VolumeLevel);
         Assert.Equal(0.5, system);
     }
+
+    [Fact]
+    public async Task The_slider_follows_every_change_made_outside_the_app_not_only_the_first()
+    {
+        var speaker = new AudioDevice("Speaker", true, default!);
+        var system = 0.5;
+        var vm = new AvTestsViewModel(() => ([], [speaker]), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
+            (_, _, _, _, _, _) => Task.CompletedTask)
+        {
+            ReadSystemVolume = _ => Volatile.Read(ref system),
+            WriteSystemVolume = (_, _) => true,
+        };
+        vm.Refresh();
+        vm.OutputChoice = speaker;
+        vm.TabShown(true);
+        // Levels between whole numbers, as macOS gives them.
+        foreach (var level in new[] { 0.4375, 0.8125, 0.1875 })
+        {
+            Volatile.Write(ref system, level);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (vm.VolumeLevel != level * 100 && clock.Elapsed < TimeSpan.FromSeconds(20))
+            {
+                await Task.Delay(50);
+            }
+            Assert.Equal(level * 100, vm.VolumeLevel);
+            Assert.Equal(Math.Round(level * 100), vm.Volume);
+        }
+        vm.TabShown(false);
+    }
 }

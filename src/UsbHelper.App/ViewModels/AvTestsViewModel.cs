@@ -284,8 +284,8 @@ public sealed class AvTestsViewModel : ObservableObject
                     {
                         OnUi(() =>
                         {
-                            // Not while the app itself is moving the volume.
-                            if (volumeLevel == volume && Math.Abs((level * 100) - lastSystem) >= 1)
+                            // Not while the app itself is moving the volume. The knob is in whole numbers, the system's level is not.
+                            if (Math.Round(volumeLevel) == volume && Math.Abs((level * 100) - lastSystem) >= 1)
                             {
                                 ShowVolume(level * 100);
                             }
