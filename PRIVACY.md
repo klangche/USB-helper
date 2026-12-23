@@ -36,7 +36,7 @@ Exports (PDF, text, JSON, PNG, zip, log) are saved only where you choose and sen
 
 ## Licence emails
 
-This is the only personal data the developer (Linus Klang, who is responsible for it) keeps. When you get a personal unlock code, your email address, the date and the code (the code sealed) are stored in a private repository on GitHub (GitHub, Inc., United States; see GitHub's privacy statement). The address also appears in that repository's records of the runs that made the code. The address is used only to make, deliver and look up your code, because you asked for it (GDPR Article 6(1)(b)). It is not shared or used for anything else.
+This is the only personal data the developer (Linus Klang, who is responsible for it) keeps. When you get a personal unlock code, your email address, the date and the code (the code sealed) are stored in a private repository on GitHub (GitHub, Inc., United States; see GitHub's privacy statement). The address may also be in that repository's records of the runs that made the code. The address is used only to make, deliver and look up your code, because you asked for it (GDPR Article 6(1)(b)). It is not shared or used for anything else.
 
 It is kept while your code is in use. You can ask to see it, correct it or have it deleted: reply to the message that gave you the code. You can also open an issue (issues are public, so leave your email address out). Deleting removes you from the list and from those run records; older versions of the list remain in that private repository's history, which only the developer can read. You can complain to your data protection authority; in Sweden that is IMY (<https://www.imy.se>).
 
