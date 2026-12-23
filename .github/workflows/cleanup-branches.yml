@@ -1,7 +1,8 @@
 name: Clean up branches
 
 # Started by hand from the Actions tab (#323), so the owner can tidy branches from GitHub web alone.
-# Deletes a branch only when its work is already in dev or main, or its pull request was merged.
+# Deletes a branch only when its work is already in dev or main, or its pull request was merged,
+# and it has no open pull request.
 # Also runs every Monday at 06:00 UTC. main, dev, database, screenshots, downloads and design are never touched; every other branch is listed in the run summary, not deleted.
 on:
   schedule:
@@ -36,6 +37,12 @@ jobs:
           deleted=() kept=()
           while read -r branch; do
             case "$branch" in main|dev|database|screenshots|downloads|design|HEAD) continue ;; esac
+            # A branch name can be used again after a merge. Deleting it would close the new pull request.
+            open=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json number --jq length)
+            if [ "$open" != 0 ]; then
+              kept+=("$branch (open pull request)")
+              continue
+            fi
             reason=""
             if git merge-base --is-ancestor "origin/$branch" origin/dev; then
               reason="its work is in dev"
@@ -58,7 +65,7 @@ jobs:
             if [ "$DRY_RUN" = true ]; then echo "## Would delete ${#deleted[@]} branches (dry run)"; else echo "## Deleted ${#deleted[@]} branches"; fi
             for line in "${deleted[@]}"; do echo "- $line"; done
             echo
-            echo "## Kept ${#kept[@]} branches (not merged; delete by hand if unwanted)"
+            echo "## Kept ${#kept[@]} branches (not merged or with an open pull request; delete by hand if unwanted)"
             for line in "${kept[@]}"; do echo "- $line"; done
           } >> "$GITHUB_STEP_SUMMARY"
           cat "$GITHUB_STEP_SUMMARY"
