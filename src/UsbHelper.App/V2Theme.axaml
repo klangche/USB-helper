@@ -198,7 +198,7 @@
     <Style Selector="Button.refresh:pointerover">
       <Setter Property="Opacity" Value="0.75" />
     </Style>
-    <!-- The rail's arrow: no ring, only a soft fill on hover. -->
+    <!-- The rail's arrow: a plain "<" while closed (the whole rail is the button), a soft fill while open. -->
     <Style Selector="ToggleButton.railtoggle">
       <Setter Property="Width" Value="30" />
       <Setter Property="Height" Value="30" />
@@ -209,7 +209,11 @@
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
-    <Style Selector="ToggleButton.railtoggle:pointerover /template/ ContentPresenter, ToggleButton.railtoggle:checked /template/ ContentPresenter, ToggleButton.railtoggle:checked:pointerover /template/ ContentPresenter">
+    <Style Selector="ToggleButton.railtoggle:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="ToggleButton.railtoggle:checked /template/ ContentPresenter, ToggleButton.railtoggle:checked:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="#1F007AFF" />
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="CornerRadius" Value="15" />
