@@ -1203,14 +1203,12 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             problem = string.Format(CultureInfo.CurrentCulture, Strings.TestsAudioUnreadable, $"{ex.GetType().Name}: {ex.Message}");
         }
-        if (problem != AudioProblem)
+        // Only a failure goes to the log; a system with no devices is said on the tab.
+        if (problem != AudioProblem && problem.Length > 0 && problem != Strings.TestsAudioNone)
         {
-            AudioProblem = problem;
-            if (problem.Length > 0)
-            {
-                Log?.Invoke(problem);
-            }
+            Log?.Invoke(problem);
         }
+        AudioProblem = problem;
         Fill(Inputs, inputs, input, chosen => Input = chosen);
         Fill(Outputs, outputs, output, chosen => Output = chosen);
     }
