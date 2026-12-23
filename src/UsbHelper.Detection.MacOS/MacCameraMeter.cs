@@ -31,6 +31,8 @@ public static partial class MacCameraMeter
     private static int cameraSizeHeight;
     private const int PreviewWidth = 640;
     private static long lastPreview;
+    private static CameraLive? latest;
+    private static long latestAt;
 
     /// <summary>Counts frames for <paramref name="seconds"/>; <paramref name="id"/> is the camera's unique ID, <paramref name="size"/> an optional picture size.</summary>
     public static async Task<CameraMeasurement> MeasureAsync(
@@ -104,6 +106,7 @@ public static partial class MacCameraMeter
             Clock.Restart();
             previewSink = preview;
             lastPreview = 0;
+            latest = null;
         }
         Send(session, Selector("startRunning"));
         try
@@ -157,6 +160,8 @@ public static partial class MacCameraMeter
         var made = objc_allocateClassPair(GetClass("NSObject"), "UsbHelperFrameCounter", 0);
         delegate* unmanaged<IntPtr, IntPtr, IntPtr, IntPtr, IntPtr, void> callback = &OnFrame;
         class_addMethod(made, Selector("captureOutput:didOutputSampleBuffer:fromConnection:"), (IntPtr)callback, "v@:@@@");
+        delegate* unmanaged<IntPtr, IntPtr, IntPtr, IntPtr, IntPtr, void> late = &OnLateFrame;
+        class_addMethod(made, Selector("captureOutput:didDropSampleBuffer:fromConnection:"), (IntPtr)late, "v@:@@@");
         objc_registerClassPair(made);
         return counterClass = made;
     }
@@ -167,13 +172,48 @@ public static partial class MacCameraMeter
         var packed = CMVideoFormatDescriptionGetDimensions(CMSampleBufferGetFormatDescription(sampleBuffer));
         lock (RunLock)
         {
-            Times.Add(Clock.Elapsed.TotalSeconds);
+            Count(sampleBuffer);
             // The frames may be scaled for the preview; the size reported is the camera's own.
             width = cameraSizeWidth != 0 ? cameraSizeWidth : (int)(packed & 0xFFFFFFFF);
             height = cameraSizeWidth != 0 ? cameraSizeHeight : (int)(packed >> 32);
         }
         PreviewOf(sampleBuffer);
     }
+
+    // A frame the camera delivered but this app was too busy to take: macOS reports it here. It reached the computer, so
+    // it counts as received and never as one the camera or the USB link dropped.
+    [UnmanagedCallersOnly]
+    private static void OnLateFrame(IntPtr self, IntPtr command, IntPtr output, IntPtr sampleBuffer, IntPtr connection)
+    {
+        lock (RunLock)
+        {
+            Count(sampleBuffer);
+        }
+    }
+
+    // The camera's own capture time, not when the frame reached us: frames held up while the app was in the background
+    // arrive bunched together, and their arrival times say nothing about the camera. Call with RunLock held.
+    private static void Count(IntPtr sampleBuffer)
+    {
+        var stamp = CMSampleBufferGetPresentationTimeStamp(sampleBuffer);
+        var at = (stamp.Flags & 1) != 0 && stamp.Timescale > 0 ? (double)stamp.Value / stamp.Timescale : Clock.Elapsed.TotalSeconds;
+        if (Times.Count == 0 || at > Times[^1])
+        {
+            Times.Add(at);
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CMTime
+    {
+        public long Value;
+        public int Timescale;
+        public uint Flags;
+        public long Epoch;
+    }
+
+    [LibraryImport(CoreMedia)]
+    private static partial CMTime CMSampleBufferGetPresentationTimeStamp(IntPtr sampleBuffer);
 
     private static int previewBusy;
 
@@ -227,10 +267,17 @@ public static partial class MacCameraMeter
             var baseAddress = CVPixelBufferGetBaseAddress(image);
             if (baseAddress != IntPtr.Zero)
             {
-                CameraLive live;
-                lock (RunLock)
+                // Worked out twice a second, from a copy, so a long run never holds up the camera's frames.
+                var live = latest;
+                if (live == null || Clock.ElapsedMilliseconds - latestAt >= 500)
                 {
-                    live = CameraFrameAnalysis.Live(Times);
+                    double[] copy;
+                    lock (RunLock)
+                    {
+                        copy = [.. Times];
+                    }
+                    latest = live = CameraFrameAnalysis.Live(copy);
+                    latestAt = Clock.ElapsedMilliseconds;
                 }
                 sink(CameraPreview.Shrink(new ReadOnlySpan<byte>((void*)baseAddress, rowBytes * pixelsHigh), pixelsWide, pixelsHigh, rowBytes) with { Live = live });
             }

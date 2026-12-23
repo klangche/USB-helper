@@ -13,7 +13,7 @@ public sealed record CameraMeasurement(int Width, int Height, int Frames, double
     /// <summary>The picture format the camera sends over USB (YUY2, NV12, MJPEG...); null when the system does not say (#922).</summary>
     public string? Format { get; init; }
 
-    /// <summary>The slowest and the fastest rate seen between two frames: one over the longest gap, one over the shortest (#922).</summary>
+    /// <summary>The slowest and the fastest rate over any one second of the run; the average for a shorter run.</summary>
     public double MinFps { get; init; }
 
     public double MaxFps { get; init; }
@@ -22,10 +22,10 @@ public sealed record CameraMeasurement(int Width, int Height, int Frames, double
     public bool HasFrames => Frames >= 2;
 }
 
-/// <summary>The camera's rate and dropped frames over the last seconds, for a live meter (#922).</summary>
+/// <summary>The camera's rate and dropped frames since it was opened, for a live meter (#922).</summary>
 public sealed record CameraLive(double Fps, int Dropped)
 {
-    /// <summary>The slowest and fastest rate seen between two frames, in frames per second.</summary>
+    /// <summary>The slowest and fastest rate over any one second, in frames per second.</summary>
     public double MinFps { get; init; }
 
     public double MaxFps { get; init; }
@@ -40,31 +40,21 @@ public static class CameraFrameAnalysis
     /// <summary>A gap this many intervals long or more counts as dropped frames.</summary>
     public const double GapRatio = 1.5;
 
-    /// <summary>
-    /// The rate and dropped frames over the last <paramref name="window"/> seconds, for the live meter (#922). Only the end
-    /// of the list is read, so it stays cheap for an hour of frames.
-    /// </summary>
-    public static CameraLive Live(IReadOnlyList<double> frameTimes, double window = 2)
+    /// <summary>Min and max are rates counted over at least this many seconds, never from a single gap.</summary>
+    public const double RateSpan = 1;
+
+    /// <summary>The numbers since the camera was opened, for the live meter.</summary>
+    public static CameraLive Live(IReadOnlyList<double> frameTimes)
     {
         if (frameTimes.Count < 3)
         {
             return new CameraLive(0, 0);
         }
-        var from = frameTimes.Count - 1;
-        while (from > 0 && frameTimes[^1] - frameTimes[from - 1] <= window)
-        {
-            from--;
-        }
-        var recent = new double[frameTimes.Count - from];
-        for (var i = 0; i < recent.Length; i++)
-        {
-            recent[i] = frameTimes[from + i];
-        }
-        var measured = Analyze(recent, 0, 0);
+        var measured = Analyze(frameTimes, 0, 0);
         return new CameraLive(measured.Fps, measured.Dropped) { MinFps = measured.MinFps, MaxFps = measured.MaxFps, WorstGapMs = measured.WorstGapMs };
     }
 
-    /// <param name="frameTimes">When each frame arrived, in seconds, in order.</param>
+    /// <param name="frameTimes">When the camera captured each frame, in seconds, in order.</param>
     public static CameraMeasurement Analyze(IReadOnlyList<double> frameTimes, int width, int height)
     {
         if (frameTimes.Count < 2)
@@ -81,12 +71,25 @@ public static class CameraFrameAnalysis
         var typical = sorted[sorted.Length / 2];
         var dropped = typical <= 0 ? 0 : gaps.Where(gap => gap >= GapRatio * typical).Sum(gap => (int)Math.Round(gap / typical) - 1);
         var seconds = frameTimes[^1] - frameTimes[0];
-        var longest = gaps.Max();
-        var shortest = gaps.Min();
-        return new CameraMeasurement(width, height, frameTimes.Count, seconds, seconds > 0 ? gaps.Length / seconds : 0, dropped, longest * 1000)
+        var fps = seconds > 0 ? gaps.Length / seconds : 0;
+        var (slowest, fastest, from) = (double.MaxValue, 0.0, 0);
+        for (var i = 1; i < frameTimes.Count; i++)
         {
-            MinFps = longest > 0 ? 1 / longest : 0,
-            MaxFps = shortest > 0 ? 1 / shortest : 0,
+            while (from + 1 < i && frameTimes[i] - frameTimes[from + 1] >= RateSpan)
+            {
+                from++;
+            }
+            var span = frameTimes[i] - frameTimes[from];
+            if (span >= RateSpan)
+            {
+                slowest = Math.Min(slowest, (i - from) / span);
+                fastest = Math.Max(fastest, (i - from) / span);
+            }
+        }
+        return new CameraMeasurement(width, height, frameTimes.Count, seconds, fps, dropped, gaps.Max() * 1000)
+        {
+            MinFps = fastest > 0 ? slowest : fps,
+            MaxFps = fastest > 0 ? fastest : fps,
         };
     }
 }
