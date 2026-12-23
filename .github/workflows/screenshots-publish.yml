@@ -1,0 +1,82 @@
+name: Publish screenshots
+
+# Called by the workflows that already built the app (CI, macOS trial builds, Release): pushes their screenshots to the
+# screenshots branch in main/, dev/ or pr/<n>/ and comments them on the pull request (#830). The jobs that run the
+# pull request's code never get write access; only this one does.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: release
+
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: screenshot-*
+          merge-multiple: true
+          path: shots
+
+      - name: Push to the screenshots branch
+        env:
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          if ! ls shots/*.png >/dev/null 2>&1; then echo "::warning::No screenshot was taken."; exit 0; fi
+          if [ -n "$PR" ]; then dest="pr/$PR"; else dest="$BRANCH"; fi
+          [ "$dest" = main ] || [ "$dest" = dev ] || [ -n "$PR" ] || { echo "Only main, dev and pull requests."; exit 0; }
+          release/screenshots-branch.sh "$dest" shots/*.png
+
+      - name: Comment on the pull request
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          raw="https://raw.githubusercontent.com/$GH_REPO/screenshots"
+          # Both Windows and macOS publish and edit this comment; the time makes the images reload.
+          v=${SHA:0:7}
+          t=$(date +%s)
+          # The tabs this pull request changed, from its file names; the Tree tab is always shown.
+          files=$(gh api "repos/$GH_REPO/pulls/$PR/files" --paginate --jq '.[].filename')
+          tabs=(tree)
+          add() { echo "$files" | grep -qiE "$2" && tabs+=("$1") || true; }
+          add overview 'overview'
+          add tests 'test|audio|camera|speed|mic'
+          add log 'log'
+          add export 'export|report|pdf'
+          add settings 'setting'
+          add about 'about'
+          {
+            echo "<!-- branch-screenshots -->"
+            echo "### Screenshots of ${v}"
+            echo
+            echo "The new design (V2), the tabs this pull request touches, next to \`$BASE\`."
+            echo
+            echo "| Tab | This pull request | \`$BASE\` (latest) |"
+            echo "|---|---|---|"
+            for tab in "${tabs[@]}"; do
+              echo "| $tab | <img src=\"$raw/pr/$PR/windows-dark-$tab.png?v=$v-$t\" alt=\"Windows, $tab\"> <img src=\"$raw/pr/$PR/macos-light-$tab.png?v=$v-$t\" alt=\"macOS, $tab\"> | <img src=\"$raw/$BASE/windows-dark-$tab.png?v=$t\" alt=\"Windows, $tab, $BASE\"> <img src=\"$raw/$BASE/macos-light-$tab.png?v=$t\" alt=\"macOS, $tab, $BASE\"> |"
+            done
+            echo
+            echo "The runners are VMs, so the tree shows their own few USB devices."
+          } > comment.md
+          id=$(gh api "repos/$GH_REPO/issues/$PR/comments" --paginate --jq '[.[] | select(.body | startswith("<!-- branch-screenshots -->"))] | first | .id // empty')
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -F body=@comment.md
+          else
+            gh api -X POST "repos/$GH_REPO/issues/$PR/comments" -F body=@comment.md
+          fi

@@ -32,6 +32,15 @@ jobs:
       - run: dotnet test --no-build -c Release --blame-hang-timeout 5m
         timeout-minutes: 20
 
+      - name: Screenshots
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: ./.github/actions/screenshot
+        with:
+          app: dotnet src/UsbHelper.App/bin/Release/net10.0/UsbHelper.dll
+          file: windows-dark.png
+          theme: dark
+
       # The sample PDF reports a test writes (#231), for reviewing the report's look.
       - uses: actions/upload-artifact@v7
         with:
@@ -57,6 +66,14 @@ jobs:
         with:
           name: win-x64
           path: win-x64
+
+  screenshots:
+    needs: build
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    uses: ./.github/workflows/screenshots-publish.yml
+    permissions:
+      contents: write
+      pull-requests: write
 
   # Windows on ARM64 (#192): the tests natively, then the shipped win-x64 build started through emulation.
   windows-arm:
