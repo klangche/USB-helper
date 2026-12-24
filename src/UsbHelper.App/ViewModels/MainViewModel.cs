@@ -986,6 +986,19 @@ public sealed class MainViewModel : ObservableObject
         return null;
     }
 
+    /// <summary>
+    /// The README pictures: the computer and setup of a setup file shown as if they were this one, with no file open, so the window looks
+    /// like the app running on that computer. Nothing is judged or kept differently from a real read.
+    /// </summary>
+    internal void ShowExample(string json)
+    {
+        var setup = SetupFile.FromJson(json);
+        var displays = setup.Displays;
+        readMonitors = () => displays;
+        SetIdentity(setup.Computer);
+        Load(setup.Controllers, displays);
+    }
+
     /// <summary>Closes the open file and shows this computer again, with what happened meanwhile.</summary>
     public void CloseFile()
     {

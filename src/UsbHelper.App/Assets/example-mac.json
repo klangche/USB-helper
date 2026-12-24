@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "database": "Database v6",
+  "database": "Database",
   "philosophy": "USB-Helper",
   "host_os": "macOS 27.2.1",
   "app_version": "example",
@@ -379,6 +379,12 @@
     }
   ],
   "marks": {},
-  "displays": [],
+  "displays": [
+    {
+      "id": "1",
+      "output": "internal",
+      "name": "Monitor"
+    }
+  ],
   "room_name": "Desk"
 }

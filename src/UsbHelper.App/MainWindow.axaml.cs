@@ -758,11 +758,11 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             await Task.Delay(TimeSpan.FromSeconds(3));
             if (example && DataContext is MainViewModel exampleModel)
             {
-                // The setup of the README pictures, opened as a file like any setup file (with the app's own "Viewing file" banner),
-                // in place of the CI machine's own few devices.
-                using var example = typeof(MainWindow).Assembly.GetManifestResourceStream("example-setup.json")!;
+                // The setup of the README pictures, in place of the CI machine's own few devices: the MacBook on a Mac, the ASUS on
+                // Windows and Linux. It is shown as that computer, not as an opened file, so the picture looks like the real app.
+                using var example = typeof(MainWindow).Assembly.GetManifestResourceStream(OperatingSystem.IsMacOS() ? "example-mac.json" : "example-asus.json")!;
                 using var reader = new StreamReader(example);
-                exampleModel.OpenFile("example-setup.json", await reader.ReadToEndAsync());
+                exampleModel.ShowExample(await reader.ReadToEndAsync());
                 await Task.Delay(TimeSpan.FromSeconds(2));
             }
             try

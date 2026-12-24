@@ -196,21 +196,26 @@ public class ScreenshotScaleTests
         }, default);
     }
 
-    [Fact]
-    public async Task TheExampleSetupOpensLikeAnySetupFile()
+    [Theory]
+    [InlineData("example-mac.json", "MacBook Pro (16-inch, 2021)")]
+    [InlineData("example-asus.json", "ASUS")]
+    public async Task TheExampleSetupLooksLikeTheAppRunningOnThatComputer(string name, string computer)
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
         await session.Dispatch(() =>
         {
             var database = DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]);
             var viewModel = new MainViewModel(database, [], new ComputerIdentity("Maker", "Model", Platform: "windows-intel"), () => [], new EventLog());
-            using (var example = typeof(MainWindow).Assembly.GetManifestResourceStream("example-setup.json")!)
+            using (var example = typeof(MainWindow).Assembly.GetManifestResourceStream(name)!)
             using (var reader = new StreamReader(example))
             {
-                Assert.Null(viewModel.OpenFile("example-setup.json", reader.ReadToEnd()));
+                viewModel.ShowExample(reader.ReadToEnd());
             }
-            Assert.True(viewModel.IsViewing);
-            Assert.Contains("MacBook Pro (16-inch, 2021)", viewModel.ViewingText);
+            Assert.False(viewModel.IsViewing);
+            Assert.Null(viewModel.ViewingText);
+            Assert.Contains(computer, viewModel.DetectedComputer + "|" + viewModel.HostName);
+            Assert.Contains("Poly BT700", TreeText.Render(viewModel.Roots[0]));
+            Assert.Contains("Shure ANIUSB-MATRIX", TreeText.Render(viewModel.Roots[0]));
             var window = new MainWindow { DataContext = viewModel, Width = 1280, Height = 720 };
             window.Show();
             Dispatcher.UIThread.RunJobs();
