@@ -71,18 +71,15 @@ public partial class DesignShell : UserControl
         };
     }
 
-    private bool railChosen;
-
-    // A wide window shows the status panel; a narrow one keeps the slim rail. A click on the arrow decides from then on.
+    // The panel starts closed. Open, it lies over the page on every tab and never moves it (owner 2026-12-24): its slot
+    // in the layout keeps the closed width, and nothing changes that.
     private void SetRail(bool open)
     {
         RailToggle.IsChecked = open;
         RailOpen.IsVisible = open;
         RailClosed.IsVisible = !open;
-        // Open, the panel is wider than its slot and floats over the content with a soft shadow.
+        // Open, the panel is wider than its slot and grows leftwards over the content, with a soft shadow.
         StatusRail.Width = open ? 440 : 44;
-        // In a wide window the open panel has its own room beside the tree; in a narrower one it floats over it.
-        RailSlot.Width = open && Bounds.Width >= 1500 ? 460 : 64;
         StatusRail.BoxShadow = open ? BoxShadows.Parse("-6 10 40 0 #45000000") : default;
         // The arrow points right when the panel can be closed, left when it can be opened.
         RailArrow.Data = Geometry.Parse(open ? "M 3,2 L 7,6 L 3,10" : "M 7,2 L 3,6 L 7,10");
@@ -90,7 +87,6 @@ public partial class DesignShell : UserControl
 
     private void RailToggleClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        railChosen = true;
         SetRail(RailToggle.IsChecked == true);
     }
 
@@ -117,18 +113,7 @@ public partial class DesignShell : UserControl
     {
         if (!RailOpen.IsVisible && e.InitialPressMouseButton == MouseButton.Left)
         {
-            railChosen = true;
             SetRail(true);
-        }
-    }
-
-    protected override void OnSizeChanged(SizeChangedEventArgs e)
-    {
-        base.OnSizeChanged(e);
-        RailSlot.Width = RailOpen.IsVisible && e.NewSize.Width >= 1500 ? 460 : 64;
-        if (!railChosen)
-        {
-            SetRail(e.NewSize.Width >= 1500);
         }
     }
 
