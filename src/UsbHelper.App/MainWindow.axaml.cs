@@ -655,6 +655,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         var size = new PixelSize((int)Math.Ceiling(logical.Width * scale), (int)Math.Ceiling(logical.Height * scale));
         var root = Content as Control;
         var laidOut = layoutSize is not null && root is not null;
+        var before = root?.Bounds ?? default;
         if (laidOut)
         {
             root!.Measure(logical);
@@ -688,8 +689,10 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         {
             if (laidOut)
             {
-                root!.InvalidateMeasure();
-                root.InvalidateArrange();
+                // Back to the layout the window gave it, at once: the window's own pass may not come before the next look.
+                root!.Measure(before.Size);
+                root.Arrange(before);
+                InvalidateMeasure();
             }
             shadows?.Dispose();
             DialogLayer.IsVisible = true;
