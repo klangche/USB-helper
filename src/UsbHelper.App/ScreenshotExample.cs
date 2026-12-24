@@ -11,7 +11,10 @@ internal static class ScreenshotExample
     private static UsbNode Port(string id, int number, UsbNode? child = null, bool connectable = false) =>
         new(id, UsbNodeKind.Port, $"Port {number}", child == null ? [] : [child])
         {
-            PortNumber = number, Bus = UsbBus.Usb3, UserConnectable = connectable ? true : null, UsbC = connectable ? true : null,
+            PortNumber = number,
+            Bus = UsbBus.Usb3,
+            UserConnectable = connectable ? true : null,
+            UsbC = connectable ? true : null,
         };
 
     private static UsbNode Device(string id, string name, UsbDeviceKind kind) =>
