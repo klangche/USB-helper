@@ -57,7 +57,8 @@ public sealed class LinuxThroughputReader : IThroughputReader
                 {
                     if (read(folder!) is { } counters)
                     {
-                        sources.Add(new ThroughputSource(prefix + link.Name, node, counters));
+                        // The kernel gives a name such as sda to the next drive once it is free, so the node is part of the id.
+                        sources.Add(new ThroughputSource($"{prefix}{link.Name}@{node}", node, counters));
                     }
                     break;
                 }

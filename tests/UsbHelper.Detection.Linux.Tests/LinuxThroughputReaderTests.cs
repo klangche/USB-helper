@@ -36,8 +36,8 @@ public class LinuxThroughputReaderTests
         var sources = new LinuxThroughputReader(sys.Root).Read(ids);
 
         Assert.Equal(
-            [new ThroughputSource("disk-sda", "usb-device-0000:00:14.0-usb2-1", new ThroughputCounters(51200, 102400, 12)),
-             new ThroughputSource("enx1", "usb-device-0000:00:14.0-usb2-2", new ThroughputCounters(10, 20, 3))],
+            [new ThroughputSource("disk-sda@usb-device-0000:00:14.0-usb2-1", "usb-device-0000:00:14.0-usb2-1", new ThroughputCounters(51200, 102400, 12)),
+             new ThroughputSource("enx1@usb-device-0000:00:14.0-usb2-2", "usb-device-0000:00:14.0-usb2-2", new ThroughputCounters(10, 20, 3))],
             sources);
     }
 }
