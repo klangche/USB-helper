@@ -15,9 +15,10 @@ chips:
   arm:
     name: ARM
     architecture: arm64
-    computer_hubs: null
+    computer_hubs: 1
 
 notes:
+  - "arm, computer_hubs 1: the same as Windows (owner decision 2026-12-24). Not measured on Linux. It replaces the null for arm in the notes below."
   - "Linux replaces the Ubuntu and Debian profiles (#516, owner decision 2026-12-03): the two files were identical and the app has no Linux detection. The notes below that name Ubuntu or Debian are kept from the Ubuntu file."
   - "intel, computer_hubs 0: Intel chips behave as the USB 2.0 specification expects, with no hub of their own (owner decision 2026-12-01). A computer file still overrides it."
   - "amd, computer_hubs 0: AMD chips behave as the USB 2.0 specification expects, with no hub of their own (owner decision 2026-12-01). A computer file still overrides it."
