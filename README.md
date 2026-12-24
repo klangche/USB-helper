@@ -61,7 +61,8 @@ many hubs, how deep the tiers, and how many displays.
 </table>
 
 The app follows the system's dark or light mode, and the pictures above fade between the two. They are taken by CI
-from the latest `dev`, so they show the app as it is being built.
+from the latest `dev`, so they show the app as it is being built. The setup in them is an example with made-up
+devices (a dock, a hub, a camera and speakers), the same on every system.
 
 ## Features
 

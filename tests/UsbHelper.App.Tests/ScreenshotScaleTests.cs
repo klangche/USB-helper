@@ -195,4 +195,24 @@ public class ScreenshotScaleTests
             window.Close();
         }, default);
     }
+
+    [Fact]
+    public async Task TheExampleSetupIsJudgedAndShownLikeAnyOther()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var database = DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]);
+            var viewModel = new MainViewModel(database, [], new ComputerIdentity("Maker", "Model", Platform: "windows-intel"), () => [], new EventLog());
+            viewModel.Load(ScreenshotExample.Tree(), []);
+            var window = new MainWindow { DataContext = viewModel, Width = 1280, Height = 720 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var png = window.TakeScreenshot(2, new Size(1280, 720));
+            using var picture = SKBitmap.Decode(png);
+            Assert.Equal((2560, 1440), (picture.Width, picture.Height));
+            window.Close();
+        }, default);
+    }
 }

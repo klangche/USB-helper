@@ -39,7 +39,7 @@ The look is set. Change a rule here and in the code together, and only when the 
 - Motion: popups, dialogs and menus fade and grow from 0.96 in 0.18 s; the tab pill and page change take 0.2 s; the rail takes 0.22 s (set in `DesignShell.axaml.cs`). Nothing moves when the system asks for reduced motion.
 - Buttons keep their size in every state (`ButtonSizeTests`).
 - Tree: it is never trimmed. Its lines, the multimedia marks, the tier and the "hubs in front" text always stay.
-- Tier ruler (`TierBar.cs`): a limit's line runs under its number. Recommended limits are even orange dots (`TierDotsTests`), the maximum a thin neutral line marked X. Tags are C, A or M, one per line. Added computer hubs continue the bar in teal dots.
+- Tier ruler (`TierBar.cs`): a limit's line runs under its number. Recommended limits are even orange dots (`TierDotsTests`), the maximum a thin neutral line marked X. Tags are C, A or M, one per line. The rows of the tree keep the words "Camera" and "Audio" (owner 2026-12-24). Added computer hubs continue the bar in teal dots.
 - Text: English, no emoji icons.
 
 ### Exceptions

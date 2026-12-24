@@ -742,7 +742,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
     // #709: the README screenshots. At the window's default size, once the tree and displays are read (at most a minute),
     // with a few seconds for the layout to settle; then the app quits, with exit code 1 when the file could not be saved.
-    internal void SaveScreenshotWhenLoaded(string file, Action<int> quit, IReadOnlyList<string>? tabs = null)
+    internal void SaveScreenshotWhenLoaded(string file, Action<int> quit, IReadOnlyList<string>? tabs = null, bool example = false)
     {
         Opened += async (_, _) =>
         {
@@ -756,6 +756,12 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 await Task.Delay(500);
             }
             await Task.Delay(TimeSpan.FromSeconds(3));
+            if (example && DataContext is MainViewModel exampleModel)
+            {
+                // The fixed setup of the README pictures, in place of the CI machine's own few devices.
+                exampleModel.Load(ScreenshotExample.Tree(), []);
+                await Task.Delay(TimeSpan.FromSeconds(2));
+            }
             try
             {
                 if (tabs is { Count: > 0 } && this.GetVisualDescendants().OfType<DesignShell>().FirstOrDefault() is { } shell)
