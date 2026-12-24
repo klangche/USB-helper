@@ -23,7 +23,10 @@ public enum UpdateKind
     /// </summary>
     Store,
 
-    /// <summary>The Linux app: an update opens the release page.</summary>
+    /// <summary>
+    /// The Linux app: updated by replacing its folder from the next .tar.gz (#1096). A copy install.sh did not make
+    /// (<see cref="LinuxInstall.CannotReplace"/>) opens the release page instead.
+    /// </summary>
     Linux,
 }
 
@@ -65,7 +68,7 @@ public static class UpdateKinds
     };
 
     /// <summary>True when an update opens the release page instead of downloading and installing it.</summary>
-    public static bool OpensReleasePage(this UpdateKind kind) => kind is UpdateKind.Portable or UpdateKind.Linux;
+    public static bool OpensReleasePage(this UpdateKind kind) => kind is UpdateKind.Portable;
 
     /// <summary>True when this process runs inside an MSIX package (#721), which on Windows means the Store's.</summary>
     public static bool IsPackaged()
