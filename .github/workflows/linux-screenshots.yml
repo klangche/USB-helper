@@ -12,8 +12,26 @@ permissions:
   contents: read
 
 jobs:
+  # Docs, Controlroom and the like change no picture (release/needs-build.sh). Pushes to main always take them. If this
+  # job fails, the screenshots run.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      linux: ${{ steps.changes.outputs.linux }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      # The first parent of the checked-out merge commit is the branch merged into.
+      - id: changes
+        if: github.base_ref != 'main' && github.ref_name != 'main'
+        shell: bash
+        run: git diff --no-renames --name-only HEAD^1 HEAD | release/needs-build.sh | tee -a "$GITHUB_OUTPUT"
+
   shoot:
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.linux != 'false' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     continue-on-error: true
     timeout-minutes: 30
