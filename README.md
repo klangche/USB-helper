@@ -4,8 +4,18 @@
 
 # USB-helper
 
-A portable diagnostic tool that shows a computer's USB topology as a live tree
-and checks a BYOD/BYOM setup (bring your own device / monitor) against that computer's hardware limits.
+**USB tree viewer and USB topology checker for Windows and macOS.**
+
+See every USB hub, dock, device and display on a computer as a live USB tree,
+with hub count, USB tiers and hubs in front of each device, even hubs hidden
+inside products like video bars. USB-helper checks the setup against the limits
+of the computer, the operating system and the chosen manufacturer guide, and
+shows what is within limits and what is not.
+
+Simulate other computers to see how the same setup would do on another laptop,
+or exclude this computer and judge the setup by operating system and chip only.
+Made for troubleshooting USB-C docks, hubs, active cables, cameras and displays
+in meeting rooms and BYOD/BYOM setups (bring your own device / meeting).
 
 [![Latest release](https://img.shields.io/github/v/release/klangche/USB-helper?sort=semver&display_name=tag&label=release&color=2ea44f)](https://github.com/klangche/USB-helper/releases/latest)
 [![Latest beta](https://img.shields.io/github/v/release/klangche/USB-helper?include_prereleases&sort=semver&display_name=tag&label=beta&color=8957e5)](https://github.com/klangche/USB-helper/releases)
