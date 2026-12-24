@@ -2,7 +2,10 @@
 # .config/dotnet-tools.json) and its UI and Util extensions (pinned here, same version).
 function Build-Msi([string] $version, [string] $productVersion, [string] $output) {
     dotnet tool restore | Out-Null
-    dotnet wix extension add WixToolset.UI.wixext/6.0.2 WixToolset.Util.wixext/6.0.2
+    # WiX 7 refuses to run until its Open Source Maintenance Fee terms are accepted (owner 2026-12-24; fee: issue #1118).
+    dotnet wix eula accept wix7
+    if ($LASTEXITCODE) { throw "wix eula accept failed." }
+    dotnet wix extension add WixToolset.UI.wixext/7.0.1 WixToolset.Util.wixext/7.0.1
     if ($LASTEXITCODE) { throw "wix extension add failed." }
     # The license page shows LICENSE; WiX wants it as RTF.
     $text = (Get-Content LICENSE -Raw).Replace('\', '\\').Replace('{', '\{').Replace('}', '\}') -replace "`r?`n", "\par`r`n"

@@ -11,11 +11,6 @@ updates:
       avalonia:
         patterns: ["Avalonia*"]
     ignore:
-      # WiX 7 requires accepting its Open Source Maintenance Fee EULA.
-      - dependency-name: "wix"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "WixToolset*"
-        update-types: ["version-update:semver-major"]
       # Their new majors need SkiaSharp 4; Avalonia is still on SkiaSharp 3.
       - dependency-name: "Svg.Skia"
         update-types: ["version-update:semver-major"]
