@@ -17,6 +17,8 @@ A theme changes everything that can open, not only the main page: the sidebar an
 | Colours, sizes (the V2 resource keys: `V2Canvas`, `V2Surface`, `V2Side`, `V2Line`, ...) | `V2Theme.axaml`, `Styles.Resources`, one set for Light and one for Dark |
 | Control styles (buttons, chips, flyouts, ListBox, scrollbars) | `V2Theme.axaml`, below the resources |
 | Frame of every dialog, popup and wizard | `Border.dialogcard` in `V2Theme.axaml` (the classic look is in `Themes/DefaultTheme.axaml`) |
+| Motion of dialogs, popups, menus and the tab pill (not loaded with reduced motion) | `V2Motion.axaml` |
+| The still, soft page behind a dialog or centred popup (never a live blur: too costly) | `Backdrop.cs` |
 | Status colours (ok, warning, over limit) | Fixed, never themed |
 
 ## What a theme may change

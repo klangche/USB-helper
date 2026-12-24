@@ -14,7 +14,7 @@ public sealed class GlideSlider : Slider
     public static readonly StyledProperty<double> LevelProperty = AvaloniaProperty.Register<GlideSlider, double>(nameof(Level));
     public static readonly StyledProperty<IBrush?> FillProperty = AvaloniaProperty.Register<GlideSlider, IBrush?>(nameof(Fill), Brushes.SteelBlue);
     public static readonly StyledProperty<IBrush?> RailProperty =
-        AvaloniaProperty.Register<GlideSlider, IBrush?>(nameof(Rail), new SolidColorBrush(Color.FromArgb(64, 128, 128, 128)));
+        AvaloniaProperty.Register<GlideSlider, IBrush?>(nameof(Rail), new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.FromArgb(64, 128, 128, 128)));
 
     private const double BarHeight = 4;
 

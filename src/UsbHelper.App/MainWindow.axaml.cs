@@ -4,7 +4,6 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
-using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
@@ -56,10 +55,25 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         // A modal in-app dialog blocks the window under it, as an owned window did: its mouse, keys and menus; F5 is
         // refused in ConfirmRefresh, because key bindings run before any key handler.
         DialogLayer.Children.CollectionChanged += (_, _) => BlockUnderModal();
+        // A resized window would stretch the picture: it is drawn again once the size has settled.
+        var resized = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        resized.Tick += (_, _) =>
+        {
+            resized.Stop();
+            RedrawBackdrop();
+        };
+        DesignRoot.SizeChanged += (_, _) =>
+        {
+            resized.Stop();
+            resized.Start();
+        };
+        // The picture behind a dialog is drawn again when light and dark change under it, once the colours have faded over.
+        ActualThemeVariantChanged += (_, _) => Avalonia.Threading.DispatcherTimer.RunOnce(RedrawBackdrop, TimeSpan.FromMilliseconds(400));
         // #714: every in-app dialog that opens or closes is a log line and a label on the aliveness strip, by its title.
         Action<InAppDialog, bool> dialogs = (dialog, opened) =>
         {
-            if (DataContext is MainViewModel viewModel && dialog.Title is { Length: > 0 } title)
+            // The event is static: a window of an earlier headless test (another UI thread) may still hear it, on macOS CI.
+            if (CheckAccess() && DataContext is MainViewModel viewModel && dialog.Title is { Length: > 0 } title)
             {
                 if (opened)
                 {
@@ -186,15 +200,63 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     {
         var blocked = IsBlocked;
         MenuBar.IsEnabled = !blocked;
-        // The window under a modal dialog (settings, the overview, the export) is blurred, besides the dim layer; one blur of a
-        // still picture while the dialog is open, nothing otherwise.
+        // The window under a modal dialog (settings, the overview, the export) is blurred, besides the dim layer. The classic
+        // design blurs the window itself; the new design shows one still, soft picture of its page.
         WindowContent.Effect = blocked ? new Avalonia.Media.BlurEffect { Radius = 6 } : null;
+        ShowBackdrop(blocked);
         // macOS shows the menu in the system menu bar, outside the window (#178).
         foreach (var item in NativeMenu.GetMenu(this)?.Items.OfType<NativeMenuItem>() ?? Enumerable.Empty<NativeMenuItem>())
         {
             item.IsEnabled = !blocked;
         }
     }
+
+    /// <summary>
+    /// The new design's soft page behind a dialog or a centred popup; <paramref name="dim"/> for a popup, which has no dim
+    /// layer of its own. Not on the Tests tab: it can show a camera, and a camera picture is never left still (owner 2026-12-22).
+    /// </summary>
+    internal void ShowBackdrop(bool show, bool dim = false)
+    {
+        show &= DesignRoot.IsVisible && !DesignRoot.ShowsCamera;
+        if (show && !BackdropLayer.IsVisible)
+        {
+            BackdropImage.Source = Backdrop.Of(DesignRoot);
+            BackdropDim.IsVisible = dim;
+            // Without the transition here, or the drop to 0 would fade too and the fade in would start from where it was.
+            BackdropLayer.Transitions = null;
+            BackdropLayer.Opacity = MotionPolicy.Reduced ? 1 : 0;
+            BackdropLayer.IsVisible = true;
+            if (!MotionPolicy.Reduced)
+            {
+                BackdropLayer.Transitions = [new Avalonia.Animation.DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(180) }];
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => BackdropLayer.Opacity = 1);
+            }
+        }
+        else if (!show && !IsBlocked)
+        {
+            HideBackdrop();
+        }
+    }
+
+    private void HideBackdrop()
+    {
+        BackdropLayer.IsVisible = false;
+        (BackdropImage.Source as Bitmap)?.Dispose();
+        BackdropImage.Source = null;
+    }
+
+    private void RedrawBackdrop()
+    {
+        if (BackdropLayer.IsVisible)
+        {
+            var old = BackdropImage.Source as Bitmap;
+            BackdropImage.Source = Backdrop.Of(DesignRoot);
+            old?.Dispose();
+        }
+    }
+
+    internal static Avalonia.Markup.Xaml.Styling.StyleInclude Motion() =>
+        new(new Uri("avares://UsbHelper/")) { Source = new Uri("avares://UsbHelper/V2Motion.axaml") };
 
     // The update popup (#131) is open exactly while the update model offers something.
     private void ShowUpdate(UpdateViewModel update)
@@ -254,9 +316,13 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         DesignRoot.IsVisible = design;
         WindowContent.IsVisible = !design;
         ThemeDialogs(design);
+        // A dialog open over the switch (Settings): the picture behind it belongs to the design that is now shown.
+        HideBackdrop();
+        ShowBackdrop(IsBlocked);
     }, fade);
 
     private Avalonia.Markup.Xaml.Styling.StyleInclude? dialogTheme;
+    private Avalonia.Markup.Xaml.Styling.StyleInclude? dialogMotion;
 
     // The new design's look reaches every dialog, wizard and popup drawn on the dialog layer, not only the page (owner 2026-12-22).
     // The classic design keeps its own look: the file is on the layer only while the new design is on.
@@ -266,10 +332,19 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         {
             dialogTheme = new Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://UsbHelper/")) { Source = new Uri("avares://UsbHelper/V2Theme.axaml") };
             DialogLayer.Styles.Add(dialogTheme);
+            if (!MotionPolicy.Reduced)
+            {
+                DialogLayer.Styles.Add(dialogMotion = Motion());
+            }
         }
         else if (!design && dialogTheme != null)
         {
             DialogLayer.Styles.Remove(dialogTheme);
+            if (dialogMotion != null)
+            {
+                DialogLayer.Styles.Remove(dialogMotion);
+                dialogMotion = null;
+            }
             dialogTheme = null;
         }
     }
@@ -579,24 +654,19 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         // Hiding the layer takes the focus from a dialog in it; it gets it back after.
         var focused = FocusManager?.GetFocusedElement();
         DialogLayer.IsVisible = false;
-        // Avalonia draws the content of a box with a shadow twice as large as it should be when the bitmap's scale is not 1
-        // (the V2 page card, whose content is the tree). The shadows are left out of a screenshot taken at another scale.
-        var shadowed = scale == 1 ? [] : this.GetSelfAndVisualDescendants().Select(box => (box, shadows: ShadowsOf(box))).Where(item => item.shadows.Count > 0).ToList();
-        foreach (var (box, _) in shadowed)
-        {
-            SetShadows(box, default);
-        }
+        var backdrop = BackdropLayer.IsVisible;
+        BackdropLayer.IsVisible = false;
+        // The shadows are left out of a screenshot taken at another scale (Shadows).
+        var shadows = scale == 1 ? null : Shadows.LeaveOut(this);
         try
         {
             bitmap.Render(this);
         }
         finally
         {
-            foreach (var (box, shadows) in shadowed)
-            {
-                SetShadows(box, shadows);
-            }
+            shadows?.Dispose();
             DialogLayer.IsVisible = true;
+            BackdropLayer.IsVisible = backdrop;
             if (focused is Visual visual && DialogLayer.IsVisualAncestorOf(visual))
             {
                 focused.Focus();
@@ -609,26 +679,6 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
     // Every screenshot is 2560 pixels wide: the runners' screens are small, so the window may come out narrower than the 1280 asked for.
     private const double ScreenshotWidth = 2560;
-
-    private static BoxShadows ShadowsOf(Visual visual) => visual switch
-    {
-        Border border => border.BoxShadow,
-        Avalonia.Controls.Presenters.ContentPresenter presenter => presenter.BoxShadow,
-        _ => default,
-    };
-
-    private static void SetShadows(Visual visual, BoxShadows shadows)
-    {
-        switch (visual)
-        {
-            case Border border:
-                border.BoxShadow = shadows;
-                break;
-            case Avalonia.Controls.Presenters.ContentPresenter presenter:
-                presenter.BoxShadow = shadows;
-                break;
-        }
-    }
 
     // #709: the README screenshots. At the window's default size, once the tree and displays are read (at most a minute),
     // with a few seconds for the layout to settle; then the app quits, with exit code 1 when the file could not be saved.

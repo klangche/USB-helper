@@ -14,6 +14,11 @@
         <SolidColorBrush x:Key="V2Line" Color="#E3E8F3" />
         <!-- The cards inside the tabs use this brush; here it is a soft tint of the page, not a grey. -->
         <SolidColorBrush x:Key="SystemControlPageBackgroundBaseLowBrush" Color="#F4F7FC" />
+        <!-- Depth: the selected tab, the header buttons and the white surfaces float a little above the canvas. -->
+        <SolidColorBrush x:Key="V2Pill" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="V2PillText" Color="#0062CC" />
+        <BoxShadows x:Key="V2Lift">0 1 3 0 #2A0A143C, 0 2 6 0 #180A143C</BoxShadows>
+        <BoxShadows x:Key="V2CardShadow">0 1 3 0 #1A0A143C, 0 4 14 0 #1F0A143C</BoxShadows>
       </ResourceDictionary>
       <ResourceDictionary x:Key="Dark">
         <SolidColorBrush x:Key="V2Canvas" Color="#0F1218" />
@@ -21,6 +26,11 @@
         <SolidColorBrush x:Key="V2Side" Color="#151A23" />
         <SolidColorBrush x:Key="V2Line" Color="#2A3140" />
         <SolidColorBrush x:Key="SystemControlPageBackgroundBaseLowBrush" Color="#202633" />
+        <!-- Depth: the selected tab, the header buttons and the white surfaces float a little above the canvas. -->
+        <SolidColorBrush x:Key="V2Pill" Color="#2A3242" />
+        <SolidColorBrush x:Key="V2PillText" Color="#4AA3FF" />
+        <BoxShadows x:Key="V2Lift">0 1 3 0 #70000000, 0 2 6 0 #40000000</BoxShadows>
+        <BoxShadows x:Key="V2CardShadow">0 1 3 0 #60000000, 0 4 14 0 #60000000</BoxShadows>
       </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
     <!-- This design's sizes for the kind mark in the tree (a small rounded tag like the ProAV mark) and the Results banner (smaller, quieter). -->
@@ -36,10 +46,10 @@
   </Styles.Resources>
   <!-- Every dialog, popup and wizard (InAppDialog) is drawn like the page: a rounded surface with a hairline and a soft shadow. -->
   <Style Selector="Border.dialogcard">
-    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="CornerRadius" Value="22" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
-    <Setter Property="BoxShadow" Value="0 14 44 0 #38000000" />
+    <Setter Property="BoxShadow" Value="0 2 6 0 #33000000, 0 30 80 0 #61050A23" />
     <Setter Property="Background" Value="{DynamicResource V2Surface}" />
     <Setter Property="Padding" Value="4" />
   </Style>
@@ -60,17 +70,26 @@
     <Style Selector="ListBox.nav ListBoxItem">
       <Setter Property="CornerRadius" Value="8" />
       <Setter Property="Padding" Value="12,9" />
-      <Setter Property="Margin" Value="0,3" />
+      <Setter Property="Margin" Value="3,3" />
       <Setter Property="FontSize" Value="14" />
       <Setter Property="MinHeight" Value="32" />
     </Style>
-    <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter">
-      <Setter Property="Background" Value="#1F007AFF" />
-      <Setter Property="Foreground" Value="#007AFF" />
+    <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter, ListBox.nav ListBoxItem:selected:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource V2Pill}" />
+      <Setter Property="Foreground" Value="{DynamicResource V2PillText}" />
+      <Setter Property="BoxShadow" Value="{DynamicResource V2Lift}" />
     </Style>
-    <Style Selector="ListBox.nav ListBoxItem:selected:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#2B007AFF" />
-      <Setter Property="Foreground" Value="#007AFF" />
+    <Style Selector="Button.popbtn /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.thiscomputer /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BoxShadow" Value="{DynamicResource V2Lift}" />
+    </Style>
+    <Style Selector="Border#StatusRail">
+      <Setter Property="BoxShadow" Value="{DynamicResource V2CardShadow}" />
+    </Style>
+    <!-- A group of related choices inside a popup sits on its own soft surface. -->
+    <Style Selector="Border.group">
+      <Setter Property="Background" Value="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="12,8" />
     </Style>
     <Style Selector="ToggleButton.thiscomputer">
       <Setter Property="CornerRadius" Value="12" />
@@ -132,7 +151,7 @@
       <Setter Property="Padding" Value="24" />
       <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="BoxShadow" Value="0 8 30 0 #10142040" />
+      <Setter Property="BoxShadow" Value="{DynamicResource V2CardShadow}" />
     </Style>
     <!-- The status panel's headings are medium, not bold, in this design. -->
     <Style Selector="app|ResultsArea TextBlock.head, app|ResultsArea TextBlock.headsemi">

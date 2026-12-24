@@ -134,6 +134,9 @@ public class InAppDialog : UserControl
         {
             switch (element)
             {
+                case DesignShell shell:
+                    shell.CloseCentred();
+                    break;
                 case Button { Flyout: { } flyout }:
                     flyout.Hide();
                     break;

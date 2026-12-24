@@ -15,6 +15,20 @@ public partial class DesignShell : UserControl
     public DesignShell()
     {
         InitializeComponent();
+        if (!MotionPolicy.Reduced)
+        {
+            Styles.Add(MainWindow.Motion());
+            RailOpen.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(220) }];
+        }
+        // The popups in the middle of the window get the same still, soft page behind them as a dialog.
+        foreach (var key in new[] { "GuidesFlyout", "SystemsFlyout" })
+        {
+            if (this.TryFindResource(key, out var found) && found is Avalonia.Controls.Primitives.FlyoutBase flyout)
+            {
+                flyout.Opened += (_, _) => (TopLevel.GetTopLevel(this) as MainWindow)?.ShowBackdrop(true, dim: true);
+                flyout.Closed += (_, _) => (TopLevel.GetTopLevel(this) as MainWindow)?.ShowBackdrop(false);
+            }
+        }
         // The status panel slides out over the content (Reduce Motion: it just appears).
         if (!MotionPolicy.Reduced)
         {
@@ -76,11 +90,27 @@ public partial class DesignShell : UserControl
     private void SetRail(bool open)
     {
         RailToggle.IsChecked = open;
+        // The panel's content fades in while the panel slides out.
+        if (open && !RailOpen.IsVisible && RailOpen.Transitions != null)
+        {
+            var fade = RailOpen.Transitions;
+            RailOpen.Transitions = null;
+            RailOpen.Opacity = 0;
+            RailOpen.Transitions = fade;
+            Dispatcher.UIThread.Post(() => RailOpen.Opacity = 1);
+        }
         RailOpen.IsVisible = open;
         RailClosed.IsVisible = !open;
         // Open, the panel is wider than its slot and grows leftwards over the content, with a soft shadow.
         StatusRail.Width = open ? 440 : 44;
-        StatusRail.BoxShadow = open ? BoxShadows.Parse("-6 10 40 0 #45000000") : default;
+        if (open)
+        {
+            StatusRail.BoxShadow = BoxShadows.Parse("-6 10 40 0 #45000000");
+        }
+        else
+        {
+            StatusRail.ClearValue(Border.BoxShadowProperty);
+        }
         // The arrow points right when the panel can be closed, left when it can be opened.
         RailArrow.Data = Geometry.Parse(open ? "M 3,2 L 7,6 L 3,10" : "M 7,2 L 3,6 L 7,10");
     }
@@ -116,6 +146,9 @@ public partial class DesignShell : UserControl
             SetRail(true);
         }
     }
+
+    /// <summary>Whether the open tab can show a camera picture.</summary>
+    internal bool ShowsCamera => Tabs.SelectedIndex == 1;
 
     private readonly DispatcherTimer blink = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private int lastRank;
@@ -274,11 +307,17 @@ public partial class DesignShell : UserControl
     private void OpenSystems(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => OpenCentred("SystemsFlyout");
 
     // The report dialog is drawn in the main window, under any open popup: close the systems popup first so Report is not hidden behind it.
-    private void ReportMachineClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private void ReportMachineClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => CloseCentred();
+
+    /// <summary>Closes the popups in the middle of the window; they are not a button's own flyout, so a dialog asks for this.</summary>
+    internal void CloseCentred()
     {
-        if (this.TryFindResource("SystemsFlyout", out var found) && found is Avalonia.Controls.Primitives.FlyoutBase flyout)
+        foreach (var key in new[] { "GuidesFlyout", "SystemsFlyout" })
         {
-            flyout.Hide();
+            if (this.TryFindResource(key, out var found) && found is Avalonia.Controls.Primitives.FlyoutBase flyout)
+            {
+                flyout.Hide();
+            }
         }
     }
 
