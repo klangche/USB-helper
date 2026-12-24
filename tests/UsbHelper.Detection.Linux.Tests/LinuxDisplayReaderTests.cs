@@ -36,5 +36,24 @@ public sealed class LinuxDisplayReaderTests : IDisposable
     }
 
     [Fact]
+    public void ADisplayLinkMonitorIsIndirect()
+    {
+        if (OperatingSystem.IsWindows()) return; // links need an elevated user there
+        Connector("card1-DVI-I-1", "connected", "enabled");
+        var device = Directory.CreateDirectory(Path.Combine(_root, "class", "drm", "card1", "device")).FullName;
+        Directory.CreateSymbolicLink(Path.Combine(device, "driver"), "../../../bus/platform/drivers/evdi");
+
+        Assert.Equal(MonitorOutput.Indirect, LinuxDisplayReader.ReadMonitors(_root)!.Single().Output);
+    }
+
+    [Fact]
+    public void TheFirmwarePictureAloneMeansUnknown()
+    {
+        Connector("card0-Unknown-1", "connected", "enabled");
+
+        Assert.Null(LinuxDisplayReader.ReadMonitors(_root));
+    }
+
+    [Fact]
     public void NoConnectorsMeansUnknownNotNone() => Assert.Null(LinuxDisplayReader.ReadMonitors(_root));
 }

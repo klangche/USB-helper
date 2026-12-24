@@ -20,7 +20,9 @@ public static class LinuxDisplayReader
             return null;
         }
         // cardN-TYPE-M is a connector; cardN and renderD128 are not.
-        var connectors = Directory.EnumerateDirectories(drm, "card*-*").Order(StringComparer.Ordinal).ToList();
+        // "Unknown" is the firmware's picture without a real graphics driver: it says nothing about what is connected.
+        var connectors = Directory.EnumerateDirectories(drm, "card*-*").Order(StringComparer.Ordinal)
+            .Where(connector => !Type(connector).StartsWith("Unknown", StringComparison.Ordinal)).ToList();
         return connectors.Count == 0 ? null : [.. connectors.Where(IsActive).Select(Monitor).OfType<DisplayMonitor>()];
     }
 
@@ -29,12 +31,13 @@ public static class LinuxDisplayReader
     private static DisplayMonitor? Monitor(string connector)
     {
         var id = Path.GetFileName(connector);
-        var type = id[(id.IndexOf('-') + 1)..];
+        var type = Type(connector);
         if (type.StartsWith("Writeback", StringComparison.Ordinal))
         {
             return null; // the driver writing a picture to memory, not a display
         }
-        var output = type.Split('-')[0] switch
+        // DisplayLink adapters (their evdi and udl drivers) name their connectors like real ones.
+        var output = Driver(connector) is "evdi" or "udl" ? MonitorOutput.Indirect : type.Split('-')[0] switch
         {
             "eDP" or "LVDS" or "DSI" => MonitorOutput.Internal,
             "HDMI" => MonitorOutput.Hdmi,
@@ -45,6 +48,16 @@ public static class LinuxDisplayReader
             _ => MonitorOutput.Other,
         };
         return new DisplayMonitor(id, Name(connector), output);
+    }
+
+    private static string Type(string connector) => Path.GetFileName(connector) is var name ? name[(name.IndexOf('-') + 1)..] : "";
+
+    // cardN/device/driver is a link to the graphics driver.
+    private static string? Driver(string connector)
+    {
+        var card = Path.GetFileName(connector).Split('-')[0];
+        var link = new DirectoryInfo(Path.Combine(Path.GetDirectoryName(connector)!, card, "device", "driver"));
+        return link.LinkTarget is { } target ? Path.GetFileName(target) : null;
     }
 
     // The EDID's display product name: an 18-byte descriptor starting 00 00 00 FC, text from byte 5, ended by a newline
