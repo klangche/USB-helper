@@ -127,6 +127,11 @@
     "popups": 0,
     "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
   },
+  "V2Motion.axaml": {
+    "kind": "theme",
+    "popups": 0,
+    "how": "The new design's motion for dialogs, popups, menus and the tab pill. Included by the shell and the dialog layer, not with reduced motion."
+  },
   "V2Theme.axaml": {
     "kind": "theme",
     "popups": 0,

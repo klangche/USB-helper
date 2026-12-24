@@ -48,6 +48,7 @@
                  Report laptop sits last (#189): the profile on the clipboard, the project's form in the browser (#487) and a popup. -->
             <!-- One menu (owner 2026-12-18): the systems on top, then the computers to simulate. A fixed size, so the menu never jumps while searching or ticking. -->
             <StackPanel Spacing="8" Width="720">
+            <Border Classes="group">
             <ItemsControl ItemsSource="{Binding PlatformGroups}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:PlatformGroup">
@@ -69,11 +70,12 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <Separator />
-              <ScrollViewer Height="360" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            </Border>
+            <Border Classes="group">
+              <ScrollViewer Height="330" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                 <app:ComputerPickerView DataContext="{Binding ComputerList}" />
               </ScrollViewer>
-              <Separator />
+            </Border>
               <Button Content="{x:Static res:Strings.ExportProfile}" Command="{Binding ExportProfileCommand}" Click="ReportMachineClick" HorizontalAlignment="Stretch" />
             </StackPanel>
           </Flyout>
