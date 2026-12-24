@@ -1,29 +1,33 @@
 name: Screenshot
-description: One PNG per V2 tab from an app that is already built (#830), uploaded for screenshots-publish.yml.
+description: One PNG per V2 tab, in dark and in light, from an app that is already built (#830), uploaded for screenshots-publish.yml.
 inputs:
   app:
     description: Command that starts the built app.
     required: true
-  file:
-    description: windows-dark.png or macos-light.png.
+  system:
+    description: windows, macos or linux. The files are named <system>-<dark|light>[-<tab>].png.
     required: true
-  theme:
-    description: dark or light.
-    required: true
+  prefix:
+    description: Command that wraps the app, such as "xvfb-run -a" on Linux.
+    required: false
+    default: ""
 runs:
   using: composite
   steps:
     - shell: bash
       env:
         APP: ${{ inputs.app }}
-        FILE: ${{ inputs.file }}
-        THEME: ${{ inputs.theme }}
+        SYSTEM: ${{ inputs.system }}
+        PREFIX: ${{ inputs.prefix }}
       run: |
         mkdir -p shots
-        $APP --screenshot "$PWD/shots/$FILE" --theme "$THEME" --design --tab Tree,Overview,Tests,Log,Export,Settings,About
-        # The README shows the plain name, so it follows the Setup tab (the tree).
-        cp "shots/${FILE%.png}-tree.png" "shots/$FILE"
+        for theme in dark light; do
+          # Every picture is 2560x1440 whatever the screen: the app lays its content out at 1280x720 itself.
+          $PREFIX $APP --screenshot "$PWD/shots/$SYSTEM-$theme.png" --theme "$theme" --design --tab Tree,Overview,Tests,Log,Export,Settings,About
+          # The README shows the plain name, so it follows the Setup tab (the tree).
+          cp "shots/$SYSTEM-$theme-tree.png" "shots/$SYSTEM-$theme.png"
+        done
     - uses: actions/upload-artifact@v7
       with:
-        name: screenshot-${{ inputs.file }}
+        name: screenshot-${{ inputs.system }}
         path: shots/*.png

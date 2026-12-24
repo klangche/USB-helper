@@ -26,6 +26,17 @@ jobs:
           merge-multiple: true
           path: shots
 
+      # One looping animated WebP per system that has both its dark and its light picture, fading between them (README).
+      # Only for pushes to main and dev: a pull request needs no animation.
+      - name: Animations
+        if: github.event_name != 'pull_request'
+        run: |
+          for system in windows macos linux; do
+            [ -f "shots/$system-light.png" ] && [ -f "shots/$system-dark.png" ] || continue
+            command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
+            release/screenshots-animation.sh "shots/$system-light.png" "shots/$system-dark.png" "shots/$system.webp"
+          done
+
       - name: Push to the screenshots branch
         env:
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -35,7 +46,7 @@ jobs:
           if ! ls shots/*.png >/dev/null 2>&1; then echo "::warning::No screenshot was taken."; exit 0; fi
           if [ -n "$PR" ]; then dest="pr/$PR"; else dest="$BRANCH"; fi
           [ "$dest" = main ] || [ "$dest" = dev ] || [ -n "$PR" ] || { echo "Only main, dev and pull requests."; exit 0; }
-          release/screenshots-branch.sh "$dest" shots/*.png
+          release/screenshots-branch.sh "$dest" shots/*
 
       - name: Comment on the pull request
         if: github.event_name == 'pull_request'

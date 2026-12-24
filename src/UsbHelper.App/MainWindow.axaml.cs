@@ -642,14 +642,25 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     internal string? ExportResultText => ExportResult.Text;
 
     /// <summary>The window as drawn now, as PNG, for an export.</summary>
-    internal byte[] TakeScreenshot(double? scale = null) => Screenshot(scale);
+    internal byte[] TakeScreenshot(double? scale = null, Size? layoutSize = null) => Screenshot(scale, layoutSize);
 
     // The window's content as drawn, at the screen's scale, as PNG; an open log or PDF is not part of it, as it was not when
     // those were windows of their own (#637).
-    private byte[] Screenshot(double? renderScale = null)
+    // With a layout size, the content is laid out at that size for the picture, whatever size the window has: a runner's small
+    // screen then does not change the picture. The window itself is not resized; its layout is made again afterwards.
+    private byte[] Screenshot(double? renderScale = null, Size? layoutSize = null)
     {
         var scale = renderScale ?? RenderScaling;
-        var size = new PixelSize((int)Math.Ceiling(Bounds.Width * scale), (int)Math.Ceiling(Bounds.Height * scale));
+        var logical = layoutSize ?? Bounds.Size;
+        var size = new PixelSize((int)Math.Ceiling(logical.Width * scale), (int)Math.Ceiling(logical.Height * scale));
+        var root = Content as Control;
+        var laidOut = layoutSize is not null && root is not null;
+        var before = root?.Bounds ?? default;
+        if (laidOut)
+        {
+            root!.Measure(logical);
+            root.Arrange(new Rect(logical));
+        }
         using var bitmap = new RenderTargetBitmap(size, new Vector(96 * scale, 96 * scale));
         // Hiding the layer takes the focus from a dialog in it; it gets it back after.
         var focused = FocusManager?.GetFocusedElement();
@@ -660,10 +671,29 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         var shadows = scale == 1 ? null : Shadows.LeaveOut(this);
         try
         {
-            bitmap.Render(this);
+            if (laidOut)
+            {
+                // The window's own background first: the content alone is drawn without it.
+                using (var context = bitmap.CreateDrawingContext(true))
+                {
+                    context.DrawRectangle(Background ?? Avalonia.Media.Brushes.Transparent, null, new Rect(logical));
+                }
+                bitmap.Render(root!);
+            }
+            else
+            {
+                bitmap.Render(this);
+            }
         }
         finally
         {
+            if (laidOut)
+            {
+                // Back to the layout the window gave it, at once: the window's own pass may not come before the next look.
+                root!.Measure(before.Size);
+                root.Arrange(before);
+                InvalidateMeasure();
+            }
             shadows?.Dispose();
             DialogLayer.IsVisible = true;
             BackdropLayer.IsVisible = backdrop;
@@ -677,8 +707,10 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         return png.ToArray();
     }
 
-    // Every screenshot is 2560 pixels wide: the runners' screens are small, so the window may come out narrower than the 1280 asked for.
-    private const double ScreenshotWidth = 2560;
+    // Every CI screenshot is 2560x1440: the content laid out at 1280x720 and drawn at twice the scale, on every system, whatever the
+    // size of the runner's small screen (and so the same size for a GIF of light and dark).
+    private static readonly Size ScreenshotLayout = new(1280, 720);
+    private const double ScreenshotScale = 2;
 
     // #709: the README screenshots. At the window's default size, once the tree and displays are read (at most a minute),
     // with a few seconds for the layout to settle; then the app quits, with exit code 1 when the file could not be saved.
@@ -687,7 +719,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         Opened += async (_, _) =>
         {
             WindowState = WindowState.Normal;
-            // Asked for 16:9 at twice the scale, 2560x1440: sharp on a big screen and a size the Store takes (1366x768 to 3840x2160). A small runner screen gives a smaller window.
+            // The picture is laid out at its own size (Screenshot), so the window's size does not matter; this is only for the live view.
             Width = 1280;
             Height = 720;
             var started = DateTime.UtcNow;
@@ -708,12 +740,12 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                             throw new IOException($"--tab {tab}: there is no such tab.");
                         }
                         await Task.Delay(TimeSpan.FromSeconds(2));
-                        await File.WriteAllBytesAsync(Path.ChangeExtension(file, null) + "-" + tab.ToLowerInvariant() + Path.GetExtension(file), Screenshot(ScreenshotWidth / Bounds.Width));
+                        await File.WriteAllBytesAsync(Path.ChangeExtension(file, null) + "-" + tab.ToLowerInvariant() + Path.GetExtension(file), Screenshot(ScreenshotScale, ScreenshotLayout));
                     }
                 }
                 else
                 {
-                    await File.WriteAllBytesAsync(file, Screenshot(ScreenshotWidth / Bounds.Width));
+                    await File.WriteAllBytesAsync(file, Screenshot(ScreenshotScale, ScreenshotLayout));
                 }
                 quit(0);
             }

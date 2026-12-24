@@ -135,12 +135,11 @@ jobs:
       - name: Screenshots
         if: github.event_name == 'push'
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 12
         uses: ./.github/actions/screenshot
         with:
           app: publish/UsbHelper.exe
-          file: windows-dark.png
-          theme: dark
+          system: windows
 
       # Signing (#112) adds one step here: sign USB-helper.exe, UsbHelper.exe and the project's own DLLs before they are
       # packaged, and one after "MSI": sign the .msi.
