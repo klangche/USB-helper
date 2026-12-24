@@ -122,7 +122,7 @@
                           <TextBlock Text="{x:Static res:Strings.ProAvMark}" Foreground="White" FontSize="8" FontWeight="SemiBold" />
                         </Border>
                         <!-- #397: the philosophy's details sit behind one ⓘ: its rules, sign-off and source on hover, everything on click. -->
-                        <Button Content="ⓘ" IsVisible="{Binding HasInfo}" Padding="2,0" Background="Transparent" BorderThickness="0"
+                        <Button Classes="plain" Content="ⓘ" IsVisible="{Binding HasInfo}" Padding="2,0" Background="Transparent" BorderThickness="0"
                                 VerticalAlignment="Center" ToolTip.Tip="{Binding Detail}" AutomationProperties.Name="{x:Static res:Strings.GuideInfoButtonTip}"
                                 AutomationProperties.HelpText="{Binding Detail}">
                           <Button.Flyout>
@@ -151,7 +151,7 @@
                       <!-- An operating system or chip the selected philosophy does not cover stays clickable; the results name it (#453). -->
                       <DockPanel>
                         <!-- The name ticks or unticks all of its chips (#295); a plain word, not a button look. -->
-                        <Button Classes="word" Content="{Binding Name}" DockPanel.Dock="Left" Margin="0,0,12,0" Command="{Binding ToggleAll}" Width="120" FontWeight="SemiBold"
+                        <Button Classes="word plain" Content="{Binding Name}" DockPanel.Dock="Left" Margin="0,0,12,0" Command="{Binding ToggleAll}" Width="120" FontWeight="SemiBold"
                                 VerticalAlignment="Center" Cursor="Hand">
                           <Button.Styles>
                             <!-- Plain text in every state: no box, no hover or pressed background. -->

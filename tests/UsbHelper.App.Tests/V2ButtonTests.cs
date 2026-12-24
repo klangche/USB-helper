@@ -1,0 +1,89 @@
+using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.LogicalTree;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+
+namespace UsbHelper.App.Tests;
+
+/// <summary>The V2 buttons and the page card (design/THEME.md, "Buttons").</summary>
+[Collection("Headless")]
+public class V2ButtonTests
+{
+    private static Window Shown(Control content)
+    {
+        var window = new Window { Content = content, Width = 600, Height = 400 };
+        window.Styles.Add(new StyleInclude(new Uri("avares://UsbHelper/")) { Source = new Uri("avares://UsbHelper/V2Theme.axaml") });
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return window;
+    }
+
+    private static ContentPresenter Face(Button button) =>
+        button.GetVisualDescendants().OfType<ContentPresenter>().First(each => each.Name == "PART_ContentPresenter");
+
+    [Fact]
+    public async Task AButtonIsLiftedWhenItCanBePressedAndFlatWhenItCannot()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var on = new Button { Content = "On" };
+            var off = new Button { Content = "Off", IsEnabled = false };
+            var plain = new Button { Content = "Plain", Classes = { "plain" }, Background = Brushes.Transparent };
+            var window = Shown(new StackPanel { Children = { on, off, plain } });
+
+            Assert.NotEqual(default, Face(on).BoxShadow);
+            Assert.Equal(Colors.White, Assert.IsAssignableFrom<ISolidColorBrush>(Face(on).Background).Color);
+            Assert.Equal(default, Face(off).BoxShadow);
+            Assert.Equal(default, Face(plain).BoxShadow);
+            window.Close();
+        }, CancellationToken.None);
+    }
+
+    // Avalonia shows every other page in a second presenter while pages have a transition.
+    [Fact]
+    public async Task EveryPageSitsOnTheCardAlsoAfterATabSwitch()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var tabs = new TabControl { Name = "Tabs", PageTransition = new CrossFade(TimeSpan.FromMilliseconds(1)) };
+            tabs.Items.Add(new TabItem { Header = "a", Content = new TextBlock { Text = "a" } });
+            tabs.Items.Add(new TabItem { Header = "b", Content = new TextBlock { Text = "b" } });
+            var window = Shown(tabs);
+
+            var hosts = tabs.GetVisualDescendants().OfType<ContentPresenter>()
+                .Where(each => each.Name is "PART_SelectedContentHost" or "PART_SelectedContentHost2").ToList();
+            Assert.Equal(2, hosts.Count);
+            Assert.All(hosts, host => Assert.Equal(new CornerRadius(20), host.CornerRadius));
+            window.Close();
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task ThisComputerReadsAsOneSentenceInBothStates()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var shell = new DesignShell();
+            var window = new Window { Content = shell, Width = 1280, Height = 720 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var toggle = shell.GetLogicalDescendants().OfType<ToggleButton>().Single(each => each.Classes.Contains("thiscomputer"));
+
+            Assert.Equal("This computer, not measured", AutomationProperties.GetName(toggle));
+            toggle.IsChecked = true;
+            Assert.Equal("This computer, measured", AutomationProperties.GetName(toggle));
+            window.Close();
+        }, CancellationToken.None);
+    }
+}

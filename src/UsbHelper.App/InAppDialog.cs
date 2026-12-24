@@ -245,7 +245,7 @@ public class InAppDialog : UserControl
         title.Bind(TextBlock.TextProperty, this.GetObservable(TitleProperty));
         var close = new Button
         {
-            Classes = { "dialogclose" },
+            Classes = { "dialogclose", "plain" },
             Content = "✕",
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
