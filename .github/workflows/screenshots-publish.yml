@@ -26,6 +26,16 @@ jobs:
           merge-multiple: true
           path: shots
 
+      # The pictures once came out flat (no shadow under the page card): nothing is published that has none.
+      - name: Check the shadows
+        run: |
+          # No pictures (a Mac job that got no runner) is not this check's failure.
+          shopt -s nullglob
+          pictures=(shots/*-light.png shots/*-dark.png)
+          [ ${#pictures[@]} -gt 0 ] || { echo "No pictures to check."; exit 0; }
+          python3 -m pip install -q pillow
+          python3 release/check-shadow.py "${pictures[@]}"
+
       # One looping animated WebP per system that has both its dark and its light picture, fading between them (README).
       # Only for pushes to main and dev: a pull request needs no animation.
       - name: Animations

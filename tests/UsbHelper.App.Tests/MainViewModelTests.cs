@@ -540,6 +540,19 @@ public class MainViewModelTests
         Assert.Equal(["MacBook Pro (MacBookPro18,1)", "MacBook Pro (MacBookPro18,2)"], twins.Select(twin => twin.ShortLabel));
     }
 
+    [Theory]
+    [InlineData(null, null, "")]
+    [InlineData("Dell Inc.", null, "Detected: Dell Inc.")]
+    [InlineData(null, "Latitude 7450", "Detected: Latitude 7450")]
+    [InlineData(" ", "", "")]
+    public void AMissingMakerOrModelIsLeftOutNeverCalledUnknown(string? maker, string? model, string expected)
+    {
+        var viewModel = new MainViewModel(null, [], new ComputerIdentity(maker, model));
+
+        Assert.Equal(expected, viewModel.DetectedComputer);
+        Assert.DoesNotContain("nknown", viewModel.DetectedComputerDetail);
+    }
+
     [Fact]
     public void TheWindowSaysBrandAndModel()
     {

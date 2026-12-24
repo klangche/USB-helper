@@ -661,14 +661,19 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             root!.Measure(logical);
             root.Arrange(new Rect(logical));
         }
-        using var bitmap = new RenderTargetBitmap(size, new Vector(96 * scale, 96 * scale));
+        // A laid-out picture is drawn at scale 1 with the content scaled up: a bitmap at another scale draws every shadow far too large
+        // (Shadows), so the shadows had to be left out; with the transform they stay, as in the window.
+        var scaleUp = laidOut && scale != 1;
+        var dpi = scaleUp ? 96 : 96 * scale;
+        using var bitmap = new RenderTargetBitmap(size, new Vector(dpi, dpi));
         // Hiding the layer takes the focus from a dialog in it; it gets it back after.
         var focused = FocusManager?.GetFocusedElement();
         DialogLayer.IsVisible = false;
         var backdrop = BackdropLayer.IsVisible;
         BackdropLayer.IsVisible = false;
         // The shadows are left out of a screenshot taken at another scale (Shadows).
-        var shadows = scale == 1 ? null : Shadows.LeaveOut(this);
+        var shadows = scale == 1 || scaleUp ? null : Shadows.LeaveOut(this);
+        Panel? inner = null, outer = null;
         try
         {
             if (laidOut)
@@ -676,9 +681,26 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 // The window's own background first: the content alone is drawn without it.
                 using (var context = bitmap.CreateDrawingContext(true))
                 {
-                    context.DrawRectangle(Background ?? Avalonia.Media.Brushes.Transparent, null, new Rect(logical));
+                    context.DrawRectangle(Background ?? Avalonia.Media.Brushes.Transparent, null, new Rect(new Size(size.Width, size.Height)));
                 }
-                bitmap.Render(root!);
+                if (scaleUp)
+                {
+                    // Only a visual inside the drawn one has its transform applied: the content goes in a panel that scales it.
+                    inner = new Panel { RenderTransformOrigin = RelativePoint.TopLeft, RenderTransform = new Avalonia.Media.ScaleTransform(scale, scale) };
+                    outer = new Panel();
+                    Content = null;
+                    inner.Children.Add(root!);
+                    outer.Children.Add(inner);
+                    Content = outer;
+                    outer.Measure(new Size(size.Width, size.Height));
+                    outer.Arrange(new Rect(0, 0, size.Width, size.Height));
+                    inner.Arrange(new Rect(logical));
+                    bitmap.Render(outer);
+                }
+                else
+                {
+                    bitmap.Render(root!);
+                }
             }
             else
             {
@@ -687,6 +709,12 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
         finally
         {
+            if (outer is not null)
+            {
+                inner!.Children.Clear();
+                outer.Children.Clear();
+                Content = root;
+            }
             if (laidOut)
             {
                 // Back to the layout the window gave it, at once: the window's own pass may not come before the next look.
