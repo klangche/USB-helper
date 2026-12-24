@@ -13,13 +13,15 @@ mkdir changes
 printf 'Type: Added\nStore: Already in the Store\n' > changes/1-old.md
 commit old && git tag v1.0.0
 printf 'Type: Fixed\n' > changes/2-internal.md
+mkdir -p tests/T src/App.Linux
+for f in tests/T/t.csproj src/App.Linux/l.csproj; do printf '<PackageReference Include="T" Version="1" />\n' > $f; done
 commit internal
 check "$("$script" v1.0.0)" "Small fixes and improvements." "internal work only"
 
 printf 'Type: Added\nStore: Camera test\n' > changes/3-camera.md
 printf 'Type: Fixed\nStore: Steadier tree\nStore-security: Reports hide serial numbers\n' > changes/4-tree.md
 printf 'Type: Security\nStore: Fixed a vulnerability\n' > changes/10-yaml.md
-printf '<PackageReference Include="A" Version="2" />\n' > app.csproj
+printf '<PackageReference Include="A" Version="2" />\n' > src/app.csproj
 commit new
 check "$("$script" v1.0.0)" "NEW FEATURES
 • Camera test

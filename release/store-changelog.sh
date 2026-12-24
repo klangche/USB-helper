@@ -18,8 +18,8 @@ while IFS= read -r file; do
   security+=${secure:+$secure$'\n'}
 done < <(git diff --no-renames --diff-filter=A --name-only "$prev" HEAD -- changes | sort -V)
 
-# Dependency updates (Dependabot) have no fragment.
-packages=$(git diff "$prev" HEAD -- '*.csproj' '*.props')
+# Dependency updates (Dependabot) have no fragment. Only what ships counts: not tests, not the unshipped Linux project.
+packages=$(git diff "$prev" HEAD -- 'src/*.csproj' 'Directory.*.props' ':(exclude)src/*Linux*')
 if grep -qE '^\+.*<Package(Reference|Version) ' <<< "$packages"; then
   security+="• Updated third-party components"$'\n'
 fi
