@@ -184,9 +184,9 @@ public sealed class UpdateViewModel(
             : new UpdateChoice(string.Format(CultureInfo.CurrentCulture, Strings.UpdateToBeta, beta.Version), new(() => _ = InstallAsync(beta))))
         .ToList() ?? [];
 
-    /// <summary>The hint that a choice opens the release page (portable, macOS that cannot replace itself); null when it installs or with nothing to choose.</summary>
+    /// <summary>The hint that a choice opens the release page (portable, Linux, macOS that cannot replace itself); null when it installs or with nothing to choose.</summary>
     public string? Note => !opensReleasePage || (found?.Stable == null && found?.Betas.Count is null or 0) ? null
-        : kind == UpdateKind.MacOs ? Strings.UpdateMacOsNote : Strings.UpdatePortableNote;
+        : kind switch { UpdateKind.MacOs => Strings.UpdateMacOsNote, UpdateKind.Linux => Strings.UpdateLinuxNote, _ => Strings.UpdatePortableNote };
 
     /// <summary>The download's progress, or why the update failed.</summary>
     public string? Status

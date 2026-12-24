@@ -153,7 +153,7 @@ public partial class App : Application
         // Installed by the .msi (#124) or unzipped (#123): the update takes the matching release asset.
         // The app runs from the app folder below USB-helper.exe (#130).
         // The Store's MSIX (#721): the Store updates the app, so it gets no update check, menu item or update settings.
-        var kind = OperatingSystem.IsMacOS() ? UpdateKind.MacOs : UpdateKinds.For(UpdateKinds.TopFolder(AppContext.BaseDirectory), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), UpdateKinds.IsPackaged());
+        var kind = OperatingSystem.IsMacOS() ? UpdateKind.MacOs : OperatingSystem.IsLinux() ? UpdateKind.Linux : UpdateKinds.For(UpdateKinds.TopFolder(AppContext.BaseDirectory), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), UpdateKinds.IsPackaged());
         // macOS (#450): the app replaces itself from the next .dmg, unless its bundle's folder is not writable.
         var bundle = kind == UpdateKind.MacOs ? MacOsInstall.Bundle(AppContext.BaseDirectory) : null;
         var cannotInstall = kind == UpdateKind.MacOs ? MacOsInstall.CannotReplace(bundle) : null;
@@ -163,6 +163,7 @@ public partial class App : Application
             UpdateKind.MacOs when cannotInstall == null => "macOS app; updates use the .dmg",
             UpdateKind.MacOs => $"macOS app; updates open the release page: {cannotInstall}",
             UpdateKind.Store => "Microsoft Store app; the Store updates it",
+            UpdateKind.Linux => "Linux app; updates open the release page",
             _ => "Portable; updates open the release page",
         });
         // The script reports a failed install, after this app had quit, through a file the next start reads.

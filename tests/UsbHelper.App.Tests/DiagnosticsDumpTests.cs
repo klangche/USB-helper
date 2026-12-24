@@ -36,6 +36,11 @@ public class DiagnosticsDumpTests
     }
 
     [Fact]
+    public void TheLinuxKernelLogLosesSerialsAndHardwareAddresses() =>
+        Assert.Equal("usb 1-2: SerialNumber: <removed>\neth0 at <mac>\n/home/<user>/x",
+            DiagnosticsDump.Redact("usb 1-2: SerialNumber: 0123ABC\neth0 at 00:e0:4c:68:00:01\n/home/anna/x"));
+
+    [Fact]
     public void ALineWithoutASerialIsKept() =>
         Assert.Equal("\"IOClass\" = \"IOThunderboltPort\"", DiagnosticsDump.Redact("\"IOClass\" = \"IOThunderboltPort\""));
 }

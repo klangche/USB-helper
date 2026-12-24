@@ -10,7 +10,7 @@ public sealed record DumpCommand(string Section, string Name, string File, param
 
 /// <summary>
 /// diagnostics.json (#761), saved from the settings window: the raw data of this computer, grouped in named sections, so features
-/// can be built and checked from one export on Windows and macOS without running commands by hand (USB4 link speed,
+/// can be built and checked from one export on Windows, macOS and Linux without running commands by hand (USB4 link speed,
 /// fault reasons, system log events, power, drivers, displays, audio and video). Read-only commands, no administrator
 /// rights. Layout: <c>schema_version</c>, <c>os</c>, and <c>sections</c>, an object of section name to a list of
 /// <c>{name, output}</c> or <c>{name, error}</c>. A reader ignores sections it does not know and treats a missing one as
@@ -32,7 +32,7 @@ public static partial class DiagnosticsDump
 
     /// <summary>The commands of the operating system this runs on; none on an unsupported one.</summary>
     public static IReadOnlyList<DumpCommand> Commands() =>
-        OperatingSystem.IsMacOS() ? MacCommands : OperatingSystem.IsWindows() ? WindowsCommands : [];
+        OperatingSystem.IsMacOS() ? MacCommands : OperatingSystem.IsWindows() ? WindowsCommands : OperatingSystem.IsLinux() ? LinuxCommands : [];
 
     private static DumpCommand Mac(string section, string name, string file, params string[] arguments) => new(section, name, file, arguments);
 
@@ -63,6 +63,34 @@ public static partial class DiagnosticsDump
         Profiler("storage", "SPNVMeDataType"),
         Mac("events", "log show, usb and overcurrent, last 10 minutes", "/usr/bin/log", "show", "--last", "10m", "--style", "compact",
             "--predicate", "subsystem CONTAINS \"usb\" OR eventMessage CONTAINS[c] \"overcurrent\" OR eventMessage CONTAINS[c] \"enumerat\""),
+    ];
+
+    private static DumpCommand Shell(string section, string name, string script) => new(section, name, "/bin/sh", "-c", "exec 2>&1; " + script);
+
+    // The named attributes of every folder in a /sys class or bus. Only these are read, so no serial number or id comes along.
+    private static DumpCommand Attributes(string section, string name, string folder, string attributes) => Shell(section, name,
+        $"for d in {folder}/*; do [ -e \"$d\" ] || continue; echo \"== ${{d##*/}}\"; for a in {attributes}; do "
+        + "v=$(cat \"$d/$a\" 2>/dev/null) && echo \"$a=$v\"; done; done");
+
+    // All without root. The kernel log is read without its time and computer name (-o cat).
+    internal static readonly DumpCommand[] LinuxCommands =
+    [
+        Shell("system", "distribution", "cat /etc/os-release"),
+        Shell("system", "kernel", "uname -srm"),
+        Attributes("system", "firmware", "/sys/class/dmi", "sys_vendor product_name bios_version bios_date"),
+        Shell("usb", "lsusb", "lsusb"),
+        Shell("usb", "lsusb tree with drivers", "lsusb -t"),
+        Attributes("usb", "USB devices", "/sys/bus/usb/devices",
+            "idVendor idProduct manufacturer product speed version rx_lanes tx_lanes bDeviceClass bInterfaceClass bMaxPower removable authorized"),
+        Attributes("thunderbolt", "Thunderbolt and USB4 devices", "/sys/bus/thunderbolt/devices",
+            "vendor_name device_name generation rx_speed rx_lanes tx_speed tx_lanes authorized"),
+        Attributes("power", "power supplies", "/sys/class/power_supply", "type status capacity online"),
+        Attributes("displays", "display connectors", "/sys/class/drm", "status enabled"),
+        Shell("audio_video", "sound cards", "cat /proc/asound/cards"),
+        Attributes("audio_video", "cameras", "/sys/class/video4linux", "name"),
+        Attributes("storage", "drives", "/sys/class/block", "removable size"),
+        Shell("events", "kernel log, usb and overcurrent, last 10 minutes",
+            "log=$(journalctl -k --since=-10min -o cat --no-pager) || { echo \"$log\"; exit 1; }; printf '%s\\n' \"$log\" | grep -iE 'usb|over-?current|enumerat' || true"),
     ];
 
     private static DumpCommand Windows(string section, string name, string script) =>
@@ -160,14 +188,22 @@ public static partial class DiagnosticsDump
 
     /// <summary>Serial numbers, hardware ids and user names in folder paths out: a serial property's value, and the serial part of a Windows USB instance id.</summary>
     public static string Redact(string text) =>
-        UserFolder().Replace(Ids().Replace(InstanceSerial().Replace(Serial().Replace(text, "$1\"<removed>\""), "$1<removed>"), "$1\"<removed>\""), "$1<user>");
+        HardwareAddress().Replace(KernelSerial().Replace(UserFolder().Replace(Ids().Replace(InstanceSerial().Replace(Serial().Replace(text, "$1\"<removed>\""), "$1<removed>"), "$1\"<removed>\""), "$1<user>"), "$1<removed>"), "<mac>");
 
     // Hardware and provisioning ids ("platform_UUID", "Hardware UUID", "provisioning_UDID").
     [GeneratedRegex(@"((?:platform_UUID|hardware[ _]UUID|provisioning_UDID|Provisioning UDID)[^=:\n]*[""']?\s*[=:]\s*)""[^""\n]*""", RegexOptions.IgnoreCase)]
     private static partial Regex Ids();
 
-    // The user's name in a folder path: C:\Users\name, /Users/name, JSON-escaped or not.
-    [GeneratedRegex(@"((?:[A-Za-z]:\\{1,2}Users\\{1,2}|/Users/))[^\s""\\/]+", RegexOptions.IgnoreCase)]
+    // The Linux kernel log's "usb 1-2: SerialNumber: ABC123".
+    [GeneratedRegex(@"(SerialNumber: )[^\r\n]+")]
+    private static partial Regex KernelSerial();
+
+    // A network adapter's hardware address, as the kernel log writes it.
+    [GeneratedRegex(@"\b(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\b", RegexOptions.IgnoreCase)]
+    private static partial Regex HardwareAddress();
+
+    // The user's name in a folder path: C:\Users\name, /Users/name, /home/name, JSON-escaped or not.
+    [GeneratedRegex(@"((?:[A-Za-z]:\\{1,2}Users\\{1,2}|/Users/|/home/|/media/))[^\s""\\/]+", RegexOptions.IgnoreCase)]
     private static partial Regex UserFolder();
 
     // "Serial Number" = "..."  /  "kUSBSerialNumberString" = "..."  /  "USB Serial Number": "..."
