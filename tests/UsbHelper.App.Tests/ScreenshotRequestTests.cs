@@ -41,4 +41,11 @@ public class ScreenshotRequestTests
     [InlineData("--screenshot", "a.png", "--theme", "blue")]
     public void BadArgumentsFail(params string[] args) =>
         Assert.Throws<ArgumentException>(() => ScreenshotRequest.Parse(args));
+
+    [Fact]
+    public void ExampleAsksForTheFixedSetup()
+    {
+        Assert.True(ScreenshotRequest.Parse(["--screenshot", "a.png", "--example"])!.Example);
+        Assert.False(ScreenshotRequest.Parse(["--screenshot", "a.png"])!.Example);
+    }
 }
