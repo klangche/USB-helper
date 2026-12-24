@@ -252,7 +252,8 @@ internal static class ReportTree
             if (!limit.IsMax)
             {
                 paint.StrokeCap = SKStrokeCap.Round;
-                paint.PathEffect = SKPathEffect.CreateDash([0.01f, 2.4f], 0);
+                // Seven dots to a row, so they carry on evenly into the next row.
+                paint.PathEffect = SKPathEffect.CreateDash([0.01f, (TierRow / 7) - 0.01f], 0);
             }
             canvas.DrawLine(x, top, x, bottom, paint);
         }
@@ -276,9 +277,10 @@ internal static class ReportTree
         {
             var teal = SKColor.Parse("#00A6C8");
             var to = RulerX(rulerLeft, Math.Clamp(with, 1, 7));
-            using var dotted = ReportPdf.Line(teal, 2);
-            dotted.PathEffect = SKPathEffect.CreateDash([0.8f, 2], 0);
-            canvas.DrawLine(at + 3, middle, to, middle, dotted);
+            for (var dot = at + (RulerColumn / 4); dot <= to - 4; dot += RulerColumn / 4)
+            {
+                ReportPdf.Dot(canvas, dot, middle, 1, teal);
+            }
             using var ring = ReportPdf.Line(teal, 1);
             canvas.DrawCircle(to, middle, 3, ring);
         }

@@ -106,7 +106,7 @@ public sealed class TierBar : Control
         var margin = Math.Max(0, area.Bounds.Width - right.X);
         if (Math.Abs(Margin.Right - margin) > 0.5)
         {
-            Margin = new Thickness(0, 0, margin, 2);
+            Margin = new Thickness(0, 0, margin, 0); // No gap under it: the lines run on into the rows.
         }
     }
 
@@ -137,9 +137,31 @@ public sealed class TierBar : Control
 
     private double X(double tier) => (tier - 0.5) * Column;
 
+    // A tree row's height in TreeArea: the dots are spaced to divide it, so they continue evenly from row to row.
+    private const int RowHeight = 24;
+
+    /// <summary>
+    /// The dotted limit line's dots between <paramref name="top"/> and <paramref name="height"/>, in device pixels. The step
+    /// divides a row at this scaling, and the dots count from the bottom, so the next row carries on with the same gap,
+    /// also under the header and the computer's line, whatever their height.
+    /// </summary>
+    internal static (IReadOnlyList<int> Tops, int Size) Dots(double top, double height, double scale)
+    {
+        var row = (int)Math.Round(RowHeight * scale);
+        var step = Enumerable.Range(3, row - 2).Where(each => row % each == 0).MinBy(each => Math.Abs(each - (3 * scale)));
+        var size = (int)Math.Round(step / 2.0);
+        var tops = new List<int>();
+        for (var y = (int)Math.Round(height * scale) - step + ((step - size) / 2); y >= top * scale; y -= step)
+        {
+            tops.Insert(0, y);
+        }
+        return (tops, size);
+    }
+
     public override void Render(DrawingContext context)
     {
         var h = Bounds.Height;
+        var scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         var ink = (this.TryFindResource("SystemControlForegroundBaseHighBrush", ActualThemeVariant, out var found) ? found as IBrush : null) ?? Brushes.Gray;
         if (!IsHeader)
         {
@@ -159,13 +181,17 @@ public sealed class TierBar : Control
                 {
                     var upTo = Math.Clamp(with, 1, Tiers);
                     var colour = new SolidColorBrush(Color.Parse("#00A6C8"));
-                    context.DrawLine(new Pen(colour, 3, new DashStyle([0.7, 1.6], 0), PenLineCap.Round), new Point(X(shown) + 4.5, mid), new Point(X(upTo), mid));
+                    // Round dots at one fixed pitch in whole device pixels, so every dot and gap is the same at any length.
+                    var pitch = Math.Round(6 * scale) / scale;
+                    for (var dot = X(shown) + pitch; dot <= X(upTo) - 6; dot += pitch)
+                    {
+                        context.DrawEllipse(colour, null, new Point(dot, mid), 1.4, 1.4);
+                    }
                     context.DrawEllipse(null, new Pen(colour, 1.75), new Point(X(upTo), mid), 4.5, 4.5);
                 }
             }
         }
         // The philosophy's lines run through every row, so together they are one line down the tree.
-        var dotted = new DashStyle([0.01, 2.2], 0); // Round caps make these plain dots, all of one size.
         foreach (var line in Lines ?? [])
         {
             // The line runs through the middle of the tier the limit allows, under its number.
@@ -174,7 +200,20 @@ public sealed class TierBar : Control
             var colour = line.IsMax ? MaxInk() : new SolidColorBrush(Color.Parse(StatusColors.Hex(ConnectionStatus.Orange)));
             using (context.PushOpacity(0.8))
             {
-                context.DrawLine(line.IsMax ? new Pen(colour, 1) : new Pen(colour, 1.4, dotted, PenLineCap.Round), new Point(x, IsHeader ? TagRow : 0), new Point(x, h));
+                var top = IsHeader ? TagRow : 0;
+                if (line.IsMax)
+                {
+                    context.DrawLine(new Pen(colour, 1), new Point(x, top), new Point(x, h));
+                }
+                else
+                {
+                    var (tops, size) = Dots(top, h, scale);
+                    var left = Math.Round((x * scale) - (size / 2.0)) / scale;
+                    foreach (var y in tops)
+                    {
+                        context.DrawRectangle(colour, null, new Rect(left, y / scale, size / scale, size / scale), size / scale / 2, size / scale / 2);
+                    }
+                }
             }
         }
         if (IsHeader)

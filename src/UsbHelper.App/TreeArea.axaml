@@ -9,7 +9,7 @@
              x:DataType="vm:MainViewModel">
       <DockPanel>
         <!-- The ruler's numbers above the bars (new design only). -->
-        <app:TierBar DockPanel.Dock="Top" IsHeader="True" Lines="{Binding Roots[0].BarLines}" Width="126" HorizontalAlignment="Right" Margin="0,0,8,2" />
+        <app:TierBar DockPanel.Dock="Top" IsHeader="True" Lines="{Binding Roots[0].BarLines}" Width="126" HorizontalAlignment="Right" Margin="0,0,8,0" />
         <TreeView ItemsSource="{Binding Roots}" SelectedItem="{Binding SelectedNode}" x:Name="Tree" ContextRequested="OpenCableMark"
                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <TreeView.Styles>
