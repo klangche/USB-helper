@@ -6,12 +6,12 @@ using Avalonia.VisualTree;
 
 namespace UsbHelper.App.Tests;
 
-/// <summary>The page card starts where the buttons above it do, and the status panel ends where their row does.</summary>
+/// <summary>On every page the card starts where the header row does and keeps the same right edge, and the status panel ends where that row does.</summary>
 [Collection("Headless")]
 public class PageEdgeTests
 {
     [Fact]
-    public async Task ThePageCardAndTheStatusPanelKeepTheEdgesOfTheTopRow()
+    public async Task EveryPageKeepsTheSameEdgesAndTheStatusPanelThoseOfTheTopRow()
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
         await session.Dispatch(() =>
@@ -24,12 +24,20 @@ public class PageEdgeTests
             var tabs = shell.FindControl<TabControl>("Tabs")!;
             var judging = shell.FindControl<StackPanel>("Judging")!;
             var rail = shell.FindControl<Border>("StatusRail")!;
-            var card = tabs.GetVisualDescendants().OfType<Control>().First(control => control.Name == "PART_SelectedContentHost");
-
-            double Left(Control control) => control.TranslatePoint(default, window)!.Value.X;
             var row = (Control)judging.Parent!;
-            Assert.Equal(Left(judging), Left(card));
-            Assert.Equal(Left(row) + row.Bounds.Width, Left(rail) + rail.Bounds.Width);
+            double Left(Control control) => control.TranslatePoint(default, window)!.Value.X;
+            var rights = new List<double>();
+            for (var tab = 0; tab < tabs.ItemCount; tab++)
+            {
+                tabs.SelectedIndex = tab;
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                var card = tabs.GetVisualDescendants().OfType<Control>().First(control => control.Name == "PART_SelectedContentHost");
+                Assert.Equal(Left(row), Left(card));
+                rights.Add(Left(card) + card.Bounds.Width);
+                Assert.Equal(Left(row) + row.Bounds.Width, Left(rail) + rail.Bounds.Width);
+            }
+            Assert.Single(rights.Distinct());
             window.Close();
         }, CancellationToken.None);
     }
