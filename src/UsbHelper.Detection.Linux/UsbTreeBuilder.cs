@@ -13,7 +13,11 @@ internal static class UsbTreeBuilder
     private const int HubClass = 9;
 
     /// <param name="folders">Filled with the node id of each hub and device by its sysfs folder, for the throughput reader.</param>
-    public static IReadOnlyList<UsbNode> Build(string sys, Dictionary<string, string>? folders = null)
+    /// <param name="overcurrents">
+    /// Each port's over-current count when it was first seen or last had a device, kept by the caller from read to read;
+    /// null when the caller does not show port faults.
+    /// </param>
+    public static IReadOnlyList<UsbNode> Build(string sys, Dictionary<string, string>? folders = null, IDictionary<string, int>? overcurrents = null)
     {
         var devices = Path.Combine(sys, "bus", "usb", "devices");
         if (!Directory.Exists(devices))
@@ -29,9 +33,38 @@ internal static class UsbTreeBuilder
         // Peers are named by their port folder, so the ids are collected while the ports are built.
         var portIds = new Dictionary<string, string>();
         var peers = new Dictionary<string, string>();
-        var tree = controllers.Select(group => Controller(group.Key, [.. group.OrderBy(bus => bus.Number)], portIds, peers, folders)).ToList();
+        var usb4 = LinuxUsb4.Read(sys);
+        var tree = controllers.Select(group =>
+        {
+            var (routers, link, rate) = LinuxUsb4.Link(usb4, Path.GetFileName(group.Key));
+            return Controller(group.Key, [.. group.OrderBy(bus => bus.Number)], portIds, peers, folders)
+                with
+            { Usb4Routers = routers, Usb4Link = link, Usb4Rate = rate };
+        }).ToList();
         var companions = peers.Where(pair => portIds.ContainsKey(pair.Value)).ToDictionary(pair => pair.Key, pair => portIds[pair.Value]);
-        return [.. tree.Select(node => Companions(node, companions))];
+        var counts = overcurrents == null ? [] : portIds.ToDictionary(pair => pair.Value,
+            pair => (Folder: pair.Key, Count: int.TryParse(Read(pair.Key, "over_current_count"), out var count) ? count : (int?)null));
+        return [.. tree.Select(node => Faults(Companions(node, companions), counts, overcurrents))];
+    }
+
+    // The kernel only counts over-current events since start and keeps no "failing now". So a port is marked when its
+    // count rose while the app was watching and no device works on it; a device that works there again clears it.
+    private static UsbNode Faults(UsbNode node, IReadOnlyDictionary<string, (string Folder, int? Count)> counts, IDictionary<string, int>? seen)
+    {
+        node = node with { Children = [.. node.Children.Select(child => Faults(child, counts, seen))] };
+        if (seen == null || node.Kind != UsbNodeKind.Port || !counts.TryGetValue(node.Id, out var port) || port.Count is not { } count)
+        {
+            return node;
+        }
+        // A count below the one seen is a new hub on the same path.
+        if (node.Children.Count > 0 || !seen.TryGetValue(port.Folder, out var before) || count < before)
+        {
+            seen[port.Folder] = count;
+            return node;
+        }
+        return count > before
+            ? node with { FaultReason = FaultReason.Overcurrent, Problem = FaultReasons.Text(FaultReason.Overcurrent) }
+            : node;
     }
 
     private static UsbNode Controller(string path, IReadOnlyList<(int Number, string Path)> buses,
