@@ -196,21 +196,34 @@ public class ScreenshotScaleTests
         }, default);
     }
 
-    [Fact]
-    public async Task TheExampleSetupOpensLikeAnySetupFile()
+    [Theory]
+    [InlineData("example-mac.json", "MacBook Pro (16-inch, 2021)")]
+    [InlineData("example-asus.json", "ASUS")]
+    public async Task TheExampleSetupLooksLikeTheAppRunningOnThatComputer(string name, string computer)
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
         await session.Dispatch(() =>
         {
             var database = DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]);
-            var viewModel = new MainViewModel(database, [], new ComputerIdentity("Maker", "Model", Platform: "windows-intel"), () => [], new EventLog());
-            using (var example = typeof(MainWindow).Assembly.GetManifestResourceStream("example-setup.json")!)
+            var log = new EventLog();
+            var viewModel = new MainViewModel(database, [], new ComputerIdentity("Maker", "Model", Platform: "linux-intel"), () => [], log);
+            // The machine that runs the app has a device of its own, which the example must leave no trace of (it showed as "missing").
+            viewModel.Load([new UsbNode("C", UsbNodeKind.Controller, "Controller", [new UsbNode("H", UsbNodeKind.Hub, "Root hub", [new UsbNode("P", UsbNodeKind.Port, "Port 1", [new UsbNode("D", UsbNodeKind.Device, "Runner stick", [])]) { PortNumber = 1 }])])], []);
+            using (var example = typeof(MainWindow).Assembly.GetManifestResourceStream(name)!)
             using (var reader = new StreamReader(example))
             {
-                Assert.Null(viewModel.OpenFile("example-setup.json", reader.ReadToEnd()));
+                viewModel.ShowExample(reader.ReadToEnd());
             }
-            Assert.True(viewModel.IsViewing);
-            Assert.Contains("MacBook Pro (16-inch, 2021)", viewModel.ViewingText);
+            Assert.False(viewModel.HasDisconnected);
+            // The runner's own system is not ticked: the same systems are judged whatever machine takes the picture.
+            Assert.DoesNotContain(viewModel.OperatingSystems, option => option.IsChecked && option.Profile.Id.StartsWith("linux-", StringComparison.Ordinal));
+            Assert.DoesNotContain("linux-", log.Export());
+            Assert.DoesNotContain("Runner stick", log.Export());
+            Assert.False(viewModel.IsViewing);
+            Assert.Null(viewModel.ViewingText);
+            Assert.Contains(computer, viewModel.DetectedComputer + "|" + viewModel.HostName);
+            Assert.Contains("Poly BT700", TreeText.Render(viewModel.Roots[0]));
+            Assert.Contains("Shure ANIUSB-MATRIX", TreeText.Render(viewModel.Roots[0]));
             var window = new MainWindow { DataContext = viewModel, Width = 1280, Height = 720 };
             window.Show();
             Dispatcher.UIThread.RunJobs();
@@ -219,6 +232,35 @@ public class ScreenshotScaleTests
             using var picture = SKBitmap.Decode(png);
             Assert.Equal((2560, 1440), (picture.Width, picture.Height));
             window.Close();
+        }, default);
+    }
+
+    // The limit lines run unbroken from the ruler down the tree: every row between the first and the last USB row has the same lines,
+    // the USB4 dock row included (its lines were missing). The PDF draws each row's own lines, so it had the same gap.
+    [Theory]
+    [InlineData("example-mac.json")]
+    [InlineData("example-asus.json")]
+    public async Task EveryRowOfTheTreeCarriesTheSameLimitLines(string name)
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var database = DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]);
+            var viewModel = new MainViewModel(database, [], new ComputerIdentity("Maker", "Model"), () => [], new EventLog());
+            using (var example = typeof(MainWindow).Assembly.GetManifestResourceStream(name)!)
+            using (var reader = new StreamReader(example))
+            {
+                viewModel.ShowExample(reader.ReadToEnd());
+            }
+            static IEnumerable<NodeViewModel> Rows(NodeViewModel node) => node.Rows.Where(row => row.Id != NodeViewModel.DisplaysId).SelectMany(row => new[] { row }.Concat(Rows(row)));
+            var rows = Rows(viewModel.Roots[0]).ToList();
+            Assert.Contains(rows, row => row.Text?.StartsWith("USB4 dock", StringComparison.Ordinal) == true);
+            var lines = rows[0].BarLines;
+            Assert.NotEmpty(lines);
+            foreach (var row in rows)
+            {
+                Assert.True(lines.SequenceEqual(row.BarLines), $"{row.Text}: the limit lines differ from the first row's");
+            }
         }, default);
     }
 }

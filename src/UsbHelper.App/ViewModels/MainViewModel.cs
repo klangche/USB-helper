@@ -986,6 +986,30 @@ public sealed class MainViewModel : ObservableObject
         return null;
     }
 
+    /// <summary>
+    /// The README pictures: the computer and setup of a setup file shown as if they were this one, with no file open, so the window looks
+    /// like the app running on that computer. Nothing is judged or kept differently from a real read.
+    /// </summary>
+    internal void ShowExample(string json)
+    {
+        var setup = SetupFile.FromJson(json);
+        var displays = setup.Displays;
+        readMonitors = () => displays;
+        // Nothing of the machine that really runs the app may be left: its devices would show as unplugged ("missing"), its own
+        // system (a Linux runner) would be ticked and judged, and both would show in the log.
+        foreach (var option in OperatingSystems)
+        {
+            option.IsChecked = AlwaysChecked.Contains(option.Profile.Id) || option.Profile.Id == setup.Computer.Platform;
+        }
+        tree = [];
+        history = new SessionHistory();
+        ports = new PortTesting();
+        log.Clear();
+        log.SessionStarted(AppVersion.Current);
+        SetIdentity(setup.Computer);
+        Load(setup.Controllers, displays);
+    }
+
     /// <summary>Closes the open file and shows this computer again, with what happened meanwhile.</summary>
     public void CloseFile()
     {
