@@ -129,7 +129,8 @@ internal sealed class IoRegistryReader : IIoRegistryReader
         }
 
         // Only the descriptor says which way an audio device's sound goes.
-        if (isUsbDevice && children.Any(IsAudioInterface) && IoKit.ConfigurationDescriptor(entry) is { } configuration)
+        if (isUsbDevice && children.Any(IsAudioInterface) && IoKit.IORegistryEntryGetRegistryEntryID(entry, out var entryId) == 0
+            && MacAudioDescriptors.For(entryId) is { } configuration)
         {
             properties = new Dictionary<string, object>(properties) { [RegistryEntry.ConfigurationKey] = configuration };
         }

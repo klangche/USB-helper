@@ -34,6 +34,31 @@ internal static partial class IoKit
     // A CFUUID's bytes are in the order the UUID is written, which is Guid's big-endian form.
     private static UuidBytes Bytes(Guid uuid) => MemoryMarshal.Read<UuidBytes>(uuid.ToByteArray(bigEndian: true));
 
+    [LibraryImport(IoKitLib)]
+    private static partial IntPtr IORegistryEntryIDMatching(ulong entryId);
+
+    [LibraryImport(IoKitLib)]
+    private static partial uint IOServiceGetMatchingService(uint mainPort, IntPtr matching);
+
+    /// <summary>The descriptor of the device with this registry entry id; null when it has left.</summary>
+    public static byte[]? ConfigurationDescriptorOf(ulong entryId)
+    {
+        var device = IOServiceGetMatchingService(0, IORegistryEntryIDMatching(entryId)); // IOKit takes over the dictionary
+        if (device == 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            return ConfigurationDescriptor(device);
+        }
+        finally
+        {
+            IOObjectRelease(device);
+        }
+    }
+
     /// <summary>The whole descriptor, or null when macOS does not give it.</summary>
     public static unsafe byte[]? ConfigurationDescriptor(uint device)
     {
