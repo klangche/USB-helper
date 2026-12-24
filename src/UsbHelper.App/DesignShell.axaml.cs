@@ -15,6 +15,14 @@ public partial class DesignShell : UserControl
     public DesignShell()
     {
         InitializeComponent();
+        // The page card's shadow falls outside the card; the panel the template puts around the page cuts it off.
+        Tabs.TemplateApplied += (_, e) =>
+        {
+            if (e.NameScope.Find<Control>("PART_SelectedContentHost")?.Parent is Control around)
+            {
+                around.ClipToBounds = false;
+            }
+        };
         if (!MotionPolicy.Reduced)
         {
             Styles.Add(MainWindow.Motion());

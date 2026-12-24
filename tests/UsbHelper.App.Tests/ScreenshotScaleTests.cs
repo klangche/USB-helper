@@ -52,6 +52,44 @@ public class ScreenshotScaleTests
         }, default);
     }
 
+    [Fact]
+    public async Task ALaidOutPictureAtTwiceTheScaleKeepsTheShadowsAndTheSize()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var database = DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]);
+            var viewModel = new MainViewModel(database, [], new ComputerIdentity("Maker", "Model", Platform: "windows-intel"), () => [], new EventLog());
+            viewModel.Load([new("C1", UsbNodeKind.Controller, "Controller", [new UsbNode("ROOT", UsbNodeKind.Hub, "Root",
+                [Port("R1", 1, new UsbNode("DOCK", UsbNodeKind.Hub, "Dock", [Port("D1", 1, new UsbNode("CAMERA", UsbNodeKind.Device, "CAMERA", []))]))])])]);
+            var layout = new Size(1280, 720);
+            var window = new MainWindow { DataContext = viewModel, Width = 1280, Height = 720 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            using var one = SKBitmap.Decode(window.TakeScreenshot(1, layout));
+            using var two = SKBitmap.Decode(window.TakeScreenshot(2, layout));
+            Assert.Equal((2560, 1440), (two.Width, two.Height));
+            using var smaller = two.Resize(new SKImageInfo(one.Width, one.Height), SKSamplingOptions.Default);
+            // Shadows (the page card, the tab) are part of the 1x picture; without them at 2x the pictures differ at every edge.
+            var difference = Difference(one, smaller);
+            Assert.True(difference < 5, $"The average difference per pixel is {difference:F1}.");
+            // The page card casts a shadow: just under its bottom edge (about y 658 of 720) the picture is darker than the page further down.
+            Assert.True(HasShadowUnderTheCard(one, 1), "No shadow under the page card at 1x.");
+            Assert.True(HasShadowUnderTheCard(two, 2), "No shadow under the page card at 2x.");
+            window.Close();
+        }, default);
+    }
+
+    // The same test the CI runs on every published picture (release/check-shadow.py).
+    private static bool HasShadowUnderTheCard(SKBitmap picture, int scale)
+    {
+        var x = picture.Width / 2;
+        var page = picture.GetPixel(x, 668 * scale);
+        var darkest = Enumerable.Range(660 * scale, 6 * scale).Min(y => picture.GetPixel(x, y).Red + picture.GetPixel(x, y).Green + picture.GetPixel(x, y).Blue);
+        return darkest + 12 < page.Red + page.Green + page.Blue;
+    }
+
     private static double Difference(SKBitmap a, SKBitmap b)
     {
         long difference = 0;
@@ -101,6 +139,60 @@ public class ScreenshotScaleTests
             small.UpdateLayout();
             Assert.Equal(contentBefore, ((Avalonia.Controls.Control)small.Content!).Bounds);
             small.Close();
+        }, default);
+    }
+
+    /// <summary>Every shadow of the V2 design (V2Lift, V2CardShadow) must fall where nothing clips it: the page card, the rail, the selected tab, the header buttons.</summary>
+    [Theory]
+    [InlineData("Light")]
+    [InlineData("Dark")]
+    public async Task NothingCutsOffAShadow(string theme)
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var database = DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]);
+            var viewModel = new MainViewModel(database, [], new ComputerIdentity("Maker", "Model", Platform: "windows-intel"), () => [], new EventLog());
+            viewModel.Load([new("C1", UsbNodeKind.Controller, "Controller", [new UsbNode("ROOT", UsbNodeKind.Hub, "Root",
+                [Port("R1", 1, new UsbNode("DOCK", UsbNodeKind.Hub, "Dock", [Port("D1", 1, new UsbNode("CAMERA", UsbNodeKind.Device, "CAMERA", []))]))])])]);
+            var window = new MainWindow { DataContext = viewModel, Width = 1280, Height = 720, RequestedThemeVariant = theme == "Dark" ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var cut = new List<string>();
+            var casters = 0;
+            foreach (var visual in Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window))
+            {
+                var shadows = visual is Avalonia.Controls.Border border ? border.BoxShadow : visual is Avalonia.Controls.Presenters.ContentPresenter presenter ? presenter.BoxShadow : default;
+                if (shadows.Count == 0)
+                {
+                    continue;
+                }
+                casters++;
+                var reach = 0.0;
+                for (var i = 0; i < shadows.Count; i++)
+                {
+                    reach = Math.Max(reach, shadows[i].Blur + Math.Max(Math.Abs(shadows[i].OffsetX), Math.Abs(shadows[i].OffsetY)) + shadows[i].Spread);
+                }
+                var top = visual.TranslatePoint(default, window)!.Value;
+                var extent = new Rect(top, visual.Bounds.Size).Inflate(reach);
+                foreach (var ancestor in Avalonia.VisualTree.VisualExtensions.GetVisualAncestors(visual))
+                {
+                    // The window and the design's own root are the picture's edge; nothing is drawn beyond them anyway.
+                    if (ancestor is Avalonia.Controls.Window or DesignShell || !ancestor.ClipToBounds)
+                    {
+                        continue;
+                    }
+                    var box = new Rect(ancestor.TranslatePoint(default, window)!.Value, ancestor.Bounds.Size);
+                    if (!box.Contains(extent))
+                    {
+                        cut.Add($"{visual.GetType().Name} {(visual as Avalonia.Controls.Control)?.Name} is cut by {ancestor.GetType().Name}");
+                    }
+                }
+            }
+            Assert.True(casters >= 6, $"Only {casters} shadows found.");
+            Assert.True(cut.Count == 0, string.Join("; ", cut));
+            window.Close();
         }, default);
     }
 

@@ -879,10 +879,10 @@ public sealed class MainViewModel : ObservableObject
         identity = value;
         ShortHostName = ShortHostNameFor(database, value);
         HostName = HostNameFor(database, value);
-        DetectedComputerDetail = string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer,
-            $"{value.Manufacturer ?? Strings.UnknownValue} {value.Model ?? Strings.UnknownValue}");
-        DetectedComputer = string.IsNullOrWhiteSpace(value.Manufacturer) || string.IsNullOrWhiteSpace(value.Model) ? DetectedComputerDetail
-            : string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer, BrandAndModel(value.Manufacturer, value.Model));
+        // Never "unknown": a missing maker or model is left out, and both missing leaves no text at all.
+        var parts = new[] { value.Manufacturer, value.Model }.Where(part => !string.IsNullOrWhiteSpace(part)).ToList();
+        DetectedComputerDetail = parts.Count == 0 ? "" : string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer, string.Join(' ', parts));
+        DetectedComputer = parts.Count == 2 ? string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer, BrandAndModel(value.Manufacturer!, value.Model)) : DetectedComputerDetail;
         OnPropertyChanged(nameof(DetectedComputer));
         OnPropertyChanged(nameof(DetectedComputerDetail));
         OnPropertyChanged(nameof(ShortHostName));
