@@ -7,8 +7,22 @@ updates:
       interval: daily
     labels: [enhancement]
     open-pull-requests-limit: 10
+    groups:
+      avalonia:
+        patterns: ["Avalonia*"]
+    ignore:
+      # WiX 7 requires accepting its Open Source Maintenance Fee EULA.
+      - dependency-name: "wix"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "WixToolset*"
+        update-types: ["version-update:semver-major"]
+      # These follow the .NET version in global.json.
+      - dependency-name: "Microsoft.NET.ILLink.Tasks"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.DotNet.ILCompiler"
+        update-types: ["version-update:semver-major"]
     commit-message:
-      prefix: "Security:"
+      prefix: "Changed:"
   - package-ecosystem: github-actions
     directory: /
     target-branch: dev
@@ -16,4 +30,4 @@ updates:
       interval: weekly
     labels: [enhancement]
     commit-message:
-      prefix: "Security:"
+      prefix: "Changed:"
