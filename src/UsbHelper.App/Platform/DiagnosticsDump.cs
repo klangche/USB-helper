@@ -67,10 +67,12 @@ public static partial class DiagnosticsDump
 
     private static DumpCommand Shell(string section, string name, string script) => new(section, name, "/bin/sh", "-c", "exec 2>&1; " + script);
 
-    // The named attributes of every folder in a /sys class or bus. Only these are read, so no serial number or id comes along.
+    // The named attributes of every folder in a /sys class or bus. Only these are read, so no serial number or id comes
+    // along. A HID battery's folder is named after the device's serial number, so that name is not printed. A Thunderbolt
+    // device_name is printed only for what can be authorized: a connected computer's is its host name.
     private static DumpCommand Attributes(string section, string name, string folder, string attributes) => Shell(section, name,
-        $"for d in {folder}/*; do [ -e \"$d\" ] || continue; echo \"== ${{d##*/}}\"; for a in {attributes}; do "
-        + "v=$(cat \"$d/$a\" 2>/dev/null) && echo \"$a=$v\"; done; done");
+        $"for d in {folder}/*; do [ -e \"$d\" ] || continue; n=${{d##*/}}; case $n in hid*) n=hid-device;; esac; echo \"== $n\"; for a in {attributes}; do "
+        + "[ $a = device_name ] && [ ! -e \"$d/authorized\" ] && continue; v=$(cat \"$d/$a\" 2>/dev/null) && echo \"$a=$v\"; done; done");
 
     // All without root. The kernel log is read without its time and computer name (-o cat).
     internal static readonly DumpCommand[] LinuxCommands =
@@ -89,8 +91,10 @@ public static partial class DiagnosticsDump
         Shell("audio_video", "sound cards", "cat /proc/asound/cards"),
         Attributes("audio_video", "cameras", "/sys/class/video4linux", "name"),
         Attributes("storage", "drives", "/sys/class/block", "removable size"),
+        // Without the right to read the journal, journalctl says so and lists nothing: that is printed, not left silent.
         Shell("events", "kernel log, usb and overcurrent, last 10 minutes",
-            "log=$(journalctl -k --since=-10min -o cat --no-pager) || { echo \"$log\"; exit 1; }; printf '%s\\n' \"$log\" | grep -iE 'usb|over-?current|enumerat' || true"),
+            "journalctl -k -n 1 --no-pager 2>&1 >/dev/null; journalctl -k --since=-10min -o cat --no-pager 2>/dev/null "
+            + "| grep -v '^thunderbolt ' | grep -iE 'usb|over-?current|enumerat' || true"),
     ];
 
     private static DumpCommand Windows(string section, string name, string script) =>
@@ -198,8 +202,8 @@ public static partial class DiagnosticsDump
     [GeneratedRegex(@"(SerialNumber: )[^\r\n]+")]
     private static partial Regex KernelSerial();
 
-    // A network adapter's hardware address, as the kernel log writes it.
-    [GeneratedRegex(@"\b(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\b", RegexOptions.IgnoreCase)]
+    // A network adapter's hardware address, as the kernel log writes it, also inside an interface name (enx...).
+    [GeneratedRegex(@"\b(?:(?:[0-9a-f]{2}:){5}[0-9a-f]{2}|enx[0-9a-f]{12})\b", RegexOptions.IgnoreCase)]
     private static partial Regex HardwareAddress();
 
     // The user's name in a folder path: C:\Users\name, /Users/name, /home/name, JSON-escaped or not.

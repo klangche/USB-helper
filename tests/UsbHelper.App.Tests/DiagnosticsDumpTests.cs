@@ -37,8 +37,8 @@ public class DiagnosticsDumpTests
 
     [Fact]
     public void TheLinuxKernelLogLosesSerialsAndHardwareAddresses() =>
-        Assert.Equal("usb 1-2: SerialNumber: <removed>\neth0 at <mac>\n/home/<user>/x",
-            DiagnosticsDump.Redact("usb 1-2: SerialNumber: 0123ABC\neth0 at 00:e0:4c:68:00:01\n/home/anna/x"));
+        Assert.Equal("usb 1-2: SerialNumber: <removed>\neth0 at <mac>\n<mac>: up\n/home/<user>/x",
+            DiagnosticsDump.Redact("usb 1-2: SerialNumber: 0123ABC\neth0 at 00:e0:4c:68:00:01\nenx00e04c680001: up\n/home/anna/x"));
 
     [Fact]
     public void ALineWithoutASerialIsKept() =>
