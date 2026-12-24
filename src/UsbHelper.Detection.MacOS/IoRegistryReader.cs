@@ -87,6 +87,9 @@ internal sealed class IoRegistryReader : IIoRegistryReader
         }
     }
 
+    private static bool IsAudioInterface(RegistryEntry child) =>
+        child.ClassName == UsbInterfaceClass && child.GetNumber("bInterfaceClass") == Core.Detection.UsbDeviceKinds.AudioClass;
+
     private static RegistryEntry Read(uint entry, string plane, HashSet<ulong> seen, out string? error)
     {
         error = null;
@@ -123,6 +126,12 @@ internal sealed class IoRegistryReader : IIoRegistryReader
         if (className == null || name == null)
         {
             error = "the registry did not return the entry's name";
+        }
+
+        // Only the descriptor says which way an audio device's sound goes.
+        if (isUsbDevice && children.Any(IsAudioInterface) && IoKit.ConfigurationDescriptor(entry) is { } configuration)
+        {
+            properties = new Dictionary<string, object>(properties) { [RegistryEntry.ConfigurationKey] = configuration };
         }
 
         return new RegistryEntry(className ?? "", name ?? "", isUsbDevice, properties, children, error);

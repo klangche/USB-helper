@@ -4,6 +4,7 @@ using Avalonia.Controls.Documents;
 using Avalonia.Controls.Presenters;
 using Avalonia.Media;
 using Avalonia.VisualTree;
+using UsbHelper.App.Resources;
 using UsbHelper.App.ViewModels;
 using UsbHelper.Core.Diagnostics;
 
@@ -31,6 +32,8 @@ public sealed class TierBar : Control
     static TierBar()
     {
         AffectsRender<TierBar>(WithComputerProperty, TierProperty, LinesProperty, FillProperty, IsHeaderProperty);
+        AffectsMeasure<TierBar>(LinesProperty, IsHeaderProperty);
+        LinesProperty.Changed.AddClassHandler<TierBar>((bar, _) => bar.NameLines());
     }
 
     public int? Tier { get => GetValue(TierProperty); set => SetValue(TierProperty, value); }
@@ -38,7 +41,7 @@ public sealed class TierBar : Control
     /// <summary>The tier with the computer's own hubs added: drawn as a dotted bar in another colour over the real one.</summary>
     public int? WithComputer { get => GetValue(WithComputerProperty); set => SetValue(WithComputerProperty, value); }
 
-    /// <summary>The philosophy's limit lines, drawn on every row so they run straight down the tree; the header also names the camera's and audio's.</summary>
+    /// <summary>The philosophy's limit lines, drawn on every row so they run straight down the tree; the header also shows the camera's and audio's icons.</summary>
     public IReadOnlyList<RulerLine>? Lines { get => GetValue(LinesProperty); set => SetValue(LinesProperty, value); }
 
     public IBrush? Fill { get => GetValue(FillProperty); set => SetValue(FillProperty, value); }
@@ -110,14 +113,36 @@ public sealed class TierBar : Control
         }
     }
 
-    protected override Size MeasureOverride(Size availableSize) => new(Width is > 0 ? Width : 126, IsHeader ? 28 : 26);
+    protected override Size MeasureOverride(Size availableSize) => new(Width is > 0 ? Width : 126, IsHeader ? TagRow + 16 : 26);
 
     // One grid for everything: the ruler is seven equal columns. A tier's number and dot stand in the middle of its
     // column, the bar track runs the full width, and a limit's line runs through the middle of its tier's column, straight under the number: a dot on the line is within the limit, past it is over.
     private double Span => Width is > 0 ? Width : Bounds.Width;
 
-    // The header's top strip, for the tags of the camera's and audio's lines; the lines start below it.
-    private const double TagRow = 12;
+    // The header's top strip, for the icons of the camera's and audio's lines, stacked over their tier; the lines start below it.
+    private const double IconSize = 11;
+    private const double IconStep = 12;
+
+    private double TagRow => IconStep * Math.Max(1, Columns().Select(column => column.Count()).DefaultIfEmpty(0).Max());
+
+    // The icons over each tier, top to bottom, each in its line's colour.
+    private IEnumerable<IGrouping<long, (long Tier, KindGlyph Glyph, bool IsMax)>> Columns() =>
+        (Lines ?? []).SelectMany(line => KindGlyphs.ForTag(line.Tag).Select(glyph => (Tier: Math.Min(line.Tier, Tiers), Glyph: glyph, line.IsMax)))
+            .GroupBy(icon => icon.Tier);
+
+    // The header says in words what its icons mean.
+    private void NameLines()
+    {
+        if (!IsHeader)
+        {
+            return;
+        }
+        var text = string.Join(Environment.NewLine, (Lines ?? []).Where(line => line.Tag != null).Select(line => string.Format(
+            System.Globalization.CultureInfo.CurrentCulture, line.IsMax ? Strings.RulerMaxLine : Strings.RulerRecommendedLine,
+            KindGlyphs.Words(KindGlyphs.ForTag(line.Tag)), line.Tier)));
+        ToolTip.SetTip(this, text.Length == 0 ? null : text);
+        Avalonia.Automation.AutomationProperties.SetName(this, text);
+    }
 
     // The max line and its X: light grey on a dark card, black on a light one.
     private IBrush MaxInk() => ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark ? new SolidColorBrush(Color.Parse("#C4C8D0")) : Brushes.Black;
@@ -231,15 +256,18 @@ public sealed class TierBar : Control
                     context.DrawText(text, at);
                 }
             }
-            // The tags of the camera's and audio's lines, above the numbers.
-            foreach (var line in (Lines ?? []).Where(line => line.Tag != null))
+            // The icons of the camera's and audio's lines, stacked above their number.
+            foreach (var column in Columns())
             {
-                var colour = line.IsMax ? MaxInk() : new SolidColorBrush(Color.Parse(StatusColors.Hex(ConnectionStatus.Orange)));
-                var x = X(Math.Min(line.Tier, Tiers));
-                var label = new FormattedText(line.Tag!, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 8, colour);
-                var left = Math.Min(Math.Max(0, x - label.Width / 2), Span - label.Width);
-                context.DrawRectangle(card, null, new Rect(left - 1, 0, label.Width + 2, label.Height));
-                context.DrawText(label, new Point(left, 0));
+                var icons = column.ToList();
+                var left = Math.Min(Math.Max(0, X(column.Key) - (IconSize / 2)), Span - IconSize);
+                for (var i = 0; i < icons.Count; i++)
+                {
+                    var colour = icons[i].IsMax ? MaxInk() : new SolidColorBrush(Color.Parse(StatusColors.Hex(ConnectionStatus.Orange)));
+                    var top = TagRow - ((icons.Count - i) * IconStep);
+                    context.DrawRectangle(card, null, new Rect(left - 1, top, IconSize + 2, IconStep));
+                    KindGlyphs.Draw(context, icons[i].Glyph, colour, new Point(left, top), IconSize);
+                }
             }
         }
     }

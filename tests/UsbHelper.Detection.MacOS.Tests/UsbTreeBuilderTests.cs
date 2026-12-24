@@ -32,6 +32,24 @@ public class UsbTreeBuilderTests
         new("AppleT6000USBXHCI", $"AppleT6000USBXHCI@{location:x8}", false,
             new Dictionary<string, object> { ["locationID"] = location }, children);
 
+    // The reader puts an audio device's configuration descriptor beside its registry properties.
+    [Fact]
+    public void AnAudioDevicesDirectionComesFromItsDescriptor()
+    {
+        byte[] configuration = [9, 2, 25, 0, 1, 1, 0, 0x80, 50, 9, 4, 1, 1, 1, 1, 2, 0, 0, 7, 5, 0x01, 0x09, 0, 1, 1];
+        var speaker = Device(0x01100000, 0x1234, 1, "Speaker");
+        speaker = speaker with
+        {
+            Properties = new Dictionary<string, object>(speaker.Properties) { [RegistryEntry.ConfigurationKey] = configuration },
+        };
+
+        var tree = UsbTreeBuilder.Build([Controller(0x01000000, Port("port1", 1, speaker))]);
+
+        Assert.Contains(Flat(tree), node => node.Audio == AudioDirections.Output);
+    }
+
+    private static IEnumerable<UsbNode> Flat(IEnumerable<UsbNode> nodes) => nodes.SelectMany(node => Flat(node.Children).Prepend(node));
+
     [Fact]
     public void Spike_capture_without_peripherals_gives_three_controllers_with_empty_ports()
     {

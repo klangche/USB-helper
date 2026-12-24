@@ -14,6 +14,9 @@ internal sealed record RegistryEntry(
     IReadOnlyList<RegistryEntry> Children,
     string? Error = null)
 {
+    /// <summary>The key of an audio device's configuration descriptor, read from the device rather than the registry.</summary>
+    public const string ConfigurationKey = "configuration";
+
     public long? GetNumber(string key) => Properties.TryGetValue(key, out var value) ? Number(value) : null;
 
     /// <summary>A property value as a number: a number, or 4 bytes of data (little-endian); null otherwise.</summary>

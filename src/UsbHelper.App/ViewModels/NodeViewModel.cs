@@ -392,7 +392,7 @@ public sealed class NodeViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(KindSymbol));
                 OnPropertyChanged(nameof(KindTip));
-                OnPropertyChanged(nameof(KindBadge));
+                OnKindShown();
             }
         }
     }
@@ -409,7 +409,7 @@ public sealed class NodeViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(KindSymbol));
                 OnPropertyChanged(nameof(KindTip));
-                OnPropertyChanged(nameof(KindBadge));
+                OnKindShown();
             }
         }
     }
@@ -451,7 +451,7 @@ public sealed class NodeViewModel : ObservableObject
         ? Strings.KindNeither + Environment.NewLine + Strings.KindSelectedByHand
         : string.Join(Environment.NewLine, new[]
         {
-            KindWord(DeviceKind),
+            KindGlyphs.Words(KindGlyphs.For(DeviceKind, audio)),
             DeviceKind switch { UsbDeviceKind.Camera => Strings.KindCamera, UsbDeviceKind.Audio => Strings.KindAudio, _ => Strings.KindCameraAndAudio },
             KindByUser ? Strings.KindSelectedByHand : Strings.KindReported,
             Strings.KindWhyStricter,
@@ -840,7 +840,7 @@ public sealed class NodeViewModel : ObservableObject
         {
             if (SetField(ref tierText, value))
             {
-                OnPropertyChanged(nameof(KindBadge));
+                OnKindShown();
             }
         }
     }
@@ -871,6 +871,25 @@ public sealed class NodeViewModel : ObservableObject
     /// </summary>
     public string? KindBadge => TierText == null ? null : KindSymbol == null ? null
         : (KindWord(DeviceKind) ?? "") + (KindByUser ? "✎" : "") is { Length: > 0 } badge ? badge.Trim() : null;
+
+    private void OnKindShown()
+    {
+        OnPropertyChanged(nameof(KindBadge));
+        OnPropertyChanged(nameof(KindIcons));
+        OnPropertyChanged(nameof(KindIconsMark));
+        OnPropertyChanged(nameof(KindIconsName));
+    }
+
+    /// <summary>The same as icons (new design): empty when there is no <see cref="KindBadge"/>.</summary>
+    public IReadOnlyList<KindGlyph> KindIcons => KindBadge == null ? [] : KindGlyphs.For(DeviceKind, audio);
+
+    /// <summary>"✎" after the icons of a kind selected by hand.</summary>
+    public string? KindIconsMark => KindBadge != null && KindByUser ? "✎" : null;
+
+    /// <summary>The icons in words, for screen readers.</summary>
+    public string? KindIconsName => KindBadge == null ? null : KindGlyphs.Words(KindIcons) is { Length: > 0 } words ? words : Strings.KindNeither;
+
+    private AudioDirections? audio;
 
     /// <summary>The row's tooltip: the status and, below it, the depth.</summary>
     public string? RowTip => string.Join("\n", new[] { StatusText, DepthText, note, SystemNameTip }.OfType<string>()
@@ -1338,6 +1357,12 @@ public sealed class NodeViewModel : ObservableObject
         SetField(ref systemName, node.SystemName, nameof(RowTip));
         SetField(ref listName, node.ListName, nameof(RowTip));
         IsDevice = node.Kind == UsbNodeKind.Device && !IsDisconnected;
+        if (audio != node.Audio)
+        {
+            audio = node.Audio;
+            OnKindShown();
+            OnPropertyChanged(nameof(KindTip));
+        }
         DeviceKind = node.DeviceKind;
         KindByUser = node.KindByUser;
         isHub = node.Kind == UsbNodeKind.Hub;

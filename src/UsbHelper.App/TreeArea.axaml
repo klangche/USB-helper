@@ -159,12 +159,20 @@
                              Tier="{Binding BarTier}" WithComputer="{Binding BarWithComputer}" Lines="{Binding BarLines}"
                              Fill="{Binding LineColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" Margin="8,0" VerticalAlignment="Center">
-                  <Border IsVisible="{Binding KindBadge, Converter={x:Static ObjectConverters.IsNotNull}}" Background="{DynamicResource AppBadgeNeutral}"
-                          CornerRadius="{DynamicResource KindChipRadius}" Padding="{DynamicResource KindChipPadding}" MinWidth="{DynamicResource KindChipMinWidth}"
-                          Height="{DynamicResource KindChipHeight}" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip.Tip="{Binding KindTip}">
-                    <TextBlock Text="{Binding KindBadge}" Foreground="White" FontSize="{DynamicResource KindChipFontSize}" FontWeight="SemiBold"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                  </Border>
+                  <!-- The classic window names the kind in a badge; the new design shows icons. -->
+                  <Panel Classes="kindchip">
+                    <Border IsVisible="{Binding KindBadge, Converter={x:Static ObjectConverters.IsNotNull}}" Background="{DynamicResource AppBadgeNeutral}"
+                            CornerRadius="{DynamicResource KindChipRadius}" Padding="{DynamicResource KindChipPadding}" MinWidth="{DynamicResource KindChipMinWidth}"
+                            Height="{DynamicResource KindChipHeight}" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip.Tip="{Binding KindTip}">
+                      <TextBlock Text="{Binding KindBadge}" Foreground="White" FontSize="{DynamicResource KindChipFontSize}" FontWeight="SemiBold"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                  </Panel>
+                  <StackPanel Classes="kindicons" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center"
+                              ToolTip.Tip="{Binding KindTip}" AutomationProperties.Name="{Binding KindIconsName}" Opacity="0.7">
+                    <app:KindIconRow Glyphs="{Binding KindIcons}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding KindIconsMark}" IsVisible="{Binding KindIconsMark, Converter={x:Static ObjectConverters.IsNotNull}}" VerticalAlignment="Center" />
+                  </StackPanel>
                   <TextBlock Text="{Binding TierText}" Opacity="0.7" VerticalAlignment="Center" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,0,8,0" VerticalAlignment="Center" ClipToBounds="True">

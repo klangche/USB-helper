@@ -252,6 +252,7 @@ internal static class WindowsUsbReader
         RawDevNode? device = null;
         RawHub? childHub = null;
         IReadOnlyList<int>? interfaceClasses = null;
+        AudioDirections? audio = null;
         if (status != 0)
         {
             if (TryReadName(hub, IOCTL_USB_GET_NODE_CONNECTION_DRIVERKEY_NAME, port) is { } driverKey)
@@ -264,7 +265,13 @@ internal static class WindowsUsbReader
             {
                 IReadOnlyList<RawDevNode> interfaces = device != null && devNodes.ByParent.TryGetValue(device.InstanceId, out var children) ? children : [];
                 interfaceClasses = CompatibleIds.InterfaceClasses(
-                    information[DeviceClassOffset], device, interfaces, () => ReadInterfaceClasses(hub, port));
+                    information[DeviceClassOffset], device, interfaces,
+                    () => ReadConfiguration(hub, port) is var (reply, length) ? ConfigurationDescriptor.InterfaceClasses(reply, length) : null);
+                // Only the descriptor says which way an audio device's sound goes, so an audio device is asked for it.
+                if (interfaceClasses?.Contains(UsbDeviceKinds.AudioClass) == true && ReadConfiguration(hub, port) is var (buffer, returned))
+                {
+                    audio = ConfigurationDescriptor.AudioDirections(buffer, returned);
+                }
             }
             if (isHub && TryReadName(hub, IOCTL_USB_GET_NODE_CONNECTION_NAME, port) is { } hubName)
             {
@@ -294,13 +301,14 @@ internal static class WindowsUsbReader
             CompanionPortNumber = companion?.Port,
             CompanionHubName = companion?.HubName,
             InterfaceClasses = interfaceClasses,
+            Audio = audio,
         };
     }
 
-    // #274: the classes of the device's interfaces from its configuration descriptor, read in two steps as USBView does:
-    // the first 9 bytes for the total length, then all of it. Null when Windows does not return it whole. This sends two
-    // requests to the device, so it is only the fallback when the compatible ids say nothing.
-    private static IReadOnlyList<int>? ReadInterfaceClasses(SafeFileHandle hub, int port)
+    // #274: the device's configuration descriptor, read in two steps as USBView does: the first 9 bytes for the total
+    // length, then all of it. Null when Windows does not return it. This sends two requests to the device, so it is only
+    // for a device whose compatible ids say nothing, and for an audio device's directions.
+    private static (byte[] Buffer, int Returned)? ReadConfiguration(SafeFileHandle hub, int port)
     {
         var head = ConfigurationDescriptor.Request(port, ConfigurationDescriptor.HeaderLength);
         if (!DeviceIoControl(hub, IOCTL_USB_GET_DESCRIPTOR_FROM_NODE_CONNECTION, head, head.Length, head, head.Length, out var returned, IntPtr.Zero)
@@ -310,7 +318,7 @@ internal static class WindowsUsbReader
         }
         var all = ConfigurationDescriptor.Request(port, total);
         return DeviceIoControl(hub, IOCTL_USB_GET_DESCRIPTOR_FROM_NODE_CONNECTION, all, all.Length, all, all.Length, out returned, IntPtr.Zero)
-            ? ConfigurationDescriptor.InterfaceClasses(all, returned)
+            ? (all, returned)
             : null;
     }
 
