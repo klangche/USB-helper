@@ -113,15 +113,15 @@ public sealed class TierBar : Control
         }
     }
 
-    protected override Size MeasureOverride(Size availableSize) => new(Width is > 0 ? Width : 126, IsHeader ? TagRow + 16 : 26);
+    protected override Size MeasureOverride(Size availableSize) => new(Width is > 0 ? Width : 126, IsHeader ? TagRow + 14 : 26);
 
     // One grid for everything: the ruler is seven equal columns. A tier's number and dot stand in the middle of its
     // column, the bar track runs the full width, and a limit's line runs through the middle of its tier's column, straight under the number: a dot on the line is within the limit, past it is over.
     private double Span => Width is > 0 ? Width : Bounds.Width;
 
     // The header's top strip, for the icons of the camera's and audio's lines, stacked over their tier; the lines start below it.
-    private const double IconSize = 11;
-    private const double IconStep = 12;
+    private const double IconSize = 10;
+    private const double IconStep = 11;
 
     private double TagRow => IconStep * Math.Max(1, Columns().Select(column => column.Count()).DefaultIfEmpty(0).Max());
 
@@ -188,7 +188,12 @@ public sealed class TierBar : Control
         var h = Bounds.Height;
         var scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         var ink = (this.TryFindResource("SystemControlForegroundBaseHighBrush", ActualThemeVariant, out var found) ? found as IBrush : null) ?? Brushes.Gray;
-        if (!IsHeader)
+        if (IsHeader)
+        {
+            // The header lies over the first rows' part of the ruler: the card's colour hides their lines, which go on below it.
+            context.FillRectangle(CardBrush(), new Rect(Bounds.Size));
+        }
+        else
         {
             var mid = h / 2;
             if (Tier is { } tier)

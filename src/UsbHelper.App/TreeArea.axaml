@@ -7,9 +7,7 @@
              xmlns:res="using:UsbHelper.App.Resources"
              x:Class="UsbHelper.App.TreeArea"
              x:DataType="vm:MainViewModel">
-      <DockPanel>
-        <!-- The ruler's numbers above the bars (new design only). -->
-        <app:TierBar DockPanel.Dock="Top" IsHeader="True" Lines="{Binding Roots[0].BarLines}" Width="126" HorizontalAlignment="Right" Margin="0,0,8,0" />
+      <Grid ClipToBounds="True">
         <TreeView ItemsSource="{Binding Roots}" SelectedItem="{Binding SelectedNode}" x:Name="Tree" ContextRequested="OpenCableMark"
                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <TreeView.Styles>
@@ -274,5 +272,9 @@
             </TreeDataTemplate>
           </TreeView.ItemTemplate>
         </TreeView>
-      </DockPanel>
+        <!-- The ruler's numbers over the bars (new design only). It takes no room of its own: the computer's two lines have no
+             bar, so the icons and numbers stand beside them, and scroll away with them. The limit lines stay on the rows. -->
+        <app:TierBar x:Name="RulerHead" IsHeader="True" Lines="{Binding Roots[0].BarLines}" Width="126"
+                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,8,0" />
+      </Grid>
 </UserControl>
