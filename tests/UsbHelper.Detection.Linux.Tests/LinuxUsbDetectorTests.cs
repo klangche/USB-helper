@@ -25,7 +25,7 @@ public class LinuxUsbDetectorTests
 
         Assert.Equal("usb-controller-0000:00:14.0", tree.Single().Id);
         Assert.Contains("Intel", tree.Single().Name); // named from the public PCI list
-        Assert.Equal([(1, UsbBus.Usb2), (2, UsbBus.Usb2), (1, UsbBus.Usb3)], Ports(tree).Select(p => (p.PortNumber!.Value, p.Bus!.Value)));
+        Assert.Equal([(1, UsbBus.Usb2), (2, UsbBus.Usb2), (3, UsbBus.Usb3)], Ports(tree).Select(p => (p.PortNumber!.Value, p.Bus!.Value)));
         Assert.Equal(3, Ports(tree).Select(p => p.Id).Distinct().Count());
     }
 
@@ -84,6 +84,35 @@ public class LinuxUsbDetectorTests
         Assert.Equal([true, null], ports.Select(p => p.UsbC));
     }
 
+    // The kernel makes a device's folder before its interface folders, so a read can land in between.
+    [Fact]
+    public async Task TheWatchReportsAKindThatArrivesLater()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        using var sys = new FakeSysfs();
+        var root = sys.Device(sys.Controller("0000:00:14.0"), "usb1", Hub("480", 1));
+        var camera = sys.Device(root, "1-1", ("speed", "480"), ("product", "Cam"), ("idVendor", "046d"));
+        var detector = new LinuxUsbDetector(sys.Root);
+        var seen = new TaskCompletionSource<IReadOnlyList<UsbChange>>();
+
+        using var watch = detector.Watch(detector.Enumerate(), seen.SetResult);
+        FakeSysfs.Interface(camera, 0, "0e");
+        var changes = await seen.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(UsbDeviceKind.Camera, changes.Single().Node.Children.Single().DeviceKind);
+    }
+
+    [Fact]
+    public void ADeviceGoneDuringTheReadLeavesItsPortEmpty()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        using var sys = new FakeSysfs();
+        var root = sys.Device(sys.Controller("0000:00:14.0"), "usb1", Hub("480", 1));
+        sys.Device(root, "1-1"); // unplugged: the folder is still there, its files are gone
+
+        Assert.Empty(Ports(Read(sys)).Single().Children);
+    }
+
     [Fact]
     public async Task TheWatchReportsAPluggedInDevice()
     {
@@ -94,7 +123,7 @@ public class LinuxUsbDetectorTests
         var seen = new TaskCompletionSource<IReadOnlyList<UsbChange>>();
 
         using var watch = detector.Watch(detector.Enumerate(), seen.SetResult);
-        sys.Device(root, "1-1", ("speed", "12"), ("product", "Mouse"));
+        sys.Device(root, "1-1", ("speed", "12"), ("product", "Mouse"), ("idVendor", "046d"));
         var changes = await seen.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Equal((UsbChangeKind.Added, "Mouse"), (changes.Single().Kind, changes.Single().Node.Children.Single().Name));

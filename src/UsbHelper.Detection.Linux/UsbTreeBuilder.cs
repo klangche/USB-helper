@@ -48,7 +48,11 @@ internal static class UsbTreeBuilder
             var key = bus == UsbBus.Usb3 ? "usb3" : "usb2";
             seen[key] = seen.GetValueOrDefault(key) + 1;
             var prefix = seen[key] == 1 ? key : $"{key}.{seen[key]}";
-            ports.AddRange(Ports(hub, rootHubId + "|" + prefix + "-", $"{name}-{prefix}", "", bus, portIds, peers));
+            // Each root hub counts its ports from 1. Numbered on from the bus before, so that a number names one port.
+            var before = ports.Count;
+            ports.AddRange(Ports(hub, rootHubId + "|" + prefix + "-", $"{name}-{prefix}", "", bus, portIds, peers)
+                .Select(port => port with { PortNumber = port.PortNumber + before, Name = $"Port {port.PortNumber + before}" })
+                .ToList());
         }
         var node = new UsbNode(id, UsbNodeKind.Controller, "USB controller", [new UsbNode(rootHubId, UsbNodeKind.Hub, "USB root hub", ports)]);
         return DeviceNames.FromPciList(node, Hex(path, "vendor"), Hex(path, "device"));
@@ -82,7 +86,8 @@ internal static class UsbTreeBuilder
             {
                 peers[id] = Resolve(peer);
             }
-            IReadOnlyList<UsbNode> occupant = Directory.Exists(child)
+            // A device without its vendor id is one that left during the read.
+            IReadOnlyList<UsbNode> occupant = Read(child, "idVendor") != null
                 ? [Occupant(child, devicePrefix, chain + number, bus, portIds, peers)]
                 : [];
             yield return new UsbNode(id, UsbNodeKind.Port, $"Port {number}", occupant)
@@ -120,9 +125,18 @@ internal static class UsbTreeBuilder
         return reported == null ? DeviceNames.FromList(node) : node;
     }
 
-    private static List<int> InterfaceClasses(string device) =>
-        [.. Directory.EnumerateDirectories(device, $"{Path.GetFileName(device)}:*")
-            .Select(folder => Hex(folder, "bInterfaceClass")).OfType<int>()];
+    private static List<int> InterfaceClasses(string device)
+    {
+        try
+        {
+            return [.. Directory.EnumerateDirectories(device, $"{Path.GetFileName(device)}:*")
+                .Select(folder => Hex(folder, "bInterfaceClass")).OfType<int>()];
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return []; // unplugged during the read
+        }
+    }
 
     // The kernel's "speed" is in Mbit/s. 10000 and 20000 are one value, as Windows reports them (see UsbLinkSpeed).
     private static UsbLinkSpeed? Speed(string device) => Read(device, "speed") switch
