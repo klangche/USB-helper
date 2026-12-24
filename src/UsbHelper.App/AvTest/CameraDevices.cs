@@ -5,7 +5,7 @@ namespace UsbHelper.App.AvTest;
 
 /// <summary>
 /// The cameras of this computer with their sizes and frame rates (#872), read without opening any camera: Windows
-/// through the Windows Runtime's device list and video profiles, macOS through AVFoundation. Empty where the system
+/// through the Windows Runtime's device list and video profiles, macOS through AVFoundation, Linux through Video4Linux2. Empty where the system
 /// lists none or cannot be asked.
 /// </summary>
 public static class CameraDevices
@@ -23,6 +23,10 @@ public static class CameraDevices
             if (OperatingSystem.IsMacOS())
             {
                 return await Task.Run(MacCameraReader.Read);
+            }
+            if (OperatingSystem.IsLinux())
+            {
+                return await Task.Run(UsbHelper.Detection.Linux.LinuxCameraReader.Read);
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -48,7 +52,30 @@ public static class CameraDevices
         {
             return await MacCameraMeter.MeasureAsync(camera, mode, seconds, preview, cancel);
         }
+        if (OperatingSystem.IsLinux())
+        {
+            return await UsbHelper.Detection.Linux.LinuxCameraMeter.MeasureAsync(
+                camera.Id ?? throw new InvalidOperationException("the camera was not found"),
+                mode == null ? null : (mode.Width, mode.Height),
+                seconds,
+                preview,
+                DecodeJpeg,
+                cancel);
+        }
         throw new PlatformNotSupportedException();
+    }
+
+    // A motion-JPEG frame from a Linux camera as a small preview picture; null when it does not decode.
+    internal static CameraPreview? DecodeJpeg(byte[] frame, int length)
+    {
+        using var data = SkiaSharp.SKData.CreateCopy(frame.AsSpan(0, length));
+        using var codec = SkiaSharp.SKCodec.Create(data);
+        if (codec == null)
+        {
+            return null;
+        }
+        using var bitmap = SkiaSharp.SKBitmap.Decode(codec, codec.Info.WithColorType(SkiaSharp.SKColorType.Bgra8888));
+        return bitmap == null ? null : CameraPreview.Shrink(bitmap.GetPixelSpan(), bitmap.Width, bitmap.Height, bitmap.RowBytes);
     }
 }
 
