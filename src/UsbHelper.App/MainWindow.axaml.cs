@@ -727,12 +727,13 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             {
                 await Task.Delay(500);
             }
+            await Task.Delay(TimeSpan.FromSeconds(3));
             if (example && DataContext is MainViewModel exampleModel)
             {
                 // The fixed setup of the README pictures, in place of the CI machine's own few devices.
                 exampleModel.Load(ScreenshotExample.Tree(), []);
+                await Task.Delay(TimeSpan.FromSeconds(2));
             }
-            await Task.Delay(TimeSpan.FromSeconds(3));
             try
             {
                 if (tabs is { Count: > 0 } && this.GetVisualDescendants().OfType<DesignShell>().FirstOrDefault() is { } shell)
