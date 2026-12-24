@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace UsbHelper.App.Tests;
 
@@ -28,7 +29,10 @@ public class BackdropTests
                 var dialog = new InAppDialog { Title = "Test" };
                 dialog.ShowDialog(window);
                 Dispatcher.UIThread.RunJobs();
-                Assert.Equal(expected, backdrop.IsVisible); // the headless platform draws no picture, only the layer shows
+                Assert.Equal(expected, backdrop.IsVisible);
+                Assert.Equal(expected, window.FindControl<Image>("BackdropImage")!.Source != null);
+                // Taking the picture must leave the page's shadows as they were.
+                Assert.Contains(shell.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ContentPresenter>(), box => box.BoxShadow.Count > 0);
 
                 dialog.Close();
                 Dispatcher.UIThread.RunJobs();

@@ -641,13 +641,13 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     internal string? ExportResultText => ExportResult.Text;
 
     /// <summary>The window as drawn now, as PNG, for an export.</summary>
-    internal byte[] TakeScreenshot() => Screenshot();
+    internal byte[] TakeScreenshot(double? scale = null) => Screenshot(scale);
 
     // The window's content as drawn, at the screen's scale, as PNG; an open log or PDF is not part of it, as it was not when
     // those were windows of their own (#637).
-    private byte[] Screenshot()
+    private byte[] Screenshot(double? renderScale = null)
     {
-        var scale = RenderScaling;
+        var scale = renderScale ?? RenderScaling;
         var size = new PixelSize((int)Math.Ceiling(Bounds.Width * scale), (int)Math.Ceiling(Bounds.Height * scale));
         using var bitmap = new RenderTargetBitmap(size, new Vector(96 * scale, 96 * scale));
         // Hiding the layer takes the focus from a dialog in it; it gets it back after.
@@ -655,12 +655,15 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         DialogLayer.IsVisible = false;
         var backdrop = BackdropLayer.IsVisible;
         BackdropLayer.IsVisible = false;
+        // The shadows are left out of a screenshot taken at another scale (Shadows).
+        var shadows = scale == 1 ? null : Shadows.LeaveOut(this);
         try
         {
             bitmap.Render(this);
         }
         finally
         {
+            shadows?.Dispose();
             DialogLayer.IsVisible = true;
             BackdropLayer.IsVisible = backdrop;
             if (focused is Visual visual && DialogLayer.IsVisualAncestorOf(visual))
@@ -673,6 +676,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         return png.ToArray();
     }
 
+    // Every screenshot is 2560 pixels wide: the runners' screens are small, so the window may come out narrower than the 1280 asked for.
+    private const double ScreenshotWidth = 2560;
+
     // #709: the README screenshots. At the window's default size, once the tree and displays are read (at most a minute),
     // with a few seconds for the layout to settle; then the app quits, with exit code 1 when the file could not be saved.
     internal void SaveScreenshotWhenLoaded(string file, Action<int> quit, IReadOnlyList<string>? tabs = null)
@@ -680,8 +686,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         Opened += async (_, _) =>
         {
             WindowState = WindowState.Normal;
-            Width = 1100;
-            Height = 700;
+            // Asked for 16:9 at twice the scale, 2560x1440: sharp on a big screen and a size the Store takes (1366x768 to 3840x2160). A small runner screen gives a smaller window.
+            Width = 1280;
+            Height = 720;
             var started = DateTime.UtcNow;
             while (DataContext is MainViewModel { IsLoading: true } && DateTime.UtcNow - started < TimeSpan.FromMinutes(1))
             {
@@ -700,12 +707,12 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                             throw new IOException($"--tab {tab}: there is no such tab.");
                         }
                         await Task.Delay(TimeSpan.FromSeconds(2));
-                        await File.WriteAllBytesAsync(Path.ChangeExtension(file, null) + "-" + tab.ToLowerInvariant() + Path.GetExtension(file), Screenshot());
+                        await File.WriteAllBytesAsync(Path.ChangeExtension(file, null) + "-" + tab.ToLowerInvariant() + Path.GetExtension(file), Screenshot(ScreenshotWidth / Bounds.Width));
                     }
                 }
                 else
                 {
-                    await File.WriteAllBytesAsync(file, Screenshot());
+                    await File.WriteAllBytesAsync(file, Screenshot(ScreenshotWidth / Bounds.Width));
                 }
                 quit(0);
             }

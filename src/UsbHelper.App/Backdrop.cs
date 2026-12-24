@@ -21,7 +21,10 @@ internal static class Backdrop
             return null;
         }
         using var sharp = new RenderTargetBitmap(size, new Vector(96 * Scale, 96 * Scale));
-        sharp.Render(page);
+        using (Shadows.LeaveOut(page)) // The picture is drawn at another scale.
+        {
+            sharp.Render(page);
+        }
         using var png = new MemoryStream();
         sharp.Save(png, new PngBitmapEncoderOptions());
         if (png.Length == 0) // Nothing was drawn (headless tests): no picture, only the layer.
