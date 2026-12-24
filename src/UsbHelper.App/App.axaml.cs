@@ -326,7 +326,7 @@ public partial class App : Application
             {
                 if (current == generation && !viewModel.IsViewing)
                 {
-                    log.Add(answers ? "USB changes can be read again" : $"USB changes cannot be read: {WatcherAnswering.LastError?.Message}");
+                    log.Add(answers ? "USB changes can be read again" : WatcherAnswering.LastError is { } error ? $"USB changes cannot be read: {error.GetType().Name}: {error.Message}" : "USB changes cannot be read");
                     viewModel.Aliveness.Answering = answers;
                 }
             }));
