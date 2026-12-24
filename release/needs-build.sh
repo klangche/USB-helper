@@ -15,7 +15,9 @@ while IFS= read -r file || [[ -n $file ]]; do
     # Shipped or built into the app, whatever the file type.
     src/* | LICENSE | THIRD-PARTY-NOTICES.txt) windows=true mac=true linux=true app=true ;;
     # Checked by tests, but not part of a download.
-    tests/* | design/theme-coverage.json | .github/ISSUE_TEMPLATE/*) windows=true mac=true linux=true ;;
+    tests/* | design/THEME.md | design/theme-coverage.json | .github/ISSUE_TEMPLATE/*) windows=true mac=true linux=true ;;
+    # The Mac package test reads it.
+    docs/install.md) mac=true ;;
     # Docs and Controlroom.
     *.md | docs/* | changes/* | .claude/* | .controlroom/* | .controlroom.lock | .repo-starter.lock.migrated | .gitignore | design/palette.py | scripts/*) ;;
     # CI: a changed build job is tried; only release.yml changes what a beta holds.

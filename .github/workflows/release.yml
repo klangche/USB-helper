@@ -81,8 +81,8 @@ jobs:
             )
             # No beta when nothing in the downloads changed since the last beta or release on this branch
             # (release/needs-build.sh). Compared with that tag, not the push before, so a change whose run failed or
-            # was cancelled is still in the next beta.
-            if [ -n "$version" ] && [ "$GITHUB_REF_NAME" = dev ]; then
+            # was cancelled is still in the next beta. "Re-run all jobs" skips the check, for a new key or unlock setting.
+            if [ -n "$version" ] && [ "$GITHUB_REF_NAME" = dev ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ]; then
               since=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD 2>/dev/null || true)
               if [ -n "$since" ]; then
                 needs=$(git diff --no-renames --name-only "$since" HEAD | release/needs-build.sh)
