@@ -175,7 +175,7 @@
             <Setter Property="AutomationProperties.Name" Value="This computer, not measured" />
           </Style>
           <Style Selector="ToggleButton.thiscomputer:checked">
-            <Setter Property="AutomationProperties.Name" Value="This computer, measured" />
+            <Setter Property="AutomationProperties.Name" Value="{x:Static res:Strings.IncludeThisComputer}" />
           </Style>
         </ToggleButton.Styles>
         <StackPanel>

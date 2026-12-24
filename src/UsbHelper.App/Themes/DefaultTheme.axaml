@@ -64,4 +64,13 @@
     <Setter Property="MaxWidth" Value="1200" />
     <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
   </Style>
+  <!-- The Tests page's pickers and switch: their colours are here, not in the page, so the V2 design can replace them. -->
+  <Style Selector="Button.pick">
+    <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="ListBox.segmented">
+    <Setter Property="Background" Value="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" />
+    <Setter Property="Padding" Value="2" />
+  </Style>
 </Styles>

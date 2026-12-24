@@ -86,4 +86,26 @@ public class V2ButtonTests
             window.Close();
         }, CancellationToken.None);
     }
+
+    // The Tests page has styles of its own for its pickers and its switch: they must not beat the V2 ones.
+    [Fact]
+    public async Task TheTestsPagePickersAndSwitchTakeTheV2Look()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var page = new TestsView();
+            var window = Shown(page);
+
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            var pick = page.GetVisualDescendants().OfType<Button>().First(each => each.Classes.Contains("pick"));
+            // Without a view model the pickers are hidden, and a hidden control is not styled by itself.
+            pick.ApplyStyling();
+            Assert.Equal(Colors.White, Assert.IsAssignableFrom<ISolidColorBrush>(pick.Background).Color);
+            var choices = page.GetLogicalDescendants().OfType<ListBox>().Single(each => each.Classes.Contains("segmented"));
+            Assert.Equal(Colors.Transparent, Assert.IsAssignableFrom<ISolidColorBrush>(choices.Background).Color);
+            window.Close();
+        }, CancellationToken.None);
+    }
 }
