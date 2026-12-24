@@ -315,6 +315,12 @@
           "YamlDotNet": "[18.1.2, )"
         }
       },
+      "usbhelper.detection.linux": {
+        "type": "Project",
+        "dependencies": {
+          "UsbHelper.Core": "[1.0.0, )"
+        }
+      },
       "usbhelper.detection.macos": {
         "type": "Project",
         "dependencies": {
@@ -851,6 +857,12 @@
         "type": "Project",
         "dependencies": {
           "YamlDotNet": "[18.1.2, )"
+        }
+      },
+      "usbhelper.detection.linux": {
+        "type": "Project",
+        "dependencies": {
+          "UsbHelper.Core": "[1.0.0, )"
         }
       },
       "usbhelper.detection.macos": {

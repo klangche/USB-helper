@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.Versioning;
 using UsbHelper.Core.Detection;
 using UsbHelper.Core.Throughput;
+using UsbHelper.Detection.Linux;
 using UsbHelper.Detection.MacOS;
 using UsbHelper.Detection.Windows;
 
@@ -24,7 +25,7 @@ public sealed record PlatformServices(
     IThroughputReader? Throughput = null)
 {
     public static PlatformServices Current() =>
-        OperatingSystem.IsWindows() ? Windows() : OperatingSystem.IsMacOS() ? MacOS() : Unsupported();
+        OperatingSystem.IsWindows() ? Windows() : OperatingSystem.IsMacOS() ? MacOS() : OperatingSystem.IsLinux() ? Linux() : Unsupported();
 
     [SupportedOSPlatform("windows")]
     public static PlatformServices Windows() => new(
@@ -35,6 +36,11 @@ public sealed record PlatformServices(
     public static PlatformServices MacOS() => new(
         "macOS", IsSupported: true, new MacUsbDetector(), MacComputerIdentity.Read, ReadMacMonitors,
         new MacThroughputReader());
+
+    // Not shipped yet (#1096): the tree only. Identity and displays stay unknown until their steps are built.
+    [SupportedOSPlatform("linux")]
+    public static PlatformServices Linux() => new(
+        "Linux", IsSupported: true, new LinuxUsbDetector(), () => new ComputerIdentity(null, null, MachineName: Environment.MachineName), () => null);
 
     /// <summary>
     /// For any operating system without detection: it reports that detection is not available and never returns
