@@ -66,37 +66,8 @@ jobs:
           name: win-x64
           path: win-x64
 
-  # Linux is not released yet: its screenshots are only taken, for the dev README's preview and the Linux work. No build here
-  # can fail the pull request.
-  linux-screenshots:
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-
-      - shell: bash
-        run: if [ -f release/database.sh ]; then bash release/database.sh; fi
-
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-
-      - run: dotnet build src/UsbHelper.App -c Release -f net10.0
-
-      - name: Install a virtual screen
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libfontconfig1
-
-      - name: Screenshots
-        timeout-minutes: 12
-        uses: ./.github/actions/screenshot
-        with:
-          app: dotnet src/UsbHelper.App/bin/Release/net10.0/UsbHelper.dll
-          system: linux
-          prefix: xvfb-run -a
-
   screenshots:
-    needs: [build, linux-screenshots]
+    needs: build
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     uses: ./.github/workflows/screenshots-publish.yml
     permissions:

@@ -1,0 +1,49 @@
+# Linux screenshots (light and dark, every tab) on a virtual screen, for pull requests and for pushes to main and dev, which also
+# get the fading WebP in screenshots-publish.yml. Linux is not released yet: this never blocks anything.
+name: Linux screenshots
+
+on:
+  pull_request:
+    branches-ignore: [database]
+  push:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+jobs:
+  shoot:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - shell: bash
+        run: if [ -f release/database.sh ]; then bash release/database.sh; fi
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - run: dotnet build src/UsbHelper.App -c Release -f net10.0
+
+      - name: Install a virtual screen
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libfontconfig1
+
+      - name: Screenshots
+        timeout-minutes: 12
+        uses: ./.github/actions/screenshot
+        with:
+          app: dotnet src/UsbHelper.App/bin/Release/net10.0/UsbHelper.dll
+          system: linux
+          prefix: xvfb-run -a
+
+  screenshots:
+    needs: shoot
+    if: ${{ !cancelled() && needs.shoot.result != 'skipped' }}
+    uses: ./.github/workflows/screenshots-publish.yml
+    permissions:
+      contents: write
+      pull-requests: write
