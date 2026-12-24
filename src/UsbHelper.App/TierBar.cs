@@ -148,8 +148,8 @@ public sealed class TierBar : Control
     internal static (IReadOnlyList<int> Tops, int Size) Dots(double top, double height, double scale)
     {
         var row = (int)Math.Round(RowHeight * scale);
-        var step = Enumerable.Range(3, row - 2).Where(each => row % each == 0).MinBy(each => Math.Abs(each - (3 * scale)));
-        var size = (int)Math.Round(step / 2.0);
+        var step = Enumerable.Range(3, row - 2).Where(each => row % each == 0).MinBy(each => Math.Abs(each - (4 * scale)));
+        var size = step / 2;
         var tops = new List<int>();
         for (var y = (int)Math.Round(height * scale) - step + ((step - size) / 2); y >= top * scale; y -= step)
         {
@@ -205,7 +205,7 @@ public sealed class TierBar : Control
                 {
                     context.DrawLine(new Pen(colour, 1), new Point(x, top), new Point(x, h));
                 }
-                else
+                else if (!IsHeader) // In the header only a dot or two would show past the number, like a stray one.
                 {
                     var (tops, size) = Dots(top, h, scale);
                     var left = Math.Round((x * scale) - (size / 2.0)) / scale;
