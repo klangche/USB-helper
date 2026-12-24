@@ -42,8 +42,12 @@ public static class AudioDevices
     {
         using var engine = new MiniAudioEngine();
         engine.UpdateAudioDevicesInfo();
-        return ([.. engine.CaptureDevices.Select(Wrap)], [.. engine.PlaybackDevices.Select(Wrap)]);
+        return ([.. engine.CaptureDevices.Select(Wrap).Where(device => !(OperatingSystem.IsLinux() && IsMonitor(device.Name)))],
+            [.. engine.PlaybackDevices.Select(Wrap)]);
     }
+
+    // Linux lists, as an input, a copy of what each output plays. It is no microphone, and Windows and macOS offer none.
+    internal static bool IsMonitor(string name) => name.StartsWith("Monitor of ", StringComparison.Ordinal);
 
     /// <summary>Records <paramref name="seconds"/> from the input and measures it; the samples are kept for playback.</summary>
     public static async Task<AudioRecording> RecordAsync(AudioDevice input, double seconds, Action<double, double>? level, CancellationToken cancel)
