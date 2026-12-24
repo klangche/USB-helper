@@ -1455,7 +1455,11 @@ public class MainViewModelTests
     [InlineData("windows-intel", "windows-amd")]
     [InlineData("windows-intel", "macos-apple-silicon")]
     [InlineData("windows-intel", null)]
-    public void WindowsIntelAndAmdAreAlwaysCheckedAtStart(string platform, string? detectedPlatform)
+    [InlineData("macos-apple-silicon", "windows-intel")]
+    [InlineData("macos-apple-silicon", "windows-amd")]
+    [InlineData("macos-apple-silicon", "linux-intel")]
+    [InlineData("macos-apple-silicon", null)]
+    public void WindowsAndMacSystemsAreAlwaysCheckedAtStart(string platform, string? detectedPlatform)
     {
         var database = DatabaseFolder.Load("Dell Inc.", "Latitude 7450", status: "verified", platformLimits: "max_tiers: 2", platform: platform);
         var viewModel = new MainViewModel(database, [], new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: detectedPlatform));
