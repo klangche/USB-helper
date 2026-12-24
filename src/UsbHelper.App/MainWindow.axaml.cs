@@ -72,7 +72,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         // #714: every in-app dialog that opens or closes is a log line and a label on the aliveness strip, by its title.
         Action<InAppDialog, bool> dialogs = (dialog, opened) =>
         {
-            if (DataContext is MainViewModel viewModel && dialog.Title is { Length: > 0 } title)
+            // The event is static: a window of an earlier headless test (another UI thread) may still hear it, on macOS CI.
+            if (CheckAccess() && DataContext is MainViewModel viewModel && dialog.Title is { Length: > 0 } title)
             {
                 if (opened)
                 {
