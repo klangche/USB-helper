@@ -30,7 +30,7 @@ check test "$(run --uninstall >/dev/null 2>&1; echo $?)" = 1
 check test -d "$app"
 rmdir "$app"
 # Files of the same names that the script did not make stay.
-ln -s /bin/true "$home/.local/bin/usb-helper"
+ln -s "$home/someone-elses" "$home/.local/bin/usb-helper"
 echo mine > "$home/.local/share/applications/usb-helper.desktop"
 run --uninstall
 check test -L "$home/.local/bin/usb-helper"
