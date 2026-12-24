@@ -210,7 +210,7 @@ public class ScreenshotScaleTests
                 Assert.Null(viewModel.OpenFile("example-setup.json", reader.ReadToEnd()));
             }
             Assert.True(viewModel.IsViewing);
-            Assert.Contains("Example Laptop", viewModel.ViewingText);
+            Assert.Contains("MacBook Pro (16-inch, 2021)", viewModel.ViewingText);
             var window = new MainWindow { DataContext = viewModel, Width = 1280, Height = 720 };
             window.Show();
             Dispatcher.UIThread.RunJobs();
