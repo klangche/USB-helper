@@ -187,16 +187,15 @@ the controller with the most connected hubs and devices (built-in hubs not
 counted) is selected; on a tie the first in the tree, and a controller that
 grows past it is selected. Clicking anything stops the following, and the
 ports stay as they are until you open or close them, or Refresh. The tree
-and the disconnected list always show everything. At start, the platform
-profile for the detected operating system and processor (for example
-`macos-apple-silicon` on an M-series Mac) is checked, and always Windows
-Intel and Windows AMD as well; uncheck them to judge by others. When the
-database has none of these, nothing is checked and every line is grey (not
-enough evidence). "This computer, measured", above the operating systems,
-is on at start; untick it to leave this computer out, so only the ticked
-systems are judged by the database: troubleshooting in general, not this
-computer. It is the same as "Ignore this computer" in Settings, which is
-kept between starts. Computer profiles are never checked
+and the disconnected list always show everything. At start, the same systems
+are checked on every computer: Windows Intel, Windows AMD and Mac M-series
+(`macos-apple-silicon`), and the platform profile for the detected operating
+system and processor when it is another one; uncheck them to judge by others.
+With "remember" on in Settings, the systems checked last time are used
+instead. When the database has none of these, nothing is checked and every
+line is grey (not enough evidence). "This computer, measured", above the
+operating systems, is off at every start; tick it to judge this computer too.
+Computer profiles are never checked
 automatically. In the top bar, the philosophy menu (its button names the picked philosophy, for example "USB-Helper philosophy" or "PureLink philosophy") holds the philosophies (guides) on top (USB-Helper,
 then PureLink, Ochno, Unisynk and any other guide file, one at a time;
 USB-Helper is picked at start and the picked one is kept through restarts and updates, and a guide that is pending verification is not listed). USB Standard is not in the menu: USB-IF's limits are the hidden hardware base under every philosophy, not a

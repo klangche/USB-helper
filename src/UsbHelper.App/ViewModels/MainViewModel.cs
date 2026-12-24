@@ -612,8 +612,8 @@ public sealed class MainViewModel : ObservableObject
         DatabaseErrors = errors.Select(error => error.ToString()).ToList();
         OnPropertyChanged(nameof(DatabaseErrors));
         OnPropertyChanged(nameof(HasDatabaseErrors));
-        // At start the detected operating system's platform profile and always Windows Intel and AMD are checked, with
-        // USB-Helper's guide. With "remember" on (#126), the operating systems and the guide picked last time instead.
+        // At start the same systems are checked on every computer, Windows Intel, Windows AMD and Mac M-series, and the
+        // detected one when it is another, with USB-Helper's guide. With "remember" on (#126), the operating systems and the guide picked last time instead.
         // Computer profiles, even an exact match, are never checked at start (#286).
         var remembered = Settings.RememberCheckedProfiles && Settings.CheckedOperatingSystems.Count > 0;
         Fill(loaded, id => remembered ? WasChecked(Settings.CheckedOperatingSystems, id) : id == identity.Platform || AlwaysChecked.Contains(id),
@@ -649,7 +649,7 @@ public sealed class MainViewModel : ObservableObject
     }
 
     // Checked at start on every computer, besides the detected platform.
-    private static readonly string[] AlwaysChecked = ["windows-intel", "windows-amd"];
+    private static readonly string[] AlwaysChecked = ["windows-intel", "windows-amd", "macos-apple-silicon"];
 
     /// <summary>
     /// This computer, judged with what it measures, is one of the systems. Off at every start, on every platform: only
