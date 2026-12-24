@@ -11,15 +11,49 @@ public static class LinuxCameraMeter
 {
     private const uint Capture = 1, MemoryMapped = 1, DamagedFrame = 0x40;
 
+    private static int Drawable(string format) => format switch { "YUYV" or "UYVY" => 3, "NV12" => 2, "MJPG" or "JPEG" => 1, _ => 0 };
+
+    // The app may quit while a camera runs: the run is stopped and waited for, so the camera gets its format back.
+    private static readonly CancellationTokenSource Quitting = new();
+    private static readonly List<Task> Running = [];
+
+    static LinuxCameraMeter() => AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+    {
+        Quitting.Cancel();
+        Task[] open;
+        lock (Running)
+        {
+            open = [.. Running];
+        }
+        try
+        {
+            _ = Task.WaitAll(open, TimeSpan.FromSeconds(2));
+        }
+        catch (AggregateException)
+        {
+            // Cancelled, as asked.
+        }
+    };
+
     public static Task<CameraMeasurement> MeasureAsync(
         string path, (int Width, int Height)? size, double seconds, Action<CameraPreview>? preview,
-        Func<byte[], int, CameraPreview?> decodeJpeg, CancellationToken cancel) => Task.Run(
+        Func<byte[], int, CameraPreview?> decodeJpeg, CancellationToken cancel)
+    {
+        var run = Task.Run(
             () =>
             {
+                using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancel, Quitting.Token);
                 using var device = V4l2.Open(path, out var error) ?? throw Failure(error);
-                return Measure(device, size, seconds, preview, decodeJpeg, cancel);
+                return Measure(device, size, seconds, preview, decodeJpeg, stop.Token);
             },
             cancel);
+        lock (Running)
+        {
+            Running.RemoveAll(task => task.IsCompleted);
+            Running.Add(run);
+        }
+        return run;
+    }
 
     internal static CameraMeasurement Measure(
         IV4l2Device device, (int Width, int Height)? size, double seconds, Action<CameraPreview>? preview,
@@ -33,10 +67,10 @@ public static class LinuxCameraMeter
         var changed = false;
         try
         {
-            // The fastest offer at the wanted size; at the same rate the uncompressed one.
+            // The fastest offer at the wanted size; at the same rate one a preview can be drawn from, uncompressed first.
             if (size is { } wanted && LinuxCameraReader.Offers(device)
                     .Where(offer => (offer.Width, offer.Height) == (wanted.Width, wanted.Height))
-                    .OrderByDescending(offer => offer.Fps).ThenByDescending(offer => V4l2.FourCc(offer.Format) is "YUYV" or "UYVY")
+                    .OrderByDescending(offer => offer.Fps).ThenByDescending(offer => Drawable(V4l2.FourCc(offer.Format)))
                     .FirstOrDefault() is { } best)
             {
                 V4l2.Put(format, 8, (uint)best.Width);

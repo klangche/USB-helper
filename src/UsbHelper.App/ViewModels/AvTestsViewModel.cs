@@ -1240,7 +1240,9 @@ public sealed class AvTestsViewModel : ObservableObject
             Cameras.Add(same ? chosenCamera! : device);
         }
         OnPropertyChanged(nameof(NoPictureText));
-        ChosenCamera = Cameras.FirstOrDefault(device => device.Name == chosenCamera?.Name) ?? Cameras.FirstOrDefault();
+        // Two cameras can share a name (a colour and an infrared one): the same one by its id first.
+        ChosenCamera = Cameras.FirstOrDefault(device => device.Name == chosenCamera?.Name && device.Id == chosenCamera?.Id)
+            ?? Cameras.FirstOrDefault(device => device.Name == chosenCamera?.Name) ?? Cameras.FirstOrDefault();
     }
 
     private static void Fill(ObservableCollection<AudioDevice> target, IReadOnlyList<AudioDevice> found, AudioDevice? current, Action<AudioDevice?> choose)

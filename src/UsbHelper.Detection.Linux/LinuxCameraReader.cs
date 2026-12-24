@@ -46,11 +46,18 @@ public static class LinuxCameraReader
         }
         var card = capability.AsSpan(16, 32);
         var end = card.IndexOf((byte)0);
-        var name = Encoding.UTF8.GetString(end < 0 ? card : card[..end]);
+        var name = Name(Encoding.UTF8.GetString(end < 0 ? card : card[..end]));
         var offers = Offers(device);
         return offers.Count == 0 || name.Length == 0
             ? null
-            : new CameraDevice(name, CameraDevice.Summarize(offers.Select(offer => new CameraMode(offer.Width, offer.Height, offer.Fps))), path);
+            : new CameraDevice(name, CameraDevice.Summarize(offers.Where(offer => offer.Fps > 0).Select(offer => new CameraMode(offer.Width, offer.Height, offer.Fps))), path);
+    }
+
+    // The USB camera driver often says the name twice, the second cut off: "Integrated Camera: Integrated C".
+    internal static string Name(string card)
+    {
+        var colon = card.IndexOf(": ", StringComparison.Ordinal);
+        return colon > 0 && card[..colon].StartsWith(card[(colon + 2)..], StringComparison.Ordinal) ? card[..colon] : card;
     }
 
     /// <summary>Every format, size and highest frame rate the driver lists.</summary>

@@ -93,6 +93,11 @@ public class LinuxCameraTests
         Assert.Equal([new CameraMode(1920, 1080, 30) { IsNative = true }, new CameraMode(640, 480, 30)], camera.Modes);
     }
 
+    [Theory]
+    [InlineData("Integrated Camera: Integrated C", "Integrated Camera")]
+    [InlineData("UVC Camera: HD", "UVC Camera: HD")]
+    public void ADoubledDriverNameIsSaidOnce(string card, string name) => Assert.Equal(name, LinuxCameraReader.Name(card));
+
     [Fact]
     public void ANodeThatCapturesNoPictureIsNoCamera() =>
         Assert.Null(LinuxCameraReader.Describe(new FakeCamera { Capabilities = V4l2.StreamingCapability }, "/dev/video1"));
