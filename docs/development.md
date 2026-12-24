@@ -113,3 +113,10 @@ The Store submission is manual (Partner Center's API setup was judged too compli
 release (a push to `main`) opens an issue "Submit vX to the Microsoft Store" for the owner, from the
 `store-reminder` job of `.github/workflows/release.yml`; it links the run whose `msix` artifact is the
 package to upload under Partner Center > USB-Helper > Update > Packages. Betas never open one.
+
+The issue also holds the text to paste under Store listings > **What's new in this version**, with a link to
+Partner Center. `release/store-changelog.sh` builds it from the fragments in `changes/` added since the
+version the Store has (the newest reminder issue closed as completed). A change the user can see adds one
+short, plain line to its fragment: `Store: Camera and microphone tests`, or `Store-security: ...` for a
+privacy point under Security and privacy. Internal work (CI, Controlroom, repository, screenshots) has none
+and stays out of the text.

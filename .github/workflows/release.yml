@@ -51,6 +51,7 @@ jobs:
           release/msi-version.test.sh
           release/old-betas.test.sh
           release/downloads.test.sh
+          release/store-changelog.test.sh
 
       - name: Version
         id: version
@@ -425,14 +426,20 @@ jobs:
 
   # Reminds the owner to submit the stable release's MSIX to the Microsoft Store by hand (#536): opens an issue assigned to
   # the owner (GitHub mails them) with the link to this run, where the `msix` artifact is. Only a push to main (a stable
-  # release) runs it, never a beta. Its own job, so a failure never marks the release as failed.
+  # release) runs it, never a beta. The issue carries the paste-ready Store text: what changed since the newest
+  # reminder issue closed as completed, which is the version the Store has (release/store-changelog.sh). Its own job, so a failure never marks the release as failed.
   store-reminder:
     needs: [version, github-release]
     if: github.event_name == 'push' && github.ref_name == 'main' && needs.version.outputs.version != ''
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       issues: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Open the reminder issue
         env:
           GH_TOKEN: ${{ github.token }}
@@ -440,10 +447,24 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          if titles=$(gh api "repos/$GH_REPO/issues?state=closed&labels=release&per_page=100" --jq '.[] | select(.state_reason == "completed") | .title'); then
+            prev=$(sed -n 's/^Submit \(v[0-9.]*\) to the Microsoft Store$/\1/p' <<< "$titles" | { grep -vx "v$VERSION" || true; } | sort -V | tail -n 1)
+            [ -n "$prev" ] || prev=$(git tag --list | { grep -vx "v$VERSION" || true; } | release/last-release.sh)
+            text=$(release/store-changelog.sh "$prev") || text="(Could not be built, write it by hand.)"
+          else
+            prev="the Store version" text="(Could not be built, write it by hand.)"
+          fi
+          length=$(( $(LC_ALL=C.UTF-8 wc -m <<< "$text") + $(wc -l <<< "$text") - 1 ))
+          [ "$length" -le 1500 ] || length="$length, TOO LONG, trim it before pasting;"
           body="Release v$VERSION is out. Submit it to the Microsoft Store:
 
           1. Download the artifact \`msix\` without a browser, because Chrome and Edge can flag the unsigned package inside the zip as malicious (a Safe Browsing false alarm): \`gh run download ${{ github.run_id }} -R $GH_REPO -n msix\`. Or open [this run]($RUN_URL) and keep the file when the browser warns.
-          2. Partner Center > USB-Helper > Update > Packages: upload it, then submit for certification.
+          2. Open [USB-Helper in Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9NN2Q52KGX2H/overview) and start an update. Under Packages, upload the file.
+          3. Under Store listings > English > **What's new in this version**, replace the text with this one, then submit for certification. It covers $prev to v$VERSION ($length of 1500 characters).
 
-          Close this issue when the submission is sent."
+          \`\`\`text
+          $text
+          \`\`\`
+
+          Close this issue as completed when the submission is sent. Close it as not planned if you skip this version, so the next text includes its changes."
           gh api "repos/$GH_REPO/issues" -f title="Submit v$VERSION to the Microsoft Store" -f body="$body" -f 'labels[]=release' -f 'assignees[]=klangche' --jq .html_url >> "$GITHUB_STEP_SUMMARY"

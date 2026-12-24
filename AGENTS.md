@@ -513,3 +513,6 @@ Filled in by the setup pull request. Changed only by the owner.
     latest stable release, also when taken from `dev`. The README describes
     the latest stable release: a feature only in a beta is not described as
     available.
+  - 2026-12-24: every change a user can see adds a `Store:` (or
+    `Store-security:`) line to its `changes/` fragment, one short plain line
+    for the Microsoft Store text; internal work adds none (docs/development.md).
