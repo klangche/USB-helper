@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 
 namespace UsbHelper.App;
 
-/// <summary>Whether the operating system asks for reduced motion (Windows animations off, macOS Reduce motion). Read once.</summary>
+/// <summary>Whether the operating system asks for reduced motion (Windows animations off, macOS Reduce motion, GNOME animations off). Read once.</summary>
 internal static class MotionPolicy
 {
     private const uint SpiGetClientAreaAnimation = 0x1042;
@@ -37,6 +37,23 @@ internal static class MotionPolicy
                 var output = process.StandardOutput.ReadToEnd().Trim();
                 process.WaitForExit(1000);
                 return output == "1";
+            }
+            if (OperatingSystem.IsLinux())
+            {
+                // GNOME and desktops that share its settings. Elsewhere there is no one setting: the motion stays.
+                using var process = Process.Start(new ProcessStartInfo("gsettings", "get org.gnome.desktop.interface enable-animations")
+                {
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    UseShellExecute = false,
+                });
+                if (process is null)
+                {
+                    return false;
+                }
+                var output = process.StandardOutput.ReadToEnd().Trim();
+                process.WaitForExit(1000);
+                return output == "false";
             }
         }
         catch (Exception)
