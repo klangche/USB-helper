@@ -797,9 +797,10 @@ File > Settings opens the settings. Each change is saved at once:
   came from, the commit and the other formats built in.
 - **Remember the checked profiles between starts** (off by default): on, the
   chips ticked and the philosophy picked in the philosophy menu are ticked and picked again
-  at the next start, instead of only the detected platform profile and
-  USB-Helper's guide. Computers are never checked at start. If no chip was
-  ticked, the detected platform profile is checked, as without the setting.
+  at the next start, instead of the default systems (Windows Intel, Windows AMD,
+  Mac M-series and the detected one) and USB-Helper's guide. Computers are never
+  checked at start. If no chip was ticked, the default systems are checked, as
+  without the setting.
   Turning it off forgets them.
 - **Company name** and **Company logo** (only when unlocked): shown in the top
   bar and on the PDF report; the name is also in the exports. While locked

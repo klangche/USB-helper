@@ -15,8 +15,8 @@ using UsbHelper.Core.Topology;
 namespace UsbHelper.App.ViewModels;
 
 /// <summary>
-/// A platform or computer profile in one of the checkbox lists. Unchecked at start, except the platform profile of the
-/// detected operating system and processor.
+/// A platform or computer profile in one of the checkbox lists. Unchecked at start, except the default systems and the
+/// detected one.
 /// </summary>
 public sealed class ProfileOption(string label, ResolvedProfile profile, SimulatedLaptop? laptop = null) : ObservableObject
 {
