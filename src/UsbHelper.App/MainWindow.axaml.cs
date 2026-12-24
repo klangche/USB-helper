@@ -763,6 +763,11 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 using var example = typeof(MainWindow).Assembly.GetManifestResourceStream(OperatingSystem.IsMacOS() ? "example-mac.json" : "example-asus.json")!;
                 using var reader = new StreamReader(example);
                 exampleModel.ShowExample(await reader.ReadToEndAsync());
+                if (exampleModel.HasDisconnected)
+                {
+                    // The CI check: a picture that says "missing" would show the runner's own devices, not the example.
+                    throw new IOException("The example picture shows missing devices.");
+                }
                 await Task.Delay(TimeSpan.FromSeconds(2));
             }
             try

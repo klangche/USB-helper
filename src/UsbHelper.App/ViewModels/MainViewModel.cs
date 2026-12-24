@@ -995,6 +995,12 @@ public sealed class MainViewModel : ObservableObject
         var setup = SetupFile.FromJson(json);
         var displays = setup.Displays;
         readMonitors = () => displays;
+        // Nothing of the machine that really runs the app may be left: its devices would show as unplugged ("missing") and in the log.
+        tree = [];
+        history = new SessionHistory();
+        ports = new PortTesting();
+        log.Clear();
+        log.SessionStarted(AppVersion.Current);
         SetIdentity(setup.Computer);
         Load(setup.Controllers, displays);
     }

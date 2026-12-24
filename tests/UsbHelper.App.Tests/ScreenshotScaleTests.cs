@@ -205,12 +205,17 @@ public class ScreenshotScaleTests
         await session.Dispatch(() =>
         {
             var database = DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]);
-            var viewModel = new MainViewModel(database, [], new ComputerIdentity("Maker", "Model", Platform: "windows-intel"), () => [], new EventLog());
+            var log = new EventLog();
+            var viewModel = new MainViewModel(database, [], new ComputerIdentity("Maker", "Model", Platform: "windows-intel"), () => [], log);
+            // The machine that runs the app has a device of its own, which the example must leave no trace of (it showed as "missing").
+            viewModel.Load([new UsbNode("C", UsbNodeKind.Controller, "Controller", [new UsbNode("H", UsbNodeKind.Hub, "Root hub", [new UsbNode("P", UsbNodeKind.Port, "Port 1", [new UsbNode("D", UsbNodeKind.Device, "Runner stick", [])]) { PortNumber = 1 }])])], []);
             using (var example = typeof(MainWindow).Assembly.GetManifestResourceStream(name)!)
             using (var reader = new StreamReader(example))
             {
                 viewModel.ShowExample(reader.ReadToEnd());
             }
+            Assert.False(viewModel.HasDisconnected);
+            Assert.DoesNotContain("Runner stick", log.Export());
             Assert.False(viewModel.IsViewing);
             Assert.Null(viewModel.ViewingText);
             Assert.Contains(computer, viewModel.DetectedComputer + "|" + viewModel.HostName);
