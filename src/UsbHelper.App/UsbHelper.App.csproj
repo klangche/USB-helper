@@ -68,6 +68,8 @@
   <!-- The icon in the About window. -->
   <ItemGroup>
     <AvaloniaResource Include="Assets\usb-helper.ico" />
+    <!-- The setup of the README pictures (the example flag), opened like any setup file. -->
+    <EmbeddedResource Include="Assets\example-setup.json" LogicalName="example-setup.json" />
   </ItemGroup>
 
   <!-- CompanyLogo.MoveFolder, replaced by a test to make the logo swap fail (#228). -->

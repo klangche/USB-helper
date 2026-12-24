@@ -197,14 +197,20 @@ public class ScreenshotScaleTests
     }
 
     [Fact]
-    public async Task TheExampleSetupIsJudgedAndShownLikeAnyOther()
+    public async Task TheExampleSetupOpensLikeAnySetupFile()
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
         await session.Dispatch(() =>
         {
             var database = DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]);
             var viewModel = new MainViewModel(database, [], new ComputerIdentity("Maker", "Model", Platform: "windows-intel"), () => [], new EventLog());
-            viewModel.Load(ScreenshotExample.Tree(), []);
+            using (var example = typeof(MainWindow).Assembly.GetManifestResourceStream("example-setup.json")!)
+            using (var reader = new StreamReader(example))
+            {
+                Assert.Null(viewModel.OpenFile("example-setup.json", reader.ReadToEnd()));
+            }
+            Assert.True(viewModel.IsViewing);
+            Assert.Contains("Example Laptop", viewModel.ViewingText);
             var window = new MainWindow { DataContext = viewModel, Width = 1280, Height = 720 };
             window.Show();
             Dispatcher.UIThread.RunJobs();

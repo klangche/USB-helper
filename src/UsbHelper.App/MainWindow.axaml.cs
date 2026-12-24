@@ -758,8 +758,11 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             await Task.Delay(TimeSpan.FromSeconds(3));
             if (example && DataContext is MainViewModel exampleModel)
             {
-                // The fixed setup of the README pictures, in place of the CI machine's own few devices.
-                exampleModel.Load(ScreenshotExample.Tree(), []);
+                // The setup of the README pictures, opened as a file like any setup file (with the app's own "Viewing file" banner),
+                // in place of the CI machine's own few devices.
+                using var example = typeof(MainWindow).Assembly.GetManifestResourceStream("example-setup.json")!;
+                using var reader = new StreamReader(example);
+                exampleModel.OpenFile("example-setup.json", await reader.ReadToEndAsync());
                 await Task.Delay(TimeSpan.FromSeconds(2));
             }
             try
