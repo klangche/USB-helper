@@ -1,0 +1,1 @@
+- 2026-12-24: the V2 rules are locked in design/THEME.md and held by V2DesignTests (owner). Corner radii 10 and 16 became 12 and 14.

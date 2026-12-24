@@ -1,6 +1,6 @@
 # How to make or change a theme
 
-The new design (V2) is one file, `src/UsbHelper.App/V2Theme.axaml`. A theme is a change to that file, or one more file loaded after it. Nothing else holds colours, radii or fonts of the new design.
+The new design (V2) is one file, `src/UsbHelper.App/V2Theme.axaml`. A theme is a change to that file, or one more file loaded after it. The rules below are locked: a change to them is the owner's call.
 
 ## The rule: the whole app, nothing missed
 
@@ -20,6 +20,35 @@ A theme changes everything that can open, not only the main page: the sidebar an
 | Motion of dialogs, popups, menus and the tab pill (not loaded with reduced motion) | `V2Motion.axaml` |
 | The still, soft page behind a dialog or centred popup (never a live blur: too costly) | `Backdrop.cs` |
 | Status colours (ok, warning, over limit) | Fixed, never themed |
+
+## The V2 rules (locked, owner 2026-12-24)
+
+The look is set. Change a rule here and in the code together, and only when the owner asks. `V2DesignTests` reads the three value rows and the exceptions table below and checks `V2Theme.axaml`, `V2Motion.axaml` and `DesignShell.axaml` against them.
+
+| Value | Allowed |
+|---|---|
+| Corner radius | 2, 3, 6, 8, 12, 14, 15, 18, 20, 22 |
+| Font size | 8, 10, 11, 12, 13, 14, 15, 18, 24 |
+| Duration in seconds | 0.18, 0.2 |
+
+- Corners: 22 dialog, 20 page card and status rail, 18 popup, 14 group inside a card or popup, 12 button and field, 15 round 30 px toggle, 8 chip, 6 scrollbar, 3 tree mark, 2 the small ProAV mark.
+- Edges: on every page the card starts where the header buttons do (16 px) and ends at the same place, and the status rail ends where the header row does (`PageEdgeTests`). The card has 24 px padding.
+- Status rail: it lies over every page and never pushes it, and starts closed (`StatusRailOverlayTests`).
+- Depth: the selected tab and the header buttons use `V2Lift`, the page card and the rail `V2CardShadow`. No see-through surfaces.
+- Popups and dialogs: on the main window, over a still, soft picture of the page (`Backdrop.cs`), never a live blur.
+- Motion: popups, dialogs and menus fade and grow from 0.96 in 0.18 s; the tab pill and page change take 0.2 s; the rail takes 0.22 s (set in `DesignShell.axaml.cs`). Nothing moves when the system asks for reduced motion.
+- Buttons keep their size in every state (`ButtonSizeTests`).
+- Tree: it is never trimmed. Its lines, the multimedia marks, the tier and the "hubs in front" text always stay.
+- Tier ruler (`TierBar.cs`): a limit's line runs under its number. Recommended limits are even orange dots (`TierDotsTests`), the maximum a thin neutral line marked X. Tags are C, A or M, one per line. Added computer hubs continue the bar in teal dots.
+- Text: English, no emoji icons.
+
+### Exceptions
+
+A value outside the rules needs a row here, with its reason.
+
+| File | Value | Reason |
+|---|---|---|
+| `DesignShell.axaml` | `#202020` | The app icon stands on its own dark tile in light and dark. |
 
 ## What a theme may change
 
