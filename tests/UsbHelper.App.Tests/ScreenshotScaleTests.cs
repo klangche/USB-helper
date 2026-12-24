@@ -48,6 +48,7 @@ public class ScreenshotScaleTests
             }
             // Only the edges of the text differ (the average is about 1 of 765); a tree twice as large differs far more.
             Assert.True(difference / (double)(one.Width * one.Height) < 5, $"The average difference per pixel is {difference / (double)(one.Width * one.Height):F1}.");
+            window.Close(); // or it keeps listening to dialogs opened by later tests, on another thread
         }, default);
     }
 }
