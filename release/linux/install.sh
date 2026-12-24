@@ -7,6 +7,7 @@
 set -euo pipefail
 
 releases_url="https://api.github.com/repos/klangche/USB-helper/releases?per_page=100"
+releases_url_latest="https://api.github.com/repos/klangche/USB-helper/releases/latest"
 
 say() { printf '%s\n' "$*"; }
 fail() { printf 'USB-helper: %s\n' "$*" >&2; exit 1; }
@@ -48,12 +49,23 @@ find_url() { # find_url LIST ARCH CHANNEL
   printf '%s\n' "$urls" | head -n 1
 }
 
+# Only what this script made: the folder with its marker, and the link and menu entry that point into it.
+ours() { [ ! -e "$1" ] || [ -f "$1/$marker" ]; }
+our_link() { [ -L "$link" ] && [ "$(readlink "$link")" = "$app/UsbHelper" ]; }
+our_entry() { [ -f "$entry" ] && grep -qF "Exec=\"$app/UsbHelper\"" "$entry"; }
+
 uninstall() {
-  if [ -e "$app" ] && [ ! -f "$app/$marker" ]; then fail "$app was not made by this script; remove it by hand"; fi
-  rm -rf "$app" "$app.new" "$app.old" "$data/USB-helper-installer"
-  [ -L "$link" ] && rm -f "$link"
-  rm -f "$entry" "$icon"
+  local folder found=0
+  for folder in "$app" "$app.new" "$app.old"; do
+    ours "$folder" || fail "$folder was not made by this script; remove it by hand"
+    [ ! -e "$folder" ] || found=1
+  done
+  if our_link; then rm -f "$link"; found=1; fi
+  if our_entry; then rm -f "$entry" "$icon"; found=1; fi
+  rm -rf "$app" "$app.new" "$app.old"
+  [ "$found" = 0 ] || rm -rf "$data/USB-helper-installer"
   if [ "$purge" = 1 ]; then rm -rf "$config/USB-helper"; say "USB-helper and its settings are removed."
+  elif [ "$found" = 0 ]; then say "USB-helper is not installed; nothing was removed."
   else say "USB-helper is removed. Your settings stay in $config/USB-helper (--purge removes them)."; fi
 }
 
@@ -88,13 +100,22 @@ main() {
     aarch64 | arm64) arch=arm64 ;;
     *) fail "no build for $(uname -m); only 64-bit Intel/AMD and ARM" ;;
   esac
-  if [ -e "$app" ] && [ ! -f "$app/$marker" ]; then fail "$app exists and was not made by this script"; fi
+  local folder
+  for folder in "$app" "$app.new" "$app.old"; do
+    ours "$folder" || fail "$folder exists and was not made by this script"
+  done
+  if { [ -e "$link" ] || [ -L "$link" ]; } && ! our_link; then fail "$link exists and was not made by this script"; fi
+  if [ -e "$entry" ] && ! our_entry; then fail "$entry exists and was not made by this script"; fi
 
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
   if [ -z "$file" ]; then
     command -v sha256sum >/dev/null || fail "sha256sum is needed"
     get "$releases_url" "$tmp/releases.json" || fail "could not reach GitHub"
+    # The newest stable release can be older than the newest 100 releases; a 404 means there is none.
+    if [ "$channel" = stable ] && get "$releases_url_latest" "$tmp/latest.json" 2>/dev/null; then
+      cat "$tmp/latest.json" >> "$tmp/releases.json"
+    fi
     local url name
     url=$(find_url "$tmp/releases.json" "$arch" "$channel")
     if [ -z "$url" ]; then
@@ -115,8 +136,9 @@ main() {
 
   mkdir -p "$data" "$HOME/.local/bin" "${entry%/*}" "${icon%/*}"
   rm -rf "$app.new" "$app.old"
-  cp -a "$tmp/unpacked/usb-helper" "$app.new"
+  mkdir "$app.new"
   touch "$app.new/$marker"
+  cp -a "$tmp/unpacked/usb-helper/." "$app.new/"
   [ ! -e "$app" ] || mv "$app" "$app.old"
   if ! mv "$app.new" "$app"; then
     [ ! -e "$app.old" ] || mv "$app.old" "$app"

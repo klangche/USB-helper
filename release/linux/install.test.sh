@@ -28,4 +28,12 @@ check test ! -e "$home/.config/USB-helper"
 mkdir -p "$app"
 check test "$(run --uninstall >/dev/null 2>&1; echo $?)" = 1
 check test -d "$app"
+rmdir "$app"
+# Files of the same names that the script did not make stay.
+ln -s /bin/true "$home/.local/bin/usb-helper"
+echo mine > "$home/.local/share/applications/usb-helper.desktop"
+run --uninstall
+check test -L "$home/.local/bin/usb-helper"
+check test -f "$home/.local/share/applications/usb-helper.desktop"
+check test "$(run --file "$package" >/dev/null 2>&1; echo $?)" = 1
 echo "install, update and removal passed"

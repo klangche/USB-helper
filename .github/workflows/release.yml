@@ -405,60 +405,6 @@ jobs:
           gh release edit "$TAG" --notes-file notes.md
 
 
-  # The Linux packages (#1096), attached to the release once it exists: betas always, stable releases only with
-  # USBH_LINUX_SHIPS. Nothing waits for this job, so it never holds up the Windows or macOS downloads.
-  linux:
-    needs: [version, github-release]
-    if: github.event_name == 'push' && (github.ref_name == 'dev' || vars.USBH_LINUX_SHIPS == 'true')
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: x64
-            runner: ubuntu-latest
-          - arch: arm64
-            runner: ubuntu-24.04-arm
-    runs-on: ${{ matrix.runner }}
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-
-      - run: bash release/database.sh
-
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-
-      # Not --locked-mode on ARM, for the same reason as ci.yml's windows-arm job: an ARM64 host adds itself to the
-      # AOT projects' runtime identifiers.
-      - run: dotnet restore ${{ matrix.arch == 'x64' && '--locked-mode' || '' }}
-
-      - run: dotnet test --no-restore -c Release --blame-hang-timeout 5m
-        timeout-minutes: 20
-
-      - name: Publish app
-        run: >-
-          dotnet publish src/UsbHelper.App --no-restore -c Release -f net10.0 -r linux-${{ matrix.arch }} --self-contained
-          -p:DebugType=none
-          -p:Version=${{ needs.version.outputs.version }} -o publish
-        env:
-          USBH_LICENCE_KEY_0: ${{ github.ref == 'refs/heads/dev' && secrets.USBH_LICENCE_KEY_0 || '' }}
-          USBH_LICENCE_KEY_1: ${{ secrets.USBH_LICENCE_KEY_1 }}
-          USBH_FREE_UNLOCK: ${{ github.ref == 'refs/heads/dev' && vars.USBH_FREE_UNLOCK || '' }}
-
-      - name: Package and test the install script
-        run: |
-          package=$(release/linux/package.sh publish '${{ needs.version.outputs.version }}' '${{ matrix.arch }}' package)
-          release/linux/install.test.sh "$package"
-
-      - name: Attach to the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: v${{ needs.version.outputs.version }}
-        run: gh release upload "$TAG" package/usb-helper-*-linux-*.tar.gz package/usb-helper-*-linux-*.tar.gz.sha256 --clobber
-
   # A stable release replaces its betas: delete every beta release at or below this version (release/old-betas.sh),
   # with its files. The git tags stay, so history and changelog links still work. Stable releases and betas of a later
   # version stay. Its own job, so a failure never marks the release as failed and it can be re-run alone. At most 300
@@ -483,14 +429,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: v${{ needs.version.outputs.version }}
+          LINUX_SHIPS: ${{ vars.USBH_LINUX_SHIPS }}
         shell: bash
         run: |
-          releases=$(gh api "repos/$GH_REPO/releases?per_page=100" --paginate --jq '.[] | select(.prerelease) | "\(.tag_name) \(.id)"')
+          releases=$(gh api "repos/$GH_REPO/releases?per_page=100" --paginate --jq '.[] | select(.prerelease) | "\(.tag_name) \(.id) \(any(.assets[]; .name | endswith(".tar.gz")))"')
+          # While Linux ships from dev only (#1096), its newest beta stays: a stable release has no Linux download.
+          if [ "$LINUX_SHIPS" != true ]; then
+            releases=$(printf '%s\n' "$releases" | awk '$3 == "true" && !kept++ { next } { print }')
+          fi
           old=$(printf '%s\n' "$releases" | cut -d' ' -f1 | release/old-betas.sh "$TAG")
           betas=$(printf '%s\n' "$releases" | awk 'NR == FNR { if ($0 != "") old[$0] = 1; next } $1 in old && ++n <= 300' <(printf '%s\n' "$old") -)
           [ -n "$betas" ] || { echo "No old beta releases."; exit 0; }
           release/downloads-update.sh $(cut -d' ' -f1 <<< "$betas")
-          while read -r tag id; do
+          while read -r tag id _; do
             gh api -X DELETE "repos/$GH_REPO/releases/$id"
             echo "Deleted release $tag (tag kept)"
           done <<< "$betas"
