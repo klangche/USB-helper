@@ -363,6 +363,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: release
+
       - uses: actions/download-artifact@v8
         with:
           name: windows
@@ -385,6 +389,20 @@ jobs:
             args+=(--prerelease)
           fi
           gh release create "$TAG" usb-helper-*-windows-x64.zip usb-helper-*-windows-x64.zip.sha256 usb-helper-*-windows-x64.msi usb-helper-*-windows-x64.msi.sha256 --target "$GITHUB_SHA" --title "$TAG" --generate-notes "${args[@]}"
+
+      # Linux ships from main only once the owner sets the Actions variable USBH_LINUX_SHIPS to true (#1096). Until
+      # then the notes of a stable release do not name it either. A failure here never undoes the release.
+      - name: Leave Linux out of the notes
+        if: github.ref_name == 'main' && vars.USBH_LINUX_SHIPS != 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.version.outputs.version }}
+        shell: bash
+        run: |
+          gh release view "$TAG" --json body --jq .body | release/linux/notes-without-linux.sh > notes.md
+          gh release edit "$TAG" --notes-file notes.md
 
 
   # A stable release replaces its betas: delete every beta release at or below this version (release/old-betas.sh),
@@ -411,14 +429,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: v${{ needs.version.outputs.version }}
+          LINUX_SHIPS: ${{ vars.USBH_LINUX_SHIPS }}
         shell: bash
         run: |
-          releases=$(gh api "repos/$GH_REPO/releases?per_page=100" --paginate --jq '.[] | select(.prerelease) | "\(.tag_name) \(.id)"')
+          releases=$(gh api "repos/$GH_REPO/releases?per_page=100" --paginate --jq '.[] | select(.prerelease) | "\(.tag_name) \(.id) \(any(.assets[]; .name | endswith(".tar.gz")))"')
+          # While Linux ships from dev only (#1096), its newest beta stays: a stable release has no Linux download.
+          if [ "$LINUX_SHIPS" != true ]; then
+            releases=$(printf '%s\n' "$releases" | awk '$3 == "true" && !kept++ { next } { print }')
+          fi
           old=$(printf '%s\n' "$releases" | cut -d' ' -f1 | release/old-betas.sh "$TAG")
           betas=$(printf '%s\n' "$releases" | awk 'NR == FNR { if ($0 != "") old[$0] = 1; next } $1 in old && ++n <= 300' <(printf '%s\n' "$old") -)
           [ -n "$betas" ] || { echo "No old beta releases."; exit 0; }
           release/downloads-update.sh $(cut -d' ' -f1 <<< "$betas")
-          while read -r tag id; do
+          while read -r tag id _; do
             gh api -X DELETE "repos/$GH_REPO/releases/$id"
             echo "Deleted release $tag (tag kept)"
           done <<< "$betas"

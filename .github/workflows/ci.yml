@@ -66,6 +66,36 @@ jobs:
           name: win-x64
           path: win-x64
 
+  # Linux (#1096): tests, a package and the install script. A release pull request to main skips it until Linux ships,
+  # so Windows and macOS never wait for it.
+  linux:
+    if: github.base_ref != 'main' || vars.USBH_LINUX_SHIPS == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: bash release/database.sh
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - run: dotnet restore --locked-mode
+
+      - run: dotnet test --no-restore -c Release --blame-hang-timeout 5m
+        timeout-minutes: 20
+
+      - name: Publish, package and test the install script
+        run: |
+          dotnet publish src/UsbHelper.App --no-restore -c Release -f net10.0 -r linux-x64 --self-contained -p:DebugType=none -o publish
+          package=$(release/linux/package.sh publish 0.0.0 x64 package)
+          release/linux/install.test.sh "$package"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-x64
+          path: package
+
   screenshots:
     needs: build
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
