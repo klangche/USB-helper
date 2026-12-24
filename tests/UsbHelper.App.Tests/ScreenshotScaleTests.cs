@@ -206,7 +206,7 @@ public class ScreenshotScaleTests
         {
             var database = DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]);
             var log = new EventLog();
-            var viewModel = new MainViewModel(database, [], new ComputerIdentity("Maker", "Model", Platform: "windows-intel"), () => [], log);
+            var viewModel = new MainViewModel(database, [], new ComputerIdentity("Maker", "Model", Platform: "linux-intel"), () => [], log);
             // The machine that runs the app has a device of its own, which the example must leave no trace of (it showed as "missing").
             viewModel.Load([new UsbNode("C", UsbNodeKind.Controller, "Controller", [new UsbNode("H", UsbNodeKind.Hub, "Root hub", [new UsbNode("P", UsbNodeKind.Port, "Port 1", [new UsbNode("D", UsbNodeKind.Device, "Runner stick", [])]) { PortNumber = 1 }])])], []);
             using (var example = typeof(MainWindow).Assembly.GetManifestResourceStream(name)!)
@@ -215,6 +215,9 @@ public class ScreenshotScaleTests
                 viewModel.ShowExample(reader.ReadToEnd());
             }
             Assert.False(viewModel.HasDisconnected);
+            // The runner's own system is not ticked: the same systems are judged whatever machine takes the picture.
+            Assert.DoesNotContain(viewModel.OperatingSystems, option => option.IsChecked && option.Profile.Id.StartsWith("linux-", StringComparison.Ordinal));
+            Assert.DoesNotContain("linux-", log.Export());
             Assert.DoesNotContain("Runner stick", log.Export());
             Assert.False(viewModel.IsViewing);
             Assert.Null(viewModel.ViewingText);

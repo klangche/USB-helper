@@ -995,7 +995,12 @@ public sealed class MainViewModel : ObservableObject
         var setup = SetupFile.FromJson(json);
         var displays = setup.Displays;
         readMonitors = () => displays;
-        // Nothing of the machine that really runs the app may be left: its devices would show as unplugged ("missing") and in the log.
+        // Nothing of the machine that really runs the app may be left: its devices would show as unplugged ("missing"), its own
+        // system (a Linux runner) would be ticked and judged, and both would show in the log.
+        foreach (var option in OperatingSystems)
+        {
+            option.IsChecked = AlwaysChecked.Contains(option.Profile.Id) || option.Profile.Id == setup.Computer.Platform;
+        }
         tree = [];
         history = new SessionHistory();
         ports = new PortTesting();
