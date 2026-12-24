@@ -40,7 +40,8 @@ public sealed record PlatformServices(
     // Not shipped yet (#1096).
     [SupportedOSPlatform("linux")]
     public static PlatformServices Linux() => new(
-        "Linux", IsSupported: true, new LinuxUsbDetector(), LinuxComputerIdentity.Read, LinuxDisplayReader.ReadMonitors);
+        "Linux", IsSupported: true, new LinuxUsbDetector(), LinuxComputerIdentity.Read, LinuxDisplayReader.ReadMonitors,
+        new LinuxThroughputReader());
 
     /// <summary>
     /// For any operating system without detection: it reports that detection is not available and never returns
