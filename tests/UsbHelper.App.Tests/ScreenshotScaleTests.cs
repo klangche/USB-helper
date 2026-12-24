@@ -89,6 +89,7 @@ public class ScreenshotScaleTests
             small.Show();
             Dispatcher.UIThread.RunJobs();
             small.UpdateLayout();
+            var contentBefore = ((Avalonia.Controls.Control)small.Content!).Bounds;
             using var picture = SKBitmap.Decode(small.TakeScreenshot(2, layout));
             Assert.Equal((2560, 1440), (picture.Width, picture.Height));
             Assert.Equal((2560, 1440), (reference.Width, reference.Height));
@@ -98,7 +99,7 @@ public class ScreenshotScaleTests
             // The window itself is laid out again as it was.
             Dispatcher.UIThread.RunJobs();
             small.UpdateLayout();
-            Assert.Equal(1028, ((Avalonia.Controls.Control)small.Content!).Bounds.Width);
+            Assert.Equal(contentBefore, ((Avalonia.Controls.Control)small.Content!).Bounds);
             small.Close();
         }, default);
     }
