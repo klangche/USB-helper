@@ -55,6 +55,18 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         // A modal in-app dialog blocks the window under it, as an owned window did: its mouse, keys and menus; F5 is
         // refused in ConfirmRefresh, because key bindings run before any key handler.
         DialogLayer.Children.CollectionChanged += (_, _) => BlockUnderModal();
+        // A resized window would stretch the picture: it is drawn again once the size has settled.
+        var resized = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        resized.Tick += (_, _) =>
+        {
+            resized.Stop();
+            RedrawBackdrop();
+        };
+        DesignRoot.SizeChanged += (_, _) =>
+        {
+            resized.Stop();
+            resized.Start();
+        };
         // The picture behind a dialog is drawn again when light and dark change under it, once the colours have faded over.
         ActualThemeVariantChanged += (_, _) => Avalonia.Threading.DispatcherTimer.RunOnce(RedrawBackdrop, TimeSpan.FromMilliseconds(400));
         // #714: every in-app dialog that opens or closes is a log line and a label on the aliveness strip, by its title.
@@ -209,20 +221,27 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         {
             BackdropImage.Source = Backdrop.Of(DesignRoot);
             BackdropDim.IsVisible = dim;
+            // Without the transition here, or the drop to 0 would fade too and the fade in would start from where it was.
+            BackdropLayer.Transitions = null;
             BackdropLayer.Opacity = MotionPolicy.Reduced ? 1 : 0;
             BackdropLayer.IsVisible = true;
             if (!MotionPolicy.Reduced)
             {
-                BackdropLayer.Transitions ??= [new Avalonia.Animation.DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(180) }];
+                BackdropLayer.Transitions = [new Avalonia.Animation.DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(180) }];
                 Avalonia.Threading.Dispatcher.UIThread.Post(() => BackdropLayer.Opacity = 1);
             }
         }
-        else if (!show && BackdropLayer.IsVisible && !IsBlocked)
+        else if (!show && !IsBlocked)
         {
-            BackdropLayer.IsVisible = false;
-            (BackdropImage.Source as Bitmap)?.Dispose();
-            BackdropImage.Source = null;
+            HideBackdrop();
         }
+    }
+
+    private void HideBackdrop()
+    {
+        BackdropLayer.IsVisible = false;
+        (BackdropImage.Source as Bitmap)?.Dispose();
+        BackdropImage.Source = null;
     }
 
     private void RedrawBackdrop()
@@ -296,6 +315,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         DesignRoot.IsVisible = design;
         WindowContent.IsVisible = !design;
         ThemeDialogs(design);
+        // A dialog open over the switch (Settings): the picture behind it belongs to the design that is now shown.
+        HideBackdrop();
+        ShowBackdrop(IsBlocked);
     }, fade);
 
     private Avalonia.Markup.Xaml.Styling.StyleInclude? dialogTheme;

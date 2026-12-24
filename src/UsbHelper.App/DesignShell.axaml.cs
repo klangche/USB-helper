@@ -93,7 +93,10 @@ public partial class DesignShell : UserControl
         // The panel's content fades in while the panel slides out.
         if (open && !RailOpen.IsVisible && RailOpen.Transitions != null)
         {
+            var fade = RailOpen.Transitions;
+            RailOpen.Transitions = null;
             RailOpen.Opacity = 0;
+            RailOpen.Transitions = fade;
             Dispatcher.UIThread.Post(() => RailOpen.Opacity = 1);
         }
         RailOpen.IsVisible = open;
@@ -304,11 +307,17 @@ public partial class DesignShell : UserControl
     private void OpenSystems(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => OpenCentred("SystemsFlyout");
 
     // The report dialog is drawn in the main window, under any open popup: close the systems popup first so Report is not hidden behind it.
-    private void ReportMachineClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private void ReportMachineClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => CloseCentred();
+
+    /// <summary>Closes the popups in the middle of the window; they are not a button's own flyout, so a dialog asks for this.</summary>
+    internal void CloseCentred()
     {
-        if (this.TryFindResource("SystemsFlyout", out var found) && found is Avalonia.Controls.Primitives.FlyoutBase flyout)
+        foreach (var key in new[] { "GuidesFlyout", "SystemsFlyout" })
         {
-            flyout.Hide();
+            if (this.TryFindResource(key, out var found) && found is Avalonia.Controls.Primitives.FlyoutBase flyout)
+            {
+                flyout.Hide();
+            }
         }
     }
 
