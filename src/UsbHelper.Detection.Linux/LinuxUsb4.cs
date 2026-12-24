@@ -34,9 +34,10 @@ internal static partial class LinuxUsb4
                 {
                     continue;
                 }
-                // A connected computer has a router's name but nothing to authorize: it is no router.
+                // A connected computer has a router's name, but the kernel gives it another device type. (Not every router has
+                // "authorized": some security levels hide it.)
                 var routers = paths.Where(path => path.StartsWith(host + Path.DirectorySeparatorChar, StringComparison.Ordinal)
-                        && Router().IsMatch(Path.GetFileName(path)) && File.Exists(Path.Combine(path, "authorized")))
+                        && Router().IsMatch(Path.GetFileName(path)) && IsRouter(path))
                     .Select(path => (Path: path, Depth: path[host.Length..].Split(Path.DirectorySeparatorChar).Count(part => Router().IsMatch(part))))
                     .OrderBy(router => router.Path, StringComparer.Ordinal)
                     .ToList();
@@ -68,6 +69,9 @@ internal static partial class LinuxUsb4
         var rate = linked.Where(host => host.Depth > 0).ToList() is [var used] ? used.Rate : null;
         return (linked.Max(host => host.Depth), names.Count > 0 ? $"USB4 link: {string.Join(", ", names)}" : "USB4 link: no device routers", rate);
     }
+
+    private static bool IsRouter(string folder) =>
+        Text(folder, "uevent")?.Split('\n').Contains("DEVTYPE=thunderbolt_device") == true;
 
     // "0000:00:0d.2" is function 2 of the PCI device "0000:00:0d"; null for anything else.
     private static string? Slot(string? device) =>

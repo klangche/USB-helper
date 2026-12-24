@@ -19,7 +19,7 @@ public sealed class LinuxUsbDetector : IUsbDetector
     internal LinuxUsbDetector(string sys) => _sys = sys;
 
     // What each port's over-current count was, so only an event during this run is shown.
-    private readonly ConcurrentDictionary<string, int> _overcurrents = new();
+    private readonly ConcurrentDictionary<string, UsbTreeBuilder.PortCount> _overcurrents = new();
 
     public IReadOnlyList<UsbNode> Enumerate() => UsbTreeBuilder.Build(_sys, overcurrents: _overcurrents);
 

@@ -18,6 +18,8 @@ public class LinuxUsb4Tests
     private static string Router(FakeSysfs sys, string parent, string name, params (string File, string Value)[] files)
     {
         var path = Directory.CreateDirectory(Path.Combine(parent, name)).FullName;
+        var type = files.Any(file => file.File == "rx_speed") || name.EndsWith("-0", StringComparison.Ordinal) ? "device" : "xdomain";
+        File.WriteAllText(Path.Combine(path, "uevent"), $"DEVTYPE=thunderbolt_{type}\n");
         foreach (var (file, value) in files)
         {
             File.WriteAllText(Path.Combine(path, file), value + "\n");
@@ -27,7 +29,7 @@ public class LinuxUsb4Tests
     }
 
     private static (string, string)[] Dock(string name, string speed, string lanes) =>
-        [("authorized", "1"), ("device_name", name), ("rx_speed", speed), ("tx_speed", speed), ("rx_lanes", lanes), ("tx_lanes", lanes)];
+        [("device_name", name), ("rx_speed", speed), ("tx_speed", speed), ("rx_lanes", lanes), ("tx_lanes", lanes)];
 
     [Fact]
     public void ADockAndOneBehindItAreCountedAndTheNearLinkIsRead()
@@ -80,7 +82,14 @@ public class LinuxUsb4Tests
         Assert.Null(Port().FaultReason);
         File.WriteAllText(Path.Combine(port, "over_current_count"), "3\n");
         Assert.Equal(FaultReason.Overcurrent, Port().FaultReason);
-        sys.Device(root, "1-1", ("idVendor", "046d"), ("idProduct", "0001"));
+        var device = sys.Device(root, "1-1", ("idVendor", "046d"), ("idProduct", "0001"));
         Assert.Null(Port().FaultReason);
+        Assert.Null(Port().FaultReason);
+
+        // The count rises one read before the device is gone: still shown.
+        File.WriteAllText(Path.Combine(port, "over_current_count"), "4\n");
+        Assert.Null(Port().FaultReason);
+        File.Delete(Path.Combine(device, "idVendor"));
+        Assert.Equal(FaultReason.Overcurrent, Port().FaultReason);
     }
 }
