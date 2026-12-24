@@ -179,10 +179,10 @@
 
     <!-- The overall status, always in view and full height (owner 2026-12-21): a slim rail that opens to a panel. Closed, it shows only the arrow and a click
          anywhere on it opens it; open, only the arrow closes it (owner 2026-12-23).
-         A wide window opens it by itself; a click on the arrow wins from then on. -->
+         It starts closed. -->
     <!-- The slot keeps the closed rail's width; the open panel grows to the left, over the content, and never pushes it (owner 2026-12-21). -->
     <Panel x:Name="RailSlot" DockPanel.Dock="Right" Width="64" ZIndex="20">
-    <Border x:Name="StatusRail" HorizontalAlignment="Right" VerticalAlignment="Stretch" Width="44" Padding="8,8" Margin="0,0,20,16" CornerRadius="20"
+    <Border x:Name="StatusRail" HorizontalAlignment="Right" VerticalAlignment="Stretch" Width="44" Padding="8,8" Margin="0,0,16,16" CornerRadius="20"
             Background="{DynamicResource V2Surface}" BorderBrush="{DynamicResource V2Line}" BorderThickness="1"
             PointerReleased="RailReleased">
       <Border ClipToBounds="True"><DockPanel>
@@ -215,7 +215,7 @@
     </Panel>
 
     <!-- Tabs, not windows or popups; the results always sit beside the tree. -->
-    <TabControl x:Name="Tabs" Margin="20,0,20,16" SelectionChanged="TabChanged">
+    <TabControl x:Name="Tabs" Margin="16,0,8,16" Padding="0" SelectionChanged="TabChanged">
       <TabControl.PageTransition>
         <CrossFade Duration="0:0:0.2" />
       </TabControl.PageTransition>
