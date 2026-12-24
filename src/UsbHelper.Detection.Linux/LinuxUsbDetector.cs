@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using UsbHelper.Core.Detection;
 
 namespace UsbHelper.Detection.Linux;
@@ -17,7 +18,10 @@ public sealed class LinuxUsbDetector : IUsbDetector
 
     internal LinuxUsbDetector(string sys) => _sys = sys;
 
-    public IReadOnlyList<UsbNode> Enumerate() => UsbTreeBuilder.Build(_sys);
+    // What each port's over-current count was, so only an event during this run is shown.
+    private readonly ConcurrentDictionary<string, UsbTreeBuilder.PortCount> _overcurrents = new();
+
+    public IReadOnlyList<UsbNode> Enumerate() => UsbTreeBuilder.Build(_sys, overcurrents: _overcurrents);
 
     public IDisposable Watch(IReadOnlyList<UsbNode> tree, Action<IReadOnlyList<UsbChange>> onChanges, Action<bool>? onAnswering = null) =>
         new LinuxUsbWatcher(Enumerate, tree, onChanges, PollInterval, onAnswering);
