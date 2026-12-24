@@ -128,15 +128,38 @@ public partial class PdfViewerWindow : InAppDialog
 
     private async void SaveCopy(object? sender, RoutedEventArgs e)
     {
-        var file = await TopLevel.GetTopLevel(this)!.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        var error = await TrySave(async () =>
         {
-            SuggestedFileName = title.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ? title : $"{title}.pdf",
-            FileTypeChoices = [new FilePickerFileType("PDF") { Patterns = ["*.pdf"] }],
-        });
-        if (file != null)
+            var file = await TopLevel.GetTopLevel(this)!.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                SuggestedFileName = title.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ? title : $"{title}.pdf",
+                FileTypeChoices = [new FilePickerFileType("PDF") { Patterns = ["*.pdf"] }],
+            });
+            return file == null ? null : await file.OpenWriteAsync();
+        }, pdf);
+        if (error != null)
         {
-            await using var stream = await file.OpenWriteAsync();
-            await stream.WriteAsync(pdf);
+            NoticeText.Text = error;
+            NoticeBar.IsVisible = true;
+        }
+    }
+
+    /// <summary>Writes the copy; <paramref name="open"/> gives null when the user cancels. The message to show, or null.</summary>
+    internal static async Task<string?> TrySave(Func<Task<Stream?>> open, byte[] pdf)
+    {
+        try
+        {
+            await using var stream = await open();
+            if (stream != null)
+            {
+                await stream.WriteAsync(pdf);
+            }
+            return null;
+        }
+        // Async void above: anything that escapes ends the app.
+        catch (Exception e)
+        {
+            return string.Format(CultureInfo.CurrentCulture, Strings.PdfSaveFailed, e.Message);
         }
     }
 }

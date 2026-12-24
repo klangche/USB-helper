@@ -758,6 +758,9 @@ This version keeps running.</value>
   <data name="SourceOpenLocal" xml:space="preserve">
     <value>Open local file…</value>
   </data>
+  <data name="PdfSaveFailed" xml:space="preserve">
+    <value>The PDF could not be saved: {0}</value>
+  </data>
   <data name="PdfViewerFailed" xml:space="preserve">
     <value>The built-in viewer could not start, so the PDF opens in the system's PDF app.</value>
   </data>

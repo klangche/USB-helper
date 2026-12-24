@@ -125,28 +125,31 @@ internal sealed class WindowsUsbWatcher : IDisposable
                 return;
             }
 
-            List<UsbChange> changes;
-            try
+            List<UsbChange> changes = [];
+            var newTree = tree;
+            var error = answering.Try(() =>
             {
                 changes = [.. full ? ReadAll() : ReadAffected(events)];
-            }
-            catch (Win32Exception)
+                newTree = UsbTree.Apply(tree, changes);
+                changes.AddRange(ReconnectFinder.Find(tree, newTree, events));
+            });
+            if (error != null)
             {
-                // Windows could not list the devices right now. Read everything again shortly, so nothing is lost.
-                // The events are kept: a short drop shows only in them.
-                answering.Report(false);
+                // Read everything again shortly, so nothing is lost. When Windows could not list the devices, the events
+                // are kept (a short drop shows only in them); after any other error they are dropped, so one that
+                // causes the error cannot repeat it for ever.
                 lock (pendingLock)
                 {
-                    pending.InsertRange(0, events);
+                    if (error is Win32Exception)
+                    {
+                        pending.InsertRange(0, events);
+                    }
                     firstPendingAt = DateTime.UtcNow;
                     fullReadDue = true;
                     timer.Change(RetryDelay, Timeout.InfiniteTimeSpan);
                 }
                 return;
             }
-            answering.Report(true);
-            var newTree = UsbTree.Apply(tree, changes);
-            changes.AddRange(ReconnectFinder.Find(tree, newTree, events));
             if (changes.Count > 0)
             {
                 tree = newTree;

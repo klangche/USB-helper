@@ -21,4 +21,18 @@ public class WatcherAnsweringTests
 
     [Fact]
     public void WithoutACallbackNothingHappens() => new WatcherAnswering(null).Report(false);
+
+    [Fact]
+    public void AReadThatThrowsIsReturnedAndReportedInsteadOfEscaping()
+    {
+        var reported = new List<bool>();
+        var answering = new WatcherAnswering(reported.Add);
+        var error = new InvalidOperationException("device gone");
+
+        Assert.Same(error, answering.Try(() => throw error));
+        Assert.Same(error, WatcherAnswering.LastError);
+        Assert.Null(answering.Try(() => { }));
+
+        Assert.Equal([false, true], reported);
+    }
 }
