@@ -37,10 +37,10 @@ public sealed record PlatformServices(
         "macOS", IsSupported: true, new MacUsbDetector(), MacComputerIdentity.Read, ReadMacMonitors,
         new MacThroughputReader());
 
-    // Not shipped yet (#1096): the tree only. Identity and displays stay unknown until their steps are built.
+    // Not shipped yet (#1096).
     [SupportedOSPlatform("linux")]
     public static PlatformServices Linux() => new(
-        "Linux", IsSupported: true, new LinuxUsbDetector(), () => new ComputerIdentity(null, null, MachineName: Environment.MachineName), () => null);
+        "Linux", IsSupported: true, new LinuxUsbDetector(), LinuxComputerIdentity.Read, LinuxDisplayReader.ReadMonitors);
 
     /// <summary>
     /// For any operating system without detection: it reports that detection is not available and never returns
