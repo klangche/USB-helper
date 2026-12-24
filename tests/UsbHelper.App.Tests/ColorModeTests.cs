@@ -15,7 +15,8 @@ public class HeadlessCollection;
 [Collection("Headless")]
 public class ColorModeTests
 {
-    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
+    /// <summary>Real drawing (Skia), so a test can look at the pixels, as the screenshot test does.</summary>
+    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
 
     [Fact]
     public async Task ChoosingLightOrDarkChangesTheColoursOfThePageAndTheDialogs()

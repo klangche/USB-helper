@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
@@ -566,7 +567,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     internal string? ExportResultText => ExportResult.Text;
 
     /// <summary>The window as drawn now, as PNG, for an export.</summary>
-    internal byte[] TakeScreenshot() => Screenshot();
+    internal byte[] TakeScreenshot(double? scale = null) => Screenshot(scale);
 
     // The window's content as drawn, at the screen's scale, as PNG; an open log or PDF is not part of it, as it was not when
     // those were windows of their own (#637).
@@ -578,12 +579,23 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         // Hiding the layer takes the focus from a dialog in it; it gets it back after.
         var focused = FocusManager?.GetFocusedElement();
         DialogLayer.IsVisible = false;
+        // Avalonia draws the content of a box with a shadow twice as large as it should be when the bitmap's scale is not 1
+        // (the V2 page card, whose content is the tree). The shadows are left out of a screenshot taken at another scale.
+        var shadowed = scale == 1 ? [] : this.GetSelfAndVisualDescendants().Select(box => (box, shadows: ShadowsOf(box))).Where(item => item.shadows.Count > 0).ToList();
+        foreach (var (box, _) in shadowed)
+        {
+            SetShadows(box, default);
+        }
         try
         {
             bitmap.Render(this);
         }
         finally
         {
+            foreach (var (box, shadows) in shadowed)
+            {
+                SetShadows(box, shadows);
+            }
             DialogLayer.IsVisible = true;
             if (focused is Visual visual && DialogLayer.IsVisualAncestorOf(visual))
             {
@@ -596,6 +608,26 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     }
 
     private const double ScreenshotScale = 2;
+
+    private static BoxShadows ShadowsOf(Visual visual) => visual switch
+    {
+        Border border => border.BoxShadow,
+        Avalonia.Controls.Presenters.ContentPresenter presenter => presenter.BoxShadow,
+        _ => default,
+    };
+
+    private static void SetShadows(Visual visual, BoxShadows shadows)
+    {
+        switch (visual)
+        {
+            case Border border:
+                border.BoxShadow = shadows;
+                break;
+            case Avalonia.Controls.Presenters.ContentPresenter presenter:
+                presenter.BoxShadow = shadows;
+                break;
+        }
+    }
 
     // #709: the README screenshots. At the window's default size, once the tree and displays are read (at most a minute),
     // with a few seconds for the layout to settle; then the app quits, with exit code 1 when the file could not be saved.
