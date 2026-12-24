@@ -126,8 +126,8 @@ public sealed class TierBar : Control
     private double TagRow => IconStep * Math.Max(1, Columns().Select(column => column.Count()).DefaultIfEmpty(0).Max());
 
     // The icons over each tier, top to bottom, each in its line's colour.
-    private IEnumerable<IGrouping<long, (long Tier, KindGlyph Glyph, bool IsMax)>> Columns() =>
-        (Lines ?? []).SelectMany(line => KindGlyphs.ForTag(line.Tag).Select(glyph => (Tier: Math.Min(line.Tier, Tiers), Glyph: glyph, line.IsMax)))
+    private IEnumerable<IGrouping<long, (long Tier, KindGlyph? Glyph, bool IsMax)>> Columns() =>
+        (Lines ?? []).SelectMany(line => KindGlyphs.Marks(line.Tag).Select(glyph => (Tier: Math.Min(line.Tier, Tiers), Glyph: glyph, line.IsMax)))
             .GroupBy(icon => icon.Tier);
 
     // The header says in words what its icons mean.
@@ -137,7 +137,7 @@ public sealed class TierBar : Control
         {
             return;
         }
-        var text = string.Join(Environment.NewLine, (Lines ?? []).Where(line => line.Tag != null).Select(line => string.Format(
+        var text = string.Join(Environment.NewLine, (Lines ?? []).Where(line => KindGlyphs.ForTag(line.Tag).Count > 0).Select(line => string.Format(
             System.Globalization.CultureInfo.CurrentCulture, line.IsMax ? Strings.RulerMaxLine : Strings.RulerRecommendedLine,
             KindGlyphs.Words(KindGlyphs.ForTag(line.Tag)), line.Tier)));
         ToolTip.SetTip(this, text.Length == 0 ? null : text);
@@ -266,7 +266,15 @@ public sealed class TierBar : Control
                     var colour = icons[i].IsMax ? MaxInk() : new SolidColorBrush(Color.Parse(StatusColors.Hex(ConnectionStatus.Orange)));
                     var top = TagRow - ((icons.Count - i) * IconStep);
                     context.DrawRectangle(card, null, new Rect(left - 1, top, IconSize + 2, IconStep));
-                    KindGlyphs.Draw(context, icons[i].Glyph, colour, new Point(left, top), IconSize);
+                    if (icons[i].Glyph is { } glyph)
+                    {
+                        KindGlyphs.Draw(context, glyph, colour, new Point(left, top), IconSize);
+                    }
+                    else
+                    {
+                        var x = new FormattedText("X", System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 8, colour);
+                        context.DrawText(x, new Point(X(column.Key) - (x.Width / 2), top + IconStep - x.Height));
+                    }
                 }
             }
         }

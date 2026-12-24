@@ -79,6 +79,9 @@ public static class KindGlyphs
         _ => [],
     };
 
+    /// <summary>What stands over a limit line, top to bottom: its icons, or the general max line's "X" (null).</summary>
+    public static IReadOnlyList<KindGlyph?> Marks(string? tag) => tag == "X" ? [null] : [.. ForTag(tag).Select(glyph => (KindGlyph?)glyph)];
+
     internal static void Draw(DrawingContext context, KindGlyph glyph, IBrush brush, Point at, double size)
     {
         using (context.PushTransform(Matrix.CreateScale(size / Grid, size / Grid) * Matrix.CreateTranslation(at.X, at.Y)))

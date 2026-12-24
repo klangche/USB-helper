@@ -264,11 +264,13 @@ internal static class WindowsUsbReader
             if (status == DeviceConnected && !isHub)
             {
                 IReadOnlyList<RawDevNode> interfaces = device != null && devNodes.ByParent.TryGetValue(device.InstanceId, out var children) ? children : [];
+                (byte[] Buffer, int Returned)? reply = null;
+                (byte[] Buffer, int Returned)? Configuration() => reply ??= ReadConfiguration(hub, port);
                 interfaceClasses = CompatibleIds.InterfaceClasses(
                     information[DeviceClassOffset], device, interfaces,
-                    () => ReadConfiguration(hub, port) is var (reply, length) ? ConfigurationDescriptor.InterfaceClasses(reply, length) : null);
+                    () => Configuration() is var (bytes, length) ? ConfigurationDescriptor.InterfaceClasses(bytes, length) : null);
                 // Only the descriptor says which way an audio device's sound goes, so an audio device is asked for it.
-                if (interfaceClasses?.Contains(UsbDeviceKinds.AudioClass) == true && ReadConfiguration(hub, port) is var (buffer, returned))
+                if (interfaceClasses?.Contains(UsbDeviceKinds.AudioClass) == true && Configuration() is var (buffer, returned))
                 {
                     audio = ConfigurationDescriptor.AudioDirections(buffer, returned);
                 }

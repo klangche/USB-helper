@@ -223,7 +223,7 @@ internal static class ReportTree
         var lines = bars[0].BarLines;
         var left = ReportLayout.Right - RulerWidth;
         // Room over the numbers for the icons of the limit lines, stacked over their tier.
-        var icons = lines.SelectMany(line => KindGlyphs.ForTag(line.Tag).Select(glyph => (Tier: Math.Min(line.Tier, 7), Glyph: glyph, Line: line)))
+        var icons = lines.SelectMany(line => KindGlyphs.Marks(line.Tag).Select(glyph => (Tier: Math.Min(line.Tier, 7), Glyph: glyph, Line: line)))
             .GroupBy(icon => icon.Tier).Select(column => column.ToList()).ToList();
         var head = RulerNumbers + (RulerIcon * Math.Max(0, icons.Select(column => column.Count).DefaultIfEmpty(0).Max() - 1));
         ReportPdf.Heading(layout, Strings.ReportTiers, head + TierRow * Math.Min(bars.Count, 8));
@@ -237,8 +237,15 @@ internal static class ReportTree
             {
                 for (var i = 0; i < column.Count; i++)
                 {
-                    DrawGlyph(canvas, column[i].Glyph, LimitColour(column[i].Line), RulerX(left, column[i].Tier) - (RulerIcon / 2),
-                        top + head - 10 - ((column.Count - i) * RulerIcon), RulerIcon);
+                    var iconTop = top + head - 10 - ((column.Count - i) * RulerIcon);
+                    if (column[i].Glyph is { } glyph)
+                    {
+                        DrawGlyph(canvas, glyph, LimitColour(column[i].Line), RulerX(left, column[i].Tier) - (RulerIcon / 2), iconTop, RulerIcon);
+                    }
+                    else
+                    {
+                        RulerText.With(LimitColour(column[i].Line)).Draw(canvas, "X", RulerX(left, column[i].Tier), iconTop + RulerIcon, Align.Center);
+                    }
                 }
             }
         });

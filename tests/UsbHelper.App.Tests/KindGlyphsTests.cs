@@ -17,4 +17,7 @@ public class KindGlyphsTests
     [Fact]
     public void ALineTaggedForBothHasThreeIconsStacked() =>
         Assert.Equal([KindGlyph.Camera, KindGlyph.Microphone, KindGlyph.Speaker], KindGlyphs.ForTag("M"));
+
+    [Fact]
+    public void TheGeneralMaxLineKeepsItsX() => Assert.Null(Assert.Single(KindGlyphs.Marks("X")));
 }
