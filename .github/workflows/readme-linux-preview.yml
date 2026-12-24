@@ -1,0 +1,20 @@
+# The README on dev shows a Linux preview (the block between the linux-preview markers). Linux is not released yet, so the
+# block must not reach main: a pull request to main fails while it is there. Remove the block in a commit on dev before the
+# release, and put it back after, until Linux ships; then delete this workflow and the markers for good.
+name: readme-linux-preview
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          if grep -q 'linux-preview:start' README.md; then
+            echo "::error file=README.md::The README still shows the Linux preview (linux-preview markers). Linux is not released: remove that block from README.md on dev before this release."
+            exit 1
+          fi

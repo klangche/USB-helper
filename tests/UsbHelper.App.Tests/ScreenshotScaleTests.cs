@@ -51,4 +51,55 @@ public class ScreenshotScaleTests
             window.Close(); // or it keeps listening to dialogs opened by later tests, on another thread
         }, default);
     }
+
+    private static double Difference(SKBitmap a, SKBitmap b)
+    {
+        long difference = 0;
+        for (var y = 0; y < a.Height; y++)
+        {
+            for (var x = 0; x < a.Width; x++)
+            {
+                var p = a.GetPixel(x, y);
+                var q = b.GetPixel(x, y);
+                difference += Math.Abs(p.Red - q.Red) + Math.Abs(p.Green - q.Green) + Math.Abs(p.Blue - q.Blue);
+            }
+        }
+        return difference / (double)(a.Width * a.Height);
+    }
+
+    [Fact]
+    public async Task ASmallWindowGivesTheSamePictureAsALargeOne()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var database = DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]);
+            var viewModel = new MainViewModel(database, [], new ComputerIdentity("Maker", "Model", Platform: "windows-intel"), () => [], new EventLog());
+            viewModel.Load([new("C1", UsbNodeKind.Controller, "Controller", [new UsbNode("ROOT", UsbNodeKind.Hub, "Root",
+                [Port("R1", 1, new UsbNode("DOCK", UsbNodeKind.Hub, "Dock", [Port("D1", 1, new UsbNode("CAMERA", UsbNodeKind.Device, "CAMERA", []))]))])])]);
+            var layout = new Size(1280, 720);
+            var large = new MainWindow { DataContext = viewModel, Width = 1280, Height = 720 };
+            large.Show();
+            Dispatcher.UIThread.RunJobs();
+            large.UpdateLayout();
+            using var reference = SKBitmap.Decode(large.TakeScreenshot(2, layout));
+            large.Close();
+
+            var small = new MainWindow { DataContext = viewModel, Width = 1028, Height = 600 };
+            small.Show();
+            Dispatcher.UIThread.RunJobs();
+            small.UpdateLayout();
+            using var picture = SKBitmap.Decode(small.TakeScreenshot(2, layout));
+            Assert.Equal((2560, 1440), (picture.Width, picture.Height));
+            Assert.Equal((2560, 1440), (reference.Width, reference.Height));
+            var difference = Difference(reference, picture);
+            Assert.True(difference < 1, $"The average difference per pixel is {difference:F2}.");
+
+            // The window itself is laid out again as it was.
+            Dispatcher.UIThread.RunJobs();
+            small.UpdateLayout();
+            Assert.Equal(1028, ((Avalonia.Controls.Control)small.Content!).Bounds.Width);
+            small.Close();
+        }, default);
+    }
 }
