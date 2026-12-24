@@ -570,9 +570,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
     // The window's content as drawn, at the screen's scale, as PNG; an open log or PDF is not part of it, as it was not when
     // those were windows of their own (#637).
-    private byte[] Screenshot()
+    private byte[] Screenshot(double? renderScale = null)
     {
-        var scale = RenderScaling;
+        var scale = renderScale ?? RenderScaling;
         var size = new PixelSize((int)Math.Ceiling(Bounds.Width * scale), (int)Math.Ceiling(Bounds.Height * scale));
         using var bitmap = new RenderTargetBitmap(size, new Vector(96 * scale, 96 * scale));
         // Hiding the layer takes the focus from a dialog in it; it gets it back after.
@@ -595,6 +595,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         return png.ToArray();
     }
 
+    private const double ScreenshotScale = 2;
+
     // #709: the README screenshots. At the window's default size, once the tree and displays are read (at most a minute),
     // with a few seconds for the layout to settle; then the app quits, with exit code 1 when the file could not be saved.
     internal void SaveScreenshotWhenLoaded(string file, Action<int> quit, IReadOnlyList<string>? tabs = null)
@@ -602,8 +604,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         Opened += async (_, _) =>
         {
             WindowState = WindowState.Normal;
-            Width = 1100;
-            Height = 700;
+            // 16:9 at twice the scale: 2560x1440 pixels on every system, sharp on a big screen and in the Store (1366x768 to 3840x2160).
+            Width = 1280;
+            Height = 720;
             var started = DateTime.UtcNow;
             while (DataContext is MainViewModel { IsLoading: true } && DateTime.UtcNow - started < TimeSpan.FromMinutes(1))
             {
@@ -622,12 +625,12 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                             throw new IOException($"--tab {tab}: there is no such tab.");
                         }
                         await Task.Delay(TimeSpan.FromSeconds(2));
-                        await File.WriteAllBytesAsync(Path.ChangeExtension(file, null) + "-" + tab.ToLowerInvariant() + Path.GetExtension(file), Screenshot());
+                        await File.WriteAllBytesAsync(Path.ChangeExtension(file, null) + "-" + tab.ToLowerInvariant() + Path.GetExtension(file), Screenshot(ScreenshotScale));
                     }
                 }
                 else
                 {
-                    await File.WriteAllBytesAsync(file, Screenshot());
+                    await File.WriteAllBytesAsync(file, Screenshot(ScreenshotScale));
                 }
                 quit(0);
             }
