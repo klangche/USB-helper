@@ -1106,6 +1106,7 @@ public sealed class NodeViewModel : ObservableObject
                     : string.Format(CultureInfo.CurrentCulture, Strings.NodeUsb4Dock, names, router.Depth)
                 : string.Format(CultureInfo.CurrentCulture, Strings.NodeUsb4Router, router.Depth);
             holder.IsLast = true;
+            holder.SetBar(context, null, null); // Its row carries the limit lines like every row, so they run unbroken past it.
             holder.groupPortIds = groupPortIds; // Lit with its port (#266).
         }
         else if (routerItem != null)

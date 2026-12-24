@@ -234,4 +234,33 @@ public class ScreenshotScaleTests
             window.Close();
         }, default);
     }
+
+    // The limit lines run unbroken from the ruler down the tree: every row between the first and the last USB row has the same lines,
+    // the USB4 dock row included (its lines were missing). The PDF draws each row's own lines, so it had the same gap.
+    [Theory]
+    [InlineData("example-mac.json")]
+    [InlineData("example-asus.json")]
+    public async Task EveryRowOfTheTreeCarriesTheSameLimitLines(string name)
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var database = DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]);
+            var viewModel = new MainViewModel(database, [], new ComputerIdentity("Maker", "Model"), () => [], new EventLog());
+            using (var example = typeof(MainWindow).Assembly.GetManifestResourceStream(name)!)
+            using (var reader = new StreamReader(example))
+            {
+                viewModel.ShowExample(reader.ReadToEnd());
+            }
+            static IEnumerable<NodeViewModel> Rows(NodeViewModel node) => node.Rows.Where(row => row.Id != NodeViewModel.DisplaysId).SelectMany(row => new[] { row }.Concat(Rows(row)));
+            var rows = Rows(viewModel.Roots[0]).ToList();
+            Assert.Contains(rows, row => row.Text?.StartsWith("USB4 dock", StringComparison.Ordinal) == true);
+            var lines = rows[0].BarLines;
+            Assert.NotEmpty(lines);
+            foreach (var row in rows)
+            {
+                Assert.True(lines.SequenceEqual(row.BarLines), $"{row.Text}: the limit lines differ from the first row's");
+            }
+        }, default);
+    }
 }
