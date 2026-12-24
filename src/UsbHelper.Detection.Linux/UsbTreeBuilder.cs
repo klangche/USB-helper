@@ -12,7 +12,8 @@ internal static class UsbTreeBuilder
 {
     private const int HubClass = 9;
 
-    public static IReadOnlyList<UsbNode> Build(string sys)
+    /// <param name="folders">Filled with the node id of each hub and device by its sysfs folder, for the throughput reader.</param>
+    public static IReadOnlyList<UsbNode> Build(string sys, Dictionary<string, string>? folders = null)
     {
         var devices = Path.Combine(sys, "bus", "usb", "devices");
         if (!Directory.Exists(devices))
@@ -28,13 +29,13 @@ internal static class UsbTreeBuilder
         // Peers are named by their port folder, so the ids are collected while the ports are built.
         var portIds = new Dictionary<string, string>();
         var peers = new Dictionary<string, string>();
-        var tree = controllers.Select(group => Controller(group.Key, [.. group.OrderBy(bus => bus.Number)], portIds, peers)).ToList();
+        var tree = controllers.Select(group => Controller(group.Key, [.. group.OrderBy(bus => bus.Number)], portIds, peers, folders)).ToList();
         var companions = peers.Where(pair => portIds.ContainsKey(pair.Value)).ToDictionary(pair => pair.Key, pair => portIds[pair.Value]);
         return [.. tree.Select(node => Companions(node, companions))];
     }
 
     private static UsbNode Controller(string path, IReadOnlyList<(int Number, string Path)> buses,
-        Dictionary<string, string> portIds, Dictionary<string, string> peers)
+        Dictionary<string, string> portIds, Dictionary<string, string> peers, Dictionary<string, string>? folders)
     {
         var name = Path.GetFileName(path);
         var id = $"usb-controller-{name}";
@@ -50,7 +51,7 @@ internal static class UsbTreeBuilder
             var prefix = seen[key] == 1 ? key : $"{key}.{seen[key]}";
             // Each root hub counts its ports from 1. Numbered on from the bus before, so that a number names one port.
             var before = ports.Count;
-            ports.AddRange(Ports(hub, rootHubId + "|" + prefix + "-", $"{name}-{prefix}", "", bus, portIds, peers)
+            ports.AddRange(Ports(hub, rootHubId + "|" + prefix + "-", $"{name}-{prefix}", "", bus, portIds, peers, folders)
                 .Select(port => port with { PortNumber = port.PortNumber + before, Name = $"Port {port.PortNumber + before}" })
                 .ToList());
         }
@@ -67,17 +68,17 @@ internal static class UsbTreeBuilder
 
     // hub: the hub's folder. portPrefix: the start of its port ids. devicePrefix and chain: what names a device below it.
     private static IEnumerable<UsbNode> Ports(string hub, string portPrefix, string devicePrefix, string chain, UsbBus? bus,
-        Dictionary<string, string> portIds, Dictionary<string, string> peers)
+        Dictionary<string, string> portIds, Dictionary<string, string> peers, Dictionary<string, string>? folders)
     {
         var hubName = Path.GetFileName(hub);
         var isRoot = hubName.StartsWith("usb", StringComparison.Ordinal);
         var busNumber = isRoot ? hubName[3..] : hubName.Split('-')[0];
         // The hub's interface folder: 1-0:1.0 for root hub usb1, 1-1.4:1.0 for a hub.
-        var folders = Path.Combine(hub, $"{(isRoot ? busNumber + "-0" : hubName)}:1.0");
+        var interfaceFolder = Path.Combine(hub, $"{(isRoot ? busNumber + "-0" : hubName)}:1.0");
         var count = int.TryParse(Read(hub, "maxchild"), out var max) ? max : 0;
         for (var number = 1; number <= count; number++)
         {
-            var folder = Path.Combine(folders, $"{hubName}-port{number}");
+            var folder = Path.Combine(interfaceFolder, $"{hubName}-port{number}");
             var id = $"{portPrefix}port{number}";
             var child = Path.Combine(hub, isRoot ? $"{busNumber}-{number}" : $"{hubName}.{number}");
             portIds[folder] = id;
@@ -88,7 +89,7 @@ internal static class UsbTreeBuilder
             }
             // A device without its vendor id is one that left during the read.
             IReadOnlyList<UsbNode> occupant = Read(child, "idVendor") != null
-                ? [Occupant(child, devicePrefix, chain + number, bus, portIds, peers)]
+                ? [Occupant(child, devicePrefix, chain + number, bus, portIds, peers, folders)]
                 : [];
             yield return new UsbNode(id, UsbNodeKind.Port, $"Port {number}", occupant)
             {
@@ -107,13 +108,14 @@ internal static class UsbTreeBuilder
     }
 
     private static UsbNode Occupant(string path, string devicePrefix, string chain, UsbBus? bus,
-        Dictionary<string, string> portIds, Dictionary<string, string> peers)
+        Dictionary<string, string> portIds, Dictionary<string, string> peers, Dictionary<string, string>? folders)
     {
         var id = $"usb-device-{devicePrefix}-{chain}";
+        folders?.TryAdd(path, id);
         var isHub = Hex(path, "bDeviceClass") == HubClass;
         var reported = Read(path, "product");
         IReadOnlyList<UsbNode> children = isHub
-            ? [.. Ports(path, id + "|", devicePrefix, chain + ".", bus, portIds, peers)]
+            ? [.. Ports(path, id + "|", devicePrefix, chain + ".", bus, portIds, peers, folders)]
             : [];
         var node = new UsbNode(id, isHub ? UsbNodeKind.Hub : UsbNodeKind.Device, reported ?? (isHub ? "USB hub" : "Unknown USB device"), children)
         {
