@@ -145,8 +145,8 @@
       <Setter Property="Foreground" Value="White" />
     </Style>
     <!-- Content lives on one white rounded surface; the header, sidebar and live line sit on the soft canvas. -->
-    <!-- The page card's shadow falls outside the card: the tab control and the panel around the page must not cut it off. -->
-    <Style Selector="TabControl#Tabs, TabControl#Tabs /template/ Panel">
+    <!-- The page card's shadow falls outside the card: the tab control and the panel around the page, the header buttons and the sidebar list must not cut it off. -->
+    <Style Selector="TabControl#Tabs, TabControl#Tabs /template/ Panel, Button.popbtn, ToggleButton.thiscomputer, ListBox.nav, ListBox.nav ListBoxItem, ListBox.nav /template/ Border, ListBox.nav /template/ ScrollViewer, ListBox.nav /template/ ScrollViewer /template/ ScrollContentPresenter">
       <Setter Property="ClipToBounds" Value="False" />
     </Style>
     <Style Selector="TabControl#Tabs /template/ ContentPresenter#PART_SelectedContentHost">

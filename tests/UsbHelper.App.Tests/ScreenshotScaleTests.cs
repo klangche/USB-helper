@@ -141,4 +141,58 @@ public class ScreenshotScaleTests
             small.Close();
         }, default);
     }
+
+    /// <summary>Every shadow of the V2 design (V2Lift, V2CardShadow) must fall where nothing clips it: the page card, the rail, the selected tab, the header buttons.</summary>
+    [Theory]
+    [InlineData("Light")]
+    [InlineData("Dark")]
+    public async Task NothingCutsOffAShadow(string theme)
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var database = DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]);
+            var viewModel = new MainViewModel(database, [], new ComputerIdentity("Maker", "Model", Platform: "windows-intel"), () => [], new EventLog());
+            viewModel.Load([new("C1", UsbNodeKind.Controller, "Controller", [new UsbNode("ROOT", UsbNodeKind.Hub, "Root",
+                [Port("R1", 1, new UsbNode("DOCK", UsbNodeKind.Hub, "Dock", [Port("D1", 1, new UsbNode("CAMERA", UsbNodeKind.Device, "CAMERA", []))]))])])]);
+            var window = new MainWindow { DataContext = viewModel, Width = 1280, Height = 720, RequestedThemeVariant = theme == "Dark" ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var cut = new List<string>();
+            var casters = 0;
+            foreach (var visual in Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window))
+            {
+                var shadows = visual is Avalonia.Controls.Border border ? border.BoxShadow : visual is Avalonia.Controls.Presenters.ContentPresenter presenter ? presenter.BoxShadow : default;
+                if (shadows.Count == 0)
+                {
+                    continue;
+                }
+                casters++;
+                var reach = 0.0;
+                for (var i = 0; i < shadows.Count; i++)
+                {
+                    reach = Math.Max(reach, shadows[i].Blur + Math.Max(Math.Abs(shadows[i].OffsetX), Math.Abs(shadows[i].OffsetY)) + shadows[i].Spread);
+                }
+                var top = visual.TranslatePoint(default, window)!.Value;
+                var extent = new Rect(top, visual.Bounds.Size).Inflate(reach);
+                foreach (var ancestor in Avalonia.VisualTree.VisualExtensions.GetVisualAncestors(visual))
+                {
+                    // The window and the design's own root are the picture's edge; nothing is drawn beyond them anyway.
+                    if (ancestor is Avalonia.Controls.Window or DesignShell || !ancestor.ClipToBounds)
+                    {
+                        continue;
+                    }
+                    var box = new Rect(ancestor.TranslatePoint(default, window)!.Value, ancestor.Bounds.Size);
+                    if (!box.Contains(extent))
+                    {
+                        cut.Add($"{visual.GetType().Name} {(visual as Avalonia.Controls.Control)?.Name} is cut by {ancestor.GetType().Name}");
+                    }
+                }
+            }
+            Assert.True(casters >= 6, $"Only {casters} shadows found.");
+            Assert.True(cut.Count == 0, string.Join("; ", cut));
+            window.Close();
+        }, default);
+    }
 }
