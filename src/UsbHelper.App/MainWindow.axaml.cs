@@ -607,7 +607,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         return png.ToArray();
     }
 
-    private const double ScreenshotScale = 2;
+    // Every screenshot is 2560 pixels wide: the runners' screens are small, so the window may come out narrower than the 1280 asked for.
+    private const double ScreenshotWidth = 2560;
 
     private static BoxShadows ShadowsOf(Visual visual) => visual switch
     {
@@ -636,7 +637,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         Opened += async (_, _) =>
         {
             WindowState = WindowState.Normal;
-            // 16:9 at twice the scale: 2560x1440 pixels on every system, sharp on a big screen and in the Store (1366x768 to 3840x2160).
+            // Asked for 16:9 at twice the scale, 2560x1440: sharp on a big screen and a size the Store takes (1366x768 to 3840x2160). A small runner screen gives a smaller window.
             Width = 1280;
             Height = 720;
             var started = DateTime.UtcNow;
@@ -657,12 +658,12 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                             throw new IOException($"--tab {tab}: there is no such tab.");
                         }
                         await Task.Delay(TimeSpan.FromSeconds(2));
-                        await File.WriteAllBytesAsync(Path.ChangeExtension(file, null) + "-" + tab.ToLowerInvariant() + Path.GetExtension(file), Screenshot(ScreenshotScale));
+                        await File.WriteAllBytesAsync(Path.ChangeExtension(file, null) + "-" + tab.ToLowerInvariant() + Path.GetExtension(file), Screenshot(ScreenshotWidth / Bounds.Width));
                     }
                 }
                 else
                 {
-                    await File.WriteAllBytesAsync(file, Screenshot(ScreenshotScale));
+                    await File.WriteAllBytesAsync(file, Screenshot(ScreenshotWidth / Bounds.Width));
                 }
                 quit(0);
             }
