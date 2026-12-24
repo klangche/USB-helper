@@ -5,7 +5,7 @@ name: Release
 # it builds the portable Windows zip (a USB-helper folder: USB-helper.exe and the app's loose files in app/, #123, #130)
 # and the per-user .msi (#124)
 # from the same files, creates the tag vX.Y.Z and publishes a GitHub release.
-# Every merge into dev publishes a pre-release vX.Y.Z-beta.N the same way: X.Y.Z is that next version,
+# A merge into dev that changes the app publishes a pre-release vX.Y.Z-beta.N the same way: X.Y.Z is that next version,
 # N counts the earlier betas of it (release/beta-version.sh). Beta tags never count as a release.
 # Pull requests that change the packaging build the zip and the .msi as artifacts only.
 on:
@@ -52,6 +52,7 @@ jobs:
           release/old-betas.test.sh
           release/downloads.test.sh
           release/store-changelog.test.sh
+          release/needs-build.test.sh
 
       - name: Version
         id: version
@@ -78,6 +79,19 @@ jobs:
                   --jq '.[] | select(.merged_at != null) | "\(.number)\t\(.title)"' || exit 1
               done | sort -u -t$'\t' -k1,1n | cut -f2- | release/next-version.sh "$last"
             )
+            # No beta when nothing in the downloads changed since the last beta or release on this branch
+            # (release/needs-build.sh). Compared with that tag, not the push before, so a change whose run failed or
+            # was cancelled is still in the next beta.
+            if [ -n "$version" ] && [ "$GITHUB_REF_NAME" = dev ]; then
+              since=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD 2>/dev/null || true)
+              if [ -n "$since" ]; then
+                needs=$(git diff --no-renames --name-only "$since" HEAD | release/needs-build.sh)
+                if grep -qx app=false <<<"$needs"; then
+                  echo "Nothing in the app changed since $since: no beta."
+                  version=""
+                fi
+              fi
+            fi
             if [ -n "$version" ] && [ "$GITHUB_REF_NAME" = dev ]; then
               version=$(git tag --list | release/beta-version.sh "$version")
             fi

@@ -31,6 +31,11 @@ finished without publishing one. To add the dmg
 to an existing release, run that workflow by hand with its tag (for example `v0.7.0`).
 Beta tags never count as a release (`release/last-release.sh`).
 
+No runner is spent on a change that cannot affect the app: `release/needs-build.sh` reads the changed file names. A pull
+request to `dev` runs only the Windows, Mac and Linux checks its files can affect, and a merge into `dev` makes a beta
+only when something in the downloads changed since the last one. Docs and Controlroom files start neither. A file the
+script does not know builds everything, and so does a release pull request to `main`.
+
 Unlock codes (for maintainers). The keys that check unlock codes are Actions
 secrets named `USBH_LICENCE_KEY_<id>` (a base64 32-byte key each; ids 0 to 15
 are read, the workflows pass 0 and 1). The `GenerateLicenceKeys` target in
