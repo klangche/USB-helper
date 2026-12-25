@@ -273,25 +273,27 @@
     <Style Selector="Button.refresh:pointerover">
       <Setter Property="Opacity" Value="0.75" />
     </Style>
-    <!-- The rail's arrow: a plain "<" while closed (the whole rail is the button), a soft fill while open. -->
+    <!-- The rail's button: the whole closed rail, or the open panel's right edge, with the arrow at the top. No circle;
+         a soft tint shows under the pointer that it can be clicked. -->
     <Style Selector="ToggleButton.railtoggle">
-      <Setter Property="Width" Value="30" />
-      <Setter Property="Height" Value="30" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="CornerRadius" Value="15" />
+      <Setter Property="Padding" Value="0,17,0,0" />
+      <Setter Property="CornerRadius" Value="12,20,20,12" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Top" />
     </Style>
-    <Style Selector="ToggleButton.railtoggle:pointerover /template/ ContentPresenter">
+    <Style Selector="ToggleButton.railtoggle:checked /template/ ContentPresenter">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
-    <Style Selector="ToggleButton.railtoggle:checked /template/ ContentPresenter, ToggleButton.railtoggle:checked:pointerover /template/ ContentPresenter">
+    <Style Selector="ToggleButton.railtoggle:pointerover /template/ ContentPresenter, ToggleButton.railtoggle:checked:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#14007AFF" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="ToggleButton.railtoggle:pressed /template/ ContentPresenter, ToggleButton.railtoggle:checked:pressed /template/ ContentPresenter">
       <Setter Property="Background" Value="#1F007AFF" />
       <Setter Property="BorderBrush" Value="Transparent" />
-      <Setter Property="CornerRadius" Value="15" />
     </Style>
     <!-- A slim, soft scrollbar in one place everywhere: 8 px in from the edge of its card, panel or popup (owner 2026-12-25). -->
     <Style Selector="ScrollBar">

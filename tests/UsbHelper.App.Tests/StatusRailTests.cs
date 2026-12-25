@@ -9,7 +9,7 @@ using Avalonia.VisualTree;
 
 namespace UsbHelper.App.Tests;
 
-/// <summary>The closed status rail is one big button; the open panel closes only from its arrow.</summary>
+/// <summary>The closed status rail is one big button; the open panel closes from its right edge, top to bottom.</summary>
 [Collection("Headless")]
 public class StatusRailTests
 {
@@ -68,8 +68,17 @@ public class StatusRailTests
             window.UpdateLayout();
             Assert.False(open.IsVisible);
 
-            Click(arrow, arrow.Bounds.Width / 2, arrow.Bounds.Height / 2); // the arrow opens once, not twice
+            Click(rail, rail.Bounds.Width / 2, 20); // where the arrow is: opens once, not twice
             Assert.True(open.IsVisible);
+
+            // Open, the button is the strip along the right edge, all the way down, and nothing of the content is under it.
+            Assert.Equal(rail.Bounds.Height - 2, arrow.Bounds.Height, 1);
+            var strip = arrow.TranslatePoint(default, rail)!.Value.X;
+            Assert.Equal(rail.Bounds.Width - 1, strip + arrow.Bounds.Width, 1);
+            Assert.True(open.TranslatePoint(new Point(open.Bounds.Width, 0), rail)!.Value.X <= strip, "the strip covers the content");
+            Assert.True(arrow.Focusable);
+            Click(rail, rail.Bounds.Width - 8, rail.Bounds.Height - 8); // the bottom of the edge
+            Assert.False(arrow.IsChecked);
             window.Close();
             return true;
         }, CancellationToken.None);
