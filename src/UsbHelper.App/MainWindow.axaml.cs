@@ -29,6 +29,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     internal Panel Dialogs => DialogLayer;
     private UpdateWindow? updateWindow;
     private CloseChoiceWindow? closeChoice;
+    private WindowState shownState; // what a minimized window goes back to
 
     public MainWindow()
     {
@@ -56,6 +57,10 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         {
             if (e.Property == WindowStateProperty)
             {
+                if (WindowState != WindowState.Minimized)
+                {
+                    shownState = WindowState;
+                }
                 (DataContext as MainViewModel)?.Tests.Av.WindowMinimized(WindowState == WindowState.Minimized);
             }
         };
@@ -198,9 +203,18 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         {
             WindowState = WindowState.Minimized;
         }
-        else if (closeChoice == null)
+        else
         {
-            _ = AskOnClose(viewModel);
+            // Closed from the taskbar while minimized: the question has to be seen.
+            if (WindowState == WindowState.Minimized)
+            {
+                WindowState = shownState;
+            }
+            Activate();
+            if (closeChoice == null)
+            {
+                _ = AskOnClose(viewModel);
+            }
         }
         return true;
     }

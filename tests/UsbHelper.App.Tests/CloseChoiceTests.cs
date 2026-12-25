@@ -46,6 +46,15 @@ public class CloseChoiceTests
             Assert.Equal(WindowState.Normal, window.WindowState);
             Assert.Equal("Ask", settings.CloseAction);
 
+            // Closed from the taskbar while minimized: the window comes back as it was, so the question is seen.
+            window.WindowState = WindowState.Maximized;
+            window.WindowState = WindowState.Minimized;
+            dialog = Ask();
+            Assert.Equal(WindowState.Maximized, window.WindowState);
+            dialog.Close();
+            Dispatcher.UIThread.RunJobs();
+            window.WindowState = WindowState.Normal;
+
             // Minimize, once.
             Click(Ask(), "MinimizeButton");
             Assert.Equal(WindowState.Minimized, window.WindowState);
