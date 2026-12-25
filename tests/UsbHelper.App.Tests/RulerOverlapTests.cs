@@ -30,7 +30,7 @@ public class RulerOverlapTests
             var area = window.GetVisualDescendants().OfType<TreeArea>().First(each => each.IsEffectivelyVisible);
             var head = area.GetVisualDescendants().OfType<TierBar>().Single(bar => bar.IsHeader);
             var tree = area.GetVisualDescendants().OfType<TreeView>().First();
-            head.Lines = [new RulerLine(4, false, "M")]; // the tallest header: three icons
+            head.Lines = [new RulerLine(4, false, "M"), new RulerLine(5, false, null)]; // the tallest header: three icons
             window.UpdateLayout();
             Dispatcher.UIThread.RunJobs();
 
