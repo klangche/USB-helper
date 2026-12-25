@@ -269,22 +269,9 @@
       <TabItem Header="Settings" FontSize="14">
         <ScrollViewer>
           <StackPanel Spacing="10" HorizontalAlignment="Stretch" MaxWidth="1000" Margin="0,0,24,0">
-            <!-- Updates and licence live in Settings in this design, not in the Help menu. -->
-            <StackPanel Margin="12,12,12,0" Spacing="6">
-              <TextBlock Text="Updates" FontWeight="SemiBold" />
-              <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding Update, Converter={x:Static ObjectConverters.IsNotNull}}">
-                <Button Content="{x:Static res:Strings.MenuCheckForUpdates}" Command="{Binding Update.CheckNow}" />
-                <TextBlock Text="{Binding Update.Message}" VerticalAlignment="Center" Opacity="0.8" TextWrapping="Wrap" />
-              </StackPanel>
-              <TextBlock Text="Licence" FontWeight="SemiBold" Margin="0,8,0,0" />
-              <StackPanel Orientation="Horizontal" Spacing="12">
-                <Button Content="{Binding Unlock.MenuText}" Command="{Binding UnlockCommand}" />
-                <TextBlock Text="{Binding Unlock.UnlockedText}" IsVisible="{Binding Unlock.FeaturesUnlocked}" VerticalAlignment="Center" Opacity="0.8" />
-              </StackPanel>
-            </StackPanel>
-            <ContentControl x:Name="SettingsHost" Margin="-4,0,0,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" />
+            <ContentControl x:Name="SettingsHost" Margin="-6,-4,0,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" />
             <!-- About is the last section of Settings (owner 2026-12-21). -->
-            <TextBlock x:Name="AboutHeading" Text="About" FontWeight="SemiBold" Margin="12,16,12,0" />
+            <TextBlock x:Name="AboutHeading" Text="About" FontSize="15" FontWeight="SemiBold" Margin="12,0,12,0" />
             <!-- About uses the width: the app on the left, the licence and notes on the right. -->
             <Border x:Name="AboutHost" Margin="12,0,12,16" Padding="28" CornerRadius="14" HorizontalAlignment="Stretch"
                     Background="{DynamicResource V2Side}" BorderBrush="{DynamicResource V2Line}" BorderThickness="1">

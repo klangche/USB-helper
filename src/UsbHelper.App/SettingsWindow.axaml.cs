@@ -61,6 +61,16 @@ public partial class SettingsWindow : InAppDialog
 
     private readonly UnlockViewModel? unlock;
 
+    /// <summary>The update check, for the Updates group's button; without it the button is not shown.</summary>
+    public UpdateViewModel? Update
+    {
+        init
+        {
+            UpdateRow.DataContext = value;
+            UpdateRow.IsVisible = value != null;
+        }
+    }
+
     // The button says Unlock or License, and the text beside it who it is unlocked to.
     private void ShowLicence()
     {

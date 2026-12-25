@@ -371,7 +371,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     {
         if (DataContext is MainViewModel viewModel)
         {
-            _ = new SettingsWindow { DataContext = viewModel.Settings, Unlock = viewModel.Unlock, TestPhilosophyFile = viewModel.TestPhilosophyFile, CompareSetupFile = viewModel.CompareSetupFile }.ShowDialog(this);
+            _ = new SettingsWindow { DataContext = viewModel.Settings, Unlock = viewModel.Unlock, Update = viewModel.Update, TestPhilosophyFile = viewModel.TestPhilosophyFile, CompareSetupFile = viewModel.CompareSetupFile }.ShowDialog(this);
         }
     }
 

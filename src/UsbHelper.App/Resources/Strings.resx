@@ -678,7 +678,7 @@ This version keeps running.</value>
     <value>Mozilla Public License 2.0 (MPL-2.0). Copyright (c) 2026 Linus Klang.</value>
   </data>
   <data name="AboutIconAttribution" xml:space="preserve">
-    <value>The app icon is the "usb" icon from Font Awesome Free by Fonticons, Inc., licensed under CC BY 4.0. Changed: square view box and drawn white. USB is a trademark of its owner; the icon stands for USB connections, and no endorsement is implied. Company and brand names, such as Crestron, Extron, Lightware and Ochno, belong to their owners. The guides are USB-Helper's own summaries of the documents they link to; no endorsement or affiliation is implied. Device names come from the public ID lists usb.ids (the Linux USB ID repository, maintained by Stephen J. Gowdy) and pci.ids (the PCI ID Project), used under the 3-clause BSD license. Licences of the other open source components: https://github.com/klangche/USB-helper/blob/main/THIRD-PARTY-NOTICES.txt</value>
+    <value>The app icon is the "usb" icon from Font Awesome Free by Fonticons, Inc., licensed under CC BY 4.0. Changed: square view box and drawn white. USB is a trademark of its owner; the icon stands for USB connections, and no endorsement is implied. Company and brand names, such as Crestron, Extron, Lightware and Ochno, belong to their owners. The guides are USB-Helper's own summaries of the documents they link to; no endorsement or affiliation is implied. Device names come from the public ID lists usb.ids (the Linux USB ID repository, maintained by Stephen J. Gowdy) and pci.ids (the PCI ID Project), used under the 3-clause BSD license. Licenses of the other open source components: https://github.com/klangche/USB-helper/blob/main/THIRD-PARTY-NOTICES.txt</value>
   </data>
   <data name="AboutQuirks" xml:space="preserve">
     <value>Quirk: the tree shows the names devices give themselves. A USB 3 hub is two hubs, one on each bus, and many hub chips call their USB 2 half "USB2.1 Hub" and their USB 3 half "USB3.1 Hub" or "USB3.2 Hub". There is no USB 2.1: the "2.1" means a USB 2.0 hub with extra power saving.</value>
@@ -957,8 +957,20 @@ This version keeps running.</value>
   <data name="UnlockNoMatch" xml:space="preserve">
     <value>This code does not match this email</value>
   </data>
+  <data name="SettingsUpdates" xml:space="preserve">
+    <value>Updates</value>
+  </data>
+  <data name="SettingsStartAndClose" xml:space="preserve">
+    <value>Start and close</value>
+  </data>
+  <data name="SettingsTools" xml:space="preserve">
+    <value>Tools</value>
+  </data>
+  <data name="SettingsPro" xml:space="preserve">
+    <value>Pro</value>
+  </data>
   <data name="SettingsLockedTitle" xml:space="preserve">
-    <value>Pro features</value>
+    <value>License and Pro features</value>
   </data>
   <data name="SettingsLockedText" xml:space="preserve">
     <value>Locked: beta updates and company branding. Unlocking also unlocks PDF reports.</value>
@@ -2388,7 +2400,7 @@ This version keeps running.</value>
     <value>What this computer does that the standard limits do not allow: for example fewer tiers or displays than its platform, or a port that fails. Say which port and what you connected.</value>
   </data>
   <data name="ReportIncludes" xml:space="preserve">
-    <value>The report is one JSON file: the type, your text, versions, this computer\'s model and chip, its profile, the proof, the setup, the tree and the log. No licence email, company, room or machine name, and no serial numbers. Look through it before you attach it. It is sent nowhere by the app.</value>
+    <value>The report is one JSON file: the type, your text, versions, this computer\'s model and chip, its profile, the proof, the setup, the tree and the log. No license email, company, room or machine name, and no serial numbers. Look through it before you attach it. It is sent nowhere by the app.</value>
   </data>
   <data name="ReportSave" xml:space="preserve">
     <value>Save JSON and open GitHub</value>

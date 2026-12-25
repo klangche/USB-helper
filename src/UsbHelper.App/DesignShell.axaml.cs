@@ -72,23 +72,14 @@ public partial class DesignShell : UserControl
                 {
                     DataContext = viewModel.Settings,
                     Unlock = viewModel.Unlock,
+                    Update = viewModel.Update,
                     TestPhilosophyFile = viewModel.TestPhilosophyFile,
                     CompareSetupFile = viewModel.CompareSetupFile,
                     Width = double.NaN,
                     MaxWidth = 1000,
                     HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
                 };
-                HideCloseButtons(settingsPage);
-                // In this design the options are highlighted buttons.
-                settingsPage.Loaded += (_, _) =>
-                {
-                    foreach (var box in settingsPage.GetVisualDescendants().OfType<CheckBox>())
-                    {
-                        box.Classes.Add("chip");
-                        box.Margin = new Thickness(0, 0, 8, 6);
-                        box.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
-                    }
-                };
+                settingsPage.FindControl<Button>("CloseButton")!.IsVisible = false; // A tab has no dialog to close.
                 SettingsHost.Content = settingsPage;
                 AboutHost.DataContext = new AboutViewModel { Database = viewModel.DatabaseVersion, DatabaseDetail = viewModel.DatabaseMarkerDetail };
             }
