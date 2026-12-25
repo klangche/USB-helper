@@ -38,6 +38,9 @@ public sealed class StatusMorph : Control
 
     public IBrush? Fill { get => GetValue(FillProperty); set => SetValue(FillProperty, value); }
 
+    /// <summary>Which way the rail is going: opening, the words come in only at the end, where they no longer move.</summary>
+    internal bool Opening { get; set; }
+
     /// <summary>0 closed, 1 open.</summary>
     internal static double Openness(double width) => Math.Clamp((width - ClosedWidth) / (OpenWidth - ClosedWidth), 0, 1);
 
@@ -88,7 +91,7 @@ public sealed class StatusMorph : Control
         context.DrawRectangle(fill, null, shape);
 
         // The word turns from reading down (under the capsule) to level (in the bar).
-        var wordAlpha = 1 - Step(0.5, 0.7, open);
+        var wordAlpha = 1 - (Opening ? Step(0.85, 0.97, open) : Step(0.5, 0.7, open));
         if (wordAlpha > 0)
         {
             var turn = Step(0, 0.7, open);
@@ -113,7 +116,7 @@ public sealed class StatusMorph : Control
             }
         }
 
-        var textAlpha = Step(0.65, 0.95, open);
+        var textAlpha = Opening ? Step(0.9, 1, open) : Step(0.65, 0.95, open);
         if (textAlpha > 0)
         {
             var full = FullText(Brushes.White);
