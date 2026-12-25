@@ -899,7 +899,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         {
             return;
         }
-        var choice = viewModel.Settings.OfferCrashReport ? await new CrashPromptWindow().ShowDialog<string>(this) : "never";
+        var choice = await new CrashPromptWindow().ShowDialog<string>(this);
         if (choice == "report")
         {
             if (await ShowReport(ReportKind.Bug, Strings.CrashReportTitle, text))
@@ -909,10 +909,6 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             return;
         }
         crash.Dismiss();
-        if (choice == "never")
-        {
-            viewModel.Settings.OfferCrashReport = false;
-        }
     }
 
     // Returns whether the report was saved.
