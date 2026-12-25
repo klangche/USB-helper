@@ -2252,6 +2252,21 @@ This version keeps running.</value>
   <data name="TestsChartTip" xml:space="preserve">
     <value>Last 60 seconds: read in blue, write in orange, the link's signalling rate as the dashed line.</value>
   </data>
+  <data name="SettingsAppearance" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="SettingsFollowSystem" xml:space="preserve">
+    <value>Follow system</value>
+  </data>
+  <data name="SettingsLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="SettingsDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="SettingsThemeNote" xml:space="preserve">
+    <value>More themes may come.</value>
+  </data>
   <data name="SettingsTheme" xml:space="preserve">
     <value>Theme</value>
   </data>

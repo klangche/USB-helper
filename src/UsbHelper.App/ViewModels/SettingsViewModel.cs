@@ -70,7 +70,6 @@ public sealed class SettingsViewModel : ObservableObject
             }
             OnPropertyChanged(nameof(BetasUnlocked));
             OnPropertyChanged(nameof(BetasOffered));
-            OnPropertyChanged(nameof(ThemesOffered));
             OnPropertyChanged(nameof(ThemeNames));
             OnPropertyChanged(nameof(ThemeIndex));
             OnPropertyChanged(nameof(ActiveTheme));
@@ -179,9 +178,6 @@ public sealed class SettingsViewModel : ObservableObject
 
     /// <summary>The names in the settings window's theme list.</summary>
     public IReadOnlyList<string> ThemeNames => [.. OfferedThemes.Select(theme => theme.Name)];
-
-    /// <summary>More than the default to choose from: the theme list is shown only then.</summary>
-    public bool ThemesOffered => OfferedThemes.Count > 1;
 
     /// <summary><see cref="ActiveTheme"/> as its place in <see cref="ThemeNames"/>.</summary>
     public int ThemeIndex

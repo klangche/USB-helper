@@ -36,17 +36,25 @@
         <Setter Property="Foreground" Value="White" />
       </Style>
     </StackPanel.Styles>
+    <!-- The look, here so the Settings tab and the Settings popup both have it. No GroupName: both can be open at once, and
+         a shared group would untick one for the other. -->
+    <TextBlock Text="{x:Static res:Strings.SettingsAppearance}" FontWeight="SemiBold" />
+    <StackPanel x:Name="ColorModes" Orientation="Horizontal" Spacing="8">
+      <RadioButton Classes="chip" Content="{x:Static res:Strings.SettingsFollowSystem}" IsChecked="{Binding FollowsSystem, Mode=TwoWay}" />
+      <RadioButton Classes="chip" Content="{x:Static res:Strings.SettingsLight}" IsChecked="{Binding IsLightMode, Mode=TwoWay}" />
+      <RadioButton Classes="chip" Content="{x:Static res:Strings.SettingsDark}" IsChecked="{Binding IsDarkMode, Mode=TwoWay}" />
+    </StackPanel>
+    <!-- #756: the theme. Only V2 today; more can come. -->
+    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+      <TextBlock Text="{x:Static res:Strings.SettingsTheme}" VerticalAlignment="Center" />
+      <ListBox Classes="chips" Margin="0,0,0,-6" VerticalAlignment="Center" ItemsSource="{Binding ThemeNames}" SelectedIndex="{Binding ThemeIndex}" />
+      <TextBlock Text="{x:Static res:Strings.SettingsThemeNote}" VerticalAlignment="Center" Opacity="0.7" />
+    </StackPanel>
     <!-- Not in the Store app, which the Store updates (#721). -->
     <CheckBox Content="{x:Static res:Strings.SettingsCheckForUpdates}" IsChecked="{Binding CheckForUpdatesAtStart}" IsVisible="{Binding AppUpdates}" />
     <!-- Newer database files without a new app version (#290). -->
     <CheckBox Content="{x:Static res:Strings.SettingsDownloadDatabase}" IsChecked="{Binding DownloadDatabaseUpdates}" />
     <CheckBox Content="{x:Static res:Strings.SettingsRememberProfiles}" IsChecked="{Binding RememberCheckedProfiles}" />
-
-    <!-- #756: the look; the list shows only when there is more than the default to choose (a test theme for one licence). -->
-    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ThemesOffered}">
-      <TextBlock Text="{x:Static res:Strings.SettingsTheme}" VerticalAlignment="Center" />
-      <ListBox Classes="chips" ItemsSource="{Binding ThemeNames}" SelectedIndex="{Binding ThemeIndex}" />
-    </StackPanel>
 
     <!-- Pro features (#234): beta updates and company branding together, shown but disabled while locked, with one
          Unlock button that opens the unlock popup (#238) and says it also unlocks PDF reports. Stored choices are kept. -->

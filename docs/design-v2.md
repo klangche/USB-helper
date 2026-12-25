@@ -1,6 +1,6 @@
 # The new design (V2)
 
-V2 is the design everyone gets; the classic design (V1) stays a choice in Settings.
+V2 is the design everyone gets and the only theme offered. The classic design (V1) is hidden; its code stays for now.
 
 Windows, dark, from the latest `dev`:
 
