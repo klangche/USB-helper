@@ -218,7 +218,7 @@ public static partial class DiagnosticsDump
     private static partial Regex Ids();
 
     // The Linux kernel log's "usb 1-2: SerialNumber: ABC123".
-    [GeneratedRegex(@"(SerialNumber: )[^\r\n""\\]+")]
+    [GeneratedRegex(@"(SerialNumber: )[^\r\n]+?(?=\\[rnt]|"",?\r?$|\r?$)", RegexOptions.Multiline)]
     private static partial Regex KernelSerial();
 
     // A network adapter's hardware address, as the kernel log writes it, also inside an interface name (enx...).
@@ -235,7 +235,7 @@ public static partial class DiagnosticsDump
 
     // USB\VID_046D&PID_C077\<serial or port id>, and USBSTOR, USBPRINT and USB4 ids: the last part of the instance id.
     // In a device path the parts are divided by '#', not '\'.
-    [GeneratedRegex(@"((?:USB(?<divider>\\{1,4}|#)VID_[0-9a-f]{4}(?:&|\\u0026)PID_[0-9a-f]{4}(?:(?:&|\\u0026)[0-9a-z_]+)*|(?:USBSTOR|USBPRINT|USB4)(?<divider>\\{1,4}|#)(?:\\u0026|[^\\#\s"",])+)\k<divider>)(?:\\u0026|[^\\#\s"",)])+", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"((?:USB(?<divider>\\{1,4}|#)VID_[0-9a-f]{4}(?:&|\\u0026)PID_[0-9a-f]{4}(?:(?:&|\\u0026)(?:(?!\\u0026)[^\\#&\s"",])+)*|(?:USBSTOR|USBPRINT|USB4)(?<divider>\\{1,4}|#)(?:\\u0026|[^\\#\s"",])+)\k<divider>)(?:\\u0026|[^\\#\s"",)])+", RegexOptions.IgnoreCase)]
     private static partial Regex InstanceSerial();
 
     private static string Run(DumpCommand command)

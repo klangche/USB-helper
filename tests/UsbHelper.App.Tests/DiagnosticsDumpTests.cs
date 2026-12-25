@@ -76,6 +76,10 @@ public class DiagnosticsDumpTests
     [InlineData(@"""IOTTYSuffix"" = ""SECRET""")]
     [InlineData(@"""IOAudioEngineGlobalUniqueID"" = ""AppleUSBAudioEngine:Jabra:Speak:SECRET:1,2""")]
     [InlineData(@"""PhysicalDeviceUniqueID"" = ""SECRET""")]
+    [InlineData(@"""InstanceId"":  ""USB\\VID_04E8\u0026PID_6860\u0026Modem-X.1\\SECRET""")]
+    [InlineData(@"usb 1-2: SerialNumber: AB\SECRET")]
+    [InlineData(@"usb 1-2: SerialNumber: AB""SECRET")]
+    [InlineData(@"""Message"":  ""SerialNumber: AB\u0026SECRET""")]
     public void IdentifiersInRealOutputShapesAreRemoved(string text)
     {
         var redacted = DiagnosticsDump.Redact(text);
