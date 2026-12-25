@@ -55,6 +55,10 @@
             <Style Selector="ToggleButton.expander:pointerover /template/ Border#box">
               <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
             </Style>
+            <!-- No hover or selection colour on the HOST header (owner 2026-12-25): it also showed the ruler's columns as boxes. -->
+            <Style Selector="TreeViewItem.host /template/ Border#PART_LayoutRoot">
+              <Setter Property="Background" Value="Transparent" />
+            </Style>
             <Style Selector="TextBlock.collapsed">
               <Setter Property="FontWeight" Value="Bold" />
             </Style>

@@ -15,6 +15,8 @@ public partial class TreeArea : UserControl
     public TreeArea()
     {
         InitializeComponent();
+        // The HOST header is no row to point at: it takes no hover or selection colour (owner 2026-12-25).
+        Tree.ContainerPrepared += (_, e) => e.Container.Classes.Set("host", e.Container.DataContext is NodeViewModel { IsHost: true });
         // Before the tree item, which would otherwise take Enter to expand or collapse.
         Tree.AddHandler(KeyDownEvent, OpenCableMarkByKey, RoutingStrategies.Tunnel);
         // #276: a device row's kind menu, by right-click and by Shift+F10 or the menu key.
