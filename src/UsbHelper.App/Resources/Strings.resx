@@ -2657,6 +2657,15 @@ This version keeps running.</value>
   <data name="TestsWarnDropped" xml:space="preserve">
     <value>Camera dropped {0} frames</value>
   </data>
+  <data name="TestsCameraLost" xml:space="preserve">
+    <value>Camera lost. No picture is coming from {0}. Check that it is plugged in.</value>
+  </data>
+  <data name="TestsCameraLostInRun" xml:space="preserve">
+    <value>{0}: camera lost during the test. It stopped sending pictures.</value>
+  </data>
+  <data name="TestsWarnCameraLost" xml:space="preserve">
+    <value>Camera lost during the test</value>
+  </data>
   <data name="TestsWarnFailed" xml:space="preserve">
     <value>Test failed</value>
   </data>
