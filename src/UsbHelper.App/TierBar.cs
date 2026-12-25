@@ -133,6 +133,51 @@ public sealed class TierBar : Control
             .Select(column => (Tier: column.Key, Icons: (IReadOnlyList<(KindGlyph, RulerLine)>)[.. column.DistinctBy(icon => icon.Glyph).OrderBy(icon => icon.Glyph == KindGlyph.Stop)]))
             .Select(column => (column.Tier, column.Icons, column.Icons.Count))];
 
+    // One hover spot per icon and per number with a line (owner 2026-12-25): each says only its own line, and the hint goes
+    // away as soon as the pointer is on something else. The rest of the header says nothing.
+    private readonly List<(Border Spot, long Tier, int Row)> spots = [];
+
+    private void PlaceSpots()
+    {
+        foreach (var spot in spots.Select(each => each.Spot))
+        {
+            ToolTip.SetIsOpen(spot, false);
+            VisualChildren.Remove(spot);
+            LogicalChildren.Remove(spot);
+        }
+        spots.Clear();
+        foreach (var column in Columns())
+        {
+            Spot(column.Tier, -1, column.Icons.Select(icon => icon.Line).Distinct());
+            for (var i = 0; i < column.Count; i++)
+            {
+                Spot(column.Tier, i, [column.Icons[i].Line]);
+            }
+        }
+        InvalidateArrange();
+    }
+
+    private void Spot(long tier, int row, IEnumerable<RulerLine> lines)
+    {
+        var spot = new Border { Background = Brushes.Transparent };
+        ToolTip.SetTip(spot, string.Join(Environment.NewLine, lines.Select(Describe)));
+        // Beside the ruler, so the hint never lies on the next icon or the rows under it.
+        ToolTip.SetPlacement(spot, PlacementMode.Left);
+        VisualChildren.Add(spot);
+        LogicalChildren.Add(spot);
+        spots.Add((spot, tier, row));
+    }
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        var width = Math.Min(Column, IconSize + 4);
+        foreach (var (spot, tier, row) in spots)
+        {
+            spot.Arrange(new Rect(X(tier) - (width / 2), row < 0 ? 0 : NumberRow + (row * IconStep), width, row < 0 ? NumberRow : IconStep));
+        }
+        return finalSize;
+    }
+
     // The header says in words what its icons mean.
     private void NameLines()
     {
@@ -140,9 +185,8 @@ public sealed class TierBar : Control
         {
             return;
         }
-        var text = string.Join(Environment.NewLine, (Lines ?? []).Select(Describe));
-        ToolTip.SetTip(this, text.Length == 0 ? null : text);
-        Avalonia.Automation.AutomationProperties.SetName(this, text);
+        Avalonia.Automation.AutomationProperties.SetName(this, string.Join(Environment.NewLine, (Lines ?? []).Select(Describe)));
+        PlaceSpots();
     }
 
     private static string Describe(RulerLine line) => line.Tag == null
@@ -247,7 +291,6 @@ public sealed class TierBar : Control
     // they carry on evenly. Only above a line's icons does the card's colour hide them.
     private void RenderHeader(DrawingContext context, IBrush ink)
     {
-        context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size)); // The whole header shows the tooltip.
         var card = CardBrush();
         var columns = Columns();
         foreach (var column in columns)

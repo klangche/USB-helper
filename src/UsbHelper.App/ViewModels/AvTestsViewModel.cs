@@ -370,6 +370,35 @@ public sealed class AvTestsViewModel : ObservableObject
 
     private bool playingRecording;
 
+    /// <summary>The recording is being played back: its progress is shown.</summary>
+    public bool PlayingRecordingNow => playingNow && playingRecording;
+
+    private double playProgress;
+
+    /// <summary>How much of the sound has been played, 0 to 1.</summary>
+    public double PlayProgress
+    {
+        get => playProgress;
+        private set => SetField(ref playProgress, value);
+    }
+
+    private string playProgressText = "";
+
+    /// <summary>"0:03 / 0:12": the time played and the whole length.</summary>
+    public string PlayProgressText
+    {
+        get => playProgressText;
+        private set => SetField(ref playProgressText, value);
+    }
+
+    private void ShowPlayProgress(double at, double seconds)
+    {
+        static string Time(double value) => TimeSpan.FromSeconds(value).ToString(@"m\:ss", CultureInfo.InvariantCulture);
+        var played = Math.Clamp(at, 0, seconds);
+        PlayProgress = seconds > 0 ? played / seconds : 0;
+        PlayProgressText = $"{Time(played)} / {Time(seconds)}";
+    }
+
     private void TogglePlay(float[]? samples)
     {
         ui = SynchronizationContext.Current ?? ui;
@@ -385,12 +414,21 @@ public sealed class AvTestsViewModel : ObservableObject
         var mine = sound = new CancellationTokenSource();
         playingRecording = samples != null;
         SpeakerText = "";
+        var seconds = samples == null ? SpeakerSeconds : samples.Length / (double)AudioDevices.SampleRate;
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        ShowPlayProgress(0, seconds);
         SetPlaying(true);
+        void Level(double left, double right)
+        {
+            ShowPlayLevel(left, right);
+            var at = watch.Elapsed.TotalSeconds;
+            OnUi(() => ShowPlayProgress(at, seconds));
+        }
         _ = Task.Run(async () =>
         {
             try
             {
-                await play(device, samples, samples == null ? SpeakerSeconds : samples.Length / (double)AudioDevices.SampleRate, SpeakerChannel.Both, ShowPlayLevel, mine.Token).ConfigureAwait(false);
+                await play(device, samples, seconds, SpeakerChannel.Both, Level, mine.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -421,6 +459,7 @@ public sealed class AvTestsViewModel : ObservableObject
         playingNow = on;
         OnPropertyChanged(nameof(PlaySoundLabel));
         OnPropertyChanged(nameof(PlayRecordingLabel));
+        OnPropertyChanged(nameof(PlayingRecordingNow));
         PlaySoundCommand.Refresh();
         PlayRecordingCommand.Refresh();
         RecordCommand.Refresh();

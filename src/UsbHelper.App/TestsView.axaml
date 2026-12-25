@@ -259,7 +259,14 @@
                 <Button Content="{Binding PlayRecordingLabel}" Command="{Binding PlayRecordingCommand}" />
                 <Button Content="{x:Static res:Strings.TestsDownloadRecording}" Click="DownloadRecording" IsEnabled="{Binding HasRecording}" />
               </WrapPanel>
-              <TextBlock Text="{Binding PlaybackHint}" IsVisible="{Binding ShowsPlaybackHint}" TextWrapping="Wrap" FontSize="11" Opacity="0.55" />
+              <!-- The hint and the playback's progress share one place of a fixed least height, so nothing below moves. -->
+              <Panel MinHeight="18">
+                <TextBlock Text="{Binding PlaybackHint}" IsVisible="{Binding ShowsPlaybackHint}" TextWrapping="Wrap" FontSize="11" Opacity="0.55" />
+                <Grid x:Name="PlayProgressRow" ColumnDefinitions="*,Auto" IsVisible="{Binding PlayingRecordingNow}">
+                  <ProgressBar Minimum="0" Maximum="1" Value="{Binding PlayProgress}" Height="8" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding PlayProgressText}" FontSize="11" Margin="8,0,0,0" FontFeatures="+tnum" VerticalAlignment="Center" />
+                </Grid>
+              </Panel>
               <Button Content="{x:Static res:Strings.TestsOpenSettings}" Command="{Binding OpenMicrophoneSettingsCommand}" IsVisible="{Binding MicrophoneDenied}" HorizontalAlignment="Left" />
               <Panel Classes="v1only"><TextBlock Text="{x:Static res:Strings.TestsRecordHint}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" /></Panel>
 
