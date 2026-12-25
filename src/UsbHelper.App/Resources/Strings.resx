@@ -1287,6 +1287,12 @@ This version keeps running.</value>
   <data name="RulerRecommendedLine" xml:space="preserve">
     <value>{0}: recommended up to tier {1}</value>
   </data>
+  <data name="RulerGeneralRecommended" xml:space="preserve">
+    <value>Recommended max: {0}</value>
+  </data>
+  <data name="RulerGeneralMax" xml:space="preserve">
+    <value>Max: {0}</value>
+  </data>
   <data name="RulerMaxLine" xml:space="preserve">
     <value>{0}: max tier {1}</value>
   </data>

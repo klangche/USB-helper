@@ -19,5 +19,5 @@ public class KindGlyphsTests
         Assert.Equal([KindGlyph.Camera, KindGlyph.Microphone, KindGlyph.Speaker], KindGlyphs.ForTag("M"));
 
     [Fact]
-    public void TheGeneralMaxLineKeepsItsX() => Assert.Null(Assert.Single(KindGlyphs.Marks("X")));
+    public void TheGeneralLineHasAStopSign() => Assert.Equal([KindGlyph.Stop], KindGlyphs.Marks(null));
 }
