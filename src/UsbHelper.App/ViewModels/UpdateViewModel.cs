@@ -81,6 +81,7 @@ public sealed class UpdateViewModel(
     public bool CanChoose => !IsBusy && !IsReady;
 
     /// <summary>The release buttons work unless a download runs; once it is ready, the chosen one reads "Update and restart".</summary>
+    // A single choice reads "Update" until then, so the two presses can be told apart.
     public bool CanPick => !IsBusy;
 
     /// <summary>True once the download has finished (100%): "Update and restart" is shown, and Cancel still works.</summary>
@@ -180,11 +181,15 @@ public sealed class UpdateViewModel(
     private string Label(Release release, string format) =>
         IsSingleChoice ? Strings.UpdateRestart : string.Format(CultureInfo.CurrentCulture, format, release.Version);
 
+    // What a button reads before its download: "Update" alone for a single choice, whose size is that of "Update and restart".
+    private string Offered(string label) => IsSingleChoice ? Strings.UpdateNow : label;
+
     /// <summary>What sizes the stable button; it never changes, so the popup keeps its size (#1202).</summary>
     public string? StableLabel => found?.Stable is { } stable ? Label(stable, Strings.UpdateToStable) : null;
 
     /// <summary>The stable choice's text, or null when no newer stable release exists.</summary>
-    public string? StableText => IsReady && readyRelease == found?.Stable ? Strings.UpdateRestart : StableLabel;
+    public string? StableText => IsReady && readyRelease == found?.Stable ? Strings.UpdateRestart
+        : StableLabel is { } label ? Offered(label) : null;
 
     /// <summary>Once a download is ready, only its own button works.</summary>
     public bool CanPickStable => !IsBusy && (!IsReady || readyRelease == found?.Stable);
@@ -196,7 +201,7 @@ public sealed class UpdateViewModel(
             var label = Label(beta, Strings.UpdateToBeta);
             return IsReady && beta == readyRelease
                 ? new UpdateChoice(Strings.UpdateRestart, label, true, RestartNow)
-                : new UpdateChoice(label, label, !IsReady, new(() => _ = InstallAsync(beta)));
+                : new UpdateChoice(Offered(label), label, !IsReady, new(() => _ = InstallAsync(beta)));
         })
         .ToList() ?? [];
 

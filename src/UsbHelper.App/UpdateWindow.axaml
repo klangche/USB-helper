@@ -23,7 +23,8 @@
               IsVisible="{Binding StableText, Converter={x:Static ObjectConverters.IsNotNull}}" Margin="0,0,8,0">
         <Panel>
           <TextBlock Text="{Binding StableLabel}" Opacity="0" />
-          <TextBlock Text="{Binding StableText}" HorizontalAlignment="Center" />
+          <TransitioningContentControl Content="{Binding StableText}" HorizontalAlignment="Center"
+                                       PageTransition="{x:Static app:UpdateWindow.LabelFade}" />
         </Panel>
       </Button>
       <!-- #511: one button per newer beta line (0.12.x, 0.11.x, ...), newest line first. -->
@@ -38,7 +39,8 @@
             <Button Command="{Binding Choose}" IsEnabled="{Binding IsEnabled}" Margin="0,0,8,0">
               <Panel>
                 <TextBlock Text="{Binding Label}" Opacity="0" />
-                <TextBlock Text="{Binding Text}" HorizontalAlignment="Center" />
+                <TransitioningContentControl Content="{Binding Text}" HorizontalAlignment="Center"
+                                       PageTransition="{x:Static app:UpdateWindow.LabelFade}" />
               </Panel>
             </Button>
           </DataTemplate>

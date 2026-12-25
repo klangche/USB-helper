@@ -567,6 +567,9 @@ Keep USB-helper.exe together with the "app" folder next to it, or download USB-h
   <data name="UpdateReady" xml:space="preserve">
     <value>{0} is downloaded and verified. Press Update and restart to restart the app, or Cancel to keep this version.</value>
   </data>
+  <data name="UpdateNow" xml:space="preserve">
+    <value>Update</value>
+  </data>
   <data name="UpdateRestart" xml:space="preserve">
     <value>Update and restart</value>
   </data>
@@ -577,11 +580,10 @@ Keep USB-helper.exe together with the "app" folder next to it, or download USB-h
     <value>OK</value>
   </data>
   <data name="UpdateDownloading" xml:space="preserve">
-    <value>Downloading {0}... {1}%. When it is done, press Update and restart to restart the app.</value>
+    <value>Downloading {0}... {1}%. The app does not restart until you press the button again.</value>
   </data>
   <data name="UpdateFailed" xml:space="preserve">
     <value>The update could not be installed: {0}
-
 This version keeps running.</value>
   </data>
   <data name="MenuFile" xml:space="preserve">

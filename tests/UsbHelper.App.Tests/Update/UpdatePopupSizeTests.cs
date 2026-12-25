@@ -41,10 +41,11 @@ public class UpdatePopupSizeTests
             }
 
             var offered = Layout();
-            Assert.Equal("Update and restart", model.StableText);
+            Assert.Equal("Update", model.StableText);
             Assert.Equal("0.6.0 is available. You have 0.5.0.", model.Message);
             await model.InstallAsync(stable: true);
             Assert.Equal(!badChecksum, model.IsReady);
+            Assert.Equal(badChecksum ? "Update" : "Update and restart", model.StableText);
             Assert.Equal(offered, Layout());
             model.Cancel.Execute(null);
             Assert.Equal(offered, Layout());
