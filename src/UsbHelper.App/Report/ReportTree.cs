@@ -54,18 +54,19 @@ internal static class ReportTree
         // Drawn scaled about the left margin over a wider page, so the scaled tree still spans the text width.
         var right = Right(scale);
         ReportPdf.Heading(layout, Strings.ReportTree, Math.Min(Height(rows, scale), room));
+        var tiers = TierColumn.Of(rows);
         for (var i = 0; i < rows.Count; i++)
         {
             var row = rows[i];
             var hasChildren = i + 1 < rows.Count && rows[i + 1].Level > row.Level;
-            var text = Lines(row, right);
+            var text = Lines(row, right, tiers);
             layout.Place(RowHeight(text) * scale, (canvas, top) =>
             {
                 canvas.Save();
                 canvas.Translate(ReportLayout.Left, top);
                 canvas.Scale(scale);
                 canvas.Translate(-ReportLayout.Left, -top);
-                Draw(canvas, row, text, hasChildren, top, right);
+                Draw(canvas, row, text, hasChildren, top, right, tiers);
                 canvas.Restore();
             }, () => layout.Place(24,
                 (canvas, top) => ReportPdf.Strong.With(ReportPdf.Muted).Draw(canvas, Strings.ReportTreeContinued, ReportLayout.Left, top + 10)));
@@ -85,20 +86,20 @@ internal static class ReportTree
     private static float Right(float scale) => ReportLayout.Left + ReportLayout.Width / scale;
 
     // The tree's height on the page at <paramref name="scale"/>.
-    private static float Height(IReadOnlyList<ReportRow> rows, float scale) => rows.Sum(row => RowHeight(Lines(row, Right(scale)))) * scale;
+    private static float Height(IReadOnlyList<ReportRow> rows, float scale) => rows.Sum(row => RowHeight(Lines(row, Right(scale), TierColumn.Of(rows)))) * scale;
 
     private static float RowHeight(RowText text) => Row + (text.Name.Count - 1 + text.Below.Count) * NoteLine;
 
-    private static RowText Lines(ReportRow row, float right)
+    private static RowText Lines(ReportRow row, float right, TierColumn tiers)
     {
         // The name wraps at spaces in the room left of the tier; a single word longer than that is cut.
-        var room = NameEnd(row, right) - TextX(row) - BadgesWidth(row);
+        var room = NameEnd(row, right, tiers) - TextX(row) - BadgesWidth(row);
         IReadOnlyList<string> name = Name(row).Measure(row.Text) <= room
             ? [row.Text]
             : [.. Name(row).Wrap(row.Text, room).Select(line => Name(row).Fit(line, room))];
         var notes = string.Join(" · ", row.Notes);
         var inline = notes.Length == 0
-            || (name.Count == 1 && TextX(row) + Name(row).Measure(row.Text) + BadgesWidth(row) + 8 + Note.Measure(notes) <= NameEnd(row, right));
+            || (name.Count == 1 && TextX(row) + Name(row).Measure(row.Text) + BadgesWidth(row) + 8 + Note.Measure(notes) <= NameEnd(row, right, tiers));
         IEnumerable<string> below = inline ? row.Limits : [notes, .. row.Limits];
         return new(name, inline ? notes : "", [.. below.SelectMany(line => Note.Wrap(line, right - StatusWidth - 8 - TextX(row)))]);
     }
@@ -109,13 +110,32 @@ internal static class ReportTree
     private static float TextX(ReportRow row) => MarkX(row.Level) + 7;
 
     // Where the name, badges and notes end: the kind, the tier and the status word are right of it.
-    private static float NameEnd(ReportRow row, float right) => right - StatusWidth - 8 - (TierWidth(row) is var tier and > 0 ? tier + 8 : 0);
+    private static float NameEnd(ReportRow row, float right, TierColumn tiers) =>
+        right - StatusWidth - 8 - (TierWidth(row, tiers) is var tier and > 0 ? tier + 8 : 0);
 
     // The kind's icons and the tier, as at the right of the window's row.
-    private static float TierWidth(ReportRow row) =>
-        row.Tier is not { } tier ? 0 : Note.Measure(tier) + (row.Icons.Count > 0 ? IconsWidth(row) + 4 : 0);
+    private static float TierWidth(ReportRow row, TierColumn tiers) =>
+        row.Tier == null ? 0 : tiers.Width + (row.Icons.Count > 0 ? IconsWidth + 4 : 0);
 
-    private static float IconsWidth(ReportRow row) => (row.Icons.Count * (RowIcon + 2)) - 2;
+    private const float IconsWidth = (KindGlyphs.Slots * (RowIcon + 2)) - 2;
+
+    // The tier texts stand in one column, as in the window: "Tier" at its left edge, and the "h" of "hub in front" under
+    // each other. The PDF's digits differ in width, so a text with hubs is moved by what is before its "hub".
+    private readonly record struct TierColumn(float Head, float Width)
+    {
+        private static string Before(string tier) => tier[..(tier.LastIndexOf(" hub", StringComparison.Ordinal) + 1)];
+
+        public static TierColumn Of(IEnumerable<ReportRow> rows)
+        {
+            var texts = rows.Select(row => row.Tier).OfType<string>().ToList();
+            var head = texts.Select(tier => Note.Measure(Before(tier))).DefaultIfEmpty(0).Max();
+            return new(head, texts.Select(tier => Offset(tier, head) + Note.Measure(tier)).DefaultIfEmpty(0).Max());
+        }
+
+        private static float Offset(string tier, float head) => Before(tier) is { Length: > 0 } before ? head - Note.Measure(before) : 0;
+
+        public float Offset(string tier) => Offset(tier, Head);
+    }
 
     // The window's own icon drawings, with their top left corner at (left, top).
     private static void DrawGlyph(SKCanvas canvas, KindGlyph glyph, SKColor colour, float left, float top, float size)
@@ -138,7 +158,7 @@ internal static class ReportTree
 
     private static float BadgesWidth(ReportRow row) => Badges(row).Sum(badge => BadgeText.Measure(badge) + 11);
 
-    private static void Draw(SKCanvas canvas, ReportRow row, RowText text, bool hasChildren, float top, float right)
+    private static void Draw(SKCanvas canvas, ReportRow row, RowText text, bool hasChildren, float top, float right, TierColumn tiers)
     {
         var middle = top + Row / 2;
         var bottom = top + RowHeight(text);
@@ -199,11 +219,12 @@ internal static class ReportTree
         // The kind's icons and the tier, left of the status word.
         if (row.Tier is { } tier)
         {
-            var tierEnd = right - StatusWidth - 8;
-            var iconLeft = tierEnd - Note.Draw(canvas, tier, tierEnd, baseline, Align.Right) - 4 - IconsWidth(row);
-            for (var i = 0; i < row.Icons.Count; i++)
+            var tierStart = right - StatusWidth - 8 - tiers.Width;
+            Note.Draw(canvas, tier, tierStart + tiers.Offset(tier), baseline);
+            var iconLeft = tierStart - 4 - IconsWidth;
+            foreach (var glyph in row.Icons)
             {
-                DrawGlyph(canvas, row.Icons[i], ReportPdf.Muted, iconLeft + (i * (RowIcon + 2)), middle - (RowIcon / 2), RowIcon);
+                DrawGlyph(canvas, glyph, ReportPdf.Muted, iconLeft + (KindGlyphs.Slot(glyph) * (RowIcon + 2)), middle - (RowIcon / 2), RowIcon);
             }
         }
         if (row.Status is { } word)
@@ -230,6 +251,7 @@ internal static class ReportTree
             return;
         }
         var lines = bars[0].BarLines;
+        var tiers = TierColumn.Of(bars);
         var left = ReportLayout.Right - RulerWidth;
         // Under the numbers, each line's icons on its tier; the line carries on below them.
         var icons = lines.SelectMany(line => KindGlyphs.Marks(line.Tag).Select(glyph => (Tier: Math.Min(line.Tier, 7), Glyph: glyph, Line: line)))
@@ -266,7 +288,7 @@ internal static class ReportTree
                 canvas.DrawLine(ReportLayout.Left, top, ReportLayout.Right, top, rule);
                 var nameRoom = left - ReportLayout.Left - 150;
                 ReportPdf.Table.Draw(canvas, ReportPdf.Table.Fit(row.Text, nameRoom), ReportLayout.Left, baseline);
-                Note.Draw(canvas, row.Tier ?? "", ReportLayout.Left + nameRoom + 8, baseline);
+                Note.Draw(canvas, row.Tier!, ReportLayout.Left + nameRoom + 8 + tiers.Offset(row.Tier!), baseline);
                 DrawRuler(canvas, row, top, top + TierRow, middle, left);
             }, () => layout.Place(24,
                 (canvas, top) => ReportPdf.Strong.With(ReportPdf.Muted).Draw(canvas, Strings.ReportTiers, ReportLayout.Left, top + 10)));

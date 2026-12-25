@@ -166,12 +166,14 @@
                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                   </Panel>
+                  <!-- A mark the user set stands before the icons, so the icons keep their columns. -->
                   <StackPanel Classes="kindicons" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center"
                               ToolTip.Tip="{Binding KindTip}" AutomationProperties.Name="{Binding KindIconsName}" Opacity="0.7">
-                    <app:KindIconRow Glyphs="{Binding KindIcons}" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding KindIconsMark}" IsVisible="{Binding KindIconsMark, Converter={x:Static ObjectConverters.IsNotNull}}" VerticalAlignment="Center" />
+                    <app:KindIconRow Glyphs="{Binding KindIcons}" VerticalAlignment="Center" />
                   </StackPanel>
-                  <TextBlock Text="{Binding TierText}" Opacity="0.7" VerticalAlignment="Center" />
+                  <!-- One column for the tier text on every row, with digits of one width. -->
+                  <app:TierTextBlock Text="{Binding TierText}" FontFeatures="tnum" Opacity="0.7" VerticalAlignment="Center" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,0,8,0" VerticalAlignment="Center" ClipToBounds="True">
                   <ToggleButton Classes="expander" IsVisible="{Binding CanExpand}" IsChecked="{Binding IsExpanded, Mode=TwoWay}"

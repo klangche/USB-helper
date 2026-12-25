@@ -85,6 +85,16 @@ public static class KindGlyphs
     /// <summary>What stands on a limit line under its number, top to bottom: its devices' icons, or the general line's stop sign.</summary>
     public static IReadOnlyList<KindGlyph> Marks(string? tag) => tag == null ? [KindGlyph.Stop] : ForTag(tag);
 
+    /// <summary>A device's icons stand in three columns on the tree's rows: camera, microphone (or unknown sound), speaker.</summary>
+    public const int Slots = 3;
+
+    public static int Slot(KindGlyph glyph) => glyph switch
+    {
+        KindGlyph.Camera => 0,
+        KindGlyph.Speaker => 2,
+        _ => 1,
+    };
+
     internal static void Draw(DrawingContext context, KindGlyph glyph, IBrush brush, Point at, double size)
     {
         using (context.PushTransform(Matrix.CreateScale(size / Grid, size / Grid) * Matrix.CreateTranslation(at.X, at.Y)))
@@ -94,7 +104,7 @@ public static class KindGlyphs
     }
 }
 
-/// <summary>A tree row's icons side by side, in the text's colour.</summary>
+/// <summary>A tree row's icons, each in its column, in the text's colour.</summary>
 public sealed class KindIconRow : Control
 {
     private const double Size = 14;
@@ -111,7 +121,7 @@ public sealed class KindIconRow : Control
     public IReadOnlyList<KindGlyph>? Glyphs { get => GetValue(GlyphsProperty); set => SetValue(GlyphsProperty, value); }
 
     protected override Size MeasureOverride(Size availableSize) =>
-        Glyphs is { Count: > 0 } glyphs ? new(glyphs.Count * (Size + Gap) - Gap, Size) : default;
+        Glyphs is { Count: > 0 } ? new(KindGlyphs.Slots * (Size + Gap) - Gap, Size) : default;
 
     public override void Render(DrawingContext context)
     {
@@ -119,7 +129,7 @@ public sealed class KindIconRow : Control
         var brush = GetValue(TextElement.ForegroundProperty) ?? Brushes.Gray;
         for (var i = 0; i < (Glyphs?.Count ?? 0); i++)
         {
-            KindGlyphs.Draw(context, Glyphs![i], brush, new Point(i * (Size + Gap), 0), Size);
+            KindGlyphs.Draw(context, Glyphs![i], brush, new Point(KindGlyphs.Slot(Glyphs[i]) * (Size + Gap), 0), Size);
         }
     }
 }
