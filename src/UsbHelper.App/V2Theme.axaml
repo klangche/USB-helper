@@ -140,15 +140,29 @@
     <Style Selector="ToggleButton.thiscomputer:checked TextBlock.measured">
       <Setter Property="IsVisible" Value="True" />
     </Style>
+    <!-- Fluent's button face inside a see-through panel: the face shrinks when pressed, the panel still takes the click. -->
+    <app:PressFace>
+      <ControlTemplate TargetType="Button">
+        <Panel Background="Transparent">
+          <ContentPresenter x:Name="PART_ContentPresenter" Background="{TemplateBinding Background}" BackgroundSizing="{TemplateBinding BackgroundSizing}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                            Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Padding="{TemplateBinding Padding}"
+                            RecognizesAccessKey="True" HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Panel>
+      </ControlTemplate>
+    </app:PressFace>
     <!-- Choices are buttons, not boxes (owner 2026-12-21): the chosen one is highlighted, the others are outlined. Same bindings as before. -->
     <Style Selector="RadioButton.chip, CheckBox.chip">
       <Setter Property="Template">
         <ControlTemplate>
+          <Panel Background="Transparent">
           <Border x:Name="ChipBorder" CornerRadius="8" Padding="10,3" BorderThickness="1" Background="Transparent"
                   BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
             <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                               VerticalAlignment="Center" />
           </Border>
+          </Panel>
         </ControlTemplate>
       </Setter>
     </Style>
@@ -260,12 +274,14 @@
     </Style>
     <!-- While pressed, a button or a choice goes into the page: a little smaller around its own centre, its shadow turned inwards,
          then softly back (owner 2026-12-25). It does not move down. -->
-    <Style Selector="Button:pressed, ToggleButton:pressed, DropDownButton:pressed, HyperlinkButton:pressed, RadioButton.chip:pressed, CheckBox.chip:pressed, ListBoxItem:pressed">
+    <Style Selector="Button:pressed, ToggleButton:pressed, HyperlinkButton:pressed, RadioButton.chip:pressed, CheckBox.chip:pressed">
+      <Setter Property="RenderTransform" Value="none" />
+    </Style>
+    <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter, ToggleButton:pressed /template/ ContentPresenter#PART_ContentPresenter, HyperlinkButton:pressed /template/ ContentPresenter#PART_ContentPresenter, RadioButton.chip:pressed /template/ Border#ChipBorder, CheckBox.chip:pressed /template/ Border#ChipBorder, Button.cable:pressed /template/ Border#ring, ToggleButton.expander:pressed /template/ Border#box">
       <Setter Property="RenderTransform" Value="scale(0.97)" />
     </Style>
-    <!-- The status rail's button is as tall as the window and only a tint: shrinking it would lose a click near its ends. -->
-    <Style Selector="ToggleButton.railtoggle:pressed">
-      <Setter Property="RenderTransform" Value="none" />
+    <Style Selector="DropDownButton:pressed, ListBoxItem:pressed">
+      <Setter Property="RenderTransform" Value="scale(0.97)" />
     </Style>
     <!-- Refresh is just text: no fill, also on hover, press and while reading. -->
     <Style Selector="Button.refresh">

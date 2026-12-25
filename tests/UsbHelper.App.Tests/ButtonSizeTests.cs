@@ -7,6 +7,7 @@ using Avalonia.Headless;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace UsbHelper.App.Tests;
 
@@ -58,6 +59,10 @@ public partial class ButtonSizeTests
                 // The end of the movement is what is checked, not a frame on the way (Fluent eases a press).
                 button.Transitions = null;
                 var (size, _) = Look(button);
+                // A list row moves as a whole; a button or chip moves only what it draws.
+                var drawn = button is ListBoxItem or DropDownButton || button is RadioButton or CheckBox && !button.Classes.Contains("chip") ? button
+                    : button.GetVisualDescendants().OfType<Control>().First(each => each.Name == (button.Classes.Contains("chip") ? "ChipBorder" : "PART_ContentPresenter"));
+                drawn.Transitions = null;
                 foreach (var on in button is ToggleButton ? new[] { false, true } : [false])
                 {
                     if (button is ToggleButton toggle)
@@ -70,11 +75,12 @@ public partial class ButtonSizeTests
                         {
                             ((IPseudoClasses)button.Classes).Set(state, true);
                         }
-                        var (now, transform) = Look(button);
+                        var (now, _) = Look(button);
+                        var transform = drawn.RenderTransform;
                         var where = $"{button.GetType().Name}.{string.Join('.', button.Classes)} checked={on} {state}";
                         Assert.True(size == now, $"{where}: {size} became {now}");
                         // Square check boxes and round radio buttons are not buttons; everything else sinks while pressed.
-                        var sinks = state == ":pressed" && !button.Classes.Contains("railtoggle") && (button is not (RadioButton or CheckBox) || button.Classes.Contains("chip"));
+                        var sinks = state == ":pressed" && (button is not (RadioButton or CheckBox) || button.Classes.Contains("chip"));
                         var expected = sinks ? Matrix.CreateScale(0.97, 0.97) : Matrix.Identity;
                         Assert.True((transform?.Value ?? Matrix.Identity) == expected, $"{where}: {transform?.Value} instead of {expected}");
                         if (state.Length > 0)

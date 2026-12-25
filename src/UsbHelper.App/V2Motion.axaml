@@ -19,7 +19,7 @@
     </Style.Animations>
   </Style>
   <!-- A pressed button or choice sinks and lifts softly. -->
-  <Style Selector="Button, ToggleButton, DropDownButton, HyperlinkButton, RadioButton.chip, CheckBox.chip, ListBoxItem">
+  <Style Selector="DropDownButton, ListBoxItem, Button /template/ ContentPresenter#PART_ContentPresenter, ToggleButton /template/ ContentPresenter#PART_ContentPresenter, HyperlinkButton /template/ ContentPresenter#PART_ContentPresenter, RadioButton.chip /template/ Border#ChipBorder, CheckBox.chip /template/ Border#ChipBorder, Button.cable /template/ Border#ring, ToggleButton.expander /template/ Border#box">
     <Setter Property="Transitions">
       <Transitions>
         <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />

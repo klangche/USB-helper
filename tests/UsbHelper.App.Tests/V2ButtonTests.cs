@@ -4,6 +4,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
@@ -110,6 +111,66 @@ public class V2ButtonTests
         }, CancellationToken.None);
     }
 
+    // What a press shrinks: the face inside a button or chip, or the whole row of a list.
+    private static Control Drawn(Control target) => target is ListBoxItem ? target
+        : target.GetVisualDescendants().OfType<Control>().First(each => each.Name == (target.Classes.Contains("chip") ? "ChipBorder" : "PART_ContentPresenter"));
+
+    [Fact]
+    public async Task AClickOnTheVeryEdgeOfAWideButtonStillCounts()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var button = new Button { Content = "Wide", Width = 400, Height = 44 };
+            var chip = new CheckBox { Content = "Chip", Classes = { "chip" }, Width = 400 };
+            var window = Shown(new StackPanel { Children = { button, chip } });
+            window.UpdateLayout();
+            var clicks = 0;
+            button.Click += (_, _) => clicks++;
+            chip.Click += (_, _) => clicks++;
+
+            foreach (var target in new Control[] { button, chip })
+            {
+                foreach (var x in new[] { 1d, 399 })
+                {
+                    var at = target.TranslatePoint(new Point(x, target.Bounds.Height / 2), window)!.Value;
+                    window.MouseDown(at, MouseButton.Left);
+                    Dispatcher.UIThread.RunJobs();
+                    window.MouseUp(at, MouseButton.Left);
+                    Dispatcher.UIThread.RunJobs();
+                }
+            }
+
+            Assert.Equal(4, clicks);
+            window.Close();
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task AButtonInsideAnotherControlKeepsThatControlsLook()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var expander = new Expander { Header = "Header" };
+            var time = new TimePicker();
+            var cable = new Button
+            {
+                Classes = { "cable" },
+                Template = new FuncControlTemplate<Button>((_, scope) => new Border { Name = "ring", Width = 20, Height = 20 }.RegisterInNameScope(scope)),
+            };
+            var window = Shown(new StackPanel { Children = { expander, time, cable } });
+            window.UpdateLayout();
+
+            Assert.Contains(expander.GetVisualDescendants().OfType<Control>(), each => each.Name == "ExpandCollapseChevron");
+            Assert.DoesNotContain(time.GetVisualDescendants().OfType<Button>().First().GetVisualChildren(), each => each.GetType() == typeof(Panel));
+            ((IPseudoClasses)cable.Classes).Set(":pressed", true);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(Matrix.CreateScale(0.97, 0.97), cable.GetVisualDescendants().OfType<Border>().First().RenderTransform?.Value);
+            window.Close();
+        }, CancellationToken.None);
+    }
+
     // A real press with the pointer, on each kind of choice: the control must get :pressed from the framework itself.
     [Fact]
     public async Task APointerPressSinksButtonsAndChoices()
@@ -130,14 +191,15 @@ public class V2ButtonTests
 
             foreach (var target in targets)
             {
-                target.Transitions = null;
+                var drawn = Drawn(target);
+                target.Transitions = drawn.Transitions = null;
                 var at = target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), window)!.Value;
                 window.MouseDown(at, MouseButton.Left);
                 Dispatcher.UIThread.RunJobs();
-                Assert.True(target.RenderTransform?.Value == Matrix.CreateScale(0.97, 0.97), $"{target.GetType().Name} did not sink");
+                Assert.True(drawn.RenderTransform?.Value == Matrix.CreateScale(0.97, 0.97), $"{target.GetType().Name} did not go in");
                 window.MouseUp(at, MouseButton.Left);
                 Dispatcher.UIThread.RunJobs();
-                Assert.True((target.RenderTransform?.Value ?? Matrix.Identity) == Matrix.Identity, $"{target.GetType().Name} did not lift");
+                Assert.True((drawn.RenderTransform?.Value ?? Matrix.Identity) == Matrix.Identity, $"{target.GetType().Name} did not come back");
             }
             window.Close();
         }, CancellationToken.None);
