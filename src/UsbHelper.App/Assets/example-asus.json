@@ -93,24 +93,6 @@
                               "bus": "usb2"
                             },
                             {
-                              "id": "1/1/2/1/2/1/2",
-                              "kind": "port",
-                              "name": "Port 2",
-                              "children": [
-                                {
-                                  "id": "1/1/2/1/2/1/2/shure",
-                                  "kind": "device",
-                                  "name": "Shure ANIUSB-MATRIX",
-                                  "link_speed": "high",
-                                  "device_kind": "audio",
-                                  "audio": "input, output",
-                                  "children": []
-                                }
-                              ],
-                              "port_number": 2,
-                              "bus": "usb2"
-                            },
-                            {
                               "id": "1/1/2/1/2/1/3",
                               "kind": "port",
                               "name": "Port 3",
@@ -198,6 +180,24 @@
                         }
                       ],
                       "port_number": 5,
+                      "bus": "usb2"
+                    },
+                    {
+                      "id": "1/1/2/1/6",
+                      "kind": "port",
+                      "name": "Port 6",
+                      "children": [
+                        {
+                          "id": "1/1/2/1/6/1",
+                          "kind": "device",
+                          "name": "Shure ANIUSB-MATRIX",
+                          "link_speed": "high",
+                          "device_kind": "audio",
+                          "audio": "input, output",
+                          "children": []
+                        }
+                      ],
+                      "port_number": 6,
                       "bus": "usb2"
                     }
                   ],
