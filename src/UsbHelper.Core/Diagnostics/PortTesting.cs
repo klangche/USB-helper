@@ -131,7 +131,8 @@ public sealed class PortTesting
             }
             if (!portsAfter.ContainsKey(id))
             {
-                claimed.ExceptWith(nodes.Select(node => node.Id)); // An emptied port: what comes back there counts anew.
+                // An emptied port: whatever comes back there counts anew, also what left it earlier.
+                claimed.ExceptWith(nodes.Concat(departed.GetValueOrDefault(id)?.Nodes ?? []).Select(node => node.Id));
             }
         }
         SetupMove? move = null;
@@ -145,10 +146,16 @@ public sealed class PortTesting
             }
             var unclaimed = arrived.Where(node => !claimed.Contains(node.Id)).ToList();
             SetupMove? found = null;
-            foreach (var (sourceId, source) in departed.Where(each => each.Value.Emptied && unclaimed.Count > 0).OrderBy(each => each.Key == id ? 0 : 1).ToList())
+            var sources = departed.Where(each => each.Value.Emptied && unclaimed.Count > 0).OrderBy(each => each.Key == id ? 0 : 1).ToList();
+            // A source that explains everything that arrived comes before one that only came back among extras.
+            foreach (var extras in new[] { false, true })
             {
-                if (Take(source.Nodes, unclaimed) is { } matched)
+                foreach (var (sourceId, source) in sources)
                 {
+                    if (found != null || Take(source.Nodes, unclaimed, extras) is not { } matched)
+                    {
+                        continue;
+                    }
                     claimed.UnionWith(matched.Select(pair => pair.After));
                     departed[sourceId] = source with { MovedTo = to.Id };
                     // What an earlier move left behind follows the setup.
@@ -157,7 +164,6 @@ public sealed class PortTesting
                         departed[otherId] = other with { MovedTo = to.Id };
                     }
                     found = new SetupMove(source.Port, to, matched, [.. source.Nodes]);
-                    break;
                 }
             }
             if (found == null && departed.TryGetValue(id, out var gone) && gone.MovedTo == null)
@@ -173,7 +179,11 @@ public sealed class PortTesting
                     Forget(gone.Nodes, arrived);
                 }
             }
-            move ??= found;
+            if (found != null)
+            {
+                // Two setups that moved in one change: both are applied, named after the first.
+                move = move == null ? found : move with { Pairs = [.. move.Pairs, .. found.Pairs], NotBack = [.. move.NotBack, .. found.NotBack] };
+            }
         }
         // What was left behind has moved too once it shows up where the setup is now, in whatever order it gets there.
         foreach (var (sourceId, source) in departed.Where(each => each.Value.MovedTo != null).ToList())
@@ -213,8 +223,8 @@ public sealed class PortTesting
     }
 
     // Pairs arrived nodes with waiting ones of the same vendor and product id, and takes those from the waiting list;
-    // null, and nothing taken, unless every arrived node has a match, or every waiting one came back among extras.
-    private static List<(string Before, string After)>? Take(List<UsbNode> waiting, IReadOnlyList<UsbNode> arrived)
+    // null, and nothing taken, unless every arrived node has a match or, with extras, every waiting one came back.
+    private static List<(string Before, string After)>? Take(List<UsbNode> waiting, IReadOnlyList<UsbNode> arrived, bool extras)
     {
         var left = waiting.ToList();
         var pairs = new List<(string, string)>();
@@ -228,7 +238,7 @@ public sealed class PortTesting
             left.Remove(match);
             pairs.Add((match.Id, node.Id));
         }
-        if (pairs.Count == 0 || (pairs.Count < arrived.Count && left.Count > 0))
+        if (pairs.Count == 0 || (pairs.Count < arrived.Count && (!extras || left.Count > 0)))
         {
             return null;
         }

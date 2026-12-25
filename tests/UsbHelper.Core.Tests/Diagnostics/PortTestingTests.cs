@@ -170,6 +170,42 @@ public class PortTestingTests
         Assert.Empty(session.History.Missing(Computer(2)));
     }
 
+    // A lone mouse unplugged earlier must not take over the move of a dock that has the same mouse model.
+    [Fact]
+    public void ADeviceUnpluggedEarlierDoesNotTakeOverAMove()
+    {
+        UsbNode Mouse(string at) => Ids(Device($"MOUSE{at}"), 0x046D, 0xC077);
+        UsbNode WithMouse(string at) => Ids(Hub($"DOCK{at}", Mouse($"D{at}")), 0x2109, 0x2817);
+        IReadOnlyList<UsbNode> Both(UsbNode? one, UsbNode? two, UsbNode? three)
+        {
+            var root = Hub("ROOT", one, two, three);
+            return [Controller("C1", root.Connectable(true, true, true))];
+        }
+        var session = new Session(Both(Mouse("1"), WithMouse("2"), null));
+        session.Change(Both(null, WithMouse("2"), null));
+        session.Change(Both(null, null, null));
+        session.Change(Both(null, null, WithMouse("3")));
+
+        Assert.Equal(["MOUSE1"], session.History.Missing(Both(null, null, WithMouse("3"))).Select(device => device.Node.Id));
+    }
+
+    // A camera that left a port before the port emptied counts again when it is back there later.
+    [Fact]
+    public void ADeviceThatLeftBeforeThePortEmptiedCanBeClaimedAgain()
+    {
+        var session = new Session(Computer(1));
+        session.Change(Empty);
+        session.Change(Computer(3));
+        session.Change(Computer(3, Dock("P3", withCamera: false)));
+        session.Change(Empty);
+        session.Change(Computer(2, Dock("P2", withCamera: false)));
+        session.Change(Computer(2));
+        session.Change(Empty);
+        session.Change(Computer(3));
+
+        Assert.Empty(session.History.Missing(Computer(3)));
+    }
+
     // Records, notes and applies each change as the app does.
     private sealed class Session
     {
