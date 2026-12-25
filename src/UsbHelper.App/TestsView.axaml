@@ -138,7 +138,11 @@
           </Panel>
           <Panel Classes="v1only"><ComboBox ItemsSource="{Binding CameraChoices}" SelectedItem="{Binding RunCameraChoice}" HorizontalAlignment="Stretch" /></Panel>
           <Border Width="240" Height="135" Background="Black" CornerRadius="6" ClipToBounds="True" HorizontalAlignment="Left">
-            <Image Source="{Binding Preview}" IsVisible="{Binding ShowsRunPicture}" Stretch="Uniform" StretchDirection="DownOnly" />
+            <Panel>
+              <Image Source="{Binding Preview}" IsVisible="{Binding ShowsRunPicture}" Stretch="Uniform" StretchDirection="DownOnly" />
+              <TextBlock Text="{Binding NoPictureText}" IsVisible="{Binding CameraLost}" TextWrapping="Wrap" FontSize="12" Foreground="White"
+                         Margin="8" VerticalAlignment="Center" TextAlignment="Center" />
+            </Panel>
           </Border>
           <TextBlock Text="{Binding CameraQuality}" TextWrapping="Wrap" FontSize="12" />
         </StackPanel>

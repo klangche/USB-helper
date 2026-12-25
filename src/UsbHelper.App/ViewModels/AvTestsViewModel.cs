@@ -893,7 +893,105 @@ public sealed class AvTestsViewModel : ObservableObject
     /// <summary>No picture is showing: the text under the picture says why, and that the system may ask to allow the camera.</summary>
     public bool ShowsNoPicture => preview == null;
 
-    public string NoPictureText => Cameras.Count == 0 ? Strings.TestsNoCameraFound : Strings.TestsNoPictureAllow;
+    public string NoPictureText => lostCamera is { } lost ? string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraLost, lost)
+        : Cameras.Count == 0 ? Strings.TestsNoCameraFound : Strings.TestsNoPictureAllow;
+
+    /// <summary>The open camera stopped sending pictures: unplugged, or no longer answering.</summary>
+    public bool CameraLost => lostCamera != null;
+
+    private string? lostCamera;
+
+    /// <summary>A camera that sent pictures and then none for this long is lost.</summary>
+    public TimeSpan LostAfter { get; set; } = TimeSpan.FromSeconds(3);
+
+    // The last picture is never left on screen for a camera that is gone.
+    private void SetLost(string? name)
+    {
+        if (name != null)
+        {
+            FpsText = "";
+            Preview = null;
+        }
+        if (lostCamera != name)
+        {
+            lostCamera = name;
+            OnPropertyChanged(nameof(CameraLost));
+            OnPropertyChanged(nameof(NoPictureText));
+        }
+    }
+
+    // Opens the camera once and watches that pictures keep coming: an unplugged camera goes quiet on some systems, throws
+    // on others, or just ends the session. A quiet camera's session is ended. With <paramref name="expected"/> (the camera
+    // was lost) a session that never gives a picture is ended too.
+    private async Task<(CameraMeasurement? Result, bool Lost, Exception? Error)> Watched(
+        CameraDevice device, CameraMode? mode, double seconds, bool expected, Action<CameraPreview> show, CancellationToken cancel)
+    {
+        using var session = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        var last = expected ? System.Diagnostics.Stopwatch.GetTimestamp() : 0L;
+        var quiet = false;
+        var watch = Task.Run(async () =>
+        {
+            try
+            {
+                while (true)
+                {
+                    await Task.Delay(TimeSpan.FromTicks(Math.Min(LostAfter.Ticks / 2, TimeSpan.TicksPerSecond)), session.Token).ConfigureAwait(false);
+                    var at = Interlocked.Read(ref last);
+                    if (at != 0 && System.Diagnostics.Stopwatch.GetElapsedTime(at) >= LostAfter)
+                    {
+                        quiet = true;
+                        session.Cancel();
+                        return;
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        });
+        CameraMeasurement? result = null;
+        Exception? error = null;
+        try
+        {
+            result = await measureCamera(device, mode, seconds, picture =>
+            {
+                if (session.IsCancellationRequested)
+                {
+                    return;
+                }
+                Interlocked.Exchange(ref last, System.Diagnostics.Stopwatch.GetTimestamp());
+                if (lostCamera != null)
+                {
+                    OnUi(() => SetLost(null));
+                }
+                show(picture);
+            }, session.Token).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            error = ex;
+        }
+        // The session is over: a picture still on its way from it is not drawn.
+        session.Cancel();
+        await watch.ConfigureAwait(false);
+        var lost = !cancel.IsCancellationRequested && (quiet || Same(await listCameras().ConfigureAwait(false), device, []) == null);
+        return (result, lost, error);
+    }
+
+    // The same camera in a new list: by name and id, or one of that name that was not there beside it before (a camera
+    // plugged into another port gets a new id). Another camera of the same model is never taken for it.
+    private static CameraDevice? Same(IReadOnlyList<CameraDevice> found, CameraDevice device, IReadOnlyCollection<string?> others) =>
+        found.FirstOrDefault(other => other.Name == device.Name && other.Id == device.Id)
+        ?? (others.Count == 0 ? null : found.FirstOrDefault(other => other.Name == device.Name && !others.Contains(other.Id)));
+
+    // The other cameras of the same name listed beside this one; with none, any camera of that name is this one.
+    private List<string?> Namesakes(CameraDevice device) =>
+        [.. Cameras.Where(other => other.Name == device.Name && other.Id != device.Id).Select(other => other.Id)];
+
+    private static CameraDevice? Returned(IReadOnlyList<CameraDevice> found, CameraDevice device, List<string?> others) =>
+        others.Count == 0
+            ? Same(found, device, []) ?? found.FirstOrDefault(other => other.Name == device.Name)
+            : Same(found, device, others);
 
     // The audio and camera callbacks run on their own threads; the window is changed on its own.
     private static double Scale(double db) => double.IsNegativeInfinity(db) ? 0 : Math.Clamp((db + 60) / 60, 0, 1);
@@ -1268,9 +1366,13 @@ public sealed class AvTestsViewModel : ObservableObject
     public bool HasAudioProblem => AudioProblem.Length > 0;
 
     /// <summary>Reads the cameras the system lists now into the picker, keeping a choice that is still there.</summary>
-    public async Task RefreshCamerasAsync()
+    public async Task RefreshCamerasAsync() => ShowCameras(await listCameras());
+
+    private void ShowCameras(IReadOnlyList<CameraDevice> found)
     {
-        var found = await listCameras();
+        var back = chosenCamera is { } used ? Returned(found, used, Namesakes(used)) : null;
+        // A camera in use that is gone stays the choice, so it is reported lost rather than swapped for another one.
+        var gone = camera && chosenCamera != null && back == null;
         Cameras.Clear();
         foreach (var device in found)
         {
@@ -1279,9 +1381,12 @@ public sealed class AvTestsViewModel : ObservableObject
             Cameras.Add(same ? chosenCamera! : device);
         }
         OnPropertyChanged(nameof(NoPictureText));
+        if (gone)
+        {
+            return;
+        }
         // Two cameras can share a name (a colour and an infrared one): the same one by its id first.
-        ChosenCamera = Cameras.FirstOrDefault(device => device.Name == chosenCamera?.Name && device.Id == chosenCamera?.Id)
-            ?? Cameras.FirstOrDefault(device => device.Name == chosenCamera?.Name) ?? Cameras.FirstOrDefault();
+        ChosenCamera = Cameras.FirstOrDefault(device => device.Name == back?.Name && device.Id == back?.Id) ?? Cameras.FirstOrDefault();
     }
 
     private static void Fill(ObservableCollection<AudioDevice> target, IReadOnlyList<AudioDevice> found, AudioDevice? current, Action<AudioDevice?> choose)
@@ -1379,6 +1484,10 @@ public sealed class AvTestsViewModel : ObservableObject
         UpdateListening();
         live?.Cancel();
         live = null;
+        if (!running)
+        {
+            SetLost(null);
+        }
         if (!tabShown || !camera || running || chosenCamera is not { } device)
         {
             FpsText = "";
@@ -1392,16 +1501,69 @@ public sealed class AvTestsViewModel : ObservableObject
         Preview = null;
         var mine = live = new CancellationTokenSource();
         var previous = livePicture;
+        var others = Namesakes(device);
         livePicture = Task.Run(async () =>
         {
             await previous.ConfigureAwait(false);
-            try
+            var lost = false;
+            while (!mine.IsCancellationRequested)
             {
-                await measureCamera(device, chosenMode, 3600, picture => { if (!mine.IsCancellationRequested) { ShowPreview(picture); } }, mine.Token).ConfigureAwait(false);
-            }
-            catch (Exception)
-            {
-                // No permission, no camera or it is in use: no picture, and the tests say why when they run.
+                var (result, gone, error) = await Watched(device, chosenMode, 3600, lost, picture => { if (!mine.IsCancellationRequested) { ShowPreview(picture); } }, mine.Token).ConfigureAwait(false);
+                if (mine.IsCancellationRequested)
+                {
+                    return;
+                }
+                // The camera has stopped, for whatever reason: its last picture does not stay on screen.
+                lost |= gone;
+                var say = lost;
+                OnUi(() =>
+                {
+                    if (!mine.IsCancellationRequested)
+                    {
+                        FpsText = "";
+                        Preview = null;
+                        SetLost(say ? device.Name : null);
+                    }
+                });
+                if (!lost)
+                {
+                    // No permission or in use: no picture, and the tests say why when they run. A session that simply ran
+                    // out is opened again.
+                    if (error == null && result is { HasFrames: true })
+                    {
+                        continue;
+                    }
+                    return;
+                }
+                // Lost: look for it once a second until it is plugged in again or the camera is let go.
+                IReadOnlyList<CameraDevice> found;
+                CameraDevice? back;
+                do
+                {
+                    try
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(1), mine.Token).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        return;
+                    }
+                    found = await listCameras().ConfigureAwait(false);
+                    back = Returned(found, device, others);
+                }
+                while (back == null);
+                if (back.Id != device.Id)
+                {
+                    // Another port gave it a new id: take the new list, which opens it.
+                    OnUi(() =>
+                    {
+                        if (!mine.IsCancellationRequested)
+                        {
+                            ShowCameras(found);
+                        }
+                    });
+                    return;
+                }
             }
         });
     }
@@ -1511,7 +1673,23 @@ public sealed class AvTestsViewModel : ObservableObject
             note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogCameraOpen, device.Name, mode?.ToString() ?? ""));
             try
             {
-                var measured = await measureCamera(device, mode, CameraSeconds, ShowPreview, cancel);
+                var (result, lost, error) = await Watched(device, mode, CameraSeconds, false, ShowPreview, cancel);
+                // The test is over for this size: no picture stays on screen.
+                Preview = null;
+                if (lost)
+                {
+                    SetLost(device.Name);
+                    lines.Add(string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraLostInRun, device.Name));
+                    Warn(device.Name, Strings.TestsWarnCameraLost);
+                    CameraText = string.Join('\n', lines);
+                    note(lines[^1]);
+                    return;
+                }
+                if (error != null)
+                {
+                    System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(error);
+                }
+                var measured = result!;
                 var bandwidth = BandwidthOf(device, measured);
                 lines.Add(DescribeMeasurement(device, measured) + Describe(bandwidth));
                 if (bandwidth?.TooBig == true)

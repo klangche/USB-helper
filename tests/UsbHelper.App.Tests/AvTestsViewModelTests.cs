@@ -55,6 +55,109 @@ public class AvTestsViewModelTests
 
     private static string Strings() => UsbHelper.App.Resources.Strings.TestsWarnSilent;
 
+    private static readonly CameraDevice Cam = new("Cam", [new CameraMode(1280, 720, 30)], "id-1");
+
+    private static AvTestsViewModel CameraMake(Func<Task<IReadOnlyList<CameraDevice>>> cameras, Func<Action<CameraPreview>?, CancellationToken, Task> session) =>
+        new(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [0.1f])),
+            (_, _, _, _, _, _) => Task.CompletedTask, cameras,
+            async (_, _, _, preview, cancel) =>
+            {
+                await session(preview, cancel);
+                return new CameraMeasurement(1280, 720, 30, 1, 30, 0, 40);
+            })
+        { LostAfter = TimeSpan.FromMilliseconds(100) };
+
+    private static async Task Until(Func<bool> done)
+    {
+        for (var wait = 0; !done() && wait < 300; wait++)
+        {
+            await Task.Delay(100);
+        }
+        Assert.True(done());
+    }
+
+    // #1190: pictures stop because the camera was unplugged: it is said so, and plugging it in again opens it again.
+    [Fact]
+    public async Task An_unplugged_camera_says_it_is_lost_and_opens_again_when_it_is_back()
+    {
+        var plugged = true;
+        var opened = 0;
+        var vm = CameraMake(
+            () => Task.FromResult<IReadOnlyList<CameraDevice>>(plugged ? [Cam] : []),
+            async (preview, cancel) =>
+            {
+                Interlocked.Increment(ref opened);
+                preview!(new CameraPreview(2, 2, new byte[16]));
+                await Task.Delay(Timeout.Infinite, cancel);
+            });
+        await vm.RefreshCamerasAsync();
+        vm.Camera = true;
+        plugged = false;
+        vm.TabShown(true);
+        await Until(() => vm.CameraLost);
+        Assert.Contains("Camera lost", vm.NoPictureText);
+        Assert.Null(vm.Preview);
+        plugged = true;
+        await Until(() => opened == 2);
+        vm.TabShown(false);
+        Assert.False(vm.CameraLost);
+    }
+
+    // #1190: on Linux the session just ends when the camera is pulled.
+    [Fact]
+    public async Task A_session_that_ends_because_the_camera_is_gone_says_it_is_lost()
+    {
+        var plugged = true;
+        var vm = CameraMake(
+            () => Task.FromResult<IReadOnlyList<CameraDevice>>(plugged ? [Cam] : []),
+            (preview, _) =>
+            {
+                preview!(new CameraPreview(2, 2, new byte[16]));
+                plugged = false;
+                return Task.CompletedTask;
+            });
+        await vm.RefreshCamerasAsync();
+        vm.Camera = true;
+        vm.TabShown(true);
+        await Until(() => vm.CameraLost);
+        Assert.Null(vm.Preview);
+        vm.TabShown(false);
+    }
+
+    // #1190: a second camera of the same model is never swapped in for the one that was unplugged.
+    [Fact]
+    public async Task Unplugging_one_of_two_cameras_of_the_same_name_does_not_switch_to_the_other()
+    {
+        var twin = Cam with { Id = "id-2" };
+        IReadOnlyList<CameraDevice> listed = [Cam, twin];
+        var vm = CameraMake(() => Task.FromResult(listed), (_, _) => Task.CompletedTask);
+        await vm.RefreshCamerasAsync();
+        vm.Camera = true;
+        listed = [twin];
+        await vm.RefreshCamerasAsync();
+        Assert.Equal("id-1", vm.ChosenCamera!.Id);
+    }
+
+    // #1190: unplugged during a timed test: the result says so instead of passing off the part that was measured.
+    [Fact]
+    public async Task A_camera_unplugged_during_a_test_is_reported_and_warned()
+    {
+        var plugged = true;
+        var vm = CameraMake(
+            () => Task.FromResult<IReadOnlyList<CameraDevice>>(plugged ? [Cam] : []),
+            (preview, _) =>
+            {
+                preview!(new CameraPreview(2, 2, new byte[16]));
+                plugged = false;
+                throw new InvalidOperationException("gone");
+            });
+        await vm.RefreshCamerasAsync();
+        vm.Camera = true;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.Contains("Cam: camera lost", vm.CameraText);
+        Assert.Contains(("Cam", UsbHelper.App.Resources.Strings.TestsWarnCameraLost), vm.Warnings);
+    }
+
     // #918: the speaker plays on the chosen channel, left then right by default.
     [Fact]
     public async Task The_speaker_always_plays_both_channels()
