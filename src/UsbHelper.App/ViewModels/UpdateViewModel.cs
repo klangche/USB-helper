@@ -72,6 +72,7 @@ public sealed class UpdateViewModel(
             {
                 OnPropertyChanged(nameof(CanChoose));
                 OnPropertyChanged(nameof(CanPick));
+                OnPropertyChanged(nameof(CanPickStable));
                 OnPropertyChanged(nameof(CanCancel));
             }
         }
@@ -186,7 +187,7 @@ public sealed class UpdateViewModel(
     public string? StableText => IsReady && readyRelease == found?.Stable ? Strings.UpdateRestart : StableLabel;
 
     /// <summary>Once a download is ready, only its own button works.</summary>
-    public bool CanPickStable => !IsReady || readyRelease == found?.Stable;
+    public bool CanPickStable => !IsBusy && (!IsReady || readyRelease == found?.Stable);
 
     /// <summary>One choice per newer beta line, newest line first (#511); empty when no newer beta exists.</summary>
     public IReadOnlyList<UpdateChoice> BetaChoices => found?.Betas

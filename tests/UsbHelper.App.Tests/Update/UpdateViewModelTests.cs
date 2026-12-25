@@ -117,6 +117,26 @@ public sealed class UpdateViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task TheStableButtonIsDisabledWhileItDownloads()
+    {
+        var slow = MsiModel(GitHub());
+        var seen = new List<bool>();
+        slow.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(UpdateViewModel.IsBusy))
+            {
+                seen.Add(slow.CanPickStable);
+            }
+        };
+        await slow.CheckAsync();
+        await slow.InstallAsync(stable: true);
+
+        // Off as the download starts, on again once it is ready.
+        Assert.False(seen[0]);
+        Assert.True(slow.CanPickStable);
+    }
+
+    [Fact]
     public async Task EachUpdateStepIsShownOnTheStrip()
     {
         // #633: searching, found, downloaded and installing each mark the aliveness strip.
