@@ -115,6 +115,29 @@ public class ProfileMenuTests
         Assert.All(window.Guides, option => Assert.True(option.IsEnabled));
     }
 
+    // Owner 2026-12-25: the HOST line names a ticked system that adds tiers, so the "+1" on the rows is explained.
+    [Theory]
+    [InlineData("windows-intel", "HOST - Raw tree, computer excluded", null)]
+    [InlineData("macos-apple-silicon", "HOST - Raw tree, M-series +1", "M-series +1")]
+    [InlineData("windows-intel macos-apple-silicon", "HOST - Raw tree, M-series +1", "M-series +1")]
+    [InlineData("macos-apple-silicon windows-arm", "HOST - Raw tree, M-series and ARM +1", "M-series +1|ARM +1")]
+    [InlineData("windows-arm linux-arm", "HOST - Raw tree, ARM +1", "ARM +1")]
+    [InlineData("macos-apple-silicon macos-a-series", "HOST - Raw tree, up to +2", "M-series +1|A-series +2")]
+    public void TheHostLineSaysWhatTheTickedSystemsAdd(string ticked, string text, string? tip)
+    {
+        var database = UsbHelper.Core.Database.DatabaseFormats.Read(6, EmbeddedDatabase.Files()[6]);
+        var window = new MainViewModel(database, [], new ComputerIdentity("", "", Platform: "windows-intel"));
+        window.Load([]);
+        foreach (var option in window.OperatingSystems)
+        {
+            option.IsChecked = ticked.Split(' ').Contains(option.Profile.Id);
+        }
+
+        Assert.Equal(text, window.Roots[0].RowText);
+        // The systems are listed in menu order.
+        Assert.Equal(tip?.Split('|').Order(), window.Roots[0].HostTip?.Split(Environment.NewLine).Order());
+    }
+
     // #390: the rules are the name's hover; a v3 guide has none, so no empty tooltip.
     [Fact]
     public void AV4GuideHasItsRulesAsTheHoverAndAV3GuideHasNone()

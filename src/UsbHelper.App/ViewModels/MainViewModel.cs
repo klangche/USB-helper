@@ -1864,6 +1864,29 @@ public sealed class MainViewModel : ObservableObject
         ? (int)(value.Kind == ValueKind.Mapping ? value.Fields.Values.Select(each => each.Scalar as long?).Max() ?? 0 : value.Scalar as long? ?? 0)
         : 0;
 
+    /// <summary>
+    /// The HOST line of the raw tree, and its hover, when ticked systems add the computer's own hubs as "+1" (owner
+    /// 2026-12-25): the text names one or two systems with the same number, else says only the number, so it stays short;
+    /// the hover lists every system that adds. No hover, and the plain text, when nothing adds.
+    /// </summary>
+    internal static (string Text, string? Tip) RawHost(IEnumerable<(string Name, int Hubs)> ticked)
+    {
+        var adding = ticked.Where(each => each.Hubs > 0).Distinct().ToList();
+        if (adding.Count == 0)
+        {
+            return (Strings.HostModeRaw, null);
+        }
+        string Format(string format, params object[] values) => string.Format(CultureInfo.CurrentCulture, format, values);
+        var max = adding.Max(each => each.Hubs);
+        var names = adding.Select(each => each.Name).Distinct().ToList();
+        var what = adding.Any(each => each.Hubs != max) ? Format(Strings.HostAddsUpTo, max)
+            : names.Count == 1 ? Format(Strings.HostAdds, names[0], max)
+            : names.Count == 2 ? Format(Strings.HostAdds, Format(Strings.HostAddsTwo, names[0], names[1]), max)
+            : Format(Strings.HostAddsMany, max);
+        return (Format(Strings.HostModeRawAdds, what),
+            string.Join(Environment.NewLine, adding.Select(each => Format(Strings.HostAdds, each.Name, each.Hubs))));
+    }
+
     /// <summary>File > Show log: opens the log window, which left the top bar for the export popup.</summary>
     public RelayCommand ShowLogCommand { get; }
 
@@ -2668,12 +2691,15 @@ public sealed class MainViewModel : ObservableObject
             Roots[0].UpdateHost(HostLine(judged), judged, layout, lines, marks, placement, limits, Guide, TierLimitsFor, ComputerHubsFunc(judged));
         }
         var simulated = options.Count(option => option.Laptop != null);
+        var (rawText, addsTip) = simulated == 0 && !MeasuringComputer
+            ? RawHost(Checked.Select(option => (option.ChipLabel, ChipHubs(option.Profile))))
+            : (Strings.HostModeRaw, null);
         Roots[0].SetHostMode(
             IsViewing ? string.Format(CultureInfo.CurrentCulture, Strings.HostModeFile, ViewingText) :
-            simulated == 0 ? (MeasuringComputer ? Strings.HostModeThis : Strings.HostModeRaw)
+            simulated == 0 ? (MeasuringComputer ? Strings.HostModeThis : rawText)
             : MeasuringComputer ? Strings.HostModeMixed
             : simulated == 1 ? Strings.HostModeSimulated : Strings.HostModeSimulatedMany,
-            simulated > 0);
+            simulated > 0, addsTip);
         foreach (var row in Flat(Roots[0]).Where(row => row.KindSymbol != null && row.DeviceKind != UsbDeviceKind.Neither))
         {
             row.KindLimits = KindLimits(row.DeviceKind);

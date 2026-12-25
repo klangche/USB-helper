@@ -507,8 +507,13 @@ public sealed class NodeViewModel : ObservableObject
 
     public string RowText => Id == HostId ? (string.IsNullOrEmpty(hostMode) ? Strings.HostRow : hostMode) : Text;
 
-    /// <summary>The host line's hover: what the colour means while a simulated computer is part of the result; null otherwise.</summary>
-    public string? HostTip => IsSimulated ? Strings.SimulatedBadgeTip : null;
+    /// <summary>
+    /// The host line's hover: what the colour means while a simulated computer is part of the result, else what each ticked
+    /// system adds on the raw tree; null when neither.
+    /// </summary>
+    public string? HostTip => IsSimulated ? Strings.SimulatedBadgeTip : hostAdds;
+
+    private string? hostAdds;
 
     private string hostMode = "";
     private bool isSimulated;
@@ -527,8 +532,12 @@ public sealed class NodeViewModel : ObservableObject
     }
 
     /// <summary>What the host line stands for: the raw tree, this computer, simulated computers, or this and simulated computers.</summary>
-    public void SetHostMode(string text, bool simulated)
+    public void SetHostMode(string text, bool simulated, string? adds)
     {
+        if (SetField(ref hostAdds, adds, nameof(HostTip)))
+        {
+            OnPropertyChanged(nameof(HostTip));
+        }
         if (SetField(ref hostMode, text, nameof(RowText)))
         {
             OnPropertyChanged(nameof(RowText));
