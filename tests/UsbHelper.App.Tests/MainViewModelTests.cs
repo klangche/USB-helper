@@ -894,14 +894,14 @@ public class MainViewModelTests
         Assert.True(mystery.KindByUser);
         Assert.Contains(Strings.KindSelectedByHand, mystery.KindTip);
         Assert.Contains(log.Entries, entry => entry.Text == "Device kind of MYSTERY selected by hand: audio");
-        // The PDF's font has no "✎": the report row has the kind word only (#507).
-        Assert.Equal("Audio", Assert.Single(viewModel.Report(DateTime.Now, null, null, "0").Tree, row => row.Text == mystery.Text).Kind);
+        // The report row has the icons, without "✎" (#507). A kind picked by hand says no direction.
+        Assert.Equal([KindGlyph.Sound], Assert.Single(viewModel.Report(DateTime.Now, null, null, "0").Tree, row => row.Text == mystery.Text).Icons);
 
         // "Neither" by hand has no kind symbol, but is still marked, so it can be seen and removed.
         viewModel.SelectKind("MYSTERY", UsbDeviceKind.Neither);
         Assert.Equal("✎", Item(viewModel, "MYSTERY").KindSymbol);
         Assert.Equal(Strings.KindNeither + Environment.NewLine + Strings.KindSelectedByHand, Item(viewModel, "MYSTERY").KindTip);
-        Assert.Null(Assert.Single(viewModel.Report(DateTime.Now, null, null, "0").Tree, row => row.Text == mystery.Text).Kind);
+        Assert.Empty(Assert.Single(viewModel.Report(DateTime.Now, null, null, "0").Tree, row => row.Text == mystery.Text).Icons);
 
         viewModel.SelectKind("MYSTERY", null);
         Assert.Null(Item(viewModel, "MYSTERY").KindSymbol);

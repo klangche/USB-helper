@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using UsbHelper.App.Resources;
 using UsbHelper.App.ViewModels;
@@ -20,6 +21,13 @@ public partial class TreeArea : UserControl
         Tree.AddHandler(ContextRequestedEvent, OpenKindMenu, RoutingStrategies.Bubble);
         // Only controllers collapse (#142).
         Tree.AddHandler(TreeViewItem.CollapsedEvent, KeepOpen);
+        Tree.AddHandler(ScrollViewer.ScrollChangedEvent, (_, e) =>
+        {
+            if (e.Source is ScrollViewer scroller)
+            {
+                RulerHead.RenderTransform = new TranslateTransform(0, -scroller.Offset.Y);
+            }
+        });
     }
 
     // #276: the kind menu of the device row the request came from; built each time, so only device rows have one.

@@ -64,4 +64,8 @@
     <Setter Property="MaxWidth" Value="1200" />
     <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
   </Style>
+  <!-- A tree row's kind: a badge with words here; the new design swaps it for icons. -->
+  <Style Selector="StackPanel.kindicons">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
 </Styles>

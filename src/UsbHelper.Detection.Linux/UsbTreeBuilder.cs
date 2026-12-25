@@ -174,6 +174,7 @@ internal static class UsbTreeBuilder
             ProductId = (ushort?)Hex(path, "idProduct"),
             LinkSpeed = Speed(path),
             DeviceKind = isHub ? null : UsbDeviceKinds.FromInterfaceClasses(InterfaceClasses(path)),
+            Audio = isHub ? null : Audio(path),
         };
         return reported == null ? DeviceNames.FromList(node) : node;
     }
@@ -188,6 +189,21 @@ internal static class UsbTreeBuilder
         catch (DirectoryNotFoundException)
         {
             return []; // unplugged during the read
+        }
+    }
+
+    // The kernel's "descriptors" file: the device descriptor, then each configuration's descriptors. The first is read,
+    // as on Windows and macOS.
+    private static AudioDirections? Audio(string device)
+    {
+        try
+        {
+            var bytes = File.ReadAllBytes(Path.Combine(device, "descriptors"));
+            return bytes.Length > bytes.FirstOrDefault() ? UsbAudioDescriptors.Directions(bytes.AsSpan(bytes[0])) : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 
