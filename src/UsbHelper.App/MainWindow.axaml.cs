@@ -25,6 +25,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     private LogWindow? logWindow;
     private TestsWindow? testsWindow;
 
+    internal FrameMeter Frames { get; }
+
     /// <summary>Where in-app dialogs open (#634).</summary>
     internal Panel Dialogs => DialogLayer;
     private UpdateWindow? updateWindow;
@@ -39,6 +41,13 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         {
             Gesture = new KeyGesture(Key.R, OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control),
             Command = new RelayCommand(() => (DataContext as MainViewModel)?.RefreshCommand.Execute(null)),
+        });
+        // Hidden: the frame-time overlay, for measuring how smooth the animations are on a given computer (#1209).
+        Frames = new FrameMeter(this, DesignSwitch);
+        KeyBindings.Add(new KeyBinding
+        {
+            Gesture = new KeyGesture(Key.F, KeyModifiers.Shift | (OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control)),
+            Command = new RelayCommand(Frames.Toggle),
         });
         // A monitor connected or removed (#133): Windows sends WM_DISPLAYCHANGE, which Avalonia passes on as this event.
         Screens.Changed += (_, _) => (DataContext as MainViewModel)?.DisplaysChanged();
