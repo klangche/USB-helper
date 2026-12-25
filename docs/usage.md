@@ -594,7 +594,8 @@ id, come back behind another of the computer's own ports, the app sees a move,
 not a disconnect, also when the unplug and the plug-in arrive as two changes:
 the tree follows the setup, nothing turns orange for "reconnected", and the
 status field says, for example, "The setup moved from Port 1 (USB-C, USB 3) to
-Port 2 (USB 2)." What did not come back is listed as missing, as usual. Two of
+Port 2 (USB 2)." What did not come back is listed as missing, and stops being listed as soon as it
+shows up where the setup is now, one for each of identical devices. Two of
 the computer's ports with the same name are told apart by their hub, for
 example "Port 1 on Root hub 2". On Windows the USB 2 and USB 3 halves of one
 connector count as one port, named after the USB 3 half, from the first time
