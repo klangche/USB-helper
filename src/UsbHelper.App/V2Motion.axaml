@@ -18,6 +18,14 @@
       </Animation>
     </Style.Animations>
   </Style>
+  <!-- A pressed button or choice sinks and lifts softly. -->
+  <Style Selector="Button, ToggleButton, DropDownButton, HyperlinkButton, RadioButton.chip, CheckBox.chip, ListBoxItem">
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+  </Style>
   <!-- The selected tab's pill fades in where it lands. -->
   <Style Selector="ListBox.nav ListBoxItem /template/ ContentPresenter">
     <Setter Property="Transitions">

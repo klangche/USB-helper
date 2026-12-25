@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
@@ -105,6 +106,39 @@ public class V2ButtonTests
             Assert.Equal(Colors.White, Assert.IsAssignableFrom<ISolidColorBrush>(pick.Background).Color);
             var choices = page.GetLogicalDescendants().OfType<ListBox>().Single(each => each.Classes.Contains("segmented"));
             Assert.Equal(Colors.Transparent, Assert.IsAssignableFrom<ISolidColorBrush>(choices.Background).Color);
+            window.Close();
+        }, CancellationToken.None);
+    }
+
+    // A real press with the pointer, on each kind of choice: the control must get :pressed from the framework itself.
+    [Fact]
+    public async Task APointerPressSinksButtonsAndChoices()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            Control[] targets =
+            [
+                new Button { Content = "Button" }, new ToggleButton { Content = "Toggle" }, new RadioButton { Content = "Radio", Classes = { "chip" } },
+                new CheckBox { Content = "Check", Classes = { "chip" } }, new ListBoxItem { Content = "Segment" },
+            ];
+            var panel = new StackPanel();
+            panel.Children.AddRange(targets.Take(4));
+            panel.Children.Add(new ListBox { Items = { targets[4] } });
+            var window = Shown(panel);
+            window.UpdateLayout();
+
+            foreach (var target in targets)
+            {
+                target.Transitions = null;
+                var at = target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(at, MouseButton.Left);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(target.RenderTransform?.Value == Matrix.CreateTranslation(0, 2), $"{target.GetType().Name} did not sink");
+                window.MouseUp(at, MouseButton.Left);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True((target.RenderTransform?.Value ?? Matrix.Identity) == Matrix.Identity, $"{target.GetType().Name} did not lift");
+            }
             window.Close();
         }, CancellationToken.None);
     }

@@ -246,8 +246,12 @@
     </Style>
     <!-- A button keeps its size in every state (owner 2026-12-23): no heavier text when chosen, and no shrinking while pressed
          (Fluent scales a pressed button down). ButtonSizeTests holds this. -->
-    <Style Selector="Button:pressed, ToggleButton:pressed, RepeatButton:pressed, DropDownButton:pressed">
+    <Style Selector="RepeatButton:pressed">
       <Setter Property="RenderTransform" Value="none" />
+    </Style>
+    <!-- While pressed, a button or a choice sinks a little and then lifts again (owner 2026-12-25): it moves, it never shrinks. -->
+    <Style Selector="Button:pressed, ToggleButton:pressed, DropDownButton:pressed, HyperlinkButton:pressed, RadioButton.chip:pressed, CheckBox.chip:pressed, ListBoxItem:pressed">
+      <Setter Property="RenderTransform" Value="translate(0px, 2px)" />
     </Style>
     <!-- Refresh is just text: no fill, also on hover, press and while reading. -->
     <Style Selector="Button.refresh">
