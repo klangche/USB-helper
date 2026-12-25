@@ -15,8 +15,16 @@ public partial class TreeArea : UserControl
     public TreeArea()
     {
         InitializeComponent();
-        // The HOST header is no row to point at: it takes no hover or selection colour (owner 2026-12-25).
-        Tree.ContainerPrepared += (_, e) => e.Container.Classes.Set("host", e.Container.DataContext is NodeViewModel { IsHost: true });
+        // The HOST header is a heading, not a row (owner 2026-12-25): no hover or selection colour, and neither the pointer
+        // nor the keyboard selects it. Clicking and hovering start at the rows under it.
+        Tree.ContainerPrepared += (_, e) =>
+        {
+            var host = e.Container.DataContext is NodeViewModel { IsHost: true };
+            e.Container.Classes.Set("host", host);
+            e.Container.Focusable = !host;
+        };
+        Tree.AddHandler(PointerPressedEvent, (_, e) => e.Handled |= OnHostRow(e.Source), RoutingStrategies.Tunnel);
+        Tree.AddHandler(PointerReleasedEvent, (_, e) => e.Handled |= OnHostRow(e.Source), RoutingStrategies.Tunnel);
         // Before the tree item, which would otherwise take Enter to expand or collapse.
         Tree.AddHandler(KeyDownEvent, OpenCableMarkByKey, RoutingStrategies.Tunnel);
         // #276: a device row's kind menu, by right-click and by Shift+F10 or the menu key.
@@ -71,6 +79,9 @@ public partial class TreeArea : UserControl
     }
 
     private void PortBoxExited(object? sender, PointerEventArgs e) => (DataContext as MainViewModel)?.HoverPort(null);
+
+    private static bool OnHostRow(object? source) =>
+        (source as Visual)?.FindAncestorOfType<TreeViewItem>(includeSelf: true)?.DataContext is NodeViewModel { IsHost: true };
 
     private static void KeepOpen(object? sender, RoutedEventArgs e)
     {

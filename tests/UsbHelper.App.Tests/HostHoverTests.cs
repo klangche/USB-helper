@@ -10,7 +10,7 @@ using UsbHelper.Core.Detection;
 
 namespace UsbHelper.App.Tests;
 
-/// <summary>The HOST header takes no hover or selection colour; the device rows do (owner 2026-12-25).</summary>
+/// <summary>The HOST header is no row: no hover or selection colour, and it cannot be selected; the rows under it are (owner 2026-12-25).</summary>
 [Collection("Headless")]
 public class HostHoverTests
 {
@@ -40,8 +40,27 @@ public class HostHoverTests
             }
             Assert.Equal(Colors.Transparent, Under(host));
             Assert.NotEqual(Colors.Transparent, Under(device));
-            host.IsSelected = true;
-            Assert.Equal(Colors.Transparent, Under(host));
+            // Neither the pointer nor the keyboard selects the header; the first row under it can be clicked.
+            var tree = window.GetVisualDescendants().OfType<TreeView>().First(each => each.Name == "Tree");
+            void Click(TreeViewItem row, MouseButton button)
+            {
+                var at = row.TranslatePoint(new Point(200, 12), window)!.Value;
+                window.MouseDown(at, button);
+                window.MouseUp(at, button);
+                Dispatcher.UIThread.RunJobs();
+            }
+            Click(host, MouseButton.Left);
+            Click(host, MouseButton.Right);
+            Assert.Null(tree.SelectedItem);
+            Click(device, MouseButton.Left);
+            Assert.Same(device.DataContext, tree.SelectedItem);
+            foreach (var key in new[] { PhysicalKey.ArrowUp, PhysicalKey.ArrowLeft, PhysicalKey.ArrowLeft, PhysicalKey.Home, PhysicalKey.ArrowUp })
+            {
+                window.KeyPressQwerty(key, RawInputModifiers.None);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(host.IsSelected, key.ToString());
+                Assert.False(host.IsFocused, key.ToString());
+            }
             window.Close();
         }, CancellationToken.None);
     }
