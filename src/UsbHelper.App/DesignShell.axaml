@@ -12,6 +12,9 @@
   <UserControl.Resources>
     <!-- The V2 look (owner 2026-12-21): a soft canvas with white rounded surfaces, thin lines and quiet shadows, in light and dark. -->
     <ResourceDictionary>
+    <!-- Tests and Log reach the card's right edge for their scrollbar; their content keeps 36 px from it, as on the left. -->
+    <Thickness x:Key="TestsPageMargin">12,12,36,12</Thickness>
+    <Thickness x:Key="LogPageMargin">12,12,0,12</Thickness>
     <!-- The header choices open as popups in the middle of the window, not as drop-down lists. -->
           <Flyout x:Key="GuidesFlyout" Placement="Center">
             <ItemsControl ItemsSource="{Binding Guides}" MinWidth="560">
@@ -233,8 +236,8 @@
         <DockPanel>
           <!-- The tree with the results beside it; the tier bar on each row replaces the visual overview (owner 2026-12-21). -->
           <DockPanel x:Name="ListView">
-            <TextBlock DockPanel.Dock="Top" Text="{Binding LoadingStage}" IsVisible="{Binding IsLoading}" Margin="0,0,0,8" />
-            <TextBlock DockPanel.Dock="Top" Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <TextBlock DockPanel.Dock="Top" Text="{Binding LoadingStage}" IsVisible="{Binding IsLoading}" Margin="0,0,24,8" />
+            <TextBlock DockPanel.Dock="Top" Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Margin="0,0,24,8" />
             <app:TreeArea />
           </DockPanel>
         </DockPanel>
@@ -246,8 +249,9 @@
         <app:LogView DataContext="{Binding Log}" />
       </TabItem>
       <TabItem Header="Export" FontSize="14">
-        <!-- Starts at the left like every other page; at most 800 wide. -->
-        <Grid>
+        <!-- Starts at the left like every other page; at most 800 wide. It scrolls when the window is low. -->
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="0,0,36,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" MaxWidth="800" />
           </Grid.ColumnDefinitions>
@@ -257,10 +261,11 @@
             <TextBlock x:Name="ExportResultLine" TextWrapping="Wrap" Margin="12,0" />
           </StackPanel>
         </Grid>
+        </ScrollViewer>
       </TabItem>
       <TabItem Header="Settings" FontSize="14">
         <ScrollViewer>
-          <StackPanel Spacing="10" HorizontalAlignment="Stretch" MaxWidth="1000">
+          <StackPanel Spacing="10" HorizontalAlignment="Stretch" MaxWidth="1000" Margin="0,0,24,0">
             <!-- Updates and licence live in Settings in this design, not in the Help menu. -->
             <StackPanel Margin="12,12,12,0" Spacing="6">
               <TextBlock Text="Updates" FontWeight="SemiBold" />

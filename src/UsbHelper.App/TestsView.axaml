@@ -54,7 +54,7 @@
     </Style>
   </UserControl.Styles>
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-  <StackPanel Margin="12,12,22,12" Spacing="10">
+  <StackPanel x:Name="TestsPage" Margin="{DynamicResource TestsPageMargin}" Spacing="10">
 
     <!-- Preview (quick, by hand) or Duration test (timed run): one subtle switch, both views laid out the same way. -->
     <ListBox x:Name="Switch" Classes="segmented" SelectedIndex="0" HorizontalAlignment="Left" IsVisible="False" SelectionChanged="SwitchChanged">
