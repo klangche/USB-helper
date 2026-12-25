@@ -32,7 +32,8 @@ public sealed class RecordDialog : InAppDialog
         };
         // The sign that it is recording: the time so far and the level, until it ends (Stop, Cancel, silence or an error).
         var started = DateTime.UtcNow;
-        var clock = new TextBlock { FontWeight = FontWeight.SemiBold };
+        // Digits of one width, so "Speak now." stands still while the time counts (owner 2026-12-25).
+        var clock = new TextBlock { FontWeight = FontWeight.SemiBold, FontFeatures = [FontFeature.Parse("tnum")] };
         void Tick() => clock.Text = string.Format(System.Globalization.CultureInfo.CurrentCulture, Strings.TestsRecordingNow, (DateTime.UtcNow - started).ToString(@"m\:ss", System.Globalization.CultureInfo.InvariantCulture));
         Tick();
         var timer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };

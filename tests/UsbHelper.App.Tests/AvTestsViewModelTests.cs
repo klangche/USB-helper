@@ -10,6 +10,35 @@ public class AvTestsViewModelTests
     private static readonly AudioDevice Mic = new("USB Mic", true, default);
     private static readonly AudioDevice Speaker = new("USB Speaker", true, default);
 
+    // Play recording shows how far it has come (owner 2026-12-25).
+    [Fact]
+    public async Task Play_recording_shows_its_progress()
+    {
+        var stop = new TaskCompletionSource();
+        var vm = new AvTestsViewModel(() => ([Mic], [Speaker]),
+            (_, seconds, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(seconds, -6, -20, 0, 0), new float[AudioDevices.SampleRate * 2])),
+            (_, _, _, _, level, _) =>
+            {
+                level?.Invoke(0.5, 0.5);
+                return stop.Task;
+            });
+        vm.Refresh();
+        vm.RecordCommand.Execute(null);
+        for (var wait = 0; !vm.HasRecording && wait < 300; wait++)
+        {
+            await Task.Delay(100);
+        }
+        vm.PlayRecordingCommand.Execute(null);
+        Assert.True(vm.PlayingRecordingNow);
+        Assert.EndsWith(" / 0:02", vm.PlayProgressText);
+        stop.SetResult();
+        for (var wait = 0; vm.PlayingRecordingNow && wait < 300; wait++)
+        {
+            await Task.Delay(100);
+        }
+        Assert.False(vm.PlayingRecordingNow);
+    }
+
     private static AvTestsViewModel Make(List<string>? played = null, Func<AudioDevice, double, Action<double, double>?, CancellationToken, Task<AudioRecording>>? record = null)
     {
         var vm = new AvTestsViewModel(

@@ -25,6 +25,7 @@ public partial class DesignShell : UserControl
         };
         if (!MotionPolicy.Reduced)
         {
+            Judging.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromSeconds(0.2) }];
             Styles.Add(MainWindow.Motion());
             RailOpen.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(220) }];
         }
@@ -297,8 +298,11 @@ public partial class DesignShell : UserControl
         {
             return;
         }
-        // The selectors only on Tree; elsewhere the overall status bar takes their row.
-        Judging.IsVisible = Tabs.SelectedIndex == 0;
+        // The selectors only on Tree. Elsewhere they fade out but keep their room, so no page moves (owner 2026-12-25).
+        var judging = Tabs.SelectedIndex == 0;
+        Judging.Opacity = judging ? 1 : 0;
+        Judging.IsEnabled = judging;
+        Judging.IsHitTestVisible = judging;
         if (e.Source == Tabs && Tabs.SelectedIndex == 0)
         {
             StopBlinking();

@@ -1958,6 +1958,19 @@ public class MainViewModelTests
             log.Entries.Select(entry => entry.Text));
     }
 
+    // With nothing in the USB tree the host draws no USB line, only the Displays one (owner 2026-12-25).
+    [Fact]
+    public void WithNoUsbTreeTheHostHasNoUsbLine()
+    {
+        var viewModel = new MainViewModel(null, [], new ComputerIdentity(null, null), () => [Panel]);
+
+        viewModel.Load([]);
+        Assert.True(Item(viewModel, NodeViewModel.HostId).NoUsbLine);
+
+        viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [Hub("ROOT", Device("MOUSE"))])]);
+        Assert.False(Item(viewModel, NodeViewModel.HostId).NoUsbLine);
+    }
+
     // #828: the host has a second trunk for the Displays line; the USB rows draw it as a guide column, the group's elbow leaves the host itself.
     [Fact]
     public void TheDisplaysLineIsASecondTrunkFromTheHost()
