@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -49,7 +50,8 @@ public partial class TreeArea : UserControl
                 hostItem.Focusable = true;
             }
         };
-        Tree.AddHandler(PointerPressedEvent, (_, e) => e.Handled |= OnHostRow(e.Source), RoutingStrategies.Tunnel);
+        Tree.AddHandler(PointerPressedEvent, (_, e) => e.Handled |= OnHostRow(e.Source) || Unselects(e), RoutingStrategies.Tunnel);
+        Tree.AddHandler(KeyDownEvent, ShowAllByKey);
         Tree.AddHandler(PointerReleasedEvent, (_, e) => e.Handled |= OnHostRow(e.Source), RoutingStrategies.Tunnel);
         // Before the tree item, which would otherwise take Enter to expand or collapse.
         Tree.AddHandler(KeyDownEvent, OpenCableMarkByKey, RoutingStrategies.Tunnel);
@@ -105,6 +107,39 @@ public partial class TreeArea : UserControl
     }
 
     private void PortBoxExited(object? sender, PointerEventArgs e) => (DataContext as MainViewModel)?.HoverPort(null);
+
+    // With the header out, this is the way back to the status of all ports (owner rule: no feature disappears): click the
+    // selected row again, click the empty space in the tree, or press Esc.
+    private bool Unselects(PointerPressedEventArgs e)
+    {
+        if (DataContext is not MainViewModel { SelectedNode: { } selected } viewModel
+            || !e.GetCurrentPoint(Tree).Properties.IsLeftButtonPressed || e.KeyModifiers != KeyModifiers.None
+            || e.Source is not Visual source)
+        {
+            return false;
+        }
+        // A row's own buttons, its mark badge and the scrollbar do their own work.
+        if (source.GetSelfAndVisualAncestors().Any(each => each is Button or ScrollBar || (each as Control)?.Name == "MarkBadge"))
+        {
+            return false;
+        }
+        var row = source.FindAncestorOfType<TreeViewItem>(includeSelf: true);
+        if (row != null && row.DataContext != selected)
+        {
+            return false;
+        }
+        viewModel.ShowAllPorts();
+        return true;
+    }
+
+    private void ShowAllByKey(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && DataContext is MainViewModel { SelectedNode: not null } viewModel)
+        {
+            viewModel.ShowAllPorts();
+            e.Handled = true;
+        }
+    }
 
     private static bool OnHostRow(object? source) =>
         (source as Visual)?.FindAncestorOfType<TreeViewItem>(includeSelf: true)?.DataContext is NodeViewModel { IsHost: true };

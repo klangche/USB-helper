@@ -2344,6 +2344,19 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>Clears the tree's selection and shows the status of all ports again.</summary>
+    public void ShowAllPorts()
+    {
+        if (Roots.Count == 0)
+        {
+            return;
+        }
+        SelectedNode = null;
+        following = false;
+        allControllers = true;
+        Refresh();
+    }
+
     private bool IsDisplay(NodeViewModel item) =>
         Roots[0].Children.FirstOrDefault(child => child.Id == NodeViewModel.DisplaysId) is { } displays && Contains(displays, item);
 

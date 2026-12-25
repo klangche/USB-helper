@@ -77,6 +77,31 @@ public class HostHoverTests
                 Assert.False(host.IsSelected, key.ToString());
                 Assert.False(host.IsFocused, key.ToString());
             }
+            viewModel.ShowAllPorts();
+            Dispatcher.UIThread.RunJobs();
+            // The way back to all ports: the selected row again, the empty space, or Esc.
+            var ways = new (string Name, Action Do)[]
+            {
+                ("again", () => Click(device, MouseButton.Left)),
+                ("empty", () =>
+                {
+                    window.MouseDown(tree.TranslatePoint(new Point(200, tree.Bounds.Height - 10), window)!.Value, MouseButton.Left);
+                    window.MouseUp(tree.TranslatePoint(new Point(200, tree.Bounds.Height - 10), window)!.Value, MouseButton.Left);
+                    Dispatcher.UIThread.RunJobs();
+                }),
+                ("esc", () =>
+                {
+                    window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+                    Dispatcher.UIThread.RunJobs();
+                }),
+            };
+            foreach (var (name, clear) in ways)
+            {
+                Click(device, MouseButton.Left);
+                Assert.True(viewModel.SelectedControllerId != null, $"{name}: one port's status");
+                clear();
+                Assert.True(tree.SelectedItem == null && viewModel.SelectedControllerId == null, $"{name}: all ports again");
+            }
             window.Close();
         }, CancellationToken.None);
     }
