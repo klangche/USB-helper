@@ -190,7 +190,7 @@
     </Style>
     <!-- The log text sits straight on the page card: no box of its own, lines wrap instead of running out of sight. -->
     <!-- The text stays clear of the scrollbar, which stands at the box's (and card's) right edge. -->
-    <Style Selector="app|LogView TextBox /template/ TextPresenter">
+    <Style Selector="app|LogView TextBox /template/ TextPresenter, app|TestsView TextBox#Live /template/ TextPresenter">
       <Setter Property="Margin" Value="0,0,30,0" />
     </Style>
     <Style Selector="app|LogView TextBox">
@@ -305,13 +305,6 @@
     <!-- The tree's rows and the tier ruler keep clear of the scrollbar. -->
     <Style Selector="app|TreeArea TreeView">
       <Setter Property="Padding" Value="0,0,24,0" />
-    </Style>
-    <!-- Tests and Log reach the card's right edge; their content keeps 36 px from it, as on the left. -->
-    <Style Selector="app|TestsView StackPanel#TestsPage">
-      <Setter Property="Margin" Value="12,12,36,12" />
-    </Style>
-    <Style Selector="app|LogView DockPanel#LogPage">
-      <Setter Property="Margin" Value="12,12,0,12" />
     </Style>
     <Style Selector="ScrollBar /template/ Thumb">
       <Setter Property="Background" Value="#55808EA0" />

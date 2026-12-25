@@ -12,6 +12,9 @@
   <UserControl.Resources>
     <!-- The V2 look (owner 2026-12-21): a soft canvas with white rounded surfaces, thin lines and quiet shadows, in light and dark. -->
     <ResourceDictionary>
+    <!-- Tests and Log reach the card's right edge for their scrollbar; their content keeps 36 px from it, as on the left. -->
+    <Thickness x:Key="TestsPageMargin">12,12,36,12</Thickness>
+    <Thickness x:Key="LogPageMargin">12,12,0,12</Thickness>
     <!-- The header choices open as popups in the middle of the window, not as drop-down lists. -->
           <Flyout x:Key="GuidesFlyout" Placement="Center">
             <ItemsControl ItemsSource="{Binding Guides}" MinWidth="560">

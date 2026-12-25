@@ -6,6 +6,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Styles.Resources>
     <ResourceDictionary>
+      <!-- Page margins the new design replaces (DesignShell). -->
+      <Thickness x:Key="TestsPageMargin">12,12,22,12</Thickness>
+      <Thickness x:Key="LogPageMargin">12</Thickness>
       <!-- Sizes a design may override from a nearer resource scope (V2 does in DesignShell): the kind mark in the tree and the
            overall banner in the Results panel. -->
       <CornerRadius x:Key="KindChipRadius">2</CornerRadius>
