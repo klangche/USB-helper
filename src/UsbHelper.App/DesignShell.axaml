@@ -197,21 +197,23 @@
     </DockPanel>
 
     <!-- The overall status, always in view and full height (owner 2026-12-21): a slim rail that opens to a panel. Closed, it shows only the arrow and a click
-         anywhere on it opens it; open, only the arrow closes it (owner 2026-12-23).
+         anywhere on it opens it; open, the strip along its right edge closes it, with the arrow at the top (owner 2026-12-25).
          It starts closed. -->
     <!-- The slot keeps the closed rail's width; the open panel grows to the left, over the content, and never pushes it (owner 2026-12-21). -->
     <Panel x:Name="RailSlot" DockPanel.Dock="Right" Width="64" ZIndex="20">
     <Border x:Name="StatusRail" HorizontalAlignment="Right" VerticalAlignment="Stretch" Width="44" Padding="8,8" Margin="0,0,16,16" CornerRadius="20"
-            Background="{DynamicResource V2Surface}" BorderBrush="{DynamicResource V2Line}" BorderThickness="1"
-            PointerReleased="RailReleased">
+            Background="{DynamicResource V2Surface}" BorderBrush="{DynamicResource V2Line}" BorderThickness="1">
+      <Panel>
+      <!-- Closed, the whole rail is this button. Open, it is the strip along the right edge, from top to bottom, beside the
+           content and its scrollbar (owner 2026-12-25). First here, so the keyboard reaches it first; drawn on top. -->
+      <ToggleButton x:Name="RailToggle" Classes="railtoggle" ZIndex="1" Margin="-8" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" IsChecked="False"
+                    Click="RailToggleClicked" AutomationProperties.Name="Overall status" ToolTip.Tip="Overall status">
+        <Path x:Name="RailArrow" Width="7" Height="12" Stretch="Uniform" Stroke="{DynamicResource SystemControlForegroundBaseMediumBrush}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Top" Data="M 7,2 L 3,6 L 7,10" />
+      </ToggleButton>
       <Border ClipToBounds="True"><DockPanel>
-        <Panel DockPanel.Dock="Top">
+        <Panel DockPanel.Dock="Top" Height="30">
           <TextBlock x:Name="RailTitle" Text="Overall status" FontWeight="Medium" FontSize="13" Opacity="0" Margin="6,0,0,0"
                      HorizontalAlignment="Left" VerticalAlignment="Center" TextWrapping="NoWrap" IsHitTestVisible="False" />
-          <ToggleButton x:Name="RailToggle" Classes="railtoggle" HorizontalAlignment="Right" IsChecked="False"
-                        Click="RailToggleClicked" AutomationProperties.Name="Overall status" ToolTip.Tip="Overall status">
-            <Path x:Name="RailArrow" Width="7" Height="12" Stretch="Uniform" Stroke="{DynamicResource SystemControlForegroundBaseMediumBrush}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center" Data="M 7,2 L 3,6 L 7,10" />
-          </ToggleButton>
         </Panel>
         <!-- One object in both states: closed a capsule with the word under it, open the status bar (owner 2026-12-25). -->
         <app:StatusMorph x:Name="Morph" DockPanel.Dock="Top" Margin="0,4,0,8" Word="{Binding OverallWord}" Text="{Binding OverallText}"
@@ -224,6 +226,7 @@
           <app:ResultsArea x:Name="Results" />
         </DockPanel>
       </DockPanel></Border>
+      </Panel>
     </Border>
     </Panel>
 
