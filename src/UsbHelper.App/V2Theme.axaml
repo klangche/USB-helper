@@ -17,6 +17,11 @@
         <!-- Depth: the selected tab, the header buttons and the white surfaces float a little above the canvas. -->
         <SolidColorBrush x:Key="V2Pill" Color="#FFFFFF" />
         <SolidColorBrush x:Key="V2PillText" Color="#0062CC" />
+        <SolidColorBrush x:Key="V2ButtonLine" Color="#D5DCEA" />
+        <SolidColorBrush x:Key="V2ButtonHover" Color="#F0F6FF" />
+        <SolidColorBrush x:Key="V2ButtonPress" Color="#E3EDFB" />
+        <SolidColorBrush x:Key="V2ButtonOff" Color="#F1F4F9" />
+        <SolidColorBrush x:Key="V2ButtonOffText" Color="#8A93A3" />
         <BoxShadows x:Key="V2Lift">0 1 3 0 #2A0A143C, 0 2 6 0 #180A143C</BoxShadows>
         <BoxShadows x:Key="V2CardShadow">0 1 3 0 #1A0A143C, 0 4 14 0 #1F0A143C</BoxShadows>
       </ResourceDictionary>
@@ -29,6 +34,11 @@
         <!-- Depth: the selected tab, the header buttons and the white surfaces float a little above the canvas. -->
         <SolidColorBrush x:Key="V2Pill" Color="#2A3242" />
         <SolidColorBrush x:Key="V2PillText" Color="#4AA3FF" />
+        <SolidColorBrush x:Key="V2ButtonLine" Color="#3A4356" />
+        <SolidColorBrush x:Key="V2ButtonHover" Color="#323C50" />
+        <SolidColorBrush x:Key="V2ButtonPress" Color="#222938" />
+        <SolidColorBrush x:Key="V2ButtonOff" Color="#1E2430" />
+        <SolidColorBrush x:Key="V2ButtonOffText" Color="#6B7587" />
         <BoxShadows x:Key="V2Lift">0 1 3 0 #70000000, 0 2 6 0 #40000000</BoxShadows>
         <BoxShadows x:Key="V2CardShadow">0 1 3 0 #60000000, 0 4 14 0 #60000000</BoxShadows>
       </ResourceDictionary>
@@ -97,8 +107,8 @@
       <Setter Property="Height" Value="44" />
       <Setter Property="MinHeight" Value="44" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Background" Value="{DynamicResource V2Surface}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
+      <Setter Property="Background" Value="{DynamicResource V2Pill}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource V2ButtonLine}" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="FontSize" Value="14" />
     </Style>
@@ -149,7 +159,8 @@
     <Style Selector="TabControl#Tabs, TabControl#Tabs /template/ Panel, Button.popbtn, ToggleButton.thiscomputer, ListBox.nav, ListBox.nav ListBoxItem, ListBox.nav /template/ Border, ListBox.nav /template/ ScrollViewer, ListBox.nav /template/ ScrollViewer /template/ ScrollContentPresenter">
       <Setter Property="ClipToBounds" Value="False" />
     </Style>
-    <Style Selector="TabControl#Tabs /template/ ContentPresenter#PART_SelectedContentHost">
+    <!-- Both presenters: a page transition shows every other page in the second one. -->
+    <Style Selector="TabControl#Tabs /template/ ContentPresenter#PART_SelectedContentHost, TabControl#Tabs /template/ ContentPresenter#PART_SelectedContentHost2">
       <Setter Property="Background" Value="{DynamicResource V2Surface}" />
       <Setter Property="CornerRadius" Value="20" />
       <Setter Property="Padding" Value="24" />
@@ -203,6 +214,35 @@
     <Style Selector="Button">
       <Setter Property="CornerRadius" Value="12" />
       <Setter Property="Padding" Value="14,7" />
+    </Style>
+    <!-- Buttons (owner 2026-12-24): raised like the selected tab when they can be pressed, flat and faded when they cannot.
+         A button that is only text or a mark has the class "plain" and is left alone. -->
+    <Style Selector="Button:not(.plain), DropDownButton">
+      <Setter Property="Background" Value="{DynamicResource V2Pill}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource V2ButtonLine}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="ClipToBounds" Value="False" />
+    </Style>
+    <Style Selector="Button:not(.plain):disabled, DropDownButton:disabled">
+      <Setter Property="Background" Value="{DynamicResource V2ButtonOff}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button:not(.plain) /template/ ContentPresenter#PART_ContentPresenter, DropDownButton /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BoxShadow" Value="{DynamicResource V2Lift}" />
+    </Style>
+    <Style Selector="Button:not(.plain):pointerover /template/ ContentPresenter#PART_ContentPresenter, DropDownButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource V2ButtonHover}" />
+      <Setter Property="BorderBrush" Value="#55007AFF" />
+    </Style>
+    <Style Selector="Button:not(.plain):pressed /template/ ContentPresenter#PART_ContentPresenter, DropDownButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource V2ButtonPress}" />
+      <Setter Property="BoxShadow" Value="none" />
+    </Style>
+    <Style Selector="Button:not(.plain):disabled /template/ ContentPresenter#PART_ContentPresenter, DropDownButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource V2ButtonOff}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BoxShadow" Value="none" />
+      <Setter Property="Foreground" Value="{DynamicResource V2ButtonOffText}" />
     </Style>
     <!-- A button keeps its size in every state (owner 2026-12-23): no heavier text when chosen, and no shrinking while pressed
          (Fluent scales a pressed button down). ButtonSizeTests holds this. -->
@@ -271,6 +311,22 @@
   <Style Selector="TextBox.roomname /template/ Border#PART_BorderElement, TextBox.roomname:pointerover /template/ Border#PART_BorderElement, TextBox.roomname:focus /template/ Border#PART_BorderElement">
     <Setter Property="BorderBrush" Value="#007AFF" />
     <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <!-- Preview | Duration test looks like the other choices. -->
+  <Style Selector="ListBox.segmented">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="ListBox.segmented > ListBoxItem /template/ ContentPresenter">
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="ListBox.segmented > ListBoxItem:selected /template/ ContentPresenter, ListBox.segmented > ListBoxItem:selected:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#007AFF" />
+    <Setter Property="BorderBrush" Value="#007AFF" />
+    <Setter Property="Foreground" Value="White" />
   </Style>
   <!-- A camera's or audio device's row shows icons, not a badge with words. -->
   <Style Selector="Panel.kindchip">

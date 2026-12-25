@@ -44,7 +44,7 @@
             <TextBlock Text="{Binding GuideName}" IsVisible="{Binding HasGuideNoLink}" VerticalAlignment="Center" />
             <TextBlock Text="{Binding GuideTextAfter}" VerticalAlignment="Center" />
             <!-- #397: the philosophy's details, its sources among them, behind its ⓘ. -->
-            <Button Content="ⓘ" IsVisible="{Binding HasGuideInfo}" Padding="4,0" Background="Transparent" BorderThickness="0"
+            <Button Classes="plain" Content="ⓘ" IsVisible="{Binding HasGuideInfo}" Padding="4,0" Background="Transparent" BorderThickness="0"
                     VerticalAlignment="Center" ToolTip.Tip="{Binding GuideInfo.Summary}"
                     AutomationProperties.Name="{x:Static res:Strings.GuideInfoButtonTip}" AutomationProperties.HelpText="{Binding GuideInfo.Summary}">
               <Button.Flyout>
@@ -65,7 +65,7 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:OutcomeRow">
                 <StackPanel Margin="0,0,0,6" Spacing="2">
-                  <Button Command="{Binding Toggle}" IsHitTestVisible="{Binding CanExpand}" Focusable="{Binding CanExpand}" Background="Transparent" BorderThickness="0"
+                  <Button Classes="plain" Command="{Binding Toggle}" IsHitTestVisible="{Binding CanExpand}" Focusable="{Binding CanExpand}" Background="Transparent" BorderThickness="0"
                           Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                           ToolTip.Tip="{Binding Hint}" AutomationProperties.HelpText="{Binding Hint}">
                     <DockPanel>

@@ -24,7 +24,7 @@
                             ToolTip.Tip="{x:Static res:Strings.ProAvTip}">
                       <TextBlock Text="{x:Static res:Strings.ProAvMark}" Foreground="White" FontSize="8" FontWeight="SemiBold" />
                     </Border>
-                    <Button Content="ⓘ" IsVisible="{Binding HasInfo}" Padding="2,0" Background="Transparent" BorderThickness="0"
+                    <Button Classes="plain" Content="ⓘ" IsVisible="{Binding HasInfo}" Padding="2,0" Background="Transparent" BorderThickness="0"
                             VerticalAlignment="Center" ToolTip.Tip="{Binding Detail}" AutomationProperties.Name="{x:Static res:Strings.GuideInfoButtonTip}"
                             AutomationProperties.HelpText="{Binding Detail}">
                       <Button.Flyout>
@@ -89,7 +89,7 @@
             BorderBrush="{DynamicResource V2Line}" BorderThickness="0,0,1,0">
       <DockPanel>
       <!-- Refresh: plain text with its keys, at the bottom. Close file while a report is open. -->
-      <Button DockPanel.Dock="Bottom" Classes="refresh" Command="{Binding RefreshOrCloseCommand}" Click="RefreshPulse">
+      <Button DockPanel.Dock="Bottom" Classes="refresh plain" Command="{Binding RefreshOrCloseCommand}" Click="RefreshPulse">
         <TextBlock x:Name="RefreshLabel" Text="{Binding RefreshOrCloseLabel}">
           <TextBlock.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.2" /></Transitions></TextBlock.Transitions>
         </TextBlock>
@@ -166,13 +166,25 @@
           <TextBlock Text="{x:Static res:Strings.SystemsAndComputers}" FontWeight="Medium" />
         </StackPanel>      </Button>
       <!-- "This computer" is the most visible control in the header (owner 2026-12-21): a solid accent button when on, an outline when off. A highlight, no checkbox. -->
-      <!-- The label says the state, "not measured" or "measured"; the button keeps one size. -->
-      <ToggleButton Classes="thiscomputer" Width="236" IsChecked="{Binding IncludeThisComputer}" ToolTip.Tip="{x:Static res:Strings.IncludeThisComputerTip}" VerticalAlignment="Center"
-                    HorizontalContentAlignment="Center">
-        <Panel>
-          <TextBlock Classes="notmeasured" Text="This computer, not measured" FontWeight="Medium" HorizontalAlignment="Center" />
-          <TextBlock Classes="measured" Text="{x:Static res:Strings.IncludeThisComputer}" FontWeight="Medium" HorizontalAlignment="Center" />
-        </Panel>
+      <!-- Two lines like the two buttons beside it (owner 2026-12-24): what it is, then the state. One width in both states. -->
+      <ToggleButton Classes="thiscomputer" Width="160" IsChecked="{Binding IncludeThisComputer}" ToolTip.Tip="{x:Static res:Strings.IncludeThisComputerTip}" VerticalAlignment="Center"
+                    HorizontalContentAlignment="Left">
+        <ToggleButton.Styles>
+          <!-- A screen reader reads the two lines as one sentence. -->
+          <Style Selector="ToggleButton.thiscomputer">
+            <Setter Property="AutomationProperties.Name" Value="This computer, not measured" />
+          </Style>
+          <Style Selector="ToggleButton.thiscomputer:checked">
+            <Setter Property="AutomationProperties.Name" Value="{x:Static res:Strings.IncludeThisComputer}" />
+          </Style>
+        </ToggleButton.Styles>
+        <StackPanel>
+          <TextBlock Text="This computer" FontSize="11" Opacity="0.6" />
+          <Panel>
+            <TextBlock Classes="notmeasured" Text="Not measured" FontWeight="Medium" />
+            <TextBlock Classes="measured" Text="Measured" FontWeight="Medium" />
+          </Panel>
+        </StackPanel>
       </ToggleButton>
       </StackPanel>
       <TextBlock Text="{Binding DetectedComputer}" FontSize="13" Opacity="0.8" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
