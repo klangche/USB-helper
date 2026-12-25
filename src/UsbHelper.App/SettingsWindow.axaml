@@ -47,10 +47,10 @@
     <StackPanel Spacing="10">
       <TextBlock Classes="group" Text="{x:Static res:Strings.SettingsUpdates}" />
       <!-- The check itself; Update is set by the main window. -->
-      <StackPanel x:Name="UpdateRow" x:DataType="vm:UpdateViewModel" Orientation="Horizontal" Spacing="10" IsVisible="False">
-        <Button Content="{x:Static res:Strings.MenuCheckForUpdates}" Command="{Binding CheckNow}" />
+      <DockPanel x:Name="UpdateRow" x:DataType="vm:UpdateViewModel" LastChildFill="True" HorizontalSpacing="10" IsVisible="False">
+        <Button DockPanel.Dock="Left" Content="{x:Static res:Strings.MenuCheckForUpdates}" Command="{Binding CheckNow}" />
         <TextBlock Text="{Binding Message}" VerticalAlignment="Center" Opacity="0.8" TextWrapping="Wrap" />
-      </StackPanel>
+      </DockPanel>
       <WrapPanel ItemSpacing="0" LineSpacing="8">
         <!-- Not in the Store app, which the Store updates (#721). -->
         <CheckBox Classes="chip" Content="{x:Static res:Strings.SettingsCheckForUpdates}" IsChecked="{Binding CheckForUpdatesAtStart}" IsVisible="{Binding AppUpdates}" />
