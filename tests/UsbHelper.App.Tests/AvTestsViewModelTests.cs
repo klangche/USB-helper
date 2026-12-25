@@ -74,6 +74,41 @@ public class AvTestsViewModelTests
         Assert.False(vm.CameraLost);
     }
 
+    // #1190: on Linux the session just ends when the camera is pulled.
+    [Fact]
+    public async Task A_session_that_ends_because_the_camera_is_gone_says_it_is_lost()
+    {
+        var plugged = true;
+        var vm = CameraMake(
+            () => Task.FromResult<IReadOnlyList<CameraDevice>>(plugged ? [Cam] : []),
+            (preview, _) =>
+            {
+                preview!(new CameraPreview(2, 2, new byte[16]));
+                plugged = false;
+                return Task.CompletedTask;
+            });
+        await vm.RefreshCamerasAsync();
+        vm.Camera = true;
+        vm.TabShown(true);
+        await Until(() => vm.CameraLost);
+        Assert.Null(vm.Preview);
+        vm.TabShown(false);
+    }
+
+    // #1190: a second camera of the same model is never swapped in for the one that was unplugged.
+    [Fact]
+    public async Task Unplugging_one_of_two_cameras_of_the_same_name_does_not_switch_to_the_other()
+    {
+        var twin = Cam with { Id = "id-2" };
+        IReadOnlyList<CameraDevice> listed = [Cam, twin];
+        var vm = CameraMake(() => Task.FromResult(listed), (_, _) => Task.CompletedTask);
+        await vm.RefreshCamerasAsync();
+        vm.Camera = true;
+        listed = [twin];
+        await vm.RefreshCamerasAsync();
+        Assert.Equal("id-1", vm.ChosenCamera!.Id);
+    }
+
     // #1190: unplugged during a timed test: the result says so instead of passing off the part that was measured.
     [Fact]
     public async Task A_camera_unplugged_during_a_test_is_reported_and_warned()
