@@ -38,7 +38,7 @@ public sealed class UpdateViewModelTests : IDisposable
         """;
 
     // GitHub with stable 0.6.0 and beta 0.7.0-beta.1, each with its zip; answers once the gate opens.
-    private static FakeHttp GitHub(Task? gate = null, bool badChecksum = false)
+    internal static FakeHttp GitHub(Task? gate = null, bool badChecksum = false)
     {
         var stableZip = Encoding.UTF8.GetBytes("zip 0.6.0");
         var betaZip = Encoding.UTF8.GetBytes("zip 0.7.0-beta.1");
@@ -101,12 +101,12 @@ public sealed class UpdateViewModelTests : IDisposable
         await model.InstallAsync(stable: true);
 
         var msi = Path.Combine(parent, "download", "usb-helper-0.6.0-windows-x64.msi");
-        // At 100% nothing restarts by itself: the user presses "Restart and update", and can still cancel.
+        // At 100% nothing restarts by itself: the user presses "Update and restart", and can still cancel.
         Assert.Empty(restarted);
         Assert.True(model.IsReady);
         Assert.True(model.CanCancel);
-        // The same button that started the download now reads "Restart and update"; there is no extra button.
-        Assert.Equal("Restart and update", model.StableText);
+        // The same button that started the download now reads "Update and restart"; there is no extra button.
+        Assert.Equal("Update and restart", model.StableText);
         Assert.True(model.CanPick);
         model.UpdateToStable.Execute(null);
         Assert.Equal([msi], restarted);
@@ -114,6 +114,26 @@ public sealed class UpdateViewModelTests : IDisposable
         Assert.Equal($"Installing {msi}", log.Entries[^1].Text);
         // The installed app is never unzipped next to itself.
         Assert.Equal(["USB-helper", "download"], Directory.GetDirectories(parent).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task TheStableButtonIsDisabledWhileItDownloads()
+    {
+        var slow = MsiModel(GitHub());
+        var seen = new List<bool>();
+        slow.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(UpdateViewModel.IsBusy))
+            {
+                seen.Add(slow.CanPickStable);
+            }
+        };
+        await slow.CheckAsync();
+        await slow.InstallAsync(stable: true);
+
+        // Off as the download starts, on again once it is ready.
+        Assert.False(seen[0]);
+        Assert.True(slow.CanPickStable);
     }
 
     [Fact]

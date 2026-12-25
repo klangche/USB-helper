@@ -540,6 +540,12 @@ Keep USB-helper.exe together with the "app" folder next to it, or download USB-h
   <data name="UpdateAvailable" xml:space="preserve">
     <value>A newer version is available. You have {0}.</value>
   </data>
+  <data name="UpdateStableAvailable" xml:space="preserve">
+    <value>{0} is available. You have {1}.</value>
+  </data>
+  <data name="UpdateBetaAvailable" xml:space="preserve">
+    <value>Beta {0} (test build) is available. You have {1}.</value>
+  </data>
   <data name="UpdateToStable" xml:space="preserve">
     <value>Update to stable {0}</value>
   </data>
@@ -559,10 +565,13 @@ Keep USB-helper.exe together with the "app" folder next to it, or download USB-h
     <value>Cancel</value>
   </data>
   <data name="UpdateReady" xml:space="preserve">
-    <value>{0} is downloaded and verified. Restart to finish the update, or cancel to keep this version.</value>
+    <value>{0} is downloaded and verified. Press Update and restart to restart the app, or Cancel to keep this version.</value>
+  </data>
+  <data name="UpdateNow" xml:space="preserve">
+    <value>Update</value>
   </data>
   <data name="UpdateRestart" xml:space="preserve">
-    <value>Restart and update</value>
+    <value>Update and restart</value>
   </data>
   <data name="UpdateCancelled" xml:space="preserve">
     <value>The update was cancelled. This version keeps running.</value>
@@ -571,11 +580,10 @@ Keep USB-helper.exe together with the "app" folder next to it, or download USB-h
     <value>OK</value>
   </data>
   <data name="UpdateDownloading" xml:space="preserve">
-    <value>Downloading {0}... {1}%</value>
+    <value>Downloading {0}... {1}%. The app does not restart until you press the button again.</value>
   </data>
   <data name="UpdateFailed" xml:space="preserve">
     <value>The update could not be installed: {0}
-
 This version keeps running.</value>
   </data>
   <data name="MenuFile" xml:space="preserve">
