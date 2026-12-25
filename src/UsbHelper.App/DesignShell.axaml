@@ -97,6 +97,8 @@
       <StackPanel Spacing="2">
         <TextBlock Text="USB Helper" FontSize="18" FontWeight="Bold" Margin="12,4,0,16" />
         <ListBox x:Name="Nav" Classes="nav" SelectedIndex="{Binding #Tabs.SelectedIndex, Mode=TwoWay}">
+          <!-- Five fixed pages, never virtualized: on a Mac the last one, Settings, was missing (owner 2026-12-25). -->
+          <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
           <ListBoxItem>
             <DockPanel>
               <!-- The overall status colour; it blinks when the result got worse while another tab is open. -->
