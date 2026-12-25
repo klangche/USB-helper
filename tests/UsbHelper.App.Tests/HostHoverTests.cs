@@ -15,7 +15,7 @@ namespace UsbHelper.App.Tests;
 public class HostHoverTests
 {
     [Fact]
-    public async Task OnlyDeviceRowsAreColouredUnderThePointer()
+    public async Task TheHostHeaderIsNoRow()
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
         await session.Dispatch(() =>
@@ -48,6 +48,22 @@ public class HostHoverTests
                 window.MouseDown(at, button);
                 window.MouseUp(at, button);
                 Dispatcher.UIThread.RunJobs();
+            }
+            // With nothing selected, Tab and Shift+Tab reach the first row under the header and leave the tree again.
+            foreach (var modifiers in new[] { RawInputModifiers.None, RawInputModifiers.Shift })
+            {
+                var reached = new List<object?>();
+                for (var press = 0; press < 80; press++)
+                {
+                    window.KeyPressQwerty(PhysicalKey.Tab, modifiers);
+                    Dispatcher.UIThread.RunJobs();
+                    reached.Add(window.FocusManager!.GetFocusedElement());
+                }
+                Assert.Contains(device, reached);
+                Assert.DoesNotContain(host, reached);
+                var into = reached.IndexOf(device);
+                Assert.Contains(reached.Skip(into + 1), element => element is Visual visual && !tree.IsVisualAncestorOf(visual));
+                Assert.True(reached.LastIndexOf(device) > into, "Tab comes round to the tree again");
             }
             Click(host, MouseButton.Left);
             Click(host, MouseButton.Right);

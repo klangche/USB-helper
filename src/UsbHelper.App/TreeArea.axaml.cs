@@ -12,6 +12,8 @@ namespace UsbHelper.App;
 /// <summary>The USB tree with its drawn lines, cable marks and kind menu, shared by every window that shows the tree.</summary>
 public partial class TreeArea : UserControl
 {
+    private TreeViewItem? hostItem;
+
     public TreeArea()
     {
         InitializeComponent();
@@ -21,7 +23,31 @@ public partial class TreeArea : UserControl
         {
             var host = e.Container.DataContext is NodeViewModel { IsHost: true };
             e.Container.Classes.Set("host", host);
-            e.Container.Focusable = !host;
+            hostItem = host ? e.Container as TreeViewItem : hostItem;
+        };
+        // Focus too: Tab comes in at the header (a header that could never take focus would trap Tab before the tree), is
+        // passed on to the first row under it, and while focus is in the tree the arrows cannot go back up to the header.
+        Tree.AddHandler(GotFocusEvent, (_, e) =>
+        {
+            if (hostItem == null)
+            {
+                return;
+            }
+            if (e.Source == hostItem)
+            {
+                hostItem.ContainerFromIndex(0)?.Focus(e.NavigationMethod);
+            }
+            else
+            {
+                hostItem.Focusable = false;
+            }
+        });
+        Tree.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsKeyboardFocusWithinProperty && !Tree.IsKeyboardFocusWithin && hostItem != null)
+            {
+                hostItem.Focusable = true;
+            }
         };
         Tree.AddHandler(PointerPressedEvent, (_, e) => e.Handled |= OnHostRow(e.Source), RoutingStrategies.Tunnel);
         Tree.AddHandler(PointerReleasedEvent, (_, e) => e.Handled |= OnHostRow(e.Source), RoutingStrategies.Tunnel);
