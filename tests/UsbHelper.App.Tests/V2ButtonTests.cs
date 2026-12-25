@@ -134,7 +134,7 @@ public class V2ButtonTests
                 var at = target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), window)!.Value;
                 window.MouseDown(at, MouseButton.Left);
                 Dispatcher.UIThread.RunJobs();
-                Assert.True(target.RenderTransform?.Value == Matrix.CreateTranslation(0, 1), $"{target.GetType().Name} did not sink");
+                Assert.True(target.RenderTransform?.Value == Matrix.CreateScale(0.97, 0.97), $"{target.GetType().Name} did not sink");
                 window.MouseUp(at, MouseButton.Left);
                 Dispatcher.UIThread.RunJobs();
                 Assert.True((target.RenderTransform?.Value ?? Matrix.Identity) == Matrix.Identity, $"{target.GetType().Name} did not lift");

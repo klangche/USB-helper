@@ -11,7 +11,7 @@ using Avalonia.Threading;
 namespace UsbHelper.App.Tests;
 
 /// <summary>A button never changes size between its states: off, on, hover, pressed, focus (owner 2026-12-23).
-/// While pressed it sinks 1 px, without scaling (owner 2026-12-25).</summary>
+/// While pressed it goes in around its own centre, without moving (owner 2026-12-25).</summary>
 [Collection("Headless")]
 public partial class ButtonSizeTests
 {
@@ -74,8 +74,8 @@ public partial class ButtonSizeTests
                         var where = $"{button.GetType().Name}.{string.Join('.', button.Classes)} checked={on} {state}";
                         Assert.True(size == now, $"{where}: {size} became {now}");
                         // Square check boxes and round radio buttons are not buttons; everything else sinks while pressed.
-                        var sinks = state == ":pressed" && (button is not (RadioButton or CheckBox) || button.Classes.Contains("chip"));
-                        var expected = sinks ? Matrix.CreateTranslation(0, 1) : Matrix.Identity;
+                        var sinks = state == ":pressed" && !button.Classes.Contains("railtoggle") && (button is not (RadioButton or CheckBox) || button.Classes.Contains("chip"));
+                        var expected = sinks ? Matrix.CreateScale(0.97, 0.97) : Matrix.Identity;
                         Assert.True((transform?.Value ?? Matrix.Identity) == expected, $"{where}: {transform?.Value} instead of {expected}");
                         if (state.Length > 0)
                         {
@@ -99,7 +99,7 @@ public partial class ButtonSizeTests
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .SelectMany(file => XDocument.Load(file).Descendants().Where(element => element.Name.LocalName == "Style"
                     && State().IsMatch((string?)element.Attribute("Selector") ?? "") && Buttonish().IsMatch((string?)element.Attribute("Selector") ?? ""))
-                .SelectMany(style => style.Elements().Where(setter => sizes.Contains((string?)setter.Attribute("Property")) && (string?)setter.Attribute("Value") is not ("none" or "translate(0px, 1px)"))
+                .SelectMany(style => style.Elements().Where(setter => sizes.Contains((string?)setter.Attribute("Property")) && (string?)setter.Attribute("Value") is not ("none" or "scale(0.97)"))
                     .Select(setter => $"{Path.GetFileName(file)}: {(string?)style.Attribute("Selector")} sets {(string?)setter.Attribute("Property")}")));
 
         Assert.Empty(wrong);

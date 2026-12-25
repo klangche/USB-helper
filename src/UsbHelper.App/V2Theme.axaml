@@ -23,6 +23,7 @@
         <SolidColorBrush x:Key="V2ButtonOff" Color="#F1F4F9" />
         <SolidColorBrush x:Key="V2ButtonOffText" Color="#8A93A3" />
         <BoxShadows x:Key="V2Lift">0 1 3 0 #2A0A143C, 0 2 6 0 #180A143C</BoxShadows>
+        <BoxShadows x:Key="V2Sunk">inset 0 1 4 0 #330A143C</BoxShadows>
         <BoxShadows x:Key="V2CardShadow">0 1 3 0 #1A0A143C, 0 4 14 0 #1F0A143C</BoxShadows>
       </ResourceDictionary>
       <ResourceDictionary x:Key="Dark">
@@ -40,6 +41,7 @@
         <SolidColorBrush x:Key="V2ButtonOff" Color="#1E2430" />
         <SolidColorBrush x:Key="V2ButtonOffText" Color="#6B7587" />
         <BoxShadows x:Key="V2Lift">0 1 3 0 #70000000, 0 2 6 0 #40000000</BoxShadows>
+        <BoxShadows x:Key="V2Sunk">inset 0 1 4 0 #A0000000</BoxShadows>
         <BoxShadows x:Key="V2CardShadow">0 1 3 0 #60000000, 0 4 14 0 #60000000</BoxShadows>
       </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
@@ -91,6 +93,9 @@
     </Style>
     <Style Selector="Button.popbtn /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.thiscomputer /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="BoxShadow" Value="{DynamicResource V2Lift}" />
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem:pressed /template/ ContentPresenter, ListBox.nav ListBoxItem:selected:pressed /template/ ContentPresenter, ToggleButton.thiscomputer:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BoxShadow" Value="{DynamicResource V2Sunk}" />
     </Style>
     <Style Selector="Border#StatusRail">
       <Setter Property="BoxShadow" Value="{DynamicResource V2CardShadow}" />
@@ -241,7 +246,7 @@
     </Style>
     <Style Selector="Button:not(.plain):pressed /template/ ContentPresenter#PART_ContentPresenter, DropDownButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource V2ButtonPress}" />
-      <Setter Property="BoxShadow" Value="none" />
+      <Setter Property="BoxShadow" Value="{DynamicResource V2Sunk}" />
     </Style>
     <Style Selector="Button:not(.plain):disabled /template/ ContentPresenter#PART_ContentPresenter, DropDownButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource V2ButtonOff}" />
@@ -249,14 +254,18 @@
       <Setter Property="BoxShadow" Value="none" />
       <Setter Property="Foreground" Value="{DynamicResource V2ButtonOffText}" />
     </Style>
-    <!-- A button keeps its size in every state (owner 2026-12-23): no heavier text when chosen, and no shrinking while pressed
-         (Fluent scales a pressed button down). ButtonSizeTests holds this. -->
+    <!-- A button keeps its size in every state (owner 2026-12-23): no heavier text when chosen, and it takes the same room when pressed. ButtonSizeTests holds this. -->
     <Style Selector="RepeatButton:pressed">
       <Setter Property="RenderTransform" Value="none" />
     </Style>
-    <!-- While pressed, a button or a choice sinks a little and then lifts again (owner 2026-12-25): it moves, it never shrinks. -->
+    <!-- While pressed, a button or a choice goes into the page: a little smaller around its own centre, its shadow turned inwards,
+         then softly back (owner 2026-12-25). It does not move down. -->
     <Style Selector="Button:pressed, ToggleButton:pressed, DropDownButton:pressed, HyperlinkButton:pressed, RadioButton.chip:pressed, CheckBox.chip:pressed, ListBoxItem:pressed">
-      <Setter Property="RenderTransform" Value="translate(0px, 1px)" />
+      <Setter Property="RenderTransform" Value="scale(0.97)" />
+    </Style>
+    <!-- The status rail's button is as tall as the window and only a tint: shrinking it would lose a click near its ends. -->
+    <Style Selector="ToggleButton.railtoggle:pressed">
+      <Setter Property="RenderTransform" Value="none" />
     </Style>
     <!-- Refresh is just text: no fill, also on hover, press and while reading. -->
     <Style Selector="Button.refresh">
