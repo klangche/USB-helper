@@ -206,7 +206,7 @@ public class CalmerWindowTests
         Assert.True(window.OutcomeRows[0].IsExpanded);
         Assert.True(window.OutcomeRows[0].ShowsIssues);
         Assert.True(Assert.Single(window.OutcomeRows[0].Issues).ShowsCounted);
-        Assert.Equal("⌄", window.OutcomeRows[0].Chevron);
+        Assert.True(window.OutcomeRows[0].IsExpanded);
     }
 
     [Fact]

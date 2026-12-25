@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -36,6 +37,10 @@ public class StatusRailTests
             }
 
             Assert.False(open.IsVisible);
+            // A screen reader still gets the status, though the words are drawn.
+            var status = ControlAutomationPeer.CreatePeerForElement(shell.FindControl<StatusMorph>("Morph")!);
+            Assert.True(status.IsControlElement());
+            Assert.Equal(AutomationControlType.Text, status.GetAutomationControlType());
             Assert.Null(rail.Cursor); // the normal arrow, not a hand
 
             // The hint: out a few pixels and back, without taking room from the content.

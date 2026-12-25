@@ -267,7 +267,6 @@ public sealed class OutcomeRow(string title, string systems, string color, IRead
         {
             if (SetField(ref isExpanded, value))
             {
-                OnPropertyChanged(nameof(Chevron));
                 OnPropertyChanged(nameof(ShowsIssues));
                 OnPropertyChanged(nameof(ShowsHint));
             }
@@ -278,8 +277,6 @@ public sealed class OutcomeRow(string title, string systems, string color, IRead
 
     public bool ShowsHint => IsExpanded && IsQuiet;
 
-    /// <summary>"›" closed, "⌄" open; nothing when there is nothing to open.</summary>
-    public string Chevron => !CanExpand ? "" : IsExpanded ? "⌄" : "›";
 
     public RelayCommand Toggle => toggle ??= new RelayCommand(() => IsExpanded = !IsExpanded);
 

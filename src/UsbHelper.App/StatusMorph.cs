@@ -2,6 +2,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Animation.Easings;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
@@ -52,6 +53,18 @@ public sealed class StatusMorph : Control
         var full = Format(Text, FontWeight.Medium, brush);
         full.MaxTextWidth = TextWidth;
         return full;
+    }
+
+    // A plain control is left out of the accessibility tree: this one is read as the text it draws.
+    protected override AutomationPeer OnCreateAutomationPeer() => new TextPeer(this);
+
+    private sealed class TextPeer(Control owner) : ControlAutomationPeer(owner)
+    {
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Text;
+
+        protected override bool IsControlElementCore() => true;
+
+        protected override bool IsContentElementCore() => true;
     }
 
     protected override Size MeasureOverride(Size availableSize) => new(0, Math.Max(40, Math.Ceiling(FullText(Brushes.White).Height) + 16));
