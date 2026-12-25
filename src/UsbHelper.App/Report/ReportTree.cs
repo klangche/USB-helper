@@ -24,7 +24,7 @@ internal static class ReportTree
     private static float? statusWidth;
     private const float MinScale = 0.7f;
 
-    // The tier ruler (the window's bar), seven columns, in the Tiers section under the tree: its numbers above, a bar and dot per
+    // The tier ruler (the window's bar), seven columns, in the Tiers section under the tree: its numbers and the lines' icons above, a bar and dot per
     // row, and the philosophy's limit lines straight down the section under their numbers. The tree itself keeps its rows.
     private const float RulerColumn = 22;
     private const float RulerWidth = RulerColumn * 7;
@@ -204,7 +204,8 @@ internal static class ReportTree
         }
     }
 
-    private static SKColor LimitColour(RulerLine line) => line.IsMax ? SKColors.Black : ReportPdf.Color(ConnectionStatus.Orange);
+    private static SKColor LimitColour(RulerLine line) =>
+        line.Tag == null ? SKColor.Parse("#4B5160") : ReportPdf.Color(ConnectionStatus.Orange);
 
     // The middle of a tier's column, with the ruler's left edge at <paramref name="left"/>: a number, a dot and a limit line stand there.
     private static float RulerX(float left, double tier) => left + (float)(tier - 0.5) * RulerColumn;
@@ -222,30 +223,28 @@ internal static class ReportTree
         }
         var lines = bars[0].BarLines;
         var left = ReportLayout.Right - RulerWidth;
-        // Room over the numbers for the icons of the limit lines, stacked over their tier.
+        // Under the numbers, each line's icons on its tier; the line carries on below them.
         var icons = lines.SelectMany(line => KindGlyphs.Marks(line.Tag).Select(glyph => (Tier: Math.Min(line.Tier, 7), Glyph: glyph, Line: line)))
-            .GroupBy(icon => icon.Tier).Select(column => column.ToList()).ToList();
-        var head = RulerNumbers + (RulerIcon * Math.Max(0, icons.Select(column => column.Count).DefaultIfEmpty(0).Max() - 1));
+            .GroupBy(icon => icon.Tier)
+            .Select(column => column.DistinctBy(icon => icon.Glyph).OrderBy(icon => icon.Glyph == KindGlyph.Stop).ToList()).ToList();
+        var head = RulerNumbers + (RulerIcon * Math.Max(1, icons.Select(column => column.Count).DefaultIfEmpty(0).Max()));
         ReportPdf.Heading(layout, Strings.ReportTiers, head + TierRow * Math.Min(bars.Count, 8));
         layout.Place(head, (canvas, top) =>
         {
             for (var tier = 1; tier <= 7; tier++)
             {
-                RulerText.Draw(canvas, tier.ToString(CultureInfo.InvariantCulture), RulerX(left, tier), top + head - 3, Align.Center);
+                RulerText.Draw(canvas, tier.ToString(CultureInfo.InvariantCulture), RulerX(left, tier), top + RulerNumbers - 5, Align.Center);
             }
             foreach (var column in icons)
             {
+                var x = RulerX(left, column[0].Tier);
                 for (var i = 0; i < column.Count; i++)
                 {
-                    var iconTop = top + head - 10 - ((column.Count - i) * RulerIcon);
-                    if (column[i].Glyph is { } glyph)
-                    {
-                        DrawGlyph(canvas, glyph, LimitColour(column[i].Line), RulerX(left, column[i].Tier) - (RulerIcon / 2), iconTop, RulerIcon);
-                    }
-                    else
-                    {
-                        RulerText.With(LimitColour(column[i].Line)).Draw(canvas, "X", RulerX(left, column[i].Tier), iconTop + RulerIcon, Align.Center);
-                    }
+                    DrawGlyph(canvas, column[i].Glyph, LimitColour(column[i].Line), x - (RulerIcon / 2), top + RulerNumbers - 3 + (i * RulerIcon), RulerIcon);
+                }
+                foreach (var line in lines.Where(line => Math.Min(line.Tier, 7) == column[0].Tier))
+                {
+                    DrawLimit(canvas, line, x, top + RulerNumbers - 3 + (column.Count * RulerIcon), top + head);
                 }
             }
         });
@@ -266,20 +265,22 @@ internal static class ReportTree
         }
     }
 
+    private static void DrawLimit(SKCanvas canvas, RulerLine limit, float x, float top, float bottom)
+    {
+        using var paint = ReportPdf.Line(LimitColour(limit), 1f);
+        paint.StrokeCap = SKStrokeCap.Round;
+        // Seven dots to a row, so they carry on evenly into the next row.
+        paint.PathEffect = SKPathEffect.CreateDash([0.01f, (TierRow / 7) - 0.01f], 0);
+        canvas.DrawLine(x, top, x, bottom, paint);
+    }
+
     // One row's bar and dot, and the limit lines through the whole row so they run unbroken down the section.
     private static void DrawRuler(SKCanvas canvas, ReportRow row, float top, float bottom, float middle, float rulerLeft)
     {
         foreach (var limit in row.BarLines)
         {
             var x = RulerX(rulerLeft, Math.Min(limit.Tier, 7));
-            using var paint = ReportPdf.Line(LimitColour(limit), limit.IsMax ? 0.5f : 1f);
-            if (!limit.IsMax)
-            {
-                paint.StrokeCap = SKStrokeCap.Round;
-                // Seven dots to a row, so they carry on evenly into the next row.
-                paint.PathEffect = SKPathEffect.CreateDash([0.01f, (TierRow / 7) - 0.01f], 0);
-            }
-            canvas.DrawLine(x, top, x, bottom, paint);
+            DrawLimit(canvas, limit, x, top, bottom);
         }
         if (row.BarTier is not { } tier)
         {
