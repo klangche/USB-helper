@@ -45,6 +45,30 @@ public class ColorModeTests
         }, CancellationToken.None);
     }
 
+    // The Settings tab and the Settings popup can be open at once: both show the choice, and neither unticks the other.
+    [Fact]
+    public async Task TheSettingsPopupAndTheTabBothShowTheChosenColours()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var settings = new SettingsViewModel();
+            var tab = new SettingsWindow { DataContext = settings };
+            var popup = new SettingsWindow { DataContext = settings };
+            var window = new Avalonia.Controls.Window { Content = new Avalonia.Controls.StackPanel { Children = { tab, popup } } };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            settings.IsDarkMode = true;
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.All(new[] { tab, popup }, each =>
+                Assert.Equal([false, false, true], Avalonia.Controls.ControlExtensions.FindControl<Avalonia.Controls.StackPanel>(each, "ColorModes")!
+                    .Children.OfType<Avalonia.Controls.RadioButton>().Select(button => button.IsChecked == true)));
+            window.Close();
+        }, CancellationToken.None);
+    }
+
     [Fact]
     public void EverySettingCountsAsAChange()
     {
