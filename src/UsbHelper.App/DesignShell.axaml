@@ -239,8 +239,8 @@
         <DockPanel>
           <!-- The tree with the results beside it; the tier bar on each row replaces the visual overview (owner 2026-12-21). -->
           <DockPanel x:Name="ListView">
-            <TextBlock DockPanel.Dock="Top" Text="{Binding LoadingStage}" IsVisible="{Binding IsLoading}" Margin="0,0,0,8" />
-            <TextBlock DockPanel.Dock="Top" Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <TextBlock DockPanel.Dock="Top" Text="{Binding LoadingStage}" IsVisible="{Binding IsLoading}" Margin="0,0,24,8" />
+            <TextBlock DockPanel.Dock="Top" Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Margin="0,0,24,8" />
             <app:TreeArea />
           </DockPanel>
         </DockPanel>
@@ -252,8 +252,9 @@
         <app:LogView DataContext="{Binding Log}" />
       </TabItem>
       <TabItem Header="Export" FontSize="14">
-        <!-- Starts at the left like every other page; at most 800 wide. -->
-        <Grid>
+        <!-- Starts at the left like every other page; at most 800 wide. It scrolls when the window is low. -->
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="0,0,36,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" MaxWidth="800" />
           </Grid.ColumnDefinitions>
@@ -263,10 +264,11 @@
             <TextBlock x:Name="ExportResultLine" TextWrapping="Wrap" Margin="12,0" />
           </StackPanel>
         </Grid>
+        </ScrollViewer>
       </TabItem>
       <TabItem Header="Settings" FontSize="14">
         <ScrollViewer>
-          <StackPanel Spacing="10" HorizontalAlignment="Stretch" MaxWidth="1000">
+          <StackPanel Spacing="10" HorizontalAlignment="Stretch" MaxWidth="1000" Margin="0,0,24,0">
             <!-- Updates and licence live in Settings in this design, not in the Help menu. -->
             <StackPanel Margin="12,12,12,0" Spacing="6">
               <TextBlock Text="Updates" FontWeight="SemiBold" />

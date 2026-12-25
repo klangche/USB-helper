@@ -163,7 +163,8 @@
     <Style Selector="TabControl#Tabs /template/ ContentPresenter#PART_SelectedContentHost, TabControl#Tabs /template/ ContentPresenter#PART_SelectedContentHost2">
       <Setter Property="Background" Value="{DynamicResource V2Surface}" />
       <Setter Property="CornerRadius" Value="20" />
-      <Setter Property="Padding" Value="24" />
+      <!-- No padding on the right: every page's scrollbar stands at the card's edge, and each page keeps its content clear of it. -->
+      <Setter Property="Padding" Value="24,24,0,24" />
       <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="BoxShadow" Value="{DynamicResource V2CardShadow}" />
@@ -188,9 +189,13 @@
       <Setter Property="BorderThickness" Value="1" />
     </Style>
     <!-- The log text sits straight on the page card: no box of its own, lines wrap instead of running out of sight. -->
+    <!-- The text stays clear of the scrollbar, which stands at the box's (and card's) right edge. -->
+    <Style Selector="app|LogView TextBox /template/ TextPresenter">
+      <Setter Property="Margin" Value="0,0,30,0" />
+    </Style>
     <Style Selector="app|LogView TextBox">
       <Setter Property="FontSize" Value="12" />
-      <Setter Property="Padding" Value="6,4,38,4" />
+      <Setter Property="Padding" Value="6,4,0,4" />
       <Setter Property="Opacity" Value="0.9" />
       <Style.Resources>
         <SolidColorBrush x:Key="TextControlBackground" Color="Transparent" />
@@ -288,10 +293,25 @@
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="CornerRadius" Value="15" />
     </Style>
-    <!-- A slim, soft scrollbar that sits a little in from the edge. -->
+    <!-- A slim, soft scrollbar in one place everywhere: 8 px in from the edge of its card, panel or popup (owner 2026-12-25). -->
     <Style Selector="ScrollBar">
-      <Setter Property="Margin" Value="0,8,6,8" />
+      <Setter Property="Margin" Value="0,8,8,8" />
       <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <!-- The status panel already has 8 px of its own inside its edge. -->
+    <Style Selector="app|ResultsArea ScrollBar">
+      <Setter Property="Margin" Value="0,8,0,8" />
+    </Style>
+    <!-- The tree's rows and the tier ruler keep clear of the scrollbar. -->
+    <Style Selector="app|TreeArea TreeView">
+      <Setter Property="Padding" Value="0,0,24,0" />
+    </Style>
+    <!-- Tests and Log reach the card's right edge; their content keeps 36 px from it, as on the left. -->
+    <Style Selector="app|TestsView StackPanel#TestsPage">
+      <Setter Property="Margin" Value="12,12,36,12" />
+    </Style>
+    <Style Selector="app|LogView DockPanel#LogPage">
+      <Setter Property="Margin" Value="12,12,0,12" />
     </Style>
     <Style Selector="ScrollBar /template/ Thumb">
       <Setter Property="Background" Value="#55808EA0" />

@@ -9,6 +9,9 @@
        result, and the live log below. Everything scrolls, so nothing is hidden when the window is small. Facts only: no
        test changes a count or a rating. -->
   <UserControl.Styles>
+    <Style Selector="StackPanel#TestsPage">
+      <Setter Property="Margin" Value="12,12,22,12" />
+    </Style>
     <!-- The theme track is hidden; GlideSlider draws the bar. The hidden parts still take clicks. -->
     <Style Selector="Slider.glide /template/ RepeatButton">
       <Setter Property="Opacity" Value="0" />
@@ -54,7 +57,7 @@
     </Style>
   </UserControl.Styles>
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-  <StackPanel Margin="12,12,22,12" Spacing="10">
+  <StackPanel x:Name="TestsPage" Spacing="10">
 
     <!-- Preview (quick, by hand) or Duration test (timed run): one subtle switch, both views laid out the same way. -->
     <ListBox x:Name="Switch" Classes="segmented" SelectedIndex="0" HorizontalAlignment="Left" IsVisible="False" SelectionChanged="SwitchChanged">
