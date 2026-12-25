@@ -224,6 +224,9 @@ public class ScreenshotScaleTests
             Assert.Contains(computer, viewModel.DetectedComputer + "|" + viewModel.HostName);
             Assert.Contains("Poly BT700", TreeText.Render(viewModel.Roots[0]));
             Assert.Contains("Shure ANIUSB-MATRIX", TreeText.Render(viewModel.Roots[0]));
+            // The Shure sits on the dock's USB 2.0 hub, next to the webcam, not behind a second hub.
+            var rows = TreeText.Render(viewModel.Roots[0]).Split('\n');
+            Assert.Equal(rows.Single(row => row.Contains("Insta360")).IndexOf("Insta360", StringComparison.Ordinal), rows.Single(row => row.Contains("Shure")).IndexOf("Shure", StringComparison.Ordinal));
             var window = new MainWindow { DataContext = viewModel, Width = 1280, Height = 720 };
             window.Show();
             Dispatcher.UIThread.RunJobs();
