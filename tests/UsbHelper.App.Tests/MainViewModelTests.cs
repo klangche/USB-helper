@@ -1268,6 +1268,20 @@ public class MainViewModelTests
         Assert.Equal("KEYBOARD (disconnected)", keyboard.Text);
     }
 
+    // Linus's Mac, 2026-12-26: what left a hub before the hub itself did is still shown under it.
+    [Fact]
+    public void WhatLeftAHubBeforeTheHubDidIsStillShownUnderIt()
+    {
+        var viewModel = NewViewModel();
+        viewModel.Load(Desk);
+
+        viewModel.Apply([new UsbChange(UsbChangeKind.Removed, "HUB", Port("HUB", 1, null))]);
+        viewModel.Apply([new UsbChange(UsbChangeKind.Removed, "ROOT", Port("ROOT", 1, null))]);
+
+        Assert.True(Item(viewModel, "HUB").IsDisconnected);
+        Assert.True(Item(viewModel, "KEYBOARD").IsDisconnected);
+    }
+
     [Fact]
     public void UnpluggedDeviceStaysRedAtItsPortUntilCleared()
     {

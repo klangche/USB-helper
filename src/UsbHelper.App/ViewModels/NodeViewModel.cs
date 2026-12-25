@@ -1035,17 +1035,20 @@ public sealed class NodeViewModel : ObservableObject
     private static IEnumerable<UsbNode> Kept(UsbNode port, DiagnosticReport report, PortTree layout)
     {
         var gone = report.Missing.Select(missing => missing.Node.Id).ToHashSet();
+        var at = report.Missing.Where(missing => !layout.HiddenMissing.Contains(missing.Node.Id)).ToLookup(missing => missing.PortId, missing => missing.Node);
         return report.Missing
             .Where(missing => missing.PortId == port.Id && !layout.HiddenMissing.Contains(missing.Node.Id))
-            .Select(missing => GoneBelow(missing.Node, gone) with { Name = layout.MissingNames.GetValueOrDefault(missing.Node.Id) ?? missing.Node.Name });
+            .Select(missing => GoneBelow(missing.Node, gone, at) with { Name = layout.MissingNames.GetValueOrDefault(missing.Node.Id) ?? missing.Node.Name });
     }
 
-    // A disconnected node as last seen, with only the ports that lead to something that is gone too.
-    private static UsbNode GoneBelow(UsbNode node, IReadOnlySet<string> gone) => node with
+    // A disconnected node as last seen, with only the ports that lead to something that is gone too. What left a hub
+    // before the hub itself did is no longer in it as last seen, so it is added at its port.
+    private static UsbNode GoneBelow(UsbNode node, IReadOnlySet<string> gone, ILookup<string, UsbNode> at) => node with
     {
         Children = [.. node.Children
             .Where(child => child.Kind == UsbNodeKind.Port || gone.Contains(child.Id))
-            .Select(child => GoneBelow(child, gone))
+            .Concat(node.Kind == UsbNodeKind.Port && !node.Children.Any(child => gone.Contains(child.Id)) ? at[node.Id] : [])
+            .Select(child => GoneBelow(child, gone, at))
             .Where(child => child.Kind != UsbNodeKind.Port || child.Children.Count > 0)],
     };
 
