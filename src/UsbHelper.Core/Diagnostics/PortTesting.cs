@@ -84,8 +84,11 @@ public sealed class PortTesting
     // What left each computer port this session, and whether the port emptied since (#358).
     private readonly Dictionary<string, Departed> departed = [];
 
-    // What left a computer port and has not come back: whether the port then emptied, and, for what a move left
-    // behind, the port it moved to; such leftovers wait until that port empties or something else arrives.
+    // What arrived on a port and stood in for a departed hub or device, so it cannot stand in for a second one.
+    private readonly HashSet<string> claimed = [];
+
+    // What left a computer port and has not come back: whether the port then emptied, and, once the setup was found
+    // again, the port it is on now; what is left is claimed when it shows up there.
     private sealed record Departed(ComputerPort Port, List<UsbNode> Nodes, bool Emptied, string? MovedTo = null);
 
     /// <summary>The other half of <paramref name="portId"/>'s connector, as learned this session (#266), or null.</summary>
@@ -119,13 +122,19 @@ public sealed class PortTesting
             var left = nodes.Where(node => !now.Contains(node.Id)).ToList();
             if (left.Count > 0)
             {
-                var known = departed.GetValueOrDefault(id);
-                departed[id] = new Departed(port, [.. known?.Nodes ?? [], .. left], known?.Emptied == true || !portsAfter.ContainsKey(id));
+                var known = departed.GetValueOrDefault(id) ?? new Departed(port, [], false);
+                departed[id] = known with
+                {
+                    Nodes = [.. known.Nodes.Concat(left).DistinctBy(node => node.Id)],
+                    Emptied = known.Emptied || !portsAfter.ContainsKey(id),
+                };
+            }
+            if (!portsAfter.ContainsKey(id))
+            {
+                claimed.ExceptWith(nodes.Select(node => node.Id)); // An emptied port: what comes back there counts anew.
             }
         }
         SetupMove? move = null;
-        var fed = new HashSet<string>(); // Ports whose leftovers received more of their setup in this change.
-        var anyArrived = false;
         foreach (var (id, (to, nodes)) in portsAfter)
         {
             var was = portsBefore.TryGetValue(id, out var earlier) ? earlier.Nodes.Select(node => node.Id).ToHashSet() : [];
@@ -134,26 +143,24 @@ public sealed class PortTesting
             {
                 continue;
             }
-            anyArrived = true;
+            var unclaimed = arrived.Where(node => !claimed.Contains(node.Id)).ToList();
             SetupMove? found = null;
-            foreach (var (sourceId, source) in departed.Where(each => each.Value.Emptied).OrderBy(each => each.Key == id ? 0 : 1).ToList())
+            foreach (var (sourceId, source) in departed.Where(each => each.Value.Emptied && unclaimed.Count > 0).OrderBy(each => each.Key == id ? 0 : 1).ToList())
             {
-                if (Take(source.Nodes, arrived) is { } matched)
+                if (Take(source.Nodes, unclaimed) is { } matched)
                 {
-                    if (source.Nodes.Count == 0)
+                    claimed.UnionWith(matched.Select(pair => pair.After));
+                    departed[sourceId] = source with { MovedTo = to.Id };
+                    // What an earlier move left behind follows the setup.
+                    foreach (var (otherId, other) in departed.Where(each => each.Value.MovedTo == sourceId).ToList())
                     {
-                        departed.Remove(sourceId);
-                    }
-                    else
-                    {
-                        departed[sourceId] = source with { MovedTo = to.Id };
-                        fed.Add(sourceId);
+                        departed[otherId] = other with { MovedTo = to.Id };
                     }
                     found = new SetupMove(source.Port, to, matched, [.. source.Nodes]);
                     break;
                 }
             }
-            if (found == null && departed.TryGetValue(id, out var gone))
+            if (found == null && departed.TryGetValue(id, out var gone) && gone.MovedTo == null)
             {
                 if (gone.Emptied)
                 {
@@ -164,18 +171,29 @@ public sealed class PortTesting
                 {
                     // Back on a port that stayed connected (#54, "reconnected"): no longer waiting.
                     Forget(gone.Nodes, arrived);
-                    if (gone.Nodes.Count == 0)
-                    {
-                        departed.Remove(id);
-                    }
                 }
             }
             move ??= found;
         }
-        // What a move left behind waits through quiet changes, so a late USB 3 half still joins the move; it is not back
-        // once the port it moved to empties or something else arrives.
-        foreach (var (sourceId, source) in departed.Where(each => each.Value.MovedTo is { } movedTo && !fed.Contains(each.Key)
-            && (!portsAfter.ContainsKey(movedTo) || anyArrived)).ToList())
+        // What was left behind has moved too once it shows up where the setup is now, in whatever order it gets there.
+        foreach (var (sourceId, source) in departed.Where(each => each.Value.MovedTo != null).ToList())
+        {
+            if (portsAfter.TryGetValue(source.MovedTo!, out var target))
+            {
+                foreach (var node in target.Nodes.Where(node => !claimed.Contains(node.Id)).ToList())
+                {
+                    if (Key(node) is { } key && source.Nodes.FirstOrDefault(old => Key(old) == key) is { } old)
+                    {
+                        source.Nodes.Remove(old);
+                        claimed.Add(node.Id);
+                        move = move == null
+                            ? new SetupMove(source.Port, target.Port, [(old.Id, node.Id)], [.. source.Nodes])
+                            : move with { Pairs = [.. move.Pairs, (old.Id, node.Id)], NotBack = [.. move.NotBack.Where(each => each.Id != old.Id)] };
+                    }
+                }
+            }
+        }
+        foreach (var sourceId in departed.Where(each => each.Value.Nodes.Count == 0).Select(each => each.Key).ToList())
         {
             departed.Remove(sourceId);
         }
@@ -194,8 +212,8 @@ public sealed class PortTesting
         }
     }
 
-    // Pairs every arrived node with a waiting one of the same vendor and product id, and takes those from the waiting
-    // list; null, and nothing taken, when any arrived node has no match.
+    // Pairs arrived nodes with waiting ones of the same vendor and product id, and takes those from the waiting list;
+    // null, and nothing taken, unless every arrived node has a match, or every waiting one came back among extras.
     private static List<(string Before, string After)>? Take(List<UsbNode> waiting, IReadOnlyList<UsbNode> arrived)
     {
         var left = waiting.ToList();
@@ -205,10 +223,14 @@ public sealed class PortTesting
             var match = Key(node) is { } key ? left.FirstOrDefault(old => Key(old) == key) : null;
             if (match == null)
             {
-                return null;
+                continue;
             }
             left.Remove(match);
             pairs.Add((match.Id, node.Id));
+        }
+        if (pairs.Count == 0 || (pairs.Count < arrived.Count && left.Count > 0))
+        {
+            return null;
         }
         waiting.Clear();
         waiting.AddRange(left);
@@ -264,6 +286,7 @@ public sealed class PortTesting
         results.Clear();
         seen.Clear();
         departed.Clear();
+        claimed.Clear();
         SeenPortsUnknown = false;
     }
 
