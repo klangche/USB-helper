@@ -17,7 +17,7 @@ public class StatusRailTests
     public async Task AClickAnywhereOpensTheRailAndOnlyTheArrowClosesIt()
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
-        await session.Dispatch(() =>
+        await session.Dispatch(async () =>
         {
             var shell = new DesignShell();
             var window = new Window { Content = shell, Width = 900, Height = 700 };
@@ -60,14 +60,18 @@ public class StatusRailTests
             Assert.True(open.IsVisible);
 
             Click(arrow, arrow.Bounds.Width / 2, arrow.Bounds.Height / 2);
-            Thread.Sleep(400); // the content fades out first
-            Dispatcher.UIThread.RunJobs();
+            // The content fades out first. Awaiting lets the dispatcher run its timers, however slow the machine.
+            for (var wait = 0; wait < 100 && open.IsVisible; wait++)
+            {
+                await Task.Delay(50);
+            }
             window.UpdateLayout();
             Assert.False(open.IsVisible);
 
             Click(arrow, arrow.Bounds.Width / 2, arrow.Bounds.Height / 2); // the arrow opens once, not twice
             Assert.True(open.IsVisible);
             window.Close();
+            return true;
         }, CancellationToken.None);
     }
 }
