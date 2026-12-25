@@ -251,7 +251,7 @@
     </Style>
     <!-- While pressed, a button or a choice sinks a little and then lifts again (owner 2026-12-25): it moves, it never shrinks. -->
     <Style Selector="Button:pressed, ToggleButton:pressed, DropDownButton:pressed, HyperlinkButton:pressed, RadioButton.chip:pressed, CheckBox.chip:pressed, ListBoxItem:pressed">
-      <Setter Property="RenderTransform" Value="translate(0px, 2px)" />
+      <Setter Property="RenderTransform" Value="translate(0px, 1px)" />
     </Style>
     <!-- Refresh is just text: no fill, also on hover, press and while reading. -->
     <Style Selector="Button.refresh">
