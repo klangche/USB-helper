@@ -9,7 +9,7 @@ using Avalonia.VisualTree;
 
 namespace UsbHelper.App.Tests;
 
-/// <summary>The closed status rail is one big button; the open panel closes from its right edge, top to bottom.</summary>
+/// <summary>The closed status rail is one big button; the open panel closes from its arrow and its right edge, top to bottom.</summary>
 [Collection("Headless")]
 public class StatusRailTests
 {
@@ -71,14 +71,20 @@ public class StatusRailTests
             Click(rail, rail.Bounds.Width / 2, 20); // where the arrow is: opens once, not twice
             Assert.True(open.IsVisible);
 
-            // Open, the button is the strip along the right edge, all the way down, and nothing of the content is under it.
-            Assert.Equal(rail.Bounds.Height - 2, arrow.Bounds.Height, 1);
-            var strip = arrow.TranslatePoint(default, rail)!.Value.X;
-            Assert.Equal(rail.Bounds.Width - 1, strip + arrow.Bounds.Width, 1);
+            // Open, the whole right edge closes it too, and nothing of the content is under that strip.
+            var edge = shell.FindControl<Border>("RailEdge")!;
+            Assert.Equal(rail.Bounds.Height - 2, edge.Bounds.Height, 1);
+            var strip = edge.TranslatePoint(default, rail)!.Value.X;
+            Assert.Equal(rail.Bounds.Width - 1, strip + edge.Bounds.Width, 1);
             Assert.True(open.TranslatePoint(new Point(open.Bounds.Width, 0), rail)!.Value.X <= strip, "the strip covers the content");
             Assert.True(arrow.Focusable);
-            Click(rail, rail.Bounds.Width - 8, rail.Bounds.Height - 8); // the bottom of the edge
-            Assert.False(arrow.IsChecked);
+            foreach (var y in new[] { 20, rail.Bounds.Height / 2, rail.Bounds.Height - 8 })
+            {
+                Click(rail, rail.Bounds.Width - 4, y);
+                Assert.False(arrow.IsChecked); // closed, and not opened again by the same click
+                Click(arrow, arrow.Bounds.Width / 2, arrow.Bounds.Height / 2);
+                Assert.True(arrow.IsChecked);
+            }
             window.Close();
             return true;
         }, CancellationToken.None);

@@ -86,9 +86,6 @@ public partial class DesignShell : UserControl
         };
     }
 
-    // Free of the content and its scrollbar, which end 24 px from the panel's inner edge.
-    private const double RailEdge = 22;
-
     private static readonly TimeSpan RailMotion = TimeSpan.FromMilliseconds(360);
     private static readonly TimeSpan ContentFade = TimeSpan.FromMilliseconds(180);
 
@@ -121,10 +118,7 @@ public partial class DesignShell : UserControl
             RailOpen.Opacity = 0;
             DispatcherTimer.RunOnce(() => RailOpen.IsVisible = RailToggle.IsChecked == true, ContentFade);
         }
-        // Open, the button is only the strip along the right edge; closed, it is the whole rail.
-        RailToggle.Width = open ? RailEdge : double.NaN;
-        RailToggle.HorizontalAlignment = open ? Avalonia.Layout.HorizontalAlignment.Right : Avalonia.Layout.HorizontalAlignment.Stretch;
-        RailToggle.Margin = new Thickness(open ? 0 : -8, -8, -8, -8);
+        RailEdge.IsVisible = open;
         // Open, the panel is wider than its slot and grows leftwards over the content, with a soft shadow.
         StatusRail.Width = open ? 440 : 44;
         if (open)
@@ -160,6 +154,24 @@ public partial class DesignShell : UserControl
                 StatusRail.Width = 44;
             }
         }, TimeSpan.FromMilliseconds(320));
+    }
+
+    // The closed rail is one big button; the arrow's own click never gets here.
+    private void RailReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (RailToggle.IsChecked != true && e.InitialPressMouseButton == MouseButton.Left)
+        {
+            SetRail(true);
+        }
+    }
+
+    private void RailEdgeReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (e.InitialPressMouseButton == MouseButton.Left)
+        {
+            SetRail(false);
+            e.Handled = true; // or the rail, now closed, would open again
+        }
     }
 
     /// <summary>Whether the open tab can show a camera picture.</summary>

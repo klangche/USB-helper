@@ -31,9 +31,9 @@ The look is set. Change a rule here and in the code together, and only when the 
 | Font size | 8, 10, 11, 12, 13, 14, 15, 18, 24 |
 | Duration in seconds | 0.18, 0.2 |
 
-- Corners: 22 dialog, 20 page card and status rail, 18 popup, 14 group inside a card or popup, 12 button and field, 20 and 12 the status rail button, 8 chip, 6 scrollbar, 3 tree mark, 2 the small ProAV mark.
+- Corners: 22 dialog, 20 page card and status rail, 18 popup, 14 group inside a card or popup, 12 button and field, 15 round 30 px toggle, 8 chip, 6 scrollbar, 3 tree mark, 2 the small ProAV mark.
 - Edges: on every page the card starts where the header buttons do (16 px) and ends at the same place, and the status rail ends where the header row does (`PageEdgeTests`). The card has 24 px padding on the left, top and bottom and none on the right: each page keeps its own content clear, so every scrollbar stands 8 px from the card's edge (`ScrollBarPlaceTests`).
-- Status rail: it lies over every page and never pushes it, and starts closed (`StatusRailOverlayTests`). Closed, all of it opens it; open, its right edge from top to bottom closes it, beside the content and scrollbar (`StatusRailTests`).
+- Status rail: it lies over every page and never pushes it, and starts closed (`StatusRailOverlayTests`). Closed, all of it opens it; open, the arrow button or its right edge from top to bottom closes it, beside the content and scrollbar, with no colour change under the pointer (`StatusRailTests`).
 - Depth: the selected tab and the header buttons use `V2Lift`, the page card and the rail `V2CardShadow`. No see-through surfaces.
 - Popups and dialogs: on the main window, over a still, soft picture of the page (`Backdrop.cs`), never a live blur.
 - Motion: popups, dialogs and menus fade and grow from 0.96 in 0.18 s; the tab pill and page change take 0.2 s; the rail takes 0.36 s and settles a few pixels past its end, its content fading in 0.18 s (set in `DesignShell.axaml.cs`). The closed rail's status capsule is the open status bar pushed together, the same height, and its word turns and travels into the bar (`StatusMorph.cs`, owner 2026-12-25). Nothing moves when the system asks for reduced motion.
