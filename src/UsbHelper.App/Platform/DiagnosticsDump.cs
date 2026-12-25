@@ -190,16 +190,35 @@ public static partial class DiagnosticsDump
         });
     }
 
-    /// <summary>Serial numbers, hardware ids and user names in folder paths out: a serial property's value, and the serial part of a Windows USB instance id.</summary>
-    public static string Redact(string text) =>
-        HardwareAddress().Replace(KernelSerial().Replace(UserFolder().Replace(Ids().Replace(InstanceSerial().Replace(Serial().Replace(text, "$1\"<removed>\""), "$1<removed>"), "$1\"<removed>\""), "$1<user>"), "$1<removed>"), "<mac>");
+    /// <summary>
+    /// Serial numbers, hardware ids and user names in folder paths out: the value of a property that names a serial or an
+    /// id, and the last part of a Windows instance id, which holds the serial. The outputs are JSON as well as plain text,
+    /// so a backslash may be doubled and &amp; written as \u0026 (#1181).
+    /// </summary>
+    public static string Redact(string text)
+    {
+        text = InstanceSerial().Replace(Serial().Replace(text, "$1\"<removed>\""), "$1<removed>");
+        text = NamedProperty().Replace(IdProperty().Replace(text, "$1\"<removed>\""), "$1\"<removed>\"");
+        text = KernelSerial().Replace(UserFolder().Replace(Ids().Replace(text, "$1\"<removed>\""), "$1<user>"), "$1<removed>");
+        return HardwareAddress().Replace(text, "<mac>");
+    }
+
+    // system_profiler's and ioreg's other names: "serial_num", "device_serial", "..._display-serial-number",
+    // "spcamera_unique-id", "switch_uid_key", "volume_uuid", "kUSBContainerID", "IOPlatformUUID", Thunderbolt's "UID" and
+    // "DROM", and the properties that carry a serial or an address inside them. "iSerialNumber" is only an index.
+    [GeneratedRegex(@"((?!""iSerialNumber"")""(?:[^""\n]*(?:serial|uuid|udid|uid_key|containerid)[^""\n]*|[^""\n]*unique-?id|UID|UsbDeviceSignature|IOCalloutDevice|IODialinDevice|IOTTYDevice|IOTTYSuffix|IOMACAddress|DROM)""\s*[=:]\s*)(?:""[^""\n]*""|0x[0-9a-f]+|<[0-9a-f]+>|\d+)", RegexOptions.IgnoreCase)]
+    private static partial Regex IdProperty();
+
+    // A Windows device property as ConvertTo-Json writes it: the name is in "KeyName", the value in "Data".
+    [GeneratedRegex(@"(""KeyName"":\s*""[^""\n]*(?:serial|containerid|uniqueid|uuid)[^""\n]*"",\s*""Data"":\s*)""[^""\n]*""", RegexOptions.IgnoreCase)]
+    private static partial Regex NamedProperty();
 
     // Hardware and provisioning ids ("platform_UUID", "Hardware UUID", "provisioning_UDID").
     [GeneratedRegex(@"((?:platform_UUID|hardware[ _]UUID|provisioning_UDID|Provisioning UDID)[^=:\n]*[""']?\s*[=:]\s*)""[^""\n]*""", RegexOptions.IgnoreCase)]
     private static partial Regex Ids();
 
     // The Linux kernel log's "usb 1-2: SerialNumber: ABC123".
-    [GeneratedRegex(@"(SerialNumber: )[^\r\n]+")]
+    [GeneratedRegex(@"(SerialNumber: )[^\r\n]+?(?=\\[rnt]|"",?\r?$|\r?$)", RegexOptions.Multiline)]
     private static partial Regex KernelSerial();
 
     // A network adapter's hardware address, as the kernel log writes it, also inside an interface name (enx...).
@@ -214,8 +233,9 @@ public static partial class DiagnosticsDump
     [GeneratedRegex(@"((?:serial[ _]?number|kUSBSerialNumberString)[^=:\n]*[""']?\s*[=:]\s*)""[^""\n]*""", RegexOptions.IgnoreCase)]
     private static partial Regex Serial();
 
-    // USB\VID_046D&PID_C077\<serial or port id>: the last segment of a device (not interface) instance id.
-    [GeneratedRegex(@"(USB\\VID_[0-9A-F]{4}&PID_[0-9A-F]{4}\\)[^\s""\\]+", RegexOptions.IgnoreCase)]
+    // USB\VID_046D&PID_C077\<serial or port id>, and USBSTOR, USBPRINT and USB4 ids: the last part of the instance id.
+    // In a device path the parts are divided by '#', not '\'.
+    [GeneratedRegex(@"((?:USB(?<divider>\\{1,4}|#)VID_[0-9a-f]{4}(?:&|\\u0026)PID_[0-9a-f]{4}(?:(?:&|\\u0026)(?:(?!\\u0026)[^\\#&\s"",])+)*|(?:USBSTOR|USBPRINT|USB4)(?<divider>\\{1,4}|#)(?:\\u0026|[^\\#\s"",])+)\k<divider>)(?:\\u0026|[^\\#\s"",)])+", RegexOptions.IgnoreCase)]
     private static partial Regex InstanceSerial();
 
     private static string Run(DumpCommand command)

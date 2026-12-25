@@ -2342,7 +2342,7 @@ This version keeps running.</value>
   <data name="TestsReconnectsUnavailable" xml:space="preserve">
     <value>Reconnects: USB changes cannot be followed on this system, so nothing is counted.</value>
   </data>
-  <data name="ReportTitle" xml:space="preserve">
+  <data name="ReportWindowTitle" xml:space="preserve">
     <value>Report to the project</value>
   </data>
   <data name="ReportKindLabel" xml:space="preserve">

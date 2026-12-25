@@ -6,7 +6,7 @@
         x:Class="UsbHelper.App.ReportWindow"
         x:DataType="vm:ReportOptions"
         Width="560" ClosesOnClickOutside="False"
-        Title="{x:Static res:Strings.ReportTitle}">
+        Title="{x:Static res:Strings.ReportWindowTitle}">
 
   <!-- Report laptop and Submit bug or request: the type of issue, a title and notes. The JSON file is saved by the window, then the GitHub form opens. -->
   <StackPanel Margin="16" Spacing="10">
