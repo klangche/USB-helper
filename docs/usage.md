@@ -401,6 +401,12 @@ log, Export, Show log, Copy tree as text, Settings, Exit) and Help (Check for up
 the tree on the clipboard as plain text, the same text the log gets, for
 pasting into an email:
 
+Closing the window (its close button or Alt+F4) asks **Minimize** or **Close**;
+tick "Always do this" to keep the answer. Settings, "When closing the window",
+holds the same choice (Ask, Close, Minimize). Exit, Quit, an update and a
+shutdown never ask. A minimized window stops the camera picture, the microphone
+bars and a recording; a timed test goes on.
+
 ```
 Dell Inc. Latitude 7450 (Hubs: 3, devices: 1, deepest tier: 5)
 |-- USB-C port 1 [USB-C]
