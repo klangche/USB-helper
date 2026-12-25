@@ -16,7 +16,7 @@ public class StatusRailOverlayTests
     public async Task OpeningTheRailMovesNothingOnAnyPageInANarrowOrAWideWindow()
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
-        await session.Dispatch(() =>
+        await session.Dispatch(async () =>
         {
             foreach (var width in new[] { 900, 1900 })
             {
@@ -52,6 +52,11 @@ public class StatusRailOverlayTests
                     var before = Look();
                     var wasOpen = open.IsVisible;
                     Toggle();
+                    // On closing, the content fades out before it goes. Awaiting lets the dispatcher run its timers.
+                    for (var wait = 0; wasOpen && wait < 100 && open.IsVisible; wait++)
+                    {
+                        await Task.Delay(50);
+                    }
                     var after = Look();
                     Assert.NotEqual(wasOpen, open.IsVisible);
                     Assert.Equal(before, after);
@@ -64,6 +69,7 @@ public class StatusRailOverlayTests
                 }
                 window.Close();
             }
+            return true;
         }, CancellationToken.None);
     }
 }

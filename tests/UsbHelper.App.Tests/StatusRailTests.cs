@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -16,7 +17,7 @@ public class StatusRailTests
     public async Task AClickAnywhereOpensTheRailAndOnlyTheArrowClosesIt()
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
-        await session.Dispatch(() =>
+        await session.Dispatch(async () =>
         {
             var shell = new DesignShell();
             var window = new Window { Content = shell, Width = 900, Height = 700 };
@@ -36,6 +37,10 @@ public class StatusRailTests
             }
 
             Assert.False(open.IsVisible);
+            // A screen reader still gets the status, though the words are drawn.
+            var status = ControlAutomationPeer.CreatePeerForElement(shell.FindControl<StatusMorph>("Morph")!);
+            Assert.True(status.IsControlElement());
+            Assert.Equal(AutomationControlType.Text, status.GetAutomationControlType());
             Assert.Null(rail.Cursor); // the normal arrow, not a hand
 
             // The hint: out a few pixels and back, without taking room from the content.
@@ -55,11 +60,18 @@ public class StatusRailTests
             Assert.True(open.IsVisible);
 
             Click(arrow, arrow.Bounds.Width / 2, arrow.Bounds.Height / 2);
+            // The content fades out first. Awaiting lets the dispatcher run its timers, however slow the machine.
+            for (var wait = 0; wait < 100 && open.IsVisible; wait++)
+            {
+                await Task.Delay(50);
+            }
+            window.UpdateLayout();
             Assert.False(open.IsVisible);
 
             Click(arrow, arrow.Bounds.Width / 2, arrow.Bounds.Height / 2); // the arrow opens once, not twice
             Assert.True(open.IsVisible);
             window.Close();
+            return true;
         }, CancellationToken.None);
     }
 }
