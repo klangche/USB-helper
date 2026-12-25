@@ -82,7 +82,11 @@ public class HostHoverTests
             // The way back to all ports: the selected row again, the empty space, or Esc.
             var ways = new (string Name, Action Do)[]
             {
-                ("again", () => Click(device, MouseButton.Left)),
+                ("again", () =>
+                {
+                    Thread.Sleep(1000); // A second click, not a double-click.
+                    Click(device, MouseButton.Left);
+                }),
                 ("empty", () =>
                 {
                     window.MouseDown(tree.TranslatePoint(new Point(200, tree.Bounds.Height - 10), window)!.Value, MouseButton.Left);
@@ -101,6 +105,23 @@ public class HostHoverTests
                 Assert.True(viewModel.SelectedControllerId != null, $"{name}: one port's status");
                 clear();
                 Assert.True(tree.SelectedItem == null && viewModel.SelectedControllerId == null, $"{name}: all ports again");
+            }
+            // The arrows go on from the focused row afterwards, never up to the header.
+            foreach (var key in new[] { PhysicalKey.ArrowDown, PhysicalKey.ArrowUp })
+            {
+                Click(device, MouseButton.Left);
+                window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+                Dispatcher.UIThread.RunJobs();
+                window.KeyPressQwerty(key, RawInputModifiers.None);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(host.IsSelected, key.ToString());
+                if (key == PhysicalKey.ArrowDown)
+                {
+                    Assert.NotNull(tree.SelectedItem);
+                    Assert.NotSame(device.DataContext, tree.SelectedItem);
+                }
+                viewModel.ShowAllPorts();
+                Dispatcher.UIThread.RunJobs();
             }
             window.Close();
         }, CancellationToken.None);

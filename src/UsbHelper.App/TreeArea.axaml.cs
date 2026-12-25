@@ -52,6 +52,7 @@ public partial class TreeArea : UserControl
         };
         Tree.AddHandler(PointerPressedEvent, (_, e) => e.Handled |= OnHostRow(e.Source) || Unselects(e), RoutingStrategies.Tunnel);
         Tree.AddHandler(KeyDownEvent, ShowAllByKey);
+        Tree.AddHandler(KeyDownEvent, MoveFromFocusedRow, RoutingStrategies.Tunnel);
         Tree.AddHandler(PointerReleasedEvent, (_, e) => e.Handled |= OnHostRow(e.Source), RoutingStrategies.Tunnel);
         // Before the tree item, which would otherwise take Enter to expand or collapse.
         Tree.AddHandler(KeyDownEvent, OpenCableMarkByKey, RoutingStrategies.Tunnel);
@@ -113,7 +114,7 @@ public partial class TreeArea : UserControl
     private bool Unselects(PointerPressedEventArgs e)
     {
         if (DataContext is not MainViewModel { SelectedNode: { } selected } viewModel
-            || !e.GetCurrentPoint(Tree).Properties.IsLeftButtonPressed || e.KeyModifiers != KeyModifiers.None
+            || !e.GetCurrentPoint(Tree).Properties.IsLeftButtonPressed || e.KeyModifiers != KeyModifiers.None || e.ClickCount > 1
             || e.Source is not Visual source)
         {
             return false;
@@ -138,6 +139,16 @@ public partial class TreeArea : UserControl
         {
             viewModel.ShowAllPorts();
             e.Handled = true;
+        }
+    }
+
+    // With nothing selected the tree would move from its first item, the header: it moves from the focused row instead.
+    private void MoveFromFocusedRow(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.Up or Key.Down or Key.Left or Key.Right && Tree.SelectedItem == null
+            && (e.Source as Visual)?.FindAncestorOfType<TreeViewItem>(includeSelf: true)?.DataContext is NodeViewModel { IsHost: false } node)
+        {
+            Tree.SelectedItem = node;
         }
     }
 
