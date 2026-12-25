@@ -35,8 +35,9 @@ public class UpdatePopupSizeTests
             {
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();
-                var button = popup.GetVisualDescendants().OfType<Button>().First(b => b.IsEffectivelyVisible);
-                return (popup.Bounds.Size, new Rect(button.TranslatePoint(default, window)!.Value, button.Bounds.Size));
+                var button = popup.GetVisualDescendants().OfType<Button>().First(b => b.IsEffectivelyVisible && b.Content is Panel); // the update button, not a scroll bar's
+                // Placed against the popup, which is centred: in the window it is still sliding in while the test reads it.
+                return (popup.Bounds.Size, new Rect(button.TranslatePoint(default, popup)!.Value, button.Bounds.Size));
             }
 
             var offered = Layout();
@@ -48,6 +49,8 @@ public class UpdatePopupSizeTests
             model.Cancel.Execute(null);
             Assert.Equal(offered, Layout());
             window.Close();
+            // A returned value makes Dispatch await the whole body; without one the test ends at its first await.
+            return true;
         }, CancellationToken.None);
         Directory.Delete(folder, recursive: true);
     }
