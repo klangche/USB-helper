@@ -28,6 +28,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     /// <summary>Where in-app dialogs open (#634).</summary>
     internal Panel Dialogs => DialogLayer;
     private UpdateWindow? updateWindow;
+    private CloseChoiceWindow? closeChoice;
 
     public MainWindow()
     {
@@ -41,6 +42,23 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         // A monitor connected or removed (#133): Windows sends WM_DISPLAYCHANGE, which Avalonia passes on as this event.
         Screens.Changed += (_, _) => (DataContext as MainViewModel)?.DisplaysChanged();
         Closed += (_, _) => (BrandingLogo.Source as Bitmap)?.Dispose();
+        // The person closing the window (its button, Alt+F4) is asked, or gets what they chose before. A real quit never is:
+        // Quit, File > Exit, an update and a shutdown close with another reason, or from code.
+        Closing += (_, e) =>
+        {
+            if (!e.IsProgrammatic && e.CloseReason == WindowCloseReason.WindowClosing)
+            {
+                e.Cancel = KeepOpenOnClose();
+            }
+        };
+        // Minimized, no camera or microphone stays live out of sight.
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == WindowStateProperty)
+            {
+                (DataContext as MainViewModel)?.Tests.Av.WindowMinimized(WindowState == WindowState.Minimized);
+            }
+        };
         // Open in-app dialogs close with the window, as owned windows did: the wizard keeps its draft (#637).
         Closing += (_, e) =>
         {
@@ -168,6 +186,49 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
 
 
+
+    /// <summary>The person asked to close the window: true to keep it open, because it was minimized or is being asked about.</summary>
+    internal bool KeepOpenOnClose()
+    {
+        if (DataContext is not MainViewModel viewModel || viewModel.Settings.ClosesOnClose)
+        {
+            return false;
+        }
+        if (viewModel.Settings.MinimizesOnClose)
+        {
+            WindowState = WindowState.Minimized;
+        }
+        else if (closeChoice == null)
+        {
+            _ = AskOnClose(viewModel);
+        }
+        return true;
+    }
+
+    private async Task AskOnClose(MainViewModel viewModel)
+    {
+        closeChoice = new CloseChoiceWindow(viewModel.Tests.IsRunning);
+        var choice = await closeChoice.ShowDialog<CloseChoice?>(this);
+        var always = closeChoice.Always;
+        closeChoice = null;
+        if (choice == null)
+        {
+            return; // Esc or the popup's close button: nothing happens.
+        }
+        if (always)
+        {
+            viewModel.Settings.ClosesOnClose = choice == CloseChoice.Close;
+            viewModel.Settings.MinimizesOnClose = choice == CloseChoice.Minimize;
+        }
+        if (choice == CloseChoice.Close)
+        {
+            Close();
+        }
+        else
+        {
+            WindowState = WindowState.Minimized;
+        }
+    }
 
     /// <summary>The logo theme of <paramref name="variant"/>: dark for the dark variant, light for anything else (#340).</summary>
     internal static LogoTheme ThemeOf(ThemeVariant variant) => variant == ThemeVariant.Dark ? LogoTheme.Dark : LogoTheme.Light;

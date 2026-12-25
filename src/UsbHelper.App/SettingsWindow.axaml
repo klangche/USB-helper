@@ -50,6 +50,13 @@
       <ListBox Classes="chips" Margin="0,0,0,-6" VerticalAlignment="Center" ItemsSource="{Binding ThemeNames}" SelectedIndex="{Binding ThemeIndex}" />
       <TextBlock Text="{x:Static res:Strings.SettingsThemeNote}" VerticalAlignment="Center" Opacity="0.7" />
     </StackPanel>
+    <!-- What the window's close button does; the close popup's "Always do this" sets it too. -->
+    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+      <TextBlock Text="{x:Static res:Strings.SettingsOnClose}" VerticalAlignment="Center" />
+      <RadioButton Classes="chip" Content="{x:Static res:Strings.SettingsOnCloseAsk}" IsChecked="{Binding AsksOnClose, Mode=TwoWay}" />
+      <RadioButton Classes="chip" Content="{x:Static res:Strings.CloseChoiceClose}" IsChecked="{Binding ClosesOnClose, Mode=TwoWay}" />
+      <RadioButton Classes="chip" Content="{x:Static res:Strings.CloseChoiceMinimize}" IsChecked="{Binding MinimizesOnClose, Mode=TwoWay}" />
+    </StackPanel>
     <!-- Not in the Store app, which the Store updates (#721). -->
     <CheckBox Content="{x:Static res:Strings.SettingsCheckForUpdates}" IsChecked="{Binding CheckForUpdatesAtStart}" IsVisible="{Binding AppUpdates}" />
     <!-- Newer database files without a new app version (#290). -->

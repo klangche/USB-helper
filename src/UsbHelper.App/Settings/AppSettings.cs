@@ -26,6 +26,9 @@ public sealed record AppSettings
     /// <summary>Light or dark: "System" follows the operating system (the default), else "Light" or "Dark".</summary>
     public string ColorMode { get; set; } = "System";
 
+    /// <summary>What closing the window does: "Ask" (the default), "Close" or "Minimize".</summary>
+    public string CloseAction { get; set; } = "Ask";
+
     /// <summary>The look (#756), an <see cref="Themes.AppTheme"/> id; the default for an unknown id.</summary>
     public string Theme { get; set; } = Themes.AppTheme.DesignId;
 

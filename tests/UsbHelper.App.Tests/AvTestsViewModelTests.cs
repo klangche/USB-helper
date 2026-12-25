@@ -335,6 +335,38 @@ public class AvTestsViewModelTests
         Assert.Equal(0, vm.MicLevel);
     }
 
+    // Minimized, the microphone is let go; it listens again when the window is back.
+    [Fact]
+    public async Task A_minimized_window_stops_the_microphone_bars()
+    {
+        var listening = 0;
+        var vm = new AvTestsViewModel(() => ([Mic], [Speaker]), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
+            (_, _, _, _, _, _) => Task.CompletedTask)
+        {
+            Monitor = async (_, _, cancel) =>
+            {
+                Interlocked.Increment(ref listening);
+                try
+                {
+                    await Task.Delay(Timeout.Infinite, cancel);
+                }
+                finally
+                {
+                    Interlocked.Decrement(ref listening);
+                }
+            },
+        };
+        vm.Refresh();
+        vm.TabShown(true);
+        vm.Microphone = true;
+        await Until(() => listening == 1);
+        vm.WindowMinimized(true);
+        await Until(() => listening == 0);
+        vm.WindowMinimized(false);
+        await Until(() => listening == 1);
+        vm.TabShown(false);
+    }
+
     // #963: the full test never records, the microphone is only a live meter; the speaker plays the test sound.
     [Fact]
     public async Task The_full_test_skips_the_microphone()
