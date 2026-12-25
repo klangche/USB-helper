@@ -1274,50 +1274,56 @@ public sealed class NodeViewModel : ObservableObject
         _ => Strings.OutputOther,
     };
 
-    // The tier bar: this row's tier on a 1 to 7 ruler with the philosophy's recommended and max lines for its kind. Every row
+    /// <summary>The ruler's limit lines for a philosophy's limits per kind of device (null: every device).</summary>
+    internal static IReadOnlyList<RulerLine> RulerLines(Func<UsbDeviceKind?, (long? Recommended, long? Max)> limits)
+    {
+        var lines = new List<RulerLine>();
+        // One line per kind, at the philosophy's lowest limit: where the warning starts. Tier 7 is USB's own max and gets no line.
+        (long Tier, bool IsMax)? Limit(UsbDeviceKind? of)
+        {
+            var (recommended, max) = limits(of);
+            static bool Shown(long? tier) => tier is >= 1 and < TierBar.Tiers;
+            if (Shown(recommended) && !(Shown(max) && max < recommended))
+            {
+                return (recommended!.Value, false);
+            }
+            return Shown(max) ? (max!.Value, true) : null;
+        }
+        var general = Limit(null);
+        if (general is { } every)
+        {
+            lines.Add(new RulerLine(every.Tier, every.IsMax, null));
+        }
+        // A tag is one letter: C (camera) and A (audio) each get their own line where their limits differ; when both share the
+        // limit it is one line for the two together, M (multimedia). A limit equal to the general one needs no line of its own.
+        var camera = Limit(UsbDeviceKind.Camera);
+        var audio = Limit(UsbDeviceKind.Audio);
+        void Add((long Tier, bool IsMax)? limit, string tag)
+        {
+            if (limit is { } own && own.Tier != general?.Tier)
+            {
+                lines.Add(new RulerLine(own.Tier, own.IsMax, tag));
+            }
+        }
+        if (camera?.Tier == audio?.Tier)
+        {
+            Add(camera, "M");
+        }
+        else
+        {
+            Add(camera, "C");
+            Add(audio, "A");
+        }
+        return lines;
+    }
+
+    // The tier bar: this row's tier on a 1 to 7 ruler with the philosophy's limit lines. Every row
     // gets the lines, so they run straight down the tree.
     private void SetBar(Context context, UsbDeviceKind? kind, int? tier)
     {
         BarWithComputer = null;
         BarTier = tier;
-        (long? Recommended, long? Max) Limits(UsbDeviceKind? of) => context.TierLimits?.Invoke(of) ?? (null, null);
-        var general = Limits(null);
-        var lines = new List<RulerLine>();
-        // The philosophy's own limits only: a max at tier 7 is the USB-IF's own, which needs no line (nothing is set by the
-        // philosophy), while a lower max gets the purple line, tagged P for the philosophy.
-        if (general.Recommended is >= 1)
-        {
-            lines.Add(new RulerLine(general.Recommended.Value, false, null));
-        }
-        if (general.Max is >= 1 and < TierBar.Tiers)
-        {
-            lines.Add(new RulerLine(general.Max.Value, true, "X"));
-        }
-        // A tag is one letter: C (camera) and A (audio) each get their own line where their limits differ; when both share the
-        // limit it is one line for the two together, M (multimedia). A limit equal to the general one needs no tag.
-        foreach (var isMax in new[] { false, true })
-        {
-            var generalAt = isMax ? general.Max : general.Recommended;
-            var camera = isMax ? Limits(UsbDeviceKind.Camera).Max : Limits(UsbDeviceKind.Camera).Recommended;
-            var audio = isMax ? Limits(UsbDeviceKind.Audio).Max : Limits(UsbDeviceKind.Audio).Recommended;
-            if (camera is >= 1 && camera == audio)
-            {
-                if (camera != generalAt)
-                {
-                    lines.Add(new RulerLine(camera.Value, isMax, "M"));
-                }
-                continue;
-            }
-            if (camera is >= 1 && camera != generalAt)
-            {
-                lines.Add(new RulerLine(camera.Value, isMax, "C"));
-            }
-            if (audio is >= 1 && audio != generalAt)
-            {
-                lines.Add(new RulerLine(audio.Value, isMax, "A"));
-            }
-        }
-        lines.RemoveAll(line => line.IsMax && line.Tier >= TierBar.Tiers); // The USB-IF max: no line.
+        var lines = RulerLines(of => context.TierLimits?.Invoke(of) ?? (null, null));
         // A new list each time would tell every row it changed; only a different set of lines does.
         if (!lines.SequenceEqual(BarLines))
         {

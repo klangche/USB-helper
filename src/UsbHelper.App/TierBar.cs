@@ -15,7 +15,7 @@ namespace UsbHelper.App;
 /// for this kind of device and the philosophy's general one, under the tier they allow. With
 /// <see cref="Tier"/> unset it draws only the ruler's numbers and the lines' icons, over the tree's first lines.
 /// </summary>
-/// <summary>One limit line on the ruler: the tier it allows, whether it is the max (purple) or the recommendation (dashed orange), and its tag (C camera, A audio) or null for every device.</summary>
+/// <summary>One limit line on the ruler: the tier it allows, whether that is a max rather than a recommendation (said on hover), and its tag (C camera, A audio, M both) or null for every device.</summary>
 public sealed record RulerLine(long Tier, bool IsMax, string? Tag);
 
 public sealed class TierBar : Control
@@ -130,8 +130,7 @@ public sealed class TierBar : Control
     private IReadOnlyList<(long Tier, IReadOnlyList<(KindGlyph Glyph, RulerLine Line)> Icons, int Count)> Columns() =>
         [.. (Lines ?? []).SelectMany(line => KindGlyphs.Marks(line.Tag).Select(glyph => (Glyph: glyph, Line: line)))
             .GroupBy(icon => Math.Min(icon.Line.Tier, Tiers))
-            .Select(column => (Tier: column.Key, Icons: (IReadOnlyList<(KindGlyph, RulerLine)>)[.. column.DistinctBy(icon => icon.Glyph)
-                .Where(icon => icon.Glyph != KindGlyph.Stop || !column.Any(other => other.Glyph == KindGlyph.StopFilled)).OrderBy(icon => KindGlyphs.IsStop(icon.Glyph))]))
+            .Select(column => (Tier: column.Key, Icons: (IReadOnlyList<(KindGlyph, RulerLine)>)[.. column.DistinctBy(icon => icon.Glyph).OrderBy(icon => icon.Glyph == KindGlyph.Stop)]))
             .Select(column => (column.Tier, column.Icons, column.Icons.Count))];
 
     // The header says in words what its icons mean.
@@ -146,22 +145,14 @@ public sealed class TierBar : Control
         Avalonia.Automation.AutomationProperties.SetName(this, text);
     }
 
-    private static string Describe(RulerLine line) => KindGlyphs.IsGeneral(line.Tag)
+    private static string Describe(RulerLine line) => line.Tag == null
         ? string.Format(System.Globalization.CultureInfo.CurrentCulture, line.IsMax ? Strings.RulerGeneralMax : Strings.RulerGeneralRecommended, line.Tier)
         : string.Format(System.Globalization.CultureInfo.CurrentCulture, line.IsMax ? Strings.RulerMaxLine : Strings.RulerRecommendedLine,
             KindGlyphs.Words(KindGlyphs.ForTag(line.Tag)), line.Tier);
 
-    // Orange is a camera's or audio's recommended line; the general one is dark grey, and a max is neutral: black, or on a
-    // dark card light grey (the general one too).
-    private IBrush Ink(RulerLine line)
-    {
-        var dark = ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark;
-        if (line.IsMax)
-        {
-            return dark ? new SolidColorBrush(Color.Parse("#C4C8D0")) : Brushes.Black;
-        }
-        return new SolidColorBrush(Color.Parse(!KindGlyphs.IsGeneral(line.Tag) ? StatusColors.Hex(ConnectionStatus.Orange) : dark ? "#C4C8D0" : "#4B5160"));
-    }
+    // Orange is a camera's or audio's line; the general one is dark grey, on a dark card light grey.
+    private IBrush Ink(RulerLine line) => new SolidColorBrush(Color.Parse(
+        line.Tag != null ? StatusColors.Hex(ConnectionStatus.Orange) : ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark ? "#C4C8D0" : "#4B5160"));
 
     // The colour of the card the ruler stands on, found among its parents.
     private IBrush CardBrush() =>
@@ -242,18 +233,11 @@ public sealed class TierBar : Control
             var colour = Ink(line);
             using (context.PushOpacity(0.8))
             {
-                if (line.IsMax)
+                var (tops, size) = Dots(0, h, scale);
+                var left = Math.Round((x * scale) - (size / 2.0)) / scale;
+                foreach (var y in tops)
                 {
-                    context.DrawLine(new Pen(colour, 1), new Point(x, 0), new Point(x, h));
-                }
-                else
-                {
-                    var (tops, size) = Dots(0, h, scale);
-                    var left = Math.Round((x * scale) - (size / 2.0)) / scale;
-                    foreach (var y in tops)
-                    {
-                        context.DrawRectangle(colour, null, new Rect(left, y / scale, size / scale, size / scale), size / scale / 2, size / scale / 2);
-                    }
+                    context.DrawRectangle(colour, null, new Rect(left, y / scale, size / scale, size / scale), size / scale / 2, size / scale / 2);
                 }
             }
         }
