@@ -1404,6 +1404,7 @@ public sealed class AvTestsViewModel : ObservableObject
     private CancellationTokenSource? live;
     private Task livePicture = Task.CompletedTask;
     private bool tabShown;
+    private bool minimized;
     private bool running;
 
     /// <summary>The Tests tab was shown or hidden; call it on the window's thread.</summary>
@@ -1420,6 +1421,24 @@ public sealed class AvTestsViewModel : ObservableObject
         WatchVolume();
     }
 
+    /// <summary>
+    /// The window was minimized or came back: a recording ends, and the camera picture and microphone bars stop while it
+    /// cannot be seen. A timed test the person started goes on.
+    /// </summary>
+    public void WindowMinimized(bool value)
+    {
+        if (minimized == value)
+        {
+            return;
+        }
+        minimized = value;
+        if (minimized)
+        {
+            StopRecording();
+        }
+        UpdateLive();
+    }
+
     /// <summary>Listens to a microphone and reports its levels until cancelled; replaced in tests.</summary>
     public Func<AudioDevice, Action<double, double>, CancellationToken, Task> Monitor { get; set; } = AudioDevices.MonitorAsync;
 
@@ -1432,7 +1451,7 @@ public sealed class AvTestsViewModel : ObservableObject
     {
         listening?.Cancel();
         listening = null;
-        if (!tabShown || !microphone || running || recordingNow || Input is not { } device)
+        if (!tabShown || minimized || !microphone || running || recordingNow || Input is not { } device)
         {
             if (!running)
             {
@@ -1488,7 +1507,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             SetLost(null);
         }
-        if (!tabShown || !camera || running || chosenCamera is not { } device)
+        if (!tabShown || minimized || !camera || running || chosenCamera is not { } device)
         {
             FpsText = "";
             if (!running)

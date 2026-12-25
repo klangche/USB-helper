@@ -2813,4 +2813,28 @@ This version keeps running.</value>
   <data name="TestsWarnComputerBusy" xml:space="preserve">
     <value>Computer busy during the test</value>
   </data>
+  <data name="CloseChoiceTitle" xml:space="preserve">
+    <value>Close USB-helper?</value>
+  </data>
+  <data name="CloseChoiceText" xml:space="preserve">
+    <value>Close the app, or minimize it and keep it running?</value>
+  </data>
+  <data name="CloseChoiceTestRunning" xml:space="preserve">
+    <value>A test is running. It goes on if you minimize, and stops if you close.</value>
+  </data>
+  <data name="CloseChoiceAlways" xml:space="preserve">
+    <value>Always do this (change it in Settings)</value>
+  </data>
+  <data name="CloseChoiceClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="CloseChoiceMinimize" xml:space="preserve">
+    <value>Minimize</value>
+  </data>
+  <data name="SettingsOnClose" xml:space="preserve">
+    <value>When closing the window</value>
+  </data>
+  <data name="SettingsOnCloseAsk" xml:space="preserve">
+    <value>Ask</value>
+  </data>
 </root>

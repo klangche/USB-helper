@@ -153,6 +153,22 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
+    public string CloseAction => current.CloseAction is "Close" or "Minimize" ? current.CloseAction : "Ask";
+
+    public bool AsksOnClose { get => CloseAction == "Ask"; set => SetCloseAction(value, "Ask"); }
+
+    public bool ClosesOnClose { get => CloseAction == "Close"; set => SetCloseAction(value, "Close"); }
+
+    public bool MinimizesOnClose { get => CloseAction == "Minimize"; set => SetCloseAction(value, "Minimize"); }
+
+    private void SetCloseAction(bool chosen, string action)
+    {
+        if (chosen)
+        {
+            Change(current with { CloseAction = action }, "When closing the window", action);
+        }
+    }
+
     /// <summary>Turning it off forgets the kept profiles; the main window keeps the current ones when it is turned on.</summary>
     public bool RememberCheckedProfiles
     {
@@ -451,6 +467,13 @@ public sealed class SettingsViewModel : ObservableObject
             OnPropertyChanged(nameof(IsLightMode));
             OnPropertyChanged(nameof(IsDarkMode));
         }
+        if (before.CloseAction != current.CloseAction)
+        {
+            OnPropertyChanged(nameof(CloseAction));
+            OnPropertyChanged(nameof(AsksOnClose));
+            OnPropertyChanged(nameof(ClosesOnClose));
+            OnPropertyChanged(nameof(MinimizesOnClose));
+        }
         if (before.CheckForUpdatesAtStart != current.CheckForUpdatesAtStart)
         {
             OnPropertyChanged(nameof(CheckForUpdatesAtStart));
@@ -490,5 +513,6 @@ public sealed class SettingsViewModel : ObservableObject
         && a.LicenceEmail == b.LicenceEmail && a.LicenceCode == b.LicenceCode && a.StoreProOwned == b.StoreProOwned
         && a.CheckedOperatingSystems.SequenceEqual(b.CheckedOperatingSystems) && a.CheckedComputers.SequenceEqual(b.CheckedComputers)
         && a.CheckedGuide == b.CheckedGuide && a.CustomConversionOffered == b.CustomConversionOffered
-        && a.Theme == b.Theme && a.ColorMode == b.ColorMode;
+        && a.Theme == b.Theme && a.ColorMode == b.ColorMode
+        && a.CloseAction == b.CloseAction;
 }

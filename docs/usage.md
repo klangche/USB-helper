@@ -411,6 +411,12 @@ Dell Inc. Latitude 7450 (Hubs: 3, devices: 1, deepest tier: 5)
     `-- DELL U2723QE (HDMI)
 ```
 
+Closing the window (its close button or Alt+F4) asks **Minimize** or **Close**;
+tick "Always do this" to keep the answer. Settings, "When closing the window",
+holds the same choice (Ask, Close, Minimize). Exit, Quit, an update and a
+shutdown never ask. A minimized window stops the camera picture, the microphone
+bars and a recording; a timed test goes on.
+
 Each row has its badges in brackets (what a marked cable adds, such as "+2 hubs" or "+1 tier", "USB-C",
 "Display"), the result word after " - " and its notes in parentheses.
 
