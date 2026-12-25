@@ -1346,6 +1346,20 @@ public sealed class AvTestsViewModel : ObservableObject
             Log?.Invoke(problem);
         }
         AudioProblem = problem;
+        ShowAudio(inputs, outputs);
+    }
+
+    private void ShowAudio(IReadOnlyList<AudioDevice> inputs, IReadOnlyList<AudioDevice> outputs)
+    {
+        // A chosen device that is gone is let go, never swapped for another one behind the person's back.
+        if (input != null && !inputs.Any(device => device.Name == input.Name))
+        {
+            Microphone = false;
+        }
+        if (output != null && !outputs.Any(device => device.Name == output.Name))
+        {
+            Speaker = false;
+        }
         Fill(Inputs, inputs, input, chosen => Input = chosen);
         Fill(Outputs, outputs, output, chosen => Output = chosen);
     }
@@ -1419,6 +1433,75 @@ public sealed class AvTestsViewModel : ObservableObject
         tabShown = shown;
         UpdateLive();
         WatchVolume();
+        WatchDevices();
+    }
+
+    /// <summary>How often the camera, microphone and speaker lists are read again while the tab is shown.</summary>
+    public TimeSpan DeviceCheckEvery { get; set; } = TimeSpan.FromSeconds(2);
+
+    private CancellationTokenSource? deviceWatch;
+
+    // A device plugged in or out shows in the lists by itself, on every system, USB or not.
+    private void WatchDevices()
+    {
+        deviceWatch?.Cancel();
+        deviceWatch = null;
+        if (tabShown)
+        {
+            _ = Follow((deviceWatch = new CancellationTokenSource()).Token);
+        }
+
+        async Task Follow(CancellationToken cancel)
+        {
+            try
+            {
+                while (true)
+                {
+                    await CheckDevicesAsync(cancel);
+                    await Task.Delay(DeviceCheckEvery, cancel);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+    }
+
+    // Read off the window's thread; the lists are touched only when something changed, so an open popup is left alone.
+    private async Task CheckDevicesAsync(CancellationToken cancel)
+    {
+        if (running || minimized)
+        {
+            return;
+        }
+        var cameras = await Task.Run(listCameras, cancel);
+        cancel.ThrowIfCancellationRequested();
+        if (!running && !(cameras.Count == Cameras.Count && cameras.Zip(Cameras).All(pair =>
+            pair.First.Name == pair.Second.Name && pair.First.Id == pair.Second.Id && pair.First.Modes.SequenceEqual(pair.Second.Modes))))
+        {
+            ShowCameras(cameras);
+            RaiseChoices();
+        }
+        IReadOnlyList<AudioDevice> inputs, outputs;
+        try
+        {
+            (inputs, outputs) = await Task.Run(list, cancel);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The last lists stay; opening the tab again says why they cannot be read.
+            return;
+        }
+        cancel.ThrowIfCancellationRequested();
+        static bool Changed(IReadOnlyList<AudioDevice> now, IReadOnlyList<AudioDevice> shown) =>
+            !now.Select(device => (device.Name, device.IsDefault)).SequenceEqual(shown.Select(device => (device.Name, device.IsDefault)));
+        if (running || recordingNow || playingNow || !(Changed(inputs, Inputs) || Changed(outputs, Outputs)))
+        {
+            return;
+        }
+        AudioProblem = inputs.Count == 0 && outputs.Count == 0 ? Strings.TestsAudioNone : "";
+        ShowAudio(inputs, outputs);
+        RaiseChoices();
     }
 
     /// <summary>
@@ -1520,7 +1603,6 @@ public sealed class AvTestsViewModel : ObservableObject
         Preview = null;
         var mine = live = new CancellationTokenSource();
         var previous = livePicture;
-        var others = Namesakes(device);
         livePicture = Task.Run(async () =>
         {
             await previous.ConfigureAwait(false);
@@ -1554,9 +1636,8 @@ public sealed class AvTestsViewModel : ObservableObject
                     }
                     return;
                 }
-                // Lost: look for it once a second until it is plugged in again or the camera is let go.
-                IReadOnlyList<CameraDevice> found;
-                CameraDevice? back;
+                // Lost: look for it once a second until it is plugged in again or the camera is let go. One that comes back
+                // with a new id (another port) is picked up by the device watch, which opens it.
                 do
                 {
                     try
@@ -1567,22 +1648,8 @@ public sealed class AvTestsViewModel : ObservableObject
                     {
                         return;
                     }
-                    found = await listCameras().ConfigureAwait(false);
-                    back = Returned(found, device, others);
                 }
-                while (back == null);
-                if (back.Id != device.Id)
-                {
-                    // Another port gave it a new id: take the new list, which opens it.
-                    OnUi(() =>
-                    {
-                        if (!mine.IsCancellationRequested)
-                        {
-                            ShowCameras(found);
-                        }
-                    });
-                    return;
-                }
+                while (Same(await listCameras().ConfigureAwait(false), device, []) == null);
             }
         });
     }
