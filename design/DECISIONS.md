@@ -1,2 +1,3 @@
 - 2026-12-24: the V2 rules are locked in design/THEME.md and held by V2DesignTests (owner). Corner radii 10 and 16 became 12 and 14.
 - 2026-12-24: V2 buttons are white and raised when they can be pressed, flat and faded when off; "This computer" has two lines like the other header buttons (owner).
+- 2026-12-25: chosen V2 buttons stay raised; every button and choice sinks briefly while pressed (owner).
