@@ -277,11 +277,14 @@
          a soft tint shows under the pointer that it can be clicked. -->
     <Style Selector="ToggleButton.railtoggle">
       <Setter Property="Padding" Value="0,17,0,0" />
-      <Setter Property="CornerRadius" Value="12,20,20,12" />
+      <Setter Property="CornerRadius" Value="20" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Top" />
+    </Style>
+    <Style Selector="ToggleButton.railtoggle:checked">
+      <Setter Property="CornerRadius" Value="12,20,20,12" />
     </Style>
     <Style Selector="ToggleButton.railtoggle:checked /template/ ContentPresenter">
       <Setter Property="Background" Value="Transparent" />
