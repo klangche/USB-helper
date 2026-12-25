@@ -204,8 +204,9 @@ public static partial class DiagnosticsDump
     }
 
     // system_profiler's and ioreg's other names: "serial_num", "device_serial", "..._display-serial-number",
-    // "spcamera_unique-id", "switch_uid_key", "volume_uuid", "kUSBContainerID", "IOPlatformUUID", Thunderbolt's "UID".
-    [GeneratedRegex(@"(""(?:[^""\n]*(?:serial|uuid|udid|unique-id|uid_key|containerid)[^""\n]*|UID)""\s*[=:]\s*)(?:""[^""\n]*""|0x[0-9a-f]+|<[0-9a-f]+>|\d+)", RegexOptions.IgnoreCase)]
+    // "spcamera_unique-id", "switch_uid_key", "volume_uuid", "kUSBContainerID", "IOPlatformUUID", Thunderbolt's "UID" and
+    // "DROM", and the properties that carry a serial or an address inside them. "iSerialNumber" is only an index.
+    [GeneratedRegex(@"((?!""iSerialNumber"")""(?:[^""\n]*(?:serial|uuid|udid|uid_key|containerid)[^""\n]*|[^""\n]*unique-?id|UID|UsbDeviceSignature|IOCalloutDevice|IODialinDevice|IOTTYDevice|IOTTYSuffix|IOMACAddress|DROM)""\s*[=:]\s*)(?:""[^""\n]*""|0x[0-9a-f]+|<[0-9a-f]+>|\d+)", RegexOptions.IgnoreCase)]
     private static partial Regex IdProperty();
 
     // A Windows device property as ConvertTo-Json writes it: the name is in "KeyName", the value in "Data".
@@ -217,7 +218,7 @@ public static partial class DiagnosticsDump
     private static partial Regex Ids();
 
     // The Linux kernel log's "usb 1-2: SerialNumber: ABC123".
-    [GeneratedRegex(@"(SerialNumber: )[^\r\n]+")]
+    [GeneratedRegex(@"(SerialNumber: )[^\r\n""\\]+")]
     private static partial Regex KernelSerial();
 
     // A network adapter's hardware address, as the kernel log writes it, also inside an interface name (enx...).
@@ -234,7 +235,7 @@ public static partial class DiagnosticsDump
 
     // USB\VID_046D&PID_C077\<serial or port id>, and USBSTOR, USBPRINT and USB4 ids: the last part of the instance id.
     // In a device path the parts are divided by '#', not '\'.
-    [GeneratedRegex(@"((?<![a-z])(?:USB(?<divider>\\{1,4}|#)VID_[0-9a-f]{4}(?:&|\\u0026)PID_[0-9a-f]{4}(?:(?:&|\\u0026)(?:MI|REV)_[0-9a-f]+)*|(?:USBSTOR|USBPRINT|USB4)(?<divider>\\{1,4}|#)(?:\\u0026|[^\\#\s"",])+)\k<divider>)(?:\\u0026|[^\\#\s"",)])+", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"((?:USB(?<divider>\\{1,4}|#)VID_[0-9a-f]{4}(?:&|\\u0026)PID_[0-9a-f]{4}(?:(?:&|\\u0026)[0-9a-z_]+)*|(?:USBSTOR|USBPRINT|USB4)(?<divider>\\{1,4}|#)(?:\\u0026|[^\\#\s"",])+)\k<divider>)(?:\\u0026|[^\\#\s"",)])+", RegexOptions.IgnoreCase)]
     private static partial Regex InstanceSerial();
 
     private static string Run(DumpCommand command)

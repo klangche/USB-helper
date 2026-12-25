@@ -41,6 +41,10 @@ public class DiagnosticsDumpTests
             DiagnosticsDump.Redact("usb 1-2: SerialNumber: 0123ABC\neth0 at 00:e0:4c:68:00:01\nenx00e04c680001: up\n/home/anna/x"));
 
     [Fact]
+    public void ASerialInsideAnEventMessageKeepsTheJsonAroundIt() =>
+        Assert.Equal("\"Message\":  \"SerialNumber: <removed>\",", DiagnosticsDump.Redact("\"Message\":  \"SerialNumber: ABC123\","));
+
+    [Fact]
     public void ALineWithoutASerialIsKept() =>
         Assert.Equal("\"IOClass\" = \"IOThunderboltPort\"", DiagnosticsDump.Redact("\"IOClass\" = \"IOThunderboltPort\""));
 
@@ -63,6 +67,15 @@ public class DiagnosticsDumpTests
     [InlineData(@"""volume_uuid"" : ""SECRET""")]
     [InlineData(@"""kUSBContainerID"" = ""SECRET""")]
     [InlineData(@"""IOPlatformUUID"" = ""SECRET""")]
+    [InlineData(@"""Message"":  ""Not migrated.\r\nUSB\\VID_046D\u0026PID_C077\\SECRET""")]
+    [InlineData(@"""Message"":  ""Id:\tUSBSTOR\\Disk\u0026Ven_X\u0026Prod_Y\\SECRET\u00260""")]
+    [InlineData(@"""InstanceId"":  ""USB\\VID_04E8\u0026PID_6860\u0026MS_COMP_MTP\u0026SAMSUNG_Android\\SECRET""")]
+    [InlineData(@"""IOCalloutDevice"" = ""/dev/cu.usbserial-SECRET""")]
+    [InlineData(@"""IODialinDevice"" = ""/dev/tty.usbserial-SECRET""")]
+    [InlineData(@"""IOTTYDevice"" = ""usbserial-SECRET""")]
+    [InlineData(@"""IOTTYSuffix"" = ""SECRET""")]
+    [InlineData(@"""IOAudioEngineGlobalUniqueID"" = ""AppleUSBAudioEngine:Jabra:Speak:SECRET:1,2""")]
+    [InlineData(@"""PhysicalDeviceUniqueID"" = ""SECRET""")]
     public void IdentifiersInRealOutputShapesAreRemoved(string text)
     {
         var redacted = DiagnosticsDump.Redact(text);
@@ -74,12 +87,16 @@ public class DiagnosticsDumpTests
     [Theory]
     [InlineData("\"UID\" = 6075765392175104", "6075765392175104")]
     [InlineData("\"UID\" = 0x05ac1234abcd", "0x05ac1234abcd")]
-    public void ThunderboltUidsAreRemoved(string text, string secret) =>
+    [InlineData("\"IOMACAddress\" = <00e04c680001>", "00e04c680001")]
+    [InlineData("\"DROM\" = <39000000000000ab5ec0e7>", "ab5ec0e7")]
+    [InlineData("\"UsbDeviceSignature\" = <ac05a81200015345435245543400ff>", "534543524554")]
+    public void HexAndNumberIdsAreRemoved(string text, string secret) =>
         Assert.DoesNotContain(secret, DiagnosticsDump.Redact(text), StringComparison.Ordinal);
 
     [Theory]
     [InlineData(@"""InstanceId"":  ""USB\\ROOT_HUB30\\4\u00261A2B\u00260\u00260""")]
     [InlineData(@"""kOSBundleDextUniqueIdentifier"" = <0123abcd>")]
     [InlineData(@"""spcamera_model-id"" : ""UVC Camera VendorID_1133 ProductID_2093""")]
+    [InlineData("\"iSerialNumber\" = 3")]
     public void WhatIsNotAnIdentifierIsKept(string text) => Assert.Equal(text, DiagnosticsDump.Redact(text));
 }
