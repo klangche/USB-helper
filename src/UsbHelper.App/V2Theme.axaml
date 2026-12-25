@@ -328,4 +328,11 @@
     <Setter Property="BorderBrush" Value="#007AFF" />
     <Setter Property="Foreground" Value="White" />
   </Style>
+  <!-- A camera's or audio device's row shows icons, not a badge with words. -->
+  <Style Selector="Panel.kindchip">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="StackPanel.kindicons">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
 </Styles>

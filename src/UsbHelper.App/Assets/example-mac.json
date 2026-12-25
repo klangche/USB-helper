@@ -127,7 +127,8 @@
                           "children": [],
                           "vendor_id": "2E1A",
                           "product_id": "4C06",
-                          "device_kind": "camera_and_audio"
+                          "device_kind": "camera_and_audio",
+                          "audio": "input"
                         }
                       ],
                       "port_number": 1,
@@ -155,7 +156,8 @@
                                   "children": [],
                                   "vendor_id": "047F",
                                   "product_id": "02E6",
-                                  "device_kind": "audio"
+                                  "device_kind": "audio",
+                                  "audio": "input, output"
                                 }
                               ],
                               "port_number": 1,
@@ -171,7 +173,8 @@
                                   "kind": "device",
                                   "name": "Shure ANIUSB-MATRIX",
                                   "children": [],
-                                  "device_kind": "audio"
+                                  "device_kind": "audio",
+                                  "audio": "input, output"
                                 }
                               ],
                               "port_number": 2,
@@ -322,7 +325,8 @@
                                   "children": [],
                                   "vendor_id": "0FD9",
                                   "product_id": "0066",
-                                  "device_kind": "camera_and_audio"
+                                  "device_kind": "camera_and_audio",
+                                  "audio": "input"
                                 }
                               ],
                               "port_number": 3,

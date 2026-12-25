@@ -54,6 +54,7 @@
                           "product_id": "4C06",
                           "link_speed": "high",
                           "device_kind": "camera_and_audio",
+                          "audio": "input",
                           "in_local_machine": false,
                           "container_id": "00000000-0000-0000-0000-000000000002"
                         }
@@ -84,6 +85,7 @@
                                   "vendor_id": "047F",
                                   "product_id": "02E6",
                                   "device_kind": "audio",
+                                  "audio": "input, output",
                                   "children": []
                                 }
                               ],
@@ -101,6 +103,7 @@
                                   "name": "Shure ANIUSB-MATRIX",
                                   "link_speed": "high",
                                   "device_kind": "audio",
+                                  "audio": "input, output",
                                   "children": []
                                 }
                               ],
@@ -445,6 +448,7 @@
                                   "product_id": "0066",
                                   "link_speed": "super",
                                   "device_kind": "camera_and_audio",
+                                  "audio": "input",
                                   "in_local_machine": false,
                                   "container_id": "00000000-0000-0000-0000-000000000005"
                                 }

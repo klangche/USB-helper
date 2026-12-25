@@ -50,6 +50,22 @@ public class LinuxUsbDetectorTests
             (device.Kind, device.Name, device.DeviceKind!.Value, device.LinkSpeed!.Value));
     }
 
+    [Fact]
+    public void AnAudioDevicesDirectionComesFromItsDescriptors()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        using var sys = new FakeSysfs();
+        var root = sys.Device(sys.Controller("0000:00:14.0"), "usb1", Hub("480", 1));
+        var microphone = sys.Device(root, "1-1", ("bDeviceClass", "00"), ("speed", "12"), ("product", "Mic"), ("idVendor", "1234"));
+        FakeSysfs.Interface(microphone, 0, "01");
+        // The device descriptor, then a configuration with one AudioStreaming interface and an isochronous IN endpoint.
+        byte[] device = [18, 1, .. new byte[16]];
+        byte[] configuration = [9, 2, 25, 0, 1, 1, 0, 0x80, 50, 9, 4, 1, 1, 1, 1, 2, 0, 0, 7, 5, 0x81, 0x05, 0, 1, 1];
+        File.WriteAllBytes(Path.Combine(microphone, "descriptors"), [.. device, .. configuration]);
+
+        Assert.Equal(AudioDirections.Input, Ports(Read(sys)).Single().Children.Single().Audio);
+    }
+
     [Theory]
     [InlineData("hotplug", true)]
     [InlineData("hardwired", false)]

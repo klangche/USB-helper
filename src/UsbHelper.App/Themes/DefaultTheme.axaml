@@ -73,4 +73,8 @@
     <Setter Property="Background" Value="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" />
     <Setter Property="Padding" Value="2" />
   </Style>
+  <!-- A tree row's kind: a badge with words here; the new design swaps it for icons. -->
+  <Style Selector="StackPanel.kindicons">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
 </Styles>

@@ -1,4 +1,5 @@
 using Avalonia;
+using UsbHelper.Detection.MacOS;
 
 namespace UsbHelper.App;
 
@@ -7,6 +8,15 @@ class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // The second process that reads an audio device's descriptor on macOS: nothing of the app starts in it.
+        if (args is [MacAudioDescriptors.Argument, var entry] && OperatingSystem.IsMacOS())
+        {
+            return MacAudioDescriptors.RunHelper(entry);
+        }
+        if (OperatingSystem.IsMacOS() && Path.GetFileNameWithoutExtension(Environment.ProcessPath) != "dotnet")
+        {
+            MacAudioDescriptors.HelperPath = Environment.ProcessPath;
+        }
         // The log on disk: a run that ends without reaching the line below is offered as a crash report at the next start.
         var crash = CrashLog.Current = CrashLog.Open();
         AppDomain.CurrentDomain.UnhandledException += (_, e) => crash.Unhandled(e.ExceptionObject);
