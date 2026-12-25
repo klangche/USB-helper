@@ -534,10 +534,7 @@ public sealed class NodeViewModel : ObservableObject
     /// <summary>What the host line stands for: the raw tree, this computer, simulated computers, or this and simulated computers.</summary>
     public void SetHostMode(string text, bool simulated, string? adds)
     {
-        if (SetField(ref hostAdds, adds, nameof(HostTip)))
-        {
-            OnPropertyChanged(nameof(HostTip));
-        }
+        SetField(ref hostAdds, adds, nameof(HostTip));
         if (SetField(ref hostMode, text, nameof(RowText)))
         {
             OnPropertyChanged(nameof(RowText));
