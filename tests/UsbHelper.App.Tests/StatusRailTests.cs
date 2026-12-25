@@ -55,6 +55,9 @@ public class StatusRailTests
             Assert.True(open.IsVisible);
 
             Click(arrow, arrow.Bounds.Width / 2, arrow.Bounds.Height / 2);
+            Thread.Sleep(400); // the content fades out first
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
             Assert.False(open.IsVisible);
 
             Click(arrow, arrow.Bounds.Width / 2, arrow.Bounds.Height / 2); // the arrow opens once, not twice

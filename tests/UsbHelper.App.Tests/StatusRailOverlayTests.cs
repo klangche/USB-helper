@@ -52,6 +52,7 @@ public class StatusRailOverlayTests
                     var before = Look();
                     var wasOpen = open.IsVisible;
                     Toggle();
+                    Thread.Sleep(400); // on closing, the content fades out before it goes
                     var after = Look();
                     Assert.NotEqual(wasOpen, open.IsVisible);
                     Assert.Equal(before, after);

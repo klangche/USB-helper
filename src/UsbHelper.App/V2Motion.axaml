@@ -35,4 +35,12 @@
       </Transitions>
     </Setter>
   </Style>
+  <!-- The chevron of a result row turns down as the line opens. -->
+  <Style Selector="Path.chevron">
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" />
+      </Transitions>
+    </Setter>
+  </Style>
 </Styles>

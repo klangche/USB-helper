@@ -27,7 +27,8 @@ public partial class DesignShell : UserControl
         {
             Judging.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromSeconds(0.2) }];
             Styles.Add(MainWindow.Motion());
-            RailOpen.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(220) }];
+            RailOpen.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = ContentFade }];
+            RailTitle.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = ContentFade }];
         }
         // The popups in the middle of the window get the same still, soft page behind them as a dialog.
         foreach (var key in new[] { "GuidesFlyout", "SystemsFlyout" })
@@ -41,7 +42,7 @@ public partial class DesignShell : UserControl
         // The status panel slides out over the content (Reduce Motion: it just appears).
         if (!MotionPolicy.Reduced)
         {
-            StatusRail.Transitions = new Transitions { new DoubleTransition { Property = WidthProperty, Duration = TimeSpan.FromMilliseconds(220), Easing = new Avalonia.Animation.Easings.CubicEaseInOut() } };
+            StatusRail.Transitions = new Transitions { new DoubleTransition { Property = WidthProperty, Duration = RailMotion, Easing = new SettleEasing() } };
         }
         // The rail states the overall status, so the Results panel does not repeat it as a banner.
         // After the window has shown and taken its size.
@@ -94,22 +95,38 @@ public partial class DesignShell : UserControl
         };
     }
 
+    private static readonly TimeSpan RailMotion = TimeSpan.FromMilliseconds(360);
+    private static readonly TimeSpan ContentFade = TimeSpan.FromMilliseconds(180);
+
     // The panel starts closed. Open, it lies over the page on every tab and never moves it (owner 2026-12-24): its slot
     // in the layout keeps the closed width, and nothing changes that.
     private void SetRail(bool open)
     {
         RailToggle.IsChecked = open;
-        // The panel's content fades in while the panel slides out.
-        if (open && !RailOpen.IsVisible && RailOpen.Transitions != null)
+        RailTitle.Opacity = open ? 0.6 : 0;
+        if (RailOpen.Transitions == null)
         {
-            var fade = RailOpen.Transitions;
-            RailOpen.Transitions = null;
-            RailOpen.Opacity = 0;
-            RailOpen.Transitions = fade;
-            Dispatcher.UIThread.Post(() => RailOpen.Opacity = 1);
+            RailOpen.IsVisible = open;
         }
-        RailOpen.IsVisible = open;
-        RailClosed.IsVisible = !open;
+        else if (open)
+        {
+            // The panel's content fades in while the panel slides out.
+            if (!RailOpen.IsVisible)
+            {
+                var fade = RailOpen.Transitions;
+                RailOpen.Transitions = null;
+                RailOpen.Opacity = 0;
+                RailOpen.Transitions = fade;
+                RailOpen.IsVisible = true;
+            }
+            Dispatcher.UIThread.Post(() => RailOpen.Opacity = RailToggle.IsChecked == true ? 1 : 0);
+        }
+        else
+        {
+            // Closing: it fades while the panel slides in, and is gone when faded (unless opened again meanwhile).
+            RailOpen.Opacity = 0;
+            DispatcherTimer.RunOnce(() => RailOpen.IsVisible = RailToggle.IsChecked == true, ContentFade);
+        }
         // Open, the panel is wider than its slot and grows leftwards over the content, with a soft shadow.
         StatusRail.Width = open ? 440 : 44;
         if (open)
@@ -133,14 +150,14 @@ public partial class DesignShell : UserControl
     // over the content inside its slot, so nothing moves. Reduce Motion: no hint.
     internal void Peek()
     {
-        if (RailOpen.IsVisible || MotionPolicy.Reduced)
+        if (RailToggle.IsChecked == true || MotionPolicy.Reduced)
         {
             return;
         }
         StatusRail.Width = 56;
         DispatcherTimer.RunOnce(() =>
         {
-            if (!RailOpen.IsVisible)
+            if (RailToggle.IsChecked != true)
             {
                 StatusRail.Width = 44;
             }
@@ -150,7 +167,7 @@ public partial class DesignShell : UserControl
     // The closed rail is one big button; the arrow's own click never gets here.
     private void RailReleased(object? sender, PointerReleasedEventArgs e)
     {
-        if (!RailOpen.IsVisible && e.InitialPressMouseButton == MouseButton.Left)
+        if (RailToggle.IsChecked != true && e.InitialPressMouseButton == MouseButton.Left)
         {
             SetRail(true);
         }
