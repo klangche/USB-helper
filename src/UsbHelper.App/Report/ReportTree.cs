@@ -32,6 +32,14 @@ internal static class ReportTree
     private const float RowIcon = 8;
     private const float RulerIcon = 6;
     private const float TierRow = 16;
+    // The bar's weights follow the window's row, scaled to the page's smaller text (owner 2026-12-25: fine, not zoomed in).
+    private const float BarWidth = 1.5f;
+    private const float BarDot = 2.4f;
+    private const float RingWidth = 0.9f;
+    private const float HubDot = 0.65f;
+    private const float HubDotPitch = 2.75f;
+    private const float LimitDot = 0.8f;
+    private const float LimitDotPitch = TierRow / 8;
     private static readonly TextStyle RulerText = new(ReportFace.Regular, 6.5f, ReportPdf.Muted);
     private static readonly SKColor Connector = SKColor.Parse(StatusColors.Trunk);
     private static readonly SKColor Badge = SKColor.Parse("#9A9A9A");
@@ -267,10 +275,10 @@ internal static class ReportTree
 
     private static void DrawLimit(SKCanvas canvas, RulerLine limit, float x, float top, float bottom)
     {
-        using var paint = ReportPdf.Line(LimitColour(limit), 1f);
+        using var paint = ReportPdf.Line(LimitColour(limit), LimitDot);
         paint.StrokeCap = SKStrokeCap.Round;
-        // Seven dots to a row, so they carry on evenly into the next row.
-        paint.PathEffect = SKPathEffect.CreateDash([0.01f, (TierRow / 7) - 0.01f], 0);
+        // A whole number of dots to a row, so they carry on evenly into the next row.
+        paint.PathEffect = SKPathEffect.CreateDash([0.01f, LimitDotPitch - 0.01f], 0);
         canvas.DrawLine(x, top, x, bottom, paint);
     }
 
@@ -288,26 +296,26 @@ internal static class ReportTree
         }
         var left = rulerLeft + 1;
         var end = rulerLeft + RulerWidth - 1;
-        using var track = ReportPdf.Line(ReportPdf.Rule, 2);
+        using var track = ReportPdf.Line(ReportPdf.Rule, BarWidth);
         track.StrokeCap = SKStrokeCap.Round;
         canvas.DrawLine(left, middle, end, middle, track);
         var colour = tier > 7 ? ReportPdf.Color(ConnectionStatus.Red) : row.BarColour is { } hex ? SKColor.Parse(hex) : ReportPdf.Accent;
-        using var fill = ReportPdf.Line(colour, 2);
+        using var fill = ReportPdf.Line(colour, BarWidth);
         fill.StrokeCap = SKStrokeCap.Round;
         var at = RulerX(rulerLeft, Math.Clamp(tier, 1, 7));
         canvas.DrawLine(left, middle, at, middle, fill);
-        ReportPdf.Dot(canvas, at, middle, 3, colour);
+        ReportPdf.Dot(canvas, at, middle, BarDot, colour);
         // The computer's own hubs: the same line goes on from the real tier, dotted in another colour, ending in a ring.
         if (row.BarWithComputer is { } with && with > tier)
         {
             var teal = SKColor.Parse("#00A6C8");
             var to = RulerX(rulerLeft, Math.Clamp(with, 1, 7));
-            for (var dot = at + (RulerColumn / 4); dot <= to - 4; dot += RulerColumn / 4)
+            for (var dot = at + BarDot + 1.5f; dot <= to - BarDot - 1.5f; dot += HubDotPitch)
             {
-                ReportPdf.Dot(canvas, dot, middle, 1, teal);
+                ReportPdf.Dot(canvas, dot, middle, HubDot, teal);
             }
-            using var ring = ReportPdf.Line(teal, 1);
-            canvas.DrawCircle(to, middle, 3, ring);
+            using var ring = ReportPdf.Line(teal, RingWidth);
+            canvas.DrawCircle(to, middle, BarDot - (RingWidth / 2), ring);
         }
     }
 }

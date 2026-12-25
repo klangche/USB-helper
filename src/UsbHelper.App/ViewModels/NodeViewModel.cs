@@ -656,6 +656,15 @@ public sealed class NodeViewModel : ObservableObject
         private set => SetField(ref trunkColor, value);
     }
 
+    /// <summary>On the host with nothing in the USB tree: its USB dot and trunk are not drawn (owner 2026-12-25).</summary>
+    public bool NoUsbLine
+    {
+        get => noUsbLine;
+        private set => SetField(ref noUsbLine, value);
+    }
+
+    private bool noUsbLine;
+
     /// <summary>
     /// On the host, the colour of the Displays line's trunk, which leaves the host beside the USB trunk (#828); null
     /// when there is no Displays group and on every other item.
@@ -1172,6 +1181,7 @@ public sealed class NodeViewModel : ObservableObject
         var onHost = Id == HostId;
         var usb = onHost ? Rows.Where(row => row.Id != DisplaysId).ToList() : [.. Rows];
         var displays = onHost ? Rows.FirstOrDefault(row => row.Id == DisplaysId) : null;
+        NoUsbLine = onHost && usb.Count == 0;
         TrunkColor = Color(Worst(usb.Select(child => child.PathStatus)));
         DisplayTrunkColor = displays == null ? null : Color(displays.PathStatus);
         for (var i = 0; i < Rows.Count; i++)

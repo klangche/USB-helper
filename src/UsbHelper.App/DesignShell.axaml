@@ -97,6 +97,8 @@
       <StackPanel Spacing="2">
         <TextBlock Text="USB Helper" FontSize="18" FontWeight="Bold" Margin="12,4,0,16" />
         <ListBox x:Name="Nav" Classes="nav" SelectedIndex="{Binding #Tabs.SelectedIndex, Mode=TwoWay}">
+          <!-- Five fixed pages, never virtualized: on a Mac the last one, Settings, was missing (owner 2026-12-25). -->
+          <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
           <ListBoxItem>
             <DockPanel>
               <!-- The overall status colour; it blinks when the result got worse while another tab is open. -->
@@ -187,7 +189,7 @@
         </StackPanel>
       </ToggleButton>
       </StackPanel>
-      <TextBlock Text="{Binding DetectedComputer}" FontSize="13" Opacity="0.8" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      <TextBlock Text="{Binding DetectedComputer}" FontSize="13" Opacity="0.8" VerticalAlignment="Center" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" />
     </DockPanel>
     </DockPanel>
 
@@ -250,16 +252,23 @@
         <app:LogView DataContext="{Binding Log}" />
       </TabItem>
       <TabItem Header="Export" FontSize="14">
-        <StackPanel Spacing="8" HorizontalAlignment="Stretch" MaxWidth="800">
-          <ContentControl x:Name="ExportHost" HorizontalContentAlignment="Stretch" />
-          <TextBlock x:Name="ExportResultLine" TextWrapping="Wrap" />
-        </StackPanel>
+        <!-- Starts at the left like every other page; at most 800 wide. -->
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MaxWidth="800" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Spacing="8">
+            <!-- The form has its own 16 px inside; pages have 12. -->
+            <ContentControl x:Name="ExportHost" HorizontalContentAlignment="Stretch" Margin="-4,-4,0,0" />
+            <TextBlock x:Name="ExportResultLine" TextWrapping="Wrap" Margin="12,0" />
+          </StackPanel>
+        </Grid>
       </TabItem>
       <TabItem Header="Settings" FontSize="14">
         <ScrollViewer>
           <StackPanel Spacing="10" HorizontalAlignment="Stretch" MaxWidth="1000">
             <!-- Updates and licence live in Settings in this design, not in the Help menu. -->
-            <StackPanel Margin="16,8,16,0" Spacing="6">
+            <StackPanel Margin="12,12,12,0" Spacing="6">
               <TextBlock Text="Updates" FontWeight="SemiBold" />
               <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding Update, Converter={x:Static ObjectConverters.IsNotNull}}">
                 <Button Content="{x:Static res:Strings.MenuCheckForUpdates}" Command="{Binding Update.CheckNow}" />
@@ -272,7 +281,7 @@
               </StackPanel>
             </StackPanel>
             <!-- Light or dark: follow the system (the default), or choose. -->
-            <StackPanel Margin="16,8,16,0" Spacing="6">
+            <StackPanel Margin="12,8,12,0" Spacing="6">
               <TextBlock Text="Appearance" FontWeight="SemiBold" />
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <RadioButton Classes="chip" GroupName="ColorMode" Content="Follow system" IsChecked="{Binding Settings.FollowsSystem, Mode=TwoWay}" />
@@ -280,11 +289,11 @@
                 <RadioButton Classes="chip" GroupName="ColorMode" Content="Dark" IsChecked="{Binding Settings.IsDarkMode, Mode=TwoWay}" />
               </StackPanel>
             </StackPanel>
-            <ContentControl x:Name="SettingsHost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" />
+            <ContentControl x:Name="SettingsHost" Margin="-4,0,0,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" />
             <!-- About is the last section of Settings (owner 2026-12-21). -->
-            <TextBlock x:Name="AboutHeading" Text="About" FontWeight="SemiBold" Margin="16,16,16,0" />
+            <TextBlock x:Name="AboutHeading" Text="About" FontWeight="SemiBold" Margin="12,16,12,0" />
             <!-- About uses the width: the app on the left, the licence and notes on the right. -->
-            <Border x:Name="AboutHost" Margin="16,0,16,16" Padding="28" CornerRadius="14" HorizontalAlignment="Stretch"
+            <Border x:Name="AboutHost" Margin="12,0,12,16" Padding="28" CornerRadius="14" HorizontalAlignment="Stretch"
                     Background="{DynamicResource V2Side}" BorderBrush="{DynamicResource V2Line}" BorderThickness="1">
               <Grid ColumnDefinitions="Auto,40,*" x:DataType="vm:AboutViewModel">
                 <StackPanel Spacing="12" Width="240">
