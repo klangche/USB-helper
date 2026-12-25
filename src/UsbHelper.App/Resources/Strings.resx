@@ -540,6 +540,12 @@ Keep USB-helper.exe together with the "app" folder next to it, or download USB-h
   <data name="UpdateAvailable" xml:space="preserve">
     <value>A newer version is available. You have {0}.</value>
   </data>
+  <data name="UpdateStableAvailable" xml:space="preserve">
+    <value>{0} is available. You have {1}.</value>
+  </data>
+  <data name="UpdateBetaAvailable" xml:space="preserve">
+    <value>Beta {0} (test build) is available. You have {1}.</value>
+  </data>
   <data name="UpdateToStable" xml:space="preserve">
     <value>Update to stable {0}</value>
   </data>
@@ -562,7 +568,7 @@ Keep USB-helper.exe together with the "app" folder next to it, or download USB-h
     <value>{0} is downloaded and verified. Restart to finish the update, or cancel to keep this version.</value>
   </data>
   <data name="UpdateRestart" xml:space="preserve">
-    <value>Restart and update</value>
+    <value>Update and restart</value>
   </data>
   <data name="UpdateCancelled" xml:space="preserve">
     <value>The update was cancelled. This version keeps running.</value>
