@@ -383,6 +383,9 @@ public partial class DesignShell : UserControl
         }
     }
 
+    /// <summary>What the menus in the middle of the window are centred on.</summary>
+    internal Visual MenuArea => Tabs;
+
     /// <summary>What the open Compare against menu draws, or null while it is closed.</summary>
     internal Control? OpenSystemsMenu =>
         this.TryFindResource("SystemsFlyout", out var found) && found is Flyout { IsOpen: true, Content: Control content }

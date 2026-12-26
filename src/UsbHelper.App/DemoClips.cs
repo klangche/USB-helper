@@ -56,7 +56,7 @@ public partial class MainWindow
         Then(2000, () => Fold(true));
         Then(1500, () => model.IncludeThisComputer = false);
         Then(1500, () => ticked.ForEach(chip => chip.IsChecked = true));
-        await Record(name, at, DemoSettle, () => shell.OpenSystemsMenu, [.. events]);
+        await Record(name, at, DemoSettle, picture => DrawMenu(picture, shell), [.. events]);
     }
 
     private async Task RecordPagesDemo(DesignShell shell, string name)
@@ -99,14 +99,19 @@ public partial class MainWindow
         await Record(name, at + 1500, DemoSettle, null, [.. events]);
     }
 
-    // A menu that opens as its own window is not in the picture of the main window: it is drawn over the frame, where it shows.
-    private static void DrawMenu(RenderTargetBitmap picture, Control menu)
+    // The open menu is its own window, so it is not in the picture of the main window: it is drawn over the frame, centred on
+    // the tabs as it opens (OpenCentred).
+    private void DrawMenu(RenderTargetBitmap picture, DesignShell shell)
     {
+        if (shell.OpenSystemsMenu is not { } menu || Content is not Visual root
+            || shell.MenuArea.TranslatePoint(new Rect(shell.MenuArea.Bounds.Size).Center, root) is not { } centre)
+        {
+            return;
+        }
         var size = menu.Bounds.Size;
         using var drawn = new RenderTargetBitmap(new PixelSize((int)Math.Ceiling(size.Width), (int)Math.Ceiling(size.Height)));
         drawn.Render(menu);
         using var context = picture.CreateDrawingContext(false);
-        var place = new Rect((picture.Size.Width - size.Width) / 2, (picture.Size.Height - size.Height) / 2, size.Width, size.Height);
-        context.DrawImage(drawn, place);
+        context.DrawImage(drawn, new Rect(centre.X - (size.Width / 2), centre.Y - (size.Height / 2), size.Width, size.Height));
     }
 }

@@ -1030,8 +1030,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     // unrecorded: the first time lays out and shapes what appears, which would stall the recording.
     private Task Record(string name, long length, params (int At, Action Do)[] events) => Record(name, length, long.MaxValue, null, events);
 
-    // settle: once that long has passed since an event, the clock jumps to the next one. menu: an open menu to draw on each frame.
-    private async Task Record(string name, long length, long settle, Func<Control?>? menu, (int At, Action Do)[] events)
+    // settle: once that long has passed since an event, the clock jumps to the next one. overlay: drawn on top of each frame.
+    private async Task Record(string name, long length, long settle, Action<RenderTargetBitmap>? overlay, (int At, Action Do)[] events)
     {
         if (Content is not Control root)
         {
@@ -1075,10 +1075,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 }
                 var at = At();
                 picture.Render(root);
-                if (menu?.Invoke() is { } open)
-                {
-                    DrawMenu(picture, open);
-                }
+                overlay?.Invoke(picture);
                 frames.Add((at, picture));
                 await Task.Delay(TimeSpan.FromMilliseconds(Math.Max(1, (due - At()) * slow)));
             }

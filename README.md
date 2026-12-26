@@ -45,7 +45,7 @@ model; macOS: the model identifier such as `MacBookPro18,2`) and judges the
 setup by that model's profile from a reviewed, cited hardware database: how
 many hubs, how deep the tiers, and how many displays.
 
-<!-- The image paths below: "dev/" on the dev branch, "main/" on main. dev never edits the Windows and macOS lines, so a dev to main merge keeps main's. -->
+<!-- The image paths below: "dev/" on the dev branch, "main/" on main. At a release, change them to "main/" in the README that goes to main. -->
 <p align="center"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/macos-light-demomotion.webp" alt="USB-helper on macOS: systems unticked, this computer measured, the status panel opening and the tree folding"><br>
 <sub>macOS: <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/macos-light-demomotion.webp">Light</a> · <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/macos-dark-demomotion.webp">Dark</a> (clips)</sub></p>
 
