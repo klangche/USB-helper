@@ -9,6 +9,9 @@ from pathlib import Path
 
 TYPES = ("app", "web", "url", "cli", "none", "custom")
 MARK = "<!-- controlroom-screenshots -->"
+IMAGES = (".png", ".webp", ".gif")  # shown as pictures; anything else is shown as text
+# Changes that cannot alter a picture. A change that touches any other file takes pictures (unknown files run everything).
+IGNORE = ["**/*.md", "docs/**", "changes/**", ".controlroom/**", "LICENSE*", ".github/*.md", ".github/ISSUE_TEMPLATE/**"]
 RUNNERS = {"windows": "windows-latest", "macos": "macos-latest", "linux": "ubuntu-latest", "ubuntu": "ubuntu-latest"}
 
 
@@ -40,7 +43,7 @@ def changed_files(event, base, head):
 
 
 def plan(env):
-    out = {"mode": "skip", "type": "", "matrix": "[]", "store": "screenshots", "base": "", "url": "", "paths": "[]", "reason": ""}
+    out = {"mode": "skip", "type": "", "matrix": "[]", "store": "screenshots", "base": "", "url": "", "paths": "[]", "motion": "false", "fps": "25", "reason": ""}
 
     def skip(reason):
         out["mode"] = "skip"; out["reason"] = reason; return out
@@ -72,6 +75,9 @@ def plan(env):
     only = cfg.get("only_if_changed")
     if only and files is not None and not any(glob_match(f, p) for f in files for p in only):
         return skip("no path in only_if_changed changed")
+    ignore = IGNORE + list(cfg.get("ignore") or [])
+    if out["mode"] == "pr" and files and all(any(glob_match(f, p) for p in ignore) for f in files):
+        return skip("only docs, changelog, Controlroom or ignored files changed: no pictures")
     if typ in ("app", "cli"):
         targets = cfg.get("targets") or []
         if not targets: raise SystemExit(f"screenshots.json: type {typ} needs targets")
@@ -85,7 +91,12 @@ def plan(env):
             if not url: return skip("type url: baselines need baseline_url; no baseline shot taken")
             out["url"] = url
         if not out["url"]: raise SystemExit(f"screenshots.json: type {typ} needs a url")
-    out["reason"] = f"{out['mode']} shots, type {typ}"
+    mo = cfg.get("motion")
+    if mo and typ == "app" and out["mode"] == "pr":  # costs nothing unless a target has motion configured
+        trig = mo.get("when") if isinstance(mo, dict) else None
+        if not trig or files is None or any(glob_match(f, p) for f in files for p in trig):
+            out["motion"] = "true"; out["fps"] = str(int(mo.get("fps", 25)) if isinstance(mo, dict) else 25)
+    out["reason"] = f"{out['mode']} shots, type {typ}" + (", with motion" if out["motion"] == "true" else "")
     return out
 
 
@@ -96,7 +107,7 @@ def comment(shots, base_dir, urls, sha, base_name, run_url):
     for f in sorted(shots.iterdir()):
         old = base_dir / f.name
         same = old.is_file() and old.read_bytes() == f.read_bytes()
-        if f.suffix == ".png":
+        if f.suffix.lower() in IMAGES:
             left = f'<img src="{urls["pr"]}/{f.name}" width="420">'
             right = "unchanged" if same else (f'<img src="{urls["base"]}/{f.name}" width="420">' if old.is_file() else "no baseline yet")
             rows.append(f"| **{f.stem}**<br>{left} | {right} |")

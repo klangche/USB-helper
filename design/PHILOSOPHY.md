@@ -42,3 +42,13 @@ Values live in `tokens.json` under `motion`; `palette.py check` enforces the sub
 26. Hick: at most `menu_max_items` choices per group; group or search beyond that.
 27. Doherty: respond within `response_ms`; if work takes longer, show progress at once.
 28. Micro-transitions take at most `micro_ms`. Honor reduced-motion: no movement, crossfade only.
+
+## Light and depth (neumorphism, opt-in)
+
+Soft light and shadow, not a look. Reference: ui-neumorphism by AKAspanion (MIT). Source: owner decision, 2026-12-24.
+
+29. Use it only for lighting, shadows and depth on an existing design; never change layout, components, palette or content because of it. Use it fully (a whole neumorphic look) only when the owner asks.
+30. Two shadows per surface: a dark one toward the lower right and a light one toward the upper left, both from one fixed light source. The surface color equals the background. Raised = outer shadows; pressed or selected = inset shadows.
+31. Derive shadow colors from the surface token (a darker and a lighter shade of it), as CSS variables per theme (light and dark), so a theme switch swaps them. Do not hard-code them.
+32. Keep it readable: ink on surface at least 4.5:1, state never shown by shadow alone (add a label, icon or color), and focus rings stay visible. Check in light and dark.
+33. Use it sparingly: a few key surfaces (cards, toggles, sliders), not every element. Adopt the ui-neumorphism library only if the owner asks; the rules above work with plain CSS.
