@@ -2222,6 +2222,18 @@ This version keeps running.</value>
   <data name="TestsStop" xml:space="preserve">
     <value>Stop</value>
   </data>
+  <data name="TestsRemaining" xml:space="preserve">
+    <value>Remaining {0}</value>
+  </data>
+  <data name="TestsFinishedTitle" xml:space="preserve">
+    <value>Test finished</value>
+  </data>
+  <data name="TestsFinishedRan" xml:space="preserve">
+    <value>The set time is reached and the test has stopped. It ran {0}.</value>
+  </data>
+  <data name="TestsFinishedClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
   <data name="TestsRunning" xml:space="preserve">
     <value>Running {0}</value>
   </data>

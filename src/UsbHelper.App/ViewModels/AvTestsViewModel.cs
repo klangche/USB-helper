@@ -32,6 +32,7 @@ public sealed class AvTestsViewModel : ObservableObject
     private bool camera;
     private CameraDevice? chosenCamera;
     private CameraMode? chosenMode;
+    private readonly Dictionary<string, CameraMode?> modes = [];
     private double micLevel;
     private double micRight;
     private double playLevel;
@@ -42,7 +43,8 @@ public sealed class AvTestsViewModel : ObservableObject
     private bool microphone;
     private bool speaker;
     private SpeakerSource source = SpeakerSource.Tone;
-    private float[]? lastRecording;
+    // Each view records and plays its own: nothing from one is used or shown in the other (#1294).
+    private readonly Dictionary<string, float[]> recordings = [];
     private AudioDevice? input;
     private AudioDevice? output;
     private string microphoneText = "";
@@ -300,10 +302,10 @@ public sealed class AvTestsViewModel : ObservableObject
     }
 
     /// <summary>True once a recording was made: the timed run can loop it on the speaker.</summary>
-    public bool HasRecording => lastRecording != null;
+    public bool HasRecording => recordings.ContainsKey(owner);
 
     /// <summary>The kept recording as a WAV file's bytes; null when nothing is recorded.</summary>
-    public byte[]? RecordingWav() => lastRecording is { } samples ? WavWriter.Write(samples, AudioDevices.SampleRate) : null;
+    public byte[]? RecordingWav() => recordings.GetValueOrDefault(owner) is { } samples ? WavWriter.Write(samples, AudioDevices.SampleRate) : null;
 
     /// <summary>Under the recording buttons: why Play recording is grey, or nothing when it is ready.</summary>
     public string PlaybackHint => !HasRecording ? Strings.TestsPlaybackNoRecording : !SpeakerPicked ? Strings.TestsPlaybackNoSpeaker : "";
@@ -361,7 +363,7 @@ public sealed class AvTestsViewModel : ObservableObject
     public string PlaySoundLabel => playingNow && !playingRecording ? Strings.TestsPlayStop : Strings.TestsPlaySound;
 
     /// <summary>Plays the last recording on the speaker, after Record has made one.</summary>
-    public RelayCommand PlayRecordingCommand => field ??= new RelayCommand(() => TogglePlay(lastRecording), () => playingNow || (!running && !recordingNow && SpeakerPicked && lastRecording != null));
+    public RelayCommand PlayRecordingCommand => field ??= new RelayCommand(() => TogglePlay(recordings.GetValueOrDefault(owner)), () => playingNow || (!running && !recordingNow && SpeakerPicked && HasRecording));
 
     /// <summary>A speaker is selected in the Preview view (not None): only then can anything play.</summary>
     private bool SpeakerPicked => owner == PreviewView && speaker && output != null;
@@ -421,9 +423,18 @@ public sealed class AvTestsViewModel : ObservableObject
         var watch = System.Diagnostics.Stopwatch.StartNew();
         ShowPlayProgress(0, seconds);
         SetPlaying(true);
+        var playing = true;
         void Level(double left, double right)
         {
-            ShowPlayLevel(left, right);
+            // Checked on the window's thread: a level still on its way when the sound ends never lands on the emptied bars.
+            OnUi(() =>
+            {
+                if (playing && !mine.IsCancellationRequested)
+                {
+                    PlayLevel = Scale(left);
+                    PlayLevelRight = Scale(right);
+                }
+            });
             var at = watch.Elapsed.TotalSeconds;
             OnUi(() => ShowPlayProgress(at, seconds));
         }
@@ -449,8 +460,8 @@ public sealed class AvTestsViewModel : ObservableObject
             {
                 OnUi(() =>
                 {
-                    PlayLevel = 0;
-                    PlayLevelRight = 0;
+                    playing = false;
+                    EmptyPlayBars();
                     SetPlaying(false);
                 });
             }
@@ -482,6 +493,7 @@ public sealed class AvTestsViewModel : ObservableObject
             return;
         }
         var mine = manual = new CancellationTokenSource();
+        var view = owner;
         discard = false;
         var lastSound = System.Diagnostics.Stopwatch.StartNew();
         MicrophoneText = "";
@@ -543,18 +555,18 @@ public sealed class AvTestsViewModel : ObservableObject
             {
                 samples = null;
             }
-            await PlayBack(samples).ConfigureAwait(false);
+            await PlayBack(view, samples).ConfigureAwait(false);
         });
     }
 
-    private async Task PlayBack(float[]? samples)
+    private async Task PlayBack(string view, float[]? samples)
     {
         try
         {
             if (samples is { Length: > 0 })
             {
                 // Kept for the Play recording button and for the timed run; nothing plays by itself.
-                lastRecording = samples;
+                recordings[view] = samples;
                 OnUi(() =>
                 {
                     OnPropertyChanged(nameof(HasRecording));
@@ -570,12 +582,7 @@ public sealed class AvTestsViewModel : ObservableObject
         }
         finally
         {
-            OnUi(() =>
-            {
-                PlayLevel = 0;
-                PlayLevelRight = 0;
-                SetRecording(false);
-            });
+            OnUi(() => SetRecording(false));
         }
     }
 
@@ -642,12 +649,30 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             return;
         }
+        // Nothing of the view left behind stays running or showing (#1294).
+        sound?.Cancel();
+        if (recordingNow)
+        {
+            CancelRecording();
+        }
+        modes[owner] = chosenMode;
         owner = view;
+        ChosenMode = modes.TryGetValue(view, out var own) && own != null && CameraModes.Contains(own) ? own : CameraModes.FirstOrDefault();
         // A rate picked in one view is not carried unseen into the other.
         chosenRate = null;
         Microphone = false;
         Speaker = false;
         Camera = false;
+        lock (meterGate)
+        {
+            ResetMeter();
+        }
+        EmptyPlayBars();
+        MicrophoneDenied = false;
+        FpsText = "";
+        SetFps(null);
+        SetLost(null);
+        OnPropertyChanged(nameof(HasRecording));
         RaiseChoices();
         PlaySoundCommand.Refresh();
         PlayRecordingCommand.Refresh();
@@ -1026,11 +1051,11 @@ public sealed class AvTestsViewModel : ObservableObject
         private set => SetField(ref playRight, value);
     }
 
-    private void ShowPlayLevel(double left, double right) => OnUi(() =>
+    private void EmptyPlayBars()
     {
-        PlayLevel = Scale(left);
-        PlayLevelRight = Scale(right);
-    });
+        PlayLevel = 0;
+        PlayLevelRight = 0;
+    }
 
     private void ShowLevel(double left, double right) => OnUi(() =>
     {
@@ -1244,8 +1269,13 @@ public sealed class AvTestsViewModel : ObservableObject
         get => cameraText;
         private set
         {
-            if (SetField(ref cameraText, value))
+            var view = running ? RunView : owner;
+            var changed = cameraTexts.GetValueOrDefault(view, "") != value;
+            cameraTexts[view] = value;
+            if (SetField(ref cameraText, value) || changed)
             {
+                OnPropertyChanged(nameof(PreviewCameraText));
+                OnPropertyChanged(nameof(RunCameraText));
                 OnPropertyChanged(nameof(ShowsCamera));
                 OnPropertyChanged(nameof(AnyShown));
             }
@@ -1275,6 +1305,11 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref speaker, value))
             {
+                if (!value)
+                {
+                    sound?.Cancel();
+                    EmptyPlayBars();
+                }
                 ReadVolume();
                 PlaySoundCommand.Refresh();
                 PlayRecordingCommand.Refresh();
@@ -1349,8 +1384,13 @@ public sealed class AvTestsViewModel : ObservableObject
         get => microphoneText;
         private set
         {
-            if (SetField(ref microphoneText, value))
+            var view = running ? RunView : owner;
+            var changed = microphoneTexts.GetValueOrDefault(view, "") != value;
+            microphoneTexts[view] = value;
+            if (SetField(ref microphoneText, value) || changed)
             {
+                OnPropertyChanged(nameof(PreviewMicrophoneText));
+                OnPropertyChanged(nameof(RunMicrophoneText));
                 OnPropertyChanged(nameof(ShowsMicrophone));
                 OnPropertyChanged(nameof(AnyShown));
             }
@@ -1364,8 +1404,13 @@ public sealed class AvTestsViewModel : ObservableObject
         get => speakerText;
         private set
         {
-            if (SetField(ref speakerText, value))
+            var view = running ? RunView : owner;
+            var changed = speakerTexts.GetValueOrDefault(view, "") != value;
+            speakerTexts[view] = value;
+            if (SetField(ref speakerText, value) || changed)
             {
+                OnPropertyChanged(nameof(PreviewSpeakerText));
+                OnPropertyChanged(nameof(RunSpeakerText));
                 OnPropertyChanged(nameof(ShowsSpeaker));
                 OnPropertyChanged(nameof(AnyShown));
             }
@@ -1376,6 +1421,23 @@ public sealed class AvTestsViewModel : ObservableObject
 
     /// <summary>Either result has something to show.</summary>
     public bool AnyShown => ShowsCamera || ShowsMicrophone || ShowsSpeaker;
+
+    // What each view shows: only its own results.
+    private readonly Dictionary<string, string> cameraTexts = [];
+    private readonly Dictionary<string, string> microphoneTexts = [];
+    private readonly Dictionary<string, string> speakerTexts = [];
+
+    public string PreviewCameraText => cameraTexts.GetValueOrDefault(PreviewView, "");
+
+    public string RunCameraText => cameraTexts.GetValueOrDefault(RunView, "");
+
+    public string PreviewMicrophoneText => microphoneTexts.GetValueOrDefault(PreviewView, "");
+
+    public string RunMicrophoneText => microphoneTexts.GetValueOrDefault(RunView, "");
+
+    public string PreviewSpeakerText => speakerTexts.GetValueOrDefault(PreviewView, "");
+
+    public string RunSpeakerText => speakerTexts.GetValueOrDefault(RunView, "");
 
     /// <summary>Reads the inputs and outputs the system has now into the pickers, keeping a choice that is still there.</summary>
     public void Refresh()
@@ -1741,8 +1803,7 @@ public sealed class AvTestsViewModel : ObservableObject
         MicrophoneText = "";
         SpeakerText = "";
         ResetMeter();
-        PlayLevel = 0;
-        PlayLevelRight = 0;
+        EmptyPlayBars();
         Refresh();
         SpeakerFailed = false;
         var tests = new List<Task>();
@@ -1968,13 +2029,13 @@ public sealed class AvTestsViewModel : ObservableObject
         var seconds = Math.Max(SpeakerSeconds, RemainingSeconds?.Invoke() ?? 0);
         note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogPlaying, device.Name));
         var played = System.Diagnostics.Stopwatch.StartNew();
+        var recording = source == SpeakerSource.Tone ? null : recordings.GetValueOrDefault(RunView);
         try
         {
             // A recording is looped to fill the whole run, like the music.
-            await play(device, source == SpeakerSource.Tone || lastRecording == null ? null : AudioDevices.Repeated(lastRecording, (int)(seconds * AudioDevices.SampleRate)), seconds, SpeakerChannel.Both, ShowPlayLevel, cancel);
-            PlayLevel = 0;
-            PlayLevelRight = 0;
-            SpeakerText = source == SpeakerSource.Tone || lastRecording == null
+            // No bars here: the Duration view has none, and Preview's show only Preview's own sound.
+            await play(device, recording == null ? null : AudioDevices.Repeated(recording, (int)(seconds * AudioDevices.SampleRate)), seconds, SpeakerChannel.Both, null, cancel);
+            SpeakerText = recording == null
                 ? string.Format(CultureInfo.CurrentCulture, Strings.TestsSpeakerPlayed, device.Name, TestTone.Frequency, seconds)
                 : string.Format(CultureInfo.CurrentCulture, Strings.TestsSpeakerPlayedBack, device.Name);
             note(SpeakerText);
@@ -1984,7 +2045,7 @@ public sealed class AvTestsViewModel : ObservableObject
             // Stopped: what was played up to then is still reported.
             if (played.Elapsed.TotalSeconds >= 1)
             {
-                SpeakerText = source == SpeakerSource.Tone || lastRecording == null
+                SpeakerText = recording == null
                     ? string.Format(CultureInfo.CurrentCulture, Strings.TestsSpeakerPlayed, device.Name, TestTone.Frequency, Math.Floor(played.Elapsed.TotalSeconds))
                     : string.Format(CultureInfo.CurrentCulture, Strings.TestsSpeakerPlayedBack, device.Name);
                 note(SpeakerText);

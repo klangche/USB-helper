@@ -96,7 +96,11 @@
           <Button Content="{x:Static res:Strings.TestsStop}" Command="{Binding StopCommand}" IsVisible="{Binding !IsIdle}" MinWidth="72" HorizontalContentAlignment="Center" />
         </Panel>
         <Button Content="{x:Static res:Strings.TestsTargetReset}" Command="{Binding ResetTargetCommand}" />
-        <TextBlock Text="{Binding ElapsedText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0" />
+      </StackPanel>
+      <!-- Digits of one width and a set room for each, so nothing moves as they count. -->
+      <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,4">
+        <TextBlock Text="{Binding ElapsedText}" FontWeight="SemiBold" FontFeatures="+tnum" MinWidth="120" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding RemainingText}" FontWeight="SemiBold" FontFeatures="+tnum" MinWidth="140" VerticalAlignment="Center" />
       </StackPanel>
     </WrapPanel>
       </StackPanel>
@@ -199,6 +203,7 @@
             <StackPanel Grid.Column="3"><TextBlock Text="{Binding FpsDropped}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" /><TextBlock Text="{x:Static res:Strings.TestsFpsDropped}" FontSize="11" Opacity="0.7" HorizontalAlignment="Center" /></StackPanel>
             <StackPanel Grid.Column="4"><TextBlock Text="{Binding FpsWorstGap}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" /><TextBlock Text="{x:Static res:Strings.TestsFpsWorstGap}" FontSize="11" Opacity="0.7" HorizontalAlignment="Center" /></StackPanel>
           </Grid>
+          <TextBlock Text="{Binding RunCameraText}" IsVisible="{Binding RunCameraText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap" FontSize="12" />
         </StackPanel>
       </Grid>
     </Border>
@@ -214,7 +219,8 @@
           <Button Content="{Binding RecordLabel}" Command="{Binding RunRecordCommand}" ToolTip.Tip="{x:Static res:Strings.TestsRecordTip}" />
         </StackPanel>
         <TextBlock Text="{x:Static res:Strings.TestsRunSoundHint}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" />
-        <TextBlock Text="{Binding MicrophoneText}" IsVisible="{Binding ShowsMicrophone}" TextWrapping="Wrap" FontSize="12" />
+        <TextBlock Text="{Binding RunMicrophoneText}" IsVisible="{Binding RunMicrophoneText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap" FontSize="12" />
+        <TextBlock Text="{Binding RunSpeakerText}" IsVisible="{Binding RunSpeakerText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap" FontSize="12" />
         <Button Content="{x:Static res:Strings.TestsOpenSettings}" Command="{Binding OpenMicrophoneSettingsCommand}" IsVisible="{Binding MicrophoneDenied}" HorizontalAlignment="Left" />
       </StackPanel>
     </Border>
@@ -309,7 +315,7 @@
                 <TextBlock Grid.Row="1" Text="{x:Static res:Strings.TestsRight}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
                 <app:LevelBar Grid.Row="1" Grid.Column="1" Value="{Binding MicLevelRight}" Peak="{Binding MicPeakRight}" Height="8" Margin="0,3,0,0" Fill="{DynamicResource SystemControlHighlightAccentBrush}" Marker="{DynamicResource SystemControlForegroundBaseHighBrush}" />
               </Grid>
-              <TextBlock Text="{Binding MicrophoneText}" IsVisible="{Binding ShowsMicrophone}" TextWrapping="Wrap" FontSize="12" />
+              <TextBlock Text="{Binding PreviewMicrophoneText}" IsVisible="{Binding PreviewMicrophoneText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap" FontSize="12" />
               <!-- Record starts a recording from the microphone, and pressing it again stops it; Play recording then plays it on the selected speaker. -->
               <!-- Wraps: with a wider system font the three do not fit beside the camera. -->
               <WrapPanel ItemSpacing="8" LineSpacing="8">
@@ -369,7 +375,7 @@
               <Panel Classes="v1only"><ComboBox ItemsSource="{Binding Sounds}" SelectedItem="{Binding ChosenSound}" IsVisible="{Binding HasSeveralSounds}" HorizontalAlignment="Stretch" /></Panel>
               <!-- Play is the speaker's quick test, grey until a speaker is selected. -->
               <Button Content="{Binding PlaySoundLabel}" Command="{Binding PlaySoundCommand}" HorizontalAlignment="Left" />
-              <TextBlock Text="{Binding SpeakerText}" IsVisible="{Binding ShowsSpeaker}" TextWrapping="Wrap" FontSize="12" />
+              <TextBlock Text="{Binding PreviewSpeakerText}" IsVisible="{Binding PreviewSpeakerText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap" FontSize="12" />
             </StackPanel>
             <StackPanel x:Name="CameraColumn" Grid.Column="2" Spacing="6" SizeChanged="CameraAreaResized" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
               <TextBlock Text="{x:Static res:Strings.TestsCameras}" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,6" />
@@ -418,7 +424,7 @@
                   </Border>
                 </Viewbox>
                 <StackPanel x:Name="CameraNumbers" Grid.Column="2" Spacing="6" VerticalAlignment="Center" Margin="12,0,0,0">
-                  <TextBlock Text="{Binding CameraText}" IsVisible="{Binding ShowsCamera}" TextWrapping="Wrap" FontSize="12" />
+                  <TextBlock Text="{Binding PreviewCameraText}" IsVisible="{Binding PreviewCameraText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap" FontSize="12" />
                 </StackPanel>
               </Grid>
               <!-- The five live numbers spread out in a row under the picture, each with its small label. -->

@@ -178,6 +178,7 @@ public sealed class TestsViewModel : ObservableObject
         speedRan = false;
         reconnectsRan = false;
         ElapsedText = "";
+        RemainingText = "";
         Notify();
         ClearCommand.Refresh();
     }
@@ -282,6 +283,23 @@ public sealed class TestsViewModel : ObservableObject
         }
     }
 
+    /// <summary>"Remaining 14:18" while a run with a time limit is on; empty otherwise.</summary>
+    public string RemainingText { get; private set => SetField(ref field, value); } = "";
+
+    // Both from the same second, so running and remaining always add up to the set time.
+    private void ShowTimes()
+    {
+        ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsRunning, Elapsed());
+        RemainingText = deadline is { } end
+            ? string.Format(CultureInfo.CurrentCulture, Strings.TestsRemaining, Span(Math.Max(0, Math.Ceiling((end - started).TotalSeconds) - ElapsedSeconds())))
+            : "";
+    }
+
+    private double ElapsedSeconds() => Math.Floor((clock.GetUtcNow() - started).TotalSeconds);
+
+    private static string Span(double seconds) =>
+        TimeSpan.FromSeconds(seconds).ToString(seconds < 3600 ? @"m\:ss" : @"h\:mm\:ss", CultureInfo.InvariantCulture);
+
     /// <summary>The main window's Tests button: "Tests · Running 0:42" while a run is on, so a closed window hides nothing (#715).</summary>
     public string ButtonText => running ? $"{Strings.TestsButton} · {elapsedText}" : Strings.TestsButton;
 
@@ -371,7 +389,7 @@ public sealed class TestsViewModel : ObservableObject
         IsRunning = true;
         awake ??= KeepAwake?.Invoke();
         Notify();
-        ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsRunning, Elapsed());
+        ShowTimes();
         var ticked = new List<string>();
         if (speed)
         {
@@ -406,13 +424,14 @@ public sealed class TestsViewModel : ObservableObject
         Did?.Invoke(startedText);
         if (Av.AnyTicked)
         {
-            _ = RunAudio();
+            audioTask = RunAudio();
         }
         // The first step reads the baseline; rates follow from the second.
         ticker = Ticker?.Invoke(Interval, Sample);
     }
 
     private CancellationTokenSource? audioRun;
+    private Task? audioTask;
 
     // The target time and what the run keeps for the PDF (#901).
     /// <summary>The minutes the fields show from the start, and after Reset (#1266).</summary>
@@ -566,9 +585,9 @@ public sealed class TestsViewModel : ObservableObject
                 if (run == started)
                 {
                     // The camera's list of sizes is kept once, from the first round.
-                    var camera = round == 1 || Av.CameraDescription.Length == 0 ? Av.CameraText
-                        : Av.CameraText == Av.CameraDescription ? "" : Av.CameraText.Replace(Av.CameraDescription + "\n", "");
-                    foreach (var text in new[] { camera, Av.MicrophoneText, Av.SpeakerText }.Where(text => text.Length > 0))
+                    var camera = round == 1 || Av.CameraDescription.Length == 0 ? Av.RunCameraText
+                        : Av.RunCameraText == Av.CameraDescription ? "" : Av.RunCameraText.Replace(Av.CameraDescription + "\n", "");
+                    foreach (var text in new[] { camera, Av.RunMicrophoneText, Av.RunSpeakerText }.Where(text => text.Length > 0))
                     {
                         var line = deadline == null ? text : string.Format(CultureInfo.CurrentCulture, Strings.TestsRound, round, text);
                         runLines.Add(line);
@@ -592,13 +611,21 @@ public sealed class TestsViewModel : ObservableObject
             Av.ResumeLive();
             if (running && audioRun == mine && !mine.IsCancellationRequested && !speed && !reconnectsTicked)
             {
+                var timeUp = deadline is { } end && clock.GetUtcNow() >= end;
                 Stop();
+                if (timeUp)
+                {
+                    _ = FinishedByTimeAsync();
+                }
             }
         }
     }
 
-    /// <summary>Asks the user for notes on the run (a lagging sound, say); null or empty when none. Set by the view.</summary>
-    public Func<Task<string?>>? AskNotes { get; set; }
+    /// <summary>
+    /// Asks the user for notes on the run (a lagging sound, say); null or empty when none. The text is what a run that
+    /// reached its time found, and null when the user stopped it. Set by the view.
+    /// </summary>
+    public Func<string?, Task<string?>>? AskNotes { get; set; }
 
     /// <summary>Preview or Duration was chosen. Leaving Duration stops a run at once, keeping what it measured.</summary>
     public void ShowView(string view)
@@ -614,15 +641,45 @@ public sealed class TestsViewModel : ObservableObject
     private async Task StopWithNotesAsync()
     {
         Stop();
-        if (AskNotes is not { } ask || LastRun is not { } run || await ask() is not { Length: > 0 } notes)
+        if (LastRun is { } run)
+        {
+            await AddNotesAsync(run.Start, null);
+        }
+    }
+
+    // The set time is reached: the same popup, saying so and what was found, once the last results are in.
+    private async Task FinishedByTimeAsync()
+    {
+        if (LastRun is not { } run)
+        {
+            return;
+        }
+        if (audioTask is { } audio)
+        {
+            await audio;
+        }
+        // A new run or Clear while waiting: nothing to say about the old one.
+        if (LastRun is not { } done || done.Start != run.Start)
+        {
+            return;
+        }
+        var ran = string.Format(CultureInfo.CurrentCulture, Strings.TestsFinishedRan, Span(Math.Floor(done.Total.TotalSeconds)));
+        await AddNotesAsync(done.Start, string.Join("\n", done.Lines.Prepend(ran)));
+    }
+
+    private async Task AddNotesAsync(DateTimeOffset start, string? found)
+    {
+        if (AskNotes is not { } ask || await ask(found) is not { Length: > 0 } notes)
         {
             return;
         }
         var line = string.Format(CultureInfo.CurrentCulture, Strings.TestsNotesLine, notes.Trim());
         Note(line);
         // The camera's result may have been added while the notes were written.
-        var latest = LastRun is { } now && now.Start == run.Start ? now : run;
-        LastRun = latest with { Lines = [.. latest.Lines, line] };
+        if (LastRun is { } latest && latest.Start == start)
+        {
+            LastRun = latest with { Lines = [.. latest.Lines, line] };
+        }
     }
 
     private void Stop()
@@ -644,6 +701,7 @@ public sealed class TestsViewModel : ObservableObject
             targetEnd = null;
         }
         RefreshTarget();
+        RemainingText = "";
         ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsStopped, Elapsed());
         var stoppedText = string.Format(CultureInfo.CurrentCulture, Strings.DidTestsStopped, Elapsed());
         Note(stoppedText);
@@ -670,9 +728,10 @@ public sealed class TestsViewModel : ObservableObject
         if (deadline is { } end && clock.GetUtcNow() >= end)
         {
             Stop();
+            _ = FinishedByTimeAsync();
             return;
         }
-        ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsRunning, Elapsed());
+        ShowTimes();
         if (speed)
         {
             await Network.SampleAsync();
@@ -838,7 +897,7 @@ public sealed class TestsViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowsStoppedEarly));
     }
 
-    private string Elapsed() => (clock.GetUtcNow() - started).ToString(@"m\:ss", CultureInfo.InvariantCulture);
+    private string Elapsed() => Span(ElapsedSeconds());
 
     private static bool IsRootHub(IReadOnlyList<UsbNode> tree, UsbNode hub) =>
         tree.Any(controller => controller.Kind == UsbNodeKind.Controller && controller.Children.Any(child => child.Id == hub.Id));

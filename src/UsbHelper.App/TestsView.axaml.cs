@@ -69,6 +69,7 @@ public partial class TestsView : UserControl
 
     private TestsViewModel? watched;
     private bool attached;
+    private TopLevel? window;
 
     // The end time follows the clock while no test runs.
     private readonly DispatcherTimer clockTick = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -94,7 +95,8 @@ public partial class TestsView : UserControl
             watched = DataContext as TestsViewModel;
             if (watched != null)
             {
-                watched.AskNotes = () => TestNotesDialog.Ask(this);
+                // Over the window, which is still there when the run's time is up on another page.
+                watched.AskNotes = found => TestNotesDialog.Ask(window ?? (Visual)this, found);
                 var av = watched.Av;
                 av.RecordPopup = () => _ = RecordDialog.ShowFor(this, av);
                 watched.LiveLog.CollectionChanged += ScrollToNewest;
@@ -109,6 +111,7 @@ public partial class TestsView : UserControl
             }
         };
         AttachedToVisualTree += (_, _) => Live.ScrollToEnd();
+        AttachedToVisualTree += (_, _) => window = TopLevel.GetTopLevel(this);
         // The camera's own picture shows while this tab is (#919).
         AttachedToVisualTree += (_, _) =>
         {
