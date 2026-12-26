@@ -16,7 +16,8 @@ public partial class DesignShell : UserControl
     public DesignShell()
     {
         InitializeComponent();
-        RailSheet.SizeChanged += SoftenEdge;
+        RailSheet.SizeChanged += (_, _) => SoftenEdge();
+        Morph.Moved += SoftenEdge;
         // The page card's shadow falls outside the card; the panel the template puts around the page cuts it off.
         Tabs.TemplateApplied += (_, e) =>
         {
@@ -92,17 +93,16 @@ public partial class DesignShell : UserControl
     private int railMove;
 
     // While the sheet moves, its content comes and goes with it, softly at the right edge: uncovered, not all at once.
-    private void SoftenEdge(object? sender, SizeChangedEventArgs e)
+    // As long as the status word still runs in its pipe at that edge, the content below stays left of it.
+    private void SoftenEdge()
     {
-        var width = e.NewSize.Width;
-        // The content below comes up only where the word has lifted out of its way, so the two never cross.
+        var width = RailSheet.Bounds.Width;
         var open = StatusMorph.Openness(width);
-        RailOpen.Opacity = StatusMorph.Step(0.6, 0.95, open);
+        var pipe = Morph.InPipe;
+        RailOpen.Opacity = StatusMorph.Step(0.3, 0.65, open);
         RailTitle.Opacity = 0.6 * StatusMorph.Step(0.1, 0.4, open);
-        foreach (var (part, left) in new (Control, double)[] { (RailOpen, 6), (RailTitle, 6) })
-        {
-            part.OpacityMask = open < StatusMorph.Full ? StatusMorph.SoftEdge(width - left, open) : null;
-        }
+        RailTitle.OpacityMask = open < StatusMorph.Full ? StatusMorph.SoftEdge(width - 6, open) : null;
+        RailOpen.OpacityMask = open < StatusMorph.Full || pipe > 0 ? StatusMorph.SoftEdge(width - 6 - (28 * pipe), open * (1 - pipe)) : null;
     }
 
     // The panel starts closed. Open, it lies over the page on every tab and never moves it (owner 2026-12-24): its slot

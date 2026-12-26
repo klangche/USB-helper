@@ -91,42 +91,53 @@ public class StatusRailTests
     }
 
     // Owner 2026-12-26: the word's first letter travels from where it stands to where it ends, both ways.
-    [Fact]
-    public void TheWordTravelsFromItsFirstLetterToItsPlaceInTheBar()
+    [Theory]
+    [InlineData(40.0, 20.0)]
+    [InlineData(52.0, 17.0)]
+    public void TheWordRunsInAPipeThatStandsStillAtTheRightEdge(double barHeight, double lineMiddle)
     {
-        Assert.Equal((new Point(13, 50), Math.PI / 2), StatusMorph.WordPlace(40, 20, 0)); // under the capsule, reading down
-        Assert.Equal((new Point(18, 20), 0.0), StatusMorph.WordPlace(40, 20, 1)); // where the sentence starts
+        // Longer than the longest status word.
+        var advances = Enumerable.Repeat(9.5, 20).ToList();
+        // Closed: it hangs straight down under the capsule, first letter on top.
+        var closed = StatusMorph.Along(advances, 26, lineMiddle, barHeight, 0);
+        Assert.Equal(new Point(13, barHeight + 10), closed[0].At, (a, b) => Point.Distance(a, b) < 0.001);
+        Assert.All(closed, place => Assert.Equal(Math.PI / 2, place.Angle, 6));
+        // Open: it lies level from the start of the bar.
+        var open = StatusMorph.Along(advances, 422, lineMiddle, barHeight, 1);
+        Assert.Equal(18, open[0].At.X, 6);
+        Assert.All(open, place => Assert.Equal(0, place.Angle, 6));
+
+        for (var width = 26.0; width <= 422; width += 4)
+        {
+            for (var step = 0; step <= 50; step++)
+            {
+                foreach (var (at, _) in StatusMorph.Along(advances, width, lineMiddle, barHeight, step / 50.0))
+                {
+                    // Inside the panel, and on the path: never right of the pipe's standing part, and on it below the corner.
+                    Assert.InRange(at.X, 0, width - 13 + 0.001);
+                    Assert.True(at.Y <= lineMiddle + 26 + 0.001 || Math.Abs(at.X - (width - 13)) < 0.001, $"off the pipe at {width}, {step}");
+                }
+            }
+        }
     }
 
     [Fact]
-    public void TheWordFollowsSoftlyAndNeverPassesThePanelsEdge()
+    public void TheWordIsPulledSoftlyAndEasesToAStop()
     {
-        var advances = Enumerable.Repeat(9.0, 20).ToList();
-        var pulls = new (double At, double Speed)[20];
-        double furthest = 0, gap = 0;
+        (double At, double Speed) pull = (0, 0);
+        var last = 0.0;
         for (var frame = 0; frame < 180; frame++)
         {
             // Opens over 0.36 s, stays, and closes again.
             var target = frame < 90 ? Math.Min(1, frame / 22.0) : Math.Max(0, 1 - ((frame - 90) / 22.0));
-            for (var i = 0; i < pulls.Length; i++)
+            pull = StatusMorph.Spring(pull, target, 1.0 / 60);
+            Assert.InRange(pull.At, -0.001, 1.001); // no swing past either end
+            if (frame < 90)
             {
-                pulls[i] = StatusMorph.Spring(pulls[i], target, i / 19.0, 1.0 / 60);
+                Assert.True(pull.At >= last, $"it went back at frame {frame}");
             }
-            gap = Math.Max(gap, pulls[0].At - pulls[^1].At);
-            furthest = Math.Max(furthest, pulls[0].At);
-            var width = 26 + (396 * target);
-            var (start, _) = StatusMorph.WordPlace(40, 20, Math.Clamp(pulls[0].At / 0.5, 0, 1));
-            foreach (var (at, angle) in StatusMorph.Bend(advances, start, [.. pulls.Select(pull => pull.At)], width - 1))
-            {
-                Assert.True(at.X + (9 * Math.Cos(angle)) <= width - 1 + 0.01, $"outside the panel at frame {frame}");
-            }
-            if (frame == 89)
-            {
-                Assert.All(pulls, pull => Assert.Equal((1.0, 0.0), pull)); // open, it rests flat in the bar
-            }
+            last = pull.At;
         }
-        Assert.True(gap > 0.1, "the last letter trails the first");
-        Assert.InRange(furthest, 1.01, 1.15); // a small swing past, then back
-        Assert.All(pulls, pull => Assert.Equal((0.0, 0.0), pull));
+        Assert.Equal((0.0, 0.0), pull);
     }
 }
