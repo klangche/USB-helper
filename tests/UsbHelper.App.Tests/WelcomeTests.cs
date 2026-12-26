@@ -91,6 +91,49 @@ public class WelcomeTests
     }
 
     [Fact]
+    public async Task ThePopupOutlinesTheCardInUse()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(async () =>
+        {
+            var viewModel = Loaded(new SettingsViewModel(), firstStart: true);
+            var window = new MainWindow { DataContext = viewModel };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            async Task<string[]> Outlined()
+            {
+                var shown = window.ShowWelcome();
+                Dispatcher.UIThread.RunJobs();
+                var dialog = window.Dialogs.GetVisualDescendants().OfType<WelcomeWindow>().Last(); // An earlier one may still be fading out.
+                string[] outlined = [.. dialog.GetVisualDescendants().OfType<Button>()
+                    .Where(button => button.IsVisible && button.Classes.Contains("chosen")).Select(button => button.Name!)];
+                dialog.Close();
+                Dispatcher.UIThread.RunJobs();
+                await shown;
+                return outlined;
+            }
+
+            Assert.Empty(await Outlined()); // The first start: nothing is chosen yet.
+            Assert.Equal(["PersonalButton"], await Outlined());
+            viewModel.ChooseUsage(AppSettings.ProAvUsage);
+            Assert.Equal(["ProAvButton"], await Outlined());
+
+            // Any change of the user's own moves the outline to Your setup.
+            viewModel.IncludeThisComputer = true;
+            Assert.Equal(["OwnButton"], await Outlined());
+            viewModel.ChooseUsage(AppSettings.PersonalUsage);
+            viewModel.OperatingSystems[0].IsChecked = true;
+            Assert.Equal(["OwnButton"], await Outlined());
+            viewModel.ChooseUsage(AppSettings.PersonalUsage);
+            viewModel.Computers[0].IsChecked = true;
+            Assert.Equal(["OwnButton"], await Outlined());
+            window.Close();
+            return true;
+        }, CancellationToken.None);
+    }
+
+    [Fact]
     public async Task ThePopupOpensFromSettingsAndAPictureChooses()
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
@@ -105,7 +148,7 @@ public class WelcomeTests
             {
                 var shown = window.ShowWelcome();
                 Dispatcher.UIThread.RunJobs();
-                var dialog = Assert.Single(window.Dialogs.GetVisualDescendants().OfType<WelcomeWindow>());
+                var dialog = window.Dialogs.GetVisualDescendants().OfType<WelcomeWindow>().Last(); // An earlier one may still be fading out.
                 dialog.FindControl<Button>(button)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Dispatcher.UIThread.RunJobs();
                 await shown;
@@ -127,7 +170,7 @@ public class WelcomeTests
                 widest = 0;
                 var shown = window.ShowWelcome();
                 Dispatcher.UIThread.RunJobs();
-                var dialog = Assert.Single(window.Dialogs.GetVisualDescendants().OfType<WelcomeWindow>());
+                var dialog = window.Dialogs.GetVisualDescendants().OfType<WelcomeWindow>().Last(); // An earlier one may still be fading out.
                 if (button == null)
                 {
                     dialog.Close();

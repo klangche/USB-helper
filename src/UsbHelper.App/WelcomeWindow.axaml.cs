@@ -17,9 +17,12 @@ public partial class WelcomeWindow : InAppDialog
     }
 
     /// <param name="ownSetup">What is ticked when it is neither starting point; the third card shows it, as the chosen one.</param>
-    public WelcomeWindow(string? ownSetup)
+    /// <param name="current">The starting point in use, outlined as the chosen one; null at the first start.</param>
+    public WelcomeWindow(string? ownSetup, string? current = null)
     {
         InitializeComponent();
+        PersonalButton.Classes.Set("chosen", current == Settings.AppSettings.PersonalUsage);
+        ProAvButton.Classes.Set("chosen", current == Settings.AppSettings.ProAvUsage);
         if (ownSetup != null)
         {
             Width = 780; // Room for the third card.
