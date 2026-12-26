@@ -329,9 +329,15 @@
       <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
     <!-- A slim, soft scrollbar in one place everywhere: 8 px in from the edge of its card, panel or popup (owner 2026-12-25). -->
+    <!-- It shows while the page scrolls or the pointer is on it, and fades out again (owner 2026-12-26). -->
     <Style Selector="ScrollBar">
       <Setter Property="Margin" Value="0,8,8,8" />
       <Setter Property="Background" Value="Transparent" />
+      <Setter Property="app:ScrollBarFade.IsOn" Value="True" />
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="ScrollBar.scrolled, ScrollBar:pointerover">
+      <Setter Property="Opacity" Value="1" />
     </Style>
     <!-- The status panel already has 8 px of its own inside its edge. -->
     <Style Selector="app|ResultsArea ScrollBar">
