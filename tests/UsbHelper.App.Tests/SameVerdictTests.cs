@@ -49,6 +49,28 @@ public class SameVerdictTests
         Assert.Contains(window.Findings, finding => finding.Header.Contains("Camera", StringComparison.Ordinal));
     }
 
+    // Not measured, this computer has no say: only the ticked system judges, here one that adds nothing.
+    [Theory]
+    [InlineData("windows-intel")]
+    [InlineData("")]
+    public void NotMeasuredThisComputerIsNotInTheVerdict(string ticked)
+    {
+        var files = EmbeddedDatabase.Files();
+        var database = DatabaseFormats.Read(files.Keys.Max(), files[files.Keys.Max()]);
+        var window = new MainViewModel(database, [], new ComputerIdentity("Apple Inc.", "MacBookPro18,2", "Apple M1 Max", "macos-apple-silicon"), () => []);
+        foreach (var option in window.OperatingSystems)
+        {
+            option.IsChecked = option.Profile.Id == ticked;
+        }
+        window.Load(Desk);
+
+        var camera = Flat(window.Roots[0]).Single(row => row.Id == "CAM");
+        Assert.Null(window.ThisComputerRow);
+        Assert.Null(camera.BarWithComputer);
+        Assert.Null(camera.LimitWarning);
+        Assert.NotEqual(ConnectionStatus.Orange, camera.Status);
+    }
+
     // A simulated laptop's built-in hubs colour the row, so they give it the tag too, on this Mac or any other computer.
     [Theory]
     [InlineData(false)]
