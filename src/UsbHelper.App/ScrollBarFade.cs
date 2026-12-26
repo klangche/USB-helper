@@ -52,6 +52,7 @@ public sealed class ScrollBarFade
             bar.SetValue(TimerProperty, timer);
         }
         bar.Classes.Add("scrolled");
+        timer.Interval = Stays * MotionPolicy.Slowdown; // the timer is kept, a screenshot run slows the motion later
         timer.Stop();
         timer.Start();
     }

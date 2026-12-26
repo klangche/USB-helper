@@ -1011,7 +1011,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                     ?? throw new IOException("--tab scrollmotion: nothing scrolls.");
                 var steps = Enumerable.Range(1, 12)
                     .Select(i => (200 + (i * 40), (Action)(() => page.Offset = page.Offset.WithY(i * 25)))).ToArray();
-                await Record(name, 2400, steps);
+                // Back to the top first: the unrecorded run before the recording leaves the page scrolled down.
+                await Record(name, 2400, [(0, () => page.Offset = default), .. steps]);
                 page.Offset = default;
                 break;
             default:
