@@ -36,7 +36,7 @@ internal static class Backdrop
         using (var canvas = new SKCanvas(soft))
         using (var paint = new SKPaint { ImageFilter = SKImageFilter.CreateBlur(1.5f, 1.5f, SKShaderTileMode.Clamp) })
         {
-            canvas.DrawBitmap(source, 0, 0, paint);
+            canvas.DrawBitmap(source, 0, 0, SKSamplingOptions.Default, paint);
         }
         using var data = soft.Encode(SKEncodedImageFormat.Png, 100);
         using var result = new MemoryStream(data.ToArray());

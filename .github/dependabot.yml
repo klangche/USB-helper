@@ -10,12 +10,10 @@ updates:
     groups:
       avalonia:
         patterns: ["Avalonia*"]
+      # The managed package and the native ones must be the same version.
+      skiasharp:
+        patterns: ["SkiaSharp*"]
     ignore:
-      # Their new majors need SkiaSharp 4; Avalonia is still on SkiaSharp 3.
-      - dependency-name: "Svg.Skia"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "PDFtoImage"
-        update-types: ["version-update:semver-major"]
       # These follow the .NET version in global.json.
       - dependency-name: "Microsoft.NET.ILLink.Tasks"
         update-types: ["version-update:semver-major"]
