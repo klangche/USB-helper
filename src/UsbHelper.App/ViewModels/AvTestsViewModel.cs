@@ -1690,16 +1690,23 @@ public sealed class AvTestsViewModel : ObservableObject
         PlayLevel = 0;
         PlayLevelRight = 0;
         Refresh();
+        SpeakerFailed = false;
+        var tests = new List<Task>();
         if (camera)
         {
             await RefreshCamerasAsync();
-            await WithLoad(() => RunCamera(note, cancel), () => CameraText, text => CameraText = text, ChosenCamera?.Name);
+            tests.Add(WithLoad(() => RunCamera(note, cancel), () => CameraText, text => CameraText = text, ChosenCamera?.Name));
         }
+        // Side by side, so both run for the whole target time.
         if (speaker && !cancel.IsCancellationRequested)
         {
-            await WithLoad(() => RunSpeaker(note, cancel), () => SpeakerText, text => SpeakerText = text, Output?.Name);
+            tests.Add(WithLoad(() => RunSpeaker(note, cancel), () => SpeakerText, text => SpeakerText = text, Output?.Name));
         }
+        await Task.WhenAll(tests);
     }
+
+    /// <summary>The speaker of the last round could not play.</summary>
+    public bool SpeakerFailed { get; private set; }
 
     /// <summary>How the computer's processor time is read; replaced in tests.</summary>
     public Func<CpuTimes?> Cpu { get; set; } = SystemLoad.Read;
@@ -1737,6 +1744,14 @@ public sealed class AvTestsViewModel : ObservableObject
         }
     }
 
+    private readonly HashSet<string> described = [];
+
+    /// <summary>A new test starts: each camera's sizes are said once again.</summary>
+    public void NewTest() => described.Clear();
+
+    /// <summary>The line in <see cref="CameraText"/> that lists the camera's sizes, the same in every round.</summary>
+    public string CameraDescription { get; private set; } = "";
+
     private async Task RunCamera(Action<string> note, CancellationToken cancel)
     {
         if (ChosenCamera is not { } device)
@@ -1746,62 +1761,102 @@ public sealed class AvTestsViewModel : ObservableObject
             return;
         }
         // What the camera says it can do first, then what it does at each size tested.
-        var lines = new List<string> { DescribeCamera(device) };
+        CameraDescription = DescribeCamera(device);
+        var lines = new List<string> { CameraDescription };
         CameraText = lines[0];
-        note(lines[0]);
+        if (described.Add(lines[0]))
+        {
+            note(lines[0]);
+        }
         var modes = chosenMode == null ? new List<CameraMode>() : [chosenMode];
         if (modes.Count == 0)
         {
             modes.Add(null!);
         }
+        // Each thing is said once, however often a lost camera is tried again.
+        void Say(string line)
+        {
+            if (!lines.Contains(line))
+            {
+                lines.Add(line);
+                CameraText = string.Join('\n', lines);
+                note(line);
+            }
+        }
         foreach (var mode in modes)
         {
             note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogCameraOpen, device.Name, mode?.ToString() ?? ""));
-            try
+            while (true)
             {
-                var (result, lost, error) = await Watched(device, mode, CameraSeconds, false, ShowPreview, cancel);
-                // The test is over for this size: no picture stays on screen.
-                Preview = null;
-                if (lost)
+                var ended = true;
+                try
                 {
-                    SetLost(device.Name);
-                    lines.Add(string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraLostInRun, device.Name));
-                    Warn(device.Name, Strings.TestsWarnCameraLost);
-                    CameraText = string.Join('\n', lines);
-                    note(lines[^1]);
+                    // Opened once for the whole test, as Preview opens it: every reopening would start the camera's warm-up over.
+                    var (result, lost, error) = await Watched(device, mode, Math.Max(CameraSeconds, RemainingSeconds?.Invoke() ?? 0), false, ShowPreview, cancel);
+                    // The test is over for this size: no picture stays on screen.
+                    Preview = null;
+                    if (lost)
+                    {
+                        SetLost(device.Name);
+                        if (result is { HasFrames: true })
+                        {
+                            Say(DescribeMeasurement(device, result));
+                        }
+                        Warn(device.Name, Strings.TestsWarnCameraLost);
+                        Say(string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraLostInRun, device.Name));
+                    }
+                    else
+                    {
+                        if (error != null)
+                        {
+                            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(error);
+                        }
+                        ended = false;
+                        var measured = result!;
+                        // Stopped before there was anything to measure: nothing is said about the camera.
+                        if (cancel.IsCancellationRequested && !measured.HasFrames)
+                        {
+                            return;
+                        }
+                        var bandwidth = BandwidthOf(device, measured);
+                        if (bandwidth?.TooBig == true)
+                        {
+                            Warn(device.Name, Strings.TestsWarnBandwidth);
+                        }
+                        if (!measured.HasFrames)
+                        {
+                            Warn(device.Name, Strings.TestsWarnNoFrames);
+                        }
+                        else if (measured.Dropped > 0)
+                        {
+                            Warn(device.Name, string.Format(CultureInfo.CurrentCulture, Strings.TestsWarnDropped, measured.Dropped));
+                        }
+                        Say(DescribeMeasurement(device, measured) + Describe(bandwidth));
+                    }
+                }
+                catch (OperationCanceledException)
+                {
                     return;
                 }
-                if (error != null)
+                catch (Exception ex)
                 {
-                    System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(error);
+                    Warn(device.Name, Strings.TestsWarnFailed);
+                    Say(string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraFailed, device.Name, ex.Message));
                 }
-                var measured = result!;
-                var bandwidth = BandwidthOf(device, measured);
-                lines.Add(DescribeMeasurement(device, measured) + Describe(bandwidth));
-                if (bandwidth?.TooBig == true)
+                // A lost or unopenable camera is tried again for as long as the test has time left.
+                if (!ended || cancel.IsCancellationRequested || RemainingSeconds?.Invoke() is not > 1)
                 {
-                    Warn(device.Name, Strings.TestsWarnBandwidth);
+                    break;
                 }
-                if (!measured.HasFrames)
+                try
                 {
-                    Warn(device.Name, Strings.TestsWarnNoFrames);
+                    await Task.Delay(TimeSpan.FromSeconds(1), cancel);
                 }
-                else if (measured.Dropped > 0)
+                catch (OperationCanceledException)
                 {
-                    Warn(device.Name, string.Format(CultureInfo.CurrentCulture, Strings.TestsWarnDropped, measured.Dropped));
+                    return;
                 }
             }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-            catch (Exception ex)
-            {
-                lines.Add(string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraFailed, device.Name, ex.Message));
-                Warn(device.Name, Strings.TestsWarnFailed);
-            }
-            CameraText = string.Join('\n', lines);
-            note(lines[^1]);
         }
     }
 
@@ -1858,6 +1913,7 @@ public sealed class AvTestsViewModel : ObservableObject
         // few seconds when the run has no target time. A recording is made and played back with the Record button.
         var seconds = Math.Max(SpeakerSeconds, RemainingSeconds?.Invoke() ?? 0);
         note(string.Format(CultureInfo.CurrentCulture, Strings.TestsLogPlaying, device.Name));
+        var played = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             // A recording is looped to fill the whole run, like the music.
@@ -1871,9 +1927,18 @@ public sealed class AvTestsViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
+            // Stopped: what was played up to then is still reported.
+            if (played.Elapsed.TotalSeconds >= 1)
+            {
+                SpeakerText = source == SpeakerSource.Tone || lastRecording == null
+                    ? string.Format(CultureInfo.CurrentCulture, Strings.TestsSpeakerPlayed, device.Name, TestTone.Frequency, Math.Floor(played.Elapsed.TotalSeconds))
+                    : string.Format(CultureInfo.CurrentCulture, Strings.TestsSpeakerPlayedBack, device.Name);
+                note(SpeakerText);
+            }
         }
         catch (Exception ex)
         {
+            SpeakerFailed = true;
             SpeakerText = string.Format(CultureInfo.CurrentCulture, Strings.TestsAudioFailed, device.Name, ex.Message);
             Warn(device.Name, Strings.TestsWarnFailed);
             note(SpeakerText);
