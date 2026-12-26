@@ -83,9 +83,16 @@ public class V2ButtonTests
             Dispatcher.UIThread.RunJobs();
             var toggle = shell.GetLogicalDescendants().OfType<ToggleButton>().Single(each => each.Classes.Contains("thiscomputer"));
 
+            Color Face()
+            {
+                Dispatcher.UIThread.RunJobs();
+                return Assert.IsAssignableFrom<ISolidColorBrush>(Assert.IsType<ContentPresenter>(Drawn(toggle), exactMatch: false).Background).Color;
+            }
+            var off = Face();
             Assert.Equal("This computer, not measured", AutomationProperties.GetName(toggle));
             toggle.IsChecked = true;
             Assert.Equal("This computer, measured", AutomationProperties.GetName(toggle));
+            Assert.Equal(off, Face()); // Never blue (owner 2026-12-26).
             window.Close();
         }, CancellationToken.None);
     }

@@ -9,16 +9,14 @@ namespace UsbHelper.App;
 public partial class WelcomeWindow : InAppDialog
 {
     public WelcomeWindow()
-        : this(null, false)
+        : this(null)
     {
     }
 
     /// <param name="ownSetup">What is ticked when it is neither starting point; the third card shows it, as the chosen one.</param>
-    /// <param name="onlyThisComputer">This computer is all that is chosen: its button is drawn switched on.</param>
-    public WelcomeWindow(string? ownSetup, bool onlyThisComputer)
+    public WelcomeWindow(string? ownSetup)
     {
         InitializeComponent();
-        PersonalPreview.Classes.Set("on", onlyThisComputer);
         if (ownSetup != null)
         {
             Width = 780; // Room for the third card.

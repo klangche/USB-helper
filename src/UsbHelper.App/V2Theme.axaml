@@ -135,15 +135,20 @@
       <Setter Property="CornerRadius" Value="18" />
       <Setter Property="Padding" Value="14" />
     </Style>
-    <!-- Measured: a soft blue tint with a blue edge and blue text, not a solid fill. -->
-    <Style Selector="ToggleButton.thiscomputer:checked /template/ ContentPresenter">
-      <Setter Property="Background" Value="#1F007AFF" />
-      <Setter Property="Foreground" Value="#007AFF" />
-      <Setter Property="BorderBrush" Value="#007AFF" />
+    <!-- Never blue (owner 2026-12-26): measured or not, it looks like the button beside it; the words and the tree say which. -->
+    <Style Selector="ToggleButton.thiscomputer /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.thiscomputer:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource V2Pill}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource V2ButtonLine}" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     </Style>
-    <Style Selector="ToggleButton.thiscomputer:checked:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#33007AFF" />
-      <Setter Property="Foreground" Value="#007AFF" />
+    <Style Selector="ToggleButton.thiscomputer:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.thiscomputer:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource V2ButtonHover}" />
+      <Setter Property="BorderBrush" Value="#55007AFF" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.thiscomputer:pressed /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.thiscomputer:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource V2ButtonPress}" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     </Style>
     <Style Selector="ToggleButton.thiscomputer TextBlock.measured">
       <Setter Property="IsVisible" Value="False" />

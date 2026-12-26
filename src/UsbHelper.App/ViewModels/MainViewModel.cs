@@ -661,11 +661,6 @@ public sealed class MainViewModel : ObservableObject
     private bool ProAvSystem(string id) => id == identity.Platform || AlwaysChecked.Contains(id);
 
     /// <summary>
-    /// This computer is all that is chosen, as at a first start, also before the database has ticked it.
-    /// </summary>
-    public bool OnlyThisComputer => (IncludeThisComputer || WelcomeAtStart) && !OperatingSystems.Concat(Computers).Any(option => option.IsChecked);
-
-    /// <summary>
     /// What is ticked, when it is neither of the welcome popup's two starting points, for its third card; else null, also
     /// while the database is not read yet. A long list of computers is cut short.
     /// </summary>

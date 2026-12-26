@@ -34,7 +34,6 @@ public class WelcomeTests
 
         Assert.True(viewModel.IncludeThisComputer);
         Assert.Empty(Ticked(viewModel));
-        Assert.True(viewModel.OnlyThisComputer);
 
         viewModel.ChooseUsage(null);
 
@@ -72,7 +71,6 @@ public class WelcomeTests
         Assert.Null(next.OwnSetup);
         next.IncludeThisComputer = true;
         Assert.StartsWith("This computer, ", next.OwnSetup, StringComparison.Ordinal);
-        Assert.False(next.OnlyThisComputer);
 
         // Its card, like closing the popup, gives no answer: nothing changes.
         var own = Ticked(next);

@@ -45,15 +45,8 @@
         <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
         <Setter Property="BorderThickness" Value="1" />
       </Style>
-      <Style Selector="Button.way Border.preview.on">
-        <Setter Property="Background" Value="#007AFF" />
-        <Setter Property="BorderBrush" Value="#007AFF" />
-      </Style>
       <Style Selector="Button.way Border.preview TextBlock">
         <Setter Property="TextAlignment" Value="Left" />
-      </Style>
-      <Style Selector="Button.way Border.preview.on TextBlock">
-        <Setter Property="Foreground" Value="White" />
       </Style>
     </StackPanel.Styles>
     <TextBlock Text="{x:Static res:Strings.WelcomeText}" TextWrapping="Wrap" />
@@ -67,9 +60,9 @@
           </Canvas>
           <TextBlock Text="{x:Static res:Strings.WelcomePersonal}" FontWeight="SemiBold" FontSize="15" />
           <TextBlock Text="{x:Static res:Strings.WelcomePersonalText}" Opacity="0.8" FontSize="12" MinHeight="68" />
-          <Border x:Name="PersonalPreview" Classes="preview">
+          <Border Classes="preview">
             <StackPanel VerticalAlignment="Center">
-              <TextBlock Text="This computer" FontSize="11" Opacity="0.8" />
+              <TextBlock Text="This computer" FontSize="11" Opacity="0.6" />
               <TextBlock Text="Measured" FontWeight="Medium" />
             </StackPanel>
           </Border>
