@@ -127,7 +127,10 @@
           </StackPanel>
 
           <!-- #399: a heading shows only when something is under it. -->
-          <TextBlock Classes="head" Text="{x:Static res:Strings.Disconnected}" Margin="0,8,0,0" IsVisible="{Binding HasDisconnected}" />
+          <!-- Clear all sits above the rows' own Clear buttons and does what pressing each of them does. -->
+          <Button Content="{x:Static res:Strings.ComputersClearAll}" Command="{Binding ClearAllDisconnected}" IsVisible="{Binding HasDisconnected}"
+                  HorizontalAlignment="Right" Margin="0,8,0,-6" />
+          <TextBlock Classes="head" Text="{x:Static res:Strings.Disconnected}" IsVisible="{Binding HasDisconnected}" />
           <ItemsControl ItemsSource="{Binding Disconnected}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:DisconnectedItem">
