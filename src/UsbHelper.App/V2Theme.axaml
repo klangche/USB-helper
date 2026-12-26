@@ -16,6 +16,10 @@
         <SolidColorBrush x:Key="SystemControlPageBackgroundBaseLowBrush" Color="#F4F7FC" />
         <!-- Depth: the selected tab, the header buttons and the white surfaces float a little above the canvas. -->
         <SolidColorBrush x:Key="V2Pill" Color="#FFFFFF" />
+        <!-- The side menu: nothing, and barely there under the pointer. Both are the pill's own colour, so a fade never
+             passes through grey (Transparent is see-through white). -->
+        <SolidColorBrush x:Key="V2NavClear" Color="#00FFFFFF" />
+        <SolidColorBrush x:Key="V2NavHover" Color="#80FFFFFF" />
         <SolidColorBrush x:Key="V2PillText" Color="#0062CC" />
         <SolidColorBrush x:Key="V2ButtonLine" Color="#D5DCEA" />
         <SolidColorBrush x:Key="V2ButtonHover" Color="#F0F6FF" />
@@ -34,6 +38,10 @@
         <SolidColorBrush x:Key="SystemControlPageBackgroundBaseLowBrush" Color="#202633" />
         <!-- Depth: the selected tab, the header buttons and the white surfaces float a little above the canvas. -->
         <SolidColorBrush x:Key="V2Pill" Color="#2A3242" />
+        <!-- The side menu: nothing, and barely there under the pointer. Both are the pill's own colour, so a fade never
+             passes through grey (Transparent is see-through white). -->
+        <SolidColorBrush x:Key="V2NavClear" Color="#002A3242" />
+        <SolidColorBrush x:Key="V2NavHover" Color="#4D2A3242" />
         <SolidColorBrush x:Key="V2PillText" Color="#4AA3FF" />
         <SolidColorBrush x:Key="V2ButtonLine" Color="#3A4356" />
         <SolidColorBrush x:Key="V2ButtonHover" Color="#323C50" />
@@ -85,6 +93,12 @@
       <Setter Property="Margin" Value="3,3" />
       <Setter Property="FontSize" Value="14" />
       <Setter Property="MinHeight" Value="32" />
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource V2NavClear}" />
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem:pointerover /template/ ContentPresenter, ListBox.nav ListBoxItem:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource V2NavHover}" />
     </Style>
     <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter, ListBox.nav ListBoxItem:selected:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource V2Pill}" />
