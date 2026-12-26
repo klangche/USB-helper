@@ -37,7 +37,7 @@ check "true true false true" installer/Package.wxs release/build-macos-package.s
 pictures() {
   local want=$1 got
   shift
-  got=$(printf '%s\n' "$@" | ./needs-build.sh | tail -n 2 | cut -d= -f2 | paste -sd' ')
+  got=$(printf '%s\n' "$@" | ./needs-build.sh | sed -n '5,6p' | cut -d= -f2 | paste -sd' ')
   if [[ $got != "$want" ]]; then
     echo "FAIL: pictures of $*: got '$got', want '$want'"
     fail=1
@@ -52,6 +52,25 @@ pictures "false true" .github/workflows/macos.yml
 pictures "true true" src/UsbHelper.App/MacNativeMenu.cs
 pictures "true true" .github/actions/screenshot/action.yml
 pictures "true true" global.json
+
+# motions "<names>" file...
+motions() {
+  local want=$1 got
+  shift
+  got=$(printf '%s\n' "$@" | ./needs-build.sh | sed -n 's/^motions=//p')
+  if [[ $got != "$want" ]]; then
+    echo "FAIL: motions of $*: got '$got', want '$want'"
+    fail=1
+  fi
+}
+
+motions none README.md src/UsbHelper.App/ViewModels/MainViewModel.cs src/UsbHelper.Core/Diagnostics/Judge.cs
+motions StatusMotion src/UsbHelper.App/StatusMorph.cs
+motions PopupMotion src/UsbHelper.App/InAppDialog.cs
+motions ScrollMotion src/UsbHelper.App/ScrollBarFade.cs
+motions ThemeMotion src/UsbHelper.App/App.axaml.cs
+motions PopupMotion,ScrollMotion src/UsbHelper.App/Backdrop.cs src/UsbHelper.App/ScrollBarFade.cs
+motions StatusMotion,PopupMotion,ScrollMotion,ThemeMotion src/UsbHelper.App/V2Motion.axaml
 
 [[ $fail == 0 ]] && echo "needs-build: ok"
 exit $fail

@@ -18,6 +18,7 @@ jobs:
       mac: ${{ steps.changes.outputs.mac }}
       linux: ${{ steps.changes.outputs.linux }}
       shots: ${{ steps.changes.outputs.shots }}
+      motions: ${{ steps.changes.outputs.motions }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -64,6 +65,7 @@ jobs:
         with:
           app: dotnet src/UsbHelper.App/bin/Release/net10.0/UsbHelper.dll
           system: windows
+          motions: ${{ needs.changes.outputs.motions }}
 
       # The sample PDF reports a test writes (#231), for reviewing the report's look.
       - uses: actions/upload-artifact@v7

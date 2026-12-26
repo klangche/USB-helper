@@ -18,7 +18,8 @@ MARKER = "<!-- branch-screenshots -->"
 CLOCK = (2150, 1360, 2560, 1440)
 # Views whose text is different on every run: compared only when the pull request touches them.
 NOISY = {"log": r"log", "export": r"export|report|pdf"}
-MOTION_FILES = r"src/UsbHelper\.App/.*(Morph|Motion|Shell|Glide|V2Theme)"
+# The recorded motions. A pull request records only those its files can change (release/needs-build.sh).
+MOTIONS = {"statusmotion": "status panel", "popupmotion": "popup", "scrollmotion": "scroll bar", "thememotion": "light and dark"}
 
 
 def animate(shots):
@@ -26,7 +27,7 @@ def animate(shots):
 
     groups = {}
     for frame in sorted(shots.glob("*.png")):
-        match = re.fullmatch(r"(.+statusmotion)-(\d+)", frame.stem)
+        match = re.fullmatch(r"(.+motion)-(\d+)", frame.stem)
         if match:
             groups.setdefault(match[1], []).append((int(match[2]), frame))
     for name, frames in groups.items():
@@ -93,17 +94,19 @@ def section(shots, base, files, url):
                 Image.open(source).crop(box).save(shots / f"diff-{system}-{view}-{side}.png")
             rows.append(f"| {view} | {image(f'diff-{system}-{view}-before.png', view + ' before')} "
                         f"| {image(f'diff-{system}-{view}-after.png', view + ' after')} |")
-        # Frame timing differs on every run, so motion is not compared: it is shown when motion code is touched.
+        # Frame timing differs on every run, so motion is not compared: what was recorded is shown.
         changed = bool(rows)
-        motion = shots / f"{prefix}statusmotion.webp"
-        if motion.exists() and touches(MOTION_FILES):
+        for kind, title in MOTIONS.items():
+            motion = shots / f"{prefix}{kind}.webp"
+            if not motion.exists():
+                continue
             old = base / motion.name
             if old.exists():
-                (shots / f"diff-{system}-motion-before.webp").write_bytes(old.read_bytes())
-                before_cell = image(f"diff-{system}-motion-before.webp", "motion before")
+                (shots / f"diff-{system}-{kind}-before.webp").write_bytes(old.read_bytes())
+                before_cell = image(f"diff-{system}-{kind}-before.webp", f"{title} before")
             else:
                 before_cell = "new"
-            rows.append(f"| status panel in motion (not compared) | {before_cell} | {image(motion.name, 'motion after')} |")
+            rows.append(f"| {title} in motion (not compared) | {before_cell} | {image(motion.name, f'{title} after')} |")
         sha = os.environ.get("SHA", "")[:7]
         out = [f"<!-- shots:{system} -->", f"#### {label} ({sha})", ""]
         if not changed and touches(r"^src/UsbHelper\.App/"):
