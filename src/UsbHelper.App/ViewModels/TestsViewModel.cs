@@ -537,6 +537,16 @@ public sealed class TestsViewModel : ObservableObject
     /// <summary>Asks the user for notes on the run (a lagging sound, say); null or empty when none. Set by the view.</summary>
     public Func<Task<string?>>? AskNotes { get; set; }
 
+    /// <summary>Preview or Duration was chosen. Leaving Duration stops a run at once, keeping what it measured.</summary>
+    public void ShowView(string view)
+    {
+        if (view == "Preview" && IsRunning)
+        {
+            Stop();
+        }
+        Av.ShowView(view);
+    }
+
     // Stop by the user: saves the run, then asks what they noticed and adds it to the run for the report.
     private async Task StopWithNotesAsync()
     {

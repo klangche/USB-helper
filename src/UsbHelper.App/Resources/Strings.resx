@@ -2675,7 +2675,7 @@ This version keeps running.</value>
     <value>{0}: no frames came. The camera may be covered, in use by another app, or not allowed.</value>
   </data>
   <data name="TestsCameraMeasured" xml:space="preserve">
-    <value>{0}: {1}×{2} delivered, {3:0.0} fps avg (min {7:0.0}, max {8:0.0}) over {4:0.0} s, {5} dropped frames, longest gap {6:0} ms.</value>
+    <value>{0}: {1}×{2} delivered, {3:0.0} fps avg (min {7:0.0}, max {8:0.0}) over {4:0.0} s, {5} missing frames, longest gap {6:0} ms.</value>
   </data>
   <data name="TestsCameraOtherSizes" xml:space="preserve">
     <value>Other sizes</value>
@@ -2717,7 +2717,7 @@ This version keeps running.</value>
     <value>Camera gave no frames</value>
   </data>
   <data name="TestsWarnDropped" xml:space="preserve">
-    <value>Camera dropped {0} frames</value>
+    <value>{0} camera frames missing</value>
   </data>
   <data name="TestsCameraLost" xml:space="preserve">
     <value>Camera lost. No picture is coming from {0}. Check that it is plugged in.</value>
@@ -2777,13 +2777,13 @@ This version keeps running.</value>
     <value>Max</value>
   </data>
   <data name="TestsFpsDropped" xml:space="preserve">
-    <value>Dropped</value>
+    <value>Missing</value>
   </data>
   <data name="TestsFpsWorstGap" xml:space="preserve">
     <value>Worst gap</value>
   </data>
   <data name="TestsCameraLive" xml:space="preserve">
-    <value>FPS&#10;Min: {1:0.0}&#10;Max: {2:0.0}&#10;Average: {0:0.0}&#10;Dropped: {3}&#10;Worst gap: {4:0} ms</value>
+    <value>FPS&#10;Min: {1:0.0}&#10;Max: {2:0.0}&#10;Average: {0:0.0}&#10;Missing: {3}&#10;Worst gap: {4:0} ms</value>
   </data>
   <data name="TestsPictureSkipped" xml:space="preserve">
     <value>Camera picture not drawn and skipped (skipped so far: {0}): {1}</value>
@@ -2834,7 +2834,7 @@ This version keeps running.</value>
     <value>The North Wind and the Sun argued about which of them was stronger. They saw a traveller in a warm cloak and agreed that whoever made him take it off would win. The wind blew hard, but the traveller only pulled his cloak tighter. Then the sun shone gently, and soon the traveller grew warm and took the cloak off. So the wind had to admit that kindness works better than force. Keep reading, slowly and clearly, until you have said enough.</value>
   </data>
   <data name="TestsCameraLiveTip" xml:space="preserve">
-    <value>Counted from the camera's own capture times, not from what is drawn, since the camera was opened. Min and max are the slowest and fastest second. A slow window cannot change it.</value>
+    <value>Counted from the camera's own capture times, not from what is drawn, since the camera was opened. Min and max are the slowest and fastest second. A slow screen cannot change it: a frame that arrived but was not shown still counts. Missing means a frame is not in the camera's own timing; the app cannot tell whether the camera, the cable, a hub or the computer lost it.</value>
   </data>
   <data name="TestsCameraCompressed" xml:space="preserve">
     <value>Format {0}, compressed by the camera.</value>
