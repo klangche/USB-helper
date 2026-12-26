@@ -22,8 +22,8 @@ public sealed record SystemsReport(
 {
     /// <summary>
     /// The connected computer judged with its measured values (#368): its own computer file if the database has one,
-    /// else its operating system and chip; null when it is not known. Not part of <see cref="Overall"/> or
-    /// <see cref="Connections"/>, which stay the ticked profiles'.
+    /// else its operating system and chip; null when it is not known. Part of <see cref="Overall"/> and
+    /// <see cref="Connections"/> with the ticked profiles: the worst of them all.
     /// </summary>
     public ProfileResult? ThisComputer { get; init; }
 }
