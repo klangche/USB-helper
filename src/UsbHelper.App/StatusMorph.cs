@@ -95,43 +95,48 @@ public sealed class StatusMorph : Control
         var shape = new RoundedRect(bar, radius);
         context.DrawRectangle(fill, null, shape);
 
-        // The word turns from reading down (under the capsule) to level (in the bar).
-        var wordAlpha = 1 - (Opening ? Step(0.85, 0.97, open) : Step(0.5, 0.7, open));
-        if (wordAlpha > 0)
+        // The rest of the sentence comes in around the word, which the travelling one below draws.
+        var full = FullText(Brushes.White);
+        var lineTop = (bar.Height - full.Height) / 2;
+        var rest = Opening ? Step(0.93, 1, open) : Step(0.75, 0.95, open);
+        if (rest > 0)
         {
-            var turn = Step(0, 0.7, open);
-            var word = Format(Word, FontWeight.SemiBold, fill);
-            var from = new Point(Left + (CapsuleWidth / 2), bar.Height + 10 + (word.Width / 2));
-            // Where the sentence in the bar has the same word: the start of its first line.
-            var to = new Point(Left + TextInset + (word.Width / 2), ((bar.Height - FullText(Brushes.White).Height) / 2) + (word.Height / 2));
-            var centre = new Point(from.X + ((to.X - from.X) * turn), from.Y + ((to.Y - from.Y) * turn));
-            var origin = new Point(-word.Width / 2, -word.Height / 2);
-            var move = Matrix.CreateRotation((1 - turn) * Math.PI / 2) * Matrix.CreateTranslation(centre.X, centre.Y);
-            using (context.PushOpacity(wordAlpha))
+            if (Word is { Length: > 0 } first && Text?.StartsWith(first, StringComparison.Ordinal) == true)
             {
-                // In its own colour outside the bar, white where it is over the bar: readable all the way.
-                using (context.PushTransform(move))
-                {
-                    context.DrawText(word, origin);
-                }
-                using (context.PushClip(shape))
-                using (context.PushTransform(move))
-                {
-                    context.DrawText(Format(Word, FontWeight.SemiBold, Brushes.White), origin);
-                }
+                full.SetForegroundBrush(Brushes.Transparent, 0, first.Length);
+            }
+            using (context.PushClip(shape))
+            using (context.PushOpacity(rest))
+            {
+                context.DrawText(full, new Point(Left + TextInset, lineTop));
             }
         }
 
-        var textAlpha = Opening ? Step(0.9, 1, open) : Step(0.65, 0.95, open);
-        if (textAlpha > 0)
+        // One word all the way (owner 2026-12-26): its first letter travels from where it stands under the capsule,
+        // reading down, to where it stands in the bar, level, and back.
+        var word = Format(Word, FontWeight.SemiBold, fill);
+        var turn = Step(0, 0.85, open);
+        var (start, angle) = WordPlace(bar.Height, lineTop + (word.Height / 2), turn);
+        var origin = new Point(0, -word.Height / 2);
+        var move = Matrix.CreateRotation(angle) * Matrix.CreateTranslation(start.X, start.Y);
+        // In its own colour outside the bar, white where it is over the bar: readable all the way.
+        using (context.PushTransform(move))
         {
-            var full = FullText(Brushes.White);
-            using (context.PushClip(shape))
-            using (context.PushOpacity(textAlpha))
-            {
-                context.DrawText(full, new Point(Left + TextInset, (bar.Height - full.Height) / 2));
-            }
+            context.DrawText(word, origin);
         }
+        using (context.PushClip(shape))
+        using (context.PushTransform(move))
+        {
+            context.DrawText(Format(Word, FontWeight.SemiBold, Brushes.White), origin);
+        }
+    }
+
+    /// <summary>Where the word's first letter starts and how it is turned: 0 closed (under the capsule, reading down), 1 in the bar.</summary>
+    internal static (Point Start, double Angle) WordPlace(double barHeight, double lineMiddle, double turn)
+    {
+        var closed = new Point(Left + (CapsuleWidth / 2), barHeight + 10);
+        var open = new Point(Left + TextInset, lineMiddle);
+        return (closed + ((open - closed) * turn), (1 - turn) * Math.PI / 2);
     }
 }
 

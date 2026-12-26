@@ -89,4 +89,12 @@ public class StatusRailTests
             return true;
         }, CancellationToken.None);
     }
+
+    // Owner 2026-12-26: the word's first letter travels from where it stands to where it ends, both ways.
+    [Fact]
+    public void TheWordTravelsFromItsFirstLetterToItsPlaceInTheBar()
+    {
+        Assert.Equal((new Point(13, 50), Math.PI / 2), StatusMorph.WordPlace(40, 20, 0)); // under the capsule, reading down
+        Assert.Equal((new Point(18, 20), 0.0), StatusMorph.WordPlace(40, 20, 1)); // where the sentence starts
+    }
 }

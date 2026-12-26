@@ -448,7 +448,7 @@
     <value>Tier {0}, {1} hubs in front</value>
   </data>
   <data name="StatusWithinLimits" xml:space="preserve">
-    <value>Within limits: within every limit of the philosophy, no observed fault</value>
+    <value>Within limits: every limit of the philosophy is met, no observed fault</value>
   </data>
   <data name="StatusNotEnoughEvidence" xml:space="preserve">
     <value>Not enough evidence: no profile, or no limit to judge by</value>
@@ -461,19 +461,19 @@
     <comment>The overall line when a ticked system is grey although the philosophy has a limit for it (#399).</comment>
   </data>
   <data name="StatusAboveRecommendation" xml:space="preserve">
-    <value>Above recommendation: above a recommended value, within the maximum</value>
+    <value>Above recommendation: a recommended value is passed, the maximum is not</value>
   </data>
   <data name="StatusReconnected" xml:space="preserve">
     <value>Reconnected: unplugged and back in this session</value>
   </data>
   <data name="StatusExceedsLimit" xml:space="preserve">
-    <value>Exceeds limit: above a maximum, so it may not work reliably (predicted)</value>
+    <value>Exceeds limit: it may not work reliably (predicted)</value>
   </data>
   <data name="StatusFaultObserved" xml:space="preserve">
     <value>Fault observed: the operating system reports an error on the port or device</value>
   </data>
   <data name="StatusMissing" xml:space="preserve">
-    <value>Missing: seen earlier in this session, no longer present</value>
+    <value>Missing: it was here earlier in this session</value>
   </data>
   <data name="KindDetectedFact" xml:space="preserve">
     <value>Detected</value>
