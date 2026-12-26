@@ -99,34 +99,35 @@ public class StatusRailTests
     }
 
     [Fact]
-    public void TheWordFollowsSoftlyAndNeverPassesThePanelsEdge()
+    public void TheWordRunsLikeAStringRoundTheBendAndNeverPassesThePanelsEdge()
     {
         var advances = Enumerable.Repeat(9.0, 20).ToList();
-        var pulls = new (double At, double Speed)[20];
-        double furthest = 0, gap = 0;
+        (double At, double Speed) pull = (0, 0);
+        var last = 0.0;
         for (var frame = 0; frame < 180; frame++)
         {
             // Opens over 0.36 s, stays, and closes again.
             var target = frame < 90 ? Math.Min(1, frame / 22.0) : Math.Max(0, 1 - ((frame - 90) / 22.0));
-            for (var i = 0; i < pulls.Length; i++)
+            pull = StatusMorph.Spring(pull, target, 1.0 / 60);
+            Assert.InRange(pull.At, -0.001, 1.001); // it eases to a stop, no swing
+            if (frame < 90)
             {
-                pulls[i] = StatusMorph.Spring(pulls[i], target, i / 19.0, 1.0 / 60);
+                Assert.True(pull.At >= last, $"it went back at frame {frame}");
             }
-            gap = Math.Max(gap, pulls[0].At - pulls[^1].At);
-            furthest = Math.Max(furthest, pulls[0].At);
+            last = pull.At;
             var width = 26 + (396 * target);
-            var (start, _) = StatusMorph.WordPlace(40, 20, Math.Clamp(pulls[0].At / 0.5, 0, 1));
-            foreach (var (at, angle) in StatusMorph.Bend(advances, start, [.. pulls.Select(pull => pull.At)], width - 1))
+            var (start, _) = StatusMorph.WordPlace(40, 20, Math.Clamp(pull.At / 0.5, 0, 1));
+            foreach (var (at, angle) in StatusMorph.Bend(advances, start, pull.At, width - 11))
             {
-                Assert.True(at.X + (9 * Math.Cos(angle)) <= width - 1 + 0.01, $"outside the panel at frame {frame}");
-            }
-            if (frame == 89)
-            {
-                Assert.All(pulls, pull => Assert.Equal((1.0, 0.0), pull)); // open, it rests flat in the bar
+                Assert.True(at.X + (9 * Math.Cos(angle)) <= width - 11 + 0.5, $"outside the panel at frame {frame}");
             }
         }
-        Assert.True(gap > 0.1, "the last letter trails the first");
-        Assert.InRange(furthest, 1.01, 1.15); // a small swing past, then back
-        Assert.All(pulls, pull => Assert.Equal((0.0, 0.0), pull));
+        Assert.Equal((0.0, 0.0), pull);
+        // Closed it hangs straight down, open it lies level, and halfway the first letter is level while the last still hangs.
+        Assert.All(StatusMorph.Bend(advances, new Point(13, 50), 0, 15), place => Assert.Equal(Math.PI / 2, place.Angle, 6));
+        Assert.All(StatusMorph.Bend(advances, new Point(18, 20), 1, 411), place => Assert.Equal(0, place.Angle, 6));
+        var halfway = StatusMorph.Bend(advances, new Point(18, 20), 0.5, 411);
+        Assert.Equal(0, halfway[0].Angle, 6);
+        Assert.Equal(Math.PI / 2, halfway[^1].Angle, 6);
     }
 }
