@@ -47,6 +47,32 @@ jobs:
             release/screenshots-animation.sh "shots/$system-light.png" "shots/$system-dark.png" "shots/$system.webp"
           done
 
+      # The status panel in motion, from its frames (the frames themselves are not published).
+      - name: Motion
+        run: |
+          python3 -m pip install -q pillow
+          python3 release/screenshots-compare.py animate shots
+
+      # What differs from the base branch, cropped to it: the pictures go to the branch with the rest.
+      - name: Compare with the base branch
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          mkdir -p before
+          if git fetch -q --depth 1 origin screenshots; then
+            git archive FETCH_HEAD "$BASE" 2>/dev/null | tar -x -C before || echo "No pictures of $BASE yet."
+          fi
+          mkdir -p "before/$BASE"
+          gh api "repos/$GH_REPO/pulls/$PR/files?per_page=100" --paginate --jq '.[].filename' > files.txt
+          # The time makes the images reload.
+          STAMP="${SHA:0:7}-$(date +%s)" python3 release/screenshots-compare.py section shots "before/$BASE" files.txt \
+            "https://raw.githubusercontent.com/$GH_REPO/screenshots/pr/$PR"
+
       - name: Push to the screenshots branch
         env:
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -64,40 +90,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-          BASE: ${{ github.event.pull_request.base.ref }}
         run: |
-          raw="https://raw.githubusercontent.com/$GH_REPO/screenshots"
-          # Both Windows and macOS publish and edit this comment; the time makes the images reload.
-          v=${SHA:0:7}
-          t=$(date +%s)
-          # The tabs this pull request changed, from its file names; the Tree tab is always shown.
-          files=$(gh api "repos/$GH_REPO/pulls/$PR/files" --paginate --jq '.[].filename')
-          tabs=(tree)
-          add() { echo "$files" | grep -qiE "$2" && tabs+=("$1") || true; }
-          add overview 'overview'
-          add tests 'test|audio|camera|speed|mic'
-          add log 'log'
-          add export 'export|report|pdf'
-          add settings 'setting'
-          add about 'about'
-          {
-            echo "<!-- branch-screenshots -->"
-            echo "### Screenshots of ${v}"
-            echo
-            echo "The new design (V2), the tabs this pull request touches, next to \`$BASE\`."
-            echo
-            echo "| Tab | This pull request | \`$BASE\` (latest) |"
-            echo "|---|---|---|"
-            for tab in "${tabs[@]}"; do
-              echo "| $tab | <img src=\"$raw/pr/$PR/windows-dark-$tab.png?v=$v-$t\" alt=\"Windows, $tab\"> <img src=\"$raw/pr/$PR/macos-light-$tab.png?v=$v-$t\" alt=\"macOS, $tab\"> | <img src=\"$raw/$BASE/windows-dark-$tab.png?v=$t\" alt=\"Windows, $tab, $BASE\"> <img src=\"$raw/$BASE/macos-light-$tab.png?v=$t\" alt=\"macOS, $tab, $BASE\"> |"
-            done
-            echo
-            echo "The runners are VMs, so the tree shows their own few USB devices."
-          } > comment.md
-          id=$(gh api "repos/$GH_REPO/issues/$PR/comments" --paginate --jq '[.[] | select(.body | startswith("<!-- branch-screenshots -->"))] | first | .id // empty')
-          if [ -n "$id" ]; then
-            gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -F body=@comment.md
-          else
-            gh api -X POST "repos/$GH_REPO/issues/$PR/comments" -F body=@comment.md
-          fi
+          shopt -s nullglob
+          sections=(section-*.md)
+          [ ${#sections[@]} -gt 0 ] || { echo "No Windows or macOS pictures."; exit 0; }
+          # Windows and macOS each replace their own part of one comment. Should both write at once, the loser writes again.
+          for attempt in 1 2 3; do
+            id=$(gh api "repos/$GH_REPO/issues/$PR/comments" --paginate --jq '[.[] | select(.body | startswith("<!-- branch-screenshots -->"))] | first | .id // empty')
+            : > old.md
+            if [ -n "$id" ]; then gh api "repos/$GH_REPO/issues/comments/$id" --jq .body > old.md; fi
+            python3 release/screenshots-compare.py merge old.md "${sections[@]}" > comment.md
+            if [ -n "$id" ]; then
+              gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -F body=@comment.md --silent
+            else
+              id=$(gh api -X POST "repos/$GH_REPO/issues/$PR/comments" -F body=@comment.md --jq .id)
+            fi
+            sleep $((attempt * 5))
+            now=$(gh api "repos/$GH_REPO/issues/comments/$id" --jq .body | tr -d '\r')
+            kept=true
+            for s in "${sections[@]}"; do [[ $now == *"$(sed -n 2p "$s")"* ]] || kept=false; done
+            $kept && exit 0
+          done
+          echo "::warning::The screenshot comment was overwritten three times."
