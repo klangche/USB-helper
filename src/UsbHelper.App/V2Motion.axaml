@@ -26,6 +26,14 @@
       </Transitions>
     </Setter>
   </Style>
+  <!-- A scrollbar fades in and out. -->
+  <Style Selector="ScrollBar">
+    <Setter Property="Transitions">
+      <Transitions>
+        <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+      </Transitions>
+    </Setter>
+  </Style>
   <!-- The selected tab's pill fades in where it lands. -->
   <Style Selector="ListBox.nav ListBoxItem /template/ ContentPresenter">
     <Setter Property="Transitions">
