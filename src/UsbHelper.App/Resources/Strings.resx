@@ -583,7 +583,8 @@ Keep USB-helper.exe together with the "app" folder next to it, or download USB-h
     <value>OK</value>
   </data>
   <data name="UpdateDownloading" xml:space="preserve">
-    <value>Downloading {0}... {1}%. The app does not restart until you press the button again.</value>
+    <value>Downloading {0}... {1}%
+The app does not restart until you press the button again.</value>
   </data>
   <data name="UpdateFailed" xml:space="preserve">
     <value>The update could not be installed: {0}
