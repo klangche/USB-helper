@@ -370,6 +370,25 @@ public partial class DesignShell : UserControl
         }
     }
 
+    /// <summary>The Compare against menu, for the README clip.</summary>
+    internal void ShowSystems(bool open)
+    {
+        if (open)
+        {
+            OpenCentred("SystemsFlyout");
+        }
+        else
+        {
+            CloseCentred();
+        }
+    }
+
+    /// <summary>What the open Compare against menu draws, or null while it is closed.</summary>
+    internal Control? OpenSystemsMenu =>
+        this.TryFindResource("SystemsFlyout", out var found) && found is Flyout { IsOpen: true, Content: Control content }
+            ? content.FindAncestorOfType<FlyoutPresenter>()
+            : null;
+
     private void OpenCentred(string key)
     {
         if (this.TryFindResource(key, out var found) && found is Avalonia.Controls.Primitives.FlyoutBase flyout)

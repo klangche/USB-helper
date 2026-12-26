@@ -992,6 +992,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         await Task.Delay(TimeSpan.FromSeconds(1));
         switch (view)
         {
+            case "demomotion":
+                await RecordDemo(shell, name);
+                break;
             case "statusmotion":
                 await Record(name, 2000, (200, () => shell.SetRail(true)), (1100, () => shell.SetRail(false)));
                 break;
@@ -1025,7 +1028,10 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     // animation). Drawn at 1280x720, held at that size so the window's own layout passes during the motion do not change it.
     // A runner draws too few frames at the real speed, so every motion is slowed while it is recorded. Once before,
     // unrecorded: the first time lays out and shapes what appears, which would stall the recording.
-    private async Task Record(string name, long length, params (int At, Action Do)[] events)
+    private Task Record(string name, long length, params (int At, Action Do)[] events) => Record(name, length, long.MaxValue, null, events);
+
+    // settle: once that long has passed since an event, the clock jumps to the next one. menu: an open menu to draw on each frame.
+    private async Task Record(string name, long length, long settle, Func<Control?>? menu, (int At, Action Do)[] events)
     {
         if (Content is not Control root)
         {
@@ -1047,14 +1053,20 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             }
             await Task.Delay(TimeSpan.FromMilliseconds(600 * slow));
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            long At() => clock.ElapsedMilliseconds / slow;
+            long skipped = 0, last = 0;
+            long At() => (clock.ElapsedMilliseconds / slow) + skipped;
             var next = 0;
             while (At() < length)
             {
+                if (At() - last > settle)
+                {
+                    skipped += Math.Max(0, (next < events.Length ? events[next].At : length) - At());
+                }
                 var due = At() + 33; // 30 frames a second at the real speed
                 while (next < events.Length && At() >= events[next].At)
                 {
                     events[next++].Do();
+                    last = At();
                 }
                 var picture = new RenderTargetBitmap(new PixelSize((int)ScreenshotLayout.Width, (int)ScreenshotLayout.Height));
                 using (var context = picture.CreateDrawingContext(true))
@@ -1063,6 +1075,10 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 }
                 var at = At();
                 picture.Render(root);
+                if (menu?.Invoke() is { } open)
+                {
+                    DrawMenu(picture, open);
+                }
                 frames.Add((at, picture));
                 await Task.Delay(TimeSpan.FromMilliseconds(Math.Max(1, (due - At()) * slow)));
             }

@@ -31,10 +31,16 @@ runs:
           # Popups and the open panel are hidden states, opened for their own picture. Motion is recorded in the one theme
           # the pull request comment shows.
           views=Tree,Overview,Tests,Log,Export,Settings,About,Status,Welcome,Report,Refresh,Close
+          motions=${MOTIONS:-StatusMotion,PopupMotion,ScrollMotion,ThemeMotion,DemoMotion}
+          # The README clip (DemoMotion) is recorded in both themes; the others only in the one the comment shows.
+          demo=
+          if [[ ",$motions," == *,DemoMotion,* ]]; then demo=,DemoMotion; fi
+          motions=${motions%DemoMotion}
+          motions=${motions%,}
           if { [ "$SYSTEM" = windows ] && [ $theme = dark ]; } || { [ "$SYSTEM" != windows ] && [ $theme = light ]; }; then
-            motions=${MOTIONS:-StatusMotion,PopupMotion,ScrollMotion,ThemeMotion}
-            if [ "$motions" != none ]; then views=$views,$motions; fi
+            if [ -n "$motions" ] && [ "$motions" != none ]; then views=$views,$motions; fi
           fi
+          views=$views$demo
           $PREFIX $APP --screenshot "$PWD/shots/$SYSTEM-$theme.png" --theme "$theme" --design --example --tab "$views"
           # The README shows the plain name, so it follows the Setup tab (the tree).
           cp "shots/$SYSTEM-$theme-tree.png" "shots/$SYSTEM-$theme.png"

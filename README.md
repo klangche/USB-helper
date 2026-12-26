@@ -46,21 +46,21 @@ setup by that model's profile from a reviewed, cited hardware database: how
 many hubs, how deep the tiers, and how many displays.
 
 <!-- The image paths below: "dev/" on the dev branch, "main/" on main. dev never edits the Windows and macOS lines, so a dev to main merge keeps main's. -->
-<p align="center"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/macos.webp" alt="USB-helper on macOS, fading between light and dark"><br>
-<sub>macOS: <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/macos-light.png">Light</a> · <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/macos-dark.png">Dark</a> (full size)</sub></p>
+<p align="center"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/macos-light-demomotion.webp" alt="USB-helper on macOS: systems unticked, this computer measured, the status panel opening and the tree folding"><br>
+<sub>macOS: <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/macos-light-demomotion.webp">Light</a> · <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/macos-dark-demomotion.webp">Dark</a> (clips)</sub></p>
 
 <table>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows.webp" alt="USB-helper on Windows, fading between light and dark"><br>
-      <sub>Windows: <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows-light.png">Light</a> · <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows-dark.png">Dark</a> (full size)</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows-light-demomotion.webp" alt="USB-helper on Windows, going through the pages in the side menu"><br>
+      <sub>Windows: <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows-light-demomotion.webp">Light</a> · <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows-dark-demomotion.webp">Dark</a> (clips)</sub></td>
 <!-- linux-preview:start (dev only: the "linux-preview" check stops this block from reaching main until Linux is released) -->
-    <td align="center"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/linux.webp" alt="USB-helper on Linux, in development, fading between light and dark"><br>
-      <sub>Linux, in development: <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/linux-light.png">Light</a> · <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/linux-dark.png">Dark</a> (full size)</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/linux-light-demomotion.webp" alt="USB-helper on Linux, in development: the Tests page, preview and duration test"><br>
+      <sub>Linux, in development: <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/linux-light-demomotion.webp">Light</a> · <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/linux-dark-demomotion.webp">Dark</a> (clips)</sub></td>
 <!-- linux-preview:end -->
   </tr>
 </table>
 
-The app follows the system's dark or light mode, and the pictures above fade between the two. They are taken by CI
+The app follows the system's dark or light mode; each clip above is there in both. CI records them
 from the latest `dev`, so they show the app as it is being built. The setup in them is an example, not the CI machine: the same desk on every system (a USB4 dock with a webcam, a capture card, a
 USB audio interface and a Bluetooth headset transmitter), on a MacBook Pro 16 for macOS and an ASUS ExpertBook for Windows and Linux.
 
