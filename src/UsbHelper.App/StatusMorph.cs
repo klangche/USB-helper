@@ -99,7 +99,8 @@ public sealed class StatusMorph : Control
         var lineTop = (bar.Height - full.Height) / 2;
 
         // The rest of the sentence rides on the sheet: the moving edge uncovers it and covers it again, softly.
-        var shown = Step(0.5, 0.75, open);
+        var letters = Letters(fill);
+        var shown = Step(0.8, 0.99, Math.Min(open, pulls.Min(pull => (double?)pull.At) ?? open));
         if (shown > 0)
         {
             if (Word is { Length: > 0 } first && Text?.StartsWith(first, StringComparison.Ordinal) == true)
@@ -115,11 +116,12 @@ public sealed class StatusMorph : Control
         }
 
         // One word all the way (owner 2026-12-26): from under the capsule, reading down, to the start of the sentence.
-        // The moving edge drags and pushes it, so it bends on the way and never leaves the panel.
-        var letters = Letters(fill);
-        var anchored = Step(0, 0.5, open);
+        // The moving edge drags and pushes it like something soft: each letter follows a little later than the one before,
+        // so the word stretches and bends as it is pulled out, bunches as it is pushed in, settles, and never leaves the panel.
+        var follow = pulls.Select(pull => pull.At).ToArray();
+        var anchored = Step(0, 0.5, follow.Length > 0 ? follow[0] : open);
         var (start, _) = WordPlace(bar.Height, lineTop + (letters.Height / 2), anchored);
-        var places = Bend(letters.Advances, start, open, Bounds.Width - 1);
+        var places = Bend(letters.Advances, start, follow, Bounds.Width - 7); // room for a turned letter's height
         // In its own colour outside the bar, white where it is over the bar: readable all the way.
         DrawLetters(context, letters.InColour, places, letters.Height);
         using (context.PushClip(shape))
@@ -145,10 +147,81 @@ public sealed class StatusMorph : Control
 
     private Glyphs? glyphs;
 
+    // How far out each letter is (0 closed, 1 open) and how fast it is going: a spring behind the panel's edge.
+    private (double At, double Speed)[] pulls = [];
+    private TimeSpan? lastFrame;
+    private bool following;
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property != BoundsProperty)
+        {
+            return;
+        }
+        if (MotionPolicy.Reduced || TopLevel.GetTopLevel(this) is not { } top)
+        {
+            pulls = []; // Reduce Motion: the word is simply where it belongs.
+        }
+        else if (!following)
+        {
+            following = true;
+            lastFrame = null;
+            top.RequestAnimationFrame(Frame);
+        }
+    }
+
+    private void Frame(TimeSpan now)
+    {
+        var passed = lastFrame is { } last ? (now - last).TotalSeconds / MotionPolicy.Slowdown : 1.0 / 60;
+        lastFrame = now;
+        following = Advance(passed) && TopLevel.GetTopLevel(this) != null;
+        InvalidateVisual();
+        if (following)
+        {
+            TopLevel.GetTopLevel(this)!.RequestAnimationFrame(Frame);
+        }
+    }
+
+    /// <summary>Moves every letter's spring on by <paramref name="seconds"/>; false once all of them rest.</summary>
+    internal bool Advance(double seconds)
+    {
+        var target = Openness(Bounds.Width);
+        var moving = false;
+        for (var i = 0; i < pulls.Length; i++)
+        {
+            pulls[i] = Spring(pulls[i], target, i / Math.Max(1.0, pulls.Length - 1), seconds);
+            moving |= pulls[i] != (target, 0);
+        }
+        return moving;
+    }
+
+    /// <summary>
+    /// One letter pulled towards <paramref name="target"/>: the further back in the word (0 first, 1 last) the softer the
+    /// pull, so it trails; it swings a little past and settles.
+    /// </summary>
+    internal static (double At, double Speed) Spring((double At, double Speed) pull, double target, double back, double seconds)
+    {
+        var stiffness = 38 - (22 * back);
+        const double Damping = 0.55;
+        // Small steps, and a stall of the machine moves it a twentieth of a second at most.
+        for (var left = Math.Min(seconds, 0.05); left > 0; left -= 1.0 / 240)
+        {
+            var step = Math.Min(left, 1.0 / 240);
+            pull.Speed += ((stiffness * stiffness * (target - pull.At)) - (2 * Damping * stiffness * pull.Speed)) * step;
+            pull.At += pull.Speed * step;
+        }
+        return Math.Abs(target - pull.At) < 0.002 && Math.Abs(pull.Speed) < 0.05 ? (target, 0) : pull;
+    }
+
     // The word letter by letter, laid out once per word and colour: a moving frame only places them.
     private Glyphs Letters(IBrush fill)
     {
         var word = Word ?? "";
+        if (pulls.Length != word.Length)
+        {
+            pulls = [.. Enumerable.Repeat((Openness(Bounds.Width), 0.0), word.Length)];
+        }
         if (glyphs is { } made && made.Word == word && made.Fill == fill)
         {
             return made;
@@ -171,24 +244,31 @@ public sealed class StatusMorph : Control
     }
 
     /// <summary>
-    /// Where each letter stands and how it is turned. The letters follow one another: the first turns first and the rest
-    /// trail behind it, and a letter that would pass <paramref name="right"/> (the panel's edge) turns down instead.
+    /// Where each letter stands and how it is turned, from how far out that letter is. Letters that run ahead of each other
+    /// pull the word longer, letters that lag behind bunch it up, and a letter that would pass <paramref name="right"/>
+    /// (the panel's edge) turns down instead.
     /// </summary>
-    internal static (Point At, double Angle)[] Bend(IReadOnlyList<double> advances, Point start, double open, double right)
+    internal static (Point At, double Angle)[] Bend(IReadOnlyList<double> advances, Point start, IReadOnlyList<double> follow, double right)
     {
         var places = new (Point At, double Angle)[advances.Count];
         var at = start;
         for (var i = 0; i < places.Length; i++)
         {
-            var lag = 0.2 * i / Math.Max(1, places.Length - 1);
-            var angle = (1 - Step(lag, lag + 0.4, open)) * Math.PI / 2;
+            var open = follow[i];
+            // Past an end it swings on a little, as far as its spring carries it.
+            var swing = open - Math.Clamp(open, 0, 1);
+            var angle = ((1 - Step(0, 0.55, open)) * Math.PI / 2) - (1.6 * swing);
+            var stretch = i == 0 ? 0 : Math.Clamp(0.8 * (follow[i - 1] - open) * (places.Length - 1), -0.12, 0.16);
+            var advance = advances[i] * (1 + stretch);
             var room = right - at.X;
-            if (open < 1 && advances[i] * Math.Cos(angle) > room)
+            // A bunched letter is still drawn at its own width.
+            var reach = Math.Max(advance, advances[i]);
+            if (reach * Math.Cos(angle) > room)
             {
-                angle = Math.Acos(Math.Clamp(room / advances[i], 0, 1));
+                angle = Math.Acos(Math.Clamp(room / reach, 0, 1));
             }
             places[i] = (at, angle);
-            at += new Point(Math.Cos(angle), Math.Sin(angle)) * advances[i];
+            at += new Point(Math.Cos(angle), Math.Sin(angle)) * advance;
         }
         return places;
     }

@@ -99,20 +99,34 @@ public class StatusRailTests
     }
 
     [Fact]
-    public void TheWordBendsAtThePanelsEdgeAndNeverPassesIt()
+    public void TheWordFollowsSoftlyAndNeverPassesThePanelsEdge()
     {
         var advances = Enumerable.Repeat(9.0, 20).ToList();
-        for (var step = 0; step <= 100; step++)
+        var pulls = new (double At, double Speed)[20];
+        double furthest = 0, gap = 0;
+        for (var frame = 0; frame < 180; frame++)
         {
-            var open = step / 100.0;
-            var width = 26 + (396 * open);
-            var (start, _) = StatusMorph.WordPlace(40, 20, Math.Min(1, open / 0.5));
-            foreach (var (at, angle) in StatusMorph.Bend(advances, start, open, width - 1))
+            // Opens over 0.36 s, stays, and closes again.
+            var target = frame < 90 ? Math.Min(1, frame / 22.0) : Math.Max(0, 1 - ((frame - 90) / 22.0));
+            for (var i = 0; i < pulls.Length; i++)
             {
-                Assert.True(at.X + (9 * Math.Cos(angle)) <= width - 1 + 0.01, $"outside the panel at {open}");
+                pulls[i] = StatusMorph.Spring(pulls[i], target, i / 19.0, 1.0 / 60);
+            }
+            gap = Math.Max(gap, pulls[0].At - pulls[^1].At);
+            furthest = Math.Max(furthest, pulls[0].At);
+            var width = 26 + (396 * target);
+            var (start, _) = StatusMorph.WordPlace(40, 20, Math.Clamp(pulls[0].At / 0.5, 0, 1));
+            foreach (var (at, angle) in StatusMorph.Bend(advances, start, [.. pulls.Select(pull => pull.At)], width - 1))
+            {
+                Assert.True(at.X + (9 * Math.Cos(angle)) <= width - 1 + 0.01, $"outside the panel at frame {frame}");
+            }
+            if (frame == 89)
+            {
+                Assert.All(pulls, pull => Assert.Equal((1.0, 0.0), pull)); // open, it rests flat in the bar
             }
         }
-        // In the open bar it lies flat.
-        Assert.All(StatusMorph.Bend(advances, new Point(18, 20), 1, 421), place => Assert.Equal(0, place.Angle));
+        Assert.True(gap > 0.1, "the last letter trails the first");
+        Assert.InRange(furthest, 1.01, 1.15); // a small swing past, then back
+        Assert.All(pulls, pull => Assert.Equal((0.0, 0.0), pull));
     }
 }
