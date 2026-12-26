@@ -10,7 +10,7 @@ namespace UsbHelper.App;
 /// <c>--tab</c> (V2) takes one screenshot per named tab (Tree, Overview, Tests, Log, Export, Settings, About), the file name getting <c>-tab</c> before its extension.
 /// It also takes <c>Status</c> (the panel open), the popups <c>Welcome</c>, <c>Report</c>, <c>Refresh</c> and <c>Close</c>, and
 /// <c>StatusMotion</c>, <c>PopupMotion</c>, <c>ScrollMotion</c>, <c>ThemeMotion</c> (frames of the panel, a popup, a scrollbar and
-/// light and dark in motion).
+/// light and dark in motion), and <c>DemoMotion</c> (the README clip, DemoClips).
 /// </summary>
 public sealed record ScreenshotRequest(string File, ThemeVariant Theme, bool Design = false, IReadOnlyList<string>? Tabs = null, bool Example = false)
 {

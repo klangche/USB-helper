@@ -19,7 +19,7 @@ CLOCK = (2150, 1360, 2560, 1440)
 # Views whose text is different on every run: compared only when the pull request touches them.
 NOISY = {"log": r"log", "export": r"export|report|pdf"}
 # The recorded motions. A pull request records only those its files can change (release/needs-build.sh).
-MOTIONS = {"statusmotion": "status panel", "popupmotion": "popup", "scrollmotion": "scroll bar", "thememotion": "light and dark"}
+MOTIONS = {"statusmotion": "status panel", "popupmotion": "popup", "scrollmotion": "scroll bar", "thememotion": "light and dark", "demomotion": "README clip"}
 
 
 def animate(shots):
@@ -31,6 +31,7 @@ def animate(shots):
         if match:
             groups.setdefault(match[1], []).append((int(match[2]), frame))
     for name, frames in groups.items():
+        frames.sort()  # by time: a clip over ten seconds has longer numbers, which sort wrong as names
         times = [at for at, _ in frames]
         # Each frame stays until the next was taken; the last one rests before the loop starts again.
         durations = [max(20, later - at) for at, later in zip(times, times[1:])] + [800]

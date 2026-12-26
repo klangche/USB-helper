@@ -8,7 +8,7 @@ fail=0
 check() {
   local want=$1 got
   shift
-  got=$(printf '%s\n' "$@" | ./needs-build.sh | head -n 4 | cut -d= -f2 | paste -sd' ')
+  got=$(printf '%s\n' "$@" | ./needs-build.sh | sed -n '1,4p' | cut -d= -f2 | paste -sd' ')
   if [[ $got != "$want" ]]; then
     echo "FAIL: $*: got '$got', want '$want'"
     fail=1
@@ -71,6 +71,7 @@ motions ScrollMotion src/UsbHelper.App/ScrollBarFade.cs
 motions ThemeMotion src/UsbHelper.App/App.axaml.cs
 motions PopupMotion,ScrollMotion src/UsbHelper.App/Backdrop.cs src/UsbHelper.App/ScrollBarFade.cs
 motions StatusMotion,PopupMotion,ScrollMotion,ThemeMotion src/UsbHelper.App/V2Motion.axaml
+motions DemoMotion src/UsbHelper.App/DemoClips.cs
 
 [[ $fail == 0 ]] && echo "needs-build: ok"
 exit $fail

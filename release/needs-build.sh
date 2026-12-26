@@ -12,16 +12,17 @@
 set -euo pipefail
 
 windows=false mac=false linux=false app=false shots=false macshots=false
-status='' popup='' scroll='' theme=''
+status='' popup='' scroll='' theme='' demo=''
 while IFS= read -r file || [[ -n $file ]]; do
   # The motions this file can change.
   case $file in
-    .github/actions/screenshot/* | .github/workflows/screenshots-publish.yml) status=1 popup=1 scroll=1 theme=1 ;;
+    .github/actions/screenshot/* | .github/workflows/screenshots-publish.yml) status=1 popup=1 scroll=1 theme=1 demo=1 ;;
     src/UsbHelper.App/*)
       case ${file#src/UsbHelper.App/} in *Motion* | *V2Theme*) status=1 popup=1 scroll=1 theme=1 ;; esac
       case ${file#src/UsbHelper.App/} in *Morph* | *DesignShell* | *Glide*) status=1 ;; esac
       case ${file#src/UsbHelper.App/} in *InAppDialog* | *Backdrop*) popup=1 ;; esac
       case ${file#src/UsbHelper.App/} in *ScrollBar*) scroll=1 ;; esac
+      case ${file#src/UsbHelper.App/} in DemoClips*) demo=1 ;; esac
       case ${file#src/UsbHelper.App/} in *MainWindow* | App.axaml*) theme=1 ;; esac
       ;;
   esac
@@ -56,6 +57,6 @@ while IFS= read -r file || [[ -n $file ]]; do
   esac
 done
 
-motions=${status:+StatusMotion,}${popup:+PopupMotion,}${scroll:+ScrollMotion,}${theme:+ThemeMotion,}
+motions=${status:+StatusMotion,}${popup:+PopupMotion,}${scroll:+ScrollMotion,}${theme:+ThemeMotion,}${demo:+DemoMotion,}
 motions=${motions%,}
 printf 'windows=%s\nmac=%s\nlinux=%s\napp=%s\nshots=%s\nmacshots=%s\nmotions=%s\n' "$windows" "$mac" "$linux" "$app" "$shots" "$macshots" "${motions:-none}"

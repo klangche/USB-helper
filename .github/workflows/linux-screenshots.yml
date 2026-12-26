@@ -1,5 +1,5 @@
 # Linux screenshots (light and dark, every tab) on a virtual screen, for pull requests and for pushes to main and dev, which also
-# get the fading WebP in screenshots-publish.yml. Linux is not released yet: this never blocks anything.
+# get the README clips through screenshots-publish.yml. Linux is not released yet: this never blocks anything.
 name: Linux screenshots
 
 on:
