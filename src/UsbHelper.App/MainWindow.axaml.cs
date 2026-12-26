@@ -338,7 +338,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             BackdropLayer.IsVisible = true;
             if (!MotionPolicy.Reduced)
             {
-                BackdropLayer.Transitions = [new Avalonia.Animation.DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(180) }];
+                BackdropLayer.Transitions = [new Avalonia.Animation.DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(180) * MotionPolicy.Slowdown }];
                 Avalonia.Threading.Dispatcher.UIThread.Post(() => BackdropLayer.Opacity = 1);
             }
         }
@@ -507,9 +507,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             change();
             return;
         }
-        DesignSwitch.Transitions = [new Avalonia.Animation.DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(140) }];
+        DesignSwitch.Transitions = [new Avalonia.Animation.DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(140) * MotionPolicy.Slowdown }];
         DesignSwitch.Opacity = 0;
-        await Task.Delay(160);
+        await Task.Delay(TimeSpan.FromMilliseconds(160) * MotionPolicy.Slowdown);
         change();
         DesignSwitch.Opacity = 1;
     }
@@ -946,11 +946,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     // shows something hidden opens it, takes the picture and closes it again.
     private async Task ScreenshotView(DesignShell shell, string view, string name)
     {
-        if (view == "statusmotion")
+        if (view.EndsWith("motion", StringComparison.Ordinal))
         {
-            shell.ShowTab("Setup");
-            await Task.Delay(TimeSpan.FromSeconds(1));
-            await RecordStatusPanel(shell, name);
+            await RecordMotion(shell, view, name);
             return;
         }
         InAppDialog? dialog = view switch
@@ -984,44 +982,77 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
     }
 
-    // The status panel opening and closing, slowed down, as frames named after their time at the real speed in milliseconds
-    // (release/screenshots-compare.py makes the animation). Drawn at 1280x720, held at that size so the window's own
-    // layout passes during the motion do not change it.
-    private async Task RecordStatusPanel(DesignShell shell, string name)
+    // The motions the pull request pictures record: what is shown, what happens at which time (milliseconds at the real
+    // speed) and how long it takes.
+    private async Task RecordMotion(DesignShell shell, string view, string name)
+    {
+        var tab = view == "scrollmotion" ? "Settings" : "Setup";
+        shell.ShowTab(tab);
+        await Task.Delay(TimeSpan.FromSeconds(1));
+        switch (view)
+        {
+            case "statusmotion":
+                await Record(name, 2000, (200, () => shell.SetRail(true)), (1100, () => shell.SetRail(false)));
+                break;
+            case "popupmotion":
+                var dialog = new WelcomeWindow();
+                await Record(name, 1400, (200, () => _ = dialog.ShowDialog(this)), (1100, () => dialog.Close()));
+                break;
+            case "thememotion" when Application.Current is { } app:
+                var theme = app.RequestedThemeVariant;
+                var other = theme == ThemeVariant.Dark ? ThemeVariant.Light : ThemeVariant.Dark;
+                await Record(name, 2000, (200, () => FadeThrough(() => app.RequestedThemeVariant = other)),
+                    (1100, () => FadeThrough(() => app.RequestedThemeVariant = theme)));
+                break;
+            case "scrollmotion":
+                // The page that scrolls furthest on the tab: down in small steps, then the bar is left to fade out.
+                var page = this.GetVisualDescendants().OfType<ScrollViewer>().Where(s => s.IsEffectivelyVisible)
+                    .MaxBy(s => s.Extent.Height - s.Viewport.Height)
+                    ?? throw new IOException("--tab scrollmotion: nothing scrolls.");
+                var steps = Enumerable.Range(1, 12)
+                    .Select(i => (200 + (i * 40), (Action)(() => page.Offset = page.Offset.WithY(i * 25)))).ToArray();
+                await Record(name, 2400, steps);
+                page.Offset = default;
+                break;
+            default:
+                throw new IOException($"--tab {view}: there is no such motion.");
+        }
+    }
+
+    // Frames named after their time at the real speed in milliseconds (release/screenshots-compare.py makes the
+    // animation). Drawn at 1280x720, held at that size so the window's own layout passes during the motion do not change it.
+    // A runner draws too few frames at the real speed, so every motion is slowed while it is recorded. Once before,
+    // unrecorded: the first time lays out and shapes what appears, which would stall the recording.
+    private async Task Record(string name, long length, params (int At, Action Do)[] events)
     {
         if (Content is not Control root)
         {
             return;
         }
+        const int slow = 8;
         var (width, height, horizontal, vertical) = (root.Width, root.Height, root.HorizontalAlignment, root.VerticalAlignment);
         (root.Width, root.Height) = (ScreenshotLayout.Width, ScreenshotLayout.Height);
         (root.HorizontalAlignment, root.VerticalAlignment) = (Avalonia.Layout.HorizontalAlignment.Left, Avalonia.Layout.VerticalAlignment.Top);
         var frames = new List<(long At, RenderTargetBitmap Picture)>();
+        MotionPolicy.Slowdown = slow;
+        SlowStyles(slow);
         try
         {
-            // A runner draws too few frames at the real speed: the panel is recorded slowed, and the frames are named by their
-            // time at the real speed. Once before, unrecorded: the first opening lays out and shapes the panel, which would
-            // stall the recording.
-            var slow = MotionPolicy.Slowdown = 8;
-            shell.SetRail(true);
-            await Task.Delay(TimeSpan.FromMilliseconds(600 * slow));
-            shell.SetRail(false);
+            foreach (var (_, action) in events)
+            {
+                action();
+                await Task.Delay(TimeSpan.FromMilliseconds(100 * slow));
+            }
             await Task.Delay(TimeSpan.FromMilliseconds(600 * slow));
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            var open = false;
-            var closed = false;
-            long At() => (long)(clock.ElapsedMilliseconds / slow);
-            while (At() < 2000)
+            long At() => clock.ElapsedMilliseconds / slow;
+            var next = 0;
+            while (At() < length)
             {
                 var due = At() + 33; // 30 frames a second at the real speed
-                if (!open && At() >= 200)
+                while (next < events.Length && At() >= events[next].At)
                 {
-                    shell.SetRail(open = true);
-                }
-                if (!closed && At() >= 1100)
-                {
-                    shell.SetRail(false);
-                    closed = true;
+                    events[next++].Do();
                 }
                 var picture = new RenderTargetBitmap(new PixelSize((int)ScreenshotLayout.Width, (int)ScreenshotLayout.Height));
                 using (var context = picture.CreateDrawingContext(true))
@@ -1042,8 +1073,32 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         finally
         {
             MotionPolicy.Slowdown = 1;
+            SlowStyles(1.0 / slow);
             frames.ForEach(frame => frame.Picture.Dispose());
             (root.Width, root.Height, root.HorizontalAlignment, root.VerticalAlignment) = (width, height, horizontal, vertical);
+        }
+    }
+
+    // The durations in V2Motion.axaml, on the window, the page and the dialog layer.
+    private void SlowStyles(double factor)
+    {
+        var done = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        foreach (var include in new Control[] { this, DesignRoot, DialogLayer }
+            .SelectMany(owner => owner.Styles).OfType<Avalonia.Markup.Xaml.Styling.StyleInclude>()
+            .Where(include => include.Source?.OriginalString.EndsWith("V2Motion.axaml", StringComparison.Ordinal) == true))
+        {
+            foreach (var style in ((Styles)include.Loaded).OfType<Style>())
+            {
+                foreach (var animation in style.Animations.OfType<Avalonia.Animation.Animation>().Where(done.Add))
+                {
+                    animation.Duration *= factor;
+                }
+                foreach (var transition in style.Setters.OfType<Setter>().Select(setter => setter.Value).OfType<Avalonia.Animation.Transitions>()
+                    .SelectMany(transitions => transitions).OfType<Avalonia.Animation.TransitionBase>().Where(done.Add))
+                {
+                    transition.Duration *= factor;
+                }
+            }
         }
     }
 

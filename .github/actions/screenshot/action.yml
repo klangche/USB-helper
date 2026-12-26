@@ -26,7 +26,7 @@ runs:
           # Popups and the open panel are hidden states, opened for their own picture. Motion is recorded in the one theme
           # the pull request comment shows.
           views=Tree,Overview,Tests,Log,Export,Settings,About,Status,Welcome,Report,Refresh,Close
-          if { [ "$SYSTEM" = windows ] && [ $theme = dark ]; } || { [ "$SYSTEM" != windows ] && [ $theme = light ]; }; then views=$views,StatusMotion; fi
+          if { [ "$SYSTEM" = windows ] && [ $theme = dark ]; } || { [ "$SYSTEM" != windows ] && [ $theme = light ]; }; then views=$views,StatusMotion,PopupMotion,ScrollMotion,ThemeMotion; fi
           $PREFIX $APP --screenshot "$PWD/shots/$SYSTEM-$theme.png" --theme "$theme" --design --example --tab "$views"
           # The README shows the plain name, so it follows the Setup tab (the tree).
           cp "shots/$SYSTEM-$theme-tree.png" "shots/$SYSTEM-$theme.png"
