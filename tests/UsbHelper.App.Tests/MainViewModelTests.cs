@@ -1729,7 +1729,12 @@ public class MainViewModelTests
     [InlineData(StatusLabel.FaultObserved, "fault observed")]
     [InlineData(StatusLabel.Missing, "missing")]
     [InlineData(StatusLabel.NotEnoughEvidence, "not enough evidence")]
-    public void EachResultHasItsWord(StatusLabel label, string word) => Assert.Equal(word, StatusColors.Word(label));
+    public void EachResultHasItsWord(StatusLabel label, string word)
+    {
+        Assert.Equal(word, StatusColors.Word(label));
+        // The closed status rail shows the sentence up to its colon: the same word, with its capital (owner 2026-12-26).
+        Assert.StartsWith(char.ToUpperInvariant(word[0]) + word[1..] + ":", StatusColors.Text(label), StringComparison.Ordinal);
+    }
 
     [Fact]
     public void DisplayCountIsReadOnEveryRefreshAndShownWhenExceeded()

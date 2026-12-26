@@ -27,7 +27,7 @@ public sealed class StatusMorph : Control
     static StatusMorph()
     {
         AffectsRender<StatusMorph>(WordProperty, TextProperty, FillProperty);
-        AffectsMeasure<StatusMorph>(TextProperty);
+        AffectsMeasure<StatusMorph>(TextProperty, WordProperty);
         // The words are drawn, so a screen reader gets them from the name.
         TextProperty.Changed.AddClassHandler<StatusMorph>((morph, e) => AutomationProperties.SetName(morph, e.NewValue as string ?? ""));
     }
@@ -55,6 +55,11 @@ public sealed class StatusMorph : Control
     {
         var full = Format(Text, FontWeight.Medium, brush);
         full.MaxTextWidth = TextWidth;
+        // It starts with the word of the closed rail, set the same, so the travelling word lands right on it.
+        if (Word is { Length: > 0 } word && Text?.StartsWith(word, StringComparison.Ordinal) == true)
+        {
+            full.SetFontWeight(FontWeight.SemiBold, 0, word.Length);
+        }
         return full;
     }
 
@@ -97,7 +102,8 @@ public sealed class StatusMorph : Control
             var turn = Step(0, 0.7, open);
             var word = Format(Word, FontWeight.SemiBold, fill);
             var from = new Point(Left + (CapsuleWidth / 2), bar.Height + 10 + (word.Width / 2));
-            var to = new Point(Left + TextInset + (word.Width / 2), bar.Height / 2);
+            // Where the sentence in the bar has the same word: the start of its first line.
+            var to = new Point(Left + TextInset + (word.Width / 2), ((bar.Height - FullText(Brushes.White).Height) / 2) + (word.Height / 2));
             var centre = new Point(from.X + ((to.X - from.X) * turn), from.Y + ((to.Y - from.Y) * turn));
             var origin = new Point(-word.Width / 2, -word.Height / 2);
             var move = Matrix.CreateRotation((1 - turn) * Math.PI / 2) * Matrix.CreateTranslation(centre.X, centre.Y);
