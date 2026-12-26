@@ -95,8 +95,9 @@ jobs:
           sections=(section-*.md)
           [ ${#sections[@]} -gt 0 ] || { echo "No Windows or macOS pictures."; exit 0; }
           # Windows and macOS each replace their own part of one comment. Should both write at once, the loser writes again.
+          first() { gh api "repos/$GH_REPO/issues/$PR/comments" --paginate --jq '.[] | select(.body | startswith("<!-- branch-screenshots -->")) | .id' | head -n 1; }
           for attempt in 1 2 3; do
-            id=$(gh api "repos/$GH_REPO/issues/$PR/comments" --paginate --jq '[.[] | select(.body | startswith("<!-- branch-screenshots -->"))] | first | .id // empty')
+            id=$(first)
             : > old.md
             if [ -n "$id" ]; then gh api "repos/$GH_REPO/issues/comments/$id" --jq .body > old.md; fi
             python3 release/screenshots-compare.py merge old.md "${sections[@]}" > comment.md
@@ -106,6 +107,11 @@ jobs:
               id=$(gh api -X POST "repos/$GH_REPO/issues/$PR/comments" -F body=@comment.md --jq .id)
             fi
             sleep $((attempt * 5))
+            # Both may have posted a first comment: the later one goes, and its part is written into the earlier.
+            if [ "$(first)" != "$id" ]; then
+              gh api -X DELETE "repos/$GH_REPO/issues/comments/$id" --silent
+              continue
+            fi
             now=$(gh api "repos/$GH_REPO/issues/comments/$id" --jq .body | tr -d '\r')
             kept=true
             for s in "${sections[@]}"; do [[ $now == *"$(sed -n 2p "$s")"* ]] || kept=false; done

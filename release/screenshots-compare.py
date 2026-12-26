@@ -18,7 +18,7 @@ MARKER = "<!-- branch-screenshots -->"
 CLOCK = (2150, 1360, 2560, 1440)
 # Views whose text is different on every run: compared only when the pull request touches them.
 NOISY = {"log": r"log", "export": r"export|report|pdf"}
-MOTION_FILES = r"src/UsbHelper\.App/.*(Morph|Motion|Shell|Glide|MainWindow|V2Theme)"
+MOTION_FILES = r"src/UsbHelper\.App/.*(Morph|Motion|Shell|Glide|V2Theme)"
 
 
 def animate(shots):
@@ -79,7 +79,8 @@ def section(shots, base, files, url):
         for after in pictures:
             view = after.stem[len(prefix):]
             before = base / after.name
-            if view in NOISY and not touches(NOISY[view]):
+            # "overview" opens the same page as "tree" in V2.
+            if view == "overview" or view in NOISY and not touches(NOISY[view]):
                 continue
             if not before.exists():
                 rows.append(f"| {view} | new view | {image(after.name, view)} |")
@@ -92,6 +93,8 @@ def section(shots, base, files, url):
                 Image.open(source).crop(box).save(shots / f"diff-{system}-{view}-{side}.png")
             rows.append(f"| {view} | {image(f'diff-{system}-{view}-before.png', view + ' before')} "
                         f"| {image(f'diff-{system}-{view}-after.png', view + ' after')} |")
+        # Frame timing differs on every run, so motion is not compared: it is shown when motion code is touched.
+        changed = bool(rows)
         motion = shots / f"{prefix}statusmotion.webp"
         if motion.exists() and touches(MOTION_FILES):
             old = base / motion.name
@@ -100,15 +103,15 @@ def section(shots, base, files, url):
                 before_cell = image(f"diff-{system}-motion-before.webp", "motion before")
             else:
                 before_cell = "new"
-            rows.append(f"| status panel in motion | {before_cell} | {image(motion.name, 'motion after')} |")
+            rows.append(f"| status panel in motion (not compared) | {before_cell} | {image(motion.name, 'motion after')} |")
         sha = os.environ.get("SHA", "")[:7]
         out = [f"<!-- shots:{system} -->", f"#### {label} ({sha})", ""]
+        if not changed and touches(r"^src/UsbHelper\.App/"):
+            out += ["**No captured view changed.** If this change should be visible, the pull request body says how to see it.", ""]
+        elif not changed:
+            out += ["No captured view changed.", ""]
         if rows:
             out += ["| View | Before | After |", "|---|---|---|", *rows]
-        elif touches(r"^src/UsbHelper\.App/"):
-            out.append("**No captured view changed.** If this change should be visible, the pull request body says how to see it.")
-        else:
-            out.append("No captured view changed.")
         if same:
             out += ["", f"Unchanged: {', '.join(same)}."]
         out.append(f"<!-- /shots:{system} -->")

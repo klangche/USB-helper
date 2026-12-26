@@ -37,6 +37,10 @@ public partial class App : Application
             if (screenshot != null)
             {
                 RequestedThemeVariant = screenshot.Theme;
+                if (screenshot.Tabs?.Contains("StatusMotion", StringComparer.OrdinalIgnoreCase) == true)
+                {
+                    MotionPolicy.KeepMotionForRecording(); // before any window reads it
+                }
             }
             var viewModel = Start(desktop, welcome: screenshot == null);
             if (screenshot is { Design: true })
