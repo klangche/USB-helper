@@ -2697,16 +2697,19 @@ This version keeps running.</value>
     <value>Round {0}: {1}</value>
   </data>
   <data name="TestsTargetNone" xml:space="preserve">
-    <value>No target time</value>
+    <value>No limit</value>
   </data>
   <data name="TestsTargetMinutes" xml:space="preserve">
     <value>Minutes</value>
   </data>
   <data name="TestsTargetEndAt" xml:space="preserve">
-    <value>End at</value>
+    <value>End time</value>
+  </data>
+  <data name="TestsTargetReset" xml:space="preserve">
+    <value>Reset</value>
   </data>
   <data name="TestsTargetTip" xml:space="preserve">
-    <value>A walk-away run: the tests go round again until the target time. The drive speed test is never repeated.</value>
+    <value>A walk-away run: the tests go round again until the target time. The drive speed test is never repeated. Empty minutes means no limit, and an end time earlier than now means tomorrow.</value>
   </data>
   <data name="ReportTestsRun" xml:space="preserve">
     <value>Tests run</value>

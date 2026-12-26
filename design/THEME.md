@@ -8,6 +8,7 @@ A theme changes everything that can open, not only the main page: the sidebar an
 
 - `design/theme-coverage.json` lists every `.axaml` file with what it is and how many popups or drop-downs it holds.
 - `ThemeCoverageTests` fails when a file is added, or a popup, flyout, context menu or drop-down is added, until you have opened it in the new design (light and dark) and updated that list.
+- `ThemeCoverageTests` also fails when a kind of field (text box, drop-down, number field, time or date picker) is used without a style of its own in `V2Theme.axaml`.
 - Nothing may open in a window of its own (it opens behind the main window and lags the app). Every dialog is an `InAppDialog` on the main window's dialog layer. The dialog layer carries `V2Theme.axaml` while the new design is on, and any open popup is closed before a dialog opens, so a dialog is always on top.
 
 ## Where things live
