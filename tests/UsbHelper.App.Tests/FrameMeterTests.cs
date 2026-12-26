@@ -47,9 +47,21 @@ public class FrameMeterTests
             }
             window.Frames.Toggle();
             var lines = window.Frames.Csv().TrimEnd().Split('\n');
-            Assert.Equal("second,fps,worst_frame_ms,window", lines[1]);
+            Assert.Equal("time,fps,worst_frame_ms,window", lines[1]);
             Assert.Equal(300 + 2, lines.Length);
             Assert.EndsWith(",10,100," + lines[^1].Split(',')[3], lines[^1], StringComparison.Ordinal);
+
+            // A long pause in the middle of a second gets its own row.
+            window.Frames.Toggle();
+            for (var i = 0; i < 5; i++, at += TimeSpan.FromMilliseconds(100))
+            {
+                window.Frames.Frame(at);
+            }
+            window.Frames.Frame(at += TimeSpan.FromSeconds(5));
+            var last = window.Frames.Csv().TrimEnd().Split('\n')[^2..];
+            Assert.Equal("100", last[0].Split(',')[2]);
+            Assert.Equal("5100", last[1].Split(',')[2]);
+            window.Frames.Toggle();
 
             // A failure turns it off and leaves the window running.
             window.Frames.Toggle();

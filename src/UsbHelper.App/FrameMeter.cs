@@ -18,10 +18,9 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
 {
     private const int KeptSeconds = 300;
 
-    private readonly Queue<(int Second, double Fps, double Worst, string State)> rows = new();
+    private readonly Queue<(TimeOnly Time, double Fps, double Worst, string State)> rows = new();
     private readonly List<double> second = [];
     private TimeSpan? secondStart;
-    private int seconds;
     private string state = "active";
 
     private static readonly TimeSpan Kept = TimeSpan.FromSeconds(3);
@@ -56,6 +55,7 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
     internal void Fail(Exception e)
     {
         run++;
+        Dispatcher.UIThread.UnhandledException -= Unhandled;
         if (box != null)
         {
             host.Children.Remove(box);
@@ -69,7 +69,6 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
     private void Unhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         e.Handled = true;
-        Dispatcher.UIThread.UnhandledException -= Unhandled;
         Fail(e.Exception);
     }
 
@@ -143,33 +142,45 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
         }
     }
 
-    // One row a second. A second spent minimized or in the background, or after a pause, is marked so.
+    // One row a second. A second with any frame minimized or in the background is marked so; a pause of a second or
+    // more gets a row of its own, so it never hides inside an ordinary one.
     private void Record(TimeSpan at, double gap)
     {
+        if (gap >= 1000)
+        {
+            Close(at - TimeSpan.FromMilliseconds(gap));
+        }
         var now = window.WindowState == WindowState.Minimized ? "minimized" : window.IsActive ? "active" : "background";
         if (second.Count == 0 || now != "active")
         {
-            state = gap >= 1000 && now == "active" ? "resumed" : now;
+            state = gap >= 1000 && now == "active" ? "pause" : now;
         }
         second.Add(gap);
         secondStart ??= at - TimeSpan.FromMilliseconds(gap);
-        var length = at - secondStart.Value;
-        if (length < TimeSpan.FromSeconds(1))
+        if (at - secondStart.Value >= TimeSpan.FromSeconds(1))
+        {
+            Close(at);
+        }
+    }
+
+    private void Close(TimeSpan at)
+    {
+        if (second.Count == 0 || secondStart is not { } start || at <= start)
         {
             return;
         }
-        rows.Enqueue((++seconds, second.Count / length.TotalSeconds, second.Max(), state));
+        rows.Enqueue((TimeOnly.FromDateTime(DateTime.Now), second.Count / (at - start).TotalSeconds, second.Max(), state));
         while (rows.Count > KeptSeconds)
         {
             rows.Dequeue();
         }
         second.Clear();
-        secondStart = at;
+        secondStart = null;
     }
 
     /// <summary>The kept rows as CSV. It names the app's version and the operating system, nothing about the person or computer.</summary>
     internal string Csv() => string.Create(CultureInfo.InvariantCulture,
         $"# USB-helper {ViewModels.AppVersion.Current}, {System.Runtime.InteropServices.RuntimeInformation.OSDescription}, scaling {window.RenderScaling}\n")
-        + "second,fps,worst_frame_ms,window\n"
-        + string.Concat(rows.Select(row => string.Create(CultureInfo.InvariantCulture, $"{row.Second},{row.Fps:0},{row.Worst:0},{row.State}\n")));
+        + "time,fps,worst_frame_ms,window\n"
+        + string.Concat(rows.Select(row => string.Create(CultureInfo.InvariantCulture, $"{row.Time:HH\\:mm\\:ss},{row.Fps:0},{row.Worst:0},{row.State}\n")));
 }
