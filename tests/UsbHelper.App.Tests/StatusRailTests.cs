@@ -97,4 +97,22 @@ public class StatusRailTests
         Assert.Equal((new Point(13, 50), Math.PI / 2), StatusMorph.WordPlace(40, 20, 0)); // under the capsule, reading down
         Assert.Equal((new Point(18, 20), 0.0), StatusMorph.WordPlace(40, 20, 1)); // where the sentence starts
     }
+
+    [Fact]
+    public void TheWordBendsAtThePanelsEdgeAndNeverPassesIt()
+    {
+        var advances = Enumerable.Repeat(9.0, 20).ToList();
+        for (var step = 0; step <= 100; step++)
+        {
+            var open = step / 100.0;
+            var width = 26 + (396 * open);
+            var (start, _) = StatusMorph.WordPlace(40, 20, Math.Min(1, open / 0.5));
+            foreach (var (at, angle) in StatusMorph.Bend(advances, start, open, width - 1))
+            {
+                Assert.True(at.X + (9 * Math.Cos(angle)) <= width - 1 + 0.01, $"outside the panel at {open}");
+            }
+        }
+        // In the open bar it lies flat.
+        Assert.All(StatusMorph.Bend(advances, new Point(18, 20), 1, 421), place => Assert.Equal(0, place.Angle));
+    }
 }
