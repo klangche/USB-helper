@@ -1,10 +1,10 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Avalonia;
 using UsbHelper.App.ViewModels;
 
 namespace UsbHelper.App.Tests;
