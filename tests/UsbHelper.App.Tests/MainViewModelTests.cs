@@ -512,7 +512,7 @@ public class MainViewModelTests
 
         viewModel.Load(Desk);
 
-        Assert.StartsWith(Strings.HostRow, viewModel.Roots[0].RowText); // "HOST - This computer" or "HOST - Raw tree, computer excluded".
+        Assert.StartsWith(Strings.HostRow, viewModel.Roots[0].RowText); // "HOST - This computer" or "HOST - Raw Tree".
         Assert.False(viewModel.Roots[0].IsSimulated);
         Assert.Equal(viewModel.HostName, viewModel.Roots[0].Text); // Copied tree and report keep the name.
         Assert.Equal("KEYBOARD", Item(viewModel, "KEYBOARD").RowText);

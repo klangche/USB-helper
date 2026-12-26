@@ -115,19 +115,20 @@ public class ProfileMenuTests
         Assert.All(window.Guides, option => Assert.True(option.IsEnabled));
     }
 
-    // Owner 2026-12-25: the HOST line names a ticked system that adds tiers, so the "+1" on the rows is explained.
+    // Owner 2026-12-26: the HOST line says how many tiers the ticked systems add, the same number the rows show.
     [Theory]
-    [InlineData("windows-intel", "HOST - Raw tree, computer excluded", null)]
-    [InlineData("macos-apple-silicon", "HOST - Raw tree, M-series +1", "M-series +1")]
-    [InlineData("windows-intel macos-apple-silicon", "HOST - Raw tree, M-series +1", "M-series +1")]
-    [InlineData("macos-apple-silicon windows-arm", "HOST - Raw tree, M-series and ARM +1", "M-series +1|ARM +1")]
-    [InlineData("windows-arm linux-arm", "HOST - Raw tree, ARM +1", "ARM +1")]
-    [InlineData("macos-apple-silicon macos-a-series", "HOST - Raw tree, up to +2", "M-series +1|A-series +2")]
+    [InlineData("windows-intel", "HOST - Raw Tree", null)]
+    [InlineData("macos-apple-silicon", "HOST - Raw Tree + OS Systems +1 Tier", "M-series +1")]
+    [InlineData("macos-apple-silicon windows-arm", "HOST - Raw Tree + OS Systems +1 Tier", "M-series +1|ARM +1")]
+    [InlineData("windows-arm linux-arm", "HOST - Raw Tree + OS Systems +1 Tier", "ARM +1")]
+    [InlineData("macos-apple-silicon macos-a-series", "HOST - Raw Tree + OS Systems +2 Tiers", "M-series +1|A-series +2")]
     public void TheHostLineSaysWhatTheTickedSystemsAdd(string ticked, string text, string? tip)
     {
         var database = UsbHelper.Core.Database.DatabaseFormats.Read(6, EmbeddedDatabase.Files()[6]);
         var window = new MainViewModel(database, [], new ComputerIdentity("", "", Platform: "windows-intel"));
-        window.Load([]);
+        window.Load([new UsbNode("C1", UsbNodeKind.Controller, "C1",
+            [new UsbNode("ROOT", UsbNodeKind.Hub, "Root hub",
+                [new UsbNode("P1", UsbNodeKind.Port, "Port 1", [new UsbNode("KEY", UsbNodeKind.Device, "Keyboard", [])]) { PortNumber = 1 }])])]);
         foreach (var option in window.OperatingSystems)
         {
             option.IsChecked = ticked.Split(' ').Contains(option.Profile.Id);

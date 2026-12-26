@@ -244,22 +244,22 @@
     <value>Tests are off while a file is open</value>
   </data>
   <data name="HostModeRaw" xml:space="preserve">
-    <value>HOST - Raw tree, computer excluded</value>
+    <value>HOST - Raw Tree</value>
   </data>
   <data name="HostModeRawAdds" xml:space="preserve">
-    <value>HOST - Raw tree, {0}</value>
+    <value>HOST - Raw Tree + OS Systems</value>
   </data>
   <data name="HostAdds" xml:space="preserve">
     <value>{0} +{1}</value>
   </data>
-  <data name="HostAddsTwo" xml:space="preserve">
-    <value>{0} and {1}</value>
+  <data name="HostTier" xml:space="preserve">
+    <value>{0} +{1} Tier</value>
   </data>
-  <data name="HostAddsUpTo" xml:space="preserve">
-    <value>up to +{0}</value>
+  <data name="HostTiers" xml:space="preserve">
+    <value>{0} +{1} Tiers</value>
   </data>
-  <data name="HostAddsMany" xml:space="preserve">
-    <value>+{0}</value>
+  <data name="HostReported" xml:space="preserve">
+    <value>{0} reported</value>
   </data>
   <data name="HostModeThis" xml:space="preserve">
     <value>HOST - This computer</value>
