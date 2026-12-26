@@ -292,6 +292,7 @@
   </DockPanel>
   <!-- V2: the still, soft picture of the page behind a dialog or a centred popup (Backdrop.cs). It takes no clicks. -->
   <Panel x:Name="BackdropLayer" IsVisible="False" IsHitTestVisible="False">
+    <Image x:Name="BackdropOld" Stretch="Fill" />
     <Image x:Name="BackdropImage" Stretch="Fill" />
     <Border x:Name="BackdropDim" Background="#40000000" />
   </Panel>

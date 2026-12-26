@@ -99,6 +99,28 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             resized.Stop();
             resized.Start();
         };
+        // And when what it shows changes, such as a system ticked in a popup: every judging says so (OverallText). Waited for
+        // shortly, so the page is laid out and several changes make one picture.
+        var changed = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
+        changed.Tick += (_, _) =>
+        {
+            changed.Stop();
+            RedrawBackdrop();
+        };
+        DataContextChanged += (_, _) =>
+        {
+            if (DataContext is MainViewModel viewModel)
+            {
+                viewModel.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(MainViewModel.OverallText) && BackdropLayer.IsVisible)
+                    {
+                        changed.Stop();
+                        changed.Start();
+                    }
+                };
+            }
+        };
         // The picture behind a dialog is drawn again when light and dark change under it, once the colours have faded over.
         ActualThemeVariantChanged += (_, _) => Avalonia.Threading.DispatcherTimer.RunOnce(RedrawBackdrop, TimeSpan.FromMilliseconds(400));
         // #714: every in-app dialog that opens or closes is a log line and a label on the aliveness strip, by its title.
@@ -304,6 +326,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         show &= DesignRoot.IsVisible && !DesignRoot.ShowsCamera;
         if (show && !BackdropLayer.IsVisible)
         {
+            BackdropImage.Transitions = null;
+            BackdropImage.Opacity = 1;
             BackdropImage.Source = Backdrop.Of(DesignRoot);
             BackdropDim.IsVisible = dim;
             // Without the transition here, or the drop to 0 would fade too and the fade in would start from where it was.
@@ -325,17 +349,29 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     private void HideBackdrop()
     {
         BackdropLayer.IsVisible = false;
+        (BackdropOld.Source as Bitmap)?.Dispose();
+        BackdropOld.Source = null;
         (BackdropImage.Source as Bitmap)?.Dispose();
         BackdropImage.Source = null;
     }
 
+    // The new picture fades in over the old one (Reduce Motion: it just replaces it).
     private void RedrawBackdrop()
     {
-        if (BackdropLayer.IsVisible)
+        if (!BackdropLayer.IsVisible)
         {
-            var old = BackdropImage.Source as Bitmap;
-            BackdropImage.Source = Backdrop.Of(DesignRoot);
-            old?.Dispose();
+            return;
+        }
+        var fresh = Backdrop.Of(DesignRoot);
+        (BackdropOld.Source as Bitmap)?.Dispose();
+        BackdropOld.Source = BackdropImage.Source;
+        BackdropImage.Transitions = null;
+        BackdropImage.Opacity = MotionPolicy.Reduced ? 1 : 0;
+        BackdropImage.Source = fresh;
+        if (!MotionPolicy.Reduced)
+        {
+            BackdropImage.Transitions = [new Avalonia.Animation.DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(180) }];
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => BackdropImage.Opacity = 1);
         }
     }
 
