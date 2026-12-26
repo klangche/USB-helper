@@ -240,12 +240,12 @@
                           BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}">
                     <TextBlock Text="{Binding PortBadge}" />
                   </Border>
-                  <!-- A warning that is not a status (#296): "⚠ MST" on a display duplicated for lack of MST. -->
-                  <!-- The triangle at the text's size, "MST" smaller, in the warning's orange; hovering the row explains it. -->
+                  <!-- A warning that is not a status (#296): "⚠ MST" on a duplicated display, "⚠ 4 dropped frames" on a tested camera. -->
+                  <!-- The triangle at the text's size, the words smaller, in the warning's orange; hovering the row explains it. -->
                   <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center"
                               IsVisible="{Binding WarningBadge, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <TextBlock Text="⚠" Foreground="{DynamicResource AppWarning}" VerticalAlignment="Center" />
-                    <TextBlock Text="{x:Static res:Strings.NoMstShort}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource AppWarning}"
+                    <TextBlock Text="{Binding WarningBadge}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource AppWarning}"
                                VerticalAlignment="Center" />
                   </StackPanel>
                   <!-- The philosophy's limit, the same warning the overview draws: "Over limit" (passed). -->

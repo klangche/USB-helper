@@ -31,9 +31,6 @@
   <data name="LimitWarningOver" xml:space="preserve">
     <value>Over limit</value>
   </data>
-  <data name="NoMstBadge" xml:space="preserve">
-    <value>⚠ MST</value>
-  </data>
   <data name="ProfileMenu" xml:space="preserve">
     <value>Philosophy</value>
   </data>

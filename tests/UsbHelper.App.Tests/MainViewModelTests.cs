@@ -2042,7 +2042,7 @@ public class MainViewModelTests
 
         Assert.Equal(ConnectionStatus.Green, Item(viewModel, "display|A").Status);
         Assert.Equal(ConnectionStatus.Green, Item(viewModel, "display|B").Status);
-        Assert.Equal("⚠ MST", Item(viewModel, "display|B").WarningBadge); // A warning on the duplicated display.
+        Assert.Equal("MST", Item(viewModel, "display|B").WarningBadge); // A warning on the duplicated display.
         // Its line is orange and its hover explains it, but its status stays stable (owner 2026-11-18).
         Assert.Equal(StatusColors.Hex(ConnectionStatus.Orange), Item(viewModel, "display|B").LineColor);
         Assert.Equal(StatusColors.Hex(ConnectionStatus.Orange), Item(viewModel, "display|B").ElbowColor);
@@ -2062,6 +2062,29 @@ public class MainViewModelTests
         Assert.Null(Item(viewModel, "display|PANEL").Status);
         Assert.Contains(viewModel.Findings, finding =>
             finding.Message == "⚠ No MST on MacBook Neo: this display is duplicated. Use a second USB-C port or DisplayLink to extend it.");
+    }
+
+    // A tag about a display ("MST") is for displays only: a camera that dropped frames says so in words, in the tree,
+    // the text tree and the PDF.
+    [Fact]
+    public void AUsbDeviceWithATestWarningNeverGetsADisplayTag()
+    {
+        var viewModel = NewViewModel();
+        viewModel.Load(Desk);
+        static IEnumerable<NodeViewModel> All(IEnumerable<NodeViewModel> items) => items.SelectMany(item => All(item.Children).Prepend(item));
+        var devices = All(viewModel.Roots).Where(item => item.IsDevice).ToList();
+        Assert.NotEmpty(devices);
+
+        viewModel.Tests.Av.Warnings.AddRange(devices.Select(device => (device.Text, "4 dropped frames")));
+        viewModel.Tests.WarningsChanged!();
+
+        Assert.All(devices, device => Assert.Equal("4 dropped frames", device.WarningBadge));
+        var text = string.Join(Environment.NewLine, viewModel.Roots.Select(root => TreeText.Render(root)));
+        Assert.Contains(" ⚠ 4 dropped frames", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("MST", text, StringComparison.Ordinal);
+        var badges = viewModel.Roots.SelectMany(UsbHelper.App.Report.ReportRow.Of).SelectMany(row => row.Badges).ToList();
+        Assert.Contains("4 dropped frames", badges);
+        Assert.DoesNotContain("MST", badges);
     }
 
     [Fact]

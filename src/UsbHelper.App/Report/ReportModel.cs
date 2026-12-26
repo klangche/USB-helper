@@ -88,7 +88,7 @@ public sealed record ReportFinding(FactKind Kind, string? Profile, string Subjec
 /// <param name="Guides">One entry per ancestor column left of the elbow: true where that ancestor's trunk continues past this row.</param>
 /// <param name="IsLast">The last child of its parent: its elbow ends the parent's trunk.</param>
 /// <param name="Status">The line's status; null for controllers, root hubs, ports and groups.</param>
-/// <param name="Badges">The cable mark ("+2 hubs", "+1 tier"), "Display" and "MST" (a display duplicated for lack of MST, #460),
+/// <param name="Badges">The cable mark ("+2 hubs", "+1 tier"), "Display" and the warning's words ("MST" on a display duplicated for lack of MST, #460; a test's finding on a device),
 /// in that order, when they apply.</param>
 /// <param name="Notes">The display note and the counts, when there are.</param>
 /// <remarks>
@@ -148,7 +148,7 @@ public sealed record ReportRow(
         isLast,
         item.Text,
         item.Label,
-        [.. new[] { item.MarkBadge, item.IsDisplay ? Strings.DisplayBadge : null, item.WarningBadge != null ? Strings.NoMstShort : null }.OfType<string>()],
+        [.. new[] { item.MarkBadge, item.IsDisplay ? Strings.DisplayBadge : null, item.WarningBadge }.OfType<string>()],
         item.PortType,
         [.. new[] { item.DisplayNote, item.Counts }.OfType<string>()])
     {
