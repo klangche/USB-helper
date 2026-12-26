@@ -149,6 +149,8 @@ public partial class DesignShell : UserControl
         RailArrow.Data = Geometry.Parse(open ? "M 3,2 L 7,6 L 3,10" : "M 7,2 L 3,6 L 7,10");
     }
 
+    private void SaveFramesClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => _ = (TopLevel.GetTopLevel(this) as MainWindow)?.SaveFrames();
+
     private void RailToggleClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         SetRail(RailToggle.IsChecked == true);
@@ -294,6 +296,7 @@ public partial class DesignShell : UserControl
             }
         };
         ExportHost.Content = form;
+        SaveFramesButton.IsVisible = window.Frames.HasData;
         form.Chosen += async action =>
         {
             if (action is { } chosen)

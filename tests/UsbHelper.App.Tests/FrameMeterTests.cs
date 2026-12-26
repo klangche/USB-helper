@@ -37,6 +37,25 @@ public class FrameMeterTests
             window.Frames.Toggle();
             Assert.Equal(before, host.Children.Count);
             Assert.Equal(RendererDebugOverlays.None, window.RendererDiagnostics.DebugOverlays);
+            Assert.True(window.Frames.HasData is false); // Under a second of frames: nothing to save yet.
+
+            // Two seconds of frames make rows that stay after the overlay is off, and hold no more than five minutes.
+            window.Frames.Toggle();
+            for (var i = 0; i < 4000; i++, at += TimeSpan.FromMilliseconds(100))
+            {
+                window.Frames.Frame(at);
+            }
+            window.Frames.Toggle();
+            var lines = window.Frames.Csv().TrimEnd().Split('\n');
+            Assert.Equal("second,fps,worst_frame_ms,window", lines[1]);
+            Assert.Equal(300 + 2, lines.Length);
+            Assert.EndsWith(",10,100," + lines[^1].Split(',')[3], lines[^1], StringComparison.Ordinal);
+
+            // A failure turns it off and leaves the window running.
+            window.Frames.Toggle();
+            window.Frames.Fail(new InvalidOperationException("test"));
+            Assert.False(window.Frames.Shown);
+            Assert.Equal(before, host.Children.Count);
             window.Close();
         }, CancellationToken.None);
     }
