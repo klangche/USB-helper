@@ -259,6 +259,7 @@ public sealed class TestsViewModel : ObservableObject
                 StartCommand.Refresh();
                 StopCommand.Refresh();
                 OnPropertyChanged(nameof(IsIdle));
+                ResetTargetCommand.Refresh();
                 ClearCommand.Refresh();
                 OnPropertyChanged(nameof(ButtonText));
             }
@@ -360,6 +361,7 @@ public sealed class TestsViewModel : ObservableObject
         reconnectsRan = reconnectsTicked;
         started = clock.GetUtcNow();
         deadline = Target.Deadline(started);
+        frozen = ShownTarget();
         runLines.Clear();
         LastRun = null;
         if (speed)
@@ -413,52 +415,113 @@ public sealed class TestsViewModel : ObservableObject
     private CancellationTokenSource? audioRun;
 
     // The target time and what the run keeps for the PDF (#901).
-    private int targetKind;
-    private int targetMinutes = 15;
-    private TimeSpan targetEndAt = TimeSpan.FromHours(12);
+    /// <summary>The minutes the fields show from the start, and after Reset (#1266).</summary>
+    public const int DefaultMinutes = 15;
+
+    // What was set last wins: an end time of day, else the minutes; neither means no limit.
+    private int? targetMinutes = DefaultMinutes;
+    private TimeSpan? targetEnd;
+    private (decimal? Minutes, TimeSpan? End) frozen;
     private DateTimeOffset? deadline;
     private readonly List<string> runLines = [];
     private TestRun? lastRun;
 
-    /// <summary>The target kind as the picker's index: 0 none, 1 minutes, 2 end at a time of day (#901).</summary>
-    public int TargetKindIndex
+    /// <summary>
+    /// The minutes field: empty is no limit. With an end time set it counts down to it. It stands still while a test runs.
+    /// </summary>
+    public decimal? TargetMinutes
     {
-        get => targetKind;
+        get => running ? frozen.Minutes : ShownTarget().Minutes;
         set
         {
-            if (SetField(ref targetKind, Math.Clamp(value, 0, 2)))
+            if (running || value == TargetMinutes)
             {
-                OnPropertyChanged(nameof(TargetIsMinutes));
-                OnPropertyChanged(nameof(TargetIsEndAt));
+                return;
             }
+            targetMinutes = value is { } minutes ? (int)Math.Clamp(minutes, 1, TestTarget.MaxMinutes) : null;
+            targetEnd = null;
+            RefreshTarget();
         }
     }
 
-    public bool TargetIsMinutes => targetKind == 1;
+    private TimeSpan? ShownEnd => running ? frozen.End : ShownTarget().End;
 
-    public bool TargetIsEndAt => targetKind == 2;
+    /// <summary>The end time as the computer writes times; a dash with no limit.</summary>
+    public string TargetEndText => ShownEnd is { } end ? TimeOnly.FromTimeSpan(end).ToString("t", CultureInfo.CurrentCulture) : "–";
 
-    /// <summary>The minutes of a minutes target, 1 to a day.</summary>
-    public decimal TargetMinutes
+    /// <summary>The hours to pick an end time from, written as the computer writes them (24 or 12 hour).</summary>
+    public IReadOnlyList<string> EndHours { get; } = [.. Enumerable.Range(0, 24).Select(hour => new TimeOnly(hour, 0)
+        .ToString(CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains('H', StringComparison.Ordinal) ? "HH" : "h tt", CultureInfo.CurrentCulture))];
+
+    public IReadOnlyList<string> EndMinutes { get; } = [.. Enumerable.Range(0, 60).Select(minute => minute.ToString("00", CultureInfo.InvariantCulture))];
+
+    public int EndHour
     {
-        get => targetMinutes;
-        set => SetField(ref targetMinutes, (int)Math.Clamp(value, 1, TestTarget.MaxMinutes));
+        get => ShownEnd?.Hours ?? -1;
+        set => PickEnd(value, Math.Max(0, EndMinute), value != EndHour);
     }
 
-    /// <summary>The time of day an end-at target stops at.</summary>
-    public TimeSpan? TargetEndAt
+    public int EndMinute
     {
-        get => targetEndAt;
-        set => SetField(ref targetEndAt, value ?? TimeSpan.Zero);
+        get => ShownEnd?.Minutes ?? -1;
+        set => PickEnd(EndHour < 0 ? clock.GetLocalNow().Hour : EndHour, value, value != EndMinute);
     }
+
+    private void PickEnd(int hour, int minute, bool changed)
+    {
+        if (running || !changed || hour < 0 || minute < 0)
+        {
+            return;
+        }
+        targetEnd = new TimeSpan(hour, minute, 0);
+        RefreshTarget();
+    }
+
+    // The two fields as they stand now: the one that was not set follows the clock.
+    private (decimal? Minutes, TimeSpan? End) ShownTarget()
+    {
+        var now = clock.GetLocalNow();
+        if (targetEnd is { } end)
+        {
+            var until = end - now.TimeOfDay;
+            if (until <= TimeSpan.Zero)
+            {
+                until += TimeSpan.FromDays(1);
+            }
+            return ((decimal)Math.Ceiling(until.TotalMinutes), end);
+        }
+        if (targetMinutes is not { } minutes)
+        {
+            return (null, null);
+        }
+        var at = now.AddMinutes(minutes).TimeOfDay;
+        return (minutes, new TimeSpan(at.Hours, at.Minutes, 0));
+    }
+
+    /// <summary>The fields follow the clock: the view calls this every second while no test runs.</summary>
+    public void RefreshTarget()
+    {
+        foreach (var name in new[] { nameof(TargetMinutes), nameof(TargetEndText), nameof(EndHour), nameof(EndMinute) })
+        {
+            OnPropertyChanged(name);
+        }
+        ResetTargetCommand.Refresh();
+    }
+
+    /// <summary>Back to the default timed test.</summary>
+    public RelayCommand ResetTargetCommand => field ??= new RelayCommand(
+        () =>
+        {
+            targetMinutes = DefaultMinutes;
+            targetEnd = null;
+            RefreshTarget();
+        },
+        () => !running && (targetEnd != null || targetMinutes != DefaultMinutes));
 
     /// <summary>The chosen target.</summary>
-    public TestTarget Target => targetKind switch
-    {
-        1 => new TestTarget(TestTargetKind.Minutes, targetMinutes, TimeSpan.Zero),
-        2 => new TestTarget(TestTargetKind.EndAt, 0, targetEndAt),
-        _ => TestTarget.None,
-    };
+    public TestTarget Target => targetEnd is { } end ? new TestTarget(TestTargetKind.EndAt, 0, end)
+        : targetMinutes is { } minutes ? new TestTarget(TestTargetKind.Minutes, minutes, TimeSpan.Zero)
+        : TestTarget.None;
 
     /// <summary>The last finished run, kept for the PDF until Clear or the next run; null when none.</summary>
     public TestRun? LastRun
@@ -573,8 +636,14 @@ public sealed class TestsViewModel : ObservableObject
             awake?.Dispose();
             awake = null;
         }
-        IsRunning = false;
         LastRun = Finished();
+        IsRunning = false;
+        // An end time that has been reached is used up: the fields go back to the minutes.
+        if (targetEnd != null && deadline is { } reached && clock.GetUtcNow() >= reached)
+        {
+            targetEnd = null;
+        }
+        RefreshTarget();
         ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsStopped, Elapsed());
         var stoppedText = string.Format(CultureInfo.CurrentCulture, Strings.DidTestsStopped, Elapsed());
         Note(stoppedText);

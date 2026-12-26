@@ -26,6 +26,27 @@
         <SolidColorBrush x:Key="V2ButtonPress" Color="#E3EDFB" />
         <SolidColorBrush x:Key="V2ButtonOff" Color="#F1F4F9" />
         <SolidColorBrush x:Key="V2ButtonOffText" Color="#8A93A3" />
+        <!-- Fields and drop-downs (#1266): the same surface and line as the buttons. -->
+        <SolidColorBrush x:Key="RepeatButtonBackgroundDisabled" Color="#F1F4F9" />
+        <SolidColorBrush x:Key="RepeatButtonBorderBrushDisabled" Color="#00000000" />
+        <SolidColorBrush x:Key="ComboBoxBackground" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#F0F6FF" />
+        <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#E3EDFB" />
+        <SolidColorBrush x:Key="ComboBoxBackgroundDisabled" Color="#F1F4F9" />
+        <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#D5DCEA" />
+        <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#55007AFF" />
+        <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#55007AFF" />
+        <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="#00000000" />
+        <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#E3E8F3" />
+        <SolidColorBrush x:Key="TextControlBackground" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#F1F4F9" />
+        <SolidColorBrush x:Key="TextControlBorderBrush" Color="#D5DCEA" />
+        <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#55007AFF" />
+        <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#007AFF" />
+        <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#D5DCEA" />
         <BoxShadows x:Key="V2Lift">0 1 3 0 #2A0A143C, 0 2 6 0 #180A143C</BoxShadows>
         <BoxShadows x:Key="V2Sunk">inset 0 1 4 0 #330A143C</BoxShadows>
         <BoxShadows x:Key="V2CardShadow">0 1 3 0 #1A0A143C, 0 4 14 0 #1F0A143C</BoxShadows>
@@ -48,6 +69,27 @@
         <SolidColorBrush x:Key="V2ButtonPress" Color="#222938" />
         <SolidColorBrush x:Key="V2ButtonOff" Color="#1E2430" />
         <SolidColorBrush x:Key="V2ButtonOffText" Color="#6B7587" />
+        <!-- Fields and drop-downs (#1266): the same surface and line as the buttons. -->
+        <SolidColorBrush x:Key="RepeatButtonBackgroundDisabled" Color="#1E2430" />
+        <SolidColorBrush x:Key="RepeatButtonBorderBrushDisabled" Color="#00000000" />
+        <SolidColorBrush x:Key="ComboBoxBackground" Color="#2A3242" />
+        <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#323C50" />
+        <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#222938" />
+        <SolidColorBrush x:Key="ComboBoxBackgroundDisabled" Color="#1E2430" />
+        <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#3A4356" />
+        <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#55007AFF" />
+        <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#55007AFF" />
+        <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="#00000000" />
+        <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#1A1F29" />
+        <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#2A3140" />
+        <SolidColorBrush x:Key="TextControlBackground" Color="#2A3242" />
+        <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#2A3242" />
+        <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#1A1F29" />
+        <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#1E2430" />
+        <SolidColorBrush x:Key="TextControlBorderBrush" Color="#3A4356" />
+        <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#55007AFF" />
+        <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#007AFF" />
+        <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#3A4356" />
         <BoxShadows x:Key="V2Lift">0 1 3 0 #70000000, 0 2 6 0 #40000000</BoxShadows>
         <BoxShadows x:Key="V2Sunk">inset 0 1 4 0 #A0000000</BoxShadows>
         <BoxShadows x:Key="V2CardShadow">0 1 3 0 #60000000, 0 4 14 0 #60000000</BoxShadows>
@@ -249,11 +291,51 @@
     <Style Selector="TextBox">
       <Setter Property="CornerRadius" Value="12" />
     </Style>
+    <!-- Drop-downs and number fields look like the other selectors (#1266): the button's surface and line, rounded, raised when
+         they can be used and flat when not. ThemeCoverageTests fails for a field type that has no style here. -->
+    <Style Selector="ComboBox">
+      <Style.Resources>
+        <!-- The open list's corners. -->
+        <CornerRadius x:Key="OverlayCornerRadius">14</CornerRadius>
+      </Style.Resources>
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="Padding" Value="12,6,0,6" />
+    </Style>
+    <Style Selector="ComboBox /template/ Border#Background">
+      <Setter Property="BoxShadow" Value="{DynamicResource V2Lift}" />
+    </Style>
+    <Style Selector="ComboBox:disabled /template/ Border#Background">
+      <Setter Property="BoxShadow" Value="none" />
+    </Style>
+    <Style Selector="ComboBox /template/ Border#HighlightBackground">
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="#007AFF" />
+    </Style>
+    <Style Selector="ComboBox /template/ Border#PopupBorder">
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="4" />
+    </Style>
+    <Style Selector="ComboBoxItem">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="12,7" />
+    </Style>
+    <Style Selector="ComboBoxItem:selected /template/ ContentPresenter, ComboBoxItem:selected:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#007AFF" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
     <Style Selector="NumericUpDown">
       <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
-    <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox">
-      <Setter Property="CornerRadius" Value="12,0,0,12" />
+    <Style Selector="NumericUpDown /template/ ButtonSpinner /template/ RepeatButton /template/ ContentPresenter#PART_ContentPresenter, NumericUpDown /template/ ButtonSpinner /template/ RepeatButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{DynamicResource V2ButtonLine}" />
+    </Style>
+    <Style Selector="NumericUpDown /template/ ButtonSpinner /template/ RepeatButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource V2ButtonHover}" />
     </Style>
     <Style Selector="Button">
       <Setter Property="CornerRadius" Value="12" />

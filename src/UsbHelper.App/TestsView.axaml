@@ -69,21 +69,33 @@
       <StackPanel Spacing="6">
         <TextBlock Text="{x:Static res:Strings.TestsDurationTitle}" FontSize="18" FontWeight="SemiBold" />
         <TextBlock Text="{x:Static res:Strings.TestsDurationHint}" Opacity="0.7" FontSize="12" TextWrapping="Wrap" />
-    <StackPanel Orientation="Horizontal" Spacing="8">
-      <Button Content="{x:Static res:Strings.TestsStart}" Command="{Binding StartCommand}" IsVisible="{Binding IsIdle}" />
-      <Button Content="{x:Static res:Strings.TestsStop}" Command="{Binding StopCommand}" IsVisible="{Binding !IsIdle}" />
-      <TextBlock Text="{Binding ElapsedText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0" />
-      <!-- #901: a target time for a walk-away run: minutes, or a time of day to end at. -->
-      <ComboBox SelectedIndex="{Binding TargetKindIndex}" IsEnabled="{Binding IsIdle}" Margin="16,0,0,0" ToolTip.Tip="{x:Static res:Strings.TestsTargetTip}">
-        <ComboBoxItem Content="{x:Static res:Strings.TestsTargetNone}" />
-        <ComboBoxItem Content="{x:Static res:Strings.TestsTargetMinutes}" />
-        <ComboBoxItem Content="{x:Static res:Strings.TestsTargetEndAt}" />
-      </ComboBox>
-      <NumericUpDown Value="{Binding TargetMinutes}" Minimum="1" Maximum="1440" Increment="5" FormatString="0" Width="120"
-                     IsVisible="{Binding TargetIsMinutes}" IsEnabled="{Binding IsIdle}" />
-      <TimePicker SelectedTime="{Binding TargetEndAt}" ClockIdentifier="24HourClock" MinuteIncrement="5"
-                  IsVisible="{Binding TargetIsEndAt}" IsEnabled="{Binding IsIdle}" />
-    </StackPanel>
+    <WrapPanel>
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,16,4">
+        <Button Content="{x:Static res:Strings.TestsStart}" Command="{Binding StartCommand}" IsVisible="{Binding IsIdle}" />
+        <Button Content="{x:Static res:Strings.TestsStop}" Command="{Binding StopCommand}" IsVisible="{Binding !IsIdle}" />
+        <TextBlock Text="{Binding ElapsedText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0" />
+      </StackPanel>
+      <!-- #901: a target time for a walk-away run. Both fields always show; setting one moves the other (#1266). -->
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,16,4" IsEnabled="{Binding IsIdle}" ToolTip.Tip="{x:Static res:Strings.TestsTargetTip}">
+        <TextBlock Text="{x:Static res:Strings.TestsTargetMinutes}" Opacity="0.7" VerticalAlignment="Center" />
+        <NumericUpDown Value="{Binding TargetMinutes}" Minimum="1" Maximum="1440" Increment="5" FormatString="0" Width="130"
+                       Watermark="{x:Static res:Strings.TestsTargetNone}" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,16,4" IsEnabled="{Binding IsIdle}" ToolTip.Tip="{x:Static res:Strings.TestsTargetTip}">
+        <TextBlock Text="{x:Static res:Strings.TestsTargetEndAt}" Opacity="0.7" VerticalAlignment="Center" />
+        <Button x:Name="EndTime" Classes="pick" Content="{Binding TargetEndText}" MinWidth="90" MinHeight="36" HorizontalContentAlignment="Center">
+          <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedLeft">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <ListBox Width="88" Height="240" ItemsSource="{Binding EndHours}" SelectedIndex="{Binding EndHour}" />
+                <ListBox Width="72" Height="240" ItemsSource="{Binding EndMinutes}" SelectedIndex="{Binding EndMinute}" />
+              </StackPanel>
+            </Flyout>
+          </Button.Flyout>
+        </Button>
+      </StackPanel>
+      <Button Content="{x:Static res:Strings.TestsTargetReset}" Command="{Binding ResetTargetCommand}" Margin="0,4,0,4" />
+    </WrapPanel>
       </StackPanel>
     </Border>
 

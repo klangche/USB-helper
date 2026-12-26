@@ -73,6 +73,21 @@ public partial class ThemeCoverageTests
         }
     }
 
+    // Counting the drop-downs did not show that they had Fluent's plain black boxes (#1266): every kind of field the app uses
+    // must also have a style of its own in the new design.
+    [Fact]
+    public void EveryKindOfFieldHasAV2Style()
+    {
+        string[] fields = ["TextBox", "ComboBox", "NumericUpDown", "TimePicker", "DatePicker", "CalendarDatePicker", "AutoCompleteBox", "DropDownButton", "SplitButton"];
+        var app = Path.Combine(Root(), "src", "UsbHelper.App");
+        var theme = File.ReadAllText(Path.Combine(app, "V2Theme.axaml"));
+        var sources = Files("*.axaml").Concat(Files("*.cs")).Select(file => File.ReadAllText(Path.Combine(app, file))).ToList();
+        foreach (var field in fields.Where(field => sources.Any(text => Regex.IsMatch(text, $@"<{field}[\s/>]|new {field}\b"))))
+        {
+            Assert.True(Regex.IsMatch(theme, $@"Selector=""(?:[^""]*, )?{field}\b"), $"{field} is used but V2Theme.axaml has no style for it." + Help);
+        }
+    }
+
     // A window of its own opens behind the main window or lags the app (#632). Everything that opens is a dialog on the dialog layer,
     // which carries the new design's styles.
     [Fact]

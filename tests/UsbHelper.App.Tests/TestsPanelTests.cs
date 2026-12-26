@@ -1,3 +1,4 @@
+using UsbHelper.Core.AvTest;
 using Avalonia;
 using UsbHelper.App.ViewModels;
 using UsbHelper.Core.Detection;
@@ -77,13 +78,53 @@ public class TestsPanelTests
         Assert.Equal(0, reader.Calls);
     }
 
+    // #1266: both fields always show; the one not set follows the other, and Reset gives 15 minutes back.
+    [Fact]
+    public void MinutesAndEndTimeFollowEachOther()
+    {
+        var (tests, clock, _) = NewPanel();
+        var now = clock.GetLocalNow().TimeOfDay;
+        Assert.Equal(15, tests.TargetMinutes);
+        Assert.False(tests.ResetTargetCommand.CanExecute(null));
+
+        tests.TargetMinutes = 30;
+        var end = now.Add(TimeSpan.FromMinutes(30));
+        Assert.Equal((end.Hours, end.Minutes), (tests.EndHour, tests.EndMinute));
+
+        // An end time set by hand: the minutes count down to it, and one already passed is tomorrow's.
+        var picked = TimeSpan.FromHours((now.Hours + 2) % 24);
+        tests.EndHour = picked.Hours;
+        tests.EndMinute = 0;
+        var before = tests.TargetMinutes!.Value;
+        clock.Advance(600);
+        Assert.Equal(before - 10, tests.TargetMinutes);
+        Assert.Equal(TestTargetKind.EndAt, tests.Target.Kind);
+
+        tests.ResetTargetCommand.Execute(null);
+        Assert.Equal((15, TestTargetKind.Minutes), (tests.TargetMinutes, tests.Target.Kind));
+
+        tests.TargetMinutes = null;
+        Assert.Equal("–", tests.TargetEndText);
+        Assert.Equal(TestTarget.None, tests.Target);
+    }
+
+    [Fact]
+    public void TheFieldsStandStillWhileATestRuns()
+    {
+        var (tests, clock, _) = NewPanel();
+        tests.StartCommand.Execute(null);
+        var shown = tests.TargetEndText;
+        clock.Advance(180);
+        Assert.Equal((15, shown), (tests.TargetMinutes, tests.TargetEndText));
+        Assert.False(tests.ResetTargetCommand.CanExecute(null));
+    }
+
     // #901: a run with a target stops by itself at the deadline and is kept, with its total time, for the report.
     [Fact]
     public async Task ARunWithAMinutesTargetStopsAtTheDeadlineAndIsKept()
     {
         var (tests, clock, _) = NewPanel();
         tests.RoomName = () => "Room 1";
-        tests.TargetKindIndex = 1;
         tests.TargetMinutes = 2;
         tests.StartCommand.Execute(null);
         await tests.Sample();

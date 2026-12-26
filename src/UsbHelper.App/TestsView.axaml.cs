@@ -70,9 +70,21 @@ public partial class TestsView : UserControl
     private TestsViewModel? watched;
     private bool attached;
 
+    // The end time follows the clock while no test runs.
+    private readonly DispatcherTimer clockTick = new() { Interval = TimeSpan.FromSeconds(1) };
+
     public TestsView()
     {
         InitializeComponent();
+        clockTick.Tick += (_, _) =>
+        {
+            if (DataContext is TestsViewModel { IsIdle: true } model)
+            {
+                model.RefreshTarget();
+            }
+        };
+        AttachedToVisualTree += (_, _) => clockTick.Start();
+        DetachedFromVisualTree += (_, _) => clockTick.Stop();
         DataContextChanged += (_, _) =>
         {
             if (watched != null)
