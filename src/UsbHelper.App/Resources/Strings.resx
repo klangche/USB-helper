@@ -148,6 +148,9 @@
   <data name="ExportProfile" xml:space="preserve">
     <value>Report computer...</value>
   </data>
+  <data name="SaveFrameData" xml:space="preserve">
+    <value>Save frame data...</value>
+  </data>
   <data name="DetectedComputer" xml:space="preserve">
     <value>Detected: {0}</value>
   </data>

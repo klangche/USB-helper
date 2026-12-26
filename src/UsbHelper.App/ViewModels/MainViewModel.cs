@@ -2234,6 +2234,9 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>The log window's content.</summary>
     public LogViewModel Log { get; }
 
+    /// <summary>A line in the log from the window.</summary>
+    internal void Note(string message) => log.Add(message);
+
     /// <summary>The Tests button (#715): opens the Tests window.</summary>
     public RelayCommand ShowTestsCommand { get; }
 
