@@ -55,6 +55,11 @@
             <Style Selector="ToggleButton.expander:pointerover /template/ Border#box">
               <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
             </Style>
+            <!-- No hover or selection colour on the HOST header (owner 2026-12-25): it also showed the ruler's columns as boxes. -->
+            <Style Selector="TreeViewItem.host /template/ Border#PART_LayoutRoot">
+              <Setter Property="Background" Value="Transparent" />
+              <Setter Property="Focusable" Value="False" />
+            </Style>
             <Style Selector="TextBlock.collapsed">
               <Setter Property="FontWeight" Value="Bold" />
             </Style>
@@ -210,7 +215,7 @@
                   </Border>
                   <!-- A marked line's "+2 hubs" or "+1 tier" badge, in the line's colour, so it is clear the user added it. A
                        cable says only its length, "3 m"; the hover says what it is. A click opens the "+" menu. -->
-                  <Border BorderThickness="1" CornerRadius="3" Padding="4,0" VerticalAlignment="Center" IsVisible="{Binding IsUserMarked}"
+                  <Border Name="MarkBadge" BorderThickness="1" CornerRadius="3" Padding="4,0" VerticalAlignment="Center" IsVisible="{Binding IsUserMarked}"
                           BorderBrush="{Binding ElbowColor, Converter={x:Static app:HexBrushConverter.Instance}}"
                           ToolTip.Tip="{Binding MarkBadge}" Cursor="Hand" PointerPressed="OpenCableMarkByBadge">
                     <TextBlock Text="{Binding MarkShort}" FontWeight="SemiBold" AutomationProperties.Name="{Binding MarkBadge}"
