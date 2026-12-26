@@ -982,7 +982,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
     }
 
-    // The status panel opening and closing, as frames named after their time in milliseconds
+    // The status panel opening and closing, slowed down, as frames named after their time at the real speed in milliseconds
     // (release/screenshots-compare.py makes the animation). Drawn at 1280x720, held at that size so the window's own
     // layout passes during the motion do not change it.
     private async Task RecordStatusPanel(DesignShell shell, string name)
@@ -997,17 +997,24 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         var frames = new List<(long At, RenderTargetBitmap Picture)>();
         try
         {
-            await Task.Delay(TimeSpan.FromMilliseconds(500));
+            // Once before, unrecorded: the first opening lays out and shapes the panel, which would stall the recording.
+            var slow = MotionPolicy.Slowdown;
+            shell.SetRail(true);
+            await Task.Delay(TimeSpan.FromMilliseconds(600 * slow));
+            shell.SetRail(false);
+            await Task.Delay(TimeSpan.FromMilliseconds(600 * slow));
             var clock = System.Diagnostics.Stopwatch.StartNew();
             var open = false;
             var closed = false;
-            while (clock.ElapsedMilliseconds < 2800)
+            long At() => (long)(clock.ElapsedMilliseconds / slow);
+            while (At() < 2000)
             {
-                if (!open && clock.ElapsedMilliseconds >= 300)
+                var due = At() + 33; // 30 frames a second at the real speed
+                if (!open && At() >= 200)
                 {
                     shell.SetRail(open = true);
                 }
-                if (!closed && clock.ElapsedMilliseconds >= 1600)
+                if (!closed && At() >= 1100)
                 {
                     shell.SetRail(false);
                     closed = true;
@@ -1017,9 +1024,10 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 {
                     context.DrawRectangle(Background ?? Avalonia.Media.Brushes.Transparent, null, new Rect(ScreenshotLayout));
                 }
+                var at = At();
                 picture.Render(root);
-                frames.Add((clock.ElapsedMilliseconds, picture));
-                await Task.Delay(30);
+                frames.Add((at, picture));
+                await Task.Delay(TimeSpan.FromMilliseconds(Math.Max(1, (due - At()) * slow)));
             }
             foreach (var (at, picture) in frames)
             {

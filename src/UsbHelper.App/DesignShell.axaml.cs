@@ -86,7 +86,7 @@ public partial class DesignShell : UserControl
         };
     }
 
-    private static readonly TimeSpan RailMotion = TimeSpan.FromMilliseconds(360);
+    private static readonly TimeSpan RailMotion = TimeSpan.FromMilliseconds(360) * MotionPolicy.Slowdown;
 
     // Counts the opens and closes, so a late timer from an earlier close hides nothing.
     private int railMove;

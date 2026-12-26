@@ -25,6 +25,7 @@ jobs:
     outputs:
       windows: ${{ steps.changes.outputs.windows }}
       mac: ${{ steps.changes.outputs.mac }}
+      macshots: ${{ steps.changes.outputs.macshots }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -63,7 +64,9 @@ jobs:
       - run: dotnet test --no-build -c Release --blame-hang-timeout 5m
         timeout-minutes: 20
 
+      # Only for what shows on a Mac alone: the Windows pictures cover the shared window, and Mac time is scarce.
       - name: Screenshots
+        if: needs.changes.outputs.macshots != 'false'
         continue-on-error: true
         timeout-minutes: 12
         uses: ./.github/actions/screenshot
@@ -95,8 +98,8 @@ jobs:
             package/usb-helper-*.dmg.sha256
 
   screenshots:
-    needs: macos
-    if: ${{ !cancelled() && needs.macos.result != 'skipped' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    needs: [changes, macos]
+    if: ${{ !cancelled() && needs.macos.result != 'skipped' && needs.changes.outputs.macshots != 'false' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     uses: ./.github/workflows/screenshots-publish.yml
     permissions:
       contents: write

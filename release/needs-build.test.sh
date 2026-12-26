@@ -8,7 +8,7 @@ fail=0
 check() {
   local want=$1 got
   shift
-  got=$(printf '%s\n' "$@" | ./needs-build.sh | cut -d= -f2 | paste -sd' ')
+  got=$(printf '%s\n' "$@" | ./needs-build.sh | head -n 4 | cut -d= -f2 | paste -sd' ')
   if [[ $got != "$want" ]]; then
     echo "FAIL: $*: got '$got', want '$want'"
     fail=1
@@ -32,6 +32,26 @@ check "false true false true" release/macos/Info.plist
 check "true false false true" installer/Package.wxs
 check "false false true true" release/linux/install.sh
 check "true true false true" installer/Package.wxs release/build-macos-package.sh
+
+# pictures "<shots> <macshots>" file...
+pictures() {
+  local want=$1 got
+  shift
+  got=$(printf '%s\n' "$@" | ./needs-build.sh | tail -n 2 | cut -d= -f2 | paste -sd' ')
+  if [[ $got != "$want" ]]; then
+    echo "FAIL: pictures of $*: got '$got', want '$want'"
+    fail=1
+  fi
+}
+
+pictures "false false" README.md docs/install.md tests/UsbHelper.App.Tests/SubmissionsTests.cs design/THEME.md
+pictures "false false" src/UsbHelper.Detection.MacOS/IoKit.cs src/UsbHelper.Cli/Program.cs THIRD-PARTY-NOTICES.txt
+pictures "true false" src/UsbHelper.App/MainWindow.axaml src/UsbHelper.Core/Diagnostics/Judge.cs
+pictures "true false" .github/workflows/ci.yml
+pictures "false true" .github/workflows/macos.yml
+pictures "true true" src/UsbHelper.App/MacNativeMenu.cs
+pictures "true true" .github/actions/screenshot/action.yml
+pictures "true true" global.json
 
 [[ $fail == 0 ]] && echo "needs-build: ok"
 exit $fail
