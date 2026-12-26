@@ -2873,7 +2873,7 @@ This version keeps running.</value>
     <value>Welcome to USB-helper</value>
   </data>
   <data name="WelcomeText" xml:space="preserve">
-    <value>How will you use it? Click a picture. You can change this any time in Settings.</value>
+    <value>Pick a starting point by clicking a picture. You can change it any time, in the app or in Settings.</value>
   </data>
   <data name="WelcomePersonal" xml:space="preserve">
     <value>Personal troubleshooting</value>
