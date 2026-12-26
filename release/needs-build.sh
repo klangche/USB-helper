@@ -5,15 +5,21 @@
 #   mac=true|false      run the Mac checks of a pull request
 #   linux=true|false    run the Linux checks of a pull request, and the Linux screenshots
 #   app=true|false      the downloads change, so a push to dev makes a beta (it always holds every system)
+#   shots=true|false    the change can show in a pull request's pictures (they use the example setup, not this computer's devices)
+#   macshots=true|false it can show on a Mac only, so the Mac takes pictures too; otherwise the Windows ones are enough
 # A file that no line below knows builds everything.
 set -euo pipefail
 
-windows=false mac=false linux=false app=false
+windows=false mac=false linux=false app=false shots=false macshots=false
 while IFS= read -r file || [[ -n $file ]]; do
   case $file in
     "") ;;
+    # Shipped, but in no picture: device reading, the command line, the starter and the licence texts.
+    src/UsbHelper.Detection.* | src/UsbHelper.Cli/* | src/UsbHelper.Starter/* | LICENSE | THIRD-PARTY-NOTICES.txt) windows=true mac=true linux=true app=true ;;
+    # The Mac's own parts of the window.
+    src/UsbHelper.App/MacNativeMenu.cs | src/UsbHelper.App/Update/MacOs* | src/UsbHelper.App/Assets/example-mac.json) windows=true mac=true linux=true app=true shots=true macshots=true ;;
     # Shipped or built into the app, whatever the file type.
-    src/* | LICENSE | THIRD-PARTY-NOTICES.txt) windows=true mac=true linux=true app=true ;;
+    src/*) windows=true mac=true linux=true app=true shots=true ;;
     # Checked by tests, but not part of a download.
     tests/* | design/THEME.md | design/theme-coverage.json | .github/ISSUE_TEMPLATE/*) windows=true mac=true linux=true ;;
     # The Mac package test reads it.
@@ -22,18 +28,19 @@ while IFS= read -r file || [[ -n $file ]]; do
     *.md | docs/* | changes/* | .claude/* | .controlroom/* | .controlroom.lock | .repo-starter.lock.migrated | .gitignore | design/palette.py | scripts/*) ;;
     # CI: a changed build job is tried; only release.yml changes what a beta holds.
     .github/workflows/release.yml) windows=true mac=true linux=true app=true ;;
-    .github/workflows/ci.yml) windows=true ;;
-    .github/workflows/macos.yml) mac=true ;;
+    .github/workflows/ci.yml) windows=true shots=true ;;
+    .github/workflows/macos.yml) mac=true macshots=true ;;
     .github/workflows/linux.yml | .github/workflows/linux-screenshots.yml) linux=true ;;
-    .github/workflows/screenshots-publish.yml | .github/actions/* | release/needs-build*) windows=true mac=true linux=true ;;
+    .github/workflows/screenshots-publish.yml | .github/actions/*) windows=true mac=true linux=true shots=true macshots=true ;;
+    release/needs-build*) windows=true mac=true linux=true ;;
     .github/*) ;;
     release/screenshots-* | release/downloads* | release/old-betas* | release/store-changelog* | release/check-shadow.py) ;;
     # One system only.
     release/linux/*) linux=true app=true ;;
     release/macos/* | release/build-macos-package.sh | release/macos-package.test.sh | release/dmg-screenshot.sh) mac=true app=true ;;
     installer/* | release/*.ps1 | release/READ_ME_FIRST.txt | release/msi-version*) windows=true app=true ;;
-    *) windows=true mac=true linux=true app=true ;;
+    *) windows=true mac=true linux=true app=true shots=true macshots=true ;;
   esac
 done
 
-printf 'windows=%s\nmac=%s\nlinux=%s\napp=%s\n' "$windows" "$mac" "$linux" "$app"
+printf 'windows=%s\nmac=%s\nlinux=%s\napp=%s\nshots=%s\nmacshots=%s\n' "$windows" "$mac" "$linux" "$app" "$shots" "$macshots"
