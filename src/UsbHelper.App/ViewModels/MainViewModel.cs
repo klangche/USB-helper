@@ -661,6 +661,30 @@ public sealed class MainViewModel : ObservableObject
     private bool ProAvSystem(string id) => id == identity.Platform || AlwaysChecked.Contains(id);
 
     /// <summary>
+    /// What is ticked, when it is neither of the welcome popup's two starting points, for its third card; else null, also
+    /// while the database is not read yet. A long list of computers is cut short.
+    /// </summary>
+    public string? OwnSetup
+    {
+        get
+        {
+            var computers = Computers.Where(option => option.IsChecked).ToList();
+            var systems = OperatingSystems.Where(option => option.IsChecked).ToList();
+            var personal = IncludeThisComputer && systems.Count == 0 && computers.Count == 0;
+            var proAv = !IncludeThisComputer && computers.Count == 0
+                && OperatingSystems.All(option => option.IsChecked == ProAvSystem(option.Profile.Id));
+            if (OperatingSystems.Count == 0 || personal || proAv)
+            {
+                return null;
+            }
+            const int Shown = 5;
+            List<string> names = [.. IncludeThisComputer ? [Strings.ThisComputer] : Array.Empty<string>(), .. systems.Concat(computers).Select(option => option.ShortLabel)];
+            return names.Count == 0 ? Strings.WelcomeOwnNothing
+                : string.Join(", ", names.Take(Shown)) + (names.Count > Shown ? string.Format(CultureInfo.CurrentCulture, Strings.WelcomeOwnMore, names.Count - Shown) : "");
+        }
+    }
+
+    /// <summary>
     /// The welcome popup's answer; null when it was closed. A choice sets the ticks at once and is kept for later starts.
     /// Closing it at the first start keeps what is shown, this computer only, and it is not asked again.
     /// </summary>
@@ -685,7 +709,7 @@ public sealed class MainViewModel : ObservableObject
             {
                 option.IsChecked = proAv && ProAvSystem(option.Profile.Id);
             }
-            foreach (var option in proAv ? [] : Computers)
+            foreach (var option in Computers)
             {
                 option.IsChecked = false;
             }

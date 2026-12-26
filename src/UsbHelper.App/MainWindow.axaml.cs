@@ -969,7 +969,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     {
         if (DataContext is MainViewModel viewModel)
         {
-            viewModel.ChooseUsage(await new WelcomeWindow().ShowDialog<string?>(this));
+            viewModel.ChooseUsage(await new WelcomeWindow(viewModel.OwnSetup).ShowDialog<string?>(this));
         }
     }
 

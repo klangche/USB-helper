@@ -785,7 +785,8 @@ source) says "Unlock codes are not available in this build".
 
 File > Settings opens the settings. **Welcome guide**, at the top, opens the
 welcome popup again: Personal troubleshooting (this computer only) or Pro AV
-(Windows and Mac systems). Each change is saved at once:
+(Windows and Mac systems). When what is ticked is neither, a third card, Your setup,
+lists it and keeps it. Each change is saved at once:
 
 - **Test a philosophy file...** (#376) reads a philosophy file, for example one
   a manufacturer wrote, exactly as the database reads its philosophies. It says

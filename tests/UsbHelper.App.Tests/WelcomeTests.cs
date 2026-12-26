@@ -65,6 +65,25 @@ public class WelcomeTests
         Assert.True(next.IncludeThisComputer);
         Assert.Empty(Ticked(next));
 
+        // The third card shows only for a setup that is neither starting point.
+        Assert.Null(next.OwnSetup);
+        next.ChooseUsage(AppSettings.ProAvUsage);
+        Assert.Null(next.OwnSetup);
+        next.IncludeThisComputer = true;
+        Assert.StartsWith("This computer, ", next.OwnSetup, StringComparison.Ordinal);
+
+        // Its card, like closing the popup, gives no answer: nothing changes.
+        var own = Ticked(next);
+        next.ChooseUsage(null);
+        Assert.True(next.IncludeThisComputer);
+        Assert.Equal(own, Ticked(next));
+
+        // Either picture leads out of it, also from a simulated computer.
+        next.Computers[0].IsChecked = true;
+        next.ChooseUsage(AppSettings.ProAvUsage);
+        Assert.Null(next.OwnSetup);
+        next.ChooseUsage(AppSettings.PersonalUsage);
+
         // Closed from Settings: nothing changes.
         next.ChooseUsage(null);
         Assert.Equal(AppSettings.PersonalUsage, settings.Usage);

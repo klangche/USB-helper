@@ -2,3 +2,4 @@
 - 2026-12-24: V2 buttons are white and raised when they can be pressed, flat and faded when off; "This computer" has two lines like the other header buttons (owner).
 - 2026-12-25: a pressed V2 button goes in (depth), it does not slide down (owner).
 - 2026-12-25: chosen V2 buttons stay raised; every button and choice sinks briefly while pressed (owner).
+- 2026-12-26: "This computer" never turns blue, in the header and in the welcome popup; "Measured" or "Not measured" and the tree show the state (owner).

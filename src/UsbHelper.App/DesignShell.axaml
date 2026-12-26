@@ -170,7 +170,7 @@
           <TextBlock Text="Compare against" FontSize="11" Opacity="0.6" />
           <TextBlock Text="{x:Static res:Strings.SystemsAndComputers}" FontWeight="Medium" />
         </StackPanel>      </Button>
-      <!-- "This computer" is the most visible control in the header (owner 2026-12-21): a solid accent button when on, an outline when off. A highlight, no checkbox. -->
+      <!-- "This computer" looks like the buttons beside it, on or off (owner 2026-12-26): its words and the tree show the state. No checkbox. -->
       <!-- Two lines like the two buttons beside it (owner 2026-12-24): what it is, then the state. One width in both states. -->
       <ToggleButton Classes="thiscomputer" Width="160" IsChecked="{Binding IncludeThisComputer}" ToolTip.Tip="{x:Static res:Strings.IncludeThisComputerTip}" VerticalAlignment="Center"
                     HorizontalContentAlignment="Left">
