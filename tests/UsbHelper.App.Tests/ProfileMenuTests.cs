@@ -120,6 +120,7 @@ public class ProfileMenuTests
     [InlineData("windows-intel", "HOST - Raw Tree", null)]
     [InlineData("macos-apple-silicon", "HOST - Raw Tree + OS Systems +1 Tier", "M-series +1")]
     [InlineData("macos-apple-silicon windows-arm", "HOST - Raw Tree + OS Systems +1 Tier", "M-series +1|ARM +1")]
+    [InlineData("windows-arm linux-arm", "HOST - Raw Tree + OS Systems +1 Tier", "ARM +1")]
     [InlineData("macos-apple-silicon macos-a-series", "HOST - Raw Tree + OS Systems +2 Tiers", "M-series +1|A-series +2")]
     public void TheHostLineSaysWhatTheTickedSystemsAdd(string ticked, string text, string? tip)
     {
