@@ -890,6 +890,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     // with a few seconds for the layout to settle; then the app quits, with exit code 1 when the file could not be saved.
     internal void SaveScreenshotWhenLoaded(string file, Action<int> quit, IReadOnlyList<string>? tabs = null, bool example = false)
     {
+        // The runner's mouse pointer, wherever it happens to rest, would highlight a row in one run and not in the next.
+        IsHitTestVisible = false;
         Opened += async (_, _) =>
         {
             WindowState = WindowState.Normal;
@@ -997,8 +999,10 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         var frames = new List<(long At, RenderTargetBitmap Picture)>();
         try
         {
-            // Once before, unrecorded: the first opening lays out and shapes the panel, which would stall the recording.
-            var slow = MotionPolicy.Slowdown;
+            // A runner draws too few frames at the real speed: the panel is recorded slowed, and the frames are named by their
+            // time at the real speed. Once before, unrecorded: the first opening lays out and shapes the panel, which would
+            // stall the recording.
+            var slow = MotionPolicy.Slowdown = 8;
             shell.SetRail(true);
             await Task.Delay(TimeSpan.FromMilliseconds(600 * slow));
             shell.SetRail(false);
@@ -1037,6 +1041,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
         finally
         {
+            MotionPolicy.Slowdown = 1;
             frames.ForEach(frame => frame.Picture.Dispose());
             (root.Width, root.Height, root.HorizontalAlignment, root.VerticalAlignment) = (width, height, horizontal, vertical);
         }

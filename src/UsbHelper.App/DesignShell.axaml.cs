@@ -87,9 +87,9 @@ public partial class DesignShell : UserControl
         };
     }
 
-    private static readonly TimeSpan RailMotion = TimeSpan.FromMilliseconds(360) * MotionPolicy.Slowdown;
-    private static readonly TimeSpan ContentFade = TimeSpan.FromMilliseconds(180) * MotionPolicy.Slowdown;
-    private static readonly TimeSpan ContentDelay = TimeSpan.FromMilliseconds(220) * MotionPolicy.Slowdown;
+    private static TimeSpan RailMotion => TimeSpan.FromMilliseconds(360) * MotionPolicy.Slowdown;
+    private static TimeSpan ContentFade => TimeSpan.FromMilliseconds(180) * MotionPolicy.Slowdown;
+    private static TimeSpan ContentDelay => TimeSpan.FromMilliseconds(220) * MotionPolicy.Slowdown;
 
     // The panel starts closed. Open, it lies over the page on every tab and never moves it (owner 2026-12-24): its slot
     // in the layout keeps the closed width, and nothing changes that.
@@ -102,12 +102,14 @@ public partial class DesignShell : UserControl
         if (StatusRail.Transitions is [DoubleTransition width, ..])
         {
             width.Easing = open ? new CubicEaseOut() : new SettleEasing();
+            width.Duration = RailMotion;
         }
         foreach (var faded in new Control[] { RailOpen, RailTitle })
         {
             if (faded.Transitions is [DoubleTransition fade, ..])
             {
                 fade.Delay = open ? ContentDelay : TimeSpan.Zero;
+                fade.Duration = ContentFade;
             }
         }
         RailTitle.Opacity = open ? 0.6 : 0;
