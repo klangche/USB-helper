@@ -77,22 +77,28 @@ public sealed record HubHalf(UsbNode Hub, string PortId);
 /// </summary>
 public sealed class RouterMemory
 {
-    private readonly Dictionary<string, PortRouter> routers = [];
+    // Each port's router with what was on the port then, and what stood on a port that had none.
+    private readonly Dictionary<string, (PortRouter Router, HashSet<string> Nodes)> routers = [];
+    private readonly Dictionary<string, HashSet<string>> without = [];
     private readonly HashSet<string> empty = [];
 
     /// <summary>
     /// <paramref name="layout"/> with the last router on each empty port that keeps disconnected devices, unless that
-    /// router is on another port now. Something new on an emptied port without a router forgets it.
+    /// router is on another port now. Something else on the port without a router forgets it.
     /// </summary>
     public PortTree Apply(PortTree layout, IReadOnlyList<MissingDevice> missing)
     {
+        bool Gone(PortGroup group) => group.Nodes.All(port => port.Children.Count == 0)
+            && missing.Any(device => group.Nodes.Any(port => port.Id == device.PortId));
+        bool Same(PortRouter a, PortRouter b) => a.Names == b.Names && a.Depth == b.Depth;
         var groups = layout.Groups.Select(group =>
         {
             if (group.Kind != PortGroupKind.Port)
             {
                 return group;
             }
-            var inUse = group.Nodes.Any(port => port.Children.Count > 0);
+            var nodes = group.Nodes.SelectMany(port => port.Children).Select(node => node.Id).ToHashSet();
+            var inUse = nodes.Count > 0;
             var wasEmpty = empty.Remove(group.Id);
             if (!inUse)
             {
@@ -100,16 +106,29 @@ public sealed class RouterMemory
             }
             if (group.Router is { } live)
             {
-                routers[group.Id] = live;
+                // While a dock is being unplugged, its router can still be read when only another port is in use, and is
+                // then placed there: what stood on that port without it does not get it.
+                var stood = without.TryGetValue(group.Id, out var plain) && nodes.Overlaps(plain);
+                if (!stood || !layout.Groups.Any(other => other.Id != group.Id && Gone(other)
+                    && routers.TryGetValue(other.Id, out var theirs) && Same(theirs.Router, live)))
+                {
+                    routers[group.Id] = (live, nodes);
+                    without.Remove(group.Id);
+                }
+                return group;
             }
-            else if (inUse && wasEmpty)
+            if (inUse)
             {
-                routers.Remove(group.Id);
+                without[group.Id] = nodes;
+                if (wasEmpty || (routers.TryGetValue(group.Id, out var known) && !nodes.Overlaps(known.Nodes)))
+                {
+                    routers.Remove(group.Id);
+                }
             }
-            else if (!inUse && routers.TryGetValue(group.Id, out var last)
-                && missing.Any(device => group.Nodes.Any(port => port.Id == device.PortId))
-                && !layout.Groups.Any(other => other.Router is { } moved && moved.Names == last.Names && moved.Depth == last.Depth))
+            else if (Gone(group) && routers.TryGetValue(group.Id, out var entry)
+                && !layout.Groups.Any(other => other.Router is { } moved && Same(moved, entry.Router)))
             {
+                var last = entry.Router;
                 // The link rate is measured: an unplugged router has none, as an unplugged device shows no bus.
                 return group with { Router = last with { Rate = null }, RouterGone = true };
             }
@@ -122,6 +141,7 @@ public sealed class RouterMemory
     public void Reset()
     {
         routers.Clear();
+        without.Clear();
         empty.Clear();
     }
 }

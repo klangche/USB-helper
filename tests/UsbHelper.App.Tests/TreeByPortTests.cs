@@ -365,6 +365,43 @@ public class TreeByPortTests
         Assert.DoesNotContain(viewModel.Roots[0].Rows[0].Rows, row => row.Text.StartsWith("USB4", StringComparison.Ordinal));
     }
 
+    // The dock goes in two reads, the router last, while a phone is on another port: the router never lands on the phone.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ARouterReadAfterItsDockNeverStaysOnAnotherPort(bool swapped)
+    {
+        static UsbNode Node(string id, UsbNodeKind kind, params UsbNode[] children) => new(id, kind, id, children);
+        static IReadOnlyList<UsbNode> Read(bool router, UsbNode? one, UsbNode? two) =>
+        [
+            Node("C", UsbNodeKind.Controller, Node("ROOT", UsbNodeKind.Hub,
+                Node("P1", UsbNodeKind.Port, one == null ? [] : [one]) with { PortNumber = 1, UserConnectable = true },
+                Node("P2", UsbNodeKind.Port, two == null ? [] : [two]) with { PortNumber = 2, UserConnectable = true }))
+                with { Usb4Routers = router ? 1 : null },
+        ];
+        var dock = Node("DOCK", UsbNodeKind.Hub);
+        var phone = Node("PHONE", UsbNodeKind.Device);
+        var viewModel = Loaded(Read(true, dock, null));
+        if (swapped)
+        {
+            viewModel.Load(Read(false, phone, null)); // In one read, as after sleep.
+            viewModel.Load(Read(false, null, null));
+        }
+        else
+        {
+            viewModel.Load(Read(false, dock, phone));
+            viewModel.Load(Read(true, dock, phone)); // One router, two ports in use: not placed.
+            viewModel.Load(Read(true, null, phone));
+            viewModel.Load(Read(false, null, phone));
+            viewModel.Load(Read(false, null, null));
+        }
+
+        static IEnumerable<NodeViewModel> Below(NodeViewModel row) => row.Rows.SelectMany(child => Below(child).Prepend(child));
+        var under = viewModel.Roots[0].Rows.Where(port => Below(port).Any(row => row.Id == "PHONE"))
+            .SelectMany(Below).Select(row => row.Id);
+        Assert.DoesNotContain(under, id => id.StartsWith("usb4|", StringComparison.Ordinal));
+    }
+
     private static void Unplug(MainViewModel viewModel, IReadOnlyList<UsbNode> tree) =>
         viewModel.Load([.. tree.Select(controller => controller with
         {
