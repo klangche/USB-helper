@@ -366,6 +366,9 @@ public sealed class AvTestsViewModel : ObservableObject
     /// <summary>A speaker is selected in the Preview view (not None): only then can anything play.</summary>
     private bool SpeakerPicked => owner == PreviewView && speaker && output != null;
 
+    /// <summary>A speaker is chosen for the timed run; without one there is nothing to set what it plays.</summary>
+    public bool RunSpeakerPicked => owner == RunView && speaker && output != null;
+
     public string PlayRecordingLabel => playingNow && playingRecording ? Strings.TestsPlayStop : Strings.TestsPlayRecording;
 
     private bool playingRecording;
@@ -657,6 +660,7 @@ public sealed class AvTestsViewModel : ObservableObject
             nameof(InputChoice), nameof(OutputChoice), nameof(CameraChoice), nameof(RunInputChoice), nameof(RunOutputChoice), nameof(RunCameraChoice),
             nameof(InputQuality), nameof(OutputQuality), nameof(CameraQuality), nameof(ShowsPreviewPicture), nameof(ShowsRunPicture),
             nameof(PlaybackHint), nameof(ShowsPlaybackHint), nameof(InputLabel), nameof(OutputLabel), nameof(CameraLabel), nameof(VolumeEnabled), nameof(VolumeNote),
+            nameof(RunSpeakerPicked),
         })
         {
             OnPropertyChanged(name);
