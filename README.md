@@ -45,11 +45,11 @@ model; macOS: the model identifier such as `MacBookPro18,2`) and judges the
 setup by that model's profile from a reviewed, cited hardware database: how
 many hubs, how deep the tiers, and how many displays.
 
-<!-- The two image paths below: "dev/" on the dev branch, "main/" on main. dev never edits these lines, so a dev to main merge keeps main's. -->
+<!-- The image paths below: "dev/" on the dev branch, "main/" on main. The "readme-pictures" check fails a pull request to main that still has "dev/". -->
 <table>
   <tr>
-    <td width="50%"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows-dark.png" alt="USB-helper on Windows in dark mode"></td>
-    <td width="50%"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/macos-light.png" alt="USB-helper on macOS in light mode"></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-dark.png" alt="USB-helper on Windows in dark mode"></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/macos-light.png" alt="USB-helper on macOS in light mode"></td>
   </tr>
   <tr>
     <td align="center">Windows, dark mode</td>
@@ -58,7 +58,7 @@ many hubs, how deep the tiers, and how many displays.
 </table>
 
 The app follows the system's dark or light mode. The screenshots are taken by CI
-from the latest `dev`, so they show the app as it is being built.
+from `main`, so they show the released app.
 
 ## Features
 

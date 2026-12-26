@@ -1,0 +1,19 @@
+# The README on main shows the pictures of main (screenshots branch, folder main/), never dev's. dev's README links
+# dev/, so a release pull request changes the paths to main/ and they go back to dev/ on dev after the release.
+name: readme-pictures
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          if grep -q 'USB-helper/screenshots/dev/' README.md; then
+            echo "::error file=README.md::The README links dev's screenshots. Change screenshots/dev/ to screenshots/main/ before this reaches main."
+            exit 1
+          fi
