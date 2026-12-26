@@ -134,9 +134,9 @@ public static class LinuxCameraMeter
             var lastPreview = TimeSpan.Zero;
             var latestAt = TimeSpan.Zero;
             CameraLive? latest = null;
-            while (clock.Elapsed.TotalSeconds < seconds)
+            // Stopped early: what was measured up to then is still returned.
+            while (clock.Elapsed.TotalSeconds < seconds && !cancel.IsCancellationRequested)
             {
-                cancel.ThrowIfCancellationRequested();
                 if (!device.Wait(100))
                 {
                     continue;
@@ -171,14 +171,20 @@ public static class LinuxCameraMeter
                         lastPreview = clock.Elapsed;
                         var frame = new byte[used];
                         device.Copy(buffers[index].At, frame, used);
-                        if (latest == null || clock.Elapsed - latestAt >= TimeSpan.FromMilliseconds(500))
+                        double[]? copy = null;
+                        if (latest == null || clock.Elapsed - latestAt >= TimeSpan.FromMilliseconds(CameraFrameAnalysis.LiveEveryMs(times.Count)))
                         {
-                            latest = CameraFrameAnalysis.Live(times);
+                            copy = [.. times];
                             latestAt = clock.Elapsed;
                         }
-                        var live = latest;
                         drawing = Task.Run(() =>
                         {
+                            // Worked out away from the capture thread, so a long run never holds up the camera's frames.
+                            if (copy != null)
+                            {
+                                latest = CameraFrameAnalysis.Live(copy);
+                            }
+                            var live = latest;
                             var picture = wire is "MJPG" or "JPEG"
                                 ? decodeJpeg(frame, frame.Length)
                                 : LinuxCameraPicture.From(wire, frame, frame.Length, width, height, rowBytes);

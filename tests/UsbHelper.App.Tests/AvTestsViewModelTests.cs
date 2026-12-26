@@ -235,6 +235,73 @@ public class AvTestsViewModelTests
         vm.TabShown(false);
     }
 
+    // Every round of a test measures the camera again; its list of sizes is logged once for the whole test.
+    [Fact]
+    public async Task Each_round_measures_anew_and_the_sizes_are_logged_once()
+    {
+        var fps = 17.0;
+        var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [0.1f])),
+            (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([Cam]),
+            (_, _, _, _, _) => Task.FromResult(new CameraMeasurement(1280, 720, 90, 4.9, fps++, 0, 40)));
+        await vm.RefreshCamerasAsync();
+        vm.Camera = true;
+        var log = new List<string>();
+        vm.NewTest();
+        await vm.RunAsync(log.Add, CancellationToken.None, another: true);
+        await vm.RunAsync(log.Add, CancellationToken.None);
+        Assert.Single(log, line => line == AvTestsViewModel.DescribeCamera(Cam));
+        Assert.Contains(log, line => line.Contains(17.0.ToString("0.0", System.Globalization.CultureInfo.CurrentCulture)));
+        Assert.Contains(log, line => line.Contains(18.0.ToString("0.0", System.Globalization.CultureInfo.CurrentCulture)));
+    }
+
+    // A test with a target opens the camera once for the whole of it, and Stop keeps what was measured.
+    [Fact]
+    public async Task The_camera_stays_open_for_the_target_time_and_Stop_keeps_the_result()
+    {
+        var seconds = 0.0;
+        var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [0.1f])),
+            (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([Cam]),
+            async (_, _, asked, _, cancel) =>
+            {
+                seconds = asked;
+                await Task.Delay(Timeout.Infinite, cancel).ContinueWith(_ => { }, TaskScheduler.Default);
+                return new CameraMeasurement(1280, 720, 90, 3, 30, 0, 40);
+            });
+        vm.RemainingSeconds = () => 600;
+        await vm.RefreshCamerasAsync();
+        vm.Camera = true;
+        using var stop = new CancellationTokenSource();
+        var run = vm.RunAsync(_ => { }, stop.Token);
+        await Until(() => seconds > 0);
+        stop.Cancel();
+        await run;
+        Assert.Equal(600, seconds);
+        Assert.Contains("1280×720 delivered", vm.CameraText);
+    }
+
+    // Stopped while both run: the camera's and the speaker's results are both kept.
+    [Fact]
+    public async Task Stop_keeps_what_the_speaker_played_too()
+    {
+        var playing = false;
+        var vm = new AvTestsViewModel(() => ([], [Speaker]), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [0.1f])),
+            async (_, _, _, _, _, cancel) =>
+            {
+                playing = true;
+                await Task.Delay(Timeout.Infinite, cancel);
+            });
+        vm.Refresh();
+        vm.Speaker = true;
+        vm.RemainingSeconds = () => 600;
+        using var stop = new CancellationTokenSource();
+        var run = vm.RunAsync(_ => { }, stop.Token);
+        await Until(() => playing);
+        await Task.Delay(1100);
+        stop.Cancel();
+        await run;
+        Assert.Contains("USB Speaker", vm.SpeakerText);
+    }
+
     // #918: the speaker plays on the chosen channel, left then right by default.
     [Fact]
     public async Task The_speaker_always_plays_both_channels()

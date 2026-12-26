@@ -32,4 +32,22 @@ public class CameraRateTests
         vm.ChosenMode = vm.CameraModes[1];
         Assert.Equal(60, vm.ChosenRate);
     }
+
+    [Fact]
+    public async Task The_timed_run_opens_the_camera_at_the_picked_size_and_rate()
+    {
+        var opened = new List<CameraMode?>();
+        var vm = new AvTestsViewModel(() => ([], []), (_, _, _, _) => throw new NotSupportedException(),
+            (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([Cam]),
+            (_, mode, _, _, _) =>
+            {
+                opened.Add(mode);
+                return Task.FromResult(new CameraMeasurement(1280, 720, 150, 10, 15, 0, 70));
+            });
+        await vm.RefreshCamerasAsync();
+        vm.RunCameraChoice = vm.CameraChoices.Single(choice => choice.Name == "Cam");
+        vm.ChosenRate = 15;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.Equal((1280, 720, 15.0), (opened[^1]!.Width, opened[^1]!.Height, opened[^1]!.Rate!.Value));
+    }
 }

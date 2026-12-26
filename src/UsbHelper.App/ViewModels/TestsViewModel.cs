@@ -486,30 +486,48 @@ public sealed class TestsViewModel : ObservableObject
     {
         audioRun = new CancellationTokenSource();
         var mine = audioRun;
+        var run = started;
         try
         {
             // With a target the tests go round again until it is reached; without one they run once.
             var round = 0;
+            Av.NewTest();
             do
             {
                 round++;
+                var took = System.Diagnostics.Stopwatch.StartNew();
                 // Between rounds the live picture stays closed, so the window does not reload every few seconds.
                 await Av.RunAsync(Note, mine.Token, another: deadline != null);
                 WarningsChanged?.Invoke();
-                if (!mine.IsCancellationRequested)
+                // A stopped test still reports what it measured up to then, but never into a newer test.
+                if (run == started)
                 {
-                    foreach (var text in new[] { Av.CameraText, Av.MicrophoneText, Av.SpeakerText }.Where(text => text.Length > 0))
+                    // The camera's list of sizes is kept once, from the first round.
+                    var camera = round == 1 || Av.CameraDescription.Length == 0 ? Av.CameraText
+                        : Av.CameraText == Av.CameraDescription ? "" : Av.CameraText.Replace(Av.CameraDescription + "\n", "");
+                    foreach (var text in new[] { camera, Av.MicrophoneText, Av.SpeakerText }.Where(text => text.Length > 0))
                     {
-                        runLines.Add(deadline == null ? text : string.Format(CultureInfo.CurrentCulture, Strings.TestsRound, round, text));
+                        var line = deadline == null ? text : string.Format(CultureInfo.CurrentCulture, Strings.TestsRound, round, text);
+                        runLines.Add(line);
+                        // Stop has already saved the run: the result that arrives now is added to it.
+                        if (!running && LastRun is { } saved && saved.Start == run)
+                        {
+                            LastRun = saved with { Lines = [.. saved.Lines, line] };
+                        }
                     }
                 }
+                // A round that ended at once is not repeated in a tight loop.
+                if (took.Elapsed < TimeSpan.FromSeconds(1) && deadline != null && !mine.IsCancellationRequested)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(1), mine.Token).ContinueWith(_ => { }, TaskScheduler.Default);
+                }
             }
-            while (deadline is { } end && clock.GetUtcNow() < end && !mine.IsCancellationRequested);
+            while (deadline is { } end && clock.GetUtcNow() < end && !mine.IsCancellationRequested && !Av.SpeakerFailed && Av.AnyTicked);
         }
         finally
         {
             Av.ResumeLive();
-            if (running && audioRun == mine && !speed && !reconnectsTicked)
+            if (running && audioRun == mine && !mine.IsCancellationRequested && !speed && !reconnectsTicked)
             {
                 Stop();
             }
@@ -529,7 +547,9 @@ public sealed class TestsViewModel : ObservableObject
         }
         var line = string.Format(CultureInfo.CurrentCulture, Strings.TestsNotesLine, notes.Trim());
         Note(line);
-        LastRun = run with { Lines = [.. run.Lines, line] };
+        // The camera's result may have been added while the notes were written.
+        var latest = LastRun is { } now && now.Start == run.Start ? now : run;
+        LastRun = latest with { Lines = [.. latest.Lines, line] };
     }
 
     private void Stop()
