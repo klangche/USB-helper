@@ -100,7 +100,7 @@ public sealed class StatusMorph : Control
 
         // The rest of the sentence rides on the sheet: the moving edge uncovers it and covers it again, softly.
         var letters = Letters(fill);
-        var shown = Step(0.85, 0.97, Math.Min(open, pull?.At ?? open));
+        var shown = Step(0.93, 0.995, Math.Min(open, pull?.At ?? open));
         if (shown > 0)
         {
             if (Word is { Length: > 0 } first && Text?.StartsWith(first, StringComparison.Ordinal) == true)
@@ -115,12 +115,9 @@ public sealed class StatusMorph : Control
             }
         }
 
-        // One word all the way (owner 2026-12-26): from under the capsule, reading down, to the start of the sentence.
-        // It is pulled like a string through a pipe: along the bar, round a bend and down, never leaving the panel.
-        var pulled = pull?.At ?? open;
-        var (start, _) = WordPlace(bar.Height, lineTop + (letters.Height / 2), Step(0, 0.5, Math.Min(pulled, open))); // back under the capsule as fast as the panel
-        // A letter turned on its side reaches half its height past the string.
-        var places = Bend(letters.Advances, start, pulled, Bounds.Width - 1 - (letters.Height / 2));
+        // One word all the way (owner 2026-12-26): it runs in a pipe that stands still at the right edge. Closed, it hangs
+        // down that side; opening pulls it up, round the corner and leftwards along the bar; closing runs it back.
+        var places = Along(letters.Advances, Bounds.Width, lineTop + (letters.Height / 2), bar.Height, pull?.At ?? open);
         // In its own colour outside the bar, white where it is over the bar: readable all the way.
         DrawLetters(context, letters.InColour, places, letters.Height);
         using (context.PushClip(shape))
@@ -181,6 +178,7 @@ public sealed class StatusMorph : Control
         lastFrame = now;
         following = Advance(passed) && TopLevel.GetTopLevel(this) != null;
         InvalidateVisual();
+        Moved?.Invoke();
         if (following)
         {
             TopLevel.GetTopLevel(this)!.RequestAnimationFrame(Frame);
@@ -202,7 +200,7 @@ public sealed class StatusMorph : Control
     /// </summary>
     internal static (double At, double Speed) Spring((double At, double Speed) pull, double target, double seconds)
     {
-        const double Stiffness = 20;
+        const double Stiffness = 16;
         // Small steps, and a stall of the machine moves it a twentieth of a second at most.
         for (var left = Math.Min(seconds, 0.05); left > 0; left -= 1.0 / 240)
         {
@@ -238,37 +236,39 @@ public sealed class StatusMorph : Control
         }
     }
 
-    // The radius of the pipe's bend.
-    private const double BendRadius = 34;
+    // The pipe's corner and how far its standing part is from the panel's right edge (the closed rail's middle).
+    private const double BendRadius = 26, PipeInset = Left + (CapsuleWidth / 2);
 
     /// <summary>
-    /// Where each letter stands and how it is turned. All of them lie on one path, like a string in a pipe: level from
-    /// <paramref name="start"/>, round a bend and straight down. <paramref name="pulled"/> (0 to 1) says how much of the
-    /// word has been drawn into the level part, the first letter first; the panel's edge <paramref name="right"/> pushes
-    /// the bend back, so nothing passes it.
+    /// Where each letter stands and how it is turned, on one path: level in the bar, round the corner and straight down.
+    /// The corner and the standing part keep their distance to the panel's right edge, which never moves on screen, so the
+    /// pipe stands still while the word runs through it. <paramref name="pulled"/> goes from 0 (hanging under the capsule)
+    /// to 1 (its first letter at the start of the bar); the panel's left edge is never passed.
     /// </summary>
-    internal static (Point At, double Angle)[] Bend(IReadOnlyList<double> advances, Point start, double pulled, double right)
+    internal static (Point At, double Angle)[] Along(IReadOnlyList<double> advances, double width, double lineMiddle, double barHeight, double pulled)
     {
-        var x = Math.Min(start.X, right);
-        var level = Math.Min(pulled * (advances.Sum() + BendRadius), Math.Max(0, right - x - BendRadius));
-        var radius = Math.Min(BendRadius, level);
-        var corner = radius * Math.PI / 2;
-        Point OnPath(double along)
+        var corner = BendRadius * Math.PI / 2;
+        var bend = width - PipeInset - BendRadius;
+        // How far before the corner the first letter is: negative while it still stands in the pipe.
+        var hanging = -(corner + barHeight + 10 - lineMiddle - BendRadius);
+        var shown = OpenWidth - PipeInset - BendRadius - (Left + TextInset);
+        var reached = Math.Min(hanging + ((shown - hanging) * Step(0, 1, pulled)), Math.Max(hanging, bend - (Left + TextInset)));
+        Point OnPath(double past)
         {
-            if (along <= level)
+            if (past <= 0)
             {
-                return new Point(x + along, start.Y);
+                return new Point(bend + past, lineMiddle);
             }
-            if (along < level + corner)
+            if (past < corner)
             {
-                var turn = (along - level) / radius;
-                return new Point(x + level + (radius * Math.Sin(turn)), start.Y + (radius * (1 - Math.Cos(turn))));
+                var turn = past / BendRadius;
+                return new Point(bend + (BendRadius * Math.Sin(turn)), lineMiddle + (BendRadius * (1 - Math.Cos(turn))));
             }
-            return new Point(x + level + radius, start.Y + radius + along - level - corner);
+            return new Point(bend + BendRadius, lineMiddle + BendRadius + past - corner);
         }
 
         var places = new (Point At, double Angle)[advances.Count];
-        double done = 0;
+        var done = -reached;
         for (var i = 0; i < places.Length; i++)
         {
             var from = OnPath(done);
@@ -279,13 +279,26 @@ public sealed class StatusMorph : Control
         return places;
     }
 
-    /// <summary>Where the word's first letter starts and how it is turned: 0 closed (under the capsule, reading down), 1 in the bar.</summary>
-    internal static (Point Start, double Angle) WordPlace(double barHeight, double lineMiddle, double turn)
+    /// <summary>
+    /// How much of the pipe's lane at the right edge the word still takes: 0 once all of it lies in the bar. The content
+    /// below keeps out of that lane.
+    /// </summary>
+    internal double InPipe
     {
-        var closed = new Point(Left + (CapsuleWidth / 2), barHeight + 10);
-        var open = new Point(Left + TextInset, lineMiddle);
-        return (closed + ((open - closed) * turn), (1 - turn) * Math.PI / 2);
+        get
+        {
+            if (glyphs is not { } letters || Bounds.Width <= 0)
+            {
+                return 0;
+            }
+            var first = Along(letters.Advances, Bounds.Width, Bar.Height / 2, Bar.Height, pull?.At ?? Openness(Bounds.Width))[0].At;
+            var room = Bounds.Width - PipeInset - BendRadius - first.X;
+            return Math.Clamp((letters.Advances.Sum() - room) / 30, 0, 1);
+        }
     }
+
+    /// <summary>The word moved on without the panel changing size.</summary>
+    internal event Action? Moved;
 }
 
 /// <summary>Goes a few pixels past the end and settles, like something with weight (the rail opening and closing).</summary>
