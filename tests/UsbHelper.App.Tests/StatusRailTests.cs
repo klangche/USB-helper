@@ -121,23 +121,35 @@ public class StatusRailTests
         }
     }
 
-    [Fact]
-    public void TheWordIsPulledSoftlyAndEasesToAStop()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheWordStopsNoLaterThanThePanel(bool opening)
     {
-        (double At, double Speed) pull = (0, 0);
-        var last = 0.0;
-        for (var frame = 0; frame < 180; frame++)
+        var advances = Enumerable.Repeat(8.5, 20).ToList();
+        Avalonia.Animation.Easings.Easing ease = opening ? new Avalonia.Animation.Easings.CubicEaseOut() : new SettleEasing();
+        double lastPanel = 0, lastWord = 0, width = opening ? 26 : 422;
+        var word = StatusMorph.Along(advances, width, 20, 40, opening ? 0 : 1);
+        // The panel's right edge stands still on screen, so places are measured from it.
+        Point OnScreen((Point At, double Angle) place, double wide) => new(place.At.X - wide, place.At.Y);
+        for (var frame = 1; frame <= 30; frame++)
         {
-            // Opens over 0.36 s, stays, and closes again.
-            var target = frame < 90 ? Math.Min(1, frame / 22.0) : Math.Max(0, 1 - ((frame - 90) / 22.0));
-            pull = StatusMorph.Spring(pull, target, 1.0 / 60);
-            Assert.InRange(pull.At, -0.001, 1.001); // no swing past either end
-            if (frame < 90)
+            var time = Math.Min(1, frame / 60.0 / 0.36);
+            var way = ease.Ease(time);
+            var next = opening ? 26 + (396 * way) : 422 - (396 * way);
+            var drag = StatusMorph.Drag(time);
+            var moved = StatusMorph.Along(advances, next, 20, 40, opening ? drag : 1 - drag);
+            if (Math.Abs(next - width) > 1)
             {
-                Assert.True(pull.At >= last, $"it went back at frame {frame}");
+                lastPanel = time;
             }
-            last = pull.At;
+            if (word.Zip(moved).Any(pair => Point.Distance(OnScreen(pair.First, width), OnScreen(pair.Second, next)) > 1))
+            {
+                lastWord = time;
+            }
+            (word, width) = (moved, next);
         }
-        Assert.Equal((0.0, 0.0), pull);
+        Assert.True(lastWord <= lastPanel + 0.001, $"the word still moves at {lastWord}, the panel stopped at {lastPanel}");
+        Assert.Equal(1, StatusMorph.Drag(1));
     }
 }
