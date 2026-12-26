@@ -1371,7 +1371,7 @@ This version keeps running.</value>
     <value>This computer, measured</value>
   </data>
   <data name="IncludeThisComputerTip" xml:space="preserve">
-    <value>Off: only the ticked systems are judged, by the database, for troubleshooting in general. On: this computer is measured too. Off at every start.</value>
+    <value>Off: only the ticked systems are judged, by the database, for troubleshooting in general. On: this computer is measured too. On at start for personal troubleshooting, otherwise off.</value>
   </data>
   <data name="SimulateLaptop" xml:space="preserve">
     <value>Simulate computer</value>

@@ -187,14 +187,18 @@ the controller with the most connected hubs and devices (built-in hubs not
 counted) is selected; on a tie the first in the tree, and a controller that
 grows past it is selected. Clicking anything stops the following, and the
 ports stay as they are until you open or close them, or Refresh. The tree
-and the disconnected list always show everything. At start, the same systems
-are checked on every computer: Windows Intel, Windows AMD and Mac M-series
+and the disconnected list always show everything. At the first start only this
+computer is measured and nothing is ticked, and a welcome popup asks how you
+use the app; click a picture. **Personal troubleshooting** starts that way
+every time; closing the popup chooses it. **Pro AV** checks the same systems on every
+computer, without measuring this one: Windows Intel, Windows AMD and Mac M-series
 (`macos-apple-silicon`), and the platform profile for the detected operating
 system and processor when it is another one; uncheck them to judge by others.
 With "remember" on in Settings, the systems checked last time are used
 instead. When the database has none of these, nothing is checked and every
 line is grey (not enough evidence). "This computer, measured", above the
-operating systems, is off at every start; tick it to judge this computer too.
+operating systems, is on at start for Personal troubleshooting and off for
+Pro AV; tick it to judge this computer too.
 Computer profiles are never checked
 automatically. In the top bar, the philosophy menu (its button names the picked philosophy, for example "USB-Helper philosophy" or "PureLink philosophy") holds the philosophies (guides) on top (USB-Helper,
 then PureLink, Ochno, Unisynk and any other guide file, one at a time;
@@ -779,7 +783,9 @@ source) says "Unlock codes are not available in this build".
 
 ## Settings
 
-File > Settings opens the settings. Each change is saved at once:
+File > Settings opens the settings. **Welcome guide**, at the top, opens the
+welcome popup again: Personal troubleshooting (this computer only) or Pro AV
+(Windows and Mac systems). Each change is saved at once:
 
 - **Test a philosophy file...** (#376) reads a philosophy file, for example one
   a manufacturer wrote, exactly as the database reads its philosophies. It says
@@ -806,8 +812,8 @@ File > Settings opens the settings. Each change is saved at once:
   chips ticked and the philosophy picked in the philosophy menu are ticked and picked again
   at the next start, instead of the default systems (Windows Intel, Windows AMD,
   Mac M-series and the detected one) and USB-Helper's guide. Computers are never
-  checked at start. If no chip was ticked, the default systems are checked, as
-  without the setting.
+  checked at start. If no chip was ticked, the start is as without the
+  setting.
   Turning it off forgets them.
 - **Company name** and **Company logo** (only when unlocked): shown in the top
   bar and on the PDF report; the name is also in the exports. While locked
