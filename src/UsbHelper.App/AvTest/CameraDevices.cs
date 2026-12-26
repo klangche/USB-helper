@@ -101,7 +101,7 @@ internal static class WindowsCameras
                     }
                 }
             }
-            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 // No profile list for this camera: it is still listed, with no sizes.
             }
