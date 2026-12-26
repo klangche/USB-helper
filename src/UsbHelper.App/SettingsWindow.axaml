@@ -91,7 +91,6 @@
       </StackPanel>
       <WrapPanel LineSpacing="8">
         <CheckBox Classes="chip" Content="{x:Static res:Strings.SettingsRememberProfiles}" IsChecked="{Binding RememberCheckedProfiles}" />
-        <CheckBox Classes="chip" Content="{x:Static res:Strings.SettingsOfferCrashReport}" IsChecked="{Binding OfferCrashReport}" />
       </WrapPanel>
     </StackPanel>
     <StackPanel Spacing="10">

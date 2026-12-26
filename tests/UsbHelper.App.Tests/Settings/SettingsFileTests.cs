@@ -86,6 +86,20 @@ public sealed class SettingsFileTests : IDisposable
         Assert.Empty(log.Entries);
     }
 
+    // "Never ask again" is gone: a saved "no" is ignored, and the other settings still load.
+    [Fact]
+    public void AnOldNeverAskForCrashReportsIsIgnored()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+        File.WriteAllText(FilePath, """{ "OfferCrashReport": false, "OfferBetas": false }""");
+        var log = new EventLog();
+
+        var settings = new SettingsFile(FilePath).Load(log);
+
+        Assert.False(settings.OfferBetas);
+        Assert.Empty(log.Entries);
+    }
+
     [Fact]
     public void ANullCompanyNameIsEmpty()
     {
