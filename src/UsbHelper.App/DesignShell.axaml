@@ -219,7 +219,7 @@
           </ToggleButton>
         </Panel>
         <!-- One object in both states: closed a capsule with the word under it, open the status bar (owner 2026-12-25). -->
-        <app:StatusMorph x:Name="Morph" DockPanel.Dock="Top" Margin="0,4,0,8" Word="{Binding OverallWord}" Text="{Binding OverallText}"
+        <app:StatusMorph x:Name="Morph" DockPanel.Dock="Top" Margin="0,4,0,8" Word="{Binding OverallWord}" Text="{Binding OverallSentence}"
                          Fill="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
         <!-- The whole status lives here: the overall result, then everything the Results area has (status per system, hubs, devices and tiers, findings with Clear).
              It starts at the panel's moving edge, so it is pushed out and in with it, like a drawer. -->

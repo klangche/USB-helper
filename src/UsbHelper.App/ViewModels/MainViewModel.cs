@@ -2455,16 +2455,19 @@ public sealed class MainViewModel : ObservableObject
         Refresh();
     }
 
-    public string OverallText => string.Format(CultureInfo.CurrentCulture, Strings.Overall,
+    public string OverallText => string.Format(CultureInfo.CurrentCulture, Strings.Overall, OverallSentence);
+
+    /// <summary>The overall result in words, "Exceeds limit: ...": the new design's open status bar.</summary>
+    public string OverallSentence =>
         // #399: grey because a count is incomplete when any grey system has a limit to judge by.
         lastReport.Overall == ConnectionStatus.Grey && lastReport.Profiles.Any(profile => profile.Report.Overall == ConnectionStatus.Grey && profile.Report.HasLimit)
             ? Strings.StatusNotFullyKnown
             // #468: grey because the philosophy does not define a ticked system.
             : lastReport.Overall == ConnectionStatus.Grey && lastReport.Profiles.Any(profile => profile.Report.NotDefined) ? Strings.StatusNotDefined
-            : StatusColors.Text(OverallLabel));
+            : StatusColors.Text(OverallLabel);
 
-    /// <summary>The overall result as one short word, for the badge that is always in view (new design).</summary>
-    public string OverallWord => StatusColors.Word(OverallLabel);
+    /// <summary>The same words as <see cref="OverallSentence"/> starts with, for the closed status rail (new design).</summary>
+    public string OverallWord => OverallSentence.Split(':')[0];
 
     /// <summary>How bad the overall result is, from 0 (green) up; a rise is a change for the worse (new design: the Tree tab blinks).</summary>
     public int OverallRank => lastReport.Overall switch
@@ -2783,6 +2786,7 @@ public sealed class MainViewModel : ObservableObject
         }
         OnPropertyChanged(nameof(OverallText));
         OnPropertyChanged(nameof(OverallWord));
+        OnPropertyChanged(nameof(OverallSentence));
         OnPropertyChanged(nameof(OverallRank));
         OnPropertyChanged(nameof(OverallColor));
 
