@@ -53,6 +53,18 @@ public class TestsPanelTests
     }
 
     [Fact]
+    public void Switching_to_Preview_stops_a_running_test()
+    {
+        var tests = new TestsViewModel(() => new TestsSnapshot([], new Dictionary<string, HubHalf>())) { DriveLister = () => [] };
+        tests.Speed = true;
+        tests.StartCommand.Execute(null);
+        Assert.True(tests.IsRunning);
+        tests.ShowView("Preview");
+        Assert.False(tests.IsRunning);
+        Assert.NotNull(tests.LastRun);
+    }
+
+    [Fact]
     public void SpeedStartsUntickedAndNothingRunsOrReadsBeforeStart()
     {
         var (tests, _, reader) = NewPanel(speedTicked: false);

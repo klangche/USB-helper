@@ -26,6 +26,27 @@ public class CameraFrameAnalysisTests
     }
 
     [Fact]
+    public void Uneven_timestamps_with_every_frame_there_drop_nothing()
+    {
+        // 60 fps stamped alternately 11 and 22 ms apart, and now and then one a whole frame late.
+        var times = Enumerable.Range(0, 1200).Select(i => (i / 60.0) - (i % 2 == 0 ? 0 : 0.0057)).ToArray();
+        for (var i = 50; i < times.Length; i += 100)
+        {
+            times[i] += 0.014;
+        }
+        var result = CameraFrameAnalysis.Analyze(times, 640, 480);
+        Assert.Equal(60, result.Fps, 0);
+        Assert.Equal(0, result.Dropped);
+    }
+
+    [Fact]
+    public void Lost_frames_are_counted_one_by_one()
+    {
+        var times = Steady(600, 1.0 / 30).Where((_, i) => i % 50 != 25).ToArray();
+        Assert.Equal(12, CameraFrameAnalysis.Analyze(times, 640, 480).Dropped);
+    }
+
+    [Fact]
     public void Fewer_than_two_frames_has_nothing_to_measure()
     {
         Assert.False(CameraFrameAnalysis.Analyze([0.5], 640, 480).HasFrames);

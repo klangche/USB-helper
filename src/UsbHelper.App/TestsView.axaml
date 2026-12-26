@@ -148,7 +148,7 @@
       <Grid ColumnDefinitions="Auto,24,*">
         <Border Grid.Column="0" Width="400" Height="225" Background="Black" CornerRadius="6" ClipToBounds="True" VerticalAlignment="Top">
           <Panel>
-            <Image Source="{Binding Preview}" IsVisible="{Binding ShowsRunPicture}" Stretch="Uniform" StretchDirection="DownOnly" />
+            <Image Source="{Binding Preview}" IsVisible="{Binding ShowsRunPicture}" Stretch="Uniform" />
             <TextBlock Text="{Binding NoPictureText}" IsVisible="{Binding CameraLost}" TextWrapping="Wrap" FontSize="12" Foreground="White"
                        Margin="8" VerticalAlignment="Center" TextAlignment="Center" />
           </Panel>
@@ -396,7 +396,7 @@
                 <Viewbox x:Name="CameraBox" Grid.Column="1" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Center">
                   <Border Width="400" Height="225" Background="Black" CornerRadius="14" ClipToBounds="True">
                     <Grid>
-                      <Image Source="{Binding Preview}" IsVisible="{Binding ShowsPreviewPicture}" Stretch="Uniform" StretchDirection="DownOnly" />
+                      <Image Source="{Binding Preview}" IsVisible="{Binding ShowsPreviewPicture}" Stretch="Uniform" />
                       <TextBlock Text="{Binding NoPictureText}" IsVisible="{Binding ShowsNoPicture}" TextWrapping="Wrap" Opacity="0.7" Foreground="White"
                                  Margin="12" VerticalAlignment="Center" TextAlignment="Center" />
                     </Grid>

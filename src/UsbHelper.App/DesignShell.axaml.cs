@@ -107,7 +107,7 @@ public partial class DesignShell : UserControl
 
     // The panel starts closed. Open, it lies over the page on every tab and never moves it (owner 2026-12-24): its slot
     // in the layout keeps the closed width, and nothing changes that.
-    private void SetRail(bool open)
+    internal void SetRail(bool open)
     {
         RailToggle.IsChecked = open;
         railMove++;
