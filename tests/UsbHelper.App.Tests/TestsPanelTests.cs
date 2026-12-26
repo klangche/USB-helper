@@ -78,6 +78,37 @@ public class TestsPanelTests
         Assert.Equal(0, reader.Calls);
     }
 
+    [Fact]
+    public async Task RunningAndRemainingAddUpAndOnlyTimeRunningOutSaysFinished()
+    {
+        var (tests, clock, _) = NewPanel();
+        var popups = new List<string?>();
+        tests.AskNotes = found =>
+        {
+            popups.Add(found);
+            return Task.FromResult<string?>(null);
+        };
+        tests.TargetMinutes = 2;
+        tests.StartCommand.Execute(null);
+        clock.Advance(41.7);
+        await tests.Sample();
+        Assert.Equal(("Running 0:41", "Remaining 1:19"), (tests.ElapsedText, tests.RemainingText));
+
+        clock.Advance(80);
+        await tests.Sample();
+        Assert.Equal("", tests.RemainingText);
+        Assert.Contains("2:01", Assert.Single(popups), StringComparison.Ordinal);
+
+        // Stopped by hand: the notes popup as before, and no word of being finished.
+        tests.StartCommand.Execute(null);
+        tests.StopCommand.Execute(null);
+        Assert.Null(popups[^1]);
+
+        tests.TargetMinutes = null;
+        tests.StartCommand.Execute(null);
+        Assert.Equal("", tests.RemainingText);
+    }
+
     // #1266: both fields always show; the one not set follows the other, and Reset gives 15 minutes back.
     [Fact]
     public void MinutesAndEndTimeFollowEachOther()
@@ -162,7 +193,7 @@ public class TestsPanelTests
     public void Stopping_asks_for_notes_that_go_into_the_report()
     {
         var (tests, clock, _) = NewPanel();
-        tests.AskNotes = () => Task.FromResult<string?>("lagging sound");
+        tests.AskNotes = _ => Task.FromResult<string?>("lagging sound");
         tests.Reconnects = false;
         tests.StartCommand.Execute(null);
         clock.Advance(5);
