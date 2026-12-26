@@ -6,9 +6,20 @@ public sealed record CameraMode(int Width, int Height, double MaxFps)
     /// <summary>The camera's biggest picture, its native size (#922).</summary>
     public bool IsNative { get; init; }
 
-    /// <summary>"1920×1080 up to 30 fps", with " (native)" on the camera's biggest size.</summary>
+    /// <summary>Every frame rate the system lists for this size, fastest first.</summary>
+    public IReadOnlyList<double> Rates { get; init; } = [];
+
+    /// <summary>The frame rate to open the camera at; null leaves the camera's own.</summary>
+    public double? Rate { get; init; }
+
+    // Without the list: the cameras are read again every few seconds, and an unchanged one must stay equal.
+    public bool Equals(CameraMode? other) => other != null && (Width, Height, MaxFps, IsNative, Rate) == (other.Width, other.Height, other.MaxFps, other.IsNative, other.Rate);
+
+    public override int GetHashCode() => HashCode.Combine(Width, Height, MaxFps, IsNative, Rate);
+
+    /// <summary>"1920×1080 up to 30 fps", with " (native)" on the camera's biggest size; "at 15 fps" when a rate is chosen.</summary>
     public override string ToString() => string.Create(System.Globalization.CultureInfo.InvariantCulture,
-        $"{Width}×{Height} up to {MaxFps:0.#} fps{(IsNative ? " (native)" : "")}");
+        $"{Width}×{Height} {(Rate is null ? "up to" : "at")} {Rate ?? MaxFps:0.##} fps{(IsNative ? " (native)" : "")}");
 }
 
 /// <summary>A camera the system lists, with what it says it can do. Read without opening the camera (#872).</summary>
@@ -46,7 +57,10 @@ public sealed record CameraDevice(string Name, IReadOnlyList<CameraMode> Modes, 
     public static IReadOnlyList<CameraMode> Summarize(IEnumerable<CameraMode> modes) =>
         [.. modes.Where(mode => mode.Width > 0 && mode.Height > 0)
             .GroupBy(mode => (mode.Width, mode.Height))
-            .Select(group => new CameraMode(group.Key.Width, group.Key.Height, group.Max(mode => mode.MaxFps)))
+            .Select(group => new CameraMode(group.Key.Width, group.Key.Height, group.Max(mode => mode.MaxFps))
+            {
+                Rates = [.. group.SelectMany(mode => mode.Rates.Append(mode.MaxFps)).Where(rate => rate > 0).Distinct().OrderDescending()],
+            })
             .OrderByDescending(mode => (long)mode.Width * mode.Height)
             .Select((mode, index) => index == 0 ? mode with { IsNative = true } : mode)];
 }

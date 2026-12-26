@@ -643,6 +643,8 @@ public sealed class AvTestsViewModel : ObservableObject
             return;
         }
         owner = view;
+        // A rate picked in one view is not carried unseen into the other.
+        chosenRate = null;
         Microphone = false;
         Speaker = false;
         Camera = false;
@@ -660,7 +662,7 @@ public sealed class AvTestsViewModel : ObservableObject
             nameof(InputChoice), nameof(OutputChoice), nameof(CameraChoice), nameof(RunInputChoice), nameof(RunOutputChoice), nameof(RunCameraChoice),
             nameof(InputQuality), nameof(OutputQuality), nameof(CameraQuality), nameof(ShowsPreviewPicture), nameof(ShowsRunPicture),
             nameof(PlaybackHint), nameof(ShowsPlaybackHint), nameof(InputLabel), nameof(OutputLabel), nameof(CameraLabel), nameof(VolumeEnabled), nameof(VolumeNote),
-            nameof(RunSpeakerPicked),
+            nameof(RunSpeakerPicked), nameof(RunCameraPicked), nameof(RunModeLabel), nameof(RateLabel), nameof(ChosenRate),
         })
         {
             OnPropertyChanged(name);
@@ -1171,6 +1173,39 @@ public sealed class AvTestsViewModel : ObservableObject
     /// <summary>The size the picker shows, the biggest by default; empty while no camera is selected.</summary>
     public string ModeLabel => ShowsModes ? chosenMode!.ToString() : "";
 
+    /// <summary>The frame rates the chosen size lists, fastest first.</summary>
+    public IReadOnlyList<double> CameraRates => chosenMode?.Rates ?? [];
+
+    private double? chosenRate;
+
+    /// <summary>The frame rate picked for the chosen size; the fastest until another is picked.</summary>
+    public double? ChosenRate
+    {
+        get => chosenRate ?? CameraRates.Cast<double?>().FirstOrDefault();
+        set
+        {
+            // The fastest is the camera's own: nothing is set on the camera for it.
+            var rate = value is { } picked && picked != CameraRates.FirstOrDefault() ? picked : (double?)null;
+            if (value != null && rate != chosenRate)
+            {
+                chosenRate = rate;
+                OnPropertyChanged(nameof(ChosenRate));
+                OnPropertyChanged(nameof(RateLabel));
+                UpdateLive();
+            }
+        }
+    }
+
+    public string RateLabel => RunCameraPicked && ChosenRate is { } rate ? string.Format(CultureInfo.CurrentCulture, Strings.TestsFps, rate) : "";
+
+    /// <summary>A camera is chosen for the timed run: its box and its selectors work.</summary>
+    public bool RunCameraPicked => owner == RunView && camera && chosenCamera != null;
+
+    public string RunModeLabel => RunCameraPicked ? ModeLabel : "";
+
+    // The size to open the camera at, with the picked frame rate.
+    private CameraMode? OpenMode => chosenMode == null || chosenRate == null ? chosenMode : chosenMode with { Rate = chosenRate };
+
     public CameraMode? ChosenMode
     {
         get => chosenMode;
@@ -1178,6 +1213,11 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref chosenMode, value))
             {
+                chosenRate = null;
+                OnPropertyChanged(nameof(CameraRates));
+                OnPropertyChanged(nameof(ChosenRate));
+                OnPropertyChanged(nameof(RateLabel));
+                OnPropertyChanged(nameof(RunModeLabel));
                 OnPropertyChanged(nameof(ShowsModes));
                 OnPropertyChanged(nameof(ModeLabel));
                 UpdateLive();
@@ -1613,7 +1653,7 @@ public sealed class AvTestsViewModel : ObservableObject
             var lost = false;
             while (!mine.IsCancellationRequested)
             {
-                var (result, gone, error) = await Watched(device, chosenMode, 3600, lost, picture => { if (!mine.IsCancellationRequested) { ShowPreview(picture); } }, mine.Token).ConfigureAwait(false);
+                var (result, gone, error) = await Watched(device, OpenMode, 3600, lost, picture => { if (!mine.IsCancellationRequested) { ShowPreview(picture); } }, mine.Token).ConfigureAwait(false);
                 if (mine.IsCancellationRequested)
                 {
                     return;
@@ -1772,7 +1812,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             note(lines[0]);
         }
-        var modes = chosenMode == null ? new List<CameraMode>() : [chosenMode];
+        var modes = OpenMode is { } open ? new List<CameraMode> { open } : [];
         if (modes.Count == 0)
         {
             modes.Add(null!);

@@ -38,9 +38,9 @@ public static partial class MacCameraReader
                 foreach (var format in Items(Send(device, Selector("formats"))))
                 {
                     var size = DimensionsOf(Send(format, Selector("formatDescription")));
-                    var fps = Items(Send(format, Selector("videoSupportedFrameRateRanges")))
-                        .Select(range => SendDouble(range, Selector("maxFrameRate"))).DefaultIfEmpty(0).Max();
-                    modes.Add(new CameraMode(size.Width, size.Height, fps));
+                    var rates = Items(Send(format, Selector("videoSupportedFrameRateRanges")))
+                        .Select(range => SendDouble(range, Selector("maxFrameRate"))).ToList();
+                    modes.Add(new CameraMode(size.Width, size.Height, rates.DefaultIfEmpty(0).Max()) { Rates = rates });
                 }
                 cameras.Add(new CameraDevice(name, CameraDevice.Summarize(modes), Text(Send(device, Selector("uniqueID")))));
             }

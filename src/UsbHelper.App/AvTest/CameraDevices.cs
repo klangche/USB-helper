@@ -129,7 +129,9 @@ internal static class WindowsCameras
         {
             var format = source.SupportedFormats
                 .Where(found => found.VideoFormat.Width == mode.Width && found.VideoFormat.Height == mode.Height)
-                .OrderByDescending(found => (double)found.FrameRate.Numerator / Math.Max(1, found.FrameRate.Denominator)).FirstOrDefault();
+                // The chosen rate's nearest format; with none chosen, the fastest.
+                .OrderBy(found => mode.Rate is { } rate ? Math.Abs(((double)found.FrameRate.Numerator / Math.Max(1, found.FrameRate.Denominator)) - rate) : 0)
+                .ThenByDescending(found => (double)found.FrameRate.Numerator / Math.Max(1, found.FrameRate.Denominator)).FirstOrDefault();
             if (format != null)
             {
                 await source.SetFormatAsync(format);
@@ -245,6 +247,7 @@ internal static class MacCameraMeter
         UsbHelper.Detection.MacOS.MacCameraMeter.MeasureAsync(
             camera.Id ?? throw new InvalidOperationException("the camera was not found"),
             mode == null ? null : (mode.Width, mode.Height),
+            mode?.Rate,
             seconds,
             preview,
             cancel);

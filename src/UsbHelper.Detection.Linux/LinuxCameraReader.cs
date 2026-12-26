@@ -50,7 +50,8 @@ public static class LinuxCameraReader
         var offers = Offers(device);
         return offers.Count == 0 || name.Length == 0
             ? null
-            : new CameraDevice(name, CameraDevice.Summarize(offers.Where(offer => offer.Fps > 0).Select(offer => new CameraMode(offer.Width, offer.Height, offer.Fps))), path);
+            : new CameraDevice(name, // The Linux meter always opens the fastest offer of a size, so that is the one rate offered.
+                [.. CameraDevice.Summarize(offers.Where(offer => offer.Fps > 0).Select(offer => new CameraMode(offer.Width, offer.Height, offer.Fps))).Select(mode => mode with { Rates = [mode.MaxFps] })], path);
     }
 
     // The USB camera driver often says the name twice, the second cut off: "Integrated Camera: Integrated C".
