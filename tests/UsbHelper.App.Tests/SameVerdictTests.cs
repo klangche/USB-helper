@@ -1,7 +1,7 @@
 using UsbHelper.App.ViewModels;
-using UsbHelper.Core.Diagnostics;
 using UsbHelper.Core.Database;
 using UsbHelper.Core.Detection;
+using UsbHelper.Core.Diagnostics;
 
 namespace UsbHelper.App.Tests;
 
