@@ -978,7 +978,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         if (view == "status")
         {
             shell.SetRail(false);
-            await Task.Delay(TimeSpan.FromSeconds(1));
+            // A slow runner had not finished closing it after one second: the next popup blurred it half open.
+            await Task.Delay(TimeSpan.FromSeconds(2));
         }
     }
 
