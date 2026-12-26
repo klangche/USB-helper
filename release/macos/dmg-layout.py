@@ -12,13 +12,14 @@ from mac_alias import Alias
 # the volume's mount point from statfs (/private/var/...). Mixed, the alias got a path climbing out of the volume
 # (/../../var/.../.background.tiff), and Finder showed no background.
 root = os.path.realpath(sys.argv[1])
-# 640x480 content (the background's size) plus the title bar.
-bounds = "{{200, 120}, {640, 508}}"
+# 720x560 content (the background's size) plus the 32 point title bar. The lowest icon and its name end far above the
+# bottom edge: Finder adds room under the last icon, and with less it scrolls.
+bounds = "{{200, 100}, {720, 592}}"
 icons = {
-    "USB-helper.app": (160, 180),
-    "Applications": (480, 180),
-    "READ_ME_FIRST.txt": (260, 390),
-    "LICENSE.txt": (380, 390),
+    "USB-helper.app": (190, 196),
+    "Applications": (530, 196),
+    "READ_ME_FIRST.txt": (295, 438),
+    "LICENSE.txt": (425, 438),
 }
 alias = Alias.for_file(os.path.join(root, ".background.tiff"))
 if alias.target.posix_path != b"/.background.tiff" or alias.volume.name != b"USB-helper":
