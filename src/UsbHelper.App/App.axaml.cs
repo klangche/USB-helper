@@ -38,7 +38,7 @@ public partial class App : Application
             {
                 RequestedThemeVariant = screenshot.Theme;
             }
-            var viewModel = Start(desktop);
+            var viewModel = Start(desktop, welcome: screenshot == null);
             if (screenshot is { Design: true })
             {
                 viewModel.Settings.ForceDesign();
@@ -129,7 +129,7 @@ public partial class App : Application
     // Startup (#86): the window shows at once; the database, the USB tree and the displays are read after it, off the UI
     // thread, each with its stage in the window. Then the app follows changes. The only place that picks the operating
     // system's detection.
-    private static MainViewModel Start(IClassicDesktopStyleApplicationLifetime desktop)
+    private static MainViewModel Start(IClassicDesktopStyleApplicationLifetime desktop, bool welcome)
     {
         var log = new EventLog();
         // Every line also goes to the log on disk, so a crash leaves it behind.
@@ -212,6 +212,7 @@ public partial class App : Application
         }
         // #341: "Restart" starts the installed version, then this one closes.
         viewModel.RestartRequested = () => Restart(desktop, log);
+        viewModel.WelcomeAtStart = welcome && settings.Usage == null; // before the database fills in the ticks
         var databaseUpdate = new DatabaseUpdate(http, AppVersion.Current, cache, viewModel, log, DatabaseUpdateTimeout, settings, EmbeddedDatabase.Version());
         _ = LoadInBackground(viewModel, log, desktop, platform, cache, databaseUpdate);
         return viewModel;

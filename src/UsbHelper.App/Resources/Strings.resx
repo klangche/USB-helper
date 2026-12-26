@@ -2869,4 +2869,25 @@ This version keeps running.</value>
   <data name="SettingsOnCloseAsk" xml:space="preserve">
     <value>Ask</value>
   </data>
+  <data name="WelcomeTitle" xml:space="preserve">
+    <value>Welcome to USB-helper</value>
+  </data>
+  <data name="WelcomeText" xml:space="preserve">
+    <value>How will you use it? Click a picture. You can change this any time in Settings.</value>
+  </data>
+  <data name="WelcomePersonal" xml:space="preserve">
+    <value>Personal troubleshooting</value>
+  </data>
+  <data name="WelcomePersonalText" xml:space="preserve">
+    <value>Checks this computer and what is plugged into it.</value>
+  </data>
+  <data name="WelcomeProAv" xml:space="preserve">
+    <value>Pro AV</value>
+  </data>
+  <data name="WelcomeProAvText" xml:space="preserve">
+    <value>Simulates Windows and Mac guests in a bring-your-own-device room.</value>
+  </data>
+  <data name="SettingsWelcome" xml:space="preserve">
+    <value>Welcome guide</value>
+  </data>
 </root>
