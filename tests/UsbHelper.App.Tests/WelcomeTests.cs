@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using UsbHelper.App.Settings;
@@ -109,6 +110,40 @@ public class WelcomeTests
                 Dispatcher.UIThread.RunJobs();
                 await shown;
                 Assert.Equal(usage, settings.Usage);
+            }
+            // A card, also the one that changes nothing, goes back to Setup and bounces the status panel; closing does not.
+            var shell = window.GetVisualDescendants().OfType<DesignShell>().Single();
+            var tabs = shell.FindControl<TabControl>("Tabs")!;
+            var rail = shell.FindControl<Border>("StatusRail")!;
+            rail.Transitions = null;
+            await Task.Delay(1500); // The bounce at the start is over.
+            var widest = 0d;
+            rail.PropertyChanged += (_, e) => widest = e.Property == Layoutable.WidthProperty ? Math.Max(widest, rail.Width) : widest;
+            foreach (var (button, goesToSetup) in new (string?, bool)[] { (null, false), ("OwnButton", true), ("ProAvButton", true) })
+            {
+                Assert.True(shell.ShowTab("Settings"));
+                Thread.Sleep(500); // Any earlier bounce is over.
+                Dispatcher.UIThread.RunJobs();
+                widest = 0;
+                var shown = window.ShowWelcome();
+                Dispatcher.UIThread.RunJobs();
+                var dialog = Assert.Single(window.Dialogs.GetVisualDescendants().OfType<WelcomeWindow>());
+                if (button == null)
+                {
+                    dialog.Close();
+                }
+                else
+                {
+                    dialog.FindControl<Button>(button)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+                Dispatcher.UIThread.RunJobs();
+                await shown;
+                for (var wait = 0; wait < (goesToSetup ? 300 : 30) && widest < 56; wait++)
+                {
+                    await Task.Delay(20);
+                }
+                Assert.Equal(goesToSetup ? 0 : 4, tabs.SelectedIndex);
+                Assert.Equal(goesToSetup && !MotionPolicy.Reduced, widest > 44);
             }
             window.Close();
             return true; // a result, so Dispatch waits for the whole of it

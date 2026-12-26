@@ -155,7 +155,8 @@ public partial class DesignShell : UserControl
         SetRail(RailToggle.IsChecked == true);
     }
 
-    // Once per start, a closed rail slides out a few pixels and back, to show that it opens (owner 2026-12-23). It grows
+    // Once per start and after a welcome card (owner 2026-12-26), a closed rail slides out a few pixels and back, to show
+    // that it opens (owner 2026-12-23). It grows
     // over the content inside its slot, so nothing moves. Reduce Motion: no hint.
     internal void Peek()
     {
