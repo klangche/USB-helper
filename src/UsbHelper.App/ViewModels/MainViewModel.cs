@@ -2573,6 +2573,7 @@ public sealed class MainViewModel : ObservableObject
         }
         Refresh();
         LogTree();
+        _ = RereadDisplays();
     }
 
     /// <summary>A monitor was connected or removed (#133): the Displays group, the display count and the log follow.</summary>
@@ -2580,20 +2581,41 @@ public sealed class MainViewModel : ObservableObject
     {
         if (!IsLoading && Roots.Count > 0 && live == null)
         {
-            var before = TreeText.Render(Roots[0]);
-            Refresh();
-            // Windows also reports changes nobody sees, such as a moved taskbar: log the tree only when this change shows.
-            if (TreeText.Render(Roots[0]) != before)
-            {
-                LogTree();
-            }
+            _ = RereadDisplays();
         }
     }
 
     // The tree as it looks now, after the first read and every change (#134).
     private void LogTree() => log.Add("Tree:" + Environment.NewLine + TreeText.Render(Roots[0]));
 
-    private void Refresh() => Refresh(readMonitors());
+    // A tick, a setting or a new guide changes no display, so what was last read is judged again. Reading them runs
+    // system_profiler on macOS, which froze the window for 300 ms at every click (#1223).
+    private void Refresh() => Refresh(monitors);
+
+    /// <summary>The app reads the displays off the UI thread after a change; tests leave this off and read at once.</summary>
+    internal bool ReadsDisplaysInBackground { get; set; }
+
+    private int displayReads;
+
+    // After a display or USB change: reads the displays again and judges what is there then.
+    private async Task RereadDisplays()
+    {
+        var read = readMonitors;
+        var mine = ++displayReads;
+        var fresh = ReadsDisplaysInBackground ? await Task.Run(read) : read();
+        // A later change reads again, and an opened file brings its own displays: this answer is then old.
+        if (mine != displayReads || read != readMonitors || (fresh == null ? monitors == null : monitors != null && fresh.SequenceEqual(monitors)))
+        {
+            return;
+        }
+        var before = TreeText.Render(Roots[0]);
+        Refresh(fresh);
+        // Windows also reports changes nobody sees, such as a moved taskbar: log the tree only when this change shows.
+        if (TreeText.Render(Roots[0]) != before)
+        {
+            LogTree();
+        }
+    }
 
     private void Refresh(IReadOnlyList<DisplayMonitor>? monitors)
     {
