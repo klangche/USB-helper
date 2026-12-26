@@ -286,7 +286,7 @@
                     <Image Source="/Assets/usb-helper.ico" Width="56" Height="56" />
                   </Border>
                   <TextBlock Text="{Binding Name}" FontSize="24" FontWeight="SemiBold" />
-                  <SelectableTextBlock Text="{Binding VersionText}" Opacity="0.8" />
+                  <app:VersionLine Opacity="0.8" />
                   <SelectableTextBlock Text="{Binding DatabaseText}" Opacity="0.8" ToolTip.Tip="{Binding DatabaseDetail}" />
                   <HyperlinkButton Content="{Binding Repository}" NavigateUri="{Binding Repository}" Padding="0" />
                 </StackPanel>

@@ -10,6 +10,7 @@ using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
@@ -142,6 +143,32 @@ public class V2ButtonTests
             }
 
             Assert.Equal(4, clicks);
+            window.Close();
+        }, CancellationToken.None);
+    }
+
+    // Transparent is see-through white, so fading to it flashed light on the page just left (owner 2026-12-26).
+    [Theory]
+    [InlineData("Light")]
+    [InlineData("Dark")]
+    public async Task TheSideMenuFadesWithinItsOwnColour(string theme)
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var row = new ListBoxItem { Content = "Setup" };
+            var other = new ListBoxItem { Content = "Tests" };
+            var nav = new ListBox { Classes = { "nav" }, Items = { row, other }, SelectedIndex = 0 };
+            var window = Shown(nav);
+            window.RequestedThemeVariant = theme == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Color Fill(ListBoxItem item) => ((ISolidColorBrush)item.GetVisualDescendants().OfType<ContentPresenter>().First().Background!).Color;
+            var chosen = Fill(row);
+            var rest = Fill(other);
+            Assert.Equal(0, rest.A);
+            Assert.Equal((chosen.R, chosen.G, chosen.B), (rest.R, rest.G, rest.B));
             window.Close();
         }, CancellationToken.None);
     }

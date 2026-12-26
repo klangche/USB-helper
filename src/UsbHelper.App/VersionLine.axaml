@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:UsbHelper.App.ViewModels"
+             xmlns:res="using:UsbHelper.App.Resources"
+             x:Class="UsbHelper.App.VersionLine"
+             x:DataType="vm:AboutViewModel">
+  <!-- The version is a line of text that copies the number when clicked (owner 2026-12-26). No fill, also under the pointer. -->
+  <UserControl.Styles>
+    <Style Selector="Button.plain.version /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+  </UserControl.Styles>
+  <StackPanel Orientation="Horizontal" Spacing="8">
+    <Button Classes="plain version" Padding="0" MinHeight="0" Cursor="Hand" Click="Copy" ToolTip.Tip="{x:Static res:Strings.AboutVersionCopy}">
+      <TextBlock Text="{Binding VersionText}" />
+    </Button>
+    <TextBlock x:Name="Copied" Text="{x:Static res:Strings.AboutVersionCopied}" Opacity="0" VerticalAlignment="Center">
+      <TextBlock.Transitions>
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+        </Transitions>
+      </TextBlock.Transitions>
+    </TextBlock>
+  </StackPanel>
+</UserControl>

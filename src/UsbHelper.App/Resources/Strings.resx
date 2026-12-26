@@ -676,6 +676,12 @@ This version keeps running.</value>
   <data name="AboutVersion" xml:space="preserve">
     <value>Version {0}</value>
   </data>
+  <data name="AboutVersionCopy" xml:space="preserve">
+    <value>Click to copy the version number</value>
+  </data>
+  <data name="AboutVersionCopied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
   <data name="AboutDatabaseBuiltIn" xml:space="preserve">
     <value>Database: built in, {0} ({1})</value>
   </data>
