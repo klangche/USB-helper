@@ -1881,7 +1881,7 @@ public sealed class AvTestsViewModel : ObservableObject
                         {
                             Warn(device.Name, Strings.TestsWarnNoFrames);
                         }
-                        else if (measured.Dropped > 0)
+                        else if (measured.ManyDropped)
                         {
                             Warn(device.Name, string.Format(CultureInfo.CurrentCulture, Strings.TestsWarnDropped, measured.Dropped));
                         }
