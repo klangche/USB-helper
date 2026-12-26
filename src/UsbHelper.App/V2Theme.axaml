@@ -188,7 +188,8 @@
       <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
       <Setter Property="BorderThickness" Value="1" />
     </Style>
-    <!-- The log text sits straight on the page card: no box of its own, lines wrap instead of running out of sight. -->
+    <!-- The log text sits straight on the page card: no box of its own, lines wrap instead of running out of sight.
+         Never set TextControl brushes in a Style.Resources here: they reach every text box in the app. -->
     <!-- The text stays clear of the scrollbar, which stands at the box's (and card's) right edge. -->
     <Style Selector="app|LogView TextBox /template/ TextPresenter, app|TestsView TextBox#Live /template/ TextPresenter">
       <Setter Property="Margin" Value="0,0,30,0" />
@@ -197,24 +198,18 @@
       <Setter Property="FontSize" Value="12" />
       <Setter Property="Padding" Value="6,4,0,4" />
       <Setter Property="Opacity" Value="0.9" />
-      <Style.Resources>
-        <SolidColorBrush x:Key="TextControlBackground" Color="Transparent" />
-        <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent" />
-        <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent" />
-        <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="Transparent" />
-        <SolidColorBrush x:Key="TextControlBorderBrush" Color="Transparent" />
-        <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent" />
-        <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent" />
-      </Style.Resources>
       <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
     </Style>
-    <Style Selector="app|LogView TextBox /template/ Border#PART_BorderElement">
+    <Style Selector="app|LogView TextBox /template/ Border#PART_BorderElement, app|TestsView TextBox#Live /template/ Border#PART_BorderElement">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
     </Style>
-    <Style Selector="app|LogView TextBox:pointerover /template/ Border#PART_BorderElement, app|LogView TextBox:focus /template/ Border#PART_BorderElement">
+    <Style Selector="app|LogView TextBox:pointerover /template/ Border#PART_BorderElement, app|LogView TextBox:focus /template/ Border#PART_BorderElement, app|TestsView TextBox#Live:pointerover /template/ Border#PART_BorderElement, app|TestsView TextBox#Live:focus /template/ Border#PART_BorderElement">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="CornerRadius" Value="12" />
     </Style>
     <Style Selector="Button">
       <Setter Property="CornerRadius" Value="12" />
