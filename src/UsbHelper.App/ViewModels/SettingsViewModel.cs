@@ -129,6 +129,13 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
+    /// <summary>See <see cref="AppSettings.Usage"/>.</summary>
+    public string? Usage
+    {
+        get => current.Usage;
+        set => Change(current with { Usage = value });
+    }
+
     /// <summary>Light, dark, or follow the operating system (default).</summary>
     public string ColorMode => current.ColorMode is "Light" or "Dark" ? current.ColorMode : "System";
 
@@ -503,5 +510,5 @@ public sealed class SettingsViewModel : ObservableObject
         && a.CheckedOperatingSystems.SequenceEqual(b.CheckedOperatingSystems) && a.CheckedComputers.SequenceEqual(b.CheckedComputers)
         && a.CheckedGuide == b.CheckedGuide && a.CustomConversionOffered == b.CustomConversionOffered
         && a.Theme == b.Theme && a.ColorMode == b.ColorMode
-        && a.CloseAction == b.CloseAction;
+        && a.CloseAction == b.CloseAction && a.Usage == b.Usage;
 }

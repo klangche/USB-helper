@@ -1371,7 +1371,7 @@ This version keeps running.</value>
     <value>This computer, measured</value>
   </data>
   <data name="IncludeThisComputerTip" xml:space="preserve">
-    <value>Off: only the ticked systems are judged, by the database, for troubleshooting in general. On: this computer is measured too. Off at every start.</value>
+    <value>Off: only the ticked systems are judged, by the database, for troubleshooting in general. On: this computer is measured too. On at start for personal troubleshooting, otherwise off.</value>
   </data>
   <data name="SimulateLaptop" xml:space="preserve">
     <value>Simulate computer</value>
@@ -2877,5 +2877,26 @@ This version keeps running.</value>
   </data>
   <data name="SettingsOnCloseAsk" xml:space="preserve">
     <value>Ask</value>
+  </data>
+  <data name="WelcomeTitle" xml:space="preserve">
+    <value>Welcome to USB-helper</value>
+  </data>
+  <data name="WelcomeText" xml:space="preserve">
+    <value>Pick a starting point by clicking a picture. You can change it any time, in the app or in Settings.</value>
+  </data>
+  <data name="WelcomePersonal" xml:space="preserve">
+    <value>Personal troubleshooting</value>
+  </data>
+  <data name="WelcomePersonalText" xml:space="preserve">
+    <value>Checks the computer you are on and what is plugged into it: hubs, docks, cameras and audio. Use it when a device drops out or does not show up.</value>
+  </data>
+  <data name="WelcomeProAv" xml:space="preserve">
+    <value>Pro AV</value>
+  </data>
+  <data name="WelcomeProAvText" xml:space="preserve">
+    <value>Judges a room setup as if a guest plugged in a Windows or Mac laptop. Use it to check a meeting room before guests bring their own.</value>
+  </data>
+  <data name="SettingsWelcome" xml:space="preserve">
+    <value>Welcome guide</value>
   </data>
 </root>

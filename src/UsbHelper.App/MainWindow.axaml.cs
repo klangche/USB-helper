@@ -158,7 +158,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         sessionTimer.Tick += (_, _) => (DataContext as MainViewModel)?.SessionTick();
         Opened += (_, _) => sessionTimer.Start();
         Opened += (_, _) => FitToScreen();
-        Opened += (_, _) => _ = OfferCrashReport();
+        Opened += (_, _) => _ = OfferAtStart();
         Closed += (_, _) => sessionTimer.Stop();
         Activated += (_, _) => (DataContext as MainViewModel)?.SessionActivated();
         // A window (Settings, Tests, Report...) closed and this one is in front again: search for updates if the app is stale.
@@ -953,6 +953,25 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     // The report popup (type, title, notes). Then the report file is
     // saved where the user chooses and the GitHub form opens; the user attaches the zip by hand. Nothing is sent by the app.
     void IMainWindowActions.ShowReport(ReportKind kind) => _ = ShowReport(kind, "", null);
+
+    // What is asked once the window shows, one popup after the other.
+    private async Task OfferAtStart()
+    {
+        await OfferCrashReport();
+        if (DataContext is MainViewModel { WelcomeAtStart: true })
+        {
+            await ShowWelcome();
+        }
+    }
+
+    /// <summary>The welcome popup, at the first start and from Settings.</summary>
+    internal async Task ShowWelcome()
+    {
+        if (DataContext is MainViewModel viewModel)
+        {
+            viewModel.ChooseUsage(await new WelcomeWindow().ShowDialog<string?>(this));
+        }
+    }
 
     // After a run that ended abnormally (the log on disk): asks once; Report opens the report popup as a bug with that log.
     private async Task OfferCrashReport()

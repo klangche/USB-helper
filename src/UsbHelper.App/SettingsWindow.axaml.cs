@@ -227,5 +227,14 @@ public partial class SettingsWindow : InAppDialog
         }
     }
 
+    // The welcome popup again; in the Settings tab as in the popup, it opens on the main window.
+    private async void OpenWelcome(object? sender, RoutedEventArgs e)
+    {
+        if (TopLevel.GetTopLevel(this) is MainWindow window)
+        {
+            await window.ShowWelcome();
+        }
+    }
+
     private void CloseWindow(object? sender, RoutedEventArgs e) => Close();
 }
