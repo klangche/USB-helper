@@ -127,15 +127,16 @@
           </StackPanel>
 
           <!-- #399: a heading shows only when something is under it. -->
-          <!-- Clear all sits above the rows' own Clear buttons and does what pressing each of them does. -->
-          <Button Content="{x:Static res:Strings.ComputersClearAll}" Command="{Binding ClearAllDisconnected}" IsVisible="{Binding HasDisconnected}"
-                  HorizontalAlignment="Right" Margin="0,8,0,-6" />
-          <TextBlock Classes="head" Text="{x:Static res:Strings.Disconnected}" IsVisible="{Binding HasDisconnected}" />
+          <!-- Clear all sits on the heading's row and does what pressing every row's Clear does. -->
+          <DockPanel Margin="0,8,0,0" IsVisible="{Binding HasDisconnected}">
+            <Button DockPanel.Dock="Right" Classes="small" Content="{x:Static res:Strings.ComputersClearAll}" Command="{Binding ClearAllDisconnected}" Margin="8,0,0,0" />
+            <TextBlock Classes="head" Text="{x:Static res:Strings.Disconnected}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          </DockPanel>
           <ItemsControl ItemsSource="{Binding Disconnected}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:DisconnectedItem">
                 <DockPanel Margin="0,2">
-                  <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.Clear}" Command="{Binding Clear}" />
+                  <Button DockPanel.Dock="Right" Classes="small" Content="{x:Static res:Strings.Clear}" Command="{Binding Clear}" Margin="8,0,0,0" />
                   <TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
                 </DockPanel>
               </DataTemplate>
