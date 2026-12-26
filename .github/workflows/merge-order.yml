@@ -1,7 +1,8 @@
 # Controlroom: fails while a pull request names another pull request that has
 # not merged yet (`after #N` or `depends on #N` in the body). Re-checked by
 # merge-order-recheck.yml when any pull request merges. Also requires a
-# `Merge order: N of M` line while other pull requests are open.
+# `Merge order: N of M` line and a matching `[N/M]` (or `[HOLD]`) title tag
+# while other pull requests are open. dependabot is skipped and not counted.
 name: merge-order
 on:
   pull_request:
@@ -17,6 +18,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           BODY: ${{ github.event.pull_request.body }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           deps=$(printf '%s' "$BODY" | grep -oiE '(after|depends on) #[0-9]+' | grep -oE '[0-9]+' | sort -u || true)
           bad=""
@@ -24,8 +26,26 @@ jobs:
             [ "$(gh pr view "$n" --json state --jq .state)" = "MERGED" ] || bad="$bad #$n"
           done
           [ -z "$bad" ] || { echo "Merge these first:$bad"; exit 1; }
-          # Numbering: with other open pull requests, the body needs `Merge order: N of M`.
-          others=$(gh pr list --state open --json number,author --jq "[.[] | select(.number != $PR_NUMBER and .author.login != \"app/github-actions\")] | length")
-          if [ "$others" -gt 0 ] && ! printf '%s' "$BODY" | grep -qiE '^merge order: *[0-9]+ of [0-9]+'; then
+          # Numbering: with other open pull requests (dependabot excluded), the body needs
+          # `Merge order: N of M` and the title needs `[N/M]` (same numbers) or `[HOLD]`.
+          [ "$AUTHOR" != "dependabot[bot]" ] || exit 0
+          others=$(gh pr list --state open --json number,author --jq "[.[] | select(.number != $PR_NUMBER and .author.login != \"app/github-actions\" and .author.login != \"app/dependabot\")] | length")
+          [ "$others" -gt 0 ] || exit 0
+          # Read the live title and body: a re-run keeps the old event payload.
+          title=$(gh pr view "$PR_NUMBER" --json title --jq .title)
+          body=$(gh pr view "$PR_NUMBER" --json body --jq .body)
+          line=$(printf '%s' "$body" | grep -ioE '^merge order: *[0-9]+ of [0-9]+' | head -1 | grep -oE '[0-9]+ of [0-9]+' | sed 's/ of /\//' || true)
+          tag=$(printf '%s' "$title" | grep -oE '\[([0-9]+/[0-9]+|HOLD)\]' | head -1 | tr -d '[]' || true)
+          if [ "$tag" = "HOLD" ]; then
+            printf '%s' "$body" | grep -qiF 'Do not merge (on hold).' || { echo "[HOLD] needs the line 'Do not merge (on hold).' in the body."; exit 1; }
+            exit 0
+          fi
+          if [ -z "$line" ]; then
             echo "$others other pull request(s) are open. Add a line 'Merge order: N of M' (1 merges first) to the body and renumber the others."; exit 1
+          fi
+          if [ -z "$tag" ]; then
+            echo "Add [$line] (or [HOLD] plus 'Do not merge (on hold).' in the body) to the title, right after the prefix, e.g. 'Fixed: [$line] ...'."; exit 1
+          fi
+          if [ "$tag" != "$line" ]; then
+            echo "Title says [$tag] but the body says 'Merge order: ${line%/*} of ${line#*/}'. Make them match."; exit 1
           fi
