@@ -1,4 +1,4 @@
 Type: Fixed
-Summary: Unplugging everything from one of the computer's ports clears it from the tree instead of listing it as disconnected. What drops while its hub stays connected is still listed, with everything that was behind it.
+Summary: A disconnected hub shows everything that was behind it, also what left before the hub did when a dock is unplugged.
 Breaking: no
-Store: Unplugging a dock now clears it from the tree instead of leaving parts of it in red.
+Store: An unplugged dock now shows its whole tree, not only part of it.

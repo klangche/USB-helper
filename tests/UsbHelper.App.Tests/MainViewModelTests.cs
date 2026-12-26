@@ -1282,24 +1282,6 @@ public class MainViewModelTests
         Assert.True(Item(viewModel, "KEYBOARD").IsDisconnected);
     }
 
-    // #1188 follow-up: on a port the system says the user plugs into, unplugging everything leaves nothing behind.
-    [Fact]
-    public void UnpluggingEverythingOnAUserPortLeavesNothingDisconnected()
-    {
-        var root = Hub("ROOT", Hub("HUB", Device("KEYBOARD"), null), Device("MOUSE"));
-        root = root with { Children = [.. root.Children.Select(port => port with { UserConnectable = true })] };
-        var viewModel = NewViewModel();
-        viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [root])]);
-
-        viewModel.Apply([new UsbChange(UsbChangeKind.Removed, "HUB", Port("HUB", 1, null))]);
-        Assert.True(Item(viewModel, "KEYBOARD").IsDisconnected); // Its hub is still there.
-        viewModel.Apply([new UsbChange(UsbChangeKind.Removed, "ROOT", Port("ROOT", 1, null) with { UserConnectable = true })]);
-
-        Assert.Null(Find(viewModel.Roots, "HUB"));
-        Assert.Null(Find(viewModel.Roots, "KEYBOARD"));
-        Assert.Empty(viewModel.Disconnected);
-    }
-
     [Fact]
     public void UnpluggedDeviceStaysRedAtItsPortUntilCleared()
     {

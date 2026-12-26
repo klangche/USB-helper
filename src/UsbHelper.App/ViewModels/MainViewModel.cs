@@ -2605,7 +2605,7 @@ public sealed class MainViewModel : ObservableObject
         var profiles = options.Select(option => option.Profile).ToList();
         var reconnected = history.Reconnected(judged);
         var reconnectedIds = reconnected.Select(device => device.Node.Id).ToList();
-        var missing = history.Dropped(judged, ports.Pairs);
+        var missing = history.Missing(judged);
         var thisComputer = ThisComputerProfile;
         var all = DiagnosticEvaluator.EvaluateAll(judged, profiles, missing, displays, reconnectedIds, marks, monitors: monitors, guide: Guide,
             thisComputer: thisComputer,

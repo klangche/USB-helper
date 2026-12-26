@@ -206,20 +206,6 @@ public class PortTestingTests
         Assert.Empty(session.History.Missing(Computer(3)));
     }
 
-    // What a move did not bring is listed while the setup is plugged in where it moved to, and not after.
-    [Fact]
-    public void WhatAMoveLeftBehindIsListedUntilTheSetupIsUnplugged()
-    {
-        var session = new Session(Computer(1));
-        session.Change(Empty);
-        var moved = Computer(3, Dock("P3", withCamera: false));
-        session.Change(moved);
-        Assert.Equal(["CAMERAP1"], session.History.Dropped(moved).Select(device => device.Node.Id));
-
-        session.Change(Empty);
-        Assert.Empty(session.History.Dropped(Empty));
-    }
-
     // Records, notes and applies each change as the app does.
     private sealed class Session
     {
