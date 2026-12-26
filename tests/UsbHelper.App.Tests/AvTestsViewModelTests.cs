@@ -432,7 +432,7 @@ public class AvTestsViewModelTests
         vm.Camera = true;
         await vm.RunAsync(_ => { }, CancellationToken.None);
         Assert.Contains("1920×1080 delivered, 29.8 fps", vm.CameraText);
-        Assert.Contains("1 missing frames", vm.CameraText);
+        Assert.Contains("1 dropped frames", vm.CameraText);
         Assert.DoesNotContain("1280×720 delivered", vm.CameraText);
         Assert.StartsWith("BRIO: 1920×1080 up to 60 fps, 1280×720 up to 30 fps.", vm.CameraText);
     }

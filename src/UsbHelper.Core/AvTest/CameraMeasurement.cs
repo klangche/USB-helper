@@ -7,7 +7,7 @@ namespace UsbHelper.Core.AvTest;
 /// <param name="Seconds">From the first frame to the last.</param>
 /// <param name="Fps">Frames per second delivered.</param>
 /// <param name="Dropped">
-/// Frames missing from the camera's own capture times: a gap of two intervals is one missing frame, unless the frames
+/// Frames dropped, going by the camera's own capture times: a gap of two intervals is one dropped frame, unless the frames
 /// around it make the time up. What is shown on screen plays no part. Where a frame was lost cannot be told from this.
 /// </param>
 /// <param name="WorstGapMs">The longest time between two frames, in milliseconds.</param>
