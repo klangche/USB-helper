@@ -402,6 +402,30 @@ public class TreeByPortTests
         Assert.DoesNotContain(under, id => id.StartsWith("usb4|", StringComparison.Ordinal));
     }
 
+    // The dock is plugged back while a phone is on another port: unplugged again, it still has its router row.
+    [Fact]
+    public void ADockPluggedBackBesideAPhoneKeepsItsRouterRow()
+    {
+        static UsbNode Node(string id, UsbNodeKind kind, params UsbNode[] children) => new(id, kind, id, children);
+        static IReadOnlyList<UsbNode> Read(bool router, UsbNode? one, UsbNode? two) =>
+        [
+            Node("C", UsbNodeKind.Controller, Node("ROOT", UsbNodeKind.Hub,
+                Node("P1", UsbNodeKind.Port, one == null ? [] : [one]) with { PortNumber = 1, UserConnectable = true },
+                Node("P2", UsbNodeKind.Port, two == null ? [] : [two]) with { PortNumber = 2, UserConnectable = true }))
+                with { Usb4Routers = router ? 1 : null },
+        ];
+        var dock = Node("DOCK", UsbNodeKind.Hub);
+        var phone = Node("PHONE", UsbNodeKind.Device);
+        var viewModel = Loaded(Read(true, dock, null));
+        viewModel.Load(Read(true, dock, phone));
+        viewModel.Load(Read(false, null, phone));
+        viewModel.Load(Read(true, dock, phone));
+        viewModel.Load(Read(false, null, phone));
+
+        static IEnumerable<NodeViewModel> Below(NodeViewModel row) => row.Rows.SelectMany(child => Below(child).Prepend(child));
+        Assert.Contains(Below(viewModel.Roots[0].Rows[0]), row => row.Id.StartsWith("usb4|", StringComparison.Ordinal));
+    }
+
     private static void Unplug(MainViewModel viewModel, IReadOnlyList<UsbNode> tree) =>
         viewModel.Load([.. tree.Select(controller => controller with
         {

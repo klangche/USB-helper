@@ -120,7 +120,10 @@ public sealed class RouterMemory
             if (inUse)
             {
                 without[group.Id] = nodes;
-                if (wasEmpty || (routers.TryGetValue(group.Id, out var known) && !nodes.Overlaps(known.Nodes)))
+                // The same dock plugged back while another port is in use has a router that cannot be placed: it is kept.
+                var alone = !layout.Groups.Any(other => other.Id != group.Id && other.Kind == PortGroupKind.Port
+                    && other.Nodes.Any(port => port.Children.Count > 0));
+                if (routers.TryGetValue(group.Id, out var known) && (!nodes.Overlaps(known.Nodes) || (wasEmpty && alone)))
                 {
                     routers.Remove(group.Id);
                 }
