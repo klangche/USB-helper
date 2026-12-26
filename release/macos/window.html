@@ -1,5 +1,6 @@
 <!-- The README picture of the dmg window: a drawing of Finder's window over background.html, with the icons where
-dmg-layout.py puts them, and the app being dragged to Applications. render.js steps set(t), t in seconds. -->
+dmg-layout.py puts them, and a first install: the app dragged to Applications, the pointer under the Terminal command, then READ_ME_FIRST.txt
+opened from its menu. render.js steps set(t), t in seconds. -->
 <!DOCTYPE html><html><head><meta charset="utf-8"><style>
 html,body{margin:0;width:720px;height:592px;overflow:hidden;font-family:-apple-system,"Helvetica Neue","Inter",sans-serif}
 .bar{position:absolute;left:0;top:0;width:720px;height:32px;background:#e9ecf2;color:#2b2f38;font-size:13px;font-weight:600;text-align:center;line-height:32px}
@@ -12,14 +13,22 @@ iframe{position:absolute;left:0;top:32px;width:720px;height:560px;border:0}
 #ring,#step{position:absolute;border:3px solid #fff;border-radius:20px;opacity:0}
 #ring{left:470px;top:172px;width:114px;height:112px}
 #step{left:53px;top:319px;width:608px;height:82px;border-color:#3b82f6;border-radius:21px}
+#sel{position:absolute;left:245px;top:420px;width:100px;height:102px;border-radius:8px;background:rgba(0,0,0,.18);opacity:0}
+#click{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid #fff;border-radius:50%;opacity:0}
+#menu{position:absolute;left:298px;top:318px;width:184px;padding:5px;border-radius:10px;background:#f4f5f8;border:1px solid rgba(0,0,0,.14);box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:13px;line-height:21px;color:#1c1e24;opacity:0}
+#menu div{padding:0 10px;border-radius:5px;display:flex;justify-content:space-between}
+#menu hr{border:0;border-top:1px solid #d5d8df;margin:4px 10px}
+#cur{z-index:2}
 </style></head><body>
 <div class="bar"><i style="left:10px;background:#ff5f57"></i><i style="left:30px;background:#febc2e"></i><i style="left:50px;background:#28c840"></i>USB-helper</div>
 <iframe src="background.html" scrolling="no"></iframe>
-<div id="ring"></div><div id="step"></div>
+<div id="ring"></div><div id="step"></div><div id="sel"></div>
 <div class="icon" style="left:130px;top:180px"><img class="pic" src="../../src/UsbHelper.App/Assets/usb-helper-macos.svg">USB-helper</div>
 <div class="icon" style="left:470px;top:180px"><svg class="pic" viewBox="0 0 96 96"><path d="M8 24q0-8 8-8h20l8 8h36q8 0 8 8v40q0 8-8 8H16q-8 0-8-8z" fill="#4aa8e0"/><path d="M8 36h80v36q0 8-8 8H16q-8 0-8-8z" fill="#6cc4f2"/></svg>Applications</div>
 <div class="icon" style="left:235px;top:422px"><svg class="pic" viewBox="0 0 96 96"><path d="M20 8h40l18 18v62H20z" fill="#fff"/><path d="M60 8v18h18z" fill="#cfd5e0"/><path d="M30 38h38M30 48h38M30 58h38M30 68h24" stroke="#9aa3b5" stroke-width="3"/></svg>READ_ME_FIRST.txt</div>
 <div class="icon" style="left:365px;top:422px"><svg class="pic" viewBox="0 0 96 96"><path d="M20 8h40l18 18v62H20z" fill="#fff"/><path d="M60 8v18h18z" fill="#cfd5e0"/><path d="M30 38h38M30 48h38M30 58h38M30 68h24" stroke="#9aa3b5" stroke-width="3"/></svg>LICENSE.txt</div>
+<div id="menu"><div id="mopen">Open</div><div>Open With<span>&#8250;</span></div><hr><div>Move to Bin</div><hr><div>Get Info</div><div>Rename</div><div>Quick Look</div></div>
+<div id="click"></div>
 <div class="icon" id="drag"><img class="pic" src="../../src/UsbHelper.App/Assets/usb-helper-macos.svg"></div>
 <svg id="cur" viewBox="0 0 22 30"><path d="M2 2v22l6-5 4 9 5-2-4-9h8z" fill="#000" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
 <script>
@@ -27,16 +36,26 @@ const POINTER = true; // false leaves the mouse pointer out of the clip
 if (!POINTER) cur.style.display = 'none';
 const ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
 const mix = (a, b, x) => a + (b - a) * x;
-// 0-1 s rest, 1-1.8 s the pointer goes to the app, 2-3.4 s it drags it to Applications, then step 2 lights up.
+// Where the pointer tip is: [time it gets there, x, y]. It glides between them and rests where two are equal.
+const path = [[0, 292, 268], [1, 292, 268], [1.8, 196, 236], [2, 196, 236], [3.4, 530, 236], [4, 530, 236],
+  [5, 225, 397], [7, 505, 397], [7.4, 505, 397], [8.4, 298, 466], [9.2, 298, 466], [9.9, 336, 334], [10.8, 336, 334],
+  [11.8, 292, 268]];
 function set(t) {
-  const go = ease((t - 1) / .8), move = ease((t - 2) / 1.4), away = ease((t - 3.9) / .9);
-  const x = mix(mix(mix(292, 196, go), 530, move), 292, away);
-  const y = mix(mix(mix(268, 236, go), 236, move), 268, away) - 28 * Math.sin(Math.PI * move);
+  const i = Math.max(1, path.findIndex(p => p[0] >= t)), [t0, x0, y0] = path[i - 1], [t1, x1, y1] = path[i];
+  const k = ease((t - t0) / (t1 - t0)), x = mix(x0, x1, k);
+  const y = mix(y0, y1, k) - (t > 2 && t < 3.4 ? 28 * Math.sin(Math.PI * k) : 0);
   Object.assign(cur.style, { left: x + 'px', top: y + 'px' });
   const held = t >= 1.9 && t < 3.7;
   Object.assign(drag.style, { left: x - 66 + 'px', top: y - 58 + 'px', opacity: held ? .75 * (1 - ease((t - 3.45) / .25)) : 0 });
   ring.style.opacity = .9 * ease((t - 3) / .3) * (1 - ease((t - 3.7) / .3));
-  step.style.opacity = ease((t - 3.8) / .4) * (1 - ease((t - 6.6) / .4));
+  step.style.opacity = ease((t - 4.4) / .4) * (1 - ease((t - 7) / .4));
+  // Right click at 8.7 s opens the menu, the click on Open at 10.4 s closes it; the file itself is not shown.
+  menu.style.opacity = t < 8.8 ? 0 : 1 - ease((t - 10.65) / .2);
+  sel.style.opacity = t < 8.7 ? 0 : 1 - ease((t - 11) / .4);
+  const lit = t >= 9.8 && !(t >= 10.45 && t < 10.55);
+  Object.assign(mopen.style, { background: lit ? '#2f7cf6' : '', color: lit ? '#fff' : '' });
+  const at = t >= 10.4 ? 10.4 : 8.7, c = (t - at) / .35;
+  Object.assign(click.style, { left: x + 'px', top: y + 'px', opacity: c >= 0 && c < 1 ? 1 - c : 0, transform: `scale(${.5 + c})` });
 }
 set(0);
 </script></body></html>

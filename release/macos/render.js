@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
   if (frames) {
     const page = await browser.newPage({ viewport: { width: 720, height: 592 }, deviceScaleFactor: 2 });
     await page.goto('file://' + path.join(__dirname, 'window.html'), { waitUntil: 'load' });
-    for (let i = 0; i < 140; i++) {
+    for (let i = 0; i < 240; i++) {
       await page.evaluate(t => set(t), i / 20);
       await page.screenshot({ path: path.join(frames, String(i).padStart(3, '0') + '.png') });
     }
