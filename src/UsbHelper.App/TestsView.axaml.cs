@@ -47,7 +47,9 @@ public partial class TestsView : UserControl
     {
         if (Section == "Switch")
         {
-            Apply(Switch.SelectedIndex == 0 ? "Preview" : "Duration");
+            var view = Switch.SelectedIndex == 0 ? "Preview" : "Duration";
+            Apply(view);
+            (DataContext as TestsViewModel)?.ShowView(view);
         }
     }
 

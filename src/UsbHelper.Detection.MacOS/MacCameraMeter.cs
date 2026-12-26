@@ -61,24 +61,17 @@ public static partial class MacCameraMeter
             throw new InvalidOperationException("the camera could not be opened");
         }
         Send(session, Selector("addInput:"), input);
-        // After the input is in the session: choosing a format by hand then makes the session keep it. Setting a session
-        // preset instead raised an Objective-C exception, which .NET cannot catch (the app crashed, #881).
-        if (size is { } wanted)
-        {
-            ChooseFormat(device, wanted, rate);
-        }
         var output = Send(Send(GetClass("AVCaptureVideoDataOutput"), Selector("alloc")), Selector("init"));
         var counter = Send(Send(CounterClass(), Selector("alloc")), Selector("init"));
         var queue = dispatch_queue_create("usb-helper.camera", IntPtr.Zero);
+        // Choosing a format by hand (setting a session preset raised an Objective-C exception, which .NET cannot catch,
+        // #881). macOS has no "input priority" preset: the session puts its own format and rate back when it starts,
+        // unless the camera stays locked for configuration until it is running (#1237: 4K at 30 fps ran at 60).
+        var locked = size is { } wanted && ChooseFormat(device, wanted, rate);
         // 32-bit BGRA pictures, every camera can give them, so the preview needs no conversion. Scaled down to preview
         // size by the system: converting every 4K frame at full size made the picture lag and slowed the frame rate being
         // measured. The size reported is the camera's own, read from its active format.
-        var activeDescription = Send(Send(device, Selector("activeFormat")), Selector("formatDescription"));
-        // The format on the wire (YUY2, MJPEG...), before the system turns it into the pictures counted here (#922).
-        var wireFormat = CameraBandwidth.FourCc(CMFormatDescriptionGetMediaSubType(activeDescription));
-        var activePacked = CMVideoFormatDescriptionGetDimensions(activeDescription);
-        var cameraWidth = (int)(activePacked & 0xFFFFFFFF);
-        var cameraHeight = (int)(activePacked >> 32);
+        var (cameraWidth, cameraHeight, _) = ActiveFormat(device);
         var settings = Send(Send(GetClass("NSMutableDictionary"), Selector("alloc")), Selector("init"));
         void Setting(string key, int value) => Send(settings, Selector("setObject:forKey:"),
             Send(GetClass("NSNumber"), Selector("numberWithInt:"), (nuint)value),
@@ -93,6 +86,10 @@ public static partial class MacCameraMeter
         Send(output, Selector("setSampleBufferDelegate:queue:"), counter, queue);
         if (!Yes(Send(session, Selector("canAddOutput:"), output)))
         {
+            if (locked)
+            {
+                Send(device, Selector("unlockForConfiguration"));
+            }
             throw new InvalidOperationException("the camera could not be read");
         }
         Send(session, Selector("addOutput:"), output);
@@ -109,6 +106,17 @@ public static partial class MacCameraMeter
             latest = null;
         }
         Send(session, Selector("startRunning"));
+        if (locked)
+        {
+            Send(device, Selector("unlockForConfiguration"));
+        }
+        // What the camera really runs, whatever was asked for: this is what gets reported.
+        var (runningWidth, runningHeight, runningFormat) = ActiveFormat(device);
+        lock (RunLock)
+        {
+            cameraSizeWidth = runningWidth;
+            cameraSizeHeight = runningHeight;
+        }
         try
         {
             await Task.Delay(TimeSpan.FromSeconds(seconds), cancel);
@@ -127,16 +135,26 @@ public static partial class MacCameraMeter
         }
         lock (RunLock)
         {
-            return CameraFrameAnalysis.Analyze(Times, width, height) with { Format = wireFormat };
+            return CameraFrameAnalysis.Analyze(Times, width, height) with { Format = runningFormat };
         }
     }
 
     // An Objective-C BOOL is one byte; the rest of the register is not defined.
     private static bool Yes(IntPtr result) => (result.ToInt64() & 0xFF) != 0;
 
-    // Picks the first format of the size; with a rate, the first that lists it, and sets the camera to it. The duration
-    // set is the range's own: one the camera does not list raises an Objective-C exception that ends the app.
-    private static void ChooseFormat(IntPtr device, (int Width, int Height) wanted, double? rate)
+    // The camera's current size and the format on the wire (YUY2, MJPEG...), before the system turns it into the
+    // pictures counted here (#922).
+    private static (int Width, int Height, string Format) ActiveFormat(IntPtr device)
+    {
+        var description = Send(Send(device, Selector("activeFormat")), Selector("formatDescription"));
+        var packed = CMVideoFormatDescriptionGetDimensions(description);
+        return ((int)(packed & 0xFFFFFFFF), (int)(packed >> 32), CameraBandwidth.FourCc(CMFormatDescriptionGetMediaSubType(description)));
+    }
+
+    // Picks the first format of the size (with a rate, the first that lists it) and sets the camera to it. True means the
+    // camera is still locked for configuration: the caller unlocks it once the session runs. The duration set is the
+    // range's own: one the camera does not list raises an Objective-C exception that ends the app.
+    private static bool ChooseFormat(IntPtr device, (int Width, int Height) wanted, double? rate)
     {
         var formats = Send(device, Selector("formats"));
         var count = (long)Send(formats, Selector("count"));
@@ -162,10 +180,11 @@ public static partial class MacCameraMeter
                     Send(device, Selector("setActiveVideoMinFrameDuration:"), duration);
                     Send(device, Selector("setActiveVideoMaxFrameDuration:"), duration);
                 }
-                Send(device, Selector("unlockForConfiguration"));
+                return true;
             }
-            return;
+            return false;
         }
+        return false;
     }
 
     private static IntPtr RangeAt(IntPtr format, double rate)
