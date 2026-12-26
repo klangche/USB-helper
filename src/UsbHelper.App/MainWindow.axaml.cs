@@ -1071,7 +1071,15 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     {
         if (DataContext is MainViewModel viewModel)
         {
-            viewModel.ChooseUsage(await new WelcomeWindow(viewModel.OwnSetup).ShowDialog<string?>(this));
+            var choice = await new WelcomeWindow(viewModel.OwnSetup).ShowDialog<string?>(this);
+            viewModel.ChooseUsage(choice == WelcomeWindow.Own ? null : choice);
+            // A card was clicked, not just closed: back to Setup, where the choice shows, and the status panel bounces
+            // again (owner 2026-12-26). After the popup has faded, so the bounce is seen.
+            if (choice != null && this.GetVisualDescendants().OfType<DesignShell>().FirstOrDefault() is { } shell)
+            {
+                shell.ShowTab("Setup");
+                DispatcherTimer.RunOnce(shell.Peek, TimeSpan.FromMilliseconds(400));
+            }
         }
     }
 
