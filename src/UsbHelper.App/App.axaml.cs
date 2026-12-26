@@ -37,7 +37,7 @@ public partial class App : Application
             if (screenshot != null)
             {
                 RequestedThemeVariant = screenshot.Theme;
-                if (screenshot.Tabs?.Contains("StatusMotion", StringComparer.OrdinalIgnoreCase) == true)
+                if (screenshot.Tabs?.Any(view => view.EndsWith("Motion", StringComparison.OrdinalIgnoreCase)) == true)
                 {
                     MotionPolicy.KeepMotionForRecording(); // before any window reads it
                 }

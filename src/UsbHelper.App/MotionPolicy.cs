@@ -10,7 +10,7 @@ internal static class MotionPolicy
 
     public static bool Reduced { get; private set; } = Detect();
 
-    /// <summary>How many times slower the status panel moves: 1, except while a screenshot run records it.</summary>
+    /// <summary>How many times slower the app moves: 1, except while a screenshot run records it.</summary>
     internal static double Slowdown { get; set; } = 1;
 
     /// <summary>A screenshot run that records motion keeps it on, whatever the CI runner's own setting.</summary>

@@ -38,7 +38,7 @@ public sealed class ScrollBarFade
         var timer = bar.GetValue(TimerProperty);
         if (timer == null)
         {
-            timer = new DispatcherTimer { Interval = Stays };
+            timer = new DispatcherTimer { Interval = Stays * MotionPolicy.Slowdown };
             timer.Tick += (_, _) =>
             {
                 // A thumb held still is still being scrolled with: look again later.
@@ -52,6 +52,7 @@ public sealed class ScrollBarFade
             bar.SetValue(TimerProperty, timer);
         }
         bar.Classes.Add("scrolled");
+        timer.Interval = Stays * MotionPolicy.Slowdown; // the timer is kept, a screenshot run slows the motion later
         timer.Stop();
         timer.Start();
     }
