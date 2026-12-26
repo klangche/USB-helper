@@ -221,7 +221,8 @@ public sealed class UpdateViewModelTests : IDisposable
         await check;
 
         Assert.True(model.IsOffered);
-        Assert.Equal("A newer version is available. You have 0.5.0.", model.Message);
+        Assert.Equal("0.5.0", model.CurrentVersion);
+        Assert.Equal("0.6.0\n0.7.0-beta.1 (test build)", model.NewVersions);
         Assert.Equal("Update to stable 0.6.0", model.StableText);
         Assert.Equal(["Update to beta 0.7.0-beta.1 (test build)"], model.BetaChoices.Select(choice => choice.Text));
         Assert.Contains("Update check: stable 0.6.0 and beta 0.7.0-beta.1 are newer than 0.5.0", log.Entries.Select(entry => entry.Text));
@@ -370,7 +371,8 @@ public sealed class UpdateViewModelTests : IDisposable
         await model.Checking;
 
         Assert.True(model.IsOffered);
-        Assert.Equal("A newer version is available. You have 0.5.0.", model.Message);
+        Assert.Equal("0.5.0", model.CurrentVersion);
+        Assert.Equal("0.6.0\n0.7.0-beta.1 (test build)", model.NewVersions);
         Assert.Equal("Update to stable 0.6.0", model.StableText);
         Assert.Equal("Skip", model.CloseText);
     }

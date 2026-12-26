@@ -143,6 +143,21 @@ public sealed class UpdateViewModel(
         private set => SetField(ref message, value);
     }
 
+    /// <summary>This app's version, on the row above the new one.</summary>
+    public string CurrentVersion => current;
+
+    /// <summary>Each offered release on its own line, a beta saying that it is a test build; null when nothing newer exists.</summary>
+    public string? NewVersions
+    {
+        get
+        {
+            var versions = (found?.Stable is { } stable ? new[] { stable.Version } : [])
+                .Concat(found?.Betas.Select(beta => string.Format(CultureInfo.CurrentCulture, Strings.UpdateTestBuild, beta.Version)) ?? [])
+                .ToList();
+            return versions.Count == 0 ? null : string.Join('\n', versions);
+        }
+    }
+
     /// <summary>"Skip" while releases are offered, else "OK".</summary>
     public string CloseText
     {
@@ -289,18 +304,14 @@ public sealed class UpdateViewModel(
         OnPropertyChanged(nameof(CanPickStable));
         OnPropertyChanged(nameof(BetaChoices));
         OnPropertyChanged(nameof(Note));
+        OnPropertyChanged(nameof(NewVersions));
         Status = newer && lastFailure != null ? string.Format(CultureInfo.CurrentCulture, Strings.UpdateFailed, lastFailure) : null;
         CloseText = newer ? Strings.UpdateSkip : Strings.UpdateClose;
-        Message = newer ? Offer(result)
+        Message = newer ? ""
             : result.SkippedBecause is { } reason ? string.Format(CultureInfo.CurrentCulture, Strings.UpdateCheckFailed, reason)
             : string.Format(CultureInfo.CurrentCulture, Strings.UpdateUpToDate, current);
         IsOffered = newer || fromMenu;
     }
-
-    // A single choice's button does not name the release, so the message does, and says when it is a test build.
-    private string Offer(UpdateCheckResult result) => !IsSingleChoice ? string.Format(CultureInfo.CurrentCulture, Strings.UpdateAvailable, current)
-        : string.Format(CultureInfo.CurrentCulture, result.Stable is null ? Strings.UpdateBetaAvailable : Strings.UpdateStableAvailable,
-            (result.Stable ?? result.Betas[0]).Version, current);
 
     /// <summary>
     /// The picked release. Portable (or macOS that cannot replace itself): opens its page and closes the popup. Msi and macOS: downloads, verifies and installs it; a failure
