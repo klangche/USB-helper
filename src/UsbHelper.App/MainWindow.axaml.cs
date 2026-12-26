@@ -794,7 +794,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     // those were windows of their own (#637).
     // With a layout size, the content is laid out at that size for the picture, whatever size the window has: a runner's small
     // screen then does not change the picture. The window itself is not resized; its layout is made again afterwards.
-    private byte[] Screenshot(double? renderScale = null, Size? layoutSize = null)
+    private byte[] Screenshot(double? renderScale = null, Size? layoutSize = null, bool withDialogs = false)
     {
         var scale = renderScale ?? RenderScaling;
         var logical = layoutSize ?? Bounds.Size;
@@ -814,9 +814,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         using var bitmap = new RenderTargetBitmap(size, new Vector(dpi, dpi));
         // Hiding the layer takes the focus from a dialog in it; it gets it back after.
         var focused = FocusManager?.GetFocusedElement();
-        DialogLayer.IsVisible = false;
+        DialogLayer.IsVisible = withDialogs;
         var backdrop = BackdropLayer.IsVisible;
-        BackdropLayer.IsVisible = false;
+        BackdropLayer.IsVisible = withDialogs && backdrop;
         // The shadows are left out of a screenshot taken at another scale (Shadows).
         var shadows = scale == 1 || scaleUp ? null : Shadows.LeaveOut(this);
         Panel? inner = null, outer = null;
@@ -921,14 +921,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 if (tabs is { Count: > 0 } && this.GetVisualDescendants().OfType<DesignShell>().FirstOrDefault() is { } shell)
                 {
                     // The new design: one screenshot per tab, after a moment for the tab to draw.
-                    foreach (var tab in tabs)
+                    foreach (var view in tabs)
                     {
-                        if (!shell.ShowTab(tab))
-                        {
-                            throw new IOException($"--tab {tab}: there is no such tab.");
-                        }
-                        await Task.Delay(TimeSpan.FromSeconds(2));
-                        await File.WriteAllBytesAsync(Path.ChangeExtension(file, null) + "-" + tab.ToLowerInvariant() + Path.GetExtension(file), Screenshot(ScreenshotScale, ScreenshotLayout));
+                        await ScreenshotView(shell, view.ToLowerInvariant(), Path.ChangeExtension(file, null) + "-" + view.ToLowerInvariant());
                     }
                 }
                 else
@@ -943,6 +938,100 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 quit(1);
             }
         };
+    }
+
+    // One view of the pull request pictures: a tab, the open status panel, a popup, or the panel in motion. A view that
+    // shows something hidden opens it, takes the picture and closes it again.
+    private async Task ScreenshotView(DesignShell shell, string view, string name)
+    {
+        if (view == "statusmotion")
+        {
+            shell.ShowTab("Setup");
+            await Task.Delay(TimeSpan.FromSeconds(1));
+            await RecordStatusPanel(shell, name);
+            return;
+        }
+        InAppDialog? dialog = view switch
+        {
+            "welcome" => new WelcomeWindow(),
+            "report" => new ReportWindow { DataContext = new ReportOptions(ReportKind.Bug, "") },
+            "refresh" => new RefreshWindow(),
+            "close" => new CloseChoiceWindow(),
+            _ => null,
+        };
+        if (dialog != null || view == "status")
+        {
+            shell.ShowTab("Setup");
+        }
+        else if (!shell.ShowTab(view))
+        {
+            throw new IOException($"--tab {view}: there is no such view.");
+        }
+        if (view == "status")
+        {
+            shell.SetRail(true);
+        }
+        _ = dialog?.ShowDialog(this);
+        await Task.Delay(TimeSpan.FromSeconds(2));
+        await File.WriteAllBytesAsync(name + ".png", Screenshot(ScreenshotScale, ScreenshotLayout, withDialogs: dialog != null));
+        dialog?.Close();
+        if (view == "status")
+        {
+            shell.SetRail(false);
+            await Task.Delay(TimeSpan.FromSeconds(1));
+        }
+    }
+
+    // The status panel opening and closing, as frames named after their time in milliseconds
+    // (release/screenshots-compare.py makes the animation). Drawn at 1280x720, held at that size so the window's own
+    // layout passes during the motion do not change it.
+    private async Task RecordStatusPanel(DesignShell shell, string name)
+    {
+        if (Content is not Control root)
+        {
+            return;
+        }
+        var (width, height, horizontal, vertical) = (root.Width, root.Height, root.HorizontalAlignment, root.VerticalAlignment);
+        (root.Width, root.Height) = (ScreenshotLayout.Width, ScreenshotLayout.Height);
+        (root.HorizontalAlignment, root.VerticalAlignment) = (Avalonia.Layout.HorizontalAlignment.Left, Avalonia.Layout.VerticalAlignment.Top);
+        var frames = new List<(long At, RenderTargetBitmap Picture)>();
+        try
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(500));
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var open = false;
+            var closed = false;
+            while (clock.ElapsedMilliseconds < 2800)
+            {
+                if (!open && clock.ElapsedMilliseconds >= 300)
+                {
+                    shell.SetRail(open = true);
+                }
+                if (!closed && clock.ElapsedMilliseconds >= 1600)
+                {
+                    shell.SetRail(false);
+                    closed = true;
+                }
+                var picture = new RenderTargetBitmap(new PixelSize((int)ScreenshotLayout.Width, (int)ScreenshotLayout.Height));
+                using (var context = picture.CreateDrawingContext(true))
+                {
+                    context.DrawRectangle(Background ?? Avalonia.Media.Brushes.Transparent, null, new Rect(ScreenshotLayout));
+                }
+                picture.Render(root);
+                frames.Add((clock.ElapsedMilliseconds, picture));
+                await Task.Delay(30);
+            }
+            foreach (var (at, picture) in frames)
+            {
+                using var stream = File.Create(string.Create(CultureInfo.InvariantCulture, $"{name}-{at:0000}.png"));
+                picture.Save(stream, new PngBitmapEncoderOptions());
+            }
+        }
+        finally
+        {
+            frames.ForEach(frame => frame.Picture.Dispose());
+            (root.Width, root.Height, root.HorizontalAlignment, root.VerticalAlignment) = (width, height, horizontal, vertical);
+        }
     }
 
     // Fire and forget: a clipboard Windows cannot open leaves the old content, nothing else breaks.

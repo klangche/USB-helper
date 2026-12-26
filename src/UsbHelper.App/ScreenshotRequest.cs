@@ -8,6 +8,8 @@ namespace UsbHelper.App;
 /// <c>--design</c> shows the new design (V2) whatever the saved theme or licence, for the dev screenshots.
 /// <c>--example</c> shows a fixed made-up setup (hubs, a camera, speakers) instead of what the CI machine has plugged in.
 /// <c>--tab</c> (V2) takes one screenshot per named tab (Tree, Overview, Tests, Log, Export, Settings, About), the file name getting <c>-tab</c> before its extension.
+/// It also takes <c>Status</c> (the panel open), the popups <c>Welcome</c>, <c>Report</c>, <c>Refresh</c> and <c>Close</c>, and
+/// <c>StatusMotion</c> (frames of the panel opening and closing).
 /// </summary>
 public sealed record ScreenshotRequest(string File, ThemeVariant Theme, bool Design = false, IReadOnlyList<string>? Tabs = null, bool Example = false)
 {
