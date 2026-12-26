@@ -97,7 +97,7 @@ public partial class DesignShell : UserControl
         var width = e.NewSize.Width;
         // The content below comes up only where the word has lifted out of its way, so the two never cross.
         var open = StatusMorph.Openness(width);
-        RailOpen.Opacity = StatusMorph.Step(0.3, 0.65, open);
+        RailOpen.Opacity = StatusMorph.Step(0.6, 0.95, open);
         RailTitle.Opacity = 0.6 * StatusMorph.Step(0.1, 0.4, open);
         foreach (var (part, left) in new (Control, double)[] { (RailOpen, 6), (RailTitle, 6) })
         {
