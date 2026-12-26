@@ -129,7 +129,7 @@ is an estimate: GitHub does not say who downloads. Microsoft Store installs are 
 
 ### First install on macOS
 
-<img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/macos-dmg.png" alt="The opened macOS disk image: drag USB-helper to Applications, then run the Terminal command from READ_ME_FIRST.txt" width="560">
+<img src="docs/images/macos-install.webp" alt="The opened macOS disk image: drag USB-helper to Applications, then run the Terminal command from READ_ME_FIRST.txt" width="720">
 
 This step is for macOS only. USB-helper is not yet in the paid Apple Developer
 Program, so the app is signed ad hoc and not notarized by Apple. macOS

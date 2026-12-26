@@ -1,0 +1,40 @@
+<!-- The README picture of the dmg window: a drawing of Finder's window over background.html, with the icons where
+dmg-layout.py puts them, and the app being dragged to Applications. render.js steps set(t), t in seconds. -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:720px;height:592px;overflow:hidden;font-family:-apple-system,"Helvetica Neue","Inter",sans-serif}
+.bar{position:absolute;left:0;top:0;width:720px;height:32px;background:#e9ecf2;color:#2b2f38;font-size:13px;font-weight:600;text-align:center;line-height:32px}
+.bar i{position:absolute;top:10px;width:12px;height:12px;border-radius:6px}
+iframe{position:absolute;left:0;top:32px;width:720px;height:560px;border:0}
+.icon{position:absolute;width:120px;text-align:center;font-size:12px;color:#000}
+.icon .pic{display:block;width:96px;height:96px;margin:0 auto 5px}
+#drag{opacity:0}
+#cur{position:absolute;width:22px;height:30px}
+#ring,#step{position:absolute;border:3px solid #fff;border-radius:20px;opacity:0}
+#ring{left:470px;top:172px;width:114px;height:112px}
+#step{left:53px;top:319px;width:608px;height:82px;border-color:#3b82f6;border-radius:21px}
+</style></head><body>
+<div class="bar"><i style="left:10px;background:#ff5f57"></i><i style="left:30px;background:#febc2e"></i><i style="left:50px;background:#28c840"></i>USB-helper</div>
+<iframe src="background.html" scrolling="no"></iframe>
+<div id="ring"></div><div id="step"></div>
+<div class="icon" style="left:130px;top:180px"><img class="pic" src="../../src/UsbHelper.App/Assets/usb-helper-macos.svg">USB-helper</div>
+<div class="icon" style="left:470px;top:180px"><svg class="pic" viewBox="0 0 96 96"><path d="M8 24q0-8 8-8h20l8 8h36q8 0 8 8v40q0 8-8 8H16q-8 0-8-8z" fill="#4aa8e0"/><path d="M8 36h80v36q0 8-8 8H16q-8 0-8-8z" fill="#6cc4f2"/></svg>Applications</div>
+<div class="icon" style="left:235px;top:422px"><svg class="pic" viewBox="0 0 96 96"><path d="M20 8h40l18 18v62H20z" fill="#fff"/><path d="M60 8v18h18z" fill="#cfd5e0"/><path d="M30 38h38M30 48h38M30 58h38M30 68h24" stroke="#9aa3b5" stroke-width="3"/></svg>READ_ME_FIRST.txt</div>
+<div class="icon" style="left:365px;top:422px"><svg class="pic" viewBox="0 0 96 96"><path d="M20 8h40l18 18v62H20z" fill="#fff"/><path d="M60 8v18h18z" fill="#cfd5e0"/><path d="M30 38h38M30 48h38M30 58h38M30 68h24" stroke="#9aa3b5" stroke-width="3"/></svg>LICENSE.txt</div>
+<div class="icon" id="drag"><img class="pic" src="../../src/UsbHelper.App/Assets/usb-helper-macos.svg"></div>
+<svg id="cur" viewBox="0 0 22 30"><path d="M2 2v22l6-5 4 9 5-2-4-9h8z" fill="#000" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+<script>
+const ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+const mix = (a, b, x) => a + (b - a) * x;
+// 0-1 s rest, 1-1.8 s the pointer goes to the app, 2-3.4 s it drags it to Applications, then step 2 lights up.
+function set(t) {
+  const go = ease((t - 1) / .8), move = ease((t - 2) / 1.4), away = ease((t - 3.9) / .9);
+  const x = mix(mix(mix(360, 196, go), 530, move), 360, away);
+  const y = mix(mix(mix(300, 238, go), 238, move), 300, away) - 28 * Math.sin(Math.PI * move);
+  Object.assign(cur.style, { left: x + 'px', top: y + 'px' });
+  const held = t >= 1.9 && t < 3.7;
+  Object.assign(drag.style, { left: x - 66 + 'px', top: y - 58 + 'px', opacity: held ? .75 * (1 - ease((t - 3.45) / .25)) : 0 });
+  ring.style.opacity = .9 * ease((t - 3) / .3) * (1 - ease((t - 3.7) / .3));
+  step.style.opacity = ease((t - 3.8) / .4) * (1 - ease((t - 6.6) / .4));
+}
+set(0);
+</script></body></html>
