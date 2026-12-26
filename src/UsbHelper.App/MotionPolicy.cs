@@ -11,13 +11,10 @@ internal static class MotionPolicy
     public static bool Reduced { get; private set; } = Detect();
 
     /// <summary>How many times slower the status panel moves: 1, except while a screenshot run records it.</summary>
-    internal static double Slowdown { get; private set; } = 1;
+    internal static double Slowdown { get; set; } = 1;
 
-    /// <summary>
-    /// A screenshot run that records motion keeps it on, whatever the CI runner's own setting, and slows it: a runner draws
-    /// too few frames of the real speed, so the frames are taken slowly and played back at the real speed.
-    /// </summary>
-    internal static void KeepMotionForRecording() => (Reduced, Slowdown) = (false, 8);
+    /// <summary>A screenshot run that records motion keeps it on, whatever the CI runner's own setting.</summary>
+    internal static void KeepMotionForRecording() => Reduced = false;
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool SystemParametersInfo(uint action, uint param, ref bool value, uint winIni);

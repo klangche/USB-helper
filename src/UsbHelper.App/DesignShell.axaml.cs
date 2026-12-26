@@ -86,7 +86,7 @@ public partial class DesignShell : UserControl
         };
     }
 
-    private static readonly TimeSpan RailMotion = TimeSpan.FromMilliseconds(360) * MotionPolicy.Slowdown;
+    private static TimeSpan RailMotion => TimeSpan.FromMilliseconds(360) * MotionPolicy.Slowdown;
 
     // Counts the opens and closes, so a late timer from an earlier close hides nothing.
     private int railMove;
@@ -115,6 +115,7 @@ public partial class DesignShell : UserControl
         if (StatusRail.Transitions is [DoubleTransition width, ..])
         {
             width.Easing = open ? new CubicEaseOut() : new SettleEasing();
+            width.Duration = RailMotion;
         }
         // The content is part of the sheet: it is there while the sheet moves, and gone only when the sheet is in.
         if (open || StatusRail.Transitions == null)
