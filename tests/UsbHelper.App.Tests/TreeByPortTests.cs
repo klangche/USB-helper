@@ -313,6 +313,22 @@ public class TreeByPortTests
         Assert.Same(dock, viewModel.Roots[0].Rows[0].Rows[0]);
     }
 
+    // Linus's Mac, 2026-12-26: unplugging the dock lists every device that was on it, on both buses.
+    [Fact]
+    public void ADroppedDockListsEverythingThatWasOnIt()
+    {
+        var tree = MacDock();
+        var viewModel = Loaded(tree);
+        var root = tree[0].Children[0];
+        static IEnumerable<NodeViewModel> Below(NodeViewModel row) => row.Rows.SelectMany(child => Below(child).Prepend(child));
+        var connected = Below(viewModel.Roots[0].Rows[0]).Where(row => row.IsDevice).Select(row => row.Id).Order().ToList();
+
+        viewModel.Apply([.. root.Children.Select(port => new UsbChange(UsbChangeKind.Removed, root.Id, port with { Children = [] }))]);
+
+        var listed = Below(viewModel.Roots[0].Rows[0]).Where(row => row.IsDisconnected).Select(row => row.Id).ToList();
+        Assert.Empty(connected.Except(listed));
+    }
+
     // A dropped dock stays one box: its two disconnected halves are one row at the port (#212).
     [Fact]
     public void ADroppedDockIsOneDisconnectedRow()

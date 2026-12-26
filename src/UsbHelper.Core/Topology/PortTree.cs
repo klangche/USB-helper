@@ -108,8 +108,10 @@ public sealed record PortTree(IReadOnlyList<PortGroup> Groups, IReadOnlyDictiona
                 portById[port.Id] = port;
             }
         }
+        var gone = (missing ?? []).Select(device => device.Node.Id).ToHashSet();
+        var at = (missing ?? []).ToLookup(device => device.PortId, device => device.Node);
         var kept = (missing ?? []).GroupBy(device => device.PortId)
-            .ToDictionary(group => group.Key, group => (IReadOnlyList<UsbNode>)[.. group.Select(device => device.Node)]);
+            .ToDictionary(group => group.Key, group => (IReadOnlyList<UsbNode>)[.. group.Select(device => GoneBelow(device.Node, gone, at))]);
         IReadOnlyList<UsbNode> KeptAt(UsbNode port) => kept.GetValueOrDefault(port.Id) ?? [];
         bool InUse(UsbNode port) => port.Children.Count > 0 || KeptAt(port).Count > 0;
         var sorting = new Sorting(KeptAt);
@@ -155,9 +157,9 @@ public sealed record PortTree(IReadOnlyList<PortGroup> Groups, IReadOnlyDictiona
             }
         }
 
-        var missingNames = new Dictionary<string, string>();
+        var whole = kept.Values.SelectMany(nodes => nodes).DistinctBy(node => node.Id).ToDictionary(node => node.Id);
         var hiddenMissing = new HashSet<string>();
-        var merging = new Merging(halves, KeptAt, missingNames, hiddenMissing);
+        var merging = new Merging(halves, KeptAt, whole, hiddenMissing);
         var groups = new List<PortGroup>();
         foreach (var (port, connector) in connectors)
         {
@@ -210,17 +212,28 @@ public sealed record PortTree(IReadOnlyList<PortGroup> Groups, IReadOnlyDictiona
                 buses[device.Node.Id] = bus;
             }
         }
-        return new PortTree(groups, halves, buses) { MissingNames = missingNames, HiddenMissing = hiddenMissing };
+        return new PortTree(groups, halves, buses) { MissingNodes = whole, HiddenMissing = hiddenMissing };
     }
 
     /// <summary>
-    /// For a disconnected USB 3 hub shown with its disconnected USB 2 half (by the USB 3 half's id): the name of both, as
-    /// a connected one is named.
+    /// Each disconnected hub and device by its id, with everything that was behind it and is gone too. A USB 3 hub with
+    /// its disconnected USB 2 half is one node with the ports of both, named as a connected one is.
     /// </summary>
-    public IReadOnlyDictionary<string, string> MissingNames { get; init; } = new Dictionary<string, string>();
+    public IReadOnlyDictionary<string, UsbNode> MissingNodes { get; init; } = new Dictionary<string, UsbNode>();
 
     /// <summary>The disconnected USB 2 halves shown with their USB 3 half, so they have no row of their own.</summary>
     public IReadOnlySet<string> HiddenMissing { get; init; } = new HashSet<string>();
+
+    // A disconnected node as last seen, with only the ports that lead to something that is gone too. What left a hub
+    // before the hub itself did is no longer in it as last seen, so it is added at its port.
+    private static UsbNode GoneBelow(UsbNode node, IReadOnlySet<string> gone, ILookup<string, UsbNode> at) => node with
+    {
+        Children = [.. node.Children
+            .Where(child => child.Kind == UsbNodeKind.Port || gone.Contains(child.Id))
+            .Concat(node.Kind == UsbNodeKind.Port && !node.Children.Any(child => gone.Contains(child.Id)) ? at[node.Id] : [])
+            .Select(child => GoneBelow(child, gone, at))
+            .Where(child => child.Kind != UsbNodeKind.Port || child.Children.Count > 0)],
+    };
 
     // Sorts the internal ports of a root hub or built-in hub (as PortTesting.OwnPortNodes walks them): a device on one is
     // built in, unless the system says it is outside the computer; a hub outside the computer on one cannot be placed,
@@ -260,7 +273,7 @@ public sealed record PortTree(IReadOnlyList<PortGroup> Groups, IReadOnlyDictiona
 
     // Puts the two halves of each USB 3 hub together, connected or disconnected.
     private sealed class Merging(Dictionary<string, HubHalf> halves, Func<UsbNode, IReadOnlyList<UsbNode>> keptAt,
-        Dictionary<string, string> missingNames, HashSet<string> hiddenMissing)
+        Dictionary<string, UsbNode> whole, HashSet<string> hiddenMissing)
     {
         // The USB 3 half with the ports of both halves, by port number, the USB 3 port first. A hub on a USB 3 port and a
         // hub on its companion are one hub again; when neither hub's ports name a companion (macOS), the USB 2 port of the
@@ -301,8 +314,8 @@ public sealed record PortTree(IReadOnlyList<PortGroup> Groups, IReadOnlyDictiona
         {
             if (port3.Children.Count == 0 && port2.Children.Count == 0 && keptAt(port3) is [var hub3] && keptAt(port2) is [var hub2] && SameHub(hub3, hub2))
             {
-                halves[hub3.Id] = new HubHalf(hub2, port2.Id);
-                missingNames[hub3.Id] = Both(hub3, hub2);
+                // Merged as a connected one is, so what was on either half, and the hubs below, keep their rows.
+                whole[hub3.Id] = Merge(hub3, hub2, port2.Id);
                 hiddenMissing.Add(hub2.Id);
             }
         }
