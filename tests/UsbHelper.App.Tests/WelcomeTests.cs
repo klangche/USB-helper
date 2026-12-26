@@ -65,21 +65,23 @@ public class WelcomeTests
         Assert.True(next.IncludeThisComputer);
         Assert.Empty(Ticked(next));
 
-        next.ChooseUsage(AppSettings.FullUsage);
+        // The third card shows only for a setup that is neither starting point.
+        Assert.Null(next.OwnSetup);
+        next.ChooseUsage(AppSettings.ProAvUsage);
+        Assert.Null(next.OwnSetup);
+        next.IncludeThisComputer = true;
+        Assert.StartsWith("This computer, ", next.OwnSetup, StringComparison.Ordinal);
 
-        Assert.True(next.IncludeThisComputer);
-        Assert.Equal(ProAvSystems, Ticked(next));
-        next = Loaded(settings, firstStart: false);
-        Assert.True(next.IncludeThisComputer);
-        Assert.Equal(ProAvSystems, Ticked(next));
-
-        // A setup of the user's own that matches no picture is kept when the popup is closed.
-        next.IncludeThisComputer = false;
-        next.OperatingSystems.First(option => option.Profile.Id == "windows-amd").IsChecked = false;
+        // Its card, like closing the popup, gives no answer: nothing changes.
         var own = Ticked(next);
         next.ChooseUsage(null);
-        Assert.False(next.IncludeThisComputer);
+        Assert.True(next.IncludeThisComputer);
         Assert.Equal(own, Ticked(next));
+
+        // Either picture leads out of it, also from a simulated computer.
+        next.Computers[0].IsChecked = true;
+        next.ChooseUsage(AppSettings.ProAvUsage);
+        Assert.Null(next.OwnSetup);
         next.ChooseUsage(AppSettings.PersonalUsage);
 
         // Closed from Settings: nothing changes.
@@ -98,7 +100,7 @@ public class WelcomeTests
             window.Show();
             Dispatcher.UIThread.RunJobs();
 
-            foreach (var (button, usage) in new[] { ("ProAvButton", AppSettings.ProAvUsage), ("FullButton", AppSettings.FullUsage), ("PersonalButton", AppSettings.PersonalUsage) })
+            foreach (var (button, usage) in new[] { ("ProAvButton", AppSettings.ProAvUsage), ("PersonalButton", AppSettings.PersonalUsage) })
             {
                 var shown = window.ShowWelcome();
                 Dispatcher.UIThread.RunJobs();

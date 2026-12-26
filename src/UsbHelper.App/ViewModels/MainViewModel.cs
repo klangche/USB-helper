@@ -614,10 +614,9 @@ public sealed class MainViewModel : ObservableObject
         // detected one when it is another, with USB-Helper's guide. With "remember" on (#126), the operating systems and the guide picked last time instead.
         // Computer profiles, even an exact match, are never checked at start (#286).
         var remembered = Settings.RememberCheckedProfiles && Settings.CheckedOperatingSystems.Count > 0;
-        // Personal use, and a first start before the welcome popup is answered: only this computer, measured. A full check
-        // measures it too, beside the systems.
+        // Personal use, and a first start before the welcome popup is answered: only this computer, measured.
         var personal = WelcomeAtStart || Settings.Usage == AppSettings.PersonalUsage;
-        if (personal || Settings.Usage == AppSettings.FullUsage)
+        if (personal)
         {
             IncludeThisComputer = true;
         }
@@ -662,6 +661,30 @@ public sealed class MainViewModel : ObservableObject
     private bool ProAvSystem(string id) => id == identity.Platform || AlwaysChecked.Contains(id);
 
     /// <summary>
+    /// What is ticked, when it is neither of the welcome popup's two starting points, for its third card; else null, also
+    /// while the database is not read yet. A long list of computers is cut short.
+    /// </summary>
+    public string? OwnSetup
+    {
+        get
+        {
+            var computers = Computers.Where(option => option.IsChecked).ToList();
+            var systems = OperatingSystems.Where(option => option.IsChecked).ToList();
+            var personal = IncludeThisComputer && systems.Count == 0 && computers.Count == 0;
+            var proAv = !IncludeThisComputer && computers.Count == 0
+                && OperatingSystems.All(option => option.IsChecked == ProAvSystem(option.Profile.Id));
+            if (OperatingSystems.Count == 0 || personal || proAv)
+            {
+                return null;
+            }
+            const int Shown = 5;
+            List<string> names = [.. IncludeThisComputer ? [Strings.ThisComputer] : Array.Empty<string>(), .. systems.Concat(computers).Select(option => option.ShortLabel)];
+            return names.Count == 0 ? Strings.WelcomeOwnNothing
+                : string.Join(", ", names.Take(Shown)) + (names.Count > Shown ? string.Format(CultureInfo.CurrentCulture, Strings.WelcomeOwnMore, names.Count - Shown) : "");
+        }
+    }
+
+    /// <summary>
     /// The welcome popup's answer; null when it was closed. A choice sets the ticks at once and is kept for later starts.
     /// Closing it at the first start keeps what is shown, this computer only, and it is not asked again.
     /// </summary>
@@ -678,15 +701,15 @@ public sealed class MainViewModel : ObservableObject
             return;
         }
         Settings.Usage = usage;
-        var systems = usage != AppSettings.PersonalUsage;
+        var proAv = usage == AppSettings.ProAvUsage;
         Batch(() =>
         {
-            IncludeThisComputer = usage != AppSettings.ProAvUsage;
+            IncludeThisComputer = !proAv;
             foreach (var option in OperatingSystems)
             {
-                option.IsChecked = systems && ProAvSystem(option.Profile.Id);
+                option.IsChecked = proAv && ProAvSystem(option.Profile.Id);
             }
-            foreach (var option in systems ? [] : Computers)
+            foreach (var option in Computers)
             {
                 option.IsChecked = false;
             }
@@ -694,7 +717,7 @@ public sealed class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// This computer, judged with what it measures, is one of the systems. On at start for personal use and a full check, else off: only
+    /// This computer, judged with what it measures, is one of the systems. On at start for personal use, else off: only
     /// the ticked systems are judged, as database values (general troubleshooting), and the computer's own hubs are not
     /// counted, drawn or named.
     /// </summary>
