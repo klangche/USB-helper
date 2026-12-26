@@ -209,9 +209,9 @@
            button is the visible control, and the keyboard's and screen reader's one (owner 2026-12-25). -->
       <Border x:Name="RailEdge" IsVisible="False" Width="24" HorizontalAlignment="Right" Margin="0,-8,-8,-8" Background="Transparent"
               PointerReleased="RailEdgeReleased" />
-      <Border ClipToBounds="True"><DockPanel>
+      <Border x:Name="RailSheet" ClipToBounds="True"><DockPanel>
         <Panel DockPanel.Dock="Top">
-          <TextBlock x:Name="RailTitle" Text="Overall status" FontWeight="Medium" FontSize="13" Opacity="0" Margin="6,0,0,0"
+          <TextBlock x:Name="RailTitle" Text="Overall status" FontWeight="Medium" FontSize="13" Opacity="0.6" IsVisible="False" Margin="6,0,0,0"
                      HorizontalAlignment="Left" VerticalAlignment="Center" TextWrapping="NoWrap" IsHitTestVisible="False" />
           <ToggleButton x:Name="RailToggle" Classes="railtoggle" HorizontalAlignment="Right" IsChecked="False"
                         Click="RailToggleClicked" AutomationProperties.Name="Overall status">

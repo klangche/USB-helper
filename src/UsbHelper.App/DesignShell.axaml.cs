@@ -16,6 +16,7 @@ public partial class DesignShell : UserControl
     public DesignShell()
     {
         InitializeComponent();
+        RailSheet.SizeChanged += SoftenEdge;
         // The page card's shadow falls outside the card; the panel the template puts around the page cuts it off.
         Tabs.TemplateApplied += (_, e) =>
         {
@@ -28,8 +29,6 @@ public partial class DesignShell : UserControl
         {
             Judging.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromSeconds(0.2) }];
             Styles.Add(MainWindow.Motion());
-            RailOpen.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = ContentFade }];
-            RailTitle.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = ContentFade }];
         }
         // The popups in the middle of the window get the same still, soft page behind them as a dialog.
         foreach (var key in new[] { "GuidesFlyout", "SystemsFlyout" })
@@ -88,51 +87,50 @@ public partial class DesignShell : UserControl
     }
 
     private static readonly TimeSpan RailMotion = TimeSpan.FromMilliseconds(360);
-    private static readonly TimeSpan ContentFade = TimeSpan.FromMilliseconds(180);
-    private static readonly TimeSpan ContentDelay = TimeSpan.FromMilliseconds(220);
+
+    // Counts the opens and closes, so a late timer from an earlier close hides nothing.
+    private int railMove;
+
+    // While the sheet moves, its content comes and goes with it, softly at the right edge: uncovered, not all at once.
+    private void SoftenEdge(object? sender, SizeChangedEventArgs e)
+    {
+        var width = e.NewSize.Width;
+        // The content below comes up only where the word has lifted out of its way, so the two never cross.
+        var open = StatusMorph.Openness(width);
+        RailOpen.Opacity = StatusMorph.Step(0.3, 0.65, open);
+        RailTitle.Opacity = 0.6 * StatusMorph.Step(0.1, 0.4, open);
+        foreach (var (part, left) in new (Control, double)[] { (RailOpen, 6), (RailTitle, 6) })
+        {
+            part.OpacityMask = open < StatusMorph.Full ? StatusMorph.SoftEdge(width - left, open) : null;
+        }
+    }
 
     // The panel starts closed. Open, it lies over the page on every tab and never moves it (owner 2026-12-24): its slot
     // in the layout keeps the closed width, and nothing changes that.
     private void SetRail(bool open)
     {
         RailToggle.IsChecked = open;
-        // Opening glides to a stop and its texts wait until the panel is as good as there, so no text is seen moving
-        // back into place; closing keeps its small settle (owner 2026-12-25).
-        Morph.Opening = open;
+        railMove++;
+        // Opening glides to a stop, so nothing is seen moving back; closing keeps its small settle (owner 2026-12-25).
         if (StatusRail.Transitions is [DoubleTransition width, ..])
         {
             width.Easing = open ? new CubicEaseOut() : new SettleEasing();
         }
-        foreach (var faded in new Control[] { RailOpen, RailTitle })
+        // The content is part of the sheet: it is there while the sheet moves, and gone only when the sheet is in.
+        if (open || StatusRail.Transitions == null)
         {
-            if (faded.Transitions is [DoubleTransition fade, ..])
-            {
-                fade.Delay = open ? ContentDelay : TimeSpan.Zero;
-            }
-        }
-        RailTitle.Opacity = open ? 0.6 : 0;
-        if (RailOpen.Transitions == null)
-        {
-            RailOpen.IsVisible = open;
-        }
-        else if (open)
-        {
-            // The panel's content fades in while the panel slides out.
-            if (!RailOpen.IsVisible)
-            {
-                var fade = RailOpen.Transitions;
-                RailOpen.Transitions = null;
-                RailOpen.Opacity = 0;
-                RailOpen.Transitions = fade;
-                RailOpen.IsVisible = true;
-            }
-            Dispatcher.UIThread.Post(() => RailOpen.Opacity = RailToggle.IsChecked == true ? 1 : 0);
+            RailOpen.IsVisible = RailTitle.IsVisible = open;
         }
         else
         {
-            // Closing: it fades while the panel slides in, and is gone when faded (unless opened again meanwhile).
-            RailOpen.Opacity = 0;
-            DispatcherTimer.RunOnce(() => RailOpen.IsVisible = RailToggle.IsChecked == true, ContentFade);
+            var move = railMove;
+            DispatcherTimer.RunOnce(() =>
+            {
+                if (move == railMove)
+                {
+                    RailOpen.IsVisible = RailTitle.IsVisible = false;
+                }
+            }, RailMotion);
         }
         RailEdge.IsVisible = open;
         // Open, the panel is wider than its slot and grows leftwards over the content, with a soft shadow.

@@ -38,8 +38,8 @@ public sealed class StatusMorph : Control
 
     public IBrush? Fill { get => GetValue(FillProperty); set => SetValue(FillProperty, value); }
 
-    /// <summary>Which way the rail is going: opening, the words come in only at the end, where they no longer move.</summary>
-    internal bool Opening { get; set; }
+    // Scaled screens round the open panel a little short of 422: from here on it counts as open.
+    internal const double Full = 0.99;
 
     /// <summary>0 closed, 1 open.</summary>
     internal static double Openness(double width) => Math.Clamp((width - ClosedWidth) / (OpenWidth - ClosedWidth), 0, 1);
@@ -77,7 +77,7 @@ public sealed class StatusMorph : Control
 
     protected override Size MeasureOverride(Size availableSize) => new(0, Math.Max(40, Math.Ceiling(FullText(Brushes.White).Height) + 16));
 
-    private static double Step(double from, double to, double value)
+    internal static double Step(double from, double to, double value)
     {
         var x = Math.Clamp((value - from) / (to - from), 0, 1);
         return x * x * (3 - (2 * x));
@@ -95,40 +95,102 @@ public sealed class StatusMorph : Control
         var shape = new RoundedRect(bar, radius);
         context.DrawRectangle(fill, null, shape);
 
-        // The rest of the sentence comes in around the word, which the travelling one below draws.
         var full = FullText(Brushes.White);
         var lineTop = (bar.Height - full.Height) / 2;
-        var rest = Opening ? Step(0.93, 1, open) : Step(0.75, 0.95, open);
-        if (rest > 0)
+
+        // The rest of the sentence rides on the sheet: the moving edge uncovers it and covers it again, softly.
+        var shown = Step(0.5, 0.75, open);
+        if (shown > 0)
         {
             if (Word is { Length: > 0 } first && Text?.StartsWith(first, StringComparison.Ordinal) == true)
             {
                 full.SetForegroundBrush(Brushes.Transparent, 0, first.Length);
             }
             using (context.PushClip(shape))
-            using (context.PushOpacity(rest))
+            using (context.PushOpacity(shown))
+            using (open < Full ? context.PushOpacityMask(SoftEdge(bar.Right - 4, open), new Rect(Bounds.Size)) : default(DrawingContext.PushedState?))
             {
                 context.DrawText(full, new Point(Left + TextInset, lineTop));
             }
         }
 
-        // One word all the way (owner 2026-12-26): its first letter travels from where it stands under the capsule,
-        // reading down, to where it stands in the bar, level, and back.
-        var word = Format(Word, FontWeight.SemiBold, fill);
-        var turn = Step(0, 0.85, open);
-        var (start, angle) = WordPlace(bar.Height, lineTop + (word.Height / 2), turn);
-        var origin = new Point(0, -word.Height / 2);
-        var move = Matrix.CreateRotation(angle) * Matrix.CreateTranslation(start.X, start.Y);
+        // One word all the way (owner 2026-12-26): from under the capsule, reading down, to the start of the sentence.
+        // The moving edge drags and pushes it, so it bends on the way and never leaves the panel.
+        var letters = Letters(fill);
+        var anchored = Step(0, 0.5, open);
+        var (start, _) = WordPlace(bar.Height, lineTop + (letters.Height / 2), anchored);
+        var places = Bend(letters.Advances, start, open, Bounds.Width - 1);
         // In its own colour outside the bar, white where it is over the bar: readable all the way.
-        using (context.PushTransform(move))
-        {
-            context.DrawText(word, origin);
-        }
+        DrawLetters(context, letters.InColour, places, letters.Height);
         using (context.PushClip(shape))
-        using (context.PushTransform(move))
         {
-            context.DrawText(Format(Word, FontWeight.SemiBold, Brushes.White), origin);
+            DrawLetters(context, letters.InWhite, places, letters.Height);
         }
+    }
+
+    /// <summary>Fades what is drawn to nothing over the last stretch before <paramref name="edge"/>.</summary>
+    internal static LinearGradientBrush SoftEdge(double edge, double open)
+    {
+        // Near the end the fade runs on past the content, so nothing pops when the mask comes off.
+        edge += 30 * Step(0.8, 1, open);
+        return new()
+        {
+            StartPoint = new RelativePoint(edge - 28, 0, RelativeUnit.Absolute),
+            EndPoint = new RelativePoint(edge, 0, RelativeUnit.Absolute),
+            GradientStops = { new GradientStop(Colors.White, 0), new GradientStop(Colors.Transparent, 1) },
+        };
+    }
+
+    private sealed record Glyphs(string Word, IBrush Fill, FormattedText[] InColour, FormattedText[] InWhite, double[] Advances, double Height);
+
+    private Glyphs? glyphs;
+
+    // The word letter by letter, laid out once per word and colour: a moving frame only places them.
+    private Glyphs Letters(IBrush fill)
+    {
+        var word = Word ?? "";
+        if (glyphs is { } made && made.Word == word && made.Fill == fill)
+        {
+            return made;
+        }
+        double Width(int length) => Format(word[..length], FontWeight.SemiBold, fill).WidthIncludingTrailingWhitespace;
+        FormattedText[] Each(IBrush brush) => [.. word.Select(letter => Format(letter.ToString(), FontWeight.SemiBold, brush))];
+        return glyphs = new Glyphs(word, fill, Each(fill), Each(Brushes.White),
+            [.. Enumerable.Range(0, word.Length).Select(i => Width(i + 1) - Width(i))], Format(word, FontWeight.SemiBold, fill).Height);
+    }
+
+    private static void DrawLetters(DrawingContext context, FormattedText[] letters, (Point At, double Angle)[] places, double height)
+    {
+        for (var i = 0; i < letters.Length; i++)
+        {
+            using (context.PushTransform(Matrix.CreateRotation(places[i].Angle) * Matrix.CreateTranslation(places[i].At.X, places[i].At.Y)))
+            {
+                context.DrawText(letters[i], new Point(0, -height / 2));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Where each letter stands and how it is turned. The letters follow one another: the first turns first and the rest
+    /// trail behind it, and a letter that would pass <paramref name="right"/> (the panel's edge) turns down instead.
+    /// </summary>
+    internal static (Point At, double Angle)[] Bend(IReadOnlyList<double> advances, Point start, double open, double right)
+    {
+        var places = new (Point At, double Angle)[advances.Count];
+        var at = start;
+        for (var i = 0; i < places.Length; i++)
+        {
+            var lag = 0.2 * i / Math.Max(1, places.Length - 1);
+            var angle = (1 - Step(lag, lag + 0.4, open)) * Math.PI / 2;
+            var room = right - at.X;
+            if (open < 1 && advances[i] * Math.Cos(angle) > room)
+            {
+                angle = Math.Acos(Math.Clamp(room / advances[i], 0, 1));
+            }
+            places[i] = (at, angle);
+            at += new Point(Math.Cos(angle), Math.Sin(angle)) * advances[i];
+        }
+        return places;
     }
 
     /// <summary>Where the word's first letter starts and how it is turned: 0 closed (under the capsule, reading down), 1 in the bar.</summary>
