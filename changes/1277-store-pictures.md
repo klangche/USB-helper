@@ -1,3 +1,3 @@
 Type: Changed
-Summary: The README and the Store release reminder link the Microsoft Store pictures.
+Summary: The README links the Microsoft Store pictures.
 Breaking: no

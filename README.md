@@ -120,7 +120,7 @@ is an estimate: GitHub does not say who downloads. Microsoft Store installs are 
 - **Windows, Microsoft Store**: [get it from the Store](https://apps.microsoft.com/detail/9NN2Q52KGX2H).
   The Store signs the app and updates it, so it also runs with Smart App
   Control on. Stable releases only; betas stay on GitHub.
-  The Store listing's pictures (2560x1440): [Tree](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows-light-tree.png) ·
+  Pictures of the Windows app for the Store listing (2560x1440): [Tree](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows-light-tree.png) ·
   [Status](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows-light-status.png) ·
   [Welcome guide](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows-light-welcome.png) ·
   [Tree, dark](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows-dark-tree.png) ·
