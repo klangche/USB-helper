@@ -10,7 +10,16 @@
 
   <!-- The update popup (#131): opened inside the main window (#634) while Update.IsOffered; the main window keeps reading devices. -->
   <StackPanel Margin="16" Spacing="10">
-    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+    <!-- #1284: the two versions on their own lined-up rows, never wrapped, so they are easy to compare. -->
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="4"
+          IsVisible="{Binding NewVersions, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <TextBlock Text="{x:Static res:Strings.UpdateYouHave}" Opacity="0.7" />
+      <TextBlock Grid.Column="1" Text="{Binding CurrentVersion}" />
+      <TextBlock Grid.Row="1" Text="{x:Static res:Strings.UpdateNewVersion}" Opacity="0.7" />
+      <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding NewVersions}" FontWeight="SemiBold" />
+    </Grid>
+    <TextBlock Text="{Binding Message}" TextWrapping="Wrap"
+               IsVisible="{Binding NewVersions, Converter={x:Static ObjectConverters.IsNull}}" />
     <TextBlock Text="{Binding Note}" TextWrapping="Wrap" Opacity="0.7"
                IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
     <!-- #1202: the popup keeps one size. The status has a fixed height (a longer one scrolls), and each button is as wide
