@@ -18,9 +18,12 @@ public static partial class MacCameraReader
     /// <summary>The cameras the system lists now; empty when AVFoundation cannot be used.</summary>
     public static IReadOnlyList<CameraDevice> Read()
     {
+        var pool = IntPtr.Zero;
         try
         {
             NativeLibrary.Load(AvFoundation);
+            // The list is read every few seconds: what AVFoundation hands out is released each time.
+            pool = objc_autoreleasePoolPush();
             var video = Send(GetClass("NSString"), Selector("stringWithUTF8String:"), "vide");
             var devices = Send(GetClass("AVCaptureDevice"), Selector("devicesWithMediaType:"), video);
             var cameras = new List<CameraDevice>();
@@ -47,7 +50,20 @@ public static partial class MacCameraReader
         {
             return [];
         }
+        finally
+        {
+            if (pool != IntPtr.Zero)
+            {
+                objc_autoreleasePoolPop(pool);
+            }
+        }
     }
+
+    [LibraryImport(ObjC)]
+    private static partial IntPtr objc_autoreleasePoolPush();
+
+    [LibraryImport(ObjC)]
+    private static partial void objc_autoreleasePoolPop(IntPtr pool);
 
     private static IEnumerable<IntPtr> Items(IntPtr array)
     {

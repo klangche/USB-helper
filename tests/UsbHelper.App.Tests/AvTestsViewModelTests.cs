@@ -158,6 +158,83 @@ public class AvTestsViewModelTests
         Assert.Contains(("Cam", UsbHelper.App.Resources.Strings.TestsWarnCameraLost), vm.Warnings);
     }
 
+    // Cameras, microphones and speakers plugged in or out show in the lists while the tab is shown, with no restart.
+    [Fact]
+    public async Task The_lists_follow_plug_and_unplug_and_an_unplugged_device_is_let_go()
+    {
+        IReadOnlyList<CameraDevice> cameras = [];
+        IReadOnlyList<AudioDevice> inputs = [Mic], outputs = [Speaker];
+        var vm = new AvTestsViewModel(() => (inputs, outputs), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [0.1f])),
+            (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult(cameras))
+        {
+            Monitor = (_, _, cancel) => Task.Delay(Timeout.Infinite, cancel),
+            DeviceCheckEvery = TimeSpan.FromMilliseconds(50),
+        };
+        vm.TabShown(true);
+        vm.InputChoice = Mic;
+        vm.OutputChoice = Speaker;
+        cameras = [Cam];
+        await Until(() => vm.CameraChoices.Contains(Cam));
+        var headset = new AudioDevice("Headset", false, default);
+        inputs = [headset];
+        outputs = [headset];
+        await Until(() => vm.OutputChoices.Contains(headset));
+        Assert.Contains(headset, vm.InputChoices);
+        Assert.False(vm.Microphone);
+        Assert.False(vm.Speaker);
+        cameras = [];
+        await Until(() => vm.CameraChoices.Count == 1);
+        vm.TabShown(false);
+    }
+
+    // Unplugged while the tab was hidden: the choice is let go, not moved to another device.
+    [Fact]
+    public void A_device_unplugged_while_the_tab_is_hidden_is_not_swapped_for_another()
+    {
+        IReadOnlyList<AudioDevice> inputs = [Mic], outputs = [Speaker];
+        var vm = new AvTestsViewModel(() => (inputs, outputs), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [0.1f])),
+            (_, _, _, _, _, _) => Task.CompletedTask);
+        vm.Refresh();
+        vm.OutputChoice = Speaker;
+        outputs = [new AudioDevice("Headset", true, default)];
+        vm.Refresh();
+        Assert.False(vm.Speaker);
+    }
+
+    // With a second camera of the same name, the unplugged one still opens again when it is back.
+    [Fact]
+    public async Task A_replugged_camera_opens_again_beside_a_namesake()
+    {
+        var twin = Cam with { Id = "id-2" };
+        IReadOnlyList<CameraDevice> listed = [Cam];
+        var opened = 0;
+        var vm = CameraMake(() => Task.FromResult(listed), async (preview, cancel) =>
+        {
+            if (!listed.Contains(Cam))
+            {
+                throw new InvalidOperationException("gone");
+            }
+            Interlocked.Increment(ref opened);
+            preview!(new CameraPreview(2, 2, new byte[16]));
+            await Task.Delay(Timeout.Infinite, cancel);
+        });
+        vm.Monitor = (_, _, cancel) => Task.Delay(Timeout.Infinite, cancel);
+        vm.DeviceCheckEvery = TimeSpan.FromMilliseconds(50);
+        await vm.RefreshCamerasAsync();
+        vm.Camera = true;
+        vm.TabShown(true);
+        await Until(() => opened >= 1);
+        listed = [Cam, twin];
+        await Until(() => vm.Cameras.Count == 2);
+        listed = [twin];
+        await Until(() => vm.CameraLost);
+        var before = opened;
+        listed = [Cam, twin];
+        await Until(() => opened > before);
+        Assert.Equal("id-1", vm.ChosenCamera!.Id);
+        vm.TabShown(false);
+    }
+
     // #918: the speaker plays on the chosen channel, left then right by default.
     [Fact]
     public async Task The_speaker_always_plays_both_channels()

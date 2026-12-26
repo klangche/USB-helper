@@ -1032,22 +1032,10 @@ public sealed class NodeViewModel : ObservableObject
 
     // The disconnected devices kept at a port, with every device that was behind them and is gone too; the USB 2 half of
     // a dropped USB 3 hub is shown with its USB 3 half (#370), and named with it.
-    private static IEnumerable<UsbNode> Kept(UsbNode port, DiagnosticReport report, PortTree layout)
-    {
-        var gone = report.Missing.Select(missing => missing.Node.Id).ToHashSet();
-        return report.Missing
+    private static IEnumerable<UsbNode> Kept(UsbNode port, DiagnosticReport report, PortTree layout) =>
+        report.Missing
             .Where(missing => missing.PortId == port.Id && !layout.HiddenMissing.Contains(missing.Node.Id))
-            .Select(missing => GoneBelow(missing.Node, gone) with { Name = layout.MissingNames.GetValueOrDefault(missing.Node.Id) ?? missing.Node.Name });
-    }
-
-    // A disconnected node as last seen, with only the ports that lead to something that is gone too.
-    private static UsbNode GoneBelow(UsbNode node, IReadOnlySet<string> gone) => node with
-    {
-        Children = [.. node.Children
-            .Where(child => child.Kind == UsbNodeKind.Port || gone.Contains(child.Id))
-            .Select(child => GoneBelow(child, gone))
-            .Where(child => child.Kind != UsbNodeKind.Port || child.Children.Count > 0)],
-    };
+            .Select(missing => layout.MissingNodes.GetValueOrDefault(missing.Node.Id) ?? missing.Node);
 
     // "Keyboard: the system calls Port 1 internal, but says the device is not part of the computer." (#370)
     private static string ReasonText(PortReason reason) => reason.Kind switch
