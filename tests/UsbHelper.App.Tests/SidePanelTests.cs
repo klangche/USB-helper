@@ -15,8 +15,9 @@ public sealed class SidePanelTests
         var items = Xaml("ResultsArea.axaml").Descendants(Avalonia + "ItemsControl").Single(element => (string?)element.Attribute("ItemsSource") == list);
 
         var above = items.ElementsBeforeSelf().Last();
-        Assert.Equal(Avalonia + "TextBlock", above.Name);
-        Assert.Equal(heading, (string?)above.Attribute("Text"));
+        // The heading itself, or a row holding it beside a button.
+        var text = Assert.Single(above.DescendantsAndSelf(Avalonia + "TextBlock"));
+        Assert.Equal(heading, (string?)text.Attribute("Text"));
     }
 
     private static XElement Xaml(string file)

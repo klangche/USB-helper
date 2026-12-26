@@ -380,6 +380,14 @@ public sealed class MainViewModel : ObservableObject
         CodeEntitlements? entitlements = null)
     {
         Disconnected.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasDisconnected));
+        ClearAllDisconnected = new RelayCommand(() =>
+        {
+            // A copy: each Clear rebuilds the list.
+            foreach (var item in Disconnected.ToList())
+            {
+                item.Clear.Execute(null);
+            }
+        });
         Findings.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasFindings));
         Settings = settings ?? new SettingsViewModel();
         Settings.Did = UserDid;
@@ -2619,6 +2627,9 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>Devices that are gone, then devices that disconnected and came back; each can be cleared.</summary>
     public ObservableCollection<DisconnectedItem> Disconnected { get; } = [];
+
+    /// <summary>Clears every listed device, the same as each row's Clear.</summary>
+    public RelayCommand ClearAllDisconnected { get; }
 
     /// <summary>The heading shows only when a device is listed under it (#399).</summary>
     public bool HasDisconnected => Disconnected.Count > 0;

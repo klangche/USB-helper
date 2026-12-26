@@ -1303,6 +1303,23 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public void ClearAllClearsEveryMissingAndReconnectedDevice()
+    {
+        var viewModel = NewViewModel();
+        viewModel.Load(Desk);
+        viewModel.Apply([new UsbChange(UsbChangeKind.Removed, "ROOT", Port("ROOT", 2, null))]);
+        viewModel.Apply([new UsbChange(UsbChangeKind.Added, "ROOT", Port("ROOT", 2, Device("MOUSE")))]);
+        viewModel.Apply([new UsbChange(UsbChangeKind.Removed, "HUB", Port("HUB", 1, null))]);
+        Assert.Equal(2, viewModel.Disconnected.Count);
+
+        viewModel.ClearAllDisconnected.Execute(null);
+
+        Assert.Empty(viewModel.Disconnected);
+        Assert.Null(Find(viewModel.Roots, "KEYBOARD"));
+        Assert.False(Item(viewModel, "MOUSE").IsDisconnected);
+    }
+
+    [Fact]
     public void DeviceThatReturnsIsOrangeReconnectedWithItsTimeAndListedUntilCleared()
     {
         var viewModel = NewViewModel();
