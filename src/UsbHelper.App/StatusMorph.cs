@@ -100,7 +100,7 @@ public sealed class StatusMorph : Control
 
         // The rest of the sentence rides on the sheet: the moving edge uncovers it and covers it again, softly.
         var letters = Letters(fill);
-        var shown = Step(0.93, 0.995, Math.Min(open, pull?.At ?? open));
+        var shown = Step(0.93, 0.995, Math.Min(open, Pulled ?? open));
         if (shown > 0)
         {
             if (Word is { Length: > 0 } first && Text?.StartsWith(first, StringComparison.Ordinal) == true)
@@ -117,7 +117,7 @@ public sealed class StatusMorph : Control
 
         // One word all the way (owner 2026-12-26): it runs in a pipe that stands still at the right edge. Closed, it hangs
         // down that side; opening pulls it up, round the corner and leftwards along the bar; closing runs it back.
-        var places = Along(letters.Advances, Bounds.Width, lineTop + (letters.Height / 2), bar.Height, pull?.At ?? open);
+        var places = Along(letters.Advances, Bounds.Width, lineTop + (letters.Height / 2), bar.Height, Pulled ?? open);
         // In its own colour outside the bar, white where it is over the bar: readable all the way.
         DrawLetters(context, letters.InColour, places, letters.Height);
         using (context.PushClip(shape))
@@ -143,72 +143,56 @@ public sealed class StatusMorph : Control
 
     private Glyphs? glyphs;
 
-    // How much of the string has been pulled through (0 closed, 1 open) and how fast it runs: it follows the panel softly.
-    // Null until the panel first moves, and with Reduce Motion: then the word is simply where the panel's width puts it.
-    private (double At, double Speed)? pull;
-    private double drawnAt;
+    // The word's own run along the pipe, on the same clock as the panel: it starts and ends with it. Null at rest, and with
+    // Reduce Motion: then the word is simply where the panel's width puts it.
+    private (double From, double To, double Passed, double Lasts)? run;
     private TimeSpan? lastFrame;
-    private bool following;
 
-    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    private double? Pulled => run is { } r ? r.From + ((r.To - r.From) * Drag(r.Passed / r.Lasts)) : null;
+
+    /// <summary>The panel starts opening or closing, and takes <paramref name="lasts"/> for it.</summary>
+    internal void Run(bool open, TimeSpan lasts)
     {
-        base.OnPropertyChanged(change);
-        if (change.Property != BoundsProperty)
+        if (TopLevel.GetTopLevel(this) is not { } top)
         {
             return;
         }
-        var before = drawnAt;
-        drawnAt = Openness(Bounds.Width);
-        if (MotionPolicy.Reduced || TopLevel.GetTopLevel(this) is not { } top)
+        var following = run != null;
+        run = (Pulled ?? Openness(Bounds.Width), open ? 1 : 0, 0, lasts.TotalSeconds);
+        lastFrame = null;
+        if (!following)
         {
-            pull = null;
-        }
-        else if (!following && drawnAt != before)
-        {
-            pull ??= (before, 0);
-            following = true;
-            lastFrame = null;
             top.RequestAnimationFrame(Frame);
         }
     }
 
     private void Frame(TimeSpan now)
     {
-        var passed = lastFrame is { } last ? (now - last).TotalSeconds / MotionPolicy.Slowdown : 1.0 / 60;
+        if (run is not { } r)
+        {
+            return;
+        }
+        var passed = r.Passed + (lastFrame is { } last ? (now - last).TotalSeconds / MotionPolicy.Slowdown : 0);
         lastFrame = now;
-        following = Advance(passed) && TopLevel.GetTopLevel(this) != null;
+        var top = TopLevel.GetTopLevel(this);
+        run = passed < r.Lasts && top != null ? r with { Passed = passed } : null;
         InvalidateVisual();
         Moved?.Invoke();
-        if (following)
+        if (run != null)
         {
-            TopLevel.GetTopLevel(this)!.RequestAnimationFrame(Frame);
+            top!.RequestAnimationFrame(Frame);
         }
-    }
-
-    /// <summary>Moves the string on by <paramref name="seconds"/>; false once it rests.</summary>
-    private bool Advance(double seconds)
-    {
-        var target = Openness(Bounds.Width);
-        var next = Spring(pull ?? (target, 0), target, seconds);
-        pull = next;
-        return next != (target, 0);
     }
 
     /// <summary>
-    /// The string is pulled towards <paramref name="target"/> softly: it starts gently, trails the panel and eases to a stop
-    /// without swinging past.
+    /// How far the word has come at <paramref name="time"/> (0 to 1 of the panel's motion): it starts gently, trails the
+    /// panel and eases to a stop, there exactly when the panel is.
     /// </summary>
-    internal static (double At, double Speed) Spring((double At, double Speed) pull, double target, double seconds)
+    internal static double Drag(double time)
     {
-        const double Stiffness = 16;
-        // Small steps, and a stall of the machine moves it a twentieth of a second at most.
-        for (var left = Math.Min(seconds, 0.05); left > 0; left -= 1.0 / 240)
-        {
-            var step = Math.Min(left, 1.0 / 240);
-            pull.Speed += ((Stiffness * Stiffness * (target - pull.At)) - (2 * Stiffness * pull.Speed)) * step;
-            pull.At += pull.Speed * step;
-        }
-        return Math.Abs(target - pull.At) < 0.002 && Math.Abs(pull.Speed) < 0.05 ? (target, 0) : pull;
+        const double Pull = 5.76;
+        static double Way(double t) => 1 - ((1 + (Pull * t)) * Math.Exp(-Pull * t));
+        return Way(Math.Clamp(time, 0, 1)) / Way(1);
     }
 
     // The word letter by letter, laid out once per word and colour: a moving frame only places them.
@@ -291,7 +275,7 @@ public sealed class StatusMorph : Control
             {
                 return 0;
             }
-            var first = Along(letters.Advances, Bounds.Width, Bar.Height / 2, Bar.Height, pull?.At ?? Openness(Bounds.Width))[0].At;
+            var first = Along(letters.Advances, Bounds.Width, Bar.Height / 2, Bar.Height, Pulled ?? Openness(Bounds.Width))[0].At;
             var room = Bounds.Width - PipeInset - BendRadius - first.X;
             return Math.Clamp((letters.Advances.Sum() - room) / 30, 0, 1);
         }

@@ -540,14 +540,14 @@
 
 Keep USB-helper.exe together with the "app" folder next to it, or download USB-helper again from https://github.com/klangche/USB-helper/releases</value>
   </data>
-  <data name="UpdateAvailable" xml:space="preserve">
-    <value>A newer version is available. You have {0}.</value>
+  <data name="UpdateYouHave" xml:space="preserve">
+    <value>You have</value>
   </data>
-  <data name="UpdateStableAvailable" xml:space="preserve">
-    <value>{0} is available. You have {1}.</value>
+  <data name="UpdateNewVersion" xml:space="preserve">
+    <value>New version</value>
   </data>
-  <data name="UpdateBetaAvailable" xml:space="preserve">
-    <value>Beta {0} (test build) is available. You have {1}.</value>
+  <data name="UpdateTestBuild" xml:space="preserve">
+    <value>{0} (test build)</value>
   </data>
   <data name="UpdateToStable" xml:space="preserve">
     <value>Update to stable {0}</value>
