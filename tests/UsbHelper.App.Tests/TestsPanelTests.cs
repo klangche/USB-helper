@@ -1,6 +1,6 @@
-using UsbHelper.Core.AvTest;
 using Avalonia;
 using UsbHelper.App.ViewModels;
+using UsbHelper.Core.AvTest;
 using UsbHelper.Core.Detection;
 using UsbHelper.Core.Throughput;
 using UsbHelper.Core.Topology;
