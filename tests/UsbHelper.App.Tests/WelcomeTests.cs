@@ -65,6 +65,23 @@ public class WelcomeTests
         Assert.True(next.IncludeThisComputer);
         Assert.Empty(Ticked(next));
 
+        next.ChooseUsage(AppSettings.FullUsage);
+
+        Assert.True(next.IncludeThisComputer);
+        Assert.Equal(ProAvSystems, Ticked(next));
+        next = Loaded(settings, firstStart: false);
+        Assert.True(next.IncludeThisComputer);
+        Assert.Equal(ProAvSystems, Ticked(next));
+
+        // A setup of the user's own that matches no picture is kept when the popup is closed.
+        next.IncludeThisComputer = false;
+        next.OperatingSystems.First(option => option.Profile.Id == "windows-amd").IsChecked = false;
+        var own = Ticked(next);
+        next.ChooseUsage(null);
+        Assert.False(next.IncludeThisComputer);
+        Assert.Equal(own, Ticked(next));
+        next.ChooseUsage(AppSettings.PersonalUsage);
+
         // Closed from Settings: nothing changes.
         next.ChooseUsage(null);
         Assert.Equal(AppSettings.PersonalUsage, settings.Usage);
@@ -81,7 +98,7 @@ public class WelcomeTests
             window.Show();
             Dispatcher.UIThread.RunJobs();
 
-            foreach (var (button, usage) in new[] { ("ProAvButton", AppSettings.ProAvUsage), ("PersonalButton", AppSettings.PersonalUsage) })
+            foreach (var (button, usage) in new[] { ("ProAvButton", AppSettings.ProAvUsage), ("FullButton", AppSettings.FullUsage), ("PersonalButton", AppSettings.PersonalUsage) })
             {
                 var shown = window.ShowWelcome();
                 Dispatcher.UIThread.RunJobs();

@@ -1377,7 +1377,7 @@ This version keeps running.</value>
     <value>This computer, measured</value>
   </data>
   <data name="IncludeThisComputerTip" xml:space="preserve">
-    <value>Off: only the ticked systems are judged, by the database, for troubleshooting in general. On: this computer is measured too. On at start for personal troubleshooting, otherwise off.</value>
+    <value>Off: only the ticked systems are judged, by the database, for troubleshooting in general. On: this computer is measured too. On at start for personal troubleshooting and a full check, otherwise off.</value>
   </data>
   <data name="SimulateLaptop" xml:space="preserve">
     <value>Simulate computer</value>
@@ -2904,5 +2904,11 @@ This version keeps running.</value>
   </data>
   <data name="SettingsWelcome" xml:space="preserve">
     <value>Welcome guide</value>
+  </data>
+  <data name="WelcomeFull" xml:space="preserve">
+    <value>Full check</value>
+  </data>
+  <data name="WelcomeFullText" xml:space="preserve">
+    <value>Measures this computer and also judges the setup as if a Windows or Mac guest plugged in. Use it when you want the whole picture.</value>
   </data>
 </root>

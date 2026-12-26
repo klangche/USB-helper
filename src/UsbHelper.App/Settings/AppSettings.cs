@@ -41,9 +41,11 @@ public sealed record AppSettings
 
     public const string ProAvUsage = "ProAv";
 
+    public const string FullUsage = "Full";
+
     /// <summary>
     /// How the app is used, chosen in the welcome popup: <see cref="PersonalUsage"/> starts with only this computer,
-    /// measured; <see cref="ProAvUsage"/> with the Windows and Mac systems. Null until chosen.
+    /// measured; <see cref="ProAvUsage"/> with the Windows and Mac systems; <see cref="FullUsage"/> with both. Null until chosen.
     /// </summary>
     public string? Usage { get; set; }
 

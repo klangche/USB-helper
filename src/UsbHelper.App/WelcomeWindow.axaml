@@ -3,10 +3,10 @@
         xmlns:app="using:UsbHelper.App"
         xmlns:res="using:UsbHelper.App.Resources"
         x:Class="UsbHelper.App.WelcomeWindow"
-        Width="560" Scrolls="True"
+        Width="780" Scrolls="True"
         Title="{x:Static res:Strings.WelcomeTitle}">
 
-  <!-- Two pictures, each one the button for its way of using the app; there is no OK. -->
+  <!-- Three pictures, each one the button for its way of using the app; there is no OK. -->
   <StackPanel Margin="16" Spacing="14">
     <StackPanel.Styles>
       <Style Selector="Button.way">
@@ -35,7 +35,8 @@
         <Setter Property="CornerRadius" Value="12" />
         <Setter Property="Padding" Value="12,4" />
         <Setter Property="MinHeight" Value="44" />
-        <Setter Property="Width" Value="190" />
+        <Setter Property="MaxWidth" Value="190" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="Background" Value="{DynamicResource V2Surface}" />
         <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -52,7 +53,7 @@
       </Style>
     </StackPanel.Styles>
     <TextBlock Text="{x:Static res:Strings.WelcomeText}" TextWrapping="Wrap" />
-    <UniformGrid Columns="2" ColumnSpacing="12">
+    <UniformGrid Columns="3" ColumnSpacing="12">
       <Button x:Name="PersonalButton" Classes="way" Click="PersonalClick">
         <StackPanel Spacing="8">
           <!-- A laptop with its webcam on top, a headset and a mouse. -->
@@ -62,7 +63,7 @@
           </Canvas>
           <TextBlock Text="{x:Static res:Strings.WelcomePersonal}" FontWeight="SemiBold" FontSize="15" />
           <TextBlock Text="{x:Static res:Strings.WelcomePersonalText}" Opacity="0.8" FontSize="12" MinHeight="68" />
-          <Border Classes="preview on" HorizontalAlignment="Center">
+          <Border Classes="preview on">
             <StackPanel VerticalAlignment="Center">
               <TextBlock Text="This computer" FontSize="11" Opacity="0.8" />
               <TextBlock Text="Measured" FontWeight="Medium" />
@@ -79,7 +80,30 @@
           </Canvas>
           <TextBlock Text="{x:Static res:Strings.WelcomeProAv}" FontWeight="SemiBold" FontSize="15" />
           <TextBlock Text="{x:Static res:Strings.WelcomeProAvText}" Opacity="0.8" FontSize="12" MinHeight="68" />
-          <Border Classes="preview" HorizontalAlignment="Center">
+          <Border Classes="preview">
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="Compare against" FontSize="11" Opacity="0.6" />
+              <TextBlock Text="{x:Static res:Strings.SystemsAndComputers}" FontWeight="Medium" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Button>
+      <Button x:Name="FullButton" Classes="way" Click="FullClick">
+        <StackPanel Spacing="8">
+          <!-- Both: the laptop with its webcam, and the room's screen, table and seats. -->
+          <Canvas Width="160" Height="96" HorizontalAlignment="Center">
+            <Path Data="M 18,40 H 70 V 72 H 18 Z M 8,84 H 80 L 70,72 H 18 Z M 116,28 H 134 A 6,6 0 0 1 140,34 V 78 A 6,6 0 0 1 134,84 H 116 A 6,6 0 0 1 110,78 V 34 A 6,6 0 0 1 116,28 Z M 96,40 A 4,4 0 1 0 104,40 A 4,4 0 1 0 96,40 M 146,40 A 4,4 0 1 0 154,40 A 4,4 0 1 0 146,40 M 96,56 A 4,4 0 1 0 104,56 A 4,4 0 1 0 96,56 M 146,56 A 4,4 0 1 0 154,56 A 4,4 0 1 0 146,56 M 96,72 A 4,4 0 1 0 104,72 A 4,4 0 1 0 96,72 M 146,72 A 4,4 0 1 0 154,72 A 4,4 0 1 0 146,72" />
+            <Path Classes="accent" Data="M 35,30 H 53 V 40 H 35 Z M 41.5,35 A 2.5,2.5 0 1 0 46.5,35 A 2.5,2.5 0 1 0 41.5,35 M 100,11 H 150 V 17 H 100 Z M 120,56 A 5,5 0 1 0 130,56 A 5,5 0 1 0 120,56" />
+          </Canvas>
+          <TextBlock Text="{x:Static res:Strings.WelcomeFull}" FontWeight="SemiBold" FontSize="15" />
+          <TextBlock Text="{x:Static res:Strings.WelcomeFullText}" Opacity="0.8" FontSize="12" MinHeight="68" />
+          <Border Classes="preview on">
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="This computer" FontSize="11" Opacity="0.8" />
+              <TextBlock Text="Measured" FontWeight="Medium" />
+            </StackPanel>
+          </Border>
+          <Border Classes="preview">
             <StackPanel VerticalAlignment="Center">
               <TextBlock Text="Compare against" FontSize="11" Opacity="0.6" />
               <TextBlock Text="{x:Static res:Strings.SystemsAndComputers}" FontWeight="Medium" />

@@ -16,4 +16,6 @@ public partial class WelcomeWindow : InAppDialog
     private void PersonalClick(object? sender, RoutedEventArgs e) => Close(Settings.AppSettings.PersonalUsage);
 
     private void ProAvClick(object? sender, RoutedEventArgs e) => Close(Settings.AppSettings.ProAvUsage);
+
+    private void FullClick(object? sender, RoutedEventArgs e) => Close(Settings.AppSettings.FullUsage);
 }

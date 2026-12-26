@@ -614,9 +614,10 @@ public sealed class MainViewModel : ObservableObject
         // detected one when it is another, with USB-Helper's guide. With "remember" on (#126), the operating systems and the guide picked last time instead.
         // Computer profiles, even an exact match, are never checked at start (#286).
         var remembered = Settings.RememberCheckedProfiles && Settings.CheckedOperatingSystems.Count > 0;
-        // Personal use, and a first start before the welcome popup is answered: only this computer, measured.
+        // Personal use, and a first start before the welcome popup is answered: only this computer, measured. A full check
+        // measures it too, beside the systems.
         var personal = WelcomeAtStart || Settings.Usage == AppSettings.PersonalUsage;
-        if (personal)
+        if (personal || Settings.Usage == AppSettings.FullUsage)
         {
             IncludeThisComputer = true;
         }
@@ -677,15 +678,15 @@ public sealed class MainViewModel : ObservableObject
             return;
         }
         Settings.Usage = usage;
-        var proAv = usage == AppSettings.ProAvUsage;
+        var systems = usage != AppSettings.PersonalUsage;
         Batch(() =>
         {
-            IncludeThisComputer = !proAv;
+            IncludeThisComputer = usage != AppSettings.ProAvUsage;
             foreach (var option in OperatingSystems)
             {
-                option.IsChecked = proAv && ProAvSystem(option.Profile.Id);
+                option.IsChecked = systems && ProAvSystem(option.Profile.Id);
             }
-            foreach (var option in proAv ? [] : Computers)
+            foreach (var option in systems ? [] : Computers)
             {
                 option.IsChecked = false;
             }
@@ -693,7 +694,7 @@ public sealed class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// This computer, judged with what it measures, is one of the systems. On at start for personal use, else off: only
+    /// This computer, judged with what it measures, is one of the systems. On at start for personal use and a full check, else off: only
     /// the ticked systems are judged, as database values (general troubleshooting), and the computer's own hubs are not
     /// counted, drawn or named.
     /// </summary>

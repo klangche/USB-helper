@@ -190,15 +190,16 @@ ports stay as they are until you open or close them, or Refresh. The tree
 and the disconnected list always show everything. At the first start only this
 computer is measured and nothing is ticked, and a welcome popup asks how you
 use the app; click a picture. **Personal troubleshooting** starts that way
-every time; closing the popup chooses it. **Pro AV** checks the same systems on every
+every time; closing the popup chooses it. **Full check** measures this computer
+and also checks the Pro AV systems. **Pro AV** checks the same systems on every
 computer, without measuring this one: Windows Intel, Windows AMD and Mac M-series
 (`macos-apple-silicon`), and the platform profile for the detected operating
 system and processor when it is another one; uncheck them to judge by others.
 With "remember" on in Settings, the systems checked last time are used
 instead. When the database has none of these, nothing is checked and every
 line is grey (not enough evidence). "This computer, measured", above the
-operating systems, is on at start for Personal troubleshooting and off for
-Pro AV; tick it to judge this computer too.
+operating systems, is on at start for Personal troubleshooting and Full check
+and off for Pro AV; tick it to judge this computer too.
 Computer profiles are never checked
 automatically. In the top bar, the philosophy menu (its button names the picked philosophy, for example "USB-Helper philosophy" or "PureLink philosophy") holds the philosophies (guides) on top (USB-Helper,
 then PureLink, Ochno, Unisynk and any other guide file, one at a time;
@@ -785,7 +786,7 @@ source) says "Unlock codes are not available in this build".
 
 File > Settings opens the settings. **Welcome guide**, at the top, opens the
 welcome popup again: Personal troubleshooting (this computer only) or Pro AV
-(Windows and Mac systems). Each change is saved at once:
+(Windows and Mac systems), or Full check (both). Each change is saved at once:
 
 - **Test a philosophy file...** (#376) reads a philosophy file, for example one
   a manufacturer wrote, exactly as the database reads its philosophies. It says
