@@ -36,7 +36,7 @@ public static partial class MacCameraMeter
 
     /// <summary>Counts frames for <paramref name="seconds"/>; <paramref name="id"/> is the camera's unique ID, <paramref name="size"/> an optional picture size.</summary>
     public static async Task<CameraMeasurement> MeasureAsync(
-        string id, (int Width, int Height)? size, double seconds, Action<CameraPreview>? preview, CancellationToken cancel)
+        string id, (int Width, int Height)? size, double? rate, double seconds, Action<CameraPreview>? preview, CancellationToken cancel)
     {
         NativeLibrary.Load(AvFoundation);
         // macOS's own prompt, once; a refusal is a plain message, not a crash.
@@ -65,7 +65,7 @@ public static partial class MacCameraMeter
         // preset instead raised an Objective-C exception, which .NET cannot catch (the app crashed, #881).
         if (size is { } wanted)
         {
-            ChooseFormat(device, wanted);
+            ChooseFormat(device, wanted, rate);
         }
         var output = Send(Send(GetClass("AVCaptureVideoDataOutput"), Selector("alloc")), Selector("init"));
         var counter = Send(Send(CounterClass(), Selector("alloc")), Selector("init"));
@@ -130,7 +130,9 @@ public static partial class MacCameraMeter
     // An Objective-C BOOL is one byte; the rest of the register is not defined.
     private static bool Yes(IntPtr result) => (result.ToInt64() & 0xFF) != 0;
 
-    private static void ChooseFormat(IntPtr device, (int Width, int Height) wanted)
+    // Picks the first format of the size; with a rate, the first that lists it, and sets the camera to it. The duration
+    // set is the range's own: one the camera does not list raises an Objective-C exception that ends the app.
+    private static void ChooseFormat(IntPtr device, (int Width, int Height) wanted, double? rate)
     {
         var formats = Send(device, Selector("formats"));
         var count = (long)Send(formats, Selector("count"));
@@ -138,17 +140,67 @@ public static partial class MacCameraMeter
         {
             var format = Send(formats, Selector("objectAtIndex:"), (nuint)index);
             var packed = CMVideoFormatDescriptionGetDimensions(Send(format, Selector("formatDescription")));
-            if ((int)(packed & 0xFFFFFFFF) == wanted.Width && (int)(packed >> 32) == wanted.Height)
+            if ((int)(packed & 0xFFFFFFFF) != wanted.Width || (int)(packed >> 32) != wanted.Height)
             {
-                if (Yes(Send(device, Selector("lockForConfiguration:"), IntPtr.Zero)))
-                {
-                    Send(device, Selector("setActiveFormat:"), format);
-                    Send(device, Selector("unlockForConfiguration"));
-                }
-                return;
+                continue;
             }
+            var range = rate is { } asked ? RangeAt(format, asked) : IntPtr.Zero;
+            if (rate != null && range == IntPtr.Zero)
+            {
+                continue;
+            }
+            if (Yes(Send(device, Selector("lockForConfiguration:"), IntPtr.Zero)))
+            {
+                Send(device, Selector("setActiveFormat:"), format);
+                if (range != IntPtr.Zero)
+                {
+                    var duration = MinFrameDuration(range);
+                    Send(device, Selector("setActiveVideoMinFrameDuration:"), duration);
+                    Send(device, Selector("setActiveVideoMaxFrameDuration:"), duration);
+                }
+                Send(device, Selector("unlockForConfiguration"));
+            }
+            return;
         }
     }
+
+    private static IntPtr RangeAt(IntPtr format, double rate)
+    {
+        var ranges = Send(format, Selector("videoSupportedFrameRateRanges"));
+        var count = (long)Send(ranges, Selector("count"));
+        for (long index = 0; index < count; index++)
+        {
+            var range = Send(ranges, Selector("objectAtIndex:"), (nuint)index);
+            if (Math.Abs(SendDouble(range, Selector("maxFrameRate")) - rate) < 0.01)
+            {
+                return range;
+            }
+        }
+        return IntPtr.Zero;
+    }
+
+    // A CMTime is too large to come back in registers: Intel Macs return it through objc_msgSend_stret.
+    private static CMTime MinFrameDuration(IntPtr range)
+    {
+        if (RuntimeInformation.ProcessArchitecture != Architecture.X64)
+        {
+            return SendTime(range, Selector("minFrameDuration"));
+        }
+        SendTimeIntel(out var duration, range, Selector("minFrameDuration"));
+        return duration;
+    }
+
+    [LibraryImport(ObjC, EntryPoint = "objc_msgSend")]
+    private static partial double SendDouble(IntPtr target, IntPtr selector);
+
+    [LibraryImport(ObjC, EntryPoint = "objc_msgSend")]
+    private static partial CMTime SendTime(IntPtr target, IntPtr selector);
+
+    [LibraryImport(ObjC, EntryPoint = "objc_msgSend_stret")]
+    private static partial void SendTimeIntel(out CMTime result, IntPtr target, IntPtr selector);
+
+    [LibraryImport(ObjC, EntryPoint = "objc_msgSend")]
+    private static partial IntPtr Send(IntPtr target, IntPtr selector, CMTime time);
 
     // The delegate class, made once: it only has the one method AVFoundation calls for each frame.
     private static unsafe IntPtr CounterClass()

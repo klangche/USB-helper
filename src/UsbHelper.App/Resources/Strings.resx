@@ -2425,6 +2425,15 @@ This version keeps running.</value>
   <data name="TestsAudioUnreadable" xml:space="preserve">
     <value>The audio devices could not be read: {0}</value>
   </data>
+  <data name="TestsResolution" xml:space="preserve">
+    <value>Resolution</value>
+  </data>
+  <data name="TestsFrameRate" xml:space="preserve">
+    <value>Frame rate</value>
+  </data>
+  <data name="TestsFps" xml:space="preserve">
+    <value>{0:0.##} fps</value>
+  </data>
   <data name="TestsAudioDevices" xml:space="preserve">
     <value>Audio devices</value>
   </data>
