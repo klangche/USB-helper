@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:UsbHelper.App">
   <!-- The new design's motion. Loaded only when the system does not ask for reduced motion, after V2Theme.axaml. -->
   <!-- Every dialog, popup and menu fades and grows into place. -->
   <Style Selector="Border.dialogcard, FlyoutPresenter, MenuFlyoutPresenter, ContextMenu">
@@ -23,6 +24,14 @@
     <Setter Property="Transitions">
       <Transitions>
         <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <!-- The tier ruler fades out when nothing is connected, and back in. -->
+  <Style Selector="app|TierBar">
+    <Setter Property="Transitions">
+      <Transitions>
+        <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
       </Transitions>
     </Setter>
   </Style>

@@ -36,6 +36,9 @@ public sealed record PortGroup(string Id, PortGroupKind Kind, string Name, IRead
     /// <summary>For a port: the USB4 routers between it and its hubs, or null when none is known to be on it.</summary>
     public PortRouter? Router { get; init; }
 
+    /// <summary>True when <see cref="Router"/> is the one last seen on a port that is now empty (<see cref="RouterMemory"/>).</summary>
+    public bool RouterGone { get; init; }
+
     /// <summary>For <see cref="PortGroupKind.Other"/>: why each part could not be placed, for its hover.</summary>
     public IReadOnlyList<PortReason> Reasons { get; init; } = [];
 
@@ -67,6 +70,84 @@ public sealed record PortReason(PortReasonKind Kind, string Subject, string? Pla
 
 /// <summary>The USB 2 half of a hub shown as one with its USB 3 half (#370), and the port it is on.</summary>
 public sealed record HubHalf(UsbNode Hub, string PortId);
+
+/// <summary>
+/// The USB4 router last seen on each port, so that an unplugged dock keeps its router's row. A router is no USB device,
+/// so <see cref="SessionHistory"/> does not remember it with the others.
+/// </summary>
+public sealed class RouterMemory
+{
+    // Each port's router with what was on the port then, and what stood on a port that had none.
+    private readonly Dictionary<string, (PortRouter Router, HashSet<string> Nodes)> routers = [];
+    private readonly Dictionary<string, HashSet<string>> without = [];
+    private readonly HashSet<string> empty = [];
+
+    /// <summary>
+    /// <paramref name="layout"/> with the last router on each empty port that keeps disconnected devices, unless that
+    /// router is on another port now. Something else on the port without a router forgets it.
+    /// </summary>
+    public PortTree Apply(PortTree layout, IReadOnlyList<MissingDevice> missing)
+    {
+        bool Gone(PortGroup group) => group.Nodes.All(port => port.Children.Count == 0)
+            && missing.Any(device => group.Nodes.Any(port => port.Id == device.PortId));
+        bool Same(PortRouter a, PortRouter b) => a.Names == b.Names && a.Depth == b.Depth;
+        var groups = layout.Groups.Select(group =>
+        {
+            if (group.Kind != PortGroupKind.Port)
+            {
+                return group;
+            }
+            var nodes = group.Nodes.SelectMany(port => port.Children).Select(node => node.Id).ToHashSet();
+            var inUse = nodes.Count > 0;
+            var wasEmpty = empty.Remove(group.Id);
+            if (!inUse)
+            {
+                empty.Add(group.Id);
+            }
+            if (group.Router is { } live)
+            {
+                // While a dock is being unplugged, its router can still be read when only another port is in use, and is
+                // then placed there: what stood on that port without it does not get it.
+                var stood = without.TryGetValue(group.Id, out var plain) && nodes.Overlaps(plain);
+                if (!stood || !layout.Groups.Any(other => other.Id != group.Id && Gone(other)
+                    && routers.TryGetValue(other.Id, out var theirs) && Same(theirs.Router, live)))
+                {
+                    routers[group.Id] = (live, nodes);
+                    without.Remove(group.Id);
+                }
+                return group;
+            }
+            if (inUse)
+            {
+                without[group.Id] = nodes;
+                // The same dock plugged back while another port is in use has a router that cannot be placed: it is kept.
+                var alone = !layout.Groups.Any(other => other.Id != group.Id && other.Kind == PortGroupKind.Port
+                    && other.Nodes.Any(port => port.Children.Count > 0));
+                if (routers.TryGetValue(group.Id, out var known) && (!nodes.Overlaps(known.Nodes) || (wasEmpty && alone)))
+                {
+                    routers.Remove(group.Id);
+                }
+            }
+            else if (Gone(group) && routers.TryGetValue(group.Id, out var entry)
+                && !layout.Groups.Any(other => other.Router is { } moved && Same(moved, entry.Router)))
+            {
+                var last = entry.Router;
+                // The link rate is measured: an unplugged router has none, as an unplugged device shows no bus.
+                return group with { Router = last with { Rate = null }, RouterGone = true };
+            }
+            return group;
+        }).ToList();
+        return layout with { Groups = groups };
+    }
+
+    /// <summary>Forgets every router (a new session).</summary>
+    public void Reset()
+    {
+        routers.Clear();
+        without.Clear();
+        empty.Clear();
+    }
+}
 
 /// <summary>
 /// The tree by the computer's physical ports (#370), for the window, the text and the report: a row per port with
@@ -281,6 +362,7 @@ public sealed record PortTree(IReadOnlyList<PortGroup> Groups, IReadOnlyDictiona
         public UsbNode Merge(UsbNode usb3, UsbNode usb2, string usb2PortId)
         {
             halves[usb3.Id] = new HubHalf(usb2, usb2PortId);
+            hiddenMissing.Add(usb2.Id); // Also a disconnected pair further down: one row, never its emptied port again.
             var byNumber = !usb3.Children.Concat(usb2.Children).Any(port => port.CompanionPortId != null);
             var emptied = new Dictionary<string, UsbNode>();
             var ports3 = new List<UsbNode>();
@@ -316,7 +398,6 @@ public sealed record PortTree(IReadOnlyList<PortGroup> Groups, IReadOnlyDictiona
             {
                 // Merged as a connected one is, so what was on either half, and the hubs below, keep their rows.
                 whole[hub3.Id] = Merge(hub3, hub2, port2.Id);
-                hiddenMissing.Add(hub2.Id);
             }
         }
 

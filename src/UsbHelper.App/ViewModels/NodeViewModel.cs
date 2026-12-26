@@ -1115,12 +1115,12 @@ public sealed class NodeViewModel : ObservableObject
         var routerItem = Children.FirstOrDefault(child => child.Id.StartsWith(RouterPrefix, StringComparison.Ordinal));
         if (group.Router is { } router)
         {
-            if (routerItem?.Id != router.Id)
+            if (routerItem?.Id != router.Id || routerItem.IsDisconnected != group.RouterGone)
             {
                 var below = (routerItem?.Children ?? Children).ToList();
                 (routerItem?.Children ?? Children).Clear();
                 Children.Clear();
-                routerItem = new NodeViewModel(router.Id, portId: null, isDisconnected: false, hasLine: true, mark, resetAll);
+                routerItem = new NodeViewModel(router.Id, portId: null, isDisconnected: group.RouterGone, hasLine: true, mark, resetAll);
                 foreach (var item in below)
                 {
                     routerItem.Children.Add(item);
@@ -1133,6 +1133,12 @@ public sealed class NodeViewModel : ObservableObject
                     ? string.Format(CultureInfo.CurrentCulture, Strings.NodeUsb4DockRate, names, router.Depth, rate.Label)
                     : string.Format(CultureInfo.CurrentCulture, Strings.NodeUsb4Dock, names, router.Depth)
                 : string.Format(CultureInfo.CurrentCulture, Strings.NodeUsb4Router, router.Depth);
+            if (group.RouterGone)
+            {
+                holder.Text = string.Format(CultureInfo.CurrentCulture, Strings.NodeDisconnected, holder.Text);
+                holder.Status = ConnectionStatus.Red; // Marked as the devices under it are.
+                holder.Label = StatusLabel.Missing;
+            }
             holder.IsLast = true;
             holder.SetBar(context, null, null); // Its row carries the limit lines like every row, so they run unbroken past it.
             holder.groupPortIds = groupPortIds; // Lit with its port (#266).

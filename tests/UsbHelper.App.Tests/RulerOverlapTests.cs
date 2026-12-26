@@ -43,4 +43,39 @@ public class RulerOverlapTests
             window.Close();
         }, CancellationToken.None);
     }
+
+    // With nothing connected the whole ruler is gone, numbers and limit lines; a device brings it back.
+    [Fact]
+    public async Task TheRulerIsHiddenWithNothingConnected()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            static IReadOnlyList<UsbNode> Read(params UsbNode[] on) => [new UsbNode("C1", UsbNodeKind.Controller, "C1",
+                [new UsbNode("ROOT", UsbNodeKind.Hub, "Root hub", [new UsbNode("P1", UsbNodeKind.Port, "Port 1", on) { PortNumber = 1 }])])];
+            var viewModel = new MainViewModel(new ComputerIdentity(null, null));
+            viewModel.Load(Read());
+            var window = new Window { Content = new DesignShell { DataContext = viewModel }, Width = 1200, Height = 800 };
+            window.Show();
+            var camera = new UsbNode("CAM", UsbNodeKind.Device, "Camera", []);
+            TreeArea Area()
+            {
+                Dispatcher.UIThread.RunJobs();
+                return window.GetVisualDescendants().OfType<TreeArea>().First(each => each.IsEffectivelyVisible);
+            }
+            // The class on the tree's grid fades the bars, so it is what is checked after a change: the fade takes time.
+            bool Hidden() => Area().GetVisualDescendants().OfType<TierBar>().First(bar => bar.IsHeader)
+                .FindAncestorOfType<Grid>()!.Classes.Contains("nobars");
+
+            var bars = Area().GetVisualDescendants().OfType<TierBar>().ToList();
+            Assert.Contains(bars, bar => bar.IsHeader);
+            Assert.All(bars, bar => Assert.Equal(0, bar.Opacity));
+            Assert.True(Hidden());
+            viewModel.Load(Read(camera));
+            Assert.False(Hidden());
+            viewModel.Load(Read()); // Only the disconnected row is left.
+            Assert.True(Hidden());
+            window.Close();
+        }, CancellationToken.None);
+    }
 }
