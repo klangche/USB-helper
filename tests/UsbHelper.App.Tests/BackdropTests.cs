@@ -41,4 +41,36 @@ public class BackdropTests
             window.Close();
         }, CancellationToken.None);
     }
+
+    // A popup that changes the page, such as ticking a system, shows the change behind it at once, not when it closes.
+    [Fact]
+    public async Task TheSoftPageIsDrawnAgainWhenThePageBehindItChanges()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(async () =>
+        {
+            var viewModel = new ViewModels.MainViewModel(
+                UsbHelper.Core.Database.DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new UsbHelper.Core.Detection.ComputerIdentity("", "", Platform: "windows-intel"));
+            viewModel.Load([]);
+            var window = new MainWindow { DataContext = viewModel, Width = 1100, Height = 700 };
+            window.Show();
+            window.FindControl<DesignShell>("DesignRoot")!.IsVisible = true;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var picture = window.FindControl<Image>("BackdropImage")!;
+
+            window.ShowBackdrop(true, dim: true);
+            var first = picture.Source;
+            Assert.NotNull(first);
+
+            viewModel.OperatingSystems[0].IsChecked = !viewModel.OperatingSystems[0].IsChecked;
+            await Task.Delay(300);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.NotSame(first, picture.Source);
+            Assert.NotNull(picture.Source);
+            window.Close();
+        }, CancellationToken.None);
+    }
+
 }
