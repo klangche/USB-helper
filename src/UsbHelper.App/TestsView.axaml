@@ -70,11 +70,6 @@
         <TextBlock Text="{x:Static res:Strings.TestsDurationTitle}" FontSize="18" FontWeight="SemiBold" />
         <TextBlock Text="{x:Static res:Strings.TestsDurationHint}" Opacity="0.7" FontSize="12" TextWrapping="Wrap" />
     <WrapPanel>
-      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,16,4">
-        <Button Content="{x:Static res:Strings.TestsStart}" Command="{Binding StartCommand}" IsVisible="{Binding IsIdle}" />
-        <Button Content="{x:Static res:Strings.TestsStop}" Command="{Binding StopCommand}" IsVisible="{Binding !IsIdle}" />
-        <TextBlock Text="{Binding ElapsedText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0" />
-      </StackPanel>
       <!-- #901: a target time for a walk-away run. Both fields always show; setting one moves the other (#1266). -->
       <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,16,4" IsEnabled="{Binding IsIdle}" ToolTip.Tip="{x:Static res:Strings.TestsTargetTip}">
         <TextBlock Text="{x:Static res:Strings.TestsTargetMinutes}" Opacity="0.7" VerticalAlignment="Center" />
@@ -94,7 +89,15 @@
           </Button.Flyout>
         </Button>
       </StackPanel>
-      <Button Content="{x:Static res:Strings.TestsTargetReset}" Command="{Binding ResetTargetCommand}" Margin="0,4,0,4" />
+      <!-- Start and Reset side by side, to the right of the time. Start and Stop share one place, so nothing jumps. -->
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,16,4">
+        <Panel>
+          <Button Content="{x:Static res:Strings.TestsStart}" Command="{Binding StartCommand}" IsVisible="{Binding IsIdle}" MinWidth="72" HorizontalContentAlignment="Center" />
+          <Button Content="{x:Static res:Strings.TestsStop}" Command="{Binding StopCommand}" IsVisible="{Binding !IsIdle}" MinWidth="72" HorizontalContentAlignment="Center" />
+        </Panel>
+        <Button Content="{x:Static res:Strings.TestsTargetReset}" Command="{Binding ResetTargetCommand}" />
+        <TextBlock Text="{Binding ElapsedText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0" />
+      </StackPanel>
     </WrapPanel>
       </StackPanel>
     </Border>
