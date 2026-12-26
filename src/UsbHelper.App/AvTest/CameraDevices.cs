@@ -247,7 +247,7 @@ internal static class MacCameraMeter
         UsbHelper.Detection.MacOS.MacCameraMeter.MeasureAsync(
             camera.Id ?? throw new InvalidOperationException("the camera was not found"),
             mode == null ? null : (mode.Width, mode.Height),
-            mode?.Rate,
+            mode?.Rate ?? mode?.MaxFps,
             seconds,
             preview,
             cancel);

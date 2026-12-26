@@ -653,6 +653,16 @@ public sealed class AvTestsViewModel : ObservableObject
         PlayRecordingCommand.Refresh();
     }
 
+    /// <summary>The Tests tab switched view: the other view's devices are let go, so nothing stays live or on screen (#1237).</summary>
+    public void ShowView(string view)
+    {
+        if (owner != view)
+        {
+            Claim(view);
+            Preview = null;
+        }
+    }
+
     private void RaiseChoices()
     {
         RecordCommand.Refresh();

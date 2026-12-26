@@ -50,4 +50,19 @@ public class CameraRateTests
         await vm.RunAsync(_ => { }, CancellationToken.None);
         Assert.Equal((1280, 720, 15.0), (opened[^1]!.Width, opened[^1]!.Height, opened[^1]!.Rate!.Value));
     }
+
+    [Fact]
+    public async Task Switching_to_Preview_lets_the_Duration_views_camera_go()
+    {
+        var vm = new AvTestsViewModel(() => ([], []), (_, _, _, _) => throw new NotSupportedException(),
+            (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([Cam]),
+            (_, _, _, _, _) => Task.FromResult(new CameraMeasurement(1280, 720, 0, 0, 0, 0, 0)));
+        await vm.RefreshCamerasAsync();
+        vm.RunCameraChoice = vm.CameraChoices.Single(choice => choice.Name == "Cam");
+        Assert.True(vm.Camera);
+        vm.ShowView("Preview");
+        Assert.False(vm.Camera);
+        Assert.Null(vm.Preview);
+        Assert.False(vm.RunCameraPicked);
+    }
 }
