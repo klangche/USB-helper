@@ -28,6 +28,9 @@ public sealed class SessionHistory(TimeProvider? clock = null)
     private readonly HashSet<string> gone = [];
     private readonly Dictionary<string, DateTimeOffset> reconnected = []; // When each came back (#543).
 
+    /// <summary>The USB4 router last seen on each port, for the tree by port.</summary>
+    public RouterMemory Routers { get; } = new();
+
     /// <summary>Remembers everything in <paramref name="tree"/>. Call after enumerating and after each change.</summary>
     public void Record(IReadOnlyList<UsbNode> tree)
     {
@@ -109,6 +112,7 @@ public sealed class SessionHistory(TimeProvider? clock = null)
         seen.Clear();
         gone.Clear();
         reconnected.Clear();
+        Routers.Reset();
     }
 
     /// <summary>Forgets a missing or reconnected device, so it is no longer reported.</summary>

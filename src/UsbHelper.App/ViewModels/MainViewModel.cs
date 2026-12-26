@@ -2792,7 +2792,7 @@ public sealed class MainViewModel : ObservableObject
         var placement = MonitorPlacement.Place(judged, monitors ?? []);
         log.DisplayLinks(placement, judged);
         // #370: the tree is shown by the computer's ports, both halves of a connector together.
-        var layout = PortTree.Build(judged, ports.Pairs, missing);
+        var layout = history.Routers.Apply(PortTree.Build(judged, ports.Pairs, missing), missing);
         otherHalves = layout.OtherHalves;
         // #371: where the selected philosophy's limits fall, with this computer's measured counts, else the first ticked system's.
         // Every ticked system has its own count, so a row is at or over its limit when any of them says so, not only the first

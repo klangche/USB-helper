@@ -36,6 +36,9 @@ public sealed record PortGroup(string Id, PortGroupKind Kind, string Name, IRead
     /// <summary>For a port: the USB4 routers between it and its hubs, or null when none is known to be on it.</summary>
     public PortRouter? Router { get; init; }
 
+    /// <summary>True when <see cref="Router"/> is the one last seen on a port that is now empty (<see cref="RouterMemory"/>).</summary>
+    public bool RouterGone { get; init; }
+
     /// <summary>For <see cref="PortGroupKind.Other"/>: why each part could not be placed, for its hover.</summary>
     public IReadOnlyList<PortReason> Reasons { get; init; } = [];
 
@@ -67,6 +70,61 @@ public sealed record PortReason(PortReasonKind Kind, string Subject, string? Pla
 
 /// <summary>The USB 2 half of a hub shown as one with its USB 3 half (#370), and the port it is on.</summary>
 public sealed record HubHalf(UsbNode Hub, string PortId);
+
+/// <summary>
+/// The USB4 router last seen on each port, so that an unplugged dock keeps its router's row. A router is no USB device,
+/// so <see cref="SessionHistory"/> does not remember it with the others.
+/// </summary>
+public sealed class RouterMemory
+{
+    private readonly Dictionary<string, PortRouter> routers = [];
+    private readonly HashSet<string> empty = [];
+
+    /// <summary>
+    /// <paramref name="layout"/> with the last router on each empty port that keeps disconnected devices, unless that
+    /// router is on another port now. Something new on an emptied port without a router forgets it.
+    /// </summary>
+    public PortTree Apply(PortTree layout, IReadOnlyList<MissingDevice> missing)
+    {
+        var groups = layout.Groups.Select(group =>
+        {
+            if (group.Kind != PortGroupKind.Port)
+            {
+                return group;
+            }
+            var inUse = group.Nodes.Any(port => port.Children.Count > 0);
+            var wasEmpty = empty.Remove(group.Id);
+            if (!inUse)
+            {
+                empty.Add(group.Id);
+            }
+            if (group.Router is { } live)
+            {
+                routers[group.Id] = live;
+            }
+            else if (inUse && wasEmpty)
+            {
+                routers.Remove(group.Id);
+            }
+            else if (!inUse && routers.TryGetValue(group.Id, out var last)
+                && missing.Any(device => group.Nodes.Any(port => port.Id == device.PortId))
+                && !layout.Groups.Any(other => other.Router is { } moved && moved.Names == last.Names && moved.Depth == last.Depth))
+            {
+                // The link rate is measured: an unplugged router has none, as an unplugged device shows no bus.
+                return group with { Router = last with { Rate = null }, RouterGone = true };
+            }
+            return group;
+        }).ToList();
+        return layout with { Groups = groups };
+    }
+
+    /// <summary>Forgets every router (a new session).</summary>
+    public void Reset()
+    {
+        routers.Clear();
+        empty.Clear();
+    }
+}
 
 /// <summary>
 /// The tree by the computer's physical ports (#370), for the window, the text and the report: a row per port with
@@ -281,6 +339,7 @@ public sealed record PortTree(IReadOnlyList<PortGroup> Groups, IReadOnlyDictiona
         public UsbNode Merge(UsbNode usb3, UsbNode usb2, string usb2PortId)
         {
             halves[usb3.Id] = new HubHalf(usb2, usb2PortId);
+            hiddenMissing.Add(usb2.Id); // Also a disconnected pair further down: one row, never its emptied port again.
             var byNumber = !usb3.Children.Concat(usb2.Children).Any(port => port.CompanionPortId != null);
             var emptied = new Dictionary<string, UsbNode>();
             var ports3 = new List<UsbNode>();
@@ -316,7 +375,6 @@ public sealed record PortTree(IReadOnlyList<PortGroup> Groups, IReadOnlyDictiona
             {
                 // Merged as a connected one is, so what was on either half, and the hubs below, keep their rows.
                 whole[hub3.Id] = Merge(hub3, hub2, port2.Id);
-                hiddenMissing.Add(hub2.Id);
             }
         }
 
