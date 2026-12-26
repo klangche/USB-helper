@@ -87,9 +87,9 @@ public partial class DesignShell : UserControl
         };
     }
 
-    private static readonly TimeSpan RailMotion = TimeSpan.FromMilliseconds(360);
-    private static readonly TimeSpan ContentFade = TimeSpan.FromMilliseconds(180);
-    private static readonly TimeSpan ContentDelay = TimeSpan.FromMilliseconds(220);
+    private static readonly TimeSpan RailMotion = TimeSpan.FromMilliseconds(360) * MotionPolicy.Slowdown;
+    private static readonly TimeSpan ContentFade = TimeSpan.FromMilliseconds(180) * MotionPolicy.Slowdown;
+    private static readonly TimeSpan ContentDelay = TimeSpan.FromMilliseconds(220) * MotionPolicy.Slowdown;
 
     // The panel starts closed. Open, it lies over the page on every tab and never moves it (owner 2026-12-24): its slot
     // in the layout keeps the closed width, and nothing changes that.
