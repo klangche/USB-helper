@@ -100,6 +100,16 @@ public class CalmerWindowTests
         Assert.Equal(window.HostName, window.Roots[0].Text);
     }
 
+    // Owner 2026-12-26: the closed status rail says the same words as the open one, capital included.
+    [Fact]
+    public void TheClosedStatusWordsStartTheOpenSentence()
+    {
+        var window = Window();
+
+        Assert.True(char.IsUpper(window.OverallWord[0]));
+        Assert.StartsWith(window.OverallWord + ":", window.OverallSentence, StringComparison.Ordinal);
+    }
+
     // Without a measured tier limit nothing is named, also where the chip file has a value: files are for ticked systems.
     [Theory]
     [InlineData("macos-apple-silicon")]

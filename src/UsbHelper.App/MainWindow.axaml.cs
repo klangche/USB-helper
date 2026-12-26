@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -43,7 +44,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             Command = new RelayCommand(() => (DataContext as MainViewModel)?.RefreshCommand.Execute(null)),
         });
         // Hidden: the frame-time overlay, for measuring how smooth the animations are on a given computer (#1209).
-        Frames = new FrameMeter(this, DesignSwitch);
+        Frames = new FrameMeter(this, DesignSwitch,
+            e => (DataContext as MainViewModel)?.Note($"Frame overlay turned off: {CrashLog.Scrub(e.ToString())}"));
         KeyBindings.Add(new KeyBinding
         {
             Gesture = new KeyGesture(Key.F, KeyModifiers.Shift | (OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control)),
@@ -401,6 +403,30 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         else if (!update.IsOffered)
         {
             updateWindow?.Close();
+        }
+    }
+
+    /// <summary>Saves the frame overlay's kept rows (#1209).</summary>
+    internal async Task SaveFrames()
+    {
+        try
+        {
+            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                SuggestedFileName = "usb-helper-frames.csv",
+                FileTypeChoices = [new FilePickerFileType("CSV") { Patterns = ["*.csv"] }],
+            });
+            if (file == null)
+            {
+                return;
+            }
+            await using var stream = await file.OpenWriteAsync();
+            stream.SetLength(0);
+            await stream.WriteAsync(Encoding.UTF8.GetBytes(Frames.Csv()));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            (DataContext as MainViewModel)?.Note($"Frame data was not saved: {CrashLog.Scrub(e.Message)}");
         }
     }
 
