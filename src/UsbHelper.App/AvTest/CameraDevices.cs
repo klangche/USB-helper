@@ -184,7 +184,7 @@ internal static class WindowsCameras
                             converted.CopyToBuffer(System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsBuffer(pixels));
                             // Worked out twice a second, from a copy, so a long run never holds up the camera's frames.
                             var live = latest;
-                            if (live == null || clock.Elapsed - latestAt >= TimeSpan.FromMilliseconds(500))
+                            if (live == null || clock.Elapsed - latestAt >= TimeSpan.FromMilliseconds(CameraFrameAnalysis.LiveEveryMs(times.Count)))
                             {
                                 double[] copy;
                                 lock (times)
@@ -220,6 +220,10 @@ internal static class WindowsCameras
         try
         {
             await Task.Delay(TimeSpan.FromSeconds(seconds), cancel);
+        }
+        catch (OperationCanceledException)
+        {
+            // Stopped early: what was measured up to then is still returned.
         }
         finally
         {

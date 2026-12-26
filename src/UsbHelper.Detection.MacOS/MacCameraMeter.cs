@@ -113,6 +113,10 @@ public static partial class MacCameraMeter
         {
             await Task.Delay(TimeSpan.FromSeconds(seconds), cancel);
         }
+        catch (OperationCanceledException)
+        {
+            // Stopped early: what was measured up to then is still returned.
+        }
         finally
         {
             Send(session, Selector("stopRunning"));
@@ -269,7 +273,7 @@ public static partial class MacCameraMeter
             {
                 // Worked out twice a second, from a copy, so a long run never holds up the camera's frames.
                 var live = latest;
-                if (live == null || Clock.ElapsedMilliseconds - latestAt >= 500)
+                if (live == null || Clock.ElapsedMilliseconds - latestAt >= CameraFrameAnalysis.LiveEveryMs(Times.Count))
                 {
                     double[] copy;
                     lock (RunLock)
