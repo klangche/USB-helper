@@ -49,11 +49,14 @@ public static class DiagnosticEvaluator
         var results = profiles.Select(profile => laptops != null && laptops.TryGetValue(profile.Id, out var laptop)
             ? new ProfileResult(profile, Evaluate(laptop.Apply(tree), profile, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide, measured: true, simulated: laptop.Describe()))
             : new ProfileResult(profile, Evaluate(tree, profile, missing, externalDisplays, reconnected, marks, wholeTree, monitors, guide, measured: IsThisComputer(profile)))).ToList();
-        var connections = results
-            .SelectMany(result => result.Report.Connections)
+        // Owner 2026-12-26: a measured computer is part of the verdict, whatever else is ticked. Left out, the tree and the
+        // status read "within limits" beside this computer's own "Over limit".
+        DiagnosticReport[] judged = [.. results.Select(result => result.Report), .. here == null ? [] : new[] { here.Report }];
+        var connections = judged
+            .SelectMany(report => report.Connections)
             .GroupBy(line => line.Key, line => line.Value)
             .ToDictionary(group => group.Key, group => group.Max());
-        return new SystemsReport(results.Max(result => result.Report.Overall), connections, results, results[0].Report) { ThisComputer = here };
+        return new SystemsReport(judged.Max(report => report.Overall), connections, results, results[0].Report) { ThisComputer = here };
     }
 
     /// <param name="profile">The resolved computer or platform profile, or null when none is selected.</param>

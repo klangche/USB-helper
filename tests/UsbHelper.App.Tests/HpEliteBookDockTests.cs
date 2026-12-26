@@ -80,6 +80,7 @@ public class HpEliteBookDockTests
         var guide = UsbStandard(unknown, on: $"on: [windows, {Linux}], ").Replace("measures:\n", "measures:\n  routers: { counts: [usb4_router] }\n", StringComparison.Ordinal)
             + "\n  - { measure: routers, on: [windows], max: 5 }\n";
         var window = Load("crestron", guide);
+        window.IncludeThisComputer = false; // The ticked systems alone: a measured computer is in the verdict too.
         foreach (var option in window.OperatingSystems.Concat(window.Computers))
         {
             option.IsChecked = ticked.Contains(option.Profile.Id);

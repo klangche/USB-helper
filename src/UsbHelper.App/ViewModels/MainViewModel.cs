@@ -2528,10 +2528,10 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>The overall result in words, "Exceeds limit: ...": the new design's open status bar.</summary>
     public string OverallSentence =>
         // #399: grey because a count is incomplete when any grey system has a limit to judge by.
-        lastReport.Overall == ConnectionStatus.Grey && lastReport.Profiles.Any(profile => profile.Report.Overall == ConnectionStatus.Grey && profile.Report.HasLimit)
+        lastReport.Overall == ConnectionStatus.Grey && Judging(lastReport).Any(report => report.Overall == ConnectionStatus.Grey && report.HasLimit)
             ? Strings.StatusNotFullyKnown
             // #468: grey because the philosophy does not define a ticked system.
-            : lastReport.Overall == ConnectionStatus.Grey && lastReport.Profiles.Any(profile => profile.Report.NotDefined) ? Strings.StatusNotDefined
+            : lastReport.Overall == ConnectionStatus.Grey && Judging(lastReport).Any(report => report.NotDefined) ? Strings.StatusNotDefined
             : StatusColors.Text(OverallLabel);
 
     /// <summary>The same words as <see cref="OverallSentence"/> starts with, for the closed status rail (new design).</summary>
@@ -2755,7 +2755,7 @@ public sealed class MainViewModel : ObservableObject
         var lines = all.Counts with
         {
             Connections = all.Connections,
-            NoMstMonitors = all.Profiles.SelectMany(each => each.Report.NoMstMonitors).ToHashSet(),
+            NoMstMonitors = Judging(all).SelectMany(report => report.NoMstMonitors).ToHashSet(),
         };
         // Owner 2026-12-21: measuring this computer or simulating a laptop never moves the real tree. The depths stay the raw
         // ones; the computer's own hubs are added to a row's text as "Tier 3+1" and drawn as the dotted bar.
@@ -2797,11 +2797,19 @@ public sealed class MainViewModel : ObservableObject
         // #371: where the selected philosophy's limits fall, with this computer's measured counts, else the first ticked system's.
         // Every ticked system has its own count, so a row is at or over its limit when any of them says so, not only the first
         // one ticked: the order of the ticks never decides the warning. Of one limit the system with the highest count speaks.
-        IReadOnlyDictionary<string, IReadOnlyList<LimitMark>> limits = thisComputer != null
-            ? LimitMarks.Of(judged, Guide, thisComputer, measured: true, marks)
-            : profiles.Count == 0 ? LimitMarks.Of(judged, Guide, null, measured: false, marks)
-            : profiles.Select(profile => LimitMarks.Of(judged, Guide, profile, measured: false, marks))
-                .SelectMany(each => each).GroupBy(each => each.Key)
+        // A measured computer is one more system beside the ticked ones, as in the verdict; a ticked system that is this
+        // computer is it, so it is not counted a second time with database values.
+        List<IReadOnlyDictionary<string, IReadOnlyList<LimitMark>>> marked =
+        [
+            .. thisComputer != null ? [LimitMarks.Of(judged, Guide, thisComputer, measured: true, marks)] : Array.Empty<IReadOnlyDictionary<string, IReadOnlyList<LimitMark>>>(),
+            // A simulated laptop is marked on the tree with its built-in hubs, as it is judged.
+            .. options.Where(option => option.Laptop != null || thisComputer == null
+                    || option.Profile.Platform != thisComputer.Platform || option.Profile.Chip != thisComputer.Chip)
+                .Select(option => LimitMarks.Of(option.Laptop?.Apply(judged) ?? judged, Guide, option.Profile, measured: option.Laptop != null, marks)),
+        ];
+        IReadOnlyDictionary<string, IReadOnlyList<LimitMark>> limits = marked.Count == 0
+            ? LimitMarks.Of(judged, Guide, null, measured: false, marks)
+            : marked.SelectMany(each => each).GroupBy(each => each.Key)
                 .ToDictionary(group => group.Key, group => (IReadOnlyList<LimitMark>)[.. group.SelectMany(each => each.Value)
                     .GroupBy(mark => (mark.Measure, mark.Level, mark.Bus, Devices: string.Join('+', mark.Devices)))
                     .Select(same => same.MaxBy(mark => mark.Count)!)]);
@@ -2933,12 +2941,22 @@ public sealed class MainViewModel : ObservableObject
             .Where(finding => finding.IsReal)
             .Concat(portFindings)
             .Distinct();
+        // This computer's own findings that no listed one already says, so the list explains its "Over limit" rows too.
+        var said = findings.Select(finding => (finding.Kind, finding.SubjectId, finding.Message)).ToHashSet();
+        var mine = (lastReport.ThisComputer?.Report.Findings ?? [])
+            .Where(finding => finding.IsReal && finding.Kind != FactKind.DetectedFact && !said.Contains((finding.Kind, finding.SubjectId, finding.Message)))
+            .ToList();
+        string Named(string system, Finding finding) =>
+            string.Format(CultureInfo.CurrentCulture, Strings.FindingHeaderForProfile, system, KindText(finding.Kind), finding.SubjectName);
         foreach (var finding in findings)
         {
-            Findings.Add(new FindingItem(options.Count == 1 || finding.Kind == FactKind.DetectedFact
+            Findings.Add(new FindingItem(finding.Kind == FactKind.DetectedFact || (options.Count == 1 && mine.Count == 0)
                 ? FindingHeader(finding)
-                : string.Format(CultureInfo.CurrentCulture, Strings.FindingHeaderForProfile, options[strictest].ShortLabel, KindText(finding.Kind), finding.SubjectName),
-                finding.Brief));
+                : Named(options[strictest].ShortLabel, finding), finding.Brief));
+        }
+        foreach (var finding in mine)
+        {
+            Findings.Add(new FindingItem(Named(ShortThisComputerLabel, finding), finding.Brief));
         }
     }
 
@@ -2954,6 +2972,10 @@ public sealed class MainViewModel : ObservableObject
                 Refresh();
             }));
     }
+
+    // Every report behind the one verdict: the ticked systems' and, when measured, this computer's.
+    private static IEnumerable<DiagnosticReport> Judging(SystemsReport all) =>
+        all.Profiles.Concat(all.ThisComputer is { } here ? [here] : []).Select(result => result.Report);
 
     private static string FindingHeader(Finding finding) =>
         string.Format(CultureInfo.CurrentCulture, Strings.FindingHeader, KindText(finding.Kind), finding.SubjectName);
