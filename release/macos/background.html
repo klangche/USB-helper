@@ -13,8 +13,16 @@ svg.a{position:absolute;left:0;top:0}
 </style></head><body>
 <div class="h">Install USB-helper</div>
 <div class="s">1. Drag the app onto the Applications folder.</div>
-<svg class="a" width="720" height="560"><g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-<path d="M290 196 H426"/><path d="M410 179 L428 196 L410 213"/></g></svg>
+<!-- The USB sign as the arrow, as before. -->
+<svg class="a" width="720" height="560"><g fill="#fff" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(360 196) scale(1.15) translate(-313 -180)">
+<circle cx="222" cy="180" r="8" stroke="none"/>
+<path d="M222 180 H398" fill="none"/>
+<path d="M396 171 L412 180 L396 189 Z" stroke-width="2"/>
+<path d="M356 180 L372 162 H386" fill="none"/>
+<circle cx="390" cy="162" r="5.5" stroke="none"/>
+<path d="M338 180 L354 198 H370" fill="none"/>
+<rect x="369" y="192.5" width="11" height="11" stroke="none"/>
+</g></svg>
 <div class="card"><p>2. Before the first start, run this once in <b>Terminal</b> (copy it from READ_ME_FIRST.txt):</p>
 <code>xattr -dr com.apple.quarantine /Applications/USB-helper.app</code></div>
 </body></html>
