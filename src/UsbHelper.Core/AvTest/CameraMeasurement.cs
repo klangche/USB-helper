@@ -23,6 +23,11 @@ public sealed record CameraMeasurement(int Width, int Height, int Frames, double
 
     /// <summary>No frame came, or only one: nothing to measure.</summary>
     public bool HasFrames => Frames >= 2;
+
+    /// <summary>
+    /// At least 1% of the frames were dropped, so the tree warns (owner 2026-12-26); fewer stay in the test results only.
+    /// </summary>
+    public bool ManyDropped => Dropped > 0 && Dropped * 100L >= (long)Frames + Dropped;
 }
 
 /// <summary>The camera's rate and dropped frames since it was opened, for a live meter (#922).</summary>

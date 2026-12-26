@@ -2135,7 +2135,7 @@ public sealed class MainViewModel : ObservableObject
         foreach (var item in Roots.SelectMany(Flat).Where(item => item.IsDevice))
         {
             var texts = Tests.Warnings.Where(warning => warning.Device.Length > 0 && item.Text.Contains(warning.Device, StringComparison.OrdinalIgnoreCase)).Select(warning => warning.Text).ToList();
-            item.ShowTestWarning(texts.Count == 0 ? null : string.Join(", ", texts));
+            item.ShowTestWarning(texts);
         }
     }
 

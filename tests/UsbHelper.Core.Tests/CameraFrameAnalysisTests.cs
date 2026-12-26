@@ -115,4 +115,14 @@ public class CameraPreviewTests
         var measured = CameraFrameAnalysis.Analyze(times, 640, 480);
         Assert.InRange(measured.MaxFps, 30, 32);
     }
+
+    // Owner 2026-12-26: the tree warns from 1% dropped frames; a few in a long run do not.
+    [Theory]
+    [InlineData(1796, 4, false)]
+    [InlineData(100, 0, false)]
+    [InlineData(99, 1, true)]
+    [InlineData(100, 1, false)]
+    [InlineData(1782, 18, true)]
+    public void OnlyOnePercentDroppedFramesOrMoreIsAWarning(int frames, int dropped, bool warns) =>
+        Assert.Equal(warns, new CameraMeasurement(1920, 1080, frames, 60, 30, dropped, 40).ManyDropped);
 }

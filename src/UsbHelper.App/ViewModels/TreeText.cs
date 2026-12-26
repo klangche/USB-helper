@@ -64,7 +64,7 @@ public static class TreeText
         }
         if (item.WarningBadge is { } warning)
         {
-            row.Append(' ').Append(warning); // #296: "⚠ MST" on a display duplicated for lack of MST, as in the tree.
+            row.Append(" ⚠ ").Append(item.TestWarning ?? warning); // #296: as in the tree, with every test warning.
         }
         foreach (var note in new[] { item.DisplayNote, item.Counts }.OfType<string>().Concat(item.LimitBadges.Select(badge => badge.Text)).Concat(item.CableNoteLines))
         {

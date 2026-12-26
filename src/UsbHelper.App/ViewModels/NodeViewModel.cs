@@ -595,19 +595,25 @@ public sealed class NodeViewModel : ObservableObject
     public string? TestWarning
     {
         get;
-        private set
-        {
-            if (SetField(ref field, value))
-            {
-                WarningBadge = value == null ? null : "⚠";
-            }
-        }
+        private set => SetField(ref field, value);
     }
 
-    /// <summary>Sets or removes <see cref="TestWarning"/>.</summary>
-    public void ShowTestWarning(string? text) => TestWarning = text;
+    /// <summary>
+    /// Sets or removes <see cref="TestWarning"/>. The tag holds one warning and how many more, so it fits the row and the
+    /// PDF; the hover and the text tree say them all.
+    /// </summary>
+    public void ShowTestWarning(IReadOnlyList<string> texts)
+    {
+        TestWarning = texts.Count == 0 ? null : string.Join(", ", texts);
+        WarningBadge = texts.Count < 2 ? TestWarning : $"{texts[0]} +{texts.Count - 1}";
+        OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(RowTip));
+    }
 
-    /// <summary>A warning that is not a status (#296): "⚠ MST" on a display that is duplicated; null for none.</summary>
+    /// <summary>
+    /// The words of a warning that is not a status (#296), shown after "⚠": "MST" on a display that is duplicated, or what
+    /// a test measured wrong on a device, such as "4 dropped frames"; null for none.
+    /// </summary>
     public string? WarningBadge
     {
         get;
@@ -1250,7 +1256,7 @@ public sealed class NodeViewModel : ObservableObject
             item.IsLast = i == monitors.Count - 1;
             item.Status = report.Connections.TryGetValue(monitor.Id, out var status) ? status : null;
             item.Label = item.Status is { } known ? StatusLabels.Of(known) : null;
-            item.WarningBadge = report.NoMstMonitors.Contains(monitor.Id) ? Strings.NoMstBadge : null;
+            item.WarningBadge = report.NoMstMonitors.Contains(monitor.Id) ? Strings.NoMstShort : null;
             item.PathStatus = item.WarningBadge != null ? ConnectionStatus.Orange : item.Status; // The line to it is orange too.
         }
         while (Children.Count > start + monitors.Count)
