@@ -37,6 +37,16 @@ public sealed record AppSettings
     /// </summary>
     public IReadOnlyList<string> CheckedComputers { get; set; } = [];
 
+    public const string PersonalUsage = "Personal";
+
+    public const string ProAvUsage = "ProAv";
+
+    /// <summary>
+    /// How the app is used, chosen in the welcome popup: <see cref="PersonalUsage"/> starts with only this computer,
+    /// measured; <see cref="ProAvUsage"/> with the Windows and Mac systems. Null until chosen.
+    /// </summary>
+    public string? Usage { get; set; }
+
     /// <summary>The picked guide's id (#286), as <see cref="CheckedOperatingSystems"/>; null for USB-Helper's.</summary>
     public string? CheckedGuide { get; set; }
 

@@ -36,6 +36,10 @@ public class MacUsbWatcherTests
 
     private static readonly TimeSpan Short = TimeSpan.FromMilliseconds(50);
 
+    // For what must happen: the watcher's timer runs on the thread pool, which a busy CI runner can hold back for seconds.
+    // A wait ends as soon as it happens, so the long limit costs a passing run nothing.
+    private static readonly TimeSpan Patient = TimeSpan.FromSeconds(30);
+
     private static UsbNode Empty => Tree(Port("p1"));
 
     private static UsbNode Occupied => Tree(Port("p1", new UsbNode("d", UsbNodeKind.Device, "dev", [])));
@@ -55,7 +59,7 @@ public class MacUsbWatcherTests
             source.Signal!();
         }
 
-        Assert.True(delivered.Wait(5000));
+        Assert.True(delivered.Wait(Patient));
         Thread.Sleep(200);
         lock (batches)
         {
@@ -76,7 +80,7 @@ public class MacUsbWatcherTests
 
         source.Signal!();
 
-        Assert.True(read.Wait(5000));
+        Assert.True(read.Wait(Patient));
         Thread.Sleep(100);
         Assert.False(called);
     }
@@ -95,7 +99,7 @@ public class MacUsbWatcherTests
         fail = false;
         source.Signal!();
 
-        Assert.True(delivered.Wait(5000));
+        Assert.True(delivered.Wait(Patient));
     }
 
     [Fact]
@@ -109,11 +113,11 @@ public class MacUsbWatcherTests
             _ => { }, Short, answering => { lock (reported) { reported.Add(answering); } changed.Set(); });
 
         source.Signal!();
-        Assert.True(changed.Wait(5000));
+        Assert.True(changed.Wait(Patient));
         changed.Reset();
         fail = false;
         source.Signal!();
-        Assert.True(changed.Wait(5000));
+        Assert.True(changed.Wait(Patient));
 
         lock (reported)
         {
@@ -134,7 +138,7 @@ public class MacUsbWatcherTests
 
         source.Signal!();
 
-        Assert.True(back.Wait(5000));
+        Assert.True(back.Wait(Patient));
         lock (reported)
         {
             Assert.Equal([false, true], reported);

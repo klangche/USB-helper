@@ -614,7 +614,13 @@ public sealed class MainViewModel : ObservableObject
         // detected one when it is another, with USB-Helper's guide. With "remember" on (#126), the operating systems and the guide picked last time instead.
         // Computer profiles, even an exact match, are never checked at start (#286).
         var remembered = Settings.RememberCheckedProfiles && Settings.CheckedOperatingSystems.Count > 0;
-        Fill(loaded, id => remembered ? WasChecked(Settings.CheckedOperatingSystems, id) : id == identity.Platform || AlwaysChecked.Contains(id),
+        // Personal use, and a first start before the welcome popup is answered: only this computer, measured.
+        var personal = WelcomeAtStart || Settings.Usage == AppSettings.PersonalUsage;
+        if (personal)
+        {
+            IncludeThisComputer = true;
+        }
+        Fill(loaded, id => remembered ? WasChecked(Settings.CheckedOperatingSystems, id) : !personal && ProAvSystem(id),
             _ => false);
         LoadingStage = Strings.ReadingDevices;
     }
@@ -649,10 +655,47 @@ public sealed class MainViewModel : ObservableObject
     // Checked at start on every computer, besides the detected platform.
     private static readonly string[] AlwaysChecked = ["windows-intel", "windows-amd", "macos-apple-silicon"];
 
+    /// <summary>The first start of a new install or of a version with the welcome popup: it is shown once the window is.</summary>
+    public bool WelcomeAtStart { get; set; }
+
+    private bool ProAvSystem(string id) => id == identity.Platform || AlwaysChecked.Contains(id);
+
     /// <summary>
-    /// This computer, judged with what it measures, is one of the systems. Off at every start, on every platform: only
+    /// The welcome popup's answer; null when it was closed. A choice sets the ticks at once and is kept for later starts.
+    /// Closing it at the first start keeps what is shown, this computer only, and it is not asked again.
+    /// </summary>
+    public void ChooseUsage(string? usage)
+    {
+        var first = WelcomeAtStart;
+        WelcomeAtStart = false;
+        if (usage == null)
+        {
+            if (first)
+            {
+                Settings.Usage = AppSettings.PersonalUsage;
+            }
+            return;
+        }
+        Settings.Usage = usage;
+        var proAv = usage == AppSettings.ProAvUsage;
+        Batch(() =>
+        {
+            IncludeThisComputer = !proAv;
+            foreach (var option in OperatingSystems)
+            {
+                option.IsChecked = proAv && ProAvSystem(option.Profile.Id);
+            }
+            foreach (var option in proAv ? [] : Computers)
+            {
+                option.IsChecked = false;
+            }
+        });
+    }
+
+    /// <summary>
+    /// This computer, judged with what it measures, is one of the systems. On at start for personal use, else off: only
     /// the ticked systems are judged, as database values (general troubleshooting), and the computer's own hubs are not
-    /// counted, drawn or named. This menu tick is the only place to turn it on; it is not kept between starts.
+    /// counted, drawn or named.
     /// </summary>
     public bool IncludeThisComputer
     {
