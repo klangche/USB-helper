@@ -492,6 +492,7 @@ public sealed class MainViewModel : ObservableObject
         controllerSizes = [];
         SelectedNode = null;
         LoadingStage = Strings.ReadingDevices;
+        usedDisplayReads = displayReads;
         IsLoading = true;
         RefreshRequested();
     }
@@ -2555,6 +2556,7 @@ public sealed class MainViewModel : ObservableObject
         tree = detected;
         history.Record(tree);
         NoteMove(before);
+        usedDisplayReads = displayReads; // This load's displays are newer than any read still running.
         Refresh(monitors);
         LogTree();
         CopyTreeCommand.Refresh();
@@ -2584,8 +2586,8 @@ public sealed class MainViewModel : ObservableObject
                 history.Reconnect(node.Id);
             }
         }
-        Refresh();
-        LogTree();
+        treeUnjudged = true;
+        DisplaysReread = RereadDisplays();
     }
 
     /// <summary>A monitor was connected or removed (#133): the Displays group, the display count and the log follow.</summary>
@@ -2593,8 +2595,49 @@ public sealed class MainViewModel : ObservableObject
     {
         if (!IsLoading && Roots.Count > 0 && live == null)
         {
+            DisplaysReread = RereadDisplays();
+        }
+    }
+
+    // The tree as it looks now, after the first read and every change (#134).
+    private void LogTree() => log.Add("Tree:" + Environment.NewLine + TreeText.Render(Roots[0]));
+
+    // A tick, a setting or a new guide changes no display, so what was last read is judged again. Reading them runs
+    // system_profiler on macOS, which froze the window for 300 ms at every click (#1223).
+    private void Refresh() => Refresh(monitors);
+
+    /// <summary>The app reads the displays off the UI thread after a change; tests leave this off and read at once.</summary>
+    internal bool ReadsDisplaysInBackground { get; set; }
+
+    // The number of the newest display read, and of the newest one already used or made old by a load or a refresh.
+    private int displayReads, usedDisplayReads;
+
+    private bool treeUnjudged; // A USB change waits for the displays that go with it.
+
+    /// <summary>The newest display read, for the test.</summary>
+    internal Task DisplaysReread { get; private set; } = Task.CompletedTask;
+
+    // After a display or USB change: reads the displays, then judges, so no log ever mixes a new tree with old displays.
+    private async Task RereadDisplays()
+    {
+        var read = readMonitors;
+        var mine = ++displayReads;
+        var fresh = ReadsDisplaysInBackground ? await Task.Run(read) : read();
+        // A newer answer is already used, or an opened file brought its own displays: this one is old.
+        if (mine <= usedDisplayReads || read != readMonitors)
+        {
+            return;
+        }
+        usedDisplayReads = mine;
+        if (treeUnjudged)
+        {
+            Refresh(fresh);
+            LogTree();
+        }
+        else if (fresh == null ? monitors != null : monitors == null || !fresh.SequenceEqual(monitors))
+        {
             var before = TreeText.Render(Roots[0]);
-            Refresh();
+            Refresh(fresh);
             // Windows also reports changes nobody sees, such as a moved taskbar: log the tree only when this change shows.
             if (TreeText.Render(Roots[0]) != before)
             {
@@ -2603,15 +2646,11 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    // The tree as it looks now, after the first read and every change (#134).
-    private void LogTree() => log.Add("Tree:" + Environment.NewLine + TreeText.Render(Roots[0]));
-
-    private void Refresh() => Refresh(readMonitors());
-
     private void Refresh(IReadOnlyList<DisplayMonitor>? monitors)
     {
         var judged = Judged; // The tree with the device kinds selected by hand (#276).
         this.monitors = monitors;
+        treeUnjudged = false;
         log.Displays(monitors);
         var displays = DisplayMonitor.ExternalCount(monitors);
         var options = Checked;

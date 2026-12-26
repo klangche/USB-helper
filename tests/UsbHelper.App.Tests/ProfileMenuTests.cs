@@ -261,4 +261,48 @@ public class ProfileMenuTests
     [InlineData("ubuntu-intel", "linux-amd", false)]
     public void ARememberedTickMovesToLinux(string saved, string id, bool ticked) =>
         Assert.Equal(ticked, MainViewModel.WasChecked([saved], id));
+
+    // #1223: reading the displays runs system_profiler on macOS; a tick must not wait for it.
+    [Fact]
+    public void ATickDoesNotReadTheDisplaysAgainButADisplayChangeDoes()
+    {
+        var reads = 0;
+        var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: "windows-intel"),
+            () => { reads++; return []; });
+        window.Load([]);
+        var before = reads;
+
+        var system = window.OperatingSystems[0];
+        system.IsChecked = !system.IsChecked;
+        window.IncludeThisComputer = true;
+        Assert.Equal(before, reads);
+
+        window.DisplaysChanged();
+        Assert.Equal(before + 1, reads);
+    }
+
+
+    // #1223: a slow background read that finishes after a newer load must not bring its older displays back.
+    [Fact]
+    public async Task ASlowDisplayReadDoesNotReplaceANewerLoad()
+    {
+        using var gate = new ManualResetEventSlim(true);
+        var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: "windows-intel"),
+            () =>
+            {
+                gate.Wait();
+                return [new DisplayMonitor("OLD", "Old screen", MonitorOutput.DisplayPort)];
+            });
+        window.Load([], []);
+        window.ReadsDisplaysInBackground = true;
+
+        gate.Reset();
+        window.DisplaysChanged();
+        window.Load([], []);
+        gate.Set();
+        await window.DisplaysReread;
+
+        Assert.DoesNotContain("Old screen", TreeText.Render(window.Roots[0]), StringComparison.Ordinal);
+    }
+
 }
