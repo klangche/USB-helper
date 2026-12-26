@@ -2802,8 +2802,10 @@ public sealed class MainViewModel : ObservableObject
         List<IReadOnlyDictionary<string, IReadOnlyList<LimitMark>>> marked =
         [
             .. thisComputer != null ? [LimitMarks.Of(judged, Guide, thisComputer, measured: true, marks)] : Array.Empty<IReadOnlyDictionary<string, IReadOnlyList<LimitMark>>>(),
-            .. profiles.Where(profile => thisComputer == null || profile.Platform != thisComputer.Platform || profile.Chip != thisComputer.Chip)
-                .Select(profile => LimitMarks.Of(judged, Guide, profile, measured: false, marks)),
+            // A simulated laptop is marked on the tree with its built-in hubs, as it is judged.
+            .. options.Where(option => option.Laptop != null || thisComputer == null
+                    || option.Profile.Platform != thisComputer.Platform || option.Profile.Chip != thisComputer.Chip)
+                .Select(option => LimitMarks.Of(option.Laptop?.Apply(judged) ?? judged, Guide, option.Profile, measured: option.Laptop != null, marks)),
         ];
         IReadOnlyDictionary<string, IReadOnlyList<LimitMark>> limits = marked.Count == 0
             ? LimitMarks.Of(judged, Guide, null, measured: false, marks)
@@ -2939,22 +2941,22 @@ public sealed class MainViewModel : ObservableObject
             .Where(finding => finding.IsReal)
             .Concat(portFindings)
             .Distinct();
-        // This computer's own findings when it is worse than every ticked system: the list explains the status shown.
-        if (lastReport.ThisComputer is { Report: var mine } && mine.Overall > lastReport.Profiles.Max(result => result.Report.Overall))
-        {
-            foreach (var finding in mine.Findings.Where(finding => finding.IsReal && finding.Kind != FactKind.DetectedFact))
-            {
-                Findings.Add(new FindingItem(
-                    string.Format(CultureInfo.CurrentCulture, Strings.FindingHeaderForProfile, ShortThisComputerLabel, KindText(finding.Kind), finding.SubjectName),
-                    finding.Brief));
-            }
-        }
+        // This computer's own findings that no listed one already says, so the list explains its "Over limit" rows too.
+        var said = findings.Select(finding => (finding.Kind, finding.SubjectId, finding.Message)).ToHashSet();
+        var mine = (lastReport.ThisComputer?.Report.Findings ?? [])
+            .Where(finding => finding.IsReal && finding.Kind != FactKind.DetectedFact && !said.Contains((finding.Kind, finding.SubjectId, finding.Message)))
+            .ToList();
+        string Named(string system, Finding finding) =>
+            string.Format(CultureInfo.CurrentCulture, Strings.FindingHeaderForProfile, system, KindText(finding.Kind), finding.SubjectName);
         foreach (var finding in findings)
         {
-            Findings.Add(new FindingItem(options.Count == 1 || finding.Kind == FactKind.DetectedFact
+            Findings.Add(new FindingItem(finding.Kind == FactKind.DetectedFact || (options.Count == 1 && mine.Count == 0)
                 ? FindingHeader(finding)
-                : string.Format(CultureInfo.CurrentCulture, Strings.FindingHeaderForProfile, options[strictest].ShortLabel, KindText(finding.Kind), finding.SubjectName),
-                finding.Brief));
+                : Named(options[strictest].ShortLabel, finding), finding.Brief));
+        }
+        foreach (var finding in mine)
+        {
+            Findings.Add(new FindingItem(Named(ShortThisComputerLabel, finding), finding.Brief));
         }
     }
 

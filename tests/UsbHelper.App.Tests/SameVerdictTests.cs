@@ -41,11 +41,31 @@ public class SameVerdictTests
         }
         window.Load(Desk);
 
-        static IEnumerable<NodeViewModel> Flat(NodeViewModel item) => item.Children.SelectMany(Flat).Prepend(item);
         var camera = Flat(window.Roots[0]).Single(row => row.Id == "CAM");
         Assert.Equal((4, 5), (camera.Tier, camera.BarWithComputer));
         Assert.Equal(ConnectionStatus.Orange, camera.Status);
         Assert.NotNull(camera.LimitWarning);
         Assert.Equal(StatusColors.Hex(ConnectionStatus.Orange), window.OverallColor);
+        Assert.Contains(window.Findings, finding => finding.Header.Contains("Camera", StringComparison.Ordinal));
     }
+
+    // A simulated laptop's built-in hubs colour the row, so they give it the tag too, on this Mac or any other computer.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASimulatedLaptopTagsWhatItColours(bool measured)
+    {
+        var files = EmbeddedDatabase.Files();
+        var database = DatabaseFormats.Read(files.Keys.Max(), files[files.Keys.Max()]);
+        var window = new MainViewModel(database, [], new ComputerIdentity("Apple Inc.", "MacBookPro18,2", "Apple M1 Max", "macos-apple-silicon"), () => []);
+        window.IncludeThisComputer = measured;
+        window.Computers.First(option => option.Laptop is { BuiltInHubs: 1 } && option.Profile.Platform == "macos").IsChecked = true;
+        window.Load(Desk);
+
+        var camera = Flat(window.Roots[0]).Single(row => row.Id == "CAM");
+        Assert.Equal(ConnectionStatus.Orange, camera.Status);
+        Assert.NotNull(camera.LimitWarning);
+    }
+
+    private static IEnumerable<NodeViewModel> Flat(NodeViewModel item) => item.Children.SelectMany(Flat).Prepend(item);
 }
