@@ -661,8 +661,28 @@ public sealed class MainViewModel : ObservableObject
     private bool ProAvSystem(string id) => id == identity.Platform || AlwaysChecked.Contains(id);
 
     /// <summary>
-    /// What is ticked, when it is neither of the welcome popup's two starting points, for its third card; else null, also
-    /// while the database is not read yet. A long list of computers is cut short.
+    /// The one of the welcome popup's two starting points that the ticks match, as an <see cref="AppSettings.Usage"/>
+    /// value; null when they match neither, and while the database is not read yet.
+    /// </summary>
+    public string? StartingPoint
+    {
+        get
+        {
+            if (OperatingSystems.Count == 0 || Computers.Any(option => option.IsChecked))
+            {
+                return null;
+            }
+            if (IncludeThisComputer)
+            {
+                return OperatingSystems.Any(option => option.IsChecked) ? null : AppSettings.PersonalUsage;
+            }
+            return OperatingSystems.All(option => option.IsChecked == ProAvSystem(option.Profile.Id)) ? AppSettings.ProAvUsage : null;
+        }
+    }
+
+    /// <summary>
+    /// What is ticked, when it is neither starting point, for the welcome popup's third card; else null, also while the
+    /// database is not read yet. A long list of computers is cut short.
     /// </summary>
     public string? OwnSetup
     {
@@ -670,10 +690,7 @@ public sealed class MainViewModel : ObservableObject
         {
             var computers = Computers.Where(option => option.IsChecked).ToList();
             var systems = OperatingSystems.Where(option => option.IsChecked).ToList();
-            var personal = IncludeThisComputer && systems.Count == 0 && computers.Count == 0;
-            var proAv = !IncludeThisComputer && computers.Count == 0
-                && OperatingSystems.All(option => option.IsChecked == ProAvSystem(option.Profile.Id));
-            if (OperatingSystems.Count == 0 || personal || proAv)
+            if (OperatingSystems.Count == 0 || StartingPoint != null)
             {
                 return null;
             }
