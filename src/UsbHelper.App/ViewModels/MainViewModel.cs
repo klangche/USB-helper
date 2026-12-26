@@ -2678,6 +2678,11 @@ public sealed class MainViewModel : ObservableObject
 
     // A tick, a setting or a new guide changes no display, so what was last read is judged again. Reading them runs
     // system_profiler on macOS, which froze the window for 300 ms at every click (#1223).
+    private bool hasTierBars;
+
+    /// <summary>Whether any row has a tier bar; without one the whole tier ruler is hidden.</summary>
+    public bool HasTierBars { get => hasTierBars; private set => SetField(ref hasTierBars, value); }
+
     private void Refresh() => Refresh(monitors);
 
     /// <summary>The app reads the displays off the UI thread after a change; tests leave this off and read at once.</summary>
@@ -2822,6 +2827,7 @@ public sealed class MainViewModel : ObservableObject
             Roots[0].UpdateHost(HostLine(judged), judged, layout, lines, marks, placement, limits, Guide, TierLimitsFor, ComputerHubsFunc(judged));
         }
         var simulated = options.Count(option => option.Laptop != null);
+        HasTierBars = Flat(Roots[0]).Any(row => row.BarTier != null);
         // The number is what the rows show, so the HOST line can never disagree with them; collapsed rows count too.
         var added = Flat(Roots[0]).Max(row => row.BarWithComputer - row.Tier) ?? 0;
         Roots[0].SetHostMode(

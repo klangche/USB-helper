@@ -7,7 +7,14 @@
              xmlns:res="using:UsbHelper.App.Resources"
              x:Class="UsbHelper.App.TreeArea"
              x:DataType="vm:MainViewModel">
-      <Grid ClipToBounds="True">
+      <Grid ClipToBounds="True" Classes.nobars="{Binding !HasTierBars}">
+        <Grid.Styles>
+          <!-- With no tier to show (nothing connected) the whole ruler is gone; it keeps its room, so nothing moves. -->
+          <Style Selector="Grid.nobars app|TierBar">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+          </Style>
+        </Grid.Styles>
         <TreeView ItemsSource="{Binding Roots}" SelectedItem="{Binding SelectedNode}" x:Name="Tree" ContextRequested="OpenCableMark"
                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <TreeView.Styles>
