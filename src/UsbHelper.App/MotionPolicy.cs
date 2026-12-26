@@ -8,7 +8,10 @@ internal static class MotionPolicy
 {
     private const uint SpiGetClientAreaAnimation = 0x1042;
 
-    public static bool Reduced { get; } = Detect();
+    public static bool Reduced { get; private set; } = Detect();
+
+    /// <summary>A screenshot run that records motion keeps it on, whatever the CI runner's own setting.</summary>
+    internal static void KeepMotionForRecording() => Reduced = false;
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool SystemParametersInfo(uint action, uint param, ref bool value, uint winIni);
