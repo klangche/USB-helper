@@ -592,6 +592,11 @@ you have, checks it against the fingerprint, and keeps it. The viewer scrolls,
 zooms, shows the page number and saves a copy; when it cannot start, the
 system's PDF app opens the file.
 
+When everything on one of the computer's ports is unplugged, it leaves the tree
+and is not listed as disconnected; the log still has the unplug. What drops
+while its hub stays connected is listed as disconnected. This needs the system
+to say that the port is one you plug into.
+
 ## Testing several ports
 
 To test a setup on more than one of the computer's ports, unplug it and plug it

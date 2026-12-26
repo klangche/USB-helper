@@ -27,6 +27,7 @@ public sealed class SessionHistory(TimeProvider? clock = null)
     private readonly Dictionary<string, MissingDevice> seen = [];
     private readonly HashSet<string> gone = [];
     private readonly Dictionary<string, DateTimeOffset> reconnected = []; // When each came back (#543).
+    private readonly Dictionary<string, string> leftBehind = []; // What a move did not bring, and the port it moved to.
 
     /// <summary>Remembers everything in <paramref name="tree"/>. Call after enumerating and after each change.</summary>
     public void Record(IReadOnlyList<UsbNode> tree)
@@ -74,6 +75,23 @@ public sealed class SessionHistory(TimeProvider? clock = null)
         seen.Values.Where(device => UsbTree.Find(tree, device.Node.Id) == null).ToList();
 
     /// <summary>
+    /// <see cref="Missing"/> without what was on a computer port that is now empty: the whole setup was unplugged, which is
+    /// no dropout. What a move did not bring stays listed while something is on the port the setup moved to. Nothing is
+    /// forgotten: what comes back is still "reconnected".
+    /// </summary>
+    /// <param name="pairs">The two halves of each connector (<see cref="PortTesting.Pairs"/>), or null.</param>
+    public IReadOnlyList<MissingDevice> Dropped(IReadOnlyList<UsbNode> tree, IReadOnlyDictionary<string, string>? pairs = null)
+    {
+        var ports = PortTesting.Ports(tree, pairs);
+        // Only a port the system says the user plugs into: elsewhere an empty port does not say that anyone unplugged it.
+        var empty = ports.Where(each => each.Halves.Any(half => half.UserConnectable == true) && each.Halves.All(half => half.Children.Count == 0))
+            .SelectMany(each => each.Halves.Select(half => half.Id)).ToHashSet();
+        var occupied = ports.Where(each => each.Halves.Any(half => half.Children.Count > 0)).Select(each => each.Port.Id).ToHashSet();
+        return [.. Missing(tree).Where(device => !device.AncestorIds.Any(empty.Contains)
+            || (leftBehind.TryGetValue(device.Node.Id, out var to) && occupied.Contains(to)))];
+    }
+
+    /// <summary>
     /// Everything in <paramref name="tree"/> that disconnected and came back this session, at the port where it is
     /// now, however long it was gone, with when it came back last.
     /// </summary>
@@ -87,6 +105,13 @@ public sealed class SessionHistory(TimeProvider? clock = null)
     /// </summary>
     public void ApplyMove(SetupMove move)
     {
+        if (move.From.Id != move.To.Id)
+        {
+            foreach (var node in move.NotBack)
+            {
+                leftBehind[node.Id] = move.To.Id;
+            }
+        }
         foreach (var (before, after) in move.Pairs)
         {
             if (before != after)
@@ -109,6 +134,7 @@ public sealed class SessionHistory(TimeProvider? clock = null)
         seen.Clear();
         gone.Clear();
         reconnected.Clear();
+        leftBehind.Clear();
     }
 
     /// <summary>Forgets a missing or reconnected device, so it is no longer reported.</summary>
@@ -117,6 +143,7 @@ public sealed class SessionHistory(TimeProvider? clock = null)
         seen.Remove(id);
         gone.Remove(id);
         reconnected.Remove(id);
+        leftBehind.Remove(id);
     }
 
     private void RecordBelow(UsbNode hub, IReadOnlyList<string> ancestors, HashSet<string> present)

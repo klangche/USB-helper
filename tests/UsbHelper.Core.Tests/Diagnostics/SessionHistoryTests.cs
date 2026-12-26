@@ -183,6 +183,31 @@ public class SessionHistoryTests
         Assert.Equal("ROOT|port3", Assert.Single(history.Missing(gone)).PortId);
     }
 
+    private static IReadOnlyList<UsbNode> UserPorts(UsbNode? hub) =>
+        [Controller("C1", Hub("ROOT", hub, Device("MOUSE")).Connectable(true, true))];
+
+    // Linus's Mac, 2026-12-26: everything on a port unplugged is no dropout, in whatever order it goes.
+    [Fact]
+    public void WhatWasOnAPortThatIsNowEmptyIsNotListed()
+    {
+        var history = new SessionHistory();
+        history.Record(UserPorts(Hub("HUB", Device("KEYBOARD"))));
+        history.Record(UserPorts(Hub("HUB", (UsbNode?)null)));
+
+        Assert.Empty(history.Dropped(UserPorts(null)));
+        Assert.Equal(2, history.Missing(UserPorts(null)).Count); // Still remembered, so it comes back as "reconnected".
+    }
+
+    [Fact]
+    public void WhatDropsWhileItsPortStaysInUseIsListed()
+    {
+        var history = new SessionHistory();
+        history.Record(UserPorts(Hub("HUB", Device("KEYBOARD"))));
+        var noKeyboard = UserPorts(Hub("HUB", (UsbNode?)null));
+
+        Assert.Equal(["KEYBOARD"], history.Dropped(noKeyboard).Select(device => device.Node.Id));
+    }
+
     // #206: "Refresh and clear log" forgets disconnected and reconnected devices.
     [Fact]
     public void ResetForgetsMissingAndReconnectedDevices()

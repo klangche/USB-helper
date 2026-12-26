@@ -317,7 +317,8 @@ public class TreeByPortTests
     [Fact]
     public void ADroppedDockIsOneDisconnectedRow()
     {
-        var tree = MacDock();
+        // A port the system does not call one you plug into: what is on it stays listed when it is all gone.
+        var tree = Unsaid(MacDock());
         var viewModel = Loaded(tree);
         var root = tree[0].Children[0];
 
@@ -331,6 +332,25 @@ public class TreeByPortTests
         Assert.Equal("USB3.2 Hub + USB2.0 Hub (1DA0:901A, USB 2 + USB 3) (disconnected)", dropped.Text);
         Assert.True(dropped.IsDisconnected);
     }
+
+    // Linus's Mac, 2026-12-26: a Mac calls its ports ones you plug into, so an unplugged dock leaves nothing behind.
+    [Fact]
+    public void AnUnpluggedDockLeavesTheMacsTree()
+    {
+        var tree = MacDock();
+        var viewModel = Loaded(tree);
+        var root = tree[0].Children[0];
+
+        viewModel.Apply([.. root.Children.Select(port => new UsbChange(UsbChangeKind.Removed, root.Id, port with { Children = [] }))]);
+
+        Assert.Empty(viewModel.Disconnected);
+    }
+
+    private static IReadOnlyList<UsbNode> Unsaid(IReadOnlyList<UsbNode> tree) =>
+        [.. tree.Select(controller => controller with
+        {
+            Children = [.. controller.Children.Select(rootHub => rootHub with { Children = [.. rootHub.Children.Select(port => port with { UserConnectable = null })] })],
+        })];
 
     // #371: Ochno selected on the M1 Max: its max 5 hubs is marked on the dock's deepest hubs with the room left, once on
     // a hub shown with its other half, in the window, the text and the report.
