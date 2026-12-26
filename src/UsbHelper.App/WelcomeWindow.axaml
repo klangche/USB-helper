@@ -30,6 +30,26 @@
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="TextAlignment" Value="Center" />
       </Style>
+      <!-- A picture of the header button this choice sets, drawn as the header draws it; it is not a button of its own. -->
+      <Style Selector="Button.way Border.preview">
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="12,4" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="Width" Value="190" />
+        <Setter Property="Background" Value="{DynamicResource V2Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
+        <Setter Property="BorderThickness" Value="1" />
+      </Style>
+      <Style Selector="Button.way Border.preview.on">
+        <Setter Property="Background" Value="#007AFF" />
+        <Setter Property="BorderBrush" Value="#007AFF" />
+      </Style>
+      <Style Selector="Button.way Border.preview TextBlock">
+        <Setter Property="TextAlignment" Value="Left" />
+      </Style>
+      <Style Selector="Button.way Border.preview.on TextBlock">
+        <Setter Property="Foreground" Value="White" />
+      </Style>
     </StackPanel.Styles>
     <TextBlock Text="{x:Static res:Strings.WelcomeText}" TextWrapping="Wrap" />
     <UniformGrid Columns="2" ColumnSpacing="12">
@@ -41,7 +61,13 @@
             <Path Classes="accent" Data="M 69,17 H 91 V 28 H 69 Z M 77,22.5 A 3,3 0 1 0 83,22.5 A 3,3 0 1 0 77,22.5 M 8,72 A 11,13 0 0 1 30,72 M 8,70 H 13 V 82 H 8 Z M 25,70 H 30 V 82 H 25 Z M 136,66 A 8,8 0 0 1 152,66 V 74 A 8,8 0 0 1 136,74 Z M 144,60 V 67 M 144,58 V 50 H 114" />
           </Canvas>
           <TextBlock Text="{x:Static res:Strings.WelcomePersonal}" FontWeight="SemiBold" FontSize="15" />
-          <TextBlock Text="{x:Static res:Strings.WelcomePersonalText}" Opacity="0.8" FontSize="12" />
+          <TextBlock Text="{x:Static res:Strings.WelcomePersonalText}" Opacity="0.8" FontSize="12" MinHeight="68" />
+          <Border Classes="preview on" HorizontalAlignment="Center">
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="This computer" FontSize="11" Opacity="0.8" />
+              <TextBlock Text="Measured" FontWeight="Medium" />
+            </StackPanel>
+          </Border>
         </StackPanel>
       </Button>
       <Button x:Name="ProAvButton" Classes="way" Click="ProAvClick">
@@ -52,7 +78,13 @@
             <Path Classes="accent" Data="M 46,5 H 114 V 11 H 46 Z M 73,11 H 87 V 18 H 73 Z M 73,58 A 7,7 0 1 0 87,58 A 7,7 0 1 0 73,58" />
           </Canvas>
           <TextBlock Text="{x:Static res:Strings.WelcomeProAv}" FontWeight="SemiBold" FontSize="15" />
-          <TextBlock Text="{x:Static res:Strings.WelcomeProAvText}" Opacity="0.8" FontSize="12" />
+          <TextBlock Text="{x:Static res:Strings.WelcomeProAvText}" Opacity="0.8" FontSize="12" MinHeight="68" />
+          <Border Classes="preview" HorizontalAlignment="Center">
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="Compare against" FontSize="11" Opacity="0.6" />
+              <TextBlock Text="{x:Static res:Strings.SystemsAndComputers}" FontWeight="Medium" />
+            </StackPanel>
+          </Border>
         </StackPanel>
       </Button>
     </UniformGrid>

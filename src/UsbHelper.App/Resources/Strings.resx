@@ -2879,13 +2879,13 @@ This version keeps running.</value>
     <value>Personal troubleshooting</value>
   </data>
   <data name="WelcomePersonalText" xml:space="preserve">
-    <value>Checks this computer and what is plugged into it.</value>
+    <value>Checks the computer you are on and what is plugged into it: hubs, docks, cameras and audio. Use it when a device drops out or does not show up.</value>
   </data>
   <data name="WelcomeProAv" xml:space="preserve">
     <value>Pro AV</value>
   </data>
   <data name="WelcomeProAvText" xml:space="preserve">
-    <value>Simulates Windows and Mac guests in a bring-your-own-device room.</value>
+    <value>Judges a room setup as if a guest plugged in a Windows or Mac laptop. Use it to check a meeting room before guests bring their own.</value>
   </data>
   <data name="SettingsWelcome" xml:space="preserve">
     <value>Welcome guide</value>
