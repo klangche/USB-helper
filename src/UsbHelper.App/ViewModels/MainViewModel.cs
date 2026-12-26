@@ -1863,26 +1863,27 @@ public sealed class MainViewModel : ObservableObject
         : 0;
 
     /// <summary>
-    /// The HOST line of the raw tree, and its hover, when ticked systems add the computer's own hubs as "+1" (owner
-    /// 2026-12-25): the text names one or two systems with the same number, else says only the number, so it stays short;
-    /// the hover lists every system that adds. No hover, and the plain text, when nothing adds.
+    /// The HOST line (owner 2026-12-26): what the tree is, and the tiers the computer adds in front of it ("+1 Tier"), if any.
     /// </summary>
-    internal static (string Text, string? Tip) RawHost(IEnumerable<(string Name, int Hubs)> ticked)
+    private static string HostModeText(int simulated, bool measuring, int added)
     {
-        var adding = ticked.Where(each => each.Hubs > 0).Distinct().ToList();
-        if (adding.Count == 0)
+        var text = simulated == 0 ? (measuring ? Strings.HostModeThis : added > 0 ? Strings.HostModeRawAdds : Strings.HostModeRaw)
+            : measuring ? Strings.HostModeMixed
+            : simulated == 1 ? Strings.HostModeSimulated : Strings.HostModeSimulatedMany;
+        if (added == 0)
         {
-            return (Strings.HostModeRaw, null);
+            return text;
         }
-        string Format(string format, params object[] values) => string.Format(CultureInfo.CurrentCulture, format, values);
-        var max = adding.Max(each => each.Hubs);
-        var names = adding.Select(each => each.Name).Distinct().ToList();
-        var what = adding.Any(each => each.Hubs != max) ? Format(Strings.HostAddsUpTo, max)
-            : names.Count == 1 ? Format(Strings.HostAdds, names[0], max)
-            : names.Count == 2 ? Format(Strings.HostAdds, Format(Strings.HostAddsTwo, names[0], names[1]), max)
-            : Format(Strings.HostAddsMany, max);
-        return (Format(Strings.HostModeRawAdds, what),
-            string.Join(Environment.NewLine, adding.Select(each => Format(Strings.HostAdds, each.Name, each.Hubs))));
+        text = string.Format(CultureInfo.CurrentCulture, added == 1 ? Strings.HostTier : Strings.HostTiers, text, added);
+        return simulated == 0 && measuring ? string.Format(CultureInfo.CurrentCulture, Strings.HostReported, text) : text;
+    }
+
+    /// <summary>The raw tree's hover: what each ticked system adds; null when none does.</summary>
+    private static string? AddsTip(IEnumerable<(string Name, int Hubs)> ticked)
+    {
+        var lines = ticked.Where(each => each.Hubs > 0).Distinct()
+            .Select(each => string.Format(CultureInfo.CurrentCulture, Strings.HostAdds, each.Name, each.Hubs)).ToList();
+        return lines.Count == 0 ? null : string.Join(Environment.NewLine, lines);
     }
 
     /// <summary>File > Show log: opens the log window, which left the top bar for the export popup.</summary>
@@ -2746,15 +2747,12 @@ public sealed class MainViewModel : ObservableObject
             Roots[0].UpdateHost(HostLine(judged), judged, layout, lines, marks, placement, limits, Guide, TierLimitsFor, ComputerHubsFunc(judged));
         }
         var simulated = options.Count(option => option.Laptop != null);
-        var (rawText, addsTip) = simulated == 0 && !MeasuringComputer
-            ? RawHost(Checked.Select(option => (option.ChipLabel, ChipHubs(option.Profile))))
-            : (Strings.HostModeRaw, null);
+        // The number is what the rows show, so the HOST line can never disagree with them; collapsed rows count too.
+        var added = Flat(Roots[0]).Max(row => row.BarWithComputer - row.Tier) ?? 0;
         Roots[0].SetHostMode(
-            IsViewing ? string.Format(CultureInfo.CurrentCulture, Strings.HostModeFile, ViewingText) :
-            simulated == 0 ? (MeasuringComputer ? Strings.HostModeThis : rawText)
-            : MeasuringComputer ? Strings.HostModeMixed
-            : simulated == 1 ? Strings.HostModeSimulated : Strings.HostModeSimulatedMany,
-            simulated > 0, addsTip);
+            IsViewing ? string.Format(CultureInfo.CurrentCulture, Strings.HostModeFile, ViewingText) : HostModeText(simulated, MeasuringComputer, added),
+            simulated > 0,
+            simulated == 0 && !MeasuringComputer ? AddsTip(Checked.Select(option => (option.ChipLabel, ChipHubs(option.Profile)))) : null);
         foreach (var row in Flat(Roots[0]).Where(row => row.KindSymbol != null && row.DeviceKind != UsbDeviceKind.Neither))
         {
             row.KindLimits = KindLimits(row.DeviceKind);

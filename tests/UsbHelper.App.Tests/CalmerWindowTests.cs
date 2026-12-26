@@ -87,6 +87,7 @@ public class CalmerWindowTests
         Assert.All(measured, row => Assert.Equal(raw[row.Id].Tier, row.Tier));
         Assert.All(measured, row => Assert.Equal(row.Tier + 1, row.BarWithComputer));
         Assert.All(measured, row => Assert.Contains($"Tier {row.Tier}+1", row.TierText, StringComparison.Ordinal));
+        Assert.Equal("HOST - This computer +1 Tier reported", window.Roots[0].RowText);
     }
 
     // Controllers that measure different hidden hubs: no single number holds for every tier, so none is named.
