@@ -116,6 +116,7 @@ public partial class DesignShell : UserControl
         {
             width.Easing = open ? new CubicEaseOut() : new SettleEasing();
             width.Duration = RailMotion;
+            Morph.Run(open, TimeSpan.FromMilliseconds(360)); // the word runs on the same clock (it slows for recording itself)
         }
         // The content is part of the sheet: it is there while the sheet moves, and gone only when the sheet is in.
         if (open || StatusRail.Transitions == null)
