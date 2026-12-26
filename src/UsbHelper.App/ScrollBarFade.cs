@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace UsbHelper.App;
 
@@ -40,6 +41,11 @@ public sealed class ScrollBarFade
             timer = new DispatcherTimer { Interval = Stays };
             timer.Tick += (_, _) =>
             {
+                // A thumb held still is still being scrolled with: look again later.
+                if (bar.GetVisualDescendants().OfType<Thumb>().Any(thumb => thumb.Classes.Contains(":pressed")))
+                {
+                    return;
+                }
                 timer.Stop();
                 bar.Classes.Remove("scrolled");
             };
