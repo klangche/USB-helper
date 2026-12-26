@@ -2085,6 +2085,14 @@ public class MainViewModelTests
         var badges = viewModel.Roots.SelectMany(UsbHelper.App.Report.ReportRow.Of).SelectMany(row => row.Badges).ToList();
         Assert.Contains("4 dropped frames", badges);
         Assert.DoesNotContain("MST", badges);
+
+        // Several warnings: the tag stays short, the hover and the text tree say them all.
+        viewModel.Tests.Av.Warnings.Add((devices[0].Text, "Computer busy during the test"));
+        viewModel.Tests.WarningsChanged!();
+
+        Assert.Equal("4 dropped frames +1", devices[0].WarningBadge);
+        Assert.Equal("4 dropped frames, Computer busy during the test", devices[0].StatusText);
+        Assert.Contains("⚠ 4 dropped frames, Computer busy during the test", TreeText.Render(viewModel.Roots[0]), StringComparison.Ordinal);
     }
 
     [Fact]
