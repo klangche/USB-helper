@@ -2479,14 +2479,29 @@ This version keeps running.</value>
   <data name="TestsQualityNone" xml:space="preserve">
     <value>What it can do is not reported by the system.</value>
   </data>
-  <data name="TestsQualityGood" xml:space="preserve">
-    <value>Good for video conferencing.</value>
+  <data name="TestsQualityAudioStudio" xml:space="preserve">
+    <value>Its format is enough for video conferencing, broadcast and studio recording. It says nothing about how good the sound is.</value>
+  </data>
+  <data name="TestsQualityAudioBroadcast" xml:space="preserve">
+    <value>Its format is enough for video conferencing and broadcast. Studio recording often uses 96 kHz.</value>
+  </data>
+  <data name="TestsQualityAudioGood" xml:space="preserve">
+    <value>Its format is enough for video conferencing: speech comes through clearly. Broadcast usually uses 48 kHz.</value>
   </data>
   <data name="TestsQualityAudioPoor" xml:space="preserve">
-    <value>Too low for video conferencing (speech needs at least 16 kHz).</value>
+    <value>Too low for video conferencing: clear speech needs at least 16 kHz.</value>
+  </data>
+  <data name="TestsQualityCameraStudio" xml:space="preserve">
+    <value>Its format is enough for video conferencing, broadcast and 4K studio recording. It says nothing about how good the picture is.</value>
+  </data>
+  <data name="TestsQualityCameraBroadcast" xml:space="preserve">
+    <value>Its format is enough for video conferencing and Full HD broadcast. Studio recording often uses 4K.</value>
+  </data>
+  <data name="TestsQualityCameraGood" xml:space="preserve">
+    <value>Its format is enough for video conferencing: a 720p picture at 30 fps. Broadcast usually uses 1080p.</value>
   </data>
   <data name="TestsQualityCameraPoor" xml:space="preserve">
-    <value>Weak for video conferencing (below 720p at 30 fps).</value>
+    <value>Weak for video conferencing: it lists nothing at 720p and 30 fps or better.</value>
   </data>
   <data name="TestsQualityAudio" xml:space="preserve">
     <value>Up to {0:0.#} kHz. {1}</value>

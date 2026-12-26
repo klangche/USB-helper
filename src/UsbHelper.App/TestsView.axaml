@@ -137,6 +137,7 @@
             </Button>
           </Panel>
           <Panel Classes="v1only"><ComboBox ItemsSource="{Binding CameraChoices}" SelectedItem="{Binding RunCameraChoice}" HorizontalAlignment="Stretch" /></Panel>
+          <TextBlock Text="{Binding CameraQuality}" TextWrapping="Wrap" FontSize="12" />
           <Border Width="240" Height="135" Background="Black" CornerRadius="6" ClipToBounds="True" HorizontalAlignment="Left">
             <Panel>
               <Image Source="{Binding Preview}" IsVisible="{Binding ShowsRunPicture}" Stretch="Uniform" StretchDirection="DownOnly" />
@@ -144,14 +145,13 @@
                          Margin="8" VerticalAlignment="Center" TextAlignment="Center" />
             </Panel>
           </Border>
-          <TextBlock Text="{Binding CameraQuality}" TextWrapping="Wrap" FontSize="12" />
         </StackPanel>
       </Grid>
     </Border>
 
     <!-- What the speaker plays in the timed run: the music, or one recording made here, looped for the whole run. -->
     <Border x:Name="SoundCard" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="16,14"
-            DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
+            DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel" IsEnabled="{Binding RunSpeakerPicked}">
       <StackPanel Spacing="6" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
         <TextBlock Text="{x:Static res:Strings.TestsRunSoundTitle}" FontSize="18" FontWeight="SemiBold" />
         <StackPanel Orientation="Horizontal" Spacing="16">
