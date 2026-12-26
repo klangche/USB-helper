@@ -1,0 +1,186 @@
+using System.Globalization;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Media;
+using Avalonia.Rendering;
+using Avalonia.Threading;
+
+namespace UsbHelper.App;
+
+/// <summary>
+/// The hidden frame-time overlay (Ctrl+Shift+F, Cmd+Shift+F on macOS): frames per second and the longest gap between two
+/// frames as the UI thread sees them, which is what the animations get, plus Avalonia's own layout and render time graphs.
+/// It asks for every frame only while shown. The last five minutes of measuring are kept, one row a second, until the app
+/// closes, so they can be saved from the Export tab. A failure turns the overlay off instead of closing the app (#1209).
+/// </summary>
+internal sealed class FrameMeter(Window window, Panel host, Action<Exception> failed)
+{
+    private const int KeptSeconds = 300;
+
+    private readonly Queue<(TimeOnly Time, double Fps, double Worst, string State)> rows = new();
+    private readonly List<double> second = [];
+    private TimeSpan? secondStart;
+    private string state = "active";
+
+    private static readonly TimeSpan Kept = TimeSpan.FromSeconds(3);
+
+    private readonly Queue<(TimeSpan At, double Gap)> gaps = new();
+    private readonly TextBlock text = new() { Foreground = Brushes.White, FontSize = 14 };
+    private Border? box;
+    private TimeSpan? last;
+    private TimeSpan written;
+    private int run;
+
+    internal bool Shown => box != null;
+
+    internal string Text => text.Text ?? "";
+
+    /// <summary>Whether there is anything to save.</summary>
+    internal bool HasData => rows.Count > 0;
+
+    internal void Toggle()
+    {
+        try
+        {
+            Switch();
+        }
+        catch (Exception e)
+        {
+            Fail(e);
+        }
+    }
+
+    /// <summary>Turns the overlay off after a failure and reports it.</summary>
+    internal void Fail(Exception e)
+    {
+        run++;
+        Dispatcher.UIThread.UnhandledException -= Unhandled;
+        if (box != null)
+        {
+            host.Children.Remove(box);
+            box = null;
+        }
+        window.RendererDiagnostics.DebugOverlays = RendererDebugOverlays.None;
+        failed(e);
+    }
+
+    // An exception on the UI thread while measuring is taken as the overlay's: it goes off and the app stays.
+    private void Unhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        e.Handled = true;
+        Fail(e.Exception);
+    }
+
+    private void Switch()
+    {
+        run++; // A frame asked for before this toggle is ignored.
+        if (box != null)
+        {
+            Dispatcher.UIThread.UnhandledException -= Unhandled;
+            host.Children.Remove(box);
+            box = null;
+            window.RendererDiagnostics.DebugOverlays = RendererDebugOverlays.None;
+            return;
+        }
+        Dispatcher.UIThread.UnhandledException += Unhandled;
+        second.Clear();
+        secondStart = null;
+        gaps.Clear();
+        last = null;
+        text.Text = "Measuring";
+        box = new Border
+        {
+            Child = text,
+            Background = new SolidColorBrush(Color.Parse("#CC000000")),
+            Padding = new Thickness(8, 4),
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top,
+            IsHitTestVisible = false,
+        };
+        host.Children.Add(box);
+        window.RendererDiagnostics.DebugOverlays = RendererDebugOverlays.LayoutTimeGraph | RendererDebugOverlays.RenderTimeGraph;
+        Ask(run);
+    }
+
+    private void Ask(int asked) => window.RequestAnimationFrame(at =>
+    {
+        if (asked != run)
+        {
+            return;
+        }
+        try
+        {
+            Frame(at);
+            Ask(asked);
+        }
+        catch (Exception e)
+        {
+            Fail(e);
+        }
+    });
+
+    /// <summary>One frame at <paramref name="at"/>: the text shows the last three seconds, four times a second.</summary>
+    internal void Frame(TimeSpan at)
+    {
+        if (last is { } before)
+        {
+            var gap = (at - before).TotalMilliseconds;
+            gaps.Enqueue((at, gap));
+            Record(at, gap);
+        }
+        last = at;
+        while (gaps.Count > 0 && at - gaps.Peek().At > Kept)
+        {
+            gaps.Dequeue();
+        }
+        if (gaps.Count > 0 && at - written >= TimeSpan.FromMilliseconds(250))
+        {
+            written = at;
+            text.Text = string.Create(CultureInfo.InvariantCulture,
+                $"{1000 / gaps.Average(each => each.Gap):0} fps   worst frame {gaps.Max(each => each.Gap):0} ms (last 3 s)");
+        }
+    }
+
+    // One row a second. A second with any frame minimized or in the background is marked so; a pause of a second or
+    // more gets a row of its own, so it never hides inside an ordinary one.
+    private void Record(TimeSpan at, double gap)
+    {
+        if (gap >= 1000)
+        {
+            Close(at - TimeSpan.FromMilliseconds(gap));
+        }
+        var now = window.WindowState == WindowState.Minimized ? "minimized" : window.IsActive ? "active" : "background";
+        if (second.Count == 0 || now != "active")
+        {
+            state = gap >= 1000 && now == "active" ? "pause" : now;
+        }
+        second.Add(gap);
+        secondStart ??= at - TimeSpan.FromMilliseconds(gap);
+        if (at - secondStart.Value >= TimeSpan.FromSeconds(1))
+        {
+            Close(at);
+        }
+    }
+
+    private void Close(TimeSpan at)
+    {
+        if (second.Count == 0 || secondStart is not { } start || at <= start)
+        {
+            return;
+        }
+        rows.Enqueue((TimeOnly.FromDateTime(DateTime.Now), second.Count / (at - start).TotalSeconds, second.Max(), state));
+        while (rows.Count > KeptSeconds)
+        {
+            rows.Dequeue();
+        }
+        second.Clear();
+        secondStart = null;
+    }
+
+    /// <summary>The kept rows as CSV. It names the app's version and the operating system, nothing about the person or computer.</summary>
+    internal string Csv() => string.Create(CultureInfo.InvariantCulture,
+        $"# USB-helper {ViewModels.AppVersion.Current}, {System.Runtime.InteropServices.RuntimeInformation.OSDescription}, scaling {window.RenderScaling}\n")
+        + "time,fps,worst_frame_ms,window\n"
+        + string.Concat(rows.Select(row => string.Create(CultureInfo.InvariantCulture, $"{row.Time:HH\\:mm\\:ss},{row.Fps:0},{row.Worst:0},{row.State}\n")));
+}

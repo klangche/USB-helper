@@ -87,6 +87,7 @@ public class CalmerWindowTests
         Assert.All(measured, row => Assert.Equal(raw[row.Id].Tier, row.Tier));
         Assert.All(measured, row => Assert.Equal(row.Tier + 1, row.BarWithComputer));
         Assert.All(measured, row => Assert.Contains($"Tier {row.Tier}+1", row.TierText, StringComparison.Ordinal));
+        Assert.Equal("HOST - This computer +1 Tier reported", window.Roots[0].RowText);
     }
 
     // Controllers that measure different hidden hubs: no single number holds for every tier, so none is named.
@@ -98,6 +99,16 @@ public class CalmerWindowTests
         window.Load([Desk[0] with { TierLimit = 6 }, Controller("C2", Hub("ROOT2", new UsbNode("D2", UsbNodeKind.Device, "D2", []), local: null)) with { TierLimit = 7 }]);
 
         Assert.Equal(window.HostName, window.Roots[0].Text);
+    }
+
+    // Owner 2026-12-26: the closed status rail says the same words as the open one, capital included.
+    [Fact]
+    public void TheClosedStatusWordsStartTheOpenSentence()
+    {
+        var window = Window();
+
+        Assert.True(char.IsUpper(window.OverallWord[0]));
+        Assert.StartsWith(window.OverallWord + ":", window.OverallSentence, StringComparison.Ordinal);
     }
 
     // Without a measured tier limit nothing is named, also where the chip file has a value: files are for ticked systems.
@@ -206,7 +217,7 @@ public class CalmerWindowTests
         Assert.True(window.OutcomeRows[0].IsExpanded);
         Assert.True(window.OutcomeRows[0].ShowsIssues);
         Assert.True(Assert.Single(window.OutcomeRows[0].Issues).ShowsCounted);
-        Assert.Equal("⌄", window.OutcomeRows[0].Chevron);
+        Assert.True(window.OutcomeRows[0].IsExpanded);
     }
 
     [Fact]

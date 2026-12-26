@@ -187,16 +187,19 @@ the controller with the most connected hubs and devices (built-in hubs not
 counted) is selected; on a tie the first in the tree, and a controller that
 grows past it is selected. Clicking anything stops the following, and the
 ports stay as they are until you open or close them, or Refresh. The tree
-and the disconnected list always show everything. At start, the platform
-profile for the detected operating system and processor (for example
-`macos-apple-silicon` on an M-series Mac) is checked, and always Windows
-Intel and Windows AMD as well; uncheck them to judge by others. When the
-database has none of these, nothing is checked and every line is grey (not
-enough evidence). "This computer, measured", above the operating systems,
-is on at start; untick it to leave this computer out, so only the ticked
-systems are judged by the database: troubleshooting in general, not this
-computer. It is the same as "Ignore this computer" in Settings, which is
-kept between starts. Computer profiles are never checked
+and the disconnected list always show everything. At the first start only this
+computer is measured and nothing is ticked, and a welcome popup asks how you
+use the app; click a picture. **Personal troubleshooting** starts that way
+every time; closing the popup chooses it. **Pro AV** checks the same systems on every
+computer, without measuring this one: Windows Intel, Windows AMD and Mac M-series
+(`macos-apple-silicon`), and the platform profile for the detected operating
+system and processor when it is another one; uncheck them to judge by others.
+With "remember" on in Settings, the systems checked last time are used
+instead. When the database has none of these, nothing is checked and every
+line is grey (not enough evidence). "This computer, measured", above the
+operating systems, is on at start for Personal troubleshooting and off for
+Pro AV; tick it to judge this computer too.
+Computer profiles are never checked
 automatically. In the top bar, the philosophy menu (its button names the picked philosophy, for example "USB-Helper philosophy" or "PureLink philosophy") holds the philosophies (guides) on top (USB-Helper,
 then PureLink, Ochno, Unisynk and any other guide file, one at a time;
 USB-Helper is picked at start and the picked one is kept through restarts and updates, and a guide that is pending verification is not listed). USB Standard is not in the menu: USB-IF's limits are the hidden hardware base under every philosophy, not a
@@ -412,6 +415,12 @@ Dell Inc. Latitude 7450 (Hubs: 3, devices: 1, deepest tier: 5)
     `-- DELL U2723QE (HDMI)
 ```
 
+Closing the window (its close button or Alt+F4) asks **Minimize** or **Close**;
+tick "Always do this" to keep the answer. Settings, "When closing the window",
+holds the same choice (Ask, Close, Minimize). Exit, Quit, an update and a
+shutdown never ask. A minimized window stops the camera picture, the microphone
+bars and a recording; a timed test goes on.
+
 Each row has its badges in brackets (what a marked cable adds, such as "+2 hubs" or "+1 tier", "USB-C",
 "Display"), the result word after " - " and its notes in parentheses.
 
@@ -595,7 +604,8 @@ id, come back behind another of the computer's own ports, the app sees a move,
 not a disconnect, also when the unplug and the plug-in arrive as two changes:
 the tree follows the setup, nothing turns orange for "reconnected", and the
 status field says, for example, "The setup moved from Port 1 (USB-C, USB 3) to
-Port 2 (USB 2)." What did not come back is listed as missing, as usual. Two of
+Port 2 (USB 2)." What did not come back is listed as missing, and stops being listed as soon as it
+shows up where the setup is now, one for each of identical devices. Two of
 the computer's ports with the same name are told apart by their hub, for
 example "Port 1 on Root hub 2". On Windows the USB 2 and USB 3 halves of one
 connector count as one port, named after the USB 3 half, from the first time
@@ -773,7 +783,9 @@ source) says "Unlock codes are not available in this build".
 
 ## Settings
 
-File > Settings opens the settings. Each change is saved at once:
+File > Settings opens the settings. **Welcome guide**, at the top, opens the
+welcome popup again: Personal troubleshooting (this computer only) or Pro AV
+(Windows and Mac systems). Each change is saved at once:
 
 - **Test a philosophy file...** (#376) reads a philosophy file, for example one
   a manufacturer wrote, exactly as the database reads its philosophies. It says
@@ -798,9 +810,10 @@ File > Settings opens the settings. Each change is saved at once:
   came from, the commit and the other formats built in.
 - **Remember the checked profiles between starts** (off by default): on, the
   chips ticked and the philosophy picked in the philosophy menu are ticked and picked again
-  at the next start, instead of only the detected platform profile and
-  USB-Helper's guide. Computers are never checked at start. If no chip was
-  ticked, the detected platform profile is checked, as without the setting.
+  at the next start, instead of the default systems (Windows Intel, Windows AMD,
+  Mac M-series and the detected one) and USB-Helper's guide. Computers are never
+  checked at start. If no chip was ticked, the start is as without the
+  setting.
   Turning it off forgets them.
 - **Company name** and **Company logo** (only when unlocked): shown in the top
   bar and on the PDF report; the name is also in the exports. While locked

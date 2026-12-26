@@ -105,8 +105,8 @@ public sealed record ReportRow(
     string? PortType,
     IReadOnlyList<string> Notes)
 {
-    /// <summary>The grey badge before the tier: "Audio", "Camera" and so on; null when none.</summary>
-    public string? Kind { get; init; }
+    /// <summary>The icons before the tier, as in the window; empty when none.</summary>
+    public IReadOnlyList<KindGlyph> Icons { get; init; } = [];
 
     /// <summary>"Tier 3, 1 hub in front", as at the right of the window's row; null when the row has no tier.</summary>
     public string? Tier { get; init; }
@@ -152,8 +152,7 @@ public sealed record ReportRow(
         item.PortType,
         [.. new[] { item.DisplayNote, item.Counts }.OfType<string>()])
     {
-        // The kind word without "✎": the PDF font has no glyph for it.
-        Kind = item.TierText != null ? NodeViewModel.KindWord(item.DeviceKind) : null,
+        Icons = item.KindIcons,
         Tier = item.TierText,
         BarTier = item.BarTier,
         BarWithComputer = item.BarWithComputer,

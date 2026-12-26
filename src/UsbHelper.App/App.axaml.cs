@@ -38,7 +38,7 @@ public partial class App : Application
             {
                 RequestedThemeVariant = screenshot.Theme;
             }
-            var viewModel = Start(desktop);
+            var viewModel = Start(desktop, welcome: screenshot == null);
             if (screenshot is { Design: true })
             {
                 viewModel.Settings.ForceDesign();
@@ -53,7 +53,7 @@ public partial class App : Application
             if (screenshot != null)
             {
                 // #709: no update check, so no popup covers the window.
-                window.SaveScreenshotWhenLoaded(screenshot.File, desktop.Shutdown, screenshot.Tabs);
+                window.SaveScreenshotWhenLoaded(screenshot.File, desktop.Shutdown, screenshot.Tabs, screenshot.Example);
             }
             else if (viewModel.Update is { } update) // not on unsupported systems or in the Store app (#721)
             {
@@ -129,7 +129,7 @@ public partial class App : Application
     // Startup (#86): the window shows at once; the database, the USB tree and the displays are read after it, off the UI
     // thread, each with its stage in the window. Then the app follows changes. The only place that picks the operating
     // system's detection.
-    private static MainViewModel Start(IClassicDesktopStyleApplicationLifetime desktop)
+    private static MainViewModel Start(IClassicDesktopStyleApplicationLifetime desktop, bool welcome)
     {
         var log = new EventLog();
         // Every line also goes to the log on disk, so a crash leaves it behind.
@@ -156,18 +156,30 @@ public partial class App : Application
         var kind = OperatingSystem.IsMacOS() ? UpdateKind.MacOs : OperatingSystem.IsLinux() ? UpdateKind.Linux : UpdateKinds.For(UpdateKinds.TopFolder(AppContext.BaseDirectory), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), UpdateKinds.IsPackaged());
         // macOS (#450): the app replaces itself from the next .dmg, unless its bundle's folder is not writable.
         var bundle = kind == UpdateKind.MacOs ? MacOsInstall.Bundle(AppContext.BaseDirectory) : null;
-        var cannotInstall = kind == UpdateKind.MacOs ? MacOsInstall.CannotReplace(bundle) : null;
+        var cannotInstall = kind switch
+        {
+            UpdateKind.MacOs => MacOsInstall.CannotReplace(bundle),
+            // Linux (#1096): the folder install.sh made is replaced from the next .tar.gz.
+            UpdateKind.Linux => LinuxInstall.CannotReplace(AppContext.BaseDirectory),
+            _ => null,
+        };
         log.Add(kind switch
         {
             UpdateKind.Msi => "Installed by the .msi; updates use the .msi",
             UpdateKind.MacOs when cannotInstall == null => "macOS app; updates use the .dmg",
             UpdateKind.MacOs => $"macOS app; updates open the release page: {cannotInstall}",
             UpdateKind.Store => "Microsoft Store app; the Store updates it",
-            UpdateKind.Linux => "Linux app; updates open the release page",
+            UpdateKind.Linux when cannotInstall == null => "Linux app; updates use the .tar.gz",
+            UpdateKind.Linux => $"Linux app; updates open the release page: {cannotInstall}",
             _ => "Portable; updates open the release page",
         });
         // The script reports a failed install, after this app had quit, through a file the next start reads.
-        var lastFailure = kind == UpdateKind.MacOs ? MacOsInstall.TakeFailure(MacOsUpdateFolder) : null;
+        var lastFailure = kind switch
+        {
+            UpdateKind.MacOs => MacOsInstall.TakeFailure(MacOsUpdateFolder),
+            UpdateKind.Linux => MacOsInstall.TakeFailure(UpdateFolder),
+            _ => null,
+        };
         if (lastFailure != null)
         {
             log.Add($"The last update could not be installed: {lastFailure}");
@@ -176,8 +188,9 @@ public partial class App : Application
         settings.AppUpdates = kind != UpdateKind.Store;
         var viewModel = new MainViewModel(platform.ReadIdentity(), platform.ReadMonitors, log, settings)
         {
+            ReadsDisplaysInBackground = true,
             Update = kind == UpdateKind.Store ? null : new UpdateViewModel(http, AppVersion.Current, kind, kind == UpdateKind.MacOs ? MacOsUpdateFolder : UpdateFolder,
-                file => Install(file, bundle, desktop), page => OpenPage(page, desktop, log), log, UpdateCheckTimeout, settings, cannotInstall, lastFailure),
+                file => Install(kind, file, bundle, desktop), page => OpenPage(page, desktop, log), log, UpdateCheckTimeout, settings, cannotInstall, lastFailure),
         };
         if (viewModel.Update is { } update)
         {
@@ -199,6 +212,7 @@ public partial class App : Application
         }
         // #341: "Restart" starts the installed version, then this one closes.
         viewModel.RestartRequested = () => Restart(desktop, log);
+        viewModel.WelcomeAtStart = welcome && settings.Usage == null; // before the database fills in the ticks
         var databaseUpdate = new DatabaseUpdate(http, AppVersion.Current, cache, viewModel, log, DatabaseUpdateTimeout, settings, EmbeddedDatabase.Version());
         _ = LoadInBackground(viewModel, log, desktop, platform, cache, databaseUpdate);
         return viewModel;
@@ -244,9 +258,10 @@ public partial class App : Application
     // Runs the downloaded .msi, which upgrades this install in place and starts the new version when it is done (#124,
     // #147), or on macOS the script that swaps in the app from the .dmg once this one has quit (#450); then closes this
     // app so its files can be replaced.
-    private static void Install(string file, string? bundle, IClassicDesktopStyleApplicationLifetime desktop)
+    private static void Install(UpdateKind kind, string file, string? bundle, IClassicDesktopStyleApplicationLifetime desktop)
     {
-        var start = bundle != null ? MacOsInstall.StartInfo(Environment.ProcessId, file, bundle) : MsiInstall.StartInfo(file);
+        var start = kind == UpdateKind.Linux ? LinuxInstall.StartInfo(Environment.ProcessId, file, AppContext.BaseDirectory.TrimEnd('/'))
+            : bundle != null ? MacOsInstall.StartInfo(Environment.ProcessId, file, bundle) : MsiInstall.StartInfo(file);
         Process.Start(start)!.Dispose();
         desktop.Shutdown();
     }

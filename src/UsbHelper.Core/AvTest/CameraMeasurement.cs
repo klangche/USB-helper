@@ -43,6 +43,9 @@ public static class CameraFrameAnalysis
     /// <summary>Min and max are rates counted over at least this many seconds, never from a single gap.</summary>
     public const double RateSpan = 1;
 
+    /// <summary>How often the live numbers are worked out: they cover every frame since the camera was opened, so less often the more there are.</summary>
+    public static double LiveEveryMs(int frames) => 500 + (frames / 100.0);
+
     /// <summary>The numbers since the camera was opened, for the live meter.</summary>
     public static CameraLive Live(IReadOnlyList<double> frameTimes)
     {

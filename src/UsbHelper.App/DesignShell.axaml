@@ -12,6 +12,9 @@
   <UserControl.Resources>
     <!-- The V2 look (owner 2026-12-21): a soft canvas with white rounded surfaces, thin lines and quiet shadows, in light and dark. -->
     <ResourceDictionary>
+    <!-- Tests and Log reach the card's right edge for their scrollbar; their content keeps 36 px from it, as on the left. -->
+    <Thickness x:Key="TestsPageMargin">12,12,36,12</Thickness>
+    <Thickness x:Key="LogPageMargin">12,12,0,12</Thickness>
     <!-- The header choices open as popups in the middle of the window, not as drop-down lists. -->
           <Flyout x:Key="GuidesFlyout" Placement="Center">
             <ItemsControl ItemsSource="{Binding Guides}" MinWidth="560">
@@ -24,7 +27,7 @@
                             ToolTip.Tip="{x:Static res:Strings.ProAvTip}">
                       <TextBlock Text="{x:Static res:Strings.ProAvMark}" Foreground="White" FontSize="8" FontWeight="SemiBold" />
                     </Border>
-                    <Button Content="ⓘ" IsVisible="{Binding HasInfo}" Padding="2,0" Background="Transparent" BorderThickness="0"
+                    <Button Classes="plain" Content="ⓘ" IsVisible="{Binding HasInfo}" Padding="2,0" Background="Transparent" BorderThickness="0"
                             VerticalAlignment="Center" ToolTip.Tip="{Binding Detail}" AutomationProperties.Name="{x:Static res:Strings.GuideInfoButtonTip}"
                             AutomationProperties.HelpText="{Binding Detail}">
                       <Button.Flyout>
@@ -89,7 +92,7 @@
             BorderBrush="{DynamicResource V2Line}" BorderThickness="0,0,1,0">
       <DockPanel>
       <!-- Refresh: plain text with its keys, at the bottom. Close file while a report is open. -->
-      <Button DockPanel.Dock="Bottom" Classes="refresh" Command="{Binding RefreshOrCloseCommand}" Click="RefreshPulse">
+      <Button DockPanel.Dock="Bottom" Classes="refresh plain" Command="{Binding RefreshOrCloseCommand}" Click="RefreshPulse">
         <TextBlock x:Name="RefreshLabel" Text="{Binding RefreshOrCloseLabel}">
           <TextBlock.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.2" /></Transitions></TextBlock.Transitions>
         </TextBlock>
@@ -97,6 +100,8 @@
       <StackPanel Spacing="2">
         <TextBlock Text="USB Helper" FontSize="18" FontWeight="Bold" Margin="12,4,0,16" />
         <ListBox x:Name="Nav" Classes="nav" SelectedIndex="{Binding #Tabs.SelectedIndex, Mode=TwoWay}">
+          <!-- Five fixed pages, never virtualized: on a Mac the last one, Settings, was missing (owner 2026-12-25). -->
+          <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
           <ListBoxItem>
             <DockPanel>
               <!-- The overall status colour; it blinks when the result got worse while another tab is open. -->
@@ -166,53 +171,65 @@
           <TextBlock Text="{x:Static res:Strings.SystemsAndComputers}" FontWeight="Medium" />
         </StackPanel>      </Button>
       <!-- "This computer" is the most visible control in the header (owner 2026-12-21): a solid accent button when on, an outline when off. A highlight, no checkbox. -->
-      <!-- The label says the state, "not measured" or "measured"; the button keeps one size. -->
-      <ToggleButton Classes="thiscomputer" Width="236" IsChecked="{Binding IncludeThisComputer}" ToolTip.Tip="{x:Static res:Strings.IncludeThisComputerTip}" VerticalAlignment="Center"
-                    HorizontalContentAlignment="Center">
-        <Panel>
-          <TextBlock Classes="notmeasured" Text="This computer, not measured" FontWeight="Medium" HorizontalAlignment="Center" />
-          <TextBlock Classes="measured" Text="{x:Static res:Strings.IncludeThisComputer}" FontWeight="Medium" HorizontalAlignment="Center" />
-        </Panel>
+      <!-- Two lines like the two buttons beside it (owner 2026-12-24): what it is, then the state. One width in both states. -->
+      <ToggleButton Classes="thiscomputer" Width="160" IsChecked="{Binding IncludeThisComputer}" ToolTip.Tip="{x:Static res:Strings.IncludeThisComputerTip}" VerticalAlignment="Center"
+                    HorizontalContentAlignment="Left">
+        <ToggleButton.Styles>
+          <!-- A screen reader reads the two lines as one sentence. -->
+          <Style Selector="ToggleButton.thiscomputer">
+            <Setter Property="AutomationProperties.Name" Value="This computer, not measured" />
+          </Style>
+          <Style Selector="ToggleButton.thiscomputer:checked">
+            <Setter Property="AutomationProperties.Name" Value="{x:Static res:Strings.IncludeThisComputer}" />
+          </Style>
+        </ToggleButton.Styles>
+        <StackPanel>
+          <TextBlock Text="This computer" FontSize="11" Opacity="0.6" />
+          <Panel>
+            <TextBlock Classes="notmeasured" Text="Not measured" FontWeight="Medium" />
+            <TextBlock Classes="measured" Text="Measured" FontWeight="Medium" />
+          </Panel>
+        </StackPanel>
       </ToggleButton>
       </StackPanel>
-      <TextBlock Text="{Binding DetectedComputer}" FontSize="13" Opacity="0.8" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      <TextBlock Text="{Binding DetectedComputer}" FontSize="13" Opacity="0.8" VerticalAlignment="Center" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" />
     </DockPanel>
     </DockPanel>
 
     <!-- The overall status, always in view and full height (owner 2026-12-21): a slim rail that opens to a panel. Closed, it shows only the arrow and a click
-         anywhere on it opens it; open, only the arrow closes it (owner 2026-12-23).
+         anywhere on it opens it; open, the arrow or anywhere along the right edge closes it (owner 2026-12-25).
          It starts closed. -->
     <!-- The slot keeps the closed rail's width; the open panel grows to the left, over the content, and never pushes it (owner 2026-12-21). -->
     <Panel x:Name="RailSlot" DockPanel.Dock="Right" Width="64" ZIndex="20">
     <Border x:Name="StatusRail" HorizontalAlignment="Right" VerticalAlignment="Stretch" Width="44" Padding="8,8" Margin="0,0,16,16" CornerRadius="20"
             Background="{DynamicResource V2Surface}" BorderBrush="{DynamicResource V2Line}" BorderThickness="1"
             PointerReleased="RailReleased">
+      <Panel>
+      <!-- Open, the whole right edge closes the panel too, beside the content and its scrollbar. Nothing shows: the arrow
+           button is the visible control, and the keyboard's and screen reader's one (owner 2026-12-25). -->
+      <Border x:Name="RailEdge" IsVisible="False" Width="24" HorizontalAlignment="Right" Margin="0,-8,-8,-8" Background="Transparent"
+              PointerReleased="RailEdgeReleased" />
       <Border ClipToBounds="True"><DockPanel>
-        <ToggleButton x:Name="RailToggle" Classes="railtoggle" DockPanel.Dock="Top" HorizontalAlignment="Right" IsChecked="False"
-                      Click="RailToggleClicked" AutomationProperties.Name="Overall status" ToolTip.Tip="Overall status">
-          <Path x:Name="RailArrow" Width="7" Height="12" Stretch="Uniform" Stroke="{DynamicResource SystemControlForegroundBaseMediumBrush}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center" Data="M 7,2 L 3,6 L 7,10" />
-        </ToggleButton>
-        <!-- The whole status lives here: the overall result, then everything the Results area has (status per system, hubs, devices and tiers, findings with Clear). -->
-        <DockPanel x:Name="RailOpen" IsVisible="False" Width="400" Margin="6,4,0,0">
-          <TextBlock DockPanel.Dock="Top" Text="Overall status" FontWeight="Medium" FontSize="13" Opacity="0.6" Margin="0,0,0,6" />
-          <Border DockPanel.Dock="Top" CornerRadius="12" Padding="12,8" Margin="0,0,0,8"
-                  Background="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}">
-            <TextBlock Text="{Binding OverallText}" Foreground="White" FontWeight="Medium" FontSize="15" TextWrapping="Wrap" />
-          </Border>
+        <Panel DockPanel.Dock="Top">
+          <TextBlock x:Name="RailTitle" Text="Overall status" FontWeight="Medium" FontSize="13" Opacity="0" Margin="6,0,0,0"
+                     HorizontalAlignment="Left" VerticalAlignment="Center" TextWrapping="NoWrap" IsHitTestVisible="False" />
+          <ToggleButton x:Name="RailToggle" Classes="railtoggle" HorizontalAlignment="Right" IsChecked="False"
+                        Click="RailToggleClicked" AutomationProperties.Name="Overall status">
+            <Path x:Name="RailArrow" Width="7" Height="12" Stretch="Uniform" Stroke="{DynamicResource SystemControlForegroundBaseMediumBrush}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center" Data="M 7,2 L 3,6 L 7,10" />
+          </ToggleButton>
+        </Panel>
+        <!-- One object in both states: closed a capsule with the word under it, open the status bar (owner 2026-12-25). -->
+        <app:StatusMorph x:Name="Morph" DockPanel.Dock="Top" Margin="0,4,0,8" Word="{Binding OverallWord}" Text="{Binding OverallSentence}"
+                         Fill="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
+        <!-- The whole status lives here: the overall result, then everything the Results area has (status per system, hubs, devices and tiers, findings with Clear).
+             It starts at the panel's moving edge, so it is pushed out and in with it, like a drawer. -->
+        <DockPanel x:Name="RailOpen" IsVisible="False" Width="400" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Stretch">
           <TextBlock DockPanel.Dock="Top" Text="{Binding ProfileMenuText}" Opacity="0.8" TextWrapping="Wrap" />
           <TextBlock DockPanel.Dock="Top" Text="{Binding DetectedComputer}" Opacity="0.8" TextWrapping="Wrap" Margin="0,0,0,8" />
           <app:ResultsArea x:Name="Results" />
         </DockPanel>
-        <StackPanel x:Name="RailClosed" Spacing="8" HorizontalAlignment="Center" Margin="0,6,0,0">
-          <Ellipse Width="12" Height="12" HorizontalAlignment="Center" Fill="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
-          <!-- The status word, turned 90 degrees so it reads down the slim rail. -->
-          <LayoutTransformControl HorizontalAlignment="Center" Margin="0,8,0,0">
-            <LayoutTransformControl.LayoutTransform><RotateTransform Angle="90" /></LayoutTransformControl.LayoutTransform>
-            <TextBlock Text="{Binding OverallWord}" FontWeight="SemiBold" FontSize="15"
-                       Foreground="{Binding OverallColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
-          </LayoutTransformControl>
-        </StackPanel>
       </DockPanel></Border>
+      </Panel>
     </Border>
     </Panel>
 
@@ -225,8 +242,8 @@
         <DockPanel>
           <!-- The tree with the results beside it; the tier bar on each row replaces the visual overview (owner 2026-12-21). -->
           <DockPanel x:Name="ListView">
-            <TextBlock DockPanel.Dock="Top" Text="{Binding LoadingStage}" IsVisible="{Binding IsLoading}" Margin="0,0,0,8" />
-            <TextBlock DockPanel.Dock="Top" Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <TextBlock DockPanel.Dock="Top" Text="{Binding LoadingStage}" IsVisible="{Binding IsLoading}" Margin="0,0,24,8" />
+            <TextBlock DockPanel.Dock="Top" Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Margin="0,0,24,8" />
             <app:TreeArea />
           </DockPanel>
         </DockPanel>
@@ -238,41 +255,30 @@
         <app:LogView DataContext="{Binding Log}" />
       </TabItem>
       <TabItem Header="Export" FontSize="14">
-        <StackPanel Spacing="8" HorizontalAlignment="Stretch" MaxWidth="800">
-          <ContentControl x:Name="ExportHost" HorizontalContentAlignment="Stretch" />
-          <TextBlock x:Name="ExportResultLine" TextWrapping="Wrap" />
-        </StackPanel>
+        <!-- Starts at the left like every other page; at most 800 wide. It scrolls when the window is low. -->
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="0,0,36,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MaxWidth="800" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Spacing="8">
+            <!-- The form has its own 16 px inside; pages have 12. -->
+            <ContentControl x:Name="ExportHost" HorizontalContentAlignment="Stretch" Margin="-4,-4,0,0" />
+            <TextBlock x:Name="ExportResultLine" TextWrapping="Wrap" Margin="12,0" />
+            <!-- Only after the hidden frame overlay has measured something (#1209). -->
+            <Button x:Name="SaveFramesButton" Content="{x:Static res:Strings.SaveFrameData}" Click="SaveFramesClick" IsVisible="False" Margin="12,0" />
+          </StackPanel>
+        </Grid>
+        </ScrollViewer>
       </TabItem>
       <TabItem Header="Settings" FontSize="14">
         <ScrollViewer>
-          <StackPanel Spacing="10" HorizontalAlignment="Stretch" MaxWidth="1000">
-            <!-- Updates and licence live in Settings in this design, not in the Help menu. -->
-            <StackPanel Margin="16,8,16,0" Spacing="6">
-              <TextBlock Text="Updates" FontWeight="SemiBold" />
-              <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding Update, Converter={x:Static ObjectConverters.IsNotNull}}">
-                <Button Content="{x:Static res:Strings.MenuCheckForUpdates}" Command="{Binding Update.CheckNow}" />
-                <TextBlock Text="{Binding Update.Message}" VerticalAlignment="Center" Opacity="0.8" TextWrapping="Wrap" />
-              </StackPanel>
-              <TextBlock Text="Licence" FontWeight="SemiBold" Margin="0,8,0,0" />
-              <StackPanel Orientation="Horizontal" Spacing="12">
-                <Button Content="{Binding Unlock.MenuText}" Command="{Binding UnlockCommand}" />
-                <TextBlock Text="{Binding Unlock.UnlockedText}" IsVisible="{Binding Unlock.FeaturesUnlocked}" VerticalAlignment="Center" Opacity="0.8" />
-              </StackPanel>
-            </StackPanel>
-            <!-- Light or dark: follow the system (the default), or choose. -->
-            <StackPanel Margin="16,8,16,0" Spacing="6">
-              <TextBlock Text="Appearance" FontWeight="SemiBold" />
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <RadioButton Classes="chip" GroupName="ColorMode" Content="Follow system" IsChecked="{Binding Settings.FollowsSystem, Mode=TwoWay}" />
-                <RadioButton Classes="chip" GroupName="ColorMode" Content="Light" IsChecked="{Binding Settings.IsLightMode, Mode=TwoWay}" />
-                <RadioButton Classes="chip" GroupName="ColorMode" Content="Dark" IsChecked="{Binding Settings.IsDarkMode, Mode=TwoWay}" />
-              </StackPanel>
-            </StackPanel>
-            <ContentControl x:Name="SettingsHost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" />
+          <StackPanel Spacing="10" HorizontalAlignment="Stretch" MaxWidth="1000" Margin="0,0,24,0">
+            <ContentControl x:Name="SettingsHost" Margin="-6,-4,0,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" />
             <!-- About is the last section of Settings (owner 2026-12-21). -->
-            <TextBlock x:Name="AboutHeading" Text="About" FontWeight="SemiBold" Margin="16,16,16,0" />
+            <TextBlock x:Name="AboutHeading" Text="About" FontSize="15" FontWeight="SemiBold" Margin="12,0,12,0" />
             <!-- About uses the width: the app on the left, the licence and notes on the right. -->
-            <Border x:Name="AboutHost" Margin="16,0,16,16" Padding="28" CornerRadius="14" HorizontalAlignment="Stretch"
+            <Border x:Name="AboutHost" Margin="12,0,12,16" Padding="28" CornerRadius="14" HorizontalAlignment="Stretch"
                     Background="{DynamicResource V2Side}" BorderBrush="{DynamicResource V2Line}" BorderThickness="1">
               <Grid ColumnDefinitions="Auto,40,*" x:DataType="vm:AboutViewModel">
                 <StackPanel Spacing="12" Width="240">
@@ -280,7 +286,7 @@
                     <Image Source="/Assets/usb-helper.ico" Width="56" Height="56" />
                   </Border>
                   <TextBlock Text="{Binding Name}" FontSize="24" FontWeight="SemiBold" />
-                  <SelectableTextBlock Text="{Binding VersionText}" Opacity="0.8" />
+                  <app:VersionLine Opacity="0.8" />
                   <SelectableTextBlock Text="{Binding DatabaseText}" Opacity="0.8" ToolTip.Tip="{Binding DatabaseDetail}" />
                   <HyperlinkButton Content="{Binding Repository}" NavigateUri="{Binding Repository}" Padding="0" />
                 </StackPanel>

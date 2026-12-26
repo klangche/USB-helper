@@ -9,7 +9,29 @@ permissions:
   contents: read
 
 jobs:
+  # Which systems this pull request can affect (release/needs-build.sh), so no runner is spent on the others. A release
+  # pull request (to main) builds everything. If this job fails, the builds run.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      windows: ${{ steps.changes.outputs.windows }}
+      mac: ${{ steps.changes.outputs.mac }}
+      linux: ${{ steps.changes.outputs.linux }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      # The checkout is the merge commit: its first parent is the base branch.
+      - id: changes
+        if: github.event_name == 'pull_request' && github.base_ref != 'main'
+        shell: bash
+        run: git diff --no-renames --name-only HEAD^1 HEAD | release/needs-build.sh | tee -a "$GITHUB_OUTPUT"
+
   build:
+    needs: changes
+    # A skipped job still passes its required check.
+    if: ${{ !cancelled() && needs.changes.outputs.windows != 'false' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -66,9 +88,40 @@ jobs:
           name: win-x64
           path: win-x64
 
+  # Linux (#1096): tests, a package and the install script. A release pull request to main skips it until Linux ships,
+  # so Windows and macOS never wait for it.
+  linux:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.linux != 'false' && (github.base_ref != 'main' || vars.USBH_LINUX_SHIPS == 'true') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: bash release/database.sh
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - run: dotnet restore --locked-mode
+
+      - run: dotnet test --no-restore -c Release --blame-hang-timeout 5m
+        timeout-minutes: 20
+
+      - name: Publish, package and test the install script
+        run: |
+          dotnet publish src/UsbHelper.App --no-restore -c Release -f net10.0 -r linux-x64 --self-contained -p:DebugType=none -o publish
+          package=$(release/linux/package.sh publish 0.0.0 x64 package)
+          release/linux/install.test.sh "$package"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-x64
+          path: package
+
   screenshots:
     needs: build
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    if: ${{ !cancelled() && needs.build.result != 'skipped' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     uses: ./.github/workflows/screenshots-publish.yml
     permissions:
       contents: write
@@ -77,6 +130,7 @@ jobs:
   # Windows on ARM64 (#192): the tests natively, then the shipped win-x64 build started through emulation.
   windows-arm:
     needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: windows-11-arm
     steps:
       - uses: actions/checkout@v7
@@ -107,7 +161,7 @@ jobs:
       - name: Print detected USB tree
         run: dotnet run --project src/UsbHelper.Cli -c Release --no-restore
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: win-x64
           path: win-x64

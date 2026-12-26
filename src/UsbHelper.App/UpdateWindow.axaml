@@ -13,11 +13,20 @@
     <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
     <TextBlock Text="{Binding Note}" TextWrapping="Wrap" Opacity="0.7"
                IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
-    <TextBlock Text="{Binding Status}" TextWrapping="Wrap"
-               IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <!-- #1202: the popup keeps one size. The status has a fixed height (a longer one scrolls), and each button is as wide
+         as its Label, whatever it reads. -->
+    <ScrollViewer Height="60">
+      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+    </ScrollViewer>
     <WrapPanel HorizontalAlignment="Right">
-      <Button Content="{Binding StableText}" Command="{Binding UpdateToStable}" IsEnabled="{Binding CanPick}"
-              IsVisible="{Binding StableText, Converter={x:Static ObjectConverters.IsNotNull}}" Margin="0,0,8,0" />
+      <Button Command="{Binding UpdateToStable}" IsEnabled="{Binding CanPickStable}"
+              IsVisible="{Binding StableText, Converter={x:Static ObjectConverters.IsNotNull}}" Margin="0,0,8,0">
+        <Panel>
+          <TextBlock Text="{Binding StableLabel}" Opacity="0" />
+          <TransitioningContentControl Content="{Binding StableText}" HorizontalAlignment="Center"
+                                       PageTransition="{x:Static app:UpdateWindow.LabelFade}" />
+        </Panel>
+      </Button>
       <!-- #511: one button per newer beta line (0.12.x, 0.11.x, ...), newest line first. -->
       <ItemsControl ItemsSource="{Binding BetaChoices}" IsEnabled="{Binding CanPick}">
         <ItemsControl.ItemsPanel>
@@ -27,14 +36,21 @@
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:UpdateChoice">
-            <Button Content="{Binding Text}" Command="{Binding Choose}" Margin="0,0,8,0" />
+            <Button Command="{Binding Choose}" IsEnabled="{Binding IsEnabled}" Margin="0,0,8,0">
+              <Panel>
+                <TextBlock Text="{Binding Label}" Opacity="0" />
+                <TransitioningContentControl Content="{Binding Text}" HorizontalAlignment="Center"
+                                       PageTransition="{x:Static app:UpdateWindow.LabelFade}" />
+              </Panel>
+            </Button>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
       <Button Content="{Binding CloseText}" Command="{Binding Skip}" IsEnabled="{Binding CanChoose}" IsVisible="{Binding CanChoose}"
-              IsCancel="True" />
+              IsCancel="True" MinWidth="100" HorizontalContentAlignment="Center" />
       <!-- #489: while an update downloads, Cancel stops it and this version keeps running. -->
-      <Button Content="{x:Static res:Strings.UpdateCancel}" Command="{Binding Cancel}" IsVisible="{Binding CanCancel}" />
+      <Button Content="{x:Static res:Strings.UpdateCancel}" Command="{Binding Cancel}" IsVisible="{Binding CanCancel}"
+              MinWidth="100" HorizontalContentAlignment="Center" />
     </WrapPanel>
   </StackPanel>
 </app:InAppDialog>

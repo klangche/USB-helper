@@ -7,9 +7,7 @@
              xmlns:res="using:UsbHelper.App.Resources"
              x:Class="UsbHelper.App.TreeArea"
              x:DataType="vm:MainViewModel">
-      <DockPanel>
-        <!-- The ruler's numbers above the bars (new design only). -->
-        <app:TierBar DockPanel.Dock="Top" IsHeader="True" Lines="{Binding Roots[0].BarLines}" Width="126" HorizontalAlignment="Right" Margin="0,0,8,0" />
+      <Grid ClipToBounds="True">
         <TreeView ItemsSource="{Binding Roots}" SelectedItem="{Binding SelectedNode}" x:Name="Tree" ContextRequested="OpenCableMark"
                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <TreeView.Styles>
@@ -57,6 +55,11 @@
             <Style Selector="ToggleButton.expander:pointerover /template/ Border#box">
               <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
             </Style>
+            <!-- No hover or selection colour on the HOST header (owner 2026-12-25): it also showed the ruler's columns as boxes. -->
+            <Style Selector="TreeViewItem.host /template/ Border#PART_LayoutRoot">
+              <Setter Property="Background" Value="Transparent" />
+              <Setter Property="Focusable" Value="False" />
+            </Style>
             <Style Selector="TextBlock.collapsed">
               <Setter Property="FontWeight" Value="Bold" />
             </Style>
@@ -103,10 +106,10 @@
               <DockPanel Height="24" ToolTip.Tip="{Binding RowTip}"
                          Background="{Binding RowTint, Converter={x:Static app:HexBrushConverter.Instance}}">
                 <app:TreeLines DockPanel.Dock="Left" Guides="{Binding Guides}" DisplayGuide="{Binding HasDisplayGuide}" HasLine="{Binding HasLine}" IsLast="{Binding IsLastRow}"
-                               HasChildren="{Binding ShowsChildren}" HasStatus="{Binding HasStatus}" IsDashed="{Binding IsUserMarked}"
+                               HasChildren="{Binding ShowsChildren}" NoNode="{Binding NoUsbLine}" HasStatus="{Binding HasStatus}" IsDashed="{Binding IsUserMarked}"
                                TrunkAbove="{Binding TrunkAboveColor}" TrunkBelow="{Binding TrunkBelowColor}" Trunk="{Binding TrunkColor}" SecondTrunk="{Binding DisplayTrunkColor}"
                                ElbowBrush="{Binding ElbowColor, Converter={x:Static app:HexBrushConverter.Instance}}">
-                  <Button Name="CableMark" Classes="cable" IsVisible="{Binding CanMark}" ToolTip.Tip="{x:Static res:Strings.CableMarkTip}"
+                  <Button Name="CableMark" Classes="cable plain" IsVisible="{Binding CanMark}" ToolTip.Tip="{x:Static res:Strings.CableMarkTip}"
                           AutomationProperties.Name="{x:Static res:Strings.CableMarkTitle}"
                           BorderBrush="{Binding ElbowColor, Converter={x:Static app:HexBrushConverter.Instance}}">
                     <Path Data="M0,2.5 H5 M2.5,0 V5" StrokeThickness="1.2"
@@ -159,12 +162,20 @@
                              Tier="{Binding BarTier}" WithComputer="{Binding BarWithComputer}" Lines="{Binding BarLines}"
                              Fill="{Binding LineColor, Converter={x:Static app:HexBrushConverter.Instance}}" />
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" Margin="8,0" VerticalAlignment="Center">
-                  <Border IsVisible="{Binding KindBadge, Converter={x:Static ObjectConverters.IsNotNull}}" Background="{DynamicResource AppBadgeNeutral}"
-                          CornerRadius="{DynamicResource KindChipRadius}" Padding="{DynamicResource KindChipPadding}" MinWidth="{DynamicResource KindChipMinWidth}"
-                          Height="{DynamicResource KindChipHeight}" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip.Tip="{Binding KindTip}">
-                    <TextBlock Text="{Binding KindBadge}" Foreground="White" FontSize="{DynamicResource KindChipFontSize}" FontWeight="SemiBold"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                  </Border>
+                  <!-- The classic window names the kind in a badge; the new design shows icons. -->
+                  <Panel Classes="kindchip">
+                    <Border IsVisible="{Binding KindBadge, Converter={x:Static ObjectConverters.IsNotNull}}" Background="{DynamicResource AppBadgeNeutral}"
+                            CornerRadius="{DynamicResource KindChipRadius}" Padding="{DynamicResource KindChipPadding}" MinWidth="{DynamicResource KindChipMinWidth}"
+                            Height="{DynamicResource KindChipHeight}" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip.Tip="{Binding KindTip}">
+                      <TextBlock Text="{Binding KindBadge}" Foreground="White" FontSize="{DynamicResource KindChipFontSize}" FontWeight="SemiBold"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                  </Panel>
+                  <StackPanel Classes="kindicons" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center"
+                              ToolTip.Tip="{Binding KindTip}" AutomationProperties.Name="{Binding KindIconsName}" Opacity="0.7">
+                    <app:KindIconRow Glyphs="{Binding KindIcons}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding KindIconsMark}" IsVisible="{Binding KindIconsMark, Converter={x:Static ObjectConverters.IsNotNull}}" VerticalAlignment="Center" />
+                  </StackPanel>
                   <TextBlock Text="{Binding TierText}" Opacity="0.7" VerticalAlignment="Center" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,0,8,0" VerticalAlignment="Center" ClipToBounds="True">
@@ -204,7 +215,7 @@
                   </Border>
                   <!-- A marked line's "+2 hubs" or "+1 tier" badge, in the line's colour, so it is clear the user added it. A
                        cable says only its length, "3 m"; the hover says what it is. A click opens the "+" menu. -->
-                  <Border BorderThickness="1" CornerRadius="3" Padding="4,0" VerticalAlignment="Center" IsVisible="{Binding IsUserMarked}"
+                  <Border Name="MarkBadge" BorderThickness="1" CornerRadius="3" Padding="4,0" VerticalAlignment="Center" IsVisible="{Binding IsUserMarked}"
                           BorderBrush="{Binding ElbowColor, Converter={x:Static app:HexBrushConverter.Instance}}"
                           ToolTip.Tip="{Binding MarkBadge}" Cursor="Hand" PointerPressed="OpenCableMarkByBadge">
                     <TextBlock Text="{Binding MarkShort}" FontWeight="SemiBold" AutomationProperties.Name="{Binding MarkBadge}"
@@ -266,5 +277,9 @@
             </TreeDataTemplate>
           </TreeView.ItemTemplate>
         </TreeView>
-      </DockPanel>
+        <!-- The ruler's numbers over the bars (new design only). It takes no room of its own: the computer's two lines have no
+             bar, so the icons and numbers stand beside them, and scroll away with them. The limit lines stay on the rows. -->
+        <app:TierBar x:Name="RulerHead" IsHeader="True" Lines="{Binding Roots[0].BarLines}" Width="126"
+                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,8,0" />
+      </Grid>
 </UserControl>

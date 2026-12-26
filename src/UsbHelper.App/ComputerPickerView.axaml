@@ -46,7 +46,7 @@
           <Expander IsExpanded="{Binding IsExpanded, Mode=TwoWay}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="0">
             <Expander.Header>
               <DockPanel LastChildFill="False">
-                <Button DockPanel.Dock="Left" Command="{Binding ToggleAll}" Padding="0" Background="Transparent" BorderThickness="0" VerticalAlignment="Center">
+                <Button Classes="plain" DockPanel.Dock="Left" Command="{Binding ToggleAll}" Padding="0" Background="Transparent" BorderThickness="0" VerticalAlignment="Center">
                   <Border Width="16" Height="16" CornerRadius="3" BorderThickness="1.5" BorderBrush="{DynamicResource AppBorderStrong}"
                           Classes.marked="{Binding IsMarked}">
                     <Border.Styles>

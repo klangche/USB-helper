@@ -118,7 +118,7 @@ public class PortTreeTests
         var tree = Tree(Port("ROOT|ss1", 1, UsbBus.Usb3) with { CompanionPortId = "ROOT|hs2" }, Port("ROOT|hs2", 2, UsbBus.Usb2));
         var layout = PortTree.Build(tree, missing: [Kept(Hub("HUB3") with { ContainerId = box }, "ROOT|ss1"), Kept(Hub("HUB2") with { ContainerId = box }, "ROOT|hs2")]);
 
-        Assert.Equal("HUB3 + HUB2", layout.MissingNames["HUB3"]);
+        Assert.Equal("HUB3 + HUB2", layout.MissingNodes["HUB3"].Name);
         Assert.Contains("HUB2", layout.HiddenMissing);
         Assert.Equal("ROOT|hs2", layout.OtherHalves["HUB3"].PortId);
     }

@@ -1,0 +1,394 @@
+{
+  "format_version": 1,
+  "database": "Database",
+  "philosophy": "USB-Helper",
+  "host_os": "macOS 27.2.1",
+  "app_version": "example",
+  "date": "2026-12-24",
+  "computer": {
+    "manufacturer": "Apple Inc.",
+    "model": "MacBookPro18,2",
+    "chip": "Apple M1 Max",
+    "platform": "macos-apple-silicon"
+  },
+  "checked_profiles": [
+    "macos-apple-silicon",
+    "windows-amd",
+    "windows-intel"
+  ],
+  "controllers": [
+    {
+      "id": "1",
+      "kind": "controller",
+      "name": "AppleT6000USBXHCI@00000000",
+      "children": [
+        {
+          "id": "1/1",
+          "kind": "hub",
+          "name": "USB root hub",
+          "children": [
+            {
+              "id": "1/1/1",
+              "kind": "port",
+              "name": "Port 1",
+              "children": [],
+              "port_number": 1,
+              "user_connectable": true,
+              "usb_c": true,
+              "bus": "usb2",
+              "companion_port_id": "1/1/2"
+            },
+            {
+              "id": "1/1/2",
+              "kind": "port",
+              "name": "Port 2",
+              "children": [],
+              "port_number": 2,
+              "user_connectable": true,
+              "usb_c": true,
+              "bus": "usb3",
+              "companion_port_id": "1/1/1"
+            }
+          ]
+        }
+      ],
+      "usb4_routers": 0,
+      "usb4_link": "thunderboltusb4_bus_0",
+      "tier_limit": 6
+    },
+    {
+      "id": "2",
+      "kind": "controller",
+      "name": "AppleT6000USBXHCI@01000000",
+      "children": [
+        {
+          "id": "2/1",
+          "kind": "hub",
+          "name": "USB root hub",
+          "children": [
+            {
+              "id": "2/1/1",
+              "kind": "port",
+              "name": "Port 1",
+              "children": [],
+              "port_number": 1,
+              "user_connectable": true,
+              "usb_c": true,
+              "bus": "usb2",
+              "companion_port_id": "2/1/2"
+            },
+            {
+              "id": "2/1/2",
+              "kind": "port",
+              "name": "Port 2",
+              "children": [],
+              "port_number": 2,
+              "user_connectable": true,
+              "usb_c": true,
+              "bus": "usb3",
+              "companion_port_id": "2/1/1"
+            }
+          ]
+        }
+      ],
+      "usb4_routers": 0,
+      "usb4_link": "thunderboltusb4_bus_1",
+      "tier_limit": 6
+    },
+    {
+      "id": "3",
+      "kind": "controller",
+      "name": "AppleT6000USBXHCI@02000000",
+      "children": [
+        {
+          "id": "3/1",
+          "kind": "hub",
+          "name": "USB root hub",
+          "children": [
+            {
+              "id": "3/1/1",
+              "kind": "port",
+              "name": "Port 1",
+              "children": [
+                {
+                  "id": "3/1/1/1",
+                  "kind": "hub",
+                  "name": "USB2.0 Hub",
+                  "children": [
+                    {
+                      "id": "3/1/1/1/1",
+                      "kind": "port",
+                      "name": "Port 1",
+                      "children": [
+                        {
+                          "id": "3/1/1/1/1/1",
+                          "kind": "device",
+                          "name": "Insta360 Link 2 Pro",
+                          "children": [],
+                          "vendor_id": "2E1A",
+                          "product_id": "4C06",
+                          "device_kind": "camera_and_audio",
+                          "audio": "input"
+                        }
+                      ],
+                      "port_number": 1,
+                      "bus": "usb2"
+                    },
+                    {
+                      "id": "3/1/1/1/2",
+                      "kind": "port",
+                      "name": "Port 2",
+                      "children": [
+                        {
+                          "id": "3/1/1/1/2/1",
+                          "kind": "hub",
+                          "name": "USB2.1 Hub",
+                          "children": [
+                            {
+                              "id": "3/1/1/1/2/1/1",
+                              "kind": "port",
+                              "name": "Port 1",
+                              "children": [
+                                {
+                                  "id": "3/1/1/1/2/1/1/1",
+                                  "kind": "device",
+                                  "name": "Poly BT700",
+                                  "children": [],
+                                  "vendor_id": "047F",
+                                  "product_id": "02E6",
+                                  "device_kind": "audio",
+                                  "audio": "input, output"
+                                }
+                              ],
+                              "port_number": 1,
+                              "bus": "usb2"
+                            },
+                            {
+                              "id": "3/1/1/1/2/1/3",
+                              "kind": "port",
+                              "name": "Port 3",
+                              "children": [],
+                              "port_number": 3,
+                              "bus": "usb2"
+                            },
+                            {
+                              "id": "3/1/1/1/2/1/4",
+                              "kind": "port",
+                              "name": "Port 4",
+                              "children": [],
+                              "port_number": 4,
+                              "bus": "usb2"
+                            }
+                          ],
+                          "vendor_id": "05E3",
+                          "product_id": "0610"
+                        }
+                      ],
+                      "port_number": 2,
+                      "bus": "usb2"
+                    },
+                    {
+                      "id": "3/1/1/1/3",
+                      "kind": "port",
+                      "name": "Port 3",
+                      "children": [
+                        {
+                          "id": "3/1/1/1/3/1",
+                          "kind": "device",
+                          "name": "Parade Tech USB2.0 HUB",
+                          "children": [],
+                          "vendor_id": "1DA0",
+                          "product_id": "5513",
+                          "device_kind": "neither"
+                        }
+                      ],
+                      "port_number": 3,
+                      "bus": "usb2"
+                    },
+                    {
+                      "id": "3/1/1/1/4",
+                      "kind": "port",
+                      "name": "Port 4",
+                      "children": [
+                        {
+                          "id": "3/1/1/1/4/1",
+                          "kind": "device",
+                          "name": "Billboard Device",
+                          "children": [],
+                          "vendor_id": "1DA0",
+                          "product_id": "901C",
+                          "device_kind": "neither"
+                        }
+                      ],
+                      "port_number": 4,
+                      "bus": "usb2"
+                    },
+                    {
+                      "id": "3/1/1/1/5",
+                      "kind": "port",
+                      "name": "Port 5",
+                      "children": [
+                        {
+                          "id": "3/1/1/1/5/1",
+                          "kind": "device",
+                          "name": "HID device",
+                          "children": [],
+                          "vendor_id": "1DA0",
+                          "product_id": "901D",
+                          "device_kind": "neither"
+                        }
+                      ],
+                      "port_number": 5,
+                      "bus": "usb2"
+                    },
+                    {
+                      "id": "3/1/1/1/6",
+                      "kind": "port",
+                      "name": "Port 6",
+                      "children": [
+                        {
+                          "id": "3/1/1/1/6/1",
+                          "kind": "device",
+                          "name": "Shure ANIUSB-MATRIX",
+                          "children": [],
+                          "device_kind": "audio",
+                          "audio": "input, output"
+                        }
+                      ],
+                      "port_number": 6,
+                      "bus": "usb2"
+                    }
+                  ],
+                  "vendor_id": "1DA0",
+                  "product_id": "901B"
+                }
+              ],
+              "port_number": 1,
+              "user_connectable": true,
+              "usb_c": true,
+              "bus": "usb2",
+              "companion_port_id": "3/1/2"
+            },
+            {
+              "id": "3/1/2",
+              "kind": "port",
+              "name": "Port 2",
+              "children": [
+                {
+                  "id": "3/1/2/1",
+                  "kind": "hub",
+                  "name": "USB3.2 Hub",
+                  "children": [
+                    {
+                      "id": "3/1/2/1/1",
+                      "kind": "port",
+                      "name": "Port 1",
+                      "children": [],
+                      "port_number": 1,
+                      "bus": "usb3"
+                    },
+                    {
+                      "id": "3/1/2/1/2",
+                      "kind": "port",
+                      "name": "Port 2",
+                      "children": [
+                        {
+                          "id": "3/1/2/1/2/1",
+                          "kind": "hub",
+                          "name": "USB3.1 Hub",
+                          "children": [
+                            {
+                              "id": "3/1/2/1/2/1/1",
+                              "kind": "port",
+                              "name": "Port 1",
+                              "children": [],
+                              "port_number": 1,
+                              "bus": "usb3"
+                            },
+                            {
+                              "id": "3/1/2/1/2/1/2",
+                              "kind": "port",
+                              "name": "Port 2",
+                              "children": [],
+                              "port_number": 2,
+                              "bus": "usb3"
+                            },
+                            {
+                              "id": "3/1/2/1/2/1/3",
+                              "kind": "port",
+                              "name": "Port 3",
+                              "children": [
+                                {
+                                  "id": "3/1/2/1/2/1/3/1",
+                                  "kind": "device",
+                                  "name": "Cam Link 4K",
+                                  "children": [],
+                                  "vendor_id": "0FD9",
+                                  "product_id": "0066",
+                                  "device_kind": "camera_and_audio",
+                                  "audio": "input"
+                                }
+                              ],
+                              "port_number": 3,
+                              "bus": "usb3"
+                            },
+                            {
+                              "id": "3/1/2/1/2/1/4",
+                              "kind": "port",
+                              "name": "Port 4",
+                              "children": [
+                                {
+                                  "id": "3/1/2/1/2/1/4/1",
+                                  "kind": "device",
+                                  "name": "USB 10_100_1000 LAN",
+                                  "children": [],
+                                  "vendor_id": "0BDA",
+                                  "product_id": "8153",
+                                  "device_kind": "neither"
+                                }
+                              ],
+                              "port_number": 4,
+                              "bus": "usb3"
+                            }
+                          ],
+                          "vendor_id": "05E3",
+                          "product_id": "0626"
+                        }
+                      ],
+                      "port_number": 2,
+                      "bus": "usb3"
+                    }
+                  ],
+                  "vendor_id": "1DA0",
+                  "product_id": "901A"
+                }
+              ],
+              "port_number": 2,
+              "user_connectable": true,
+              "usb_c": true,
+              "bus": "usb3",
+              "companion_port_id": "3/1/1"
+            }
+          ]
+        }
+      ],
+      "usb4_routers": 1,
+      "usb4_link": "thunderboltusb4_bus_2: PS9010",
+      "usb4_rate": {
+        "lane_gbps": 20,
+        "lanes": 2,
+        "asymmetric": false
+      },
+      "tier_limit": 6
+    }
+  ],
+  "marks": {},
+  "displays": [
+    {
+      "id": "1",
+      "output": "internal",
+      "name": "Monitor"
+    }
+  ],
+  "room_name": "Desk"
+}

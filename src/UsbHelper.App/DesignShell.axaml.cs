@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -15,10 +16,20 @@ public partial class DesignShell : UserControl
     public DesignShell()
     {
         InitializeComponent();
+        // The page card's shadow falls outside the card; the panel the template puts around the page cuts it off.
+        Tabs.TemplateApplied += (_, e) =>
+        {
+            if (e.NameScope.Find<Control>("PART_SelectedContentHost")?.Parent is Control around)
+            {
+                around.ClipToBounds = false;
+            }
+        };
         if (!MotionPolicy.Reduced)
         {
+            Judging.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromSeconds(0.2) }];
             Styles.Add(MainWindow.Motion());
-            RailOpen.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(220) }];
+            RailOpen.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = ContentFade }];
+            RailTitle.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = ContentFade }];
         }
         // The popups in the middle of the window get the same still, soft page behind them as a dialog.
         foreach (var key in new[] { "GuidesFlyout", "SystemsFlyout" })
@@ -32,7 +43,7 @@ public partial class DesignShell : UserControl
         // The status panel slides out over the content (Reduce Motion: it just appears).
         if (!MotionPolicy.Reduced)
         {
-            StatusRail.Transitions = new Transitions { new DoubleTransition { Property = WidthProperty, Duration = TimeSpan.FromMilliseconds(220), Easing = new Avalonia.Animation.Easings.CubicEaseInOut() } };
+            StatusRail.Transitions = new Transitions { new DoubleTransition { Property = WidthProperty, Duration = RailMotion, Easing = new SettleEasing() } };
         }
         // The rail states the overall status, so the Results panel does not repeat it as a banner.
         // After the window has shown and taken its size.
@@ -62,45 +73,68 @@ public partial class DesignShell : UserControl
                 {
                     DataContext = viewModel.Settings,
                     Unlock = viewModel.Unlock,
+                    Update = viewModel.Update,
                     TestPhilosophyFile = viewModel.TestPhilosophyFile,
                     CompareSetupFile = viewModel.CompareSetupFile,
                     Width = double.NaN,
                     MaxWidth = 1000,
                     HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
                 };
-                HideCloseButtons(settingsPage);
-                // In this design the options are highlighted buttons.
-                settingsPage.Loaded += (_, _) =>
-                {
-                    foreach (var box in settingsPage.GetVisualDescendants().OfType<CheckBox>())
-                    {
-                        box.Classes.Add("chip");
-                        box.Margin = new Thickness(0, 0, 8, 6);
-                        box.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
-                    }
-                };
+                settingsPage.FindControl<Button>("CloseButton")!.IsVisible = false; // A tab has no dialog to close.
                 SettingsHost.Content = settingsPage;
                 AboutHost.DataContext = new AboutViewModel { Database = viewModel.DatabaseVersion, DatabaseDetail = viewModel.DatabaseMarkerDetail };
             }
         };
     }
 
+    private static readonly TimeSpan RailMotion = TimeSpan.FromMilliseconds(360);
+    private static readonly TimeSpan ContentFade = TimeSpan.FromMilliseconds(180);
+    private static readonly TimeSpan ContentDelay = TimeSpan.FromMilliseconds(220);
+
     // The panel starts closed. Open, it lies over the page on every tab and never moves it (owner 2026-12-24): its slot
     // in the layout keeps the closed width, and nothing changes that.
     private void SetRail(bool open)
     {
         RailToggle.IsChecked = open;
-        // The panel's content fades in while the panel slides out.
-        if (open && !RailOpen.IsVisible && RailOpen.Transitions != null)
+        // Opening glides to a stop and its texts wait until the panel is as good as there, so no text is seen moving
+        // back into place; closing keeps its small settle (owner 2026-12-25).
+        Morph.Opening = open;
+        if (StatusRail.Transitions is [DoubleTransition width, ..])
         {
-            var fade = RailOpen.Transitions;
-            RailOpen.Transitions = null;
-            RailOpen.Opacity = 0;
-            RailOpen.Transitions = fade;
-            Dispatcher.UIThread.Post(() => RailOpen.Opacity = 1);
+            width.Easing = open ? new CubicEaseOut() : new SettleEasing();
         }
-        RailOpen.IsVisible = open;
-        RailClosed.IsVisible = !open;
+        foreach (var faded in new Control[] { RailOpen, RailTitle })
+        {
+            if (faded.Transitions is [DoubleTransition fade, ..])
+            {
+                fade.Delay = open ? ContentDelay : TimeSpan.Zero;
+            }
+        }
+        RailTitle.Opacity = open ? 0.6 : 0;
+        if (RailOpen.Transitions == null)
+        {
+            RailOpen.IsVisible = open;
+        }
+        else if (open)
+        {
+            // The panel's content fades in while the panel slides out.
+            if (!RailOpen.IsVisible)
+            {
+                var fade = RailOpen.Transitions;
+                RailOpen.Transitions = null;
+                RailOpen.Opacity = 0;
+                RailOpen.Transitions = fade;
+                RailOpen.IsVisible = true;
+            }
+            Dispatcher.UIThread.Post(() => RailOpen.Opacity = RailToggle.IsChecked == true ? 1 : 0);
+        }
+        else
+        {
+            // Closing: it fades while the panel slides in, and is gone when faded (unless opened again meanwhile).
+            RailOpen.Opacity = 0;
+            DispatcherTimer.RunOnce(() => RailOpen.IsVisible = RailToggle.IsChecked == true, ContentFade);
+        }
+        RailEdge.IsVisible = open;
         // Open, the panel is wider than its slot and grows leftwards over the content, with a soft shadow.
         StatusRail.Width = open ? 440 : 44;
         if (open)
@@ -115,6 +149,8 @@ public partial class DesignShell : UserControl
         RailArrow.Data = Geometry.Parse(open ? "M 3,2 L 7,6 L 3,10" : "M 7,2 L 3,6 L 7,10");
     }
 
+    private void SaveFramesClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => _ = (TopLevel.GetTopLevel(this) as MainWindow)?.SaveFrames();
+
     private void RailToggleClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         SetRail(RailToggle.IsChecked == true);
@@ -124,14 +160,14 @@ public partial class DesignShell : UserControl
     // over the content inside its slot, so nothing moves. Reduce Motion: no hint.
     internal void Peek()
     {
-        if (RailOpen.IsVisible || MotionPolicy.Reduced)
+        if (RailToggle.IsChecked == true || MotionPolicy.Reduced)
         {
             return;
         }
         StatusRail.Width = 56;
         DispatcherTimer.RunOnce(() =>
         {
-            if (!RailOpen.IsVisible)
+            if (RailToggle.IsChecked != true)
             {
                 StatusRail.Width = 44;
             }
@@ -141,9 +177,18 @@ public partial class DesignShell : UserControl
     // The closed rail is one big button; the arrow's own click never gets here.
     private void RailReleased(object? sender, PointerReleasedEventArgs e)
     {
-        if (!RailOpen.IsVisible && e.InitialPressMouseButton == MouseButton.Left)
+        if (RailToggle.IsChecked != true && e.InitialPressMouseButton == MouseButton.Left)
         {
             SetRail(true);
+        }
+    }
+
+    private void RailEdgeReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (e.InitialPressMouseButton == MouseButton.Left)
+        {
+            SetRail(false);
+            e.Handled = true; // or the rail, now closed, would open again
         }
     }
 
@@ -251,6 +296,7 @@ public partial class DesignShell : UserControl
             }
         };
         ExportHost.Content = form;
+        SaveFramesButton.IsVisible = window.Frames.HasData;
         form.Chosen += async action =>
         {
             if (action is { } chosen)
@@ -289,8 +335,11 @@ public partial class DesignShell : UserControl
         {
             return;
         }
-        // The selectors only on Tree; elsewhere the overall status bar takes their row.
-        Judging.IsVisible = Tabs.SelectedIndex == 0;
+        // The selectors only on Tree. Elsewhere they fade out but keep their room, so no page moves (owner 2026-12-25).
+        var judging = Tabs.SelectedIndex == 0;
+        Judging.Opacity = judging ? 1 : 0;
+        Judging.IsEnabled = judging;
+        Judging.IsHitTestVisible = judging;
         if (e.Source == Tabs && Tabs.SelectedIndex == 0)
         {
             StopBlinking();

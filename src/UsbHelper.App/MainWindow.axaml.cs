@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -25,9 +26,13 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     private LogWindow? logWindow;
     private TestsWindow? testsWindow;
 
+    internal FrameMeter Frames { get; }
+
     /// <summary>Where in-app dialogs open (#634).</summary>
     internal Panel Dialogs => DialogLayer;
     private UpdateWindow? updateWindow;
+    private CloseChoiceWindow? closeChoice;
+    private WindowState shownState; // what a minimized window goes back to
 
     public MainWindow()
     {
@@ -38,9 +43,38 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             Gesture = new KeyGesture(Key.R, OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control),
             Command = new RelayCommand(() => (DataContext as MainViewModel)?.RefreshCommand.Execute(null)),
         });
+        // Hidden: the frame-time overlay, for measuring how smooth the animations are on a given computer (#1209).
+        Frames = new FrameMeter(this, DesignSwitch,
+            e => (DataContext as MainViewModel)?.Note($"Frame overlay turned off: {CrashLog.Scrub(e.ToString())}"));
+        KeyBindings.Add(new KeyBinding
+        {
+            Gesture = new KeyGesture(Key.F, KeyModifiers.Shift | (OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control)),
+            Command = new RelayCommand(Frames.Toggle),
+        });
         // A monitor connected or removed (#133): Windows sends WM_DISPLAYCHANGE, which Avalonia passes on as this event.
         Screens.Changed += (_, _) => (DataContext as MainViewModel)?.DisplaysChanged();
         Closed += (_, _) => (BrandingLogo.Source as Bitmap)?.Dispose();
+        // The person closing the window (its button, Alt+F4) is asked, or gets what they chose before. A real quit never is:
+        // Quit, File > Exit, an update and a shutdown close with another reason, or from code.
+        Closing += (_, e) =>
+        {
+            if (!e.IsProgrammatic && e.CloseReason == WindowCloseReason.WindowClosing)
+            {
+                e.Cancel = KeepOpenOnClose();
+            }
+        };
+        // Minimized, no camera or microphone stays live out of sight.
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == WindowStateProperty)
+            {
+                if (WindowState != WindowState.Minimized)
+                {
+                    shownState = WindowState;
+                }
+                (DataContext as MainViewModel)?.Tests.Av.WindowMinimized(WindowState == WindowState.Minimized);
+            }
+        };
         // Open in-app dialogs close with the window, as owned windows did: the wizard keeps its draft (#637).
         Closing += (_, e) =>
         {
@@ -66,6 +100,28 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         {
             resized.Stop();
             resized.Start();
+        };
+        // And when what it shows changes, such as a system ticked in a popup: every judging says so (OverallText). Waited for
+        // shortly, so the page is laid out and several changes make one picture.
+        var changed = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
+        changed.Tick += (_, _) =>
+        {
+            changed.Stop();
+            RedrawBackdrop();
+        };
+        DataContextChanged += (_, _) =>
+        {
+            if (DataContext is MainViewModel viewModel)
+            {
+                viewModel.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(MainViewModel.OverallText) && BackdropLayer.IsVisible)
+                    {
+                        changed.Stop();
+                        changed.Start();
+                    }
+                };
+            }
         };
         // The picture behind a dialog is drawn again when light and dark change under it, once the colours have faded over.
         ActualThemeVariantChanged += (_, _) => Avalonia.Threading.DispatcherTimer.RunOnce(RedrawBackdrop, TimeSpan.FromMilliseconds(400));
@@ -102,7 +158,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         sessionTimer.Tick += (_, _) => (DataContext as MainViewModel)?.SessionTick();
         Opened += (_, _) => sessionTimer.Start();
         Opened += (_, _) => FitToScreen();
-        Opened += (_, _) => _ = OfferCrashReport();
+        Opened += (_, _) => _ = OfferAtStart();
         Closed += (_, _) => sessionTimer.Stop();
         Activated += (_, _) => (DataContext as MainViewModel)?.SessionActivated();
         // A window (Settings, Tests, Report...) closed and this one is in front again: search for updates if the app is stale.
@@ -169,6 +225,58 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
 
 
+    /// <summary>The person asked to close the window: true to keep it open, because it was minimized or is being asked about.</summary>
+    internal bool KeepOpenOnClose()
+    {
+        if (DataContext is not MainViewModel viewModel || viewModel.Settings.ClosesOnClose)
+        {
+            return false;
+        }
+        if (viewModel.Settings.MinimizesOnClose)
+        {
+            WindowState = WindowState.Minimized;
+        }
+        else
+        {
+            // Closed from the taskbar while minimized: the question has to be seen.
+            if (WindowState == WindowState.Minimized)
+            {
+                WindowState = shownState;
+            }
+            Activate();
+            if (closeChoice == null)
+            {
+                _ = AskOnClose(viewModel);
+            }
+        }
+        return true;
+    }
+
+    private async Task AskOnClose(MainViewModel viewModel)
+    {
+        closeChoice = new CloseChoiceWindow(viewModel.Tests.IsRunning);
+        var choice = await closeChoice.ShowDialog<CloseChoice?>(this);
+        var always = closeChoice.Always;
+        closeChoice = null;
+        if (choice == null)
+        {
+            return; // Esc or the popup's close button: nothing happens.
+        }
+        if (always)
+        {
+            viewModel.Settings.ClosesOnClose = choice == CloseChoice.Close;
+            viewModel.Settings.MinimizesOnClose = choice == CloseChoice.Minimize;
+        }
+        if (choice == CloseChoice.Close)
+        {
+            Close();
+        }
+        else
+        {
+            WindowState = WindowState.Minimized;
+        }
+    }
+
     /// <summary>The logo theme of <paramref name="variant"/>: dark for the dark variant, light for anything else (#340).</summary>
     internal static LogoTheme ThemeOf(ThemeVariant variant) => variant == ThemeVariant.Dark ? LogoTheme.Dark : LogoTheme.Light;
 
@@ -220,6 +328,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         show &= DesignRoot.IsVisible && !DesignRoot.ShowsCamera;
         if (show && !BackdropLayer.IsVisible)
         {
+            BackdropImage.Transitions = null;
+            BackdropImage.Opacity = 1;
             BackdropImage.Source = Backdrop.Of(DesignRoot);
             BackdropDim.IsVisible = dim;
             // Without the transition here, or the drop to 0 would fade too and the fade in would start from where it was.
@@ -241,17 +351,29 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     private void HideBackdrop()
     {
         BackdropLayer.IsVisible = false;
+        (BackdropOld.Source as Bitmap)?.Dispose();
+        BackdropOld.Source = null;
         (BackdropImage.Source as Bitmap)?.Dispose();
         BackdropImage.Source = null;
     }
 
+    // The new picture fades in over the old one (Reduce Motion: it just replaces it).
     private void RedrawBackdrop()
     {
-        if (BackdropLayer.IsVisible)
+        if (!BackdropLayer.IsVisible)
         {
-            var old = BackdropImage.Source as Bitmap;
-            BackdropImage.Source = Backdrop.Of(DesignRoot);
-            old?.Dispose();
+            return;
+        }
+        var fresh = Backdrop.Of(DesignRoot);
+        (BackdropOld.Source as Bitmap)?.Dispose();
+        BackdropOld.Source = BackdropImage.Source;
+        BackdropImage.Transitions = null;
+        BackdropImage.Opacity = MotionPolicy.Reduced ? 1 : 0;
+        BackdropImage.Source = fresh;
+        if (!MotionPolicy.Reduced)
+        {
+            BackdropImage.Transitions = [new Avalonia.Animation.DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(180) }];
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => BackdropImage.Opacity = 1);
         }
     }
 
@@ -284,6 +406,30 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
     }
 
+    /// <summary>Saves the frame overlay's kept rows (#1209).</summary>
+    internal async Task SaveFrames()
+    {
+        try
+        {
+            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                SuggestedFileName = "usb-helper-frames.csv",
+                FileTypeChoices = [new FilePickerFileType("CSV") { Patterns = ["*.csv"] }],
+            });
+            if (file == null)
+            {
+                return;
+            }
+            await using var stream = await file.OpenWriteAsync();
+            stream.SetLength(0);
+            await stream.WriteAsync(Encoding.UTF8.GetBytes(Frames.Csv()));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            (DataContext as MainViewModel)?.Note($"Frame data was not saved: {CrashLog.Scrub(e.Message)}");
+        }
+    }
+
     async void IMainWindowActions.ExportLog()
     {
         if (DataContext is MainViewModel viewModel && await LogWindow.SaveLog(this, viewModel.Log) is { } result)
@@ -296,7 +442,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     {
         if (DataContext is MainViewModel viewModel)
         {
-            _ = new SettingsWindow { DataContext = viewModel.Settings, Unlock = viewModel.Unlock, TestPhilosophyFile = viewModel.TestPhilosophyFile, CompareSetupFile = viewModel.CompareSetupFile }.ShowDialog(this);
+            _ = new SettingsWindow { DataContext = viewModel.Settings, Unlock = viewModel.Unlock, Update = viewModel.Update, TestPhilosophyFile = viewModel.TestPhilosophyFile, CompareSetupFile = viewModel.CompareSetupFile }.ShowDialog(this);
         }
     }
 
@@ -661,14 +807,19 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             root!.Measure(logical);
             root.Arrange(new Rect(logical));
         }
-        using var bitmap = new RenderTargetBitmap(size, new Vector(96 * scale, 96 * scale));
+        // A laid-out picture is drawn at scale 1 with the content scaled up: a bitmap at another scale draws every shadow far too large
+        // (Shadows), so the shadows had to be left out; with the transform they stay, as in the window.
+        var scaleUp = laidOut && scale != 1;
+        var dpi = scaleUp ? 96 : 96 * scale;
+        using var bitmap = new RenderTargetBitmap(size, new Vector(dpi, dpi));
         // Hiding the layer takes the focus from a dialog in it; it gets it back after.
         var focused = FocusManager?.GetFocusedElement();
         DialogLayer.IsVisible = false;
         var backdrop = BackdropLayer.IsVisible;
         BackdropLayer.IsVisible = false;
         // The shadows are left out of a screenshot taken at another scale (Shadows).
-        var shadows = scale == 1 ? null : Shadows.LeaveOut(this);
+        var shadows = scale == 1 || scaleUp ? null : Shadows.LeaveOut(this);
+        Panel? inner = null, outer = null;
         try
         {
             if (laidOut)
@@ -676,9 +827,26 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 // The window's own background first: the content alone is drawn without it.
                 using (var context = bitmap.CreateDrawingContext(true))
                 {
-                    context.DrawRectangle(Background ?? Avalonia.Media.Brushes.Transparent, null, new Rect(logical));
+                    context.DrawRectangle(Background ?? Avalonia.Media.Brushes.Transparent, null, new Rect(new Size(size.Width, size.Height)));
                 }
-                bitmap.Render(root!);
+                if (scaleUp)
+                {
+                    // Only a visual inside the drawn one has its transform applied: the content goes in a panel that scales it.
+                    inner = new Panel { RenderTransformOrigin = RelativePoint.TopLeft, RenderTransform = new Avalonia.Media.ScaleTransform(scale, scale) };
+                    outer = new Panel();
+                    Content = null;
+                    inner.Children.Add(root!);
+                    outer.Children.Add(inner);
+                    Content = outer;
+                    outer.Measure(new Size(size.Width, size.Height));
+                    outer.Arrange(new Rect(0, 0, size.Width, size.Height));
+                    inner.Arrange(new Rect(logical));
+                    bitmap.Render(outer);
+                }
+                else
+                {
+                    bitmap.Render(root!);
+                }
             }
             else
             {
@@ -687,6 +855,12 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
         finally
         {
+            if (outer is not null)
+            {
+                inner!.Children.Clear();
+                outer.Children.Clear();
+                Content = root;
+            }
             if (laidOut)
             {
                 // Back to the layout the window gave it, at once: the window's own pass may not come before the next look.
@@ -714,7 +888,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
     // #709: the README screenshots. At the window's default size, once the tree and displays are read (at most a minute),
     // with a few seconds for the layout to settle; then the app quits, with exit code 1 when the file could not be saved.
-    internal void SaveScreenshotWhenLoaded(string file, Action<int> quit, IReadOnlyList<string>? tabs = null)
+    internal void SaveScreenshotWhenLoaded(string file, Action<int> quit, IReadOnlyList<string>? tabs = null, bool example = false)
     {
         Opened += async (_, _) =>
         {
@@ -728,6 +902,20 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 await Task.Delay(500);
             }
             await Task.Delay(TimeSpan.FromSeconds(3));
+            if (example && DataContext is MainViewModel exampleModel)
+            {
+                // The setup of the README pictures, in place of the CI machine's own few devices: the MacBook on a Mac, the ASUS on
+                // Windows and Linux. It is shown as that computer, not as an opened file, so the picture looks like the real app.
+                using var example = typeof(MainWindow).Assembly.GetManifestResourceStream(OperatingSystem.IsMacOS() ? "example-mac.json" : "example-asus.json")!;
+                using var reader = new StreamReader(example);
+                exampleModel.ShowExample(await reader.ReadToEndAsync());
+                if (exampleModel.HasDisconnected)
+                {
+                    // The CI check: a picture that says "missing" would show the runner's own devices, not the example.
+                    throw new IOException("The example picture shows missing devices.");
+                }
+                await Task.Delay(TimeSpan.FromSeconds(2));
+            }
             try
             {
                 if (tabs is { Count: > 0 } && this.GetVisualDescendants().OfType<DesignShell>().FirstOrDefault() is { } shell)
@@ -766,6 +954,25 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     // saved where the user chooses and the GitHub form opens; the user attaches the zip by hand. Nothing is sent by the app.
     void IMainWindowActions.ShowReport(ReportKind kind) => _ = ShowReport(kind, "", null);
 
+    // What is asked once the window shows, one popup after the other.
+    private async Task OfferAtStart()
+    {
+        await OfferCrashReport();
+        if (DataContext is MainViewModel { WelcomeAtStart: true })
+        {
+            await ShowWelcome();
+        }
+    }
+
+    /// <summary>The welcome popup, at the first start and from Settings.</summary>
+    internal async Task ShowWelcome()
+    {
+        if (DataContext is MainViewModel viewModel)
+        {
+            viewModel.ChooseUsage(await new WelcomeWindow().ShowDialog<string?>(this));
+        }
+    }
+
     // After a run that ended abnormally (the log on disk): asks once; Report opens the report popup as a bug with that log.
     private async Task OfferCrashReport()
     {
@@ -773,7 +980,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         {
             return;
         }
-        var choice = viewModel.Settings.OfferCrashReport ? await new CrashPromptWindow().ShowDialog<string>(this) : "never";
+        var choice = await new CrashPromptWindow().ShowDialog<string>(this);
         if (choice == "report")
         {
             if (await ShowReport(ReportKind.Bug, Strings.CrashReportTitle, text))
@@ -783,10 +990,6 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             return;
         }
         crash.Dismiss();
-        if (choice == "never")
-        {
-            viewModel.Settings.OfferCrashReport = false;
-        }
     }
 
     // Returns whether the report was saved.

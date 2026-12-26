@@ -16,8 +16,18 @@
         <SolidColorBrush x:Key="SystemControlPageBackgroundBaseLowBrush" Color="#F4F7FC" />
         <!-- Depth: the selected tab, the header buttons and the white surfaces float a little above the canvas. -->
         <SolidColorBrush x:Key="V2Pill" Color="#FFFFFF" />
+        <!-- The side menu: nothing, and barely there under the pointer. Both are the pill's own colour, so a fade never
+             passes through grey (Transparent is see-through white). -->
+        <SolidColorBrush x:Key="V2NavClear" Color="#00FFFFFF" />
+        <SolidColorBrush x:Key="V2NavHover" Color="#80FFFFFF" />
         <SolidColorBrush x:Key="V2PillText" Color="#0062CC" />
+        <SolidColorBrush x:Key="V2ButtonLine" Color="#D5DCEA" />
+        <SolidColorBrush x:Key="V2ButtonHover" Color="#F0F6FF" />
+        <SolidColorBrush x:Key="V2ButtonPress" Color="#E3EDFB" />
+        <SolidColorBrush x:Key="V2ButtonOff" Color="#F1F4F9" />
+        <SolidColorBrush x:Key="V2ButtonOffText" Color="#8A93A3" />
         <BoxShadows x:Key="V2Lift">0 1 3 0 #2A0A143C, 0 2 6 0 #180A143C</BoxShadows>
+        <BoxShadows x:Key="V2Sunk">inset 0 1 4 0 #330A143C</BoxShadows>
         <BoxShadows x:Key="V2CardShadow">0 1 3 0 #1A0A143C, 0 4 14 0 #1F0A143C</BoxShadows>
       </ResourceDictionary>
       <ResourceDictionary x:Key="Dark">
@@ -28,8 +38,18 @@
         <SolidColorBrush x:Key="SystemControlPageBackgroundBaseLowBrush" Color="#202633" />
         <!-- Depth: the selected tab, the header buttons and the white surfaces float a little above the canvas. -->
         <SolidColorBrush x:Key="V2Pill" Color="#2A3242" />
+        <!-- The side menu: nothing, and barely there under the pointer. Both are the pill's own colour, so a fade never
+             passes through grey (Transparent is see-through white). -->
+        <SolidColorBrush x:Key="V2NavClear" Color="#002A3242" />
+        <SolidColorBrush x:Key="V2NavHover" Color="#4D2A3242" />
         <SolidColorBrush x:Key="V2PillText" Color="#4AA3FF" />
+        <SolidColorBrush x:Key="V2ButtonLine" Color="#3A4356" />
+        <SolidColorBrush x:Key="V2ButtonHover" Color="#323C50" />
+        <SolidColorBrush x:Key="V2ButtonPress" Color="#222938" />
+        <SolidColorBrush x:Key="V2ButtonOff" Color="#1E2430" />
+        <SolidColorBrush x:Key="V2ButtonOffText" Color="#6B7587" />
         <BoxShadows x:Key="V2Lift">0 1 3 0 #70000000, 0 2 6 0 #40000000</BoxShadows>
+        <BoxShadows x:Key="V2Sunk">inset 0 1 4 0 #A0000000</BoxShadows>
         <BoxShadows x:Key="V2CardShadow">0 1 3 0 #60000000, 0 4 14 0 #60000000</BoxShadows>
       </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
@@ -74,6 +94,12 @@
       <Setter Property="FontSize" Value="14" />
       <Setter Property="MinHeight" Value="32" />
     </Style>
+    <Style Selector="ListBox.nav ListBoxItem /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource V2NavClear}" />
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem:pointerover /template/ ContentPresenter, ListBox.nav ListBoxItem:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource V2NavHover}" />
+    </Style>
     <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter, ListBox.nav ListBoxItem:selected:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource V2Pill}" />
       <Setter Property="Foreground" Value="{DynamicResource V2PillText}" />
@@ -81,6 +107,9 @@
     </Style>
     <Style Selector="Button.popbtn /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.thiscomputer /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="BoxShadow" Value="{DynamicResource V2Lift}" />
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem:pressed /template/ ContentPresenter, ListBox.nav ListBoxItem:selected:pressed /template/ ContentPresenter, ToggleButton.thiscomputer:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BoxShadow" Value="{DynamicResource V2Sunk}" />
     </Style>
     <Style Selector="Border#StatusRail">
       <Setter Property="BoxShadow" Value="{DynamicResource V2CardShadow}" />
@@ -97,8 +126,8 @@
       <Setter Property="Height" Value="44" />
       <Setter Property="MinHeight" Value="44" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Background" Value="{DynamicResource V2Surface}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
+      <Setter Property="Background" Value="{DynamicResource V2Pill}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource V2ButtonLine}" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="FontSize" Value="14" />
     </Style>
@@ -125,15 +154,29 @@
     <Style Selector="ToggleButton.thiscomputer:checked TextBlock.measured">
       <Setter Property="IsVisible" Value="True" />
     </Style>
+    <!-- Fluent's button face inside a see-through panel: the face shrinks when pressed, the panel still takes the click. -->
+    <app:PressFace>
+      <ControlTemplate TargetType="Button">
+        <Panel Background="Transparent">
+          <ContentPresenter x:Name="PART_ContentPresenter" Background="{TemplateBinding Background}" BackgroundSizing="{TemplateBinding BackgroundSizing}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                            Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Padding="{TemplateBinding Padding}"
+                            RecognizesAccessKey="True" HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Panel>
+      </ControlTemplate>
+    </app:PressFace>
     <!-- Choices are buttons, not boxes (owner 2026-12-21): the chosen one is highlighted, the others are outlined. Same bindings as before. -->
     <Style Selector="RadioButton.chip, CheckBox.chip">
       <Setter Property="Template">
         <ControlTemplate>
+          <Panel Background="Transparent">
           <Border x:Name="ChipBorder" CornerRadius="8" Padding="10,3" BorderThickness="1" Background="Transparent"
                   BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
             <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                               VerticalAlignment="Center" />
           </Border>
+          </Panel>
         </ControlTemplate>
       </Setter>
     </Style>
@@ -145,10 +188,16 @@
       <Setter Property="Foreground" Value="White" />
     </Style>
     <!-- Content lives on one white rounded surface; the header, sidebar and live line sit on the soft canvas. -->
-    <Style Selector="TabControl#Tabs /template/ ContentPresenter#PART_SelectedContentHost">
+    <!-- The page card's shadow falls outside the card: the tab control and the panel around the page, the header buttons and the sidebar list must not cut it off. -->
+    <Style Selector="TabControl#Tabs, TabControl#Tabs /template/ Panel, Button.popbtn, ToggleButton.thiscomputer, ListBox.nav, ListBox.nav ListBoxItem, ListBox.nav /template/ Border, ListBox.nav /template/ ScrollViewer, ListBox.nav /template/ ScrollViewer /template/ ScrollContentPresenter">
+      <Setter Property="ClipToBounds" Value="False" />
+    </Style>
+    <!-- Both presenters: a page transition shows every other page in the second one. -->
+    <Style Selector="TabControl#Tabs /template/ ContentPresenter#PART_SelectedContentHost, TabControl#Tabs /template/ ContentPresenter#PART_SelectedContentHost2">
       <Setter Property="Background" Value="{DynamicResource V2Surface}" />
       <Setter Property="CornerRadius" Value="20" />
-      <Setter Property="Padding" Value="24" />
+      <!-- No padding on the right: every page's scrollbar stands at the card's edge, and each page keeps its content clear of it. -->
+      <Setter Property="Padding" Value="24,24,0,24" />
       <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="BoxShadow" Value="{DynamicResource V2CardShadow}" />
@@ -172,38 +221,82 @@
       <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
       <Setter Property="BorderThickness" Value="1" />
     </Style>
-    <!-- The log text sits straight on the page card: no box of its own, lines wrap instead of running out of sight. -->
+    <!-- The log text sits straight on the page card: no box of its own, lines wrap instead of running out of sight.
+         Never set TextControl brushes in a Style.Resources here: they reach every text box in the app. -->
+    <!-- The text stays clear of the scrollbar, which stands at the box's (and card's) right edge. -->
+    <Style Selector="app|LogView TextBox /template/ TextPresenter, app|TestsView TextBox#Live /template/ TextPresenter">
+      <Setter Property="Margin" Value="0,0,30,0" />
+    </Style>
     <Style Selector="app|LogView TextBox">
       <Setter Property="FontSize" Value="12" />
-      <Setter Property="Padding" Value="6,4,38,4" />
+      <Setter Property="Padding" Value="6,4,0,4" />
       <Setter Property="Opacity" Value="0.9" />
-      <Style.Resources>
-        <SolidColorBrush x:Key="TextControlBackground" Color="Transparent" />
-        <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent" />
-        <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent" />
-        <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="Transparent" />
-        <SolidColorBrush x:Key="TextControlBorderBrush" Color="Transparent" />
-        <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent" />
-        <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent" />
-      </Style.Resources>
       <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
     </Style>
-    <Style Selector="app|LogView TextBox /template/ Border#PART_BorderElement">
+    <Style Selector="app|LogView TextBox /template/ Border#PART_BorderElement, app|TestsView TextBox#Live /template/ Border#PART_BorderElement">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
     </Style>
-    <Style Selector="app|LogView TextBox:pointerover /template/ Border#PART_BorderElement, app|LogView TextBox:focus /template/ Border#PART_BorderElement">
+    <Style Selector="app|LogView TextBox:pointerover /template/ Border#PART_BorderElement, app|LogView TextBox:focus /template/ Border#PART_BorderElement, app|TestsView TextBox#Live:pointerover /template/ Border#PART_BorderElement, app|TestsView TextBox#Live:focus /template/ Border#PART_BorderElement">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="CornerRadius" Value="12" />
+    </Style>
+    <Style Selector="NumericUpDown">
+      <Setter Property="CornerRadius" Value="12" />
+    </Style>
+    <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox">
+      <Setter Property="CornerRadius" Value="12,0,0,12" />
     </Style>
     <Style Selector="Button">
       <Setter Property="CornerRadius" Value="12" />
       <Setter Property="Padding" Value="14,7" />
     </Style>
-    <!-- A button keeps its size in every state (owner 2026-12-23): no heavier text when chosen, and no shrinking while pressed
-         (Fluent scales a pressed button down). ButtonSizeTests holds this. -->
-    <Style Selector="Button:pressed, ToggleButton:pressed, RepeatButton:pressed, DropDownButton:pressed">
+    <!-- Buttons (owner 2026-12-24): raised like the selected tab when they can be pressed, flat and faded when they cannot.
+         A button that is only text or a mark has the class "plain" and is left alone. -->
+    <Style Selector="Button:not(.plain), DropDownButton">
+      <Setter Property="Background" Value="{DynamicResource V2Pill}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource V2ButtonLine}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="ClipToBounds" Value="False" />
+    </Style>
+    <Style Selector="Button:not(.plain):disabled, DropDownButton:disabled">
+      <Setter Property="Background" Value="{DynamicResource V2ButtonOff}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button:not(.plain) /template/ ContentPresenter#PART_ContentPresenter, DropDownButton /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BoxShadow" Value="{DynamicResource V2Lift}" />
+    </Style>
+    <Style Selector="Button:not(.plain):pointerover /template/ ContentPresenter#PART_ContentPresenter, DropDownButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource V2ButtonHover}" />
+      <Setter Property="BorderBrush" Value="#55007AFF" />
+    </Style>
+    <Style Selector="Button:not(.plain):pressed /template/ ContentPresenter#PART_ContentPresenter, DropDownButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource V2ButtonPress}" />
+      <Setter Property="BoxShadow" Value="{DynamicResource V2Sunk}" />
+    </Style>
+    <Style Selector="Button:not(.plain):disabled /template/ ContentPresenter#PART_ContentPresenter, DropDownButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource V2ButtonOff}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BoxShadow" Value="none" />
+      <Setter Property="Foreground" Value="{DynamicResource V2ButtonOffText}" />
+    </Style>
+    <!-- A button keeps its size in every state (owner 2026-12-23): no heavier text when chosen, and it takes the same room when pressed. ButtonSizeTests holds this. -->
+    <Style Selector="RepeatButton:pressed">
       <Setter Property="RenderTransform" Value="none" />
+    </Style>
+    <!-- While pressed, a button or a choice goes into the page: a little smaller around its own centre, its shadow turned inwards,
+         then softly back (owner 2026-12-25). It does not move down. -->
+    <Style Selector="Button:pressed, ToggleButton:pressed, HyperlinkButton:pressed, RadioButton.chip:pressed, CheckBox.chip:pressed">
+      <Setter Property="RenderTransform" Value="none" />
+    </Style>
+    <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter, ToggleButton:pressed /template/ ContentPresenter#PART_ContentPresenter, HyperlinkButton:pressed /template/ ContentPresenter#PART_ContentPresenter, RadioButton.chip:pressed /template/ Border#ChipBorder, CheckBox.chip:pressed /template/ Border#ChipBorder, Button.cable:pressed /template/ Border#ring, ToggleButton.expander:pressed /template/ Border#box">
+      <Setter Property="RenderTransform" Value="scale(0.97)" />
+    </Style>
+    <Style Selector="DropDownButton:pressed, ListBoxItem:pressed">
+      <Setter Property="RenderTransform" Value="scale(0.97)" />
     </Style>
     <!-- Refresh is just text: no fill, also on hover, press and while reading. -->
     <Style Selector="Button.refresh">
@@ -220,7 +313,7 @@
     <Style Selector="Button.refresh:pointerover">
       <Setter Property="Opacity" Value="0.75" />
     </Style>
-    <!-- The rail's arrow: a plain "<" while closed (the whole rail is the button), a soft fill while open. -->
+    <!-- The rail's arrow: a plain ">" or "<" with no circle, and no colour change under the pointer (owner 2026-12-25). -->
     <Style Selector="ToggleButton.railtoggle">
       <Setter Property="Width" Value="30" />
       <Setter Property="Height" Value="30" />
@@ -231,19 +324,22 @@
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
-    <Style Selector="ToggleButton.railtoggle:pointerover /template/ ContentPresenter">
+    <Style Selector="ToggleButton.railtoggle /template/ ContentPresenter, ToggleButton.railtoggle:checked /template/ ContentPresenter, ToggleButton.railtoggle:pointerover /template/ ContentPresenter, ToggleButton.railtoggle:checked:pointerover /template/ ContentPresenter, ToggleButton.railtoggle:pressed /template/ ContentPresenter, ToggleButton.railtoggle:checked:pressed /template/ ContentPresenter">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
-    <Style Selector="ToggleButton.railtoggle:checked /template/ ContentPresenter, ToggleButton.railtoggle:checked:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#1F007AFF" />
-      <Setter Property="BorderBrush" Value="Transparent" />
-      <Setter Property="CornerRadius" Value="15" />
-    </Style>
-    <!-- A slim, soft scrollbar that sits a little in from the edge. -->
+    <!-- A slim, soft scrollbar in one place everywhere: 8 px in from the edge of its card, panel or popup (owner 2026-12-25). -->
     <Style Selector="ScrollBar">
-      <Setter Property="Margin" Value="0,8,6,8" />
+      <Setter Property="Margin" Value="0,8,8,8" />
       <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <!-- The status panel already has 8 px of its own inside its edge. -->
+    <Style Selector="app|ResultsArea ScrollBar">
+      <Setter Property="Margin" Value="0,8,0,8" />
+    </Style>
+    <!-- The tree's rows and the tier ruler keep clear of the scrollbar. -->
+    <Style Selector="app|TreeArea TreeView">
+      <Setter Property="Padding" Value="0,0,24,0" />
     </Style>
     <Style Selector="ScrollBar /template/ Thumb">
       <Setter Property="Background" Value="#55808EA0" />
@@ -267,5 +363,28 @@
   <Style Selector="TextBox.roomname /template/ Border#PART_BorderElement, TextBox.roomname:pointerover /template/ Border#PART_BorderElement, TextBox.roomname:focus /template/ Border#PART_BorderElement">
     <Setter Property="BorderBrush" Value="#007AFF" />
     <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <!-- Preview | Duration test looks like the other choices. -->
+  <Style Selector="ListBox.segmented">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="ListBox.segmented > ListBoxItem /template/ ContentPresenter">
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="ListBox.segmented > ListBoxItem:selected /template/ ContentPresenter, ListBox.segmented > ListBoxItem:selected:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#007AFF" />
+    <Setter Property="BorderBrush" Value="#007AFF" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <!-- A camera's or audio device's row shows icons, not a badge with words. -->
+  <Style Selector="Panel.kindchip">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="StackPanel.kindicons">
+    <Setter Property="IsVisible" Value="True" />
   </Style>
 </Styles>

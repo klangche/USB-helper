@@ -1,0 +1,18 @@
+<app:InAppDialog xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:UsbHelper.App"
+        xmlns:res="using:UsbHelper.App.Resources"
+        x:Class="UsbHelper.App.CloseChoiceWindow"
+        Width="460" ClosesOnClickOutside="True"
+        Title="{x:Static res:Strings.CloseChoiceTitle}">
+
+  <StackPanel Margin="16" Spacing="12">
+    <TextBlock Text="{x:Static res:Strings.CloseChoiceText}" TextWrapping="Wrap" />
+    <TextBlock x:Name="TestRunning" Text="{x:Static res:Strings.CloseChoiceTestRunning}" TextWrapping="Wrap" Opacity="0.8" />
+    <CheckBox x:Name="AlwaysBox" Content="{x:Static res:Strings.CloseChoiceAlways}" />
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button x:Name="MinimizeButton" Content="{x:Static res:Strings.CloseChoiceMinimize}" IsDefault="True" Click="MinimizeClick" />
+      <Button x:Name="CloseButton" Content="{x:Static res:Strings.CloseChoiceClose}" Click="CloseClick" />
+    </StackPanel>
+  </StackPanel>
+</app:InAppDialog>

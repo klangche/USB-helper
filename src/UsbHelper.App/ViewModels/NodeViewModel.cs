@@ -392,7 +392,7 @@ public sealed class NodeViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(KindSymbol));
                 OnPropertyChanged(nameof(KindTip));
-                OnPropertyChanged(nameof(KindBadge));
+                OnKindShown();
             }
         }
     }
@@ -409,7 +409,7 @@ public sealed class NodeViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(KindSymbol));
                 OnPropertyChanged(nameof(KindTip));
-                OnPropertyChanged(nameof(KindBadge));
+                OnKindShown();
             }
         }
     }
@@ -451,7 +451,7 @@ public sealed class NodeViewModel : ObservableObject
         ? Strings.KindNeither + Environment.NewLine + Strings.KindSelectedByHand
         : string.Join(Environment.NewLine, new[]
         {
-            KindWord(DeviceKind),
+            KindGlyphs.Words(KindGlyphs.For(DeviceKind, audio)),
             DeviceKind switch { UsbDeviceKind.Camera => Strings.KindCamera, UsbDeviceKind.Audio => Strings.KindAudio, _ => Strings.KindCameraAndAudio },
             KindByUser ? Strings.KindSelectedByHand : Strings.KindReported,
             Strings.KindWhyStricter,
@@ -507,8 +507,13 @@ public sealed class NodeViewModel : ObservableObject
 
     public string RowText => Id == HostId ? (string.IsNullOrEmpty(hostMode) ? Strings.HostRow : hostMode) : Text;
 
-    /// <summary>The host line's hover: what the colour means while a simulated computer is part of the result; null otherwise.</summary>
-    public string? HostTip => IsSimulated ? Strings.SimulatedBadgeTip : null;
+    /// <summary>
+    /// The host line's hover: what the colour means while a simulated computer is part of the result, else what each ticked
+    /// system adds on the raw tree; null when neither.
+    /// </summary>
+    public string? HostTip => IsSimulated ? Strings.SimulatedBadgeTip : hostAdds;
+
+    private string? hostAdds;
 
     private string hostMode = "";
     private bool isSimulated;
@@ -527,8 +532,9 @@ public sealed class NodeViewModel : ObservableObject
     }
 
     /// <summary>What the host line stands for: the raw tree, this computer, simulated computers, or this and simulated computers.</summary>
-    public void SetHostMode(string text, bool simulated)
+    public void SetHostMode(string text, bool simulated, string? adds)
     {
+        SetField(ref hostAdds, adds, nameof(HostTip));
         if (SetField(ref hostMode, text, nameof(RowText)))
         {
             OnPropertyChanged(nameof(RowText));
@@ -649,6 +655,15 @@ public sealed class NodeViewModel : ObservableObject
         get => trunkColor;
         private set => SetField(ref trunkColor, value);
     }
+
+    /// <summary>On the host with nothing in the USB tree: its USB dot and trunk are not drawn (owner 2026-12-25).</summary>
+    public bool NoUsbLine
+    {
+        get => noUsbLine;
+        private set => SetField(ref noUsbLine, value);
+    }
+
+    private bool noUsbLine;
 
     /// <summary>
     /// On the host, the colour of the Displays line's trunk, which leaves the host beside the USB trunk (#828); null
@@ -840,7 +855,7 @@ public sealed class NodeViewModel : ObservableObject
         {
             if (SetField(ref tierText, value))
             {
-                OnPropertyChanged(nameof(KindBadge));
+                OnKindShown();
             }
         }
     }
@@ -871,6 +886,25 @@ public sealed class NodeViewModel : ObservableObject
     /// </summary>
     public string? KindBadge => TierText == null ? null : KindSymbol == null ? null
         : (KindWord(DeviceKind) ?? "") + (KindByUser ? "✎" : "") is { Length: > 0 } badge ? badge.Trim() : null;
+
+    private void OnKindShown()
+    {
+        OnPropertyChanged(nameof(KindBadge));
+        OnPropertyChanged(nameof(KindIcons));
+        OnPropertyChanged(nameof(KindIconsMark));
+        OnPropertyChanged(nameof(KindIconsName));
+    }
+
+    /// <summary>The same as icons (new design): empty when there is no <see cref="KindBadge"/>.</summary>
+    public IReadOnlyList<KindGlyph> KindIcons => KindBadge == null ? [] : KindGlyphs.For(DeviceKind, audio);
+
+    /// <summary>"✎" after the icons of a kind selected by hand.</summary>
+    public string? KindIconsMark => KindBadge != null && KindByUser ? "✎" : null;
+
+    /// <summary>The icons in words, for screen readers.</summary>
+    public string? KindIconsName => KindBadge == null ? null : KindGlyphs.Words(KindIcons) is { Length: > 0 } words ? words : Strings.KindNeither;
+
+    private AudioDirections? audio;
 
     /// <summary>The row's tooltip: the status and, below it, the depth.</summary>
     public string? RowTip => string.Join("\n", new[] { StatusText, DepthText, note, SystemNameTip }.OfType<string>()
@@ -998,22 +1032,10 @@ public sealed class NodeViewModel : ObservableObject
 
     // The disconnected devices kept at a port, with every device that was behind them and is gone too; the USB 2 half of
     // a dropped USB 3 hub is shown with its USB 3 half (#370), and named with it.
-    private static IEnumerable<UsbNode> Kept(UsbNode port, DiagnosticReport report, PortTree layout)
-    {
-        var gone = report.Missing.Select(missing => missing.Node.Id).ToHashSet();
-        return report.Missing
+    private static IEnumerable<UsbNode> Kept(UsbNode port, DiagnosticReport report, PortTree layout) =>
+        report.Missing
             .Where(missing => missing.PortId == port.Id && !layout.HiddenMissing.Contains(missing.Node.Id))
-            .Select(missing => GoneBelow(missing.Node, gone) with { Name = layout.MissingNames.GetValueOrDefault(missing.Node.Id) ?? missing.Node.Name });
-    }
-
-    // A disconnected node as last seen, with only the ports that lead to something that is gone too.
-    private static UsbNode GoneBelow(UsbNode node, IReadOnlySet<string> gone) => node with
-    {
-        Children = [.. node.Children
-            .Where(child => child.Kind == UsbNodeKind.Port || gone.Contains(child.Id))
-            .Select(child => GoneBelow(child, gone))
-            .Where(child => child.Kind != UsbNodeKind.Port || child.Children.Count > 0)],
-    };
+            .Select(missing => layout.MissingNodes.GetValueOrDefault(missing.Node.Id) ?? missing.Node);
 
     // "Keyboard: the system calls Port 1 internal, but says the device is not part of the computer." (#370)
     private static string ReasonText(PortReason reason) => reason.Kind switch
@@ -1106,6 +1128,7 @@ public sealed class NodeViewModel : ObservableObject
                     : string.Format(CultureInfo.CurrentCulture, Strings.NodeUsb4Dock, names, router.Depth)
                 : string.Format(CultureInfo.CurrentCulture, Strings.NodeUsb4Router, router.Depth);
             holder.IsLast = true;
+            holder.SetBar(context, null, null); // Its row carries the limit lines like every row, so they run unbroken past it.
             holder.groupPortIds = groupPortIds; // Lit with its port (#266).
         }
         else if (routerItem != null)
@@ -1146,6 +1169,7 @@ public sealed class NodeViewModel : ObservableObject
         var onHost = Id == HostId;
         var usb = onHost ? Rows.Where(row => row.Id != DisplaysId).ToList() : [.. Rows];
         var displays = onHost ? Rows.FirstOrDefault(row => row.Id == DisplaysId) : null;
+        NoUsbLine = onHost && usb.Count == 0;
         TrunkColor = Color(Worst(usb.Select(child => child.PathStatus)));
         DisplayTrunkColor = displays == null ? null : Color(displays.PathStatus);
         for (var i = 0; i < Rows.Count; i++)
@@ -1254,50 +1278,56 @@ public sealed class NodeViewModel : ObservableObject
         _ => Strings.OutputOther,
     };
 
-    // The tier bar: this row's tier on a 1 to 7 ruler with the philosophy's recommended and max lines for its kind. Every row
+    /// <summary>The ruler's limit lines for a philosophy's limits per kind of device (null: every device).</summary>
+    internal static IReadOnlyList<RulerLine> RulerLines(Func<UsbDeviceKind?, (long? Recommended, long? Max)> limits)
+    {
+        var lines = new List<RulerLine>();
+        // One line per kind, at the philosophy's lowest limit: where the warning starts. Tier 7 is USB's own max and gets no line.
+        (long Tier, bool IsMax)? Limit(UsbDeviceKind? of)
+        {
+            var (recommended, max) = limits(of);
+            static bool Shown(long? tier) => tier is >= 1 and < TierBar.Tiers;
+            if (Shown(recommended) && !(Shown(max) && max < recommended))
+            {
+                return (recommended!.Value, false);
+            }
+            return Shown(max) ? (max!.Value, true) : null;
+        }
+        var general = Limit(null);
+        if (general is { } every)
+        {
+            lines.Add(new RulerLine(every.Tier, every.IsMax, null));
+        }
+        // A tag is one letter: C (camera) and A (audio) each get their own line where their limits differ; when both share the
+        // limit it is one line for the two together, M (multimedia). A limit equal to the general one needs no line of its own.
+        var camera = Limit(UsbDeviceKind.Camera);
+        var audio = Limit(UsbDeviceKind.Audio);
+        void Add((long Tier, bool IsMax)? limit, string tag)
+        {
+            if (limit is { } own && own.Tier != general?.Tier)
+            {
+                lines.Add(new RulerLine(own.Tier, own.IsMax, tag));
+            }
+        }
+        if (camera?.Tier == audio?.Tier)
+        {
+            Add(camera, "M");
+        }
+        else
+        {
+            Add(camera, "C");
+            Add(audio, "A");
+        }
+        return lines;
+    }
+
+    // The tier bar: this row's tier on a 1 to 7 ruler with the philosophy's limit lines. Every row
     // gets the lines, so they run straight down the tree.
     private void SetBar(Context context, UsbDeviceKind? kind, int? tier)
     {
         BarWithComputer = null;
         BarTier = tier;
-        (long? Recommended, long? Max) Limits(UsbDeviceKind? of) => context.TierLimits?.Invoke(of) ?? (null, null);
-        var general = Limits(null);
-        var lines = new List<RulerLine>();
-        // The philosophy's own limits only: a max at tier 7 is the USB-IF's own, which needs no line (nothing is set by the
-        // philosophy), while a lower max gets the purple line, tagged P for the philosophy.
-        if (general.Recommended is >= 1)
-        {
-            lines.Add(new RulerLine(general.Recommended.Value, false, null));
-        }
-        if (general.Max is >= 1 and < TierBar.Tiers)
-        {
-            lines.Add(new RulerLine(general.Max.Value, true, "X"));
-        }
-        // A tag is one letter: C (camera) and A (audio) each get their own line where their limits differ; when both share the
-        // limit it is one line for the two together, M (multimedia). A limit equal to the general one needs no tag.
-        foreach (var isMax in new[] { false, true })
-        {
-            var generalAt = isMax ? general.Max : general.Recommended;
-            var camera = isMax ? Limits(UsbDeviceKind.Camera).Max : Limits(UsbDeviceKind.Camera).Recommended;
-            var audio = isMax ? Limits(UsbDeviceKind.Audio).Max : Limits(UsbDeviceKind.Audio).Recommended;
-            if (camera is >= 1 && camera == audio)
-            {
-                if (camera != generalAt)
-                {
-                    lines.Add(new RulerLine(camera.Value, isMax, "M"));
-                }
-                continue;
-            }
-            if (camera is >= 1 && camera != generalAt)
-            {
-                lines.Add(new RulerLine(camera.Value, isMax, "C"));
-            }
-            if (audio is >= 1 && audio != generalAt)
-            {
-                lines.Add(new RulerLine(audio.Value, isMax, "A"));
-            }
-        }
-        lines.RemoveAll(line => line.IsMax && line.Tier >= TierBar.Tiers); // The USB-IF max: no line.
+        var lines = RulerLines(of => context.TierLimits?.Invoke(of) ?? (null, null));
         // A new list each time would tell every row it changed; only a different set of lines does.
         if (!lines.SequenceEqual(BarLines))
         {
@@ -1338,6 +1368,12 @@ public sealed class NodeViewModel : ObservableObject
         SetField(ref systemName, node.SystemName, nameof(RowTip));
         SetField(ref listName, node.ListName, nameof(RowTip));
         IsDevice = node.Kind == UsbNodeKind.Device && !IsDisconnected;
+        if (audio != node.Audio)
+        {
+            audio = node.Audio;
+            OnKindShown();
+            OnPropertyChanged(nameof(KindTip));
+        }
         DeviceKind = node.DeviceKind;
         KindByUser = node.KindByUser;
         isHub = node.Kind == UsbNodeKind.Hub;

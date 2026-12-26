@@ -27,8 +27,6 @@
       <Setter Property="Padding" Value="14,8" />
       <Setter Property="Margin" Value="0,2,0,4" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
-      <Setter Property="Background" Value="Transparent" />
     </Style>
     <Style Selector="ListBox.chips > ListBoxItem">
       <Setter Property="CornerRadius" Value="8" />
@@ -48,9 +46,7 @@
     </Style>
     <!-- The Preview | Duration test switch: a quiet pill, the chosen half a little lighter. -->
     <Style Selector="ListBox.segmented">
-      <Setter Property="Background" Value="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" />
       <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="Padding" Value="2" />
     </Style>
     <Style Selector="ListBox.segmented > ListBoxItem">
       <Setter Property="CornerRadius" Value="6" />
@@ -58,7 +54,7 @@
     </Style>
   </UserControl.Styles>
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-  <StackPanel Margin="12,12,22,12" Spacing="10">
+  <StackPanel x:Name="TestsPage" Margin="{DynamicResource TestsPageMargin}" Spacing="10">
 
     <!-- Preview (quick, by hand) or Duration test (timed run): one subtle switch, both views laid out the same way. -->
     <ListBox x:Name="Switch" Classes="segmented" SelectedIndex="0" HorizontalAlignment="Left" IsVisible="False" SelectionChanged="SwitchChanged">
@@ -141,17 +137,60 @@
             </Button>
           </Panel>
           <Panel Classes="v1only"><ComboBox ItemsSource="{Binding CameraChoices}" SelectedItem="{Binding RunCameraChoice}" HorizontalAlignment="Stretch" /></Panel>
-          <Border Width="240" Height="135" Background="Black" CornerRadius="6" ClipToBounds="True" HorizontalAlignment="Left">
-            <Image Source="{Binding Preview}" IsVisible="{Binding ShowsRunPicture}" Stretch="Uniform" StretchDirection="DownOnly" />
-          </Border>
           <TextBlock Text="{Binding CameraQuality}" TextWrapping="Wrap" FontSize="12" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- The camera of the timed run: its picture, size, frame rate and live numbers. Grey until a camera is chosen above. -->
+    <Border x:Name="CameraRunCard" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="16,14" IsVisible="False"
+            DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel" IsEnabled="{Binding RunCameraPicked}">
+      <Grid ColumnDefinitions="Auto,24,*">
+        <Border Grid.Column="0" Width="400" Height="225" Background="Black" CornerRadius="6" ClipToBounds="True" VerticalAlignment="Top">
+          <Panel>
+            <Image Source="{Binding Preview}" IsVisible="{Binding ShowsRunPicture}" Stretch="Uniform" StretchDirection="DownOnly" />
+            <TextBlock Text="{Binding NoPictureText}" IsVisible="{Binding CameraLost}" TextWrapping="Wrap" FontSize="12" Foreground="White"
+                       Margin="8" VerticalAlignment="Center" TextAlignment="Center" />
+          </Panel>
+        </Border>
+        <StackPanel Grid.Column="2" Spacing="6">
+          <StackPanel Spacing="6" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
+          <TextBlock Text="{x:Static res:Strings.TestsResolution}" Opacity="0.7" />
+          <Button Classes="pick" Content="{Binding RunModeLabel}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedLeft">
+                <ListBox Classes="chips" Width="360" ItemsSource="{Binding CameraModes}" SelectedItem="{Binding ChosenMode}" Tapped="PickChosen">
+                  <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+                </ListBox>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+          <TextBlock Text="{x:Static res:Strings.TestsFrameRate}" Opacity="0.7" />
+          <Button Classes="pick" Content="{Binding RateLabel}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedLeft">
+                <ListBox Classes="chips" Width="360" ItemsSource="{Binding CameraRates}" SelectedItem="{Binding ChosenRate}" Tapped="PickChosen">
+                  <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+                  <ListBox.ItemTemplate><DataTemplate x:DataType="x:Double"><TextBlock Text="{Binding StringFormat='{}{0:0.##} fps'}" /></DataTemplate></ListBox.ItemTemplate>
+                </ListBox>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+          </StackPanel>
+          <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="10" MaxWidth="440" Margin="0,14,0,0" HorizontalAlignment="Stretch">
+            <StackPanel Grid.Column="0"><TextBlock Text="{Binding FpsAverage}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" /><TextBlock Text="{x:Static res:Strings.TestsFpsAverage}" FontSize="11" Opacity="0.7" HorizontalAlignment="Center" /></StackPanel>
+            <StackPanel Grid.Column="1"><TextBlock Text="{Binding FpsMin}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" /><TextBlock Text="{x:Static res:Strings.TestsFpsMin}" FontSize="11" Opacity="0.7" HorizontalAlignment="Center" /></StackPanel>
+            <StackPanel Grid.Column="2"><TextBlock Text="{Binding FpsMax}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" /><TextBlock Text="{x:Static res:Strings.TestsFpsMax}" FontSize="11" Opacity="0.7" HorizontalAlignment="Center" /></StackPanel>
+            <StackPanel Grid.Column="3"><TextBlock Text="{Binding FpsDropped}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" /><TextBlock Text="{x:Static res:Strings.TestsFpsDropped}" FontSize="11" Opacity="0.7" HorizontalAlignment="Center" /></StackPanel>
+            <StackPanel Grid.Column="4"><TextBlock Text="{Binding FpsWorstGap}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" /><TextBlock Text="{x:Static res:Strings.TestsFpsWorstGap}" FontSize="11" Opacity="0.7" HorizontalAlignment="Center" /></StackPanel>
+          </Grid>
         </StackPanel>
       </Grid>
     </Border>
 
     <!-- What the speaker plays in the timed run: the music, or one recording made here, looped for the whole run. -->
     <Border x:Name="SoundCard" Background="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" CornerRadius="8" Padding="16,14"
-            DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel">
+            DataContext="{Binding Av}" x:DataType="vm:AvTestsViewModel" IsEnabled="{Binding RunSpeakerPicked}">
       <StackPanel Spacing="6" IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).IsIdle}">
         <TextBlock Text="{x:Static res:Strings.TestsRunSoundTitle}" FontSize="18" FontWeight="SemiBold" />
         <StackPanel Orientation="Horizontal" Spacing="16">
@@ -263,7 +302,14 @@
                 <Button Content="{Binding PlayRecordingLabel}" Command="{Binding PlayRecordingCommand}" />
                 <Button Content="{x:Static res:Strings.TestsDownloadRecording}" Click="DownloadRecording" IsEnabled="{Binding HasRecording}" />
               </WrapPanel>
-              <TextBlock Text="{Binding PlaybackHint}" IsVisible="{Binding ShowsPlaybackHint}" TextWrapping="Wrap" FontSize="11" Opacity="0.55" />
+              <!-- The hint and the playback's progress share one place of a fixed least height, so nothing below moves. -->
+              <Panel MinHeight="18">
+                <TextBlock Text="{Binding PlaybackHint}" IsVisible="{Binding ShowsPlaybackHint}" TextWrapping="Wrap" FontSize="11" Opacity="0.55" />
+                <Grid x:Name="PlayProgressRow" ColumnDefinitions="*,Auto" IsVisible="{Binding PlayingRecordingNow}">
+                  <ProgressBar Minimum="0" Maximum="1" Value="{Binding PlayProgress}" Height="8" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding PlayProgressText}" FontSize="11" Margin="8,0,0,0" FontFeatures="+tnum" VerticalAlignment="Center" />
+                </Grid>
+              </Panel>
               <Button Content="{x:Static res:Strings.TestsOpenSettings}" Command="{Binding OpenMicrophoneSettingsCommand}" IsVisible="{Binding MicrophoneDenied}" HorizontalAlignment="Left" />
               <Panel Classes="v1only"><TextBlock Text="{x:Static res:Strings.TestsRecordHint}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" /></Panel>
 

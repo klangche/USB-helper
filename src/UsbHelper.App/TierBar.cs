@@ -4,6 +4,7 @@ using Avalonia.Controls.Documents;
 using Avalonia.Controls.Presenters;
 using Avalonia.Media;
 using Avalonia.VisualTree;
+using UsbHelper.App.Resources;
 using UsbHelper.App.ViewModels;
 using UsbHelper.Core.Diagnostics;
 
@@ -11,10 +12,10 @@ namespace UsbHelper.App;
 
 /// <summary>
 /// A tree row's tier on a 1 to 7 ruler (new design): a bar up to the row's tier with a dot, and the philosophy's lines
-/// for this kind of device, orange for the recommended tier and purple for the max, just after that tier. With
-/// <see cref="Tier"/> unset it draws only the ruler's numbers, as the header above the tree.
+/// for this kind of device and the philosophy's general one, under the tier they allow. With
+/// <see cref="Tier"/> unset it draws only the ruler's numbers and the lines' icons, over the tree's first lines.
 /// </summary>
-/// <summary>One limit line on the ruler: the tier it allows, whether it is the max (purple) or the recommendation (dashed orange), and its tag (C camera, A audio) or null for every device.</summary>
+/// <summary>One limit line on the ruler: the tier it allows, whether that is a max rather than a recommendation (said on hover), and its tag (C camera, A audio, M both) or null for every device.</summary>
 public sealed record RulerLine(long Tier, bool IsMax, string? Tag);
 
 public sealed class TierBar : Control
@@ -31,6 +32,8 @@ public sealed class TierBar : Control
     static TierBar()
     {
         AffectsRender<TierBar>(WithComputerProperty, TierProperty, LinesProperty, FillProperty, IsHeaderProperty);
+        AffectsMeasure<TierBar>(LinesProperty, IsHeaderProperty);
+        LinesProperty.Changed.AddClassHandler<TierBar>((bar, _) => bar.NameLines());
     }
 
     public int? Tier { get => GetValue(TierProperty); set => SetValue(TierProperty, value); }
@@ -38,7 +41,7 @@ public sealed class TierBar : Control
     /// <summary>The tier with the computer's own hubs added: drawn as a dotted bar in another colour over the real one.</summary>
     public int? WithComputer { get => GetValue(WithComputerProperty); set => SetValue(WithComputerProperty, value); }
 
-    /// <summary>The philosophy's limit lines, drawn on every row so they run straight down the tree; the header also names the camera's and audio's.</summary>
+    /// <summary>The philosophy's limit lines, drawn on every row so they run straight down the tree; the header also shows each line's icons.</summary>
     public IReadOnlyList<RulerLine>? Lines { get => GetValue(LinesProperty); set => SetValue(LinesProperty, value); }
 
     public IBrush? Fill { get => GetValue(FillProperty); set => SetValue(FillProperty, value); }
@@ -110,17 +113,90 @@ public sealed class TierBar : Control
         }
     }
 
-    protected override Size MeasureOverride(Size availableSize) => new(Width is > 0 ? Width : 126, IsHeader ? 28 : 26);
+    protected override Size MeasureOverride(Size availableSize) => new(Width is > 0 ? Width : 126, IsHeader ? HeaderHeight : 26);
 
     // One grid for everything: the ruler is seven equal columns. A tier's number and dot stand in the middle of its
     // column, the bar track runs the full width, and a limit's line runs through the middle of its tier's column, straight under the number: a dot on the line is within the limit, past it is over.
     private double Span => Width is > 0 ? Width : Bounds.Width;
 
-    // The header's top strip, for the tags of the camera's and audio's lines; the lines start below it.
-    private const double TagRow = 12;
+    // The header: the numbers at the top, then each line's icons under its number; the line carries on below them.
+    private const double NumberRow = 15;
+    private const double IconSize = 10;
+    private const double IconStep = 11;
 
-    // The max line and its X: light grey on a dark card, black on a light one.
-    private IBrush MaxInk() => ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark ? new SolidColorBrush(Color.Parse("#C4C8D0")) : Brushes.Black;
+    private double HeaderHeight => NumberRow + (IconStep * Math.Max(1, Columns().Select(column => column.Count).DefaultIfEmpty(0).Max())) + 1;
+
+    // The icons under each tier, top to bottom: each once, a device's before the general stop sign.
+    private IReadOnlyList<(long Tier, IReadOnlyList<(KindGlyph Glyph, RulerLine Line)> Icons, int Count)> Columns() =>
+        [.. (Lines ?? []).SelectMany(line => KindGlyphs.Marks(line.Tag).Select(glyph => (Glyph: glyph, Line: line)))
+            .GroupBy(icon => Math.Min(icon.Line.Tier, Tiers))
+            .Select(column => (Tier: column.Key, Icons: (IReadOnlyList<(KindGlyph, RulerLine)>)[.. column.DistinctBy(icon => icon.Glyph).OrderBy(icon => icon.Glyph == KindGlyph.Stop)]))
+            .Select(column => (column.Tier, column.Icons, column.Icons.Count))];
+
+    // One hover spot per icon and per number with a line (owner 2026-12-25): each says only its own line, and the hint goes
+    // away as soon as the pointer is on something else. The rest of the header says nothing.
+    private readonly List<(Border Spot, long Tier, int Row)> spots = [];
+
+    private void PlaceSpots()
+    {
+        foreach (var spot in spots.Select(each => each.Spot))
+        {
+            ToolTip.SetIsOpen(spot, false);
+            VisualChildren.Remove(spot);
+            LogicalChildren.Remove(spot);
+        }
+        spots.Clear();
+        foreach (var column in Columns())
+        {
+            Spot(column.Tier, -1, column.Icons.Select(icon => icon.Line).Distinct());
+            for (var i = 0; i < column.Count; i++)
+            {
+                Spot(column.Tier, i, [column.Icons[i].Line]);
+            }
+        }
+        InvalidateArrange();
+    }
+
+    private void Spot(long tier, int row, IEnumerable<RulerLine> lines)
+    {
+        var spot = new Border { Background = Brushes.Transparent };
+        ToolTip.SetTip(spot, string.Join(Environment.NewLine, lines.Select(Describe)));
+        // Beside the ruler, so the hint never lies on the next icon or the rows under it.
+        ToolTip.SetPlacement(spot, PlacementMode.Left);
+        VisualChildren.Add(spot);
+        LogicalChildren.Add(spot);
+        spots.Add((spot, tier, row));
+    }
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        var width = Math.Min(Column, IconSize + 4);
+        foreach (var (spot, tier, row) in spots)
+        {
+            spot.Arrange(new Rect(X(tier) - (width / 2), row < 0 ? 0 : NumberRow + (row * IconStep), width, row < 0 ? NumberRow : IconStep));
+        }
+        return finalSize;
+    }
+
+    // The header says in words what its icons mean.
+    private void NameLines()
+    {
+        if (!IsHeader)
+        {
+            return;
+        }
+        Avalonia.Automation.AutomationProperties.SetName(this, string.Join(Environment.NewLine, (Lines ?? []).Select(Describe)));
+        PlaceSpots();
+    }
+
+    private static string Describe(RulerLine line) => line.Tag == null
+        ? string.Format(System.Globalization.CultureInfo.CurrentCulture, line.IsMax ? Strings.RulerGeneralMax : Strings.RulerGeneralRecommended, line.Tier)
+        : string.Format(System.Globalization.CultureInfo.CurrentCulture, line.IsMax ? Strings.RulerMaxLine : Strings.RulerRecommendedLine,
+            KindGlyphs.Words(KindGlyphs.ForTag(line.Tag)), line.Tier);
+
+    // Orange is a camera's or audio's line; the general one is dark grey, on a dark card light grey.
+    private IBrush Ink(RulerLine line) => new SolidColorBrush(Color.Parse(
+        line.Tag != null ? StatusColors.Hex(ConnectionStatus.Orange) : ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark ? "#C4C8D0" : "#4B5160"));
 
     // The colour of the card the ruler stands on, found among its parents.
     private IBrush CardBrush() =>
@@ -163,32 +239,34 @@ public sealed class TierBar : Control
         var h = Bounds.Height;
         var scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         var ink = (this.TryFindResource("SystemControlForegroundBaseHighBrush", ActualThemeVariant, out var found) ? found as IBrush : null) ?? Brushes.Gray;
-        if (!IsHeader)
+        if (IsHeader)
         {
-            var mid = h / 2;
-            if (Tier is { } tier)
+            RenderHeader(context, ink);
+            return;
+        }
+        var mid = h / 2;
+        if (Tier is { } tier)
+        {
+            using (context.PushOpacity(0.15))
             {
-                using (context.PushOpacity(0.15))
+                context.DrawLine(new Pen(ink, 3, lineCap: PenLineCap.Round), new Point(1.5, mid), new Point(Span - 1.5, mid));
+            }
+            var shown = Math.Clamp(tier, 1, Tiers);
+            var fill = tier > Tiers ? new SolidColorBrush(Color.Parse(StatusColors.Hex(ConnectionStatus.Red))) : Fill ?? Brushes.Green;
+            context.DrawLine(new Pen(fill, 3, lineCap: PenLineCap.Round), new Point(2, mid), new Point(Math.Max(2, X(shown)), mid));
+            context.DrawEllipse(fill, null, new Point(X(shown), mid), 4.5, 4.5);
+            // With the computer's hubs: the same line goes on from the real tier, dotted in its own colour, ending in a ring.
+            if (WithComputer is { } with && with > tier)
+            {
+                var upTo = Math.Clamp(with, 1, Tiers);
+                var colour = new SolidColorBrush(Color.Parse("#00A6C8"));
+                // Round dots at one fixed pitch in whole device pixels, so every dot and gap is the same at any length.
+                var pitch = Math.Round(6 * scale) / scale;
+                for (var dot = X(shown) + pitch; dot <= X(upTo) - 6; dot += pitch)
                 {
-                    context.DrawLine(new Pen(ink, 3, lineCap: PenLineCap.Round), new Point(1.5, mid), new Point(Span - 1.5, mid));
+                    context.DrawEllipse(colour, null, new Point(dot, mid), 1.4, 1.4);
                 }
-                var shown = Math.Clamp(tier, 1, Tiers);
-                var fill = tier > Tiers ? new SolidColorBrush(Color.Parse(StatusColors.Hex(ConnectionStatus.Red))) : Fill ?? Brushes.Green;
-                context.DrawLine(new Pen(fill, 3, lineCap: PenLineCap.Round), new Point(2, mid), new Point(Math.Max(2, X(shown)), mid));
-                context.DrawEllipse(fill, null, new Point(X(shown), mid), 4.5, 4.5);
-                // With the computer's hubs: the same line goes on from the real tier, dotted in its own colour, ending in a ring.
-                if (WithComputer is { } with && with > tier)
-                {
-                    var upTo = Math.Clamp(with, 1, Tiers);
-                    var colour = new SolidColorBrush(Color.Parse("#00A6C8"));
-                    // Round dots at one fixed pitch in whole device pixels, so every dot and gap is the same at any length.
-                    var pitch = Math.Round(6 * scale) / scale;
-                    for (var dot = X(shown) + pitch; dot <= X(upTo) - 6; dot += pitch)
-                    {
-                        context.DrawEllipse(colour, null, new Point(dot, mid), 1.4, 1.4);
-                    }
-                    context.DrawEllipse(null, new Pen(colour, 1.75), new Point(X(upTo), mid), 4.5, 4.5);
-                }
+                context.DrawEllipse(null, new Pen(colour, 1.75), new Point(X(upTo), mid), 4.5, 4.5);
             }
         }
         // The philosophy's lines run through every row, so together they are one line down the tree.
@@ -196,50 +274,46 @@ public sealed class TierBar : Control
         {
             // The line runs through the middle of the tier the limit allows, under its number.
             var x = X(Math.Min(line.Tier, Tiers));
-            // The max is a thin neutral line (tagged X), the recommended limits are light dots.
-            var colour = line.IsMax ? MaxInk() : new SolidColorBrush(Color.Parse(StatusColors.Hex(ConnectionStatus.Orange)));
+            var colour = Ink(line);
             using (context.PushOpacity(0.8))
             {
-                var top = IsHeader ? TagRow : 0;
-                if (line.IsMax)
+                var (tops, size) = Dots(0, h, scale);
+                var left = Math.Round((x * scale) - (size / 2.0)) / scale;
+                foreach (var y in tops)
                 {
-                    context.DrawLine(new Pen(colour, 1), new Point(x, top), new Point(x, h));
-                }
-                else if (!IsHeader) // In the header only a dot or two would show past the number, like a stray one.
-                {
-                    var (tops, size) = Dots(top, h, scale);
-                    var left = Math.Round((x * scale) - (size / 2.0)) / scale;
-                    foreach (var y in tops)
-                    {
-                        context.DrawRectangle(colour, null, new Rect(left, y / scale, size / scale, size / scale), size / scale / 2, size / scale / 2);
-                    }
+                    context.DrawRectangle(colour, null, new Rect(left, y / scale, size / scale, size / scale), size / scale / 2, size / scale / 2);
                 }
             }
         }
-        if (IsHeader)
+    }
+
+    // The header lies over the first rows' part of the ruler and draws no lines of its own: the rows' lines show through, so
+    // they carry on evenly. Only above a line's icons does the card's colour hide them.
+    private void RenderHeader(DrawingContext context, IBrush ink)
+    {
+        var card = CardBrush();
+        var columns = Columns();
+        foreach (var column in columns)
         {
-            // The numbers stand on the card's own colour, so a dashed line runs behind a number without showing through it.
-            var card = CardBrush();
-            foreach (var tier in Enumerable.Range(1, Tiers))
+            var x = X(column.Tier);
+            context.FillRectangle(card, new Rect(x - (IconSize / 2) - 1, 0, IconSize + 2, NumberRow + (column.Count * IconStep)));
+        }
+        foreach (var tier in Enumerable.Range(1, Tiers))
+        {
+            var text = new FormattedText(tier.ToString(System.Globalization.CultureInfo.CurrentCulture), System.Globalization.CultureInfo.CurrentCulture,
+                FlowDirection.LeftToRight, Typeface.Default, 11, ink);
+            using (context.PushOpacity(0.6))
             {
-                var text = new FormattedText(tier.ToString(System.Globalization.CultureInfo.CurrentCulture), System.Globalization.CultureInfo.CurrentCulture,
-                    FlowDirection.LeftToRight, Typeface.Default, 11, ink);
-                var at = new Point(X(tier) - text.Width / 2, h - text.Height - 1);
-                context.DrawRectangle(card, null, new Rect(at.X - 3, at.Y, text.Width + 6, text.Height));
-                using (context.PushOpacity(0.6))
-                {
-                    context.DrawText(text, at);
-                }
+                context.DrawText(text, new Point(X(tier) - (text.Width / 2), 0));
             }
-            // The tags of the camera's and audio's lines, above the numbers.
-            foreach (var line in (Lines ?? []).Where(line => line.Tag != null))
+        }
+        foreach (var column in columns)
+        {
+            var left = Math.Min(Math.Max(0, X(column.Tier) - (IconSize / 2)), Span - IconSize);
+            for (var i = 0; i < column.Count; i++)
             {
-                var colour = line.IsMax ? MaxInk() : new SolidColorBrush(Color.Parse(StatusColors.Hex(ConnectionStatus.Orange)));
-                var x = X(Math.Min(line.Tier, Tiers));
-                var label = new FormattedText(line.Tag!, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 8, colour);
-                var left = Math.Min(Math.Max(0, x - label.Width / 2), Span - label.Width);
-                context.DrawRectangle(card, null, new Rect(left - 1, 0, label.Width + 2, label.Height));
-                context.DrawText(label, new Point(left, 0));
+                var (glyph, line) = column.Icons[i];
+                KindGlyphs.Draw(context, glyph, Ink(line), new Point(left, NumberRow + (i * IconStep)), IconSize);
             }
         }
     }

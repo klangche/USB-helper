@@ -12,6 +12,11 @@
     "popups": 0,
     "how": "Loads the default theme."
   },
+  "CloseChoiceWindow.axaml": {
+    "kind": "dialog",
+    "popups": 0,
+    "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
+  },
   "ComputerPickerView.axaml": {
     "kind": "view",
     "popups": 0,
@@ -99,7 +104,7 @@
   },
   "TestsView.axaml": {
     "kind": "view",
-    "popups": 18,
+    "popups": 20,
     "how": "Shared view inside the shell or a dialog; inherits V2Theme.axaml from where it is drawn."
   },
   "TestsWindow.axaml": {
@@ -127,6 +132,11 @@
     "popups": 0,
     "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
   },
+  "WelcomeWindow.axaml": {
+    "kind": "dialog",
+    "popups": 0,
+    "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
+  },
   "V2Motion.axaml": {
     "kind": "theme",
     "popups": 0,
@@ -136,5 +146,10 @@
     "kind": "theme",
     "popups": 0,
     "how": "The new design: all its colours, sizes and styles. Included by the shell and the dialog layer."
+  },
+  "VersionLine.axaml": {
+    "kind": "view",
+    "popups": 0,
+    "how": "Inside About and Settings; takes their theme. A plain button with no fill."
   }
 }

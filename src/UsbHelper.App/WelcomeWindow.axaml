@@ -1,0 +1,92 @@
+<app:InAppDialog xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:UsbHelper.App"
+        xmlns:res="using:UsbHelper.App.Resources"
+        x:Class="UsbHelper.App.WelcomeWindow"
+        Width="560" Scrolls="True"
+        Title="{x:Static res:Strings.WelcomeTitle}">
+
+  <!-- Two pictures, each one the button for its way of using the app; there is no OK. -->
+  <StackPanel Margin="16" Spacing="14">
+    <StackPanel.Styles>
+      <Style Selector="Button.way">
+        <Setter Property="Padding" Value="14" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Top" />
+      </Style>
+      <Style Selector="Button.way Path">
+        <Setter Property="Stroke" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+        <Setter Property="StrokeThickness" Value="2.5" />
+        <Setter Property="StrokeJoin" Value="Round" />
+        <Setter Property="StrokeLineCap" Value="Round" />
+      </Style>
+      <Style Selector="Button.way Path.accent">
+        <Setter Property="Stroke" Value="#007AFF" />
+      </Style>
+      <Style Selector="Button.way TextBlock">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="TextAlignment" Value="Center" />
+      </Style>
+      <!-- A picture of the header button this choice sets, drawn as the header draws it; it is not a button of its own. -->
+      <Style Selector="Button.way Border.preview">
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="12,4" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="Width" Value="190" />
+        <Setter Property="Background" Value="{DynamicResource V2Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
+        <Setter Property="BorderThickness" Value="1" />
+      </Style>
+      <Style Selector="Button.way Border.preview.on">
+        <Setter Property="Background" Value="#007AFF" />
+        <Setter Property="BorderBrush" Value="#007AFF" />
+      </Style>
+      <Style Selector="Button.way Border.preview TextBlock">
+        <Setter Property="TextAlignment" Value="Left" />
+      </Style>
+      <Style Selector="Button.way Border.preview.on TextBlock">
+        <Setter Property="Foreground" Value="White" />
+      </Style>
+    </StackPanel.Styles>
+    <TextBlock Text="{x:Static res:Strings.WelcomeText}" TextWrapping="Wrap" />
+    <UniformGrid Columns="2" ColumnSpacing="12">
+      <Button x:Name="PersonalButton" Classes="way" Click="PersonalClick">
+        <StackPanel Spacing="8">
+          <!-- A laptop with its webcam on top, a headset and a mouse. -->
+          <Canvas Width="160" Height="96" HorizontalAlignment="Center">
+            <Path Data="M 46,28 H 114 V 70 H 46 Z M 34,82 H 126 L 114,70 H 46 Z" />
+            <Path Classes="accent" Data="M 69,17 H 91 V 28 H 69 Z M 77,22.5 A 3,3 0 1 0 83,22.5 A 3,3 0 1 0 77,22.5 M 8,72 A 11,13 0 0 1 30,72 M 8,70 H 13 V 82 H 8 Z M 25,70 H 30 V 82 H 25 Z M 136,66 A 8,8 0 0 1 152,66 V 74 A 8,8 0 0 1 136,74 Z M 144,60 V 67 M 144,58 V 50 H 114" />
+          </Canvas>
+          <TextBlock Text="{x:Static res:Strings.WelcomePersonal}" FontWeight="SemiBold" FontSize="15" />
+          <TextBlock Text="{x:Static res:Strings.WelcomePersonalText}" Opacity="0.8" FontSize="12" MinHeight="68" />
+          <Border Classes="preview on" HorizontalAlignment="Center">
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="This computer" FontSize="11" Opacity="0.8" />
+              <TextBlock Text="Measured" FontWeight="Medium" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Button>
+      <Button x:Name="ProAvButton" Classes="way" Click="ProAvClick">
+        <StackPanel Spacing="8">
+          <!-- A conference room from above: the screen and its camera at the end, the table and six seats. -->
+          <Canvas Width="160" Height="96" HorizontalAlignment="Center">
+            <Path Data="M 68,26 H 92 A 10,10 0 0 1 102,36 V 80 A 10,10 0 0 1 92,90 H 68 A 10,10 0 0 1 58,80 V 36 A 10,10 0 0 1 68,26 Z M 40,30 H 46 A 4,4 0 0 1 50,34 V 40 A 4,4 0 0 1 46,44 H 40 A 4,4 0 0 1 36,40 V 34 A 4,4 0 0 1 40,30 Z M 32,32 V 42 M 114,30 H 120 A 4,4 0 0 1 124,34 V 40 A 4,4 0 0 1 120,44 H 114 A 4,4 0 0 1 110,40 V 34 A 4,4 0 0 1 114,30 Z M 128,32 V 42 M 40,51 H 46 A 4,4 0 0 1 50,55 V 61 A 4,4 0 0 1 46,65 H 40 A 4,4 0 0 1 36,61 V 55 A 4,4 0 0 1 40,51 Z M 32,53 V 63 M 114,51 H 120 A 4,4 0 0 1 124,55 V 61 A 4,4 0 0 1 120,65 H 114 A 4,4 0 0 1 110,61 V 55 A 4,4 0 0 1 114,51 Z M 128,53 V 63 M 40,72 H 46 A 4,4 0 0 1 50,76 V 82 A 4,4 0 0 1 46,86 H 40 A 4,4 0 0 1 36,82 V 76 A 4,4 0 0 1 40,72 Z M 32,74 V 84 M 114,72 H 120 A 4,4 0 0 1 124,76 V 82 A 4,4 0 0 1 120,86 H 114 A 4,4 0 0 1 110,82 V 76 A 4,4 0 0 1 114,72 Z M 128,74 V 84" />
+            <Path Classes="accent" Data="M 46,5 H 114 V 11 H 46 Z M 73,11 H 87 V 18 H 73 Z M 73,58 A 7,7 0 1 0 87,58 A 7,7 0 1 0 73,58" />
+          </Canvas>
+          <TextBlock Text="{x:Static res:Strings.WelcomeProAv}" FontWeight="SemiBold" FontSize="15" />
+          <TextBlock Text="{x:Static res:Strings.WelcomeProAvText}" Opacity="0.8" FontSize="12" MinHeight="68" />
+          <Border Classes="preview" HorizontalAlignment="Center">
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="Compare against" FontSize="11" Opacity="0.6" />
+              <TextBlock Text="{x:Static res:Strings.SystemsAndComputers}" FontWeight="Medium" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Button>
+    </UniformGrid>
+  </StackPanel>
+</app:InAppDialog>

@@ -33,6 +33,7 @@ Microsoft.Bcl.Memory 11.0.1: MIT. © Microsoft Corporation. All rights reserved.
 Microsoft.DotNet.ILCompiler 10.0.16: MIT. © Microsoft Corporation. All rights reserved.
 Microsoft.NET.ILLink.Tasks 10.0.16: MIT. © Microsoft Corporation. All rights reserved.
 PDFtoImage 6.1.0: MIT. Copyright David Sungaila
+runtime.linux-arm64.Microsoft.DotNet.ILCompiler 10.0.16: MIT. © Microsoft Corporation. All rights reserved.
 runtime.linux-x64.Microsoft.DotNet.ILCompiler 10.0.16: MIT. © Microsoft Corporation. All rights reserved.
 runtime.osx-arm64.Microsoft.DotNet.ILCompiler 10.0.16: MIT. © Microsoft Corporation. All rights reserved.
 runtime.osx-x64.Microsoft.DotNet.ILCompiler 10.0.16: MIT. © Microsoft Corporation. All rights reserved.

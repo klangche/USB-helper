@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Tests release/needs-build.sh.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+fail=0
+# check "<windows> <mac> <linux> <app>" file...
+check() {
+  local want=$1 got
+  shift
+  got=$(printf '%s\n' "$@" | ./needs-build.sh | cut -d= -f2 | paste -sd' ')
+  if [[ $got != "$want" ]]; then
+    echo "FAIL: $*: got '$got', want '$want'"
+    fail=1
+  fi
+}
+
+check "false false false false" README.md docs/usage.md changes/1-x.md AGENTS.md .controlroom/config.json scripts/controlroom.py
+check "false false false false" .github/workflows/version.yml release/downloads.sh release/store-changelog.sh
+check "true true true true" README.md src/UsbHelper.App/Program.cs
+check "true true true true" global.json
+check "true true true true" something/new
+check "true true true true" src/UsbHelper.App/Resources/notes.md
+check "true true true true" .github/workflows/release.yml
+check "true true true false" tests/UsbHelper.App.Tests/SubmissionsTests.cs
+check "true true true false" design/THEME.md
+check "false true false false" docs/install.md
+check "true false false false" .github/workflows/ci.yml
+check "false true false false" .github/workflows/macos.yml
+check "false false true false" .github/workflows/linux.yml
+check "false true false true" release/macos/Info.plist
+check "true false false true" installer/Package.wxs
+check "false false true true" release/linux/install.sh
+check "true true false true" installer/Package.wxs release/build-macos-package.sh
+
+[[ $fail == 0 ]] && echo "needs-build: ok"
+exit $fail

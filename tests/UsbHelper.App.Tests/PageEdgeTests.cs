@@ -27,6 +27,7 @@ public class PageEdgeTests
             var row = (Control)judging.Parent!;
             double Left(Control control) => control.TranslatePoint(default, window)!.Value.X;
             var rights = new List<double>();
+            var tops = new List<double>();
             for (var tab = 0; tab < tabs.ItemCount; tab++)
             {
                 tabs.SelectedIndex = tab;
@@ -34,10 +35,12 @@ public class PageEdgeTests
                 window.UpdateLayout();
                 var card = tabs.GetVisualDescendants().OfType<Control>().First(control => control.Name == "PART_SelectedContentHost");
                 Assert.Equal(Left(row), Left(card));
+                tops.Add(card.TranslatePoint(default, window)!.Value.Y);
                 rights.Add(Left(card) + card.Bounds.Width);
                 Assert.Equal(Left(row) + row.Bounds.Width, Left(rail) + rail.Bounds.Width);
             }
             Assert.Single(rights.Distinct());
+            Assert.Single(tops.Distinct()); // No page hops when the tab changes.
             window.Close();
         }, CancellationToken.None);
     }

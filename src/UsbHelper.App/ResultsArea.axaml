@@ -12,6 +12,8 @@
           <!-- The headings keep their weight here; the new design lightens them from its own styles. -->
           <Style Selector="TextBlock.head"><Setter Property="FontWeight" Value="Bold" /></Style>
           <Style Selector="TextBlock.headsemi"><Setter Property="FontWeight" Value="SemiBold" /></Style>
+          <Style Selector="Path.chevron"><Setter Property="RenderTransform" Value="rotate(0deg)" /></Style>
+          <Style Selector="Path.chevron.open"><Setter Property="RenderTransform" Value="rotate(90deg)" /></Style>
         </ScrollViewer.Styles>
         <StackPanel Spacing="10" Margin="8,0,18,0">
 
@@ -44,7 +46,7 @@
             <TextBlock Text="{Binding GuideName}" IsVisible="{Binding HasGuideNoLink}" VerticalAlignment="Center" />
             <TextBlock Text="{Binding GuideTextAfter}" VerticalAlignment="Center" />
             <!-- #397: the philosophy's details, its sources among them, behind its ⓘ. -->
-            <Button Content="ⓘ" IsVisible="{Binding HasGuideInfo}" Padding="4,0" Background="Transparent" BorderThickness="0"
+            <Button Classes="plain" Content="ⓘ" IsVisible="{Binding HasGuideInfo}" Padding="4,0" Background="Transparent" BorderThickness="0"
                     VerticalAlignment="Center" ToolTip.Tip="{Binding GuideInfo.Summary}"
                     AutomationProperties.Name="{x:Static res:Strings.GuideInfoButtonTip}" AutomationProperties.HelpText="{Binding GuideInfo.Summary}">
               <Button.Flyout>
@@ -65,11 +67,14 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:OutcomeRow">
                 <StackPanel Margin="0,0,0,6" Spacing="2">
-                  <Button Command="{Binding Toggle}" IsHitTestVisible="{Binding CanExpand}" Focusable="{Binding CanExpand}" Background="Transparent" BorderThickness="0"
-                          Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                  <Button Classes="plain" Command="{Binding Toggle}" IsHitTestVisible="{Binding CanExpand}" Focusable="{Binding CanExpand}" Background="Transparent" BorderThickness="0"
+                          Padding="10,5" Margin="-8,0" CornerRadius="8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                           ToolTip.Tip="{Binding Hint}" AutomationProperties.HelpText="{Binding Hint}">
                     <DockPanel>
-                      <TextBlock Classes="head" DockPanel.Dock="Right" Text="{Binding Chevron}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                      <!-- The same drawn chevron as the panel's own arrow; it turns down when the line opens. -->
+                      <Path DockPanel.Dock="Right" Classes="chevron" Classes.open="{Binding IsExpanded}" IsVisible="{Binding CanExpand}" Width="6" Height="10"
+                            Stretch="Uniform" Stroke="{DynamicResource SystemControlForegroundBaseMediumBrush}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round"
+                            Margin="12,0,0,0" VerticalAlignment="Center" Data="M 3,2 L 7,6 L 3,10" />
                       <TextBlock DockPanel.Dock="Right" Text="ⓘ" IsVisible="{Binding IsQuiet}" Opacity="0.7" Margin="8,0,0,0" VerticalAlignment="Center" />
                       <TextBlock DockPanel.Dock="Left" Text="{Binding Mark}" Foreground="{Binding Color, Converter={x:Static app:HexBrushConverter.Instance}}"
                                  Margin="0,0,6,0" VerticalAlignment="Center" />

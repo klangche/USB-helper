@@ -512,7 +512,7 @@ public class MainViewModelTests
 
         viewModel.Load(Desk);
 
-        Assert.StartsWith(Strings.HostRow, viewModel.Roots[0].RowText); // "HOST - This computer" or "HOST - Raw tree, computer excluded".
+        Assert.StartsWith(Strings.HostRow, viewModel.Roots[0].RowText); // "HOST - This computer" or "HOST - Raw Tree".
         Assert.False(viewModel.Roots[0].IsSimulated);
         Assert.Equal(viewModel.HostName, viewModel.Roots[0].Text); // Copied tree and report keep the name.
         Assert.Equal("KEYBOARD", Item(viewModel, "KEYBOARD").RowText);
@@ -538,6 +538,19 @@ public class MainViewModelTests
         ProfileOption.KeepShortLabelsUnique(twins);
 
         Assert.Equal(["MacBook Pro (MacBookPro18,1)", "MacBook Pro (MacBookPro18,2)"], twins.Select(twin => twin.ShortLabel));
+    }
+
+    [Theory]
+    [InlineData(null, null, "")]
+    [InlineData("Dell Inc.", null, "Detected: Dell Inc.")]
+    [InlineData(null, "Latitude 7450", "Detected: Latitude 7450")]
+    [InlineData(" ", "", "")]
+    public void AMissingMakerOrModelIsLeftOutNeverCalledUnknown(string? maker, string? model, string expected)
+    {
+        var viewModel = new MainViewModel(null, [], new ComputerIdentity(maker, model));
+
+        Assert.Equal(expected, viewModel.DetectedComputer);
+        Assert.DoesNotContain("nknown", viewModel.DetectedComputerDetail);
     }
 
     [Fact]
@@ -881,14 +894,14 @@ public class MainViewModelTests
         Assert.True(mystery.KindByUser);
         Assert.Contains(Strings.KindSelectedByHand, mystery.KindTip);
         Assert.Contains(log.Entries, entry => entry.Text == "Device kind of MYSTERY selected by hand: audio");
-        // The PDF's font has no "✎": the report row has the kind word only (#507).
-        Assert.Equal("Audio", Assert.Single(viewModel.Report(DateTime.Now, null, null, "0").Tree, row => row.Text == mystery.Text).Kind);
+        // The report row has the icons, without "✎" (#507). A kind picked by hand says no direction.
+        Assert.Equal([KindGlyph.Sound], Assert.Single(viewModel.Report(DateTime.Now, null, null, "0").Tree, row => row.Text == mystery.Text).Icons);
 
         // "Neither" by hand has no kind symbol, but is still marked, so it can be seen and removed.
         viewModel.SelectKind("MYSTERY", UsbDeviceKind.Neither);
         Assert.Equal("✎", Item(viewModel, "MYSTERY").KindSymbol);
         Assert.Equal(Strings.KindNeither + Environment.NewLine + Strings.KindSelectedByHand, Item(viewModel, "MYSTERY").KindTip);
-        Assert.Null(Assert.Single(viewModel.Report(DateTime.Now, null, null, "0").Tree, row => row.Text == mystery.Text).Kind);
+        Assert.Empty(Assert.Single(viewModel.Report(DateTime.Now, null, null, "0").Tree, row => row.Text == mystery.Text).Icons);
 
         viewModel.SelectKind("MYSTERY", null);
         Assert.Null(Item(viewModel, "MYSTERY").KindSymbol);
@@ -1255,6 +1268,20 @@ public class MainViewModelTests
         Assert.Equal("KEYBOARD (disconnected)", keyboard.Text);
     }
 
+    // Linus's Mac, 2026-12-26: what left a hub before the hub itself did is still shown under it.
+    [Fact]
+    public void WhatLeftAHubBeforeTheHubDidIsStillShownUnderIt()
+    {
+        var viewModel = NewViewModel();
+        viewModel.Load(Desk);
+
+        viewModel.Apply([new UsbChange(UsbChangeKind.Removed, "HUB", Port("HUB", 1, null))]);
+        viewModel.Apply([new UsbChange(UsbChangeKind.Removed, "ROOT", Port("ROOT", 1, null))]);
+
+        Assert.True(Item(viewModel, "HUB").IsDisconnected);
+        Assert.True(Item(viewModel, "KEYBOARD").IsDisconnected);
+    }
+
     [Fact]
     public void UnpluggedDeviceStaysRedAtItsPortUntilCleared()
     {
@@ -1442,7 +1469,11 @@ public class MainViewModelTests
     [InlineData("windows-intel", "windows-amd")]
     [InlineData("windows-intel", "macos-apple-silicon")]
     [InlineData("windows-intel", null)]
-    public void WindowsIntelAndAmdAreAlwaysCheckedAtStart(string platform, string? detectedPlatform)
+    [InlineData("macos-apple-silicon", "windows-intel")]
+    [InlineData("macos-apple-silicon", "windows-amd")]
+    [InlineData("macos-apple-silicon", "linux-intel")]
+    [InlineData("macos-apple-silicon", null)]
+    public void WindowsAndMacSystemsAreAlwaysCheckedAtStart(string platform, string? detectedPlatform)
     {
         var database = DatabaseFolder.Load("Dell Inc.", "Latitude 7450", status: "verified", platformLimits: "max_tiers: 2", platform: platform);
         var viewModel = new MainViewModel(database, [], new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: detectedPlatform));
@@ -1698,7 +1729,12 @@ public class MainViewModelTests
     [InlineData(StatusLabel.FaultObserved, "fault observed")]
     [InlineData(StatusLabel.Missing, "missing")]
     [InlineData(StatusLabel.NotEnoughEvidence, "not enough evidence")]
-    public void EachResultHasItsWord(StatusLabel label, string word) => Assert.Equal(word, StatusColors.Word(label));
+    public void EachResultHasItsWord(StatusLabel label, string word)
+    {
+        Assert.Equal(word, StatusColors.Word(label));
+        // The closed status rail shows the sentence up to its colon: the same word, with its capital (owner 2026-12-26).
+        Assert.StartsWith(char.ToUpperInvariant(word[0]) + word[1..] + ":", StatusColors.Text(label), StringComparison.Ordinal);
+    }
 
     [Fact]
     public void DisplayCountIsReadOnEveryRefreshAndShownWhenExceeded()
@@ -1939,6 +1975,19 @@ public class MainViewModelTests
         Assert.Equal(["Monitor (built-in)", "LS27A600U (DisplayPort)"], DisplaysGroup(viewModel)!.Children.Select(item => item.Text));
         Assert.Contains("Display under a USB device: LS27A600U (DisplayPort) under MONITOR-HUB (same Windows container)",
             log.Entries.Select(entry => entry.Text));
+    }
+
+    // With nothing in the USB tree the host draws no USB line, only the Displays one (owner 2026-12-25).
+    [Fact]
+    public void WithNoUsbTreeTheHostHasNoUsbLine()
+    {
+        var viewModel = new MainViewModel(null, [], new ComputerIdentity(null, null), () => [Panel]);
+
+        viewModel.Load([]);
+        Assert.True(Item(viewModel, NodeViewModel.HostId).NoUsbLine);
+
+        viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [Hub("ROOT", Device("MOUSE"))])]);
+        Assert.False(Item(viewModel, NodeViewModel.HostId).NoUsbLine);
     }
 
     // #828: the host has a second trunk for the Displays line; the USB rows draw it as a guide column, the group's elbow leaves the host itself.

@@ -23,7 +23,7 @@ runs:
         mkdir -p shots
         for theme in dark light; do
           # Every picture is 2560x1440 whatever the screen: the app lays its content out at 1280x720 itself.
-          $PREFIX $APP --screenshot "$PWD/shots/$SYSTEM-$theme.png" --theme "$theme" --design --tab Tree,Overview,Tests,Log,Export,Settings,About
+          $PREFIX $APP --screenshot "$PWD/shots/$SYSTEM-$theme.png" --theme "$theme" --design --example --tab Tree,Overview,Tests,Log,Export,Settings,About
           # The README shows the plain name, so it follows the Setup tab (the tree).
           cp "shots/$SYSTEM-$theme-tree.png" "shots/$SYSTEM-$theme.png"
         done

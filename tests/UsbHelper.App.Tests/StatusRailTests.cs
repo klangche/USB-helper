@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -8,7 +9,7 @@ using Avalonia.VisualTree;
 
 namespace UsbHelper.App.Tests;
 
-/// <summary>The closed status rail is one big button; the open panel closes only from its arrow.</summary>
+/// <summary>The closed status rail is one big button; the open panel closes from its arrow and its right edge, top to bottom.</summary>
 [Collection("Headless")]
 public class StatusRailTests
 {
@@ -16,7 +17,7 @@ public class StatusRailTests
     public async Task AClickAnywhereOpensTheRailAndOnlyTheArrowClosesIt()
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
-        await session.Dispatch(() =>
+        await session.Dispatch(async () =>
         {
             var shell = new DesignShell();
             var window = new Window { Content = shell, Width = 900, Height = 700 };
@@ -36,6 +37,10 @@ public class StatusRailTests
             }
 
             Assert.False(open.IsVisible);
+            // A screen reader still gets the status, though the words are drawn.
+            var status = ControlAutomationPeer.CreatePeerForElement(shell.FindControl<StatusMorph>("Morph")!);
+            Assert.True(status.IsControlElement());
+            Assert.Equal(AutomationControlType.Text, status.GetAutomationControlType());
             Assert.Null(rail.Cursor); // the normal arrow, not a hand
 
             // The hint: out a few pixels and back, without taking room from the content.
@@ -55,11 +60,41 @@ public class StatusRailTests
             Assert.True(open.IsVisible);
 
             Click(arrow, arrow.Bounds.Width / 2, arrow.Bounds.Height / 2);
+            // The content fades out first. Awaiting lets the dispatcher run its timers, however slow the machine.
+            for (var wait = 0; wait < 100 && open.IsVisible; wait++)
+            {
+                await Task.Delay(50);
+            }
+            window.UpdateLayout();
             Assert.False(open.IsVisible);
 
-            Click(arrow, arrow.Bounds.Width / 2, arrow.Bounds.Height / 2); // the arrow opens once, not twice
+            Click(rail, rail.Bounds.Width / 2, 20); // where the arrow is: opens once, not twice
             Assert.True(open.IsVisible);
+
+            // Open, the whole right edge closes it too, and nothing of the content is under that strip.
+            var edge = shell.FindControl<Border>("RailEdge")!;
+            Assert.Equal(rail.Bounds.Height - 2, edge.Bounds.Height, 1);
+            var strip = edge.TranslatePoint(default, rail)!.Value.X;
+            Assert.Equal(rail.Bounds.Width - 1, strip + edge.Bounds.Width, 1);
+            Assert.True(open.TranslatePoint(new Point(open.Bounds.Width, 0), rail)!.Value.X <= strip, "the strip covers the content");
+            Assert.True(arrow.Focusable);
+            foreach (var y in new[] { 20, rail.Bounds.Height / 2, rail.Bounds.Height - 8 })
+            {
+                Click(rail, rail.Bounds.Width - 4, y);
+                Assert.False(arrow.IsChecked); // closed, and not opened again by the same click
+                Click(arrow, arrow.Bounds.Width / 2, arrow.Bounds.Height / 2);
+                Assert.True(arrow.IsChecked);
+            }
             window.Close();
+            return true;
         }, CancellationToken.None);
+    }
+
+    // Owner 2026-12-26: the word's first letter travels from where it stands to where it ends, both ways.
+    [Fact]
+    public void TheWordTravelsFromItsFirstLetterToItsPlaceInTheBar()
+    {
+        Assert.Equal((new Point(13, 50), Math.PI / 2), StatusMorph.WordPlace(40, 20, 0)); // under the capsule, reading down
+        Assert.Equal((new Point(18, 20), 0.0), StatusMorph.WordPlace(40, 20, 1)); // where the sentence starts
     }
 }

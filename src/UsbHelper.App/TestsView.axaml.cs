@@ -59,6 +59,7 @@ public partial class TestsView : UserControl
         DurationCard.IsVisible = duration;
         IncludeCard.IsVisible = section == "Duration";
         SoundCard.IsVisible = section == "Duration";
+        CameraRunCard.IsVisible = section == "Duration";
         ReconnectsCard.IsVisible = duration;
         SpeedCard.IsVisible = duration;
         DriveCard.IsVisible = duration;
