@@ -18,13 +18,8 @@ MARKER = "<!-- branch-screenshots -->"
 CLOCK = (2150, 1360, 2560, 1440)
 # Views whose text is different on every run: compared only when the pull request touches them.
 NOISY = {"log": r"log", "export": r"export|report|pdf"}
-# Each recorded motion, and the files whose change can show in it.
-MOTIONS = {
-    "statusmotion": ("status panel", r"Morph|Motion|DesignShell|Glide|V2Theme"),
-    "popupmotion": ("popup", r"Motion|InAppDialog|Backdrop|V2Theme"),
-    "scrollmotion": ("scroll bar", r"Motion|ScrollBar|V2Theme"),
-    "thememotion": ("light and dark", r"Motion|V2Theme|MainWindow|App\.axaml"),
-}
+# The recorded motions. A pull request records only those its files can change (release/needs-build.sh).
+MOTIONS = {"statusmotion": "status panel", "popupmotion": "popup", "scrollmotion": "scroll bar", "thememotion": "light and dark"}
 
 
 def animate(shots):
@@ -99,11 +94,11 @@ def section(shots, base, files, url):
                 Image.open(source).crop(box).save(shots / f"diff-{system}-{view}-{side}.png")
             rows.append(f"| {view} | {image(f'diff-{system}-{view}-before.png', view + ' before')} "
                         f"| {image(f'diff-{system}-{view}-after.png', view + ' after')} |")
-        # Frame timing differs on every run, so motion is not compared: it is shown when motion code is touched.
+        # Frame timing differs on every run, so motion is not compared: what was recorded is shown.
         changed = bool(rows)
-        for kind, (title, pattern) in MOTIONS.items():
+        for kind, title in MOTIONS.items():
             motion = shots / f"{prefix}{kind}.webp"
-            if not motion.exists() or not touches(rf"src/UsbHelper\.App/.*({pattern})"):
+            if not motion.exists():
                 continue
             old = base / motion.name
             if old.exists():

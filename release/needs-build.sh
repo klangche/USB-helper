@@ -7,11 +7,24 @@
 #   app=true|false      the downloads change, so a push to dev makes a beta (it always holds every system)
 #   shots=true|false    the change can show in a pull request's pictures (they use the example setup, not this computer's devices)
 #   macshots=true|false it can show on a Mac only, so the Mac takes pictures too; otherwise the Windows ones are enough
+#   motions=...         which motions a pull request records (the screenshot action's names, or none)
 # A file that no line below knows builds everything.
 set -euo pipefail
 
 windows=false mac=false linux=false app=false shots=false macshots=false
+status='' popup='' scroll='' theme=''
 while IFS= read -r file || [[ -n $file ]]; do
+  # The motions this file can change.
+  case $file in
+    .github/actions/screenshot/* | .github/workflows/screenshots-publish.yml) status=1 popup=1 scroll=1 theme=1 ;;
+    src/UsbHelper.App/*)
+      case ${file#src/UsbHelper.App/} in *Motion* | *V2Theme*) status=1 popup=1 scroll=1 theme=1 ;; esac
+      case ${file#src/UsbHelper.App/} in *Morph* | *DesignShell* | *Glide*) status=1 ;; esac
+      case ${file#src/UsbHelper.App/} in *InAppDialog* | *Backdrop*) popup=1 ;; esac
+      case ${file#src/UsbHelper.App/} in *ScrollBar*) scroll=1 ;; esac
+      case ${file#src/UsbHelper.App/} in *MainWindow* | App.axaml*) theme=1 ;; esac
+      ;;
+  esac
   case $file in
     "") ;;
     # Shipped, but in no picture: device reading, the command line, the starter and the licence texts.
@@ -43,4 +56,6 @@ while IFS= read -r file || [[ -n $file ]]; do
   esac
 done
 
-printf 'windows=%s\nmac=%s\nlinux=%s\napp=%s\nshots=%s\nmacshots=%s\n' "$windows" "$mac" "$linux" "$app" "$shots" "$macshots"
+motions=${status:+StatusMotion,}${popup:+PopupMotion,}${scroll:+ScrollMotion,}${theme:+ThemeMotion,}
+motions=${motions%,}
+printf 'windows=%s\nmac=%s\nlinux=%s\napp=%s\nshots=%s\nmacshots=%s\nmotions=%s\n' "$windows" "$mac" "$linux" "$app" "$shots" "$macshots" "${motions:-none}"

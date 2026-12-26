@@ -11,6 +11,10 @@ inputs:
     description: Command that wraps the app, such as "xvfb-run -a" on Linux.
     required: false
     default: ""
+  motions:
+    description: Which motions to record, comma-separated, or none. Empty records all (pushes, which make the pictures to compare with).
+    required: false
+    default: ""
 runs:
   using: composite
   steps:
@@ -19,6 +23,7 @@ runs:
         APP: ${{ inputs.app }}
         SYSTEM: ${{ inputs.system }}
         PREFIX: ${{ inputs.prefix }}
+        MOTIONS: ${{ inputs.motions }}
       run: |
         mkdir -p shots
         for theme in dark light; do
@@ -26,7 +31,10 @@ runs:
           # Popups and the open panel are hidden states, opened for their own picture. Motion is recorded in the one theme
           # the pull request comment shows.
           views=Tree,Overview,Tests,Log,Export,Settings,About,Status,Welcome,Report,Refresh,Close
-          if { [ "$SYSTEM" = windows ] && [ $theme = dark ]; } || { [ "$SYSTEM" != windows ] && [ $theme = light ]; }; then views=$views,StatusMotion,PopupMotion,ScrollMotion,ThemeMotion; fi
+          if { [ "$SYSTEM" = windows ] && [ $theme = dark ]; } || { [ "$SYSTEM" != windows ] && [ $theme = light ]; }; then
+            motions=${MOTIONS:-StatusMotion,PopupMotion,ScrollMotion,ThemeMotion}
+            if [ "$motions" != none ]; then views=$views,$motions; fi
+          fi
           $PREFIX $APP --screenshot "$PWD/shots/$SYSTEM-$theme.png" --theme "$theme" --design --example --tab "$views"
           # The README shows the plain name, so it follows the Setup tab (the tree).
           cp "shots/$SYSTEM-$theme-tree.png" "shots/$SYSTEM-$theme.png"

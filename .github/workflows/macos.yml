@@ -26,6 +26,7 @@ jobs:
       windows: ${{ steps.changes.outputs.windows }}
       mac: ${{ steps.changes.outputs.mac }}
       macshots: ${{ steps.changes.outputs.macshots }}
+      motions: ${{ steps.changes.outputs.motions }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -73,6 +74,7 @@ jobs:
         with:
           app: dotnet src/UsbHelper.App/bin/Release/net10.0/UsbHelper.dll
           system: macos
+          motions: ${{ needs.changes.outputs.motions }}
 
       - name: Publish ARM64 app
         run: >-
