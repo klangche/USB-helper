@@ -24,7 +24,7 @@ public enum UpdateKind
     Store,
 
     /// <summary>
-    /// The Linux app: updated by replacing its folder from the next .tar.gz (#1096). A copy install.sh did not make
+    /// The Linux app, an AppImage: updated by replacing that file with the next one (#1096). A copy that is not an AppImage
     /// (<see cref="LinuxInstall.CannotReplace"/>) opens the release page instead.
     /// </summary>
     Linux,
@@ -58,12 +58,13 @@ public static class UpdateKinds
             ? UpdateKind.Msi
             : UpdateKind.Portable;
 
-    /// <summary>The release asset that updates this install: usb-helper-&lt;version&gt;-windows-x64.zip or .msi, usb-helper-&lt;version&gt;-macos-universal.dmg, usb-helper-&lt;version&gt;-linux-&lt;x64 or arm64&gt;.tar.gz.</summary>
+    /// <summary>The release asset that updates this install: usb-helper-&lt;version&gt;-windows-x64.zip or .msi, usb-helper-&lt;version&gt;-macos-universal.dmg, USB-helper-linux-&lt;x64 or arm64&gt;.AppImage.</summary>
     public static string AssetName(this UpdateKind kind, string version) => kind switch
     {
         UpdateKind.Msi => $"usb-helper-{version}-windows-x64.msi",
         UpdateKind.MacOs => $"usb-helper-{version}-macos-universal.dmg",
-        UpdateKind.Linux => $"usb-helper-{version}-linux-{(RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "arm64" : "x64")}.tar.gz",
+        // No version in the name: the file keeps its name through updates.
+        UpdateKind.Linux => $"USB-helper-linux-{(RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "arm64" : "x64")}.AppImage",
         _ => $"usb-helper-{version}-windows-x64.zip",
     };
 

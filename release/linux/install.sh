@@ -2,7 +2,7 @@
 # Installs, updates or removes USB-helper on Linux, for the current user only. No root.
 #   install.sh                 newest stable release
 #   install.sh --beta          newest release, betas included
-#   install.sh --file FILE     a downloaded usb-helper-*-linux-*.tar.gz
+#   install.sh --file FILE     a downloaded USB-helper-linux-*.AppImage
 #   install.sh --uninstall     remove the app (--purge also removes your settings)
 set -euo pipefail
 
@@ -19,11 +19,11 @@ get() { # get URL FILE
 }
 
 install_hint() {
-  if command -v apt-get >/dev/null; then say "  sudo apt install libx11-6 libice6 libsm6 libfontconfig1 libicu-dev pulseaudio-utils"
-  elif command -v dnf >/dev/null; then say "  sudo dnf install libX11 libICE libSM fontconfig libicu pulseaudio-utils"
-  elif command -v pacman >/dev/null; then say "  sudo pacman -S libx11 libice libsm fontconfig icu libpulse"
-  elif command -v zypper >/dev/null; then say "  sudo zypper install libX11-6 libICE6 libSM6 fontconfig libicu pulseaudio-utils"
-  else say "  install libX11, libICE, libSM, fontconfig, ICU and pactl with your package manager"; fi
+  if command -v apt-get >/dev/null; then say "  sudo apt install libx11-6 libice6 libsm6 libfontconfig1 libicu-dev pulseaudio-utils fuse3"
+  elif command -v dnf >/dev/null; then say "  sudo dnf install libX11 libICE libSM fontconfig libicu pulseaudio-utils fuse3"
+  elif command -v pacman >/dev/null; then say "  sudo pacman -S libx11 libice libsm fontconfig icu libpulse fuse3"
+  elif command -v zypper >/dev/null; then say "  sudo zypper install libX11-6 libICE6 libSM6 fontconfig libicu pulseaudio-utils fuse3"
+  else say "  install libX11, libICE, libSM, fontconfig, ICU, fuse3 and pactl with your package manager"; fi
 }
 
 check_libraries() {
@@ -34,6 +34,7 @@ check_libraries() {
     case $libs in *"$lib"*) ;; *) missing="$missing $lib" ;; esac
   done
   command -v pactl >/dev/null || missing="$missing pactl(volume)"
+  command -v fusermount3 >/dev/null || missing="$missing fusermount3"
   if [ -n "$missing" ]; then
     say "Missing on this computer:$missing"
     say "Install with:"
@@ -41,18 +42,23 @@ check_libraries() {
   fi
 }
 
-# The .tar.gz of the newest release for this processor; releases are listed newest first. A beta's tag holds "-beta.".
-find_url() { # find_url LIST ARCH CHANNEL
-  local urls
-  urls=$(grep -o "https://github\.com/klangche/USB-helper/releases/download/[^\"]*-linux-$2\.tar\.gz\"" "$1" | tr -d '"' || true)
-  [ "$3" = beta ] || urls=$(printf '%s\n' "$urls" | grep -v -- '-beta\.' || true)
-  printf '%s\n' "$urls" | head -n 1
+# The AppImage of the newest release for this processor, as "SHA256 URL"; releases are listed newest first. A beta's tag
+# holds "-beta.". The SHA-256 is the one GitHub lists for the file, just before its address.
+find_asset() { # find_asset LIST ARCH CHANNEL
+  grep -oE '"digest": *(null|"sha256:[0-9a-f]{64}")|"browser_download_url": *"[^"]*"' "$1" |
+    awk -F'"' -v name="/USB-helper-linux-$2.AppImage" -v channel="$3" '
+      $2 == "digest" { sum = $4; sub(/^sha256:/, "", sum) }
+      $2 == "browser_download_url" {
+        if (sum != "" && index($4, "https://github.com/klangche/USB-helper/releases/download/") == 1 &&
+            substr($4, length($4) - length(name) + 1) == name && (channel == "beta" || index($4, "-beta.") == 0)) { print sum, $4; exit }
+        sum = ""
+      }'
 }
 
 # Only what this script made: the folder with its marker, and the link and menu entry that point into it.
 ours() { [ ! -e "$1" ] || [ -f "$1/$marker" ]; }
-our_link() { [ -L "$link" ] && [ "$(readlink "$link")" = "$app/UsbHelper" ]; }
-our_entry() { [ -f "$entry" ] && grep -qF "Exec=\"$app/UsbHelper\"" "$entry"; }
+our_link() { [ -L "$link" ] && case $(readlink "$link") in "$app/USB-helper.AppImage" | "$app/UsbHelper") true ;; *) false ;; esac; }
+our_entry() { [ -f "$entry" ] && grep -qF -e "Exec=\"$app/USB-helper.AppImage\"" -e "Exec=\"$app/UsbHelper\"" "$entry"; }
 
 uninstall() {
   local folder found=0
@@ -116,29 +122,31 @@ main() {
     if [ "$channel" = stable ] && get "$releases_url_latest" "$tmp/latest.json" 2>/dev/null; then
       cat "$tmp/latest.json" >> "$tmp/releases.json"
     fi
-    local url name
-    url=$(find_url "$tmp/releases.json" "$arch" "$channel")
-    if [ -z "$url" ]; then
+    local found sum url name
+    found=$(find_asset "$tmp/releases.json" "$arch" "$channel")
+    if [ -z "$found" ]; then
       [ "$channel" = beta ] && fail "no Linux release yet"
       fail "no stable Linux release yet; add --beta for the newest beta"
     fi
+    sum=${found%% *} url=${found#* }
     name=${url##*/}
     say "Downloading $name"
     get "$url" "$tmp/$name"
-    get "$url.sha256" "$tmp/$name.sha256"
-    (cd "$tmp" && sha256sum -c --quiet "$name.sha256") || fail "the download does not match its SHA-256; nothing was installed"
+    echo "$sum  $tmp/$name" | sha256sum -c --quiet - || fail "the download does not match its SHA-256; nothing was installed"
     file=$tmp/$name
   fi
 
-  mkdir "$tmp/unpacked"
-  tar -xzf "$file" -C "$tmp/unpacked" || fail "$file cannot be unpacked"
-  [ -x "$tmp/unpacked/usb-helper/UsbHelper" ] || fail "$file holds no USB-helper"
+  # The icon comes out of the AppImage itself; this also shows that the file is one and runs on this processor.
+  cp "$file" "$tmp/USB-helper.AppImage"
+  chmod 755 "$tmp/USB-helper.AppImage"
+  (cd "$tmp" && ./USB-helper.AppImage --appimage-extract usb-helper.svg >/dev/null 2>&1) || true
+  [ -f "$tmp/squashfs-root/usb-helper.svg" ] || fail "$file is not a USB-helper AppImage for this computer"
 
   mkdir -p "$data" "$HOME/.local/bin" "${entry%/*}" "${icon%/*}"
   rm -rf "$app.new" "$app.old"
   mkdir "$app.new"
   touch "$app.new/$marker"
-  cp -a "$tmp/unpacked/usb-helper/." "$app.new/"
+  cp "$tmp/USB-helper.AppImage" "$app.new/"
   [ ! -e "$app" ] || mv "$app" "$app.old"
   if ! mv "$app.new" "$app"; then
     [ ! -e "$app.old" ] || mv "$app.old" "$app"
@@ -146,14 +154,14 @@ main() {
   fi
   rm -rf "$app.old"
 
-  ln -sfn "$app/UsbHelper" "$link"
-  cp "$app/usb-helper.svg" "$icon"
+  ln -sfn "$app/USB-helper.AppImage" "$link"
+  cp "$tmp/squashfs-root/usb-helper.svg" "$icon"
   cat > "$entry" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=USB-helper
 Comment=Live USB tree and BYOD/BYOM checks
-Exec="$app/UsbHelper"
+Exec="$app/USB-helper.AppImage"
 Icon=usb-helper
 Terminal=false
 Categories=Utility;System;

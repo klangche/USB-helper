@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs, updates and removes a package in a throwaway home.
-#   release/linux/install.test.sh PACKAGE.tar.gz
+#   release/linux/install.test.sh USB-helper-linux-x64.AppImage
 set -euo pipefail
 package=$(realpath "$1")
 here=$(cd "$(dirname "$0")" && pwd)
@@ -11,9 +11,10 @@ check() { "$@" || { echo "FAILED: $*"; exit 1; }; }
 
 run --file "$package"
 app=$home/.local/share/usb-helper
-check test -x "$app/UsbHelper"
+check test -x "$app/USB-helper.AppImage"
+check test -f "$home/.local/share/icons/hicolor/scalable/apps/usb-helper.svg"
 check test -L "$home/.local/bin/usb-helper"
-check grep -q "Exec=\"$app/UsbHelper\"" "$home/.local/share/applications/usb-helper.desktop"
+check grep -q "Exec=\"$app/USB-helper.AppImage\"" "$home/.local/share/applications/usb-helper.desktop"
 touch "$app/left-over"
 run --file "$package"
 check test ! -e "$app/left-over"
