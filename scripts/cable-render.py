@@ -221,9 +221,19 @@ def lead_start(lead, start):
     return lead
 
 
+# The guide's parts: every picture that shows a cable or a USB-C plug is built from these, so they stay the same.
+# The wire colours are the page's legend: ground, power, the USB 2.0 pair, and amber for CC and VCONN.
+GROUND_WIRE, POWER_WIRE, SETUP_WIRE, DATA_WIRES = "#3A3F47", "#E5484D", "#D98A0B", ("#0062CC", "#4D9BF0")
+
+
+def jacket_skin(radius=1.0, name="jacket"):
+    """The matte jacket, its grain the same whatever the cable is drawn at."""
+    return material(name, "#2B2E34", 0.0, 0.42, 0.16, 38 / radius)
+
+
 def jacket(cut=1.5, outer=1.0, wrap=True, shield=True, far=14.0):
     """The cable itself, coming from the right: the outer jacket, then the wrap and the braid sticking out of it."""
-    shell(cut, far, outer, outer * 0.83, material("jacket", "#2B2E34", 0.0, 0.42, 0.16, 38), 0.055)
+    shell(cut, far, outer, outer * 0.83, jacket_skin(), 0.055)
     if wrap:
         shell(cut - 0.22, cut + 0.5, outer * 0.825, outer * 0.77, material("wrap", "#E9E9E4", 0.0, 0.62, 0.55, 26), 0.012)
     if shield:
@@ -515,8 +525,8 @@ def aluminium():
     return material("aluminium", "#9AA1AB", 0.9, 0.3, 0.01, 300)
 
 
-WIRES = ("#2A2E35", "#35A25A", "#8E5BD0", "#E8E9EC", "#E5484D")  # ground, D+, CC, D−, power
-VCONN = "#F5A623"
+WIRES = (GROUND_WIRE, DATA_WIRES[0], SETUP_WIRE, DATA_WIRES[1], POWER_WIRE)  # a USB 2.0 cable's
+VCONN = SETUP_WIRE  # the legend gives CC and VCONN one colour; VCONN is drawn thicker
 
 
 def pad_y(k, pads):
@@ -564,10 +574,6 @@ def plug(marked, vconn=False):
         strands([points[1:]], 0.05, plastic(colour), 8)
 
 
-def nylon():
-    return material("nylon", "#454C5A", 0.0, 0.36, 0.02, 200, 0.2)
-
-
 def fitting(x0, radius):
     """The metal collar and short smooth boot where the cable leaves the head; returns where the cable starts."""
     loft(rounded(x0 - 0.02, x0 + 0.16, radius * 1.32, radius * 1.18, 2.4, 0.04), aluminium(), "collar")
@@ -596,34 +602,9 @@ def looped(start, end, radius, drift, lift, tail=None, steps=520):
     return points
 
 
-def braid_along(path, radius, wire, skin, carriers=12, each=5, pitch=1.25):
-    """The same weave as braid(), following any path."""
-    frames, along = [], 0.0
-    normal = Vector((0, 0, 1))
-    for i, point in enumerate(path):
-        ahead = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
-        normal = (normal - ahead * normal.dot(ahead)).normalized()
-        if i:
-            along += (point - path[i - 1]).length
-        frames.append((point, normal.copy(), ahead.cross(normal), along))
-    paths = []
-    for way in (1, -1):
-        for c in range(carriers):
-            for k in range(each):
-                first = TAU * c / carriers + k * wire * 2.05 / radius
-                strand = []
-                for point, side, up, at in frames:
-                    angle = first + way * TAU * at / pitch
-                    r = radius + math.sin(carriers * TAU * at / pitch / 2 + (c % 2) * math.pi) * way * wire * 0.6
-                    strand.append(point + side * (r * math.cos(angle)) + up * (r * math.sin(angle)))
-                paths.append(strand)
-    strands(paths, wire, skin, 2)
-
-
-def fading(name, colour, rough, start, end):
-    """A material that dissolves between x = start and x = end, so a cable can go on without an end."""
-    made = material(name, colour, 0.0, rough)
-    nodes, links = made.node_tree.nodes, made.node_tree.links
+def fading(skin, start, end):
+    """Makes a material dissolve between x = start and x = end, so a cable can go on without an end."""
+    nodes, links = skin.node_tree.nodes, skin.node_tree.links
     place, split, curve = nodes.new("ShaderNodeNewGeometry"), nodes.new("ShaderNodeSeparateXYZ"), nodes.new("ShaderNodeMapRange")
     curve.interpolation_type = "SMOOTHERSTEP"
     curve.inputs["From Min"].default_value, curve.inputs["From Max"].default_value = start, end
@@ -631,20 +612,18 @@ def fading(name, colour, rough, start, end):
     links.new(place.outputs["Position"], split.inputs["Vector"])
     links.new(split.outputs["X"], curve.inputs["Value"])
     links.new(curve.outputs["Result"], nodes["Principled BSDF"].inputs["Alpha"])
-    return made
+    return skin
 
 
-def braided(path, radius, skin):
-    strands([path], radius * 0.95, skin, 12)
-    braid_along(path, radius * 0.97, radius * 0.05, skin)
+CABLE = 0.27  # the jacket's radius beside the plug head
 
 
 def emarker():
-    """One plug in close-up, the e-marker lit on its board, its braided cable looping away."""
+    """One plug in close-up, the e-marker lit on its board, its cable looping away."""
     plug(True)
     start = fitting(2.3, 0.3)
     path = looped(start - 0.05, 10.6, 1.35, 1.0, 0.62, tail=0.6)
-    braided(path, 0.28, fading("nylon-tail", "#454C5A", 0.36, 5.3, 7.3))
+    strands([path], CABLE, fading(jacket_skin(CABLE, "tail"), 5.3, 7.3), 12)
 
 
 def spline(controls, step=0.025):
@@ -673,11 +652,11 @@ def opened(x0, x1, outer, inner):
             mesh.faces.new((first[a], first[a + 1], second[a + 1], second[a]))
     for a in (0, 40):
         mesh.faces.new([rings[i][a] for i in range(4)])
-    mesh_object(mesh, "trough", material("lining", "#171A20", 0.0, 0.55))
-    edge = material("cut", "#59606E", 0.0, 0.45)
+    mesh_object(mesh, "trough", jacket_skin(CABLE))
+    edge = material("wrap", "#E9E9E4", 0.0, 0.62, 0.55, 90)  # the wrap under the jacket, as in the micro coax picture
     for x in (x0, x1):
         ring = [Vector((x, outer * 0.96 * math.cos(TAU * i / 64), outer * 0.96 * math.sin(TAU * i / 64))) for i in range(65)]
-        strands([ring[32:]], 0.035, edge, 4)
+        strands([[Vector((v.x, v.y * 0.88, v.z * 0.88)) for v in ring[32:]]], 0.032, edge, 4)
 
 
 def setup(left, right, through):
@@ -689,7 +668,7 @@ def setup(left, right, through):
     def end(sign, marked):
         before = set(bpy.data.objects)
         plug(marked, through is not None)
-        fitting(2.3, 0.26)
+        fitting(2.3, 0.28)
         turn = Matrix.Rotation(math.pi, 4, "Z") if sign > 0 else Matrix.Identity(4)
         for made in set(bpy.data.objects) - before:
             made.matrix_world = Matrix.Translation((sign * (half + 2.66), 0, 0)) @ turn @ made.matrix_world
@@ -700,21 +679,24 @@ def setup(left, right, through):
         (-half - 0.06, 0, 0), (-3.1, 0, 0), (-2.4, 0.05, 0), (-1.3, 0.55, 0), (-0.95, 1.6, 0.05), (-1.8, 2.3, 0.2),
         (-2.75, 1.85, 0.4), (-2.7, 0.9, 0.58), (-1.95, 0.3, 0.55), (-1.15, -0.05, 0.15), (-0.4, -0.02, 0), (0.2, 0, 0),
         (1.0, 0, 0), (1.8, 0, 0), (2.5, 0.04, 0), (3.1, 0.01, 0), (half + 0.06, 0, 0)])
-    radius, wire = 0.24, plastic(VCONN)
+    radius, wire = CABLE, plastic(VCONN)
     if through is None:
-        braided(path, radius, nylon())
+        strands([path], radius, jacket_skin(radius), 12)
         return
     # The jacket is open for a short stretch of its straight run, where the wire shows.
-    x0, x1 = -0.2, 1.8
+    x0, x1 = -0.3, 1.9
     first = next(i for i, p in enumerate(path) if i > len(path) / 3 and p.x >= x0 and abs(p.y) < 0.01)
     last = next(i for i, p in enumerate(path) if i > first and p.x >= x1)
     for piece in (path[:first + 1], path[last:]):
-        braided(piece, radius, nylon())
-    opened(x0, x1, radius, radius * 0.74)
+        strands([piece], radius, jacket_skin(radius), 12)
+    opened(x0, x1, radius, radius * 0.8)
+    # The other wires, thin, along the sides so the thick VCONN wire in the middle is easy to see.
+    for y, z, colour in zip((-0.17, -0.12, -0.07, 0.175, 0.19), (-0.04, -0.11, -0.17, -0.06, -0.02), WIRES):
+        strands([[Vector((x0 - 0.3, y, z)), Vector((x1 + 0.3, y, z))]], 0.028, plastic(colour), 8)
     if through:
-        strands([path], 0.1, wire, 8)
+        strands([path], 0.085, wire, 8)
     else:
-        strands([[p for p in path[:last] if p.x < 0.45 or p.y > 0.01], [p for p in path[last - 40:] if p.x > 1.15]], 0.1, wire, 8)
+        strands([[p for p in path[:last] if p.x < 0.45 or p.y > 0.01], [p for p in path[last - 40:] if p.x > 1.15]], 0.085, wire, 8)
 
 
 PLUG_VIEW = (-0.5, -0.56, 0.66)
