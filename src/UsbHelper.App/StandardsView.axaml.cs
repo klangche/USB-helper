@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -74,7 +73,7 @@ public partial class StandardsView : UserControl
         see.Click += (_, _) => Glide(lengths);
         Section("Cables", "Cable types", "How a USB-C cable is built", [("USB Type-C 2.5, cable construction, wire gauges and section 3.7.2 (crosstalk)", TypeC)], CableTypes(see));
         Section("Cables", "E-marker", "The e-marker: the chip in the cable",
-            [("USB Type-C 2.5, sections 3.4 and 4.9", TypeC), ("USB Power Delivery 3.3, section 3.2", Pd)], Emarker());
+            [("USB Type-C 2.5, sections 3.4, 4.5.2.4 and 4.9", TypeC), ("USB Power Delivery 3.3, section 3.2 and table 6.47", Pd)], Emarker());
         Section("Audio", "Audio", "USB audio",
             [("USB 2.0, sections 5.6 and 5.8", Usb20), ("USB 3.2", Usb32), ("USB Audio 2.0 and its data formats", AudioClass), ("USB-Helper database", Database)], Audio());
         Section("Power", "Power", "USB power standards",
@@ -341,7 +340,7 @@ public partial class StandardsView : UserControl
     };
 
     // The face of a USB-C plug: a metal shell with a row of contacts above and below. Contacts it does not have are empty.
-    private static Control CPlug(Func<string, bool> has, Func<string, bool>? unconnected = null)
+    private static Control CPlug(Func<string, bool> has, Func<string, bool>? unconnected = null, Func<string, bool>? idle = null)
     {
         StackPanel Row((string Pin, string Name)[] pins, Func<(string Pin, string Name), Control> cell)
         {
@@ -356,6 +355,7 @@ public partial class StandardsView : UserControl
         {
             var open = unconnected?.Invoke(pin.Pin) == true;
             var shown = has(pin.Pin) || open;
+            shown |= idle?.Invoke(pin.Pin) == true;
             var name = Label(open ? "open" : shown ? pin.Name : "–", !has(pin.Pin) || pin.Name == "GND", pin.Name == "VCONN" || open ? 8 : 12);
             var number = Label(pin.Pin, true, 8);
             return new StackPanel { Children = { nameFirst ? name : number, nameFirst ? number : name } };
@@ -363,6 +363,10 @@ public partial class StandardsView : UserControl
         Control Metal2((string Pin, string Name) pin)
         {
             var contact = Contact(has(pin.Pin) ? Signal(pin.Name) : null, 26, 30);
+            if (idle?.Invoke(pin.Pin) == true)
+            {
+                contact.BorderBrush = Gold;
+            }
             if (unconnected?.Invoke(pin.Pin) == true)
             {
                 // There, with no wire: gold, and hollow.
@@ -392,38 +396,12 @@ public partial class StandardsView : UserControl
         });
     }
 
-    // The socket's two USB 2.0 pairs, with the plug's one pair above the upper or below the lower, joined to the one it meets.
+    // The socket's face with its two USB 2.0 pairs: the pair the plug meets is lit, the other one waits, outlined.
     private static Control Meeting(bool turned)
     {
-        static StackPanel Pair(string who, string first, string second, bool used) => new()
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 8,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            Children =
-            {
-                new TextBlock { Text = who, Width = 110, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Opacity = used ? 1 : 0.5 },
-                Named(first, used),
-                Named(second, used),
-            },
-        };
-        static Border Named(string name, bool used) => new()
-        {
-            Width = 64,
-            Height = 30,
-            CornerRadius = new CornerRadius(3),
-            Background = used ? Usb2 : Empty,
-            BorderBrush = used ? Gold : Ground,
-            BorderThickness = new Thickness(2),
-            Child = new TextBlock { Text = name, FontSize = 11, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
-        };
-        var plug = turned ? Pair("Plug", "A7 D−", "A6 D+", true) : Pair("Plug", "A6 D+", "A7 D−", true);
-        var upper = Pair("Socket, top", "A6 D+", "A7 D−", !turned);
-        var lower = Pair("Socket, bottom", "B7 D−", "B6 D+", turned);
-        var join = new Rectangle { Width = 2, Height = 12, Fill = Usb2, Margin = new Thickness(118, 0, 0, 0), HorizontalAlignment = HorizontalAlignment.Center };
-        var stack = new StackPanel { Spacing = 4 };
-        stack.Children.AddRange(turned ? [upper, lower, join, plug] : [plug, join, upper, lower]);
-        return Drawing(stack);
+        HashSet<string> upper = ["A6", "A7"];
+        HashSet<string> lower = ["B6", "B7"];
+        return CPlug((turned ? lower : upper).Contains, idle: (turned ? upper : lower).Contains);
     }
 
     private static Control Legend()
@@ -465,8 +443,8 @@ public partial class StandardsView : UserControl
             Text("4x USB 2.0 contacts in the socket, 2x in the plug", "title"),
             Text("The cable has one pair of USB 2.0 wires, D+ and D−, so the plug only needs 2x contacts: A6 and A7. The socket cannot know which way up the plug will go in, so it has the pair twice: A6 and A7 on one side, B7 and B6 on the other. Either way, the plug's 2x contacts meet one of the two, and the port uses that one."),
             Parts(2,
-                Part("Plug one way up", Meeting(false), "The plug's pair meets the socket's A6 and A7."),
-                Part("Plug turned over", Meeting(true), "The same pair now meets the socket's B6 and B7.")),
+                Part("Plug one way up", Meeting(false), "The socket's face: the plug's pair meets A6 and A7. B7 and B6 are not used."),
+                Part("Plug turned over", Meeting(true), "The same pair now meets B6 and B7. A6 and A7 are not used.")),
             Text("The extra pins B6 and B7: three levels", "title"),
             Parts(3,
                 Part("Best: not there", CPlug(full.Contains), "Follows the specification: it says B6 and B7 “should not” be in the plug."),
@@ -529,18 +507,40 @@ public partial class StandardsView : UserControl
             Part("USB 3", APlug(true, true), "Four contacts in front, five more further in. It only fits one way up.")),
     ];
 
-    private static Border Block(string text, IBrush colour) => new()
+    // One row of a list: a slim colour mark, then the words in the theme's own colour.
+    private static Border Block(string text, IBrush colour)
     {
-        Background = colour,
-        CornerRadius = new CornerRadius(8),
-        Padding = new Thickness(12, 4),
-        Child = new TextBlock { Text = text, Foreground = Brushes.White, FontWeight = FontWeight.SemiBold, TextAlignment = TextAlignment.Center },
-    };
+        var mark = new Border { Width = 4, Height = 18, CornerRadius = new CornerRadius(2), Background = colour, Margin = new Thickness(0, 0, 10, 0) };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Children = { mark, new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center } } };
+        var block = new Border { Child = row };
+        block.Classes.Add("row");
+        return block;
+    }
 
     private static Control Lanes(params (string Text, IBrush Colour)[] lanes)
     {
-        var stack = new StackPanel { Spacing = 4 };
+        var stack = new StackPanel();
         stack.Children.AddRange(lanes.Select(lane => Block(lane.Text, lane.Colour)));
+        return stack;
+    }
+
+    // The cable's lanes, each a slim line from end to end, with what it carries in words beside it.
+    private static Control Fast4(params (string Text, IBrush Colour)[] lanes)
+    {
+        var stack = new StackPanel();
+        for (var i = 0; i < lanes.Length; i++)
+        {
+            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("56,*,64") };
+            var line = new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = lanes[i].Colour, VerticalAlignment = VerticalAlignment.Center };
+            var lane = new TextBlock { Text = i < 4 ? $"Lane {i + 1}" : "Pair", FontSize = 12, Opacity = 0.6, VerticalAlignment = VerticalAlignment.Center };
+            var carries = new TextBlock { Text = lanes[i].Text, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(line, 1);
+            Grid.SetColumn(carries, 2);
+            grid.Children.AddRange([lane, line, carries]);
+            var row = new Border { Child = grid };
+            row.Classes.Add("row");
+            stack.Children.Add(row);
+        }
         return stack;
     }
 
@@ -553,8 +553,8 @@ public partial class StandardsView : UserControl
         [
             Text("A full-featured USB-C cable has four fast lanes. DisplayPort Alt Mode hands some or all of them to video. USB 2.0 has its own wires and keeps working."),
             Parts(2,
-                Part("Video on all four lanes", Lanes(video, video, video, video, usb2), "Most video, but other devices only get USB 2.0."),
-                Part("Video on two lanes", Lanes(video, video, usb3, usb3, usb2), "Half the lanes for video, USB 3 stays for devices.")),
+                Part("Video on all four lanes", Fast4(video, video, video, video, usb2), "Most video, but other devices only get USB 2.0."),
+                Part("Video on two lanes", Fast4(video, video, usb3, usb3, usb2), "Half the lanes for video, USB 3 stays for devices.")),
             Lead("More screens on one cable (MST):", "one DisplayPort link is split to several screens. In USB-Helper's database, Windows on Intel and AMD can extend the desktop this way, and macOS cannot."),
         ];
     }
@@ -590,6 +590,25 @@ public partial class StandardsView : UserControl
     // A Border, not a shape: the PDF draws boxes.
     private static Border Line() => new() { Width = 2, Height = 16, Background = Brushes.Gray, HorizontalAlignment = HorizontalAlignment.Center };
 
+    // One line down that parts into three, each ending over the middle of its box.
+    private static Control Fork()
+    {
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,*,*,*,*"), RowDefinitions = new RowDefinitions("Auto,Auto") };
+        var across = new Border { Height = 2, Background = Brushes.Gray };
+        Grid.SetColumn(across, 1);
+        Grid.SetColumnSpan(across, 4);
+        grid.Children.Add(across);
+        foreach (var column in new[] { 0, 2, 4 })
+        {
+            var drop = Line();
+            Grid.SetColumn(drop, column);
+            Grid.SetColumnSpan(drop, 2);
+            Grid.SetRow(drop, 1);
+            grid.Children.Add(drop);
+        }
+        return new StackPanel { Children = { Line(), grid } };
+    }
+
     private static IEnumerable<Control> Usb4Routers()
     {
         var hub = ("USB 2.0 hub", Usb2);
@@ -615,7 +634,7 @@ public partial class StandardsView : UserControl
             computer,
             Line(),
             dock,
-            Line(),
+            Fork(),
             Parts(3, Node("Screen", "from a DisplayPort tunnel", Extra), Node("USB drive", "over a USB 3 tunnel", Fast), Node("Another USB4 hub", "USB4 router", Usb2)),
             Lead("USB4 router:", "the part that manages and routes traffic. The computer has the host USB4 router at the top; each USB4 hub and device below has its own."),
             Lead("Tunnels:", "USB 3, DisplayPort and PCIe share one link, and the bandwidth is shared as needed. USB 2.0 runs beside them on its own wires."),
@@ -630,34 +649,23 @@ public partial class StandardsView : UserControl
         Source = new Bitmap(AssetLoader.Open(new Uri($"avares://UsbHelper/Assets/cables/{name}.webp"))),
     });
 
-    // The cable from the side, with or without the chip in its plugs.
-    private static Control Ends(bool marked)
-    {
-        Border Plug()
-        {
-            var plug = new Border { Width = 56, Height = 34, CornerRadius = new CornerRadius(8), Background = Metal };
-            if (marked)
-            {
-                plug.Child = new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(3), Background = Setup, BorderBrush = Gold, BorderThickness = new Thickness(2) };
-            }
-            return plug;
-        }
-        var cable = new Rectangle { Width = 130, Height = 10, Fill = Ground, VerticalAlignment = VerticalAlignment.Center };
-        return Drawing(new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Children = { Plug(), cable, Plug() } });
-    }
-
     private static IEnumerable<Control> Emarker() =>
     [
         Text("A small chip in the cable that answers when a charger or computer asks what the cable can carry and how fast it is."),
-        Parts(2,
-            Part("Without the chip", Ends(false), "Fine for USB 2.0 up to 3 A, which is 60 W."),
-            Part("With the chip (e-marker)", Ends(true), "Needed for more than 3 A and in every full-featured cable.")),
+        Parts(1, Part("The e-marker chip in a USB-C plug", Art("emarker", 720), "The black chip in the middle of the circuit board. Needed for more than 3 A and in every full-featured cable.")),
+        Parts(1, Part("Without the chip", Art("plug-plain", 720), "Fine for USB 2.0 up to 3 A, which is 60 W.")),
         Table("*,2*,2*",
             ["USB-C to USB-C cable", "Without", "With"],
             ["Current", "At most 3 A", "Up to 5 A, if the chip says so"],
             ["USB PD power", "At most 60 W", "Up to 100 W, or 240 W with an Extended Power Range cable"],
             ["USB 3.2 and USB4 speed", "No", "Yes, in a full-featured cable"],
             ["What the cable tells", "Nothing", "Current, speed and maker"]),
+        Text("Where the chips sit", "title"),
+        Parts(1, Part("One chip in the cable", Art("plug-one", 720), "The wire that powers the chip (VCONN) runs through the cable, so either end can power it. Answers as SOP′.")),
+        Parts(1, Part("A chip at each end", Art("plug-each", 720), "The VCONN wire does not run through, so each end needs its own chip, and only the powered one answers, as SOP′.")),
+        Parts(1, Part("Two chips powered at once", Art("plug-two", 720), "Active cables can have a second one. One answers as SOP′ and the other as SOP″.")),
+        Text("Where VCONN runs through the cable, each plug head has one wire more."),
+        Text("SOP′ and SOP″ are the two addresses a charger or computer can use to talk to the cable. USB Power Delivery does not call them master and slave."),
         Lead("Which to choose:", "the marked cable is the better one and the one to buy when in doubt: it is required above 60 W and for fast data. For USB 2.0 and charging up to 60 W, a cable without the chip is within the specification."),
         Text("USB-Helper does not read the e-marker."),
     ];
