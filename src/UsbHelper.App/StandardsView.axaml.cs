@@ -2,11 +2,13 @@ using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
 using UsbHelper.App.Standards;
 
 namespace UsbHelper.App;
@@ -38,20 +40,79 @@ public partial class StandardsView : UserControl
 
     private CancellationTokenSource? gliding;
 
-    private readonly StandardsContent content = StandardsContent.Current;
+    private StandardsContent content = StandardsContent.Current;
     private readonly Dictionary<string, Border> cards = [];
 
     public StandardsView()
     {
         InitializeComponent();
-        foreach (var section in content.Sections)
-        {
-            cards[section.Name] = Section(section.Group, section.Name, section.Title, section.Sources, [.. section.Blocks.Select(Block)]);
-        }
+        Build();
         Scroll.ScrollChanged += (_, _) => ShowCurrent();
         ShowCurrent();
         var box = (TextBox)SearchPanel.Children[0];
         box.TextChanged += (_, _) => ShowHits(box.Text ?? "");
+    }
+
+    private void Build()
+    {
+        foreach (var section in content.Sections)
+        {
+            cards[section.Name] = Section(section.Group, section.Name, section.Title, section.Sources, [.. section.Blocks.Select(Block)]);
+        }
+    }
+
+    // A newer page was downloaded (owner 2026-12-27): it takes the old one's place at the same scroll position, fading in.
+    private void Refill()
+    {
+        if (content == StandardsContent.Current)
+        {
+            return;
+        }
+        content = StandardsContent.Current;
+        var at = Scroll.Offset;
+        Popup.Hide();
+        ((Flyout)Resources["SearchFlyout"]!).Hide();
+        ((StackPanel)((Flyout)Popup).Content!).Children.Clear();
+        groups.Clear();
+        sections.Clear();
+        cards.Clear();
+        Sections.Children.Clear();
+        Build();
+        Scroll.Offset = at;
+        ShowCurrent();
+        if (!MotionPolicy.Reduced)
+        {
+            _ = new Animation
+            {
+                Duration = TimeSpan.FromSeconds(0.25 * MotionPolicy.Slowdown),
+                Children =
+                {
+                    new KeyFrame { Cue = new Cue(0), Setters = { new Setter(OpacityProperty, 0.2) } },
+                    new KeyFrame { Cue = new Cue(1), Setters = { new Setter(OpacityProperty, 1.0) } },
+                },
+            }.RunAsync(Sections);
+        }
+    }
+
+    private void OnNewPage()
+    {
+        if (CheckAccess()) // the app has one UI thread; each headless test has its own
+        {
+            Refill();
+        }
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        StandardsContent.Changed += OnNewPage;
+        Refill(); // one that arrived while another page was open
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        StandardsContent.Changed -= OnNewPage;
+        base.OnDetachedFromVisualTree(e);
     }
 
     // The cards in page order, each with its button in the "Go to section" popup.
@@ -272,6 +333,20 @@ public partial class StandardsView : UserControl
         return grid;
     }
 
+    // A card with a picture or a diagram opens large when that is clicked (owner 2026-12-27).
+    private Control Card(StandardsPart part)
+    {
+        var drawing = part.Drawing is { } what ? Draw(what) : null;
+        if (drawing == null)
+        {
+            return Part(part.Title, null, part.Note);
+        }
+        var click = new Border { Child = drawing, Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.Hand) };
+        var card = Part(part.Title, click, part.Note);
+        click.Tapped += (_, _) => StandardsEnlarged.Open(card, Part(part.Title, Draw(part.Drawing!), part.Note));
+        return card;
+    }
+
     private static Border Part(string title, Control? drawing, string? note)
     {
         var stack = new StackPanel { Spacing = 8 };
@@ -318,7 +393,7 @@ public partial class StandardsView : UserControl
             case LegendBlock legend:
                 return Legend(legend.Items);
             case PartsBlock parts:
-                return Parts(parts.PerRow, [.. parts.Parts.Select(part => Part(part.Title, part.Drawing is { } drawing ? Draw(drawing) : null, part.Note))]);
+                return Parts(parts.PerRow, [.. parts.Parts.Select(Card)]);
             case TreeBlock tree:
                 return Tree(tree);
             case LinkBlock link:

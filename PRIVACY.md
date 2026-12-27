@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2026-12-23. Applies to USB-helper (Windows, macOS and the Microsoft Store version)._
+_Last updated: 2026-12-27. Applies to USB-helper (Windows, macOS and the Microsoft Store version)._
 
 USB-helper runs on your computer. It has no account, no advertising and no analytics or telemetry. The developer runs no server and receives nothing from the app.
 
@@ -24,7 +24,7 @@ You can delete all of this by removing the app's settings folder. Opening an exp
 
 Only these web requests, all to public servers, with no personal data. Each one shows your IP address to that server; the update and database checks also send the app name and version (`USB-helper/<version>`):
 
-- **Update check** at start (can be switched off in Settings) and database updates: to GitHub (`api.github.com`, `raw.githubusercontent.com`, `github.com`). GitHub's privacy statement applies.
+- **Update check** at start and on Refresh (can be switched off in Settings), and database and USB standards updates at start, on Refresh and on Check for updates: to GitHub (`api.github.com`, `raw.githubusercontent.com`, `github.com`). GitHub's privacy statement applies.
 - **A source PDF**, only when you click it, from the manufacturer's website.
 - **Microsoft Store**: in the Store version, the app asks Windows whether you own the "USB-Helper Pro" add-on, and buying it is handled by Microsoft. The developer gets no purchase data from the app. Microsoft's privacy statement applies.
 

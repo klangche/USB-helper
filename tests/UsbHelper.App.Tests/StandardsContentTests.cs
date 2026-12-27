@@ -11,6 +11,8 @@ using UsbHelper.Core.Diagnostics;
 namespace UsbHelper.App.Tests;
 
 /// <summary>The one file of the USB standards page (owner 2026-12-27): what is built in, what is refused and how it updates.</summary>
+// Not beside the page's own tests: a download changes what every page shows.
+[Collection("Headless")]
 public class StandardsContentTests
 {
     private static string Root()
@@ -68,7 +70,7 @@ public class StandardsContentTests
 
     // A newer page on the database branch is downloaded, without the sources it is made with, and shows at the next start.
     [Fact]
-    public async Task ANewerPageIsDownloadedForTheNextStart()
+    public async Task ANewerPageIsDownloadedShownAndKept()
     {
         const string Sha = "0123456789012345678901234567890123456789";
         var web = new FakeHttp((request, _) =>
@@ -84,16 +86,19 @@ public class StandardsContentTests
         var folder = Directory.CreateTempSubdirectory().FullName;
         var builtIn = new DatabaseVersion(new string('a', 40), new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero), BuiltIn: true);
         var log = new EventLog();
+        var shown = StandardsContent.Current;
         try
         {
             var settings = SettingsViewModel.Load(new SettingsFile(Path.Combine(folder, "settings.json")), log);
-            await new StandardsUpdate(web.Client(), "1.0.0", Path.Combine(folder, "cache"), log, TimeSpan.FromSeconds(10), settings, builtIn).CheckAtStartAsync();
+            await new StandardsUpdate(web.Client(), "1.0.0", Path.Combine(folder, "cache"), log, TimeSpan.FromSeconds(10), settings, builtIn).CheckAsync();
 
+            Assert.Equal("N", Assert.Single(StandardsContent.Current.Sections).Name); // at once
             Assert.Equal("N", Assert.Single(StandardsUpdate.LoadAtStart(Path.Combine(folder, "cache"), builtIn).Sections).Name);
             Assert.DoesNotContain(web.Requests, url => url.AbsolutePath.Contains("source", StringComparison.Ordinal));
         }
         finally
         {
+            StandardsContent.Current = shown;
             Directory.Delete(folder, recursive: true);
         }
     }

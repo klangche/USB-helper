@@ -1,0 +1,35 @@
+<Styles xmlns="https://github.com/avaloniaui">
+  <!-- The cards of the USB standards page, also when one is open large (StandardsEnlarged). -->
+  <Style Selector="Border.standard">
+    <Setter Property="Background" Value="{DynamicResource V2Side}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="Padding" Value="20,16" />
+  </Style>
+  <Style Selector="Border.part">
+    <Setter Property="Background" Value="{DynamicResource V2Surface}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="12" />
+    <Setter Property="Margin" Value="0,0,8,8" />
+  </Style>
+  <Style Selector="Border.row">
+    <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="0,6" />
+  </Style>
+  <Style Selector="TextBlock, SelectableTextBlock">
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.title, SelectableTextBlock.title">
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.head, SelectableTextBlock.head">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Opacity" Value="0.6" />
+  </Style>
+</Styles>

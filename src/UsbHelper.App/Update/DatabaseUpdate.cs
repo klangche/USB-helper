@@ -90,7 +90,11 @@ public sealed class DatabaseUpdate(
     /// Downloads, checks and stores a newer database of each format, if there is one, and uses it when it is the format
     /// in use. Never throws. Call on the UI thread.
     /// </summary>
-    public async Task CheckAsync()
+    public Task CheckAsync() => running.IsCompleted ? running = RunAsync() : running;
+
+    private Task running = Task.CompletedTask;
+
+    private async Task RunAsync()
     {
         foreach (var format in formats.Reverse())
         {
