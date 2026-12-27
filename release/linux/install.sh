@@ -43,14 +43,15 @@ check_libraries() {
 }
 
 # The AppImage of the newest release for this processor, as "SHA256 URL"; releases are listed newest first. A beta's tag
-# holds "-beta.". The SHA-256 is the one GitHub lists for the file, just before its address.
+# holds "-beta.". The SHA-256 is the one GitHub lists for the file, just before its address. awk reads to the end: had it
+# stopped at the first match, grep would fail on the closed pipe and end the script.
 find_asset() { # find_asset LIST ARCH CHANNEL
   grep -oE '"digest": *(null|"sha256:[0-9a-f]{64}")|"browser_download_url": *"[^"]*"' "$1" |
     awk -F'"' -v name="/USB-helper-linux-$2.AppImage" -v channel="$3" '
       $2 == "digest" { sum = $4; sub(/^sha256:/, "", sum) }
       $2 == "browser_download_url" {
-        if (sum != "" && index($4, "https://github.com/klangche/USB-helper/releases/download/") == 1 &&
-            substr($4, length($4) - length(name) + 1) == name && (channel == "beta" || index($4, "-beta.") == 0)) { print sum, $4; exit }
+        if (!done && sum != "" && index($4, "https://github.com/klangche/USB-helper/releases/download/") == 1 &&
+            substr($4, length($4) - length(name) + 1) == name && (channel == "beta" || index($4, "-beta.") == 0)) { print sum, $4; done = 1 }
         sum = ""
       }'
 }

@@ -8,8 +8,18 @@ namespace UsbHelper.App.Update;
 /// </summary>
 public static class LinuxInstall
 {
-    /// <summary>The AppImage file this app runs from, which its runtime puts in APPIMAGE; null when it is not one.</summary>
-    public static string? AppImage => Environment.GetEnvironmentVariable("APPIMAGE") is { Length: > 0 } path ? path : null;
+    /// <summary>The AppImage file this app runs from; null when it is not one.</summary>
+    public static string? AppImage => Own(Environment.GetEnvironmentVariable("APPIMAGE"), Environment.GetEnvironmentVariable("APPDIR"), AppContext.BaseDirectory);
+
+    /// <summary>
+    /// <paramref name="appImage"/> (APPIMAGE), only when this app runs from inside <paramref name="mount"/> (APPDIR). Child
+    /// processes inherit both, so an app started from another program's AppImage must never replace that file.
+    /// </summary>
+    public static string? Own(string? appImage, string? mount, string baseDirectory) =>
+        appImage is { Length: > 0 } && mount is { Length: > 0 }
+        && Path.GetFullPath(baseDirectory).StartsWith(Path.TrimEndingDirectorySeparator(Path.GetFullPath(mount)) + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+            ? appImage
+            : null;
 
     /// <summary>
     /// $1 the app's process id, $2 the downloaded file, $3 the AppImage, $4 the failure file. Waits for the app to quit,
@@ -21,12 +31,15 @@ public static class LinuxInstall
         fail() { echo "$1" > "$failed"; }
         while kill -0 "$pid" 2>/dev/null; do sleep 0.2; done
         rm -f "$failed"
-        if ! cp "$downloaded" "$app.new" || ! chmod 755 "$app.new"; then
+        if ! new=$(mktemp "$app.XXXXXX"); then
+          fail "no new file could be made next to $app"
+        elif ! cp "$downloaded" "$new" || ! chmod 755 "$new"; then
           fail "the new app could not be copied next to $app"
-        elif ! mv -f "$app.new" "$app"; then
+        elif ! mv -f "$new" "$app"; then
           fail "$app could not be replaced"
         fi
-        rm -f "$app.new" "$downloaded"
+        [ -z "$new" ] || rm -f "$new"
+        rm -f "$downloaded"
         "$app" >/dev/null 2>&1 &
         """;
 

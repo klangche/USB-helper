@@ -12,6 +12,18 @@ public class LinuxInstallTests
         Assert.Null(LinuxInstall.CannotReplace(Path.Combine(Path.GetTempPath(), "USB-helper-linux-x64.AppImage")));
     }
 
+    [Fact]
+    public void Another_programs_AppImage_is_not_taken_for_ours()
+    {
+        var mount = Path.Combine(Path.GetTempPath(), ".mount_abc");
+        var inside = Path.Combine(mount, "app") + Path.DirectorySeparatorChar;
+
+        Assert.Equal("/a/USB-helper.AppImage", LinuxInstall.Own("/a/USB-helper.AppImage", mount, inside));
+        Assert.Null(LinuxInstall.Own("/a/Editor.AppImage", mount + "-editor", inside));
+        Assert.Null(LinuxInstall.Own("/a/Editor.AppImage", null, inside));
+        Assert.Null(LinuxInstall.Own(null, mount, inside));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -41,7 +53,7 @@ public class LinuxInstallTests
 
             Assert.Contains(downloaded ? "# new" : "# old", File.ReadAllText(app));
             Assert.Equal(!downloaded, MacOsInstall.TakeFailure(updates) != null);
-            Assert.False(File.Exists(app + ".new"));
+            Assert.Equal([app], Directory.GetFiles(root)); // no staging file left
             Assert.False(File.Exists(file));
         }
         finally
