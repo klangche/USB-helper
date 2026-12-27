@@ -749,6 +749,9 @@ This version keeps running.</value>
   <data name="MarkResetAll" xml:space="preserve">
     <value>Reset all</value>
   </data>
+  <data name="HtmlMark" xml:space="preserve">
+    <value>HTML</value>
+  </data>
   <data name="PdfMark" xml:space="preserve">
     <value>PDF</value>
   </data>
@@ -2287,6 +2290,15 @@ This version keeps running.</value>
   </data>
   <data name="TestsChartTip" xml:space="preserve">
     <value>Last 60 seconds: read in blue, write in orange, the link's signalling rate as the dashed line.</value>
+  </data>
+  <data name="SettingsIcon" xml:space="preserve">
+    <value>App icon</value>
+  </data>
+  <data name="SettingsIconNote" xml:space="preserve">
+    <value>Shown on the window and the taskbar or Dock while USB-Helper is open, where the system allows it. The Start menu, Finder and pinned shortcuts keep the standard icon.</value>
+  </data>
+  <data name="SettingsIconNoteStore" xml:space="preserve">
+    <value>Shown on the window while USB-Helper is open. The taskbar and the Start menu may keep the standard icon.</value>
   </data>
   <data name="SettingsAppearance" xml:space="preserve">
     <value>Appearance</value>

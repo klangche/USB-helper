@@ -62,6 +62,7 @@ WiX Toolset (custom actions and dialogs inside the .msi): Microsoft Reciprocal L
 Inter font (in Avalonia.Fonts.Inter): SIL Open Font License 1.1
 PDFium (in the bblanchon.PDFium packages): BSD 3-Clause and Apache 2.0, with the libraries listed below
 usb.ids (Linux USB ID repository, Stephen J. Gowdy) and pci.ids (PCI ID Project): used under the 3-clause BSD license
+AppImage runtime (inside the Linux AppImage only; type2-runtime 20251108): MIT. Copyright (c) 2004-23 probonopd. It statically links musl (MIT), libfuse 3.15.0 (LGPL-2.1, https://github.com/libfuse/libfuse/blob/fuse-3.15.0/LGPL2.txt), squashfuse 0.5.2 (BSD 2-Clause), zstd (BSD) and zlib (zlib licence). Its source and build scripts: https://github.com/AppImage/type2-runtime/tree/20251108
 
 
 ==============================================================================

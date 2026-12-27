@@ -153,6 +153,32 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
+    /// <summary>The icons to pick from; tests add to them.</summary>
+    public IReadOnlyList<BuiltInIcon> Icons { get; init; } = BuiltInIcon.All;
+
+    /// <summary>With one icon there is nothing to pick, so the setting is hidden.</summary>
+    public bool IconsOffered => Icons.Count > 1;
+
+    /// <summary>The icon in use; the first when the saved one no longer ships.</summary>
+    public BuiltInIcon AppIcon => Icons.FirstOrDefault(icon => icon.Id == current.AppIcon) ?? Icons[0];
+
+    public int IconIndex
+    {
+        get => Math.Max(0, Icons.ToList().IndexOf(AppIcon));
+        set
+        {
+            if (value >= 0 && value < Icons.Count && Icons[value] != AppIcon)
+            {
+                Change(current with { AppIcon = Icons[value].Id }, Strings.SettingsIcon, Icons[value].Name);
+                OnPropertyChanged(nameof(AppIcon));
+                OnPropertyChanged(nameof(IconIndex));
+            }
+        }
+    }
+
+    /// <summary>Says where the icon shows. The Store app gets no promise about the taskbar, which may use the package's own.</summary>
+    public string IconNote => AppUpdates ? Strings.SettingsIconNote : Strings.SettingsIconNoteStore;
+
     public string CloseAction => current.CloseAction is "Close" or "Minimize" ? current.CloseAction : "Ask";
 
     public bool AsksOnClose { get => CloseAction == "Ask"; set => SetCloseAction(value, "Ask"); }
@@ -510,5 +536,5 @@ public sealed class SettingsViewModel : ObservableObject
         && a.CheckedOperatingSystems.SequenceEqual(b.CheckedOperatingSystems) && a.CheckedComputers.SequenceEqual(b.CheckedComputers)
         && a.CheckedGuide == b.CheckedGuide && a.CustomConversionOffered == b.CustomConversionOffered
         && a.Theme == b.Theme && a.ColorMode == b.ColorMode
-        && a.CloseAction == b.CloseAction && a.Usage == b.Usage;
+        && a.CloseAction == b.CloseAction && a.Usage == b.Usage && a.AppIcon == b.AppIcon;
 }

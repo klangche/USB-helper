@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
 using SkiaSharp;
@@ -15,7 +16,7 @@ namespace UsbHelper.App.Settings;
 /// <c>logo-512.png</c> (the number is the height in pixels; alpha is kept, frame outside the image is transparent). An
 /// SVG original is also kept cropped as <c>logo.svg</c>, so it stays vector; its PNGs are drawn from that file.
 /// </summary>
-public sealed class CompanyLogo(string folder)
+public sealed partial class CompanyLogo(string folder)
 {
     public static IReadOnlyList<int> Heights { get; } = [32, 64, 128, 256, 512];
 
@@ -239,31 +240,56 @@ public sealed class CompanyLogo(string folder)
     // The drawing of an SVG element. The size is width and height, or else the viewBox; an SVG with neither has no size.
     private static SKSvg SvgPicture(XElement root, out SKRect bounds)
     {
-        SvgDocument document;
+        SKSvg? svg = null;
         try
         {
-            document = SvgDocument.FromSvg<SvgDocument>(root.ToString(SaveOptions.DisableFormatting));
+            var document = SvgDocument.FromSvg<SvgDocument>(root.ToString(SaveOptions.DisableFormatting));
+            var sized = document.Width.Type != SvgUnitType.Percentage && document.Height.Type != SvgUnitType.Percentage;
+            if (!sized && (document.ViewBox.Width <= 0 || document.ViewBox.Height <= 0))
+            {
+                throw new InvalidDataException(Strings.LogoSvgWithoutSize);
+            }
+            svg = new SKSvg();
+            var picture = svg.FromSvgDocument(document);
+            bounds = picture?.CullRect ?? SKRect.Empty;
+            if (picture == null || bounds.Width <= 0 || bounds.Height <= 0)
+            {
+                throw new InvalidDataException(picture == null ? Strings.LogoUnreadable : Strings.LogoSvgWithoutSize);
+            }
+            return svg;
         }
-        catch (Exception e) when (e is XmlException or SvgException or FormatException or ArgumentException or InvalidCastException
-            or NotSupportedException)
+        catch (Exception e) when (e is not OutOfMemoryException)
         {
-            throw new InvalidDataException(Strings.LogoUnreadable, e);
+            svg?.Dispose();
+            // The parser and renderer throw many kinds for a broken file.
+            throw e as InvalidDataException ?? new InvalidDataException(Strings.LogoUnreadable, e);
         }
-        var sized = document.Width.Type != SvgUnitType.Percentage && document.Height.Type != SvgUnitType.Percentage;
-        if (!sized && (document.ViewBox.Width <= 0 || document.ViewBox.Height <= 0))
-        {
-            throw new InvalidDataException(Strings.LogoSvgWithoutSize);
-        }
-        var svg = new SKSvg();
-        var picture = svg.FromSvgDocument(document);
-        bounds = picture?.CullRect ?? SKRect.Empty;
-        if (picture == null || bounds.Width <= 0 || bounds.Height <= 0)
-        {
-            svg.Dispose();
-            throw new InvalidDataException(picture == null ? Strings.LogoUnreadable : Strings.LogoSvgWithoutSize);
-        }
-        return svg;
     }
+
+    // Removes everything in an SVG that would make drawing it read another file or the network: only references inside
+    // the file (#id) and embedded PNG, JPEG and WebP pictures stay.
+    private static void RemoveOutsideReferences(XElement root)
+    {
+        root.DescendantsAndSelf()
+            .Where(element => element.Name.LocalName == "style" && (element.Value.Contains("@import", StringComparison.OrdinalIgnoreCase)
+                || element.Value.Contains('\\') || OutsideUrl().IsMatch(element.Value)))
+            .Remove();
+        foreach (var element in root.DescendantsAndSelf())
+        {
+            element.Attributes()
+                .Where(attribute => !attribute.IsNamespaceDeclaration
+                    && (attribute.Name.LocalName == "href" ? !Inside().IsMatch(attribute.Value)
+                        : attribute.Name.LocalName == "base" || OutsideUrl().IsMatch(attribute.Value)
+                            || (attribute.Name.LocalName == "style" && attribute.Value.Contains('\\'))))
+                .Remove();
+        }
+    }
+
+    [GeneratedRegex(@"^\s*(#|data:image/(png|jpeg|webp)[;,])", RegexOptions.IgnoreCase)]
+    private static partial Regex Inside();
+
+    [GeneratedRegex(@"url\(\s*(?![\s'""]*(#|data:image/(png|jpeg|webp)[;,]))", RegexOptions.IgnoreCase)]
+    private static partial Regex OutsideUrl();
 
     private static readonly XNamespace SvgNamespace = "http://www.w3.org/2000/svg";
 
@@ -321,6 +347,11 @@ public sealed class CompanyLogo(string folder)
             {
                 throw new InvalidDataException(Strings.LogoUnreadable, e);
             }
+            if (root.Name.LocalName != "svg")
+            {
+                throw new InvalidDataException(Strings.LogoUnreadable);
+            }
+            RemoveOutsideReferences(root);
             // An SVG without the namespace is drawn as SVG anyway; in the 3:1 SVG it must have it.
             foreach (var element in root.DescendantsAndSelf().Where(e => e.Name.Namespace == XNamespace.None))
             {

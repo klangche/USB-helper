@@ -33,10 +33,16 @@
           <ItemsControl ItemsSource="{Binding Sources}" Margin="12,0,0,0">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="sources:SourceEntry">
-                <StackPanel Orientation="Horizontal" Spacing="3">
-                  <Border IsVisible="{Binding IsPdf}" Background="{DynamicResource AppBadgeDanger}" CornerRadius="2" Padding="3,0" VerticalAlignment="Center">
-                    <TextBlock Text="{x:Static res:Strings.PdfMark}" Foreground="White" FontSize="8" FontWeight="SemiBold" />
-                  </Border>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <!-- A badge on every link, both the same width, so the link texts line up (#1313). -->
+                  <Panel Width="32" VerticalAlignment="Center">
+                    <Border IsVisible="{Binding IsPdf}" Background="{DynamicResource AppBadgeDanger}" CornerRadius="2" Padding="0,1">
+                      <TextBlock Text="{x:Static res:Strings.PdfMark}" Foreground="White" FontSize="8" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                    </Border>
+                    <Border IsVisible="{Binding !IsPdf}" Background="{DynamicResource AppBadgeNeutral}" CornerRadius="2" Padding="0,1">
+                      <TextBlock Text="{x:Static res:Strings.HtmlMark}" Foreground="White" FontSize="8" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                    </Border>
+                  </Panel>
                   <HyperlinkButton Content="{Binding Name}" ToolTip.Tip="{Binding Tip}" Padding="0" VerticalAlignment="Center" Click="OpenSource" />
                 </StackPanel>
               </DataTemplate>

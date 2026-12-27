@@ -121,13 +121,15 @@ jobs:
           USBH_LICENCE_KEY_1: ${{ secrets.USBH_LICENCE_KEY_1 }}
           USBH_FREE_UNLOCK: ${{ contains(needs.find-release.outputs.tag, '-beta.') && vars.USBH_FREE_UNLOCK || '' }}
 
-      - name: Package and test the install script
+      - name: Build the AppImage and test the install script
         run: |
-          package=$(release/linux/package.sh publish "${TAG#v}" '${{ matrix.arch }}' package)
-          release/linux/install.test.sh "$package"
+          command -v desktop-file-validate >/dev/null || { sudo apt-get update && sudo apt-get install -y desktop-file-utils; }
+          image=$(release/linux/appimage.sh publish '${{ matrix.arch }}' package)
+          release/linux/install.test.sh "$image"
 
+      # One file per processor: the updater and install.sh check it against the SHA-256 GitHub lists for it.
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release upload "$TAG" package/usb-helper-*-linux-*.tar.gz package/usb-helper-*-linux-*.tar.gz.sha256 --clobber
+        run: gh release upload "$TAG" package/USB-helper-linux-*.AppImage --clobber

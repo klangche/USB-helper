@@ -116,8 +116,9 @@ jobs:
       - name: Publish, package and test the install script
         run: |
           dotnet publish src/UsbHelper.App --no-restore -c Release -f net10.0 -r linux-x64 --self-contained -p:DebugType=none -o publish
-          package=$(release/linux/package.sh publish 0.0.0 x64 package)
-          release/linux/install.test.sh "$package"
+          command -v desktop-file-validate >/dev/null || { sudo apt-get update && sudo apt-get install -y desktop-file-utils; }
+          image=$(release/linux/appimage.sh publish x64 package)
+          release/linux/install.test.sh "$image"
 
       - uses: actions/upload-artifact@v7
         with:

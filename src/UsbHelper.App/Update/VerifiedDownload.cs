@@ -4,7 +4,7 @@ using System.Text;
 namespace UsbHelper.App.Update;
 
 /// <summary>
-/// Downloads a release's zip or .msi and checks it against the release's SHA-256 file (#111, #123, #124). A file that
+/// Downloads a release's file and checks it against its SHA-256 (#111, #123, #124). A file that
 /// does not match is deleted, so nothing unverified is ever unzipped or run.
 /// </summary>
 public static class VerifiedDownload
@@ -12,7 +12,7 @@ public static class VerifiedDownload
     /// <summary>Writes the release's download to <paramref name="path"/> and verifies it; reports percent done.</summary>
     public static async Task DownloadAsync(HttpClient http, Release release, string path, Action<int>? progress, CancellationToken cancel)
     {
-        var expected = ParseChecksum(await http.GetByteArrayAsync(release.Checksum, cancel));
+        var expected = ParseChecksum(release.Sha256 is { } listed ? Encoding.ASCII.GetBytes(listed) : await http.GetByteArrayAsync(release.Checksum, cancel));
         try
         {
             using (var response = await http.GetAsync(release.Download, HttpCompletionOption.ResponseHeadersRead, cancel))

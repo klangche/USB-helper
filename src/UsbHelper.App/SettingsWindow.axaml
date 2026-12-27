@@ -3,6 +3,7 @@
         xmlns:vm="using:UsbHelper.App.ViewModels"
         xmlns:res="using:UsbHelper.App.Resources"
         xmlns:app="using:UsbHelper.App"
+        xmlns:set="using:UsbHelper.App.Settings"
         x:Class="UsbHelper.App.SettingsWindow"
         x:DataType="vm:SettingsViewModel"
         Width="640" Scrolls="True"
@@ -72,6 +73,21 @@
         <RadioButton Classes="chip" Content="{x:Static res:Strings.SettingsFollowSystem}" IsChecked="{Binding FollowsSystem, Mode=TwoWay}" />
         <RadioButton Classes="chip" Content="{x:Static res:Strings.SettingsLight}" IsChecked="{Binding IsLightMode, Mode=TwoWay}" />
         <RadioButton Classes="chip" Content="{x:Static res:Strings.SettingsDark}" IsChecked="{Binding IsDarkMode, Mode=TwoWay}" />
+      </StackPanel>
+      <!-- The app icon (owner 2026-12-27): built-in ones only; hidden while there is just one. -->
+      <StackPanel x:Name="IconChoices" Spacing="8" IsVisible="{Binding IconsOffered}">
+        <TextBlock Text="{x:Static res:Strings.SettingsIcon}" />
+        <ListBox Classes="chips" ItemsSource="{Binding Icons}" SelectedIndex="{Binding IconIndex}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="set:BuiltInIcon">
+              <StackPanel Spacing="6">
+                <Image Source="{Binding Ico, Converter={x:Static app:IconAssetConverter.Instance}}" Width="52" Height="52" />
+                <TextBlock Text="{Binding Name}" HorizontalAlignment="Center" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Text="{Binding IconNote}" TextWrapping="Wrap" Opacity="0.7" />
       </StackPanel>
       <!-- #756: the theme. Only V2 today; more can come. -->
       <StackPanel Orientation="Horizontal" Spacing="8">

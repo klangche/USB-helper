@@ -29,6 +29,9 @@ public sealed record AppSettings
     /// <summary>The look (#756), an <see cref="Themes.AppTheme"/> id; the default for an unknown id.</summary>
     public string Theme { get; set; } = Themes.AppTheme.DesignId;
 
+    /// <summary>The id of the <see cref="BuiltInIcon"/> on the window and taskbar or Dock.</summary>
+    public string AppIcon { get; set; } = "Standard";
+
     /// <summary>Platform profile ids checked when the app closed; kept only while <see cref="RememberCheckedProfiles"/> is on.</summary>
     public IReadOnlyList<string> CheckedOperatingSystems { get; set; } = [];
 
