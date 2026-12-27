@@ -219,38 +219,6 @@ public partial class SettingsWindow : InAppDialog
         }
     }
 
-    private void ChooseStandardIcon(object? sender, RoutedEventArgs e) => Settings.ChooseIcon("Standard");
-
-    private void ChooseTextIcon(object? sender, RoutedEventArgs e) => Settings.ChooseIcon("Text");
-
-    // The tile picks the saved picture, or asks for one when there is none.
-    private void ChooseOwnIcon(object? sender, RoutedEventArgs e)
-    {
-        if (Settings.HasOwnIcon)
-        {
-            Settings.ChooseIcon("Own");
-        }
-        else
-        {
-            ChangeOwnIcon(sender, e);
-        }
-    }
-
-    private async void ChangeOwnIcon(object? sender, RoutedEventArgs e)
-    {
-        var files = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = Strings.SettingsIconChange,
-            FileTypeFilter = [new FilePickerFileType(Strings.LogoFileType) { Patterns = ["*.svg", "*.png", "*.webp", "*.SVG", "*.PNG", "*.WEBP"] }],
-        });
-        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
-        {
-            Settings.ImportIcon(path);
-        }
-    }
-
-    private void RemoveOwnIcon(object? sender, RoutedEventArgs e) => Settings.RemoveIcon();
-
     private void OpenUnlock(object? sender, RoutedEventArgs e)
     {
         if (Unlock != null)

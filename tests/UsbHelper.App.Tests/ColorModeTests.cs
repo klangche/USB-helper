@@ -51,12 +51,12 @@ public class ColorModeTests
         using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
         await session.Dispatch(() =>
         {
-            var settings = new SettingsViewModel();
+            var settings = new SettingsViewModel { Icons = [.. BuiltInIcon.All, new("Second", "Second", "usb-helper.ico", null)] };
             var app = (App)Application.Current!;
             var window = new Avalonia.Controls.Window();
             window.Show();
             app.FollowAppIcon(settings);
-            settings.ChooseIcon("Text");
+            settings.IconIndex = 1;
 
             var later = new Avalonia.Controls.Window();
             later.Show();

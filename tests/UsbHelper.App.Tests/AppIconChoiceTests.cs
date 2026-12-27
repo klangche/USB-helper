@@ -5,7 +5,7 @@ using UsbHelper.Core.Diagnostics;
 
 namespace UsbHelper.App.Tests;
 
-/// <summary>The app icon the user picks in Settings: standard, text or their own picture.</summary>
+/// <summary>The built-in icon picker, and the SVG safety of the pictures the app does import (the company logo).</summary>
 public sealed class AppIconChoiceTests : IDisposable
 {
     private readonly string folder = Directory.CreateTempSubdirectory("usbhelper-icon-").FullName;
@@ -14,6 +14,8 @@ public sealed class AppIconChoiceTests : IDisposable
 
     private SettingsViewModel Load() => SettingsViewModel.Load(new SettingsFile(Path.Combine(folder, "settings.json")), new EventLog());
 
+    private CompanyLogo Logo() => new(Path.Combine(folder, "branding"));
+
     private string Write(string name, string text)
     {
         var path = Path.Combine(folder, name);
@@ -21,105 +23,63 @@ public sealed class AppIconChoiceTests : IDisposable
         return path;
     }
 
-    private const string Wide = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><rect width="200" height="100" fill="#ff0000"/></svg>""";
+    private const string Red = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><rect width="200" height="100" fill="#ff0000"/></svg>""";
+
+    private static readonly BuiltInIcon[] Two = [.. BuiltInIcon.All, new("Second", "Second", "usb-helper.ico", null)];
 
     [Fact]
-    public void TheStandardIconIsTheDefaultAndTheTextChoiceIsKept()
+    public void WithOneIconTheSettingIsHidden()
     {
         var settings = Load();
-        Assert.Equal("Standard", settings.AppIcon);
 
-        settings.ChooseIcon("Text");
-
-        Assert.True(Load().IsTextIcon);
+        Assert.False(settings.IconsOffered);
+        Assert.Equal("Standard", settings.AppIcon.Id);
     }
 
     [Fact]
-    public void AnOwnPictureIsStoredSquareAndWholeAndRemovingItGoesBackToStandard()
+    public void WithTwoIconsTheChoiceIsKeptAndAnIconThatNoLongerShipsFallsBackToTheFirst()
     {
-        var settings = Load();
+        var file = new SettingsFile(Path.Combine(folder, "settings.json"));
+        var settings = new SettingsViewModel { Icons = Two };
+        Assert.True(settings.IconsOffered);
+        settings.IconIndex = 1;
+        Assert.Equal("Second", settings.AppIcon.Id);
 
-        settings.ImportIcon(Write("wide.svg", Wide));
+        file.Save(new AppSettings { AppIcon = "Second" });
 
-        Assert.True(Load().IsOwnIcon);
-        using (var stored = SKBitmap.Decode(settings.OwnIconPreview))
-        {
-            Assert.Equal((512, 512), (stored.Width, stored.Height));
-            Assert.Equal(255, stored.GetPixel(256, 256).Red);
-            Assert.Equal(0, stored.GetPixel(256, 10).Alpha); // Centred, not stretched.
-        }
-
-        settings.RemoveIcon();
-
-        Assert.Equal("Standard", Load().AppIcon);
-        Assert.False(settings.HasOwnIcon);
+        Assert.Equal("Standard", Load().AppIcon.Id);
     }
 
     [Theory]
     [InlineData("broken.png", "not a picture")]
-    [InlineData("photo.gif", "GIF89a")]
     [InlineData("page.svg", "<html/>")]
-    public void ARefusedPictureChangesNothingAndSaysWhy(string name, string content)
-    {
-        var settings = Load();
-        settings.ChooseIcon("Text");
-
-        settings.ImportIcon(Write(name, content));
-
-        Assert.Equal("Text", settings.AppIcon);
-        Assert.False(settings.HasOwnIcon);
-        Assert.Contains("icon was not changed", settings.IconMessage);
-    }
+    [InlineData("link.gif", "GIF89a")]
+    public void ALogoThatCannotBeReadIsRefused(string name, string content) =>
+        Assert.Throws<InvalidDataException>(() => Logo().Import(Write(name, content)));
 
     [Fact]
     public void DeeplyNestedGroupsAreRefusedAndDoNotCrash()
     {
-        var settings = Load();
         var deep = string.Concat(Enumerable.Repeat("<g>", 400)) + "<rect width='9' height='9'/>" + string.Concat(Enumerable.Repeat("</g>", 400));
 
-        settings.ImportIcon(Write("deep.svg", $"<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'>{deep}</svg>"));
-
-        Assert.False(settings.HasOwnIcon);
-        Assert.NotNull(settings.IconMessage);
+        Assert.Throws<InvalidDataException>(() => Logo().Import(Write("deep.svg", $"<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'>{deep}</svg>")));
     }
 
     [Fact]
-    public void AnSvgDrawsNoOtherFile()
+    public void AnSvgLogoDrawsNoOtherFile()
     {
-        var other = new Uri(Write("secret.svg", Wide)).AbsoluteUri;
-        var settings = Load();
+        var other = new Uri(Write("secret.svg", Red)).AbsoluteUri;
+        var logo = Logo();
 
-        settings.ImportIcon(Write("spy.svg", $"""
-            <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+        logo.Import(Write("spy.svg", $"""
+            <svg xmlns="http://www.w3.org/2000/svg" width="300" height="100">
               <rect width="10" height="10" fill="#00ff00"/>
-              <image href="{other}" y="20" width="100" height="50"/>
+              <image href="{other}" x="100" width="100" height="100"/>
             </svg>
             """));
 
-        using var stored = SKBitmap.Decode(settings.OwnIconPreview);
-        Assert.Equal(0, stored.GetPixel(256, 230).Alpha);
-    }
-
-    [Fact]
-    public void AFileOverTenMegabytesIsRefused()
-    {
-        var settings = Load();
-
-        settings.ImportIcon(Write("big.svg", Wide + new string(' ', (int)OwnIcon.MaxBytes)));
-
-        Assert.False(settings.HasOwnIcon);
-        Assert.NotNull(settings.IconMessage);
-    }
-
-    [Fact]
-    public void AMissingOwnPictureFallsBackToTheStandardIcon()
-    {
-        var settings = Load();
-        settings.ImportIcon(Write("own.svg", Wide));
-
-        File.Delete(settings.OwnIcon!.Path);
-
-        Assert.True(settings.IsStandardIcon);
+        using var stored = SKBitmap.Decode(logo.Png(128));
+        Assert.Equal(0, stored.GetPixel(stored.Width / 2, stored.Height / 2).Alpha);
     }
 
     [Fact]

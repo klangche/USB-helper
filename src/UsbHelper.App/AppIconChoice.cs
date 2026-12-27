@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Data.Converters;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using UsbHelper.App.ViewModels;
 
@@ -35,15 +37,10 @@ public partial class App
 
     private void ApplyAppIcon(SettingsViewModel settings)
     {
-        var own = settings.IsOwnIcon ? settings.OwnIconPreview : null;
-        try
+        var icon = settings.AppIcon;
+        using (var stream = Asset(icon.Ico))
         {
-            using var stream = own != null ? new MemoryStream(own) : Asset(settings.IsTextIcon ? "usb-helper-text.ico" : "usb-helper.ico");
             windowIcon = new WindowIcon(stream);
-        }
-        catch (Exception e) when (e is ArgumentException or InvalidOperationException)
-        {
-            return; // A picture that no longer decodes leaves the icon as it is.
         }
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
@@ -54,10 +51,10 @@ public partial class App
         }
         if (OperatingSystem.IsMacOS())
         {
-            byte[]? dock = own;
-            if (settings.IsTextIcon)
+            byte[]? dock = null;
+            if (icon.Dock is { } picture)
             {
-                using var stream = Asset("usb-helper-text-mac.png");
+                using var stream = Asset(picture);
                 using var copy = new MemoryStream();
                 stream.CopyTo(copy);
                 dock = copy.ToArray();
@@ -67,6 +64,20 @@ public partial class App
     }
 
     private static Stream Asset(string name) => AssetLoader.Open(new Uri($"avares://UsbHelper/Assets/{name}"));
+}
+
+/// <summary>An icon file name in Assets as a picture, for the picker.</summary>
+public static class IconAssetConverter
+{
+    public static FuncValueConverter<string, Bitmap?> Instance { get; } = new(name =>
+    {
+        if (name == null)
+        {
+            return null;
+        }
+        using var stream = AssetLoader.Open(new Uri($"avares://UsbHelper/Assets/{name}"));
+        return new Bitmap(stream);
+    });
 }
 
 // NSApplication's applicationIconImage: the Dock and app switcher picture while the app runs.

@@ -294,7 +294,7 @@ public sealed partial class CompanyLogo(string folder)
     private static readonly XNamespace SvgNamespace = "http://www.w3.org/2000/svg";
 
     // A source image: a decoded raster, or an SVG kept as its XML and its drawing.
-    internal sealed class Drawing : IDisposable
+    private sealed class Drawing : IDisposable
     {
         public SKImage? Image { get; private init; }
 

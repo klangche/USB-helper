@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-<!-- THE SOURCE of the text icon: only USB, for 48 pixels and smaller. Edit, then run make-icons.sh. -->
-<defs><linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A78EE"/><stop offset="1" stop-color="#155BD8"/></linearGradient></defs>
-<g id="tile" transform="translate(512 512) scale(1) translate(-512 -512)">
-<rect id="tile" x="32" y="32" width="960" height="960" rx="216" fill="url(#blue)"/>
-<g id="USB" fill="#fff" transform="translate(102 655) scale(0.1970 -0.1970)"><path transform="translate(0 0)" d="M744 -19C1119 -19 1373 196 1373 529V1490H1020V558C1020 401 909 289 744 289C581 289 469 401 469 558V1490H116V529C116 196 367 -19 744 -19Z"/><path transform="translate(1469 0)" d="M691 -20C1060 -20 1280 149 1280 432C1280 670 1113 814 825 877L696 907C563 937 476 981 476 1073C476 1156 549 1217 690 1217C832 1217 911 1154 921 1046H1260C1256 1322 1036 1510 691 1510C353 1510 111 1325 111 1049C111 825 267 696 524 637L682 600C845 563 923 518 923 433C923 338 833 273 687 273C526 273 419 347 411 492H72C78 148 318 -20 691 -20Z"/><path transform="translate(2801 0)" d="M116 0H780C1110 0 1297 176 1297 416C1297 632 1141 767 962 774V790C1124 823 1239 941 1239 1112C1239 1337 1067 1490 734 1490H116ZM469 285V647H704C843 647 929 572 929 456C929 350 855 285 697 285ZM469 876V1208H680C802 1208 879 1145 879 1045C879 938 793 876 674 876Z"/></g>
-</g>
-</svg>
