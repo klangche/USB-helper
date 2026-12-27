@@ -222,7 +222,7 @@ def lead_start(lead, start):
     return lead
 
 
-# The guide's parts: every picture that shows a cable or a USB-C plug is built from these, so they stay the same.
+# The guide's shared parts: the jacket's colour and the wire colours; every USB-C plug is plug() below.
 # The wire colours are the page's legend: ground, power, the USB 2.0 pair, and amber for CC and VCONN.
 GROUND_WIRE, POWER_WIRE, SETUP_WIRE, DATA_WIRES = "#3A3F47", "#E5484D", "#D98A0B", ("#0062CC", "#4D9BF0")
 
@@ -527,7 +527,7 @@ def aluminium():
 
 
 WIRES = (GROUND_WIRE, DATA_WIRES[0], SETUP_WIRE, DATA_WIRES[1], POWER_WIRE)  # a USB 2.0 cable's
-VCONN = SETUP_WIRE  # the legend gives CC and VCONN one colour; VCONN is drawn thicker
+VCONN = SETUP_WIRE  # the legend gives CC and VCONN one colour
 
 
 def pad_y(k, pads):
@@ -538,7 +538,6 @@ def board_of_parts(marked, pads):
     """The small board inside the head, its solder pads, the e-marker and the parts around it."""
     board = material("board", "#0C4F36", 0.0, 0.3, 0.02, 200, 0.4)
     trace = material("trace", "#1C7A55", 0.35, 0.32)
-    black = material("package", "#14161B", 0.0, 0.3)
     block(-0.96, 1.3, -0.52, 0.52, -0.075, 0.015, board, 0.012)
     for k in range(pads):
         y = pad_y(k, pads)
@@ -557,7 +556,6 @@ def board_of_parts(marked, pads):
         block(x - 0.062, x + 0.062, y - 0.034, y + 0.034, 0.015, 0.068, material("part", "#7A5C3C", 0.0, 0.35), 0.01)
         for end in (-1, 1):
             block(x + end * 0.062 - 0.018, x + end * 0.062 + 0.018, y - 0.038, y + 0.038, 0.013, 0.073, tin(), 0.01)
-    block(0.52, 0.72, -0.1, 0.1, 0.015, 0.075, black, 0.01)
 
 
 def plug(marked, vconn=False):
@@ -628,13 +626,6 @@ def settled(first, first_way, last, last_way, radius, coil=3.5, turns=3, step=0.
     for _ in range(60):
         needed = np.where(earlier, height[None, :] + under, radius).max(axis=1)
         height = np.maximum(needed, smoothed(height, 0.45))
-    bends = []
-    for k in range(6, count - 6):
-        a, b, c = points[k - 6], points[k], points[k + 6]
-        twice = abs((b - a)[0] * (c - a)[1] - (b - a)[1] * (c - a)[0])
-        if twice > 1e-9:
-            bends.append(np.linalg.norm(b - a) * np.linalg.norm(c - b) * np.linalg.norm(c - a) / (2 * twice))
-    print(f"tightest bend: {min(bends) / (2 * radius):.1f} cable diameters")
     return [Vector((x, y, z)) for (x, y), z in zip(points, height)]
 
 
@@ -657,7 +648,7 @@ CABLE = 0.27  # the jacket's radius beside the plug head
 
 
 def emarker():
-    """One plug in close-up, the e-marker lit on its board, its cable flowing away in one wide bend."""
+    """One plug in close-up, the e-marker on its board, its cable flowing away in one wide bend."""
     plug(True)
     start = relief(CABLE)
     lead = Vector((start - 0.08, 0, 0))
