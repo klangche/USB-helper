@@ -20,6 +20,15 @@ public class FrameMeterTests
             var before = host.Children.Count;
             Assert.False(window.Frames.Shown);
 
+            // On and off as often as asked: it once showed only the first time.
+            for (var i = 0; i < 3; i++)
+            {
+                window.Frames.Toggle();
+                Assert.True(window.Frames.Shown);
+                window.Frames.Toggle();
+                Assert.False(window.Frames.Shown);
+            }
+
             window.Frames.Toggle();
             Assert.Equal(before + 1, host.Children.Count);
             Assert.Equal(RendererDebugOverlays.LayoutTimeGraph | RendererDebugOverlays.RenderTimeGraph, window.RendererDiagnostics.DebugOverlays);
@@ -68,6 +77,9 @@ public class FrameMeterTests
             window.Frames.Fail(new InvalidOperationException("test"));
             Assert.False(window.Frames.Shown);
             Assert.Equal(before, host.Children.Count);
+            window.Frames.Toggle();
+            Assert.True(window.Frames.Shown);
+            window.Frames.Toggle();
             window.Close();
         }, CancellationToken.None);
     }
