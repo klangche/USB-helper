@@ -426,6 +426,39 @@ public class TreeByPortTests
         Assert.Contains(Below(viewModel.Roots[0].Rows[0]), row => row.Id.StartsWith("usb4|", StringComparison.Ordinal));
     }
 
+    // A dock moved to another port without its camera: the camera stays listed, disconnected, under the hub it was on,
+    // until it is back.
+    [Fact]
+    public void ADeviceNotBackBehindAMovedHubStaysListed()
+    {
+        static UsbNode Port(string id, int number, params UsbNode[] on) =>
+            new(id, UsbNodeKind.Port, $"Port {number}", on) { PortNumber = number, UserConnectable = true };
+        static UsbNode Thing(string id, UsbNodeKind kind, ushort product, params UsbNode[] children) =>
+            new(id, kind, $"Thing {product}", children) { VendorId = 1, ProductId = product };
+        static UsbNode Dock(string at, bool camera) => Thing($"{at}hub", UsbNodeKind.Hub, 1,
+            Port($"{at}hub.1", 1, camera ? [Thing($"{at}cam", UsbNodeKind.Device, 2)] : []),
+            Port($"{at}hub.2", 2, Thing($"{at}lan", UsbNodeKind.Device, 3)));
+        static IReadOnlyList<UsbNode> Read(UsbNode? one, UsbNode? two) =>
+        [
+            new("C", UsbNodeKind.Controller, "C", [new("ROOT", UsbNodeKind.Hub, "Root hub",
+                [Port("P1", 1, one == null ? [] : [one]), Port("P2", 2, two == null ? [] : [two])])]),
+        ];
+        static IEnumerable<NodeViewModel> Below(NodeViewModel row) => row.Rows.SelectMany(child => Below(child).Prepend(child));
+        var viewModel = Loaded(Read(Dock("a", true), null));
+        List<NodeViewModel> Cameras() => [.. Below(viewModel.Roots[0]).Where(row => row.Text.StartsWith("Thing 2", StringComparison.Ordinal))];
+
+        viewModel.Load(Read(null, null));
+        viewModel.Load(Read(null, Dock("b", false)));
+
+        Assert.True(Assert.Single(Cameras()).IsDisconnected);
+        var hub = Below(viewModel.Roots[0]).Single(row => row.Id == "bhub");
+        Assert.Contains(Below(hub), row => row.IsDisconnected && row.Text.StartsWith("Thing 2", StringComparison.Ordinal));
+
+        viewModel.Load(Read(null, Dock("b", true)));
+
+        Assert.False(Assert.Single(Cameras()).IsDisconnected);
+    }
+
     private static void Unplug(MainViewModel viewModel, IReadOnlyList<UsbNode> tree) =>
         viewModel.Load([.. tree.Select(controller => controller with
         {
