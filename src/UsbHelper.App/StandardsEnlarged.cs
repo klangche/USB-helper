@@ -20,12 +20,16 @@ internal sealed class StandardsEnlarged : Panel
     // A narrow card is laid out this wide, so its text does not become huge lines of two words.
     private const double LeastWidth = 640;
 
+    // Above dialogs that are not modal, under every modal one, so a question the app asks is never hidden behind a card.
+    private const int UnderDialogs = 999_999;
+
     private static readonly TimeSpan Time = TimeSpan.FromMilliseconds(220);
 
     private readonly Panel layer;
     private readonly Control source;
     private readonly Border card;
     private readonly Viewbox box;
+    private IInputElement? focusBefore;
     private bool closing;
 
     private StandardsEnlarged(Panel layer, Control source, Border card)
@@ -39,7 +43,7 @@ internal sealed class StandardsEnlarged : Panel
         Classes.Add(InAppDialog.ModalClass);
         Background = new SolidColorBrush(Color.FromArgb(0x60, 0, 0, 0));
         Focusable = true;
-        ZIndex = int.MaxValue;
+        ZIndex = UnderDialogs;
         Children.Add(box);
         Tapped += (_, _) => Close();
         KeyDown += (_, e) =>
@@ -64,7 +68,7 @@ internal sealed class StandardsEnlarged : Panel
             return;
         }
         InAppDialog.CloseOpenPopups(source);
-        var open = new StandardsEnlarged(window.Dialogs, source, card);
+        var open = new StandardsEnlarged(window.Dialogs, source, card) { focusBefore = window.FocusManager?.GetFocusedElement() };
         if (!MotionPolicy.Reduced)
         {
             open.Opacity = 0; // until it is laid out and placed over its card
@@ -115,9 +119,10 @@ internal sealed class StandardsEnlarged : Panel
             return;
         }
         closing = true;
-        if (MotionPolicy.Reduced)
+        // With no motion, or when a newer page has replaced the card it came from, it just goes.
+        if (MotionPolicy.Reduced || TopLevel.GetTopLevel(source) == null)
         {
-            layer.Children.Remove(this);
+            Remove();
             return;
         }
         // Back to where it came from; the transform is read with the box at rest.
@@ -127,6 +132,16 @@ internal sealed class StandardsEnlarged : Panel
         box.RenderTransform = TransformOperations.Parse("translate(0px, 0px) scale(1)");
         box.Transitions = [Move()];
         box.RenderTransform = back;
-        DispatcherTimer.RunOnce(() => layer.Children.Remove(this), Time * MotionPolicy.Slowdown);
+        DispatcherTimer.RunOnce(Remove, Time * MotionPolicy.Slowdown);
+    }
+
+    private void Remove()
+    {
+        var hadFocus = IsKeyboardFocusWithin;
+        layer.Children.Remove(this);
+        if (hadFocus && focusBefore is Visual before && TopLevel.GetTopLevel(before) != null)
+        {
+            focusBefore.Focus();
+        }
     }
 }

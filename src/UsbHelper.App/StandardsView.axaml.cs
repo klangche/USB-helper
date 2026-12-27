@@ -78,8 +78,10 @@ public partial class StandardsView : UserControl
         cards.Clear();
         Sections.Children.Clear();
         Build();
+        UpdateLayout(); // the new cards have their places before the button names one
         Scroll.Offset = at;
         ShowCurrent();
+        ShowHits(((TextBox)SearchPanel.Children[0]).Text ?? ""); // the old rows led to the old cards
         if (!MotionPolicy.Reduced)
         {
             _ = new Animation
@@ -341,9 +343,18 @@ public partial class StandardsView : UserControl
         {
             return Part(part.Title, null, part.Note);
         }
-        var click = new Border { Child = drawing, Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.Hand) };
+        var click = new Border { Child = drawing, Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.Hand), Focusable = true };
         var card = Part(part.Title, click, part.Note);
-        click.Tapped += (_, _) => StandardsEnlarged.Open(card, Part(part.Title, Draw(part.Drawing!), part.Note));
+        void Enlarge() => StandardsEnlarged.Open(card, Part(part.Title, Draw(part.Drawing!), part.Note));
+        click.Tapped += (_, _) => Enlarge();
+        click.KeyDown += (_, e) =>
+        {
+            if (e.Key is Key.Enter or Key.Space)
+            {
+                e.Handled = true;
+                Enlarge();
+            }
+        };
         return card;
     }
 
