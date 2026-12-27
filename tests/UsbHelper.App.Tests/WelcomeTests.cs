@@ -91,6 +91,19 @@ public class WelcomeTests
     }
 
     [Fact]
+    public async Task TheButtonIsTheFirstOfTheTools()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var button = new SettingsWindow().FindControl<Button>("WelcomeButton")!;
+            var tools = (StackPanel)((StackPanel)button.Parent!).Parent!;
+            Assert.Equal(Resources.Strings.SettingsTools, ((TextBlock)tools.Children[0]).Text);
+            Assert.Same(button.Parent, tools.Children[1]);
+        }, CancellationToken.None);
+    }
+
+    [Fact]
     public async Task ThePopupOutlinesTheCardInUse()
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));

@@ -44,7 +44,6 @@
         <Setter Property="Margin" Value="0,0,8,0" />
       </Style>
     </StackPanel.Styles>
-    <Button x:Name="WelcomeButton" Content="{x:Static res:Strings.SettingsWelcome}" HorizontalAlignment="Left" Click="OpenWelcome" />
     <StackPanel Spacing="10">
       <TextBlock Classes="group" Text="{x:Static res:Strings.SettingsUpdates}" />
       <!-- The check itself; Update is set by the main window. -->
@@ -167,6 +166,10 @@
     </StackPanel>
     <StackPanel Spacing="10">
       <TextBlock Classes="group" Text="{x:Static res:Strings.SettingsTools}" />
+      <!-- The welcome popup again, first among the tools (owner 2026-12-27). -->
+      <StackPanel Spacing="4">
+        <Button x:Name="WelcomeButton" Content="{x:Static res:Strings.SettingsWelcome}" Click="OpenWelcome" />
+      </StackPanel>
       <!-- #376: a philosophy file, for example a manufacturer's, read as the database reads it. -->
       <StackPanel Spacing="4">
         <Button Content="{x:Static res:Strings.TestPhilosophyButton}" Click="TestPhilosophy" />
