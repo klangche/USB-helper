@@ -1,4 +1,4 @@
 Type: Added
-Summary: The USB standards page says where a cable's e-marker chips can sit: one, one at each end, or two with their own addresses.
+Summary: The USB standards page shows where a cable's e-marker chips can sit, with new 3D pictures of the plugs, and cleaner plug, video lane, hub and USB4 drawings.
 Breaking: no
-Store: Where a cable's e-marker chips can sit, on the USB standards page.
+Store: USB standards page: where e-marker chips sit, and new pictures.

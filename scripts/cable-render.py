@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Renders the cable pictures of the USB standards page (src/UsbHelper.App/Assets/cables/).
+"""Renders the cable and plug pictures of the USB standards page (src/UsbHelper.App/Assets/cables/).
 
 Our own 3D models, path traced with Blender's Python module: jacket, braid woven from single wires, coax with a
 wound shield, insulation and twisted copper strands. The colours are the page's legend, not real wire colours.
@@ -362,6 +362,175 @@ def pair_coax():
     coax(Wire(-0.05, -0.38, -0.95, 0.02, start=7.0), "#2FAE8F", 0.33)
 
 
+def block(x0, x1, y0, y1, z0, z1, skin, bevel=0.02):
+    """A box with soft edges."""
+    mesh = bmesh.new()
+    bmesh.ops.create_cube(mesh, size=1)
+    for v in mesh.verts:
+        v.co = Vector((x0 + (v.co.x + 0.5) * (x1 - x0), y0 + (v.co.y + 0.5) * (y1 - y0), z0 + (v.co.z + 0.5) * (z1 - z0)))
+    data = bpy.data.meshes.new("block")
+    mesh.to_mesh(data)
+    mesh.free()
+    data.materials.append(skin)
+    made = bpy.data.objects.new("block", data)
+    bpy.context.collection.objects.link(made)
+    if bevel:
+        soften = made.modifiers.new("bevel", "BEVEL")
+        soften.width = min(bevel, 0.45 * min(x1 - x0, y1 - y0, z1 - z0))
+        soften.segments = 5
+    return made
+
+
+def nose(x0, x1, width, height, wall, skin):
+    """The metal shell of a USB-C plug: a seamless oblong tube."""
+    def outline(w, h, steps=24):
+        r, flat = h / 2, (w - h) / 2
+        points = [(flat + r * math.cos(a), r * math.sin(a)) for a in (-math.pi / 2 + math.pi * i / steps for i in range(steps + 1))]
+        return points + [(-y, -z) for y, z in points]
+
+    mesh = bmesh.new()
+    rings = []
+    for x, w, h in ((x0, width - wall, height - wall), (x0, width, height), (x1, width, height), (x1, width - wall * 2, height - wall * 2)):
+        rings.append([mesh.verts.new((x, y, z)) for y, z in outline(w, h)])
+    n = len(rings[0])
+    for i in range(4):
+        first, second = rings[i], rings[(i + 1) % 4]
+        for a in range(n):
+            mesh.faces.new((first[a], first[(a + 1) % n], second[(a + 1) % n], second[a]))
+    bmesh.ops.recalc_face_normals(mesh, faces=mesh.faces)
+    data = bpy.data.meshes.new("nose")
+    mesh.to_mesh(data)
+    mesh.free()
+    data.materials.append(skin)
+    for face in data.polygons:
+        face.use_smooth = True
+    data.set_sharp_from_angle(angle=math.radians(40))
+    made = bpy.data.objects.new("nose", data)
+    bpy.context.collection.objects.link(made)
+
+
+def gold():
+    return material("gold", (0.95, 0.66, 0.24, 1), 1.0, 0.26)
+
+
+def chip(x, side):
+    """The e-marker: a small black package with its legs on all four sides. No markings."""
+    half = side / 2
+    block(x - half, x + half, -half, half, 0.035, 0.14, material("chip", "#17181C", 0.0, 0.32, 0.05, 140), 0.012)
+    count = 6
+    for k in range(count):
+        at = -half * 0.72 + k * side * 0.72 / (count - 1)
+        leg = side * 0.034
+        for edge in (-1, 1):
+            block(x + at - leg, x + at + leg, edge * half - 0.01 + edge * 0.02, edge * half + 0.01 + edge * 0.045, 0.02, 0.05, tin(), 0.006)
+            block(x + edge * half - 0.01 + edge * 0.02, x + edge * half + 0.01 + edge * 0.045, at - leg, at + leg, 0.02, 0.05, tin(), 0.006)
+    strands([[Vector((x - half * 0.6, half * 0.6, 0.139)), Vector((x - half * 0.6, half * 0.6, 0.142))]], side * 0.045, material("dot", "#8C9096", 0.0, 0.5), 6)
+
+
+def plug(marked, mouth=True):
+    """A USB-C plug opened from above: metal nose at -x, the circuit board in its moulded housing, the cable end at +x."""
+    body = material("overmould", "#2B2E34", 0.0, 0.45, 0.1, 40)
+    metal = material("shellmetal", (0.62, 0.63, 0.65, 1), 1.0, 0.3, 0.02, 200)
+    nose(-2.15, -0.92, 1.06, 0.34, 0.04, metal)
+    block(-2.0, -0.95, -0.34, 0.34, -0.035, 0.035, material("tongue", "#14151A", 0.0, 0.4), 0.02)
+    if mouth:
+        for k in range(12):
+            y = -0.3 + k * 0.6 / 11
+            block(-1.96, -1.5, y - 0.016, y + 0.016, 0.03, 0.045, gold(), 0.004)
+    # The housing: a floor, two side walls that step down at the front, and the two ends.
+    block(-0.98, 0.95, -0.72, 0.72, -0.34, -0.14, body, 0.09)
+    for edge in (-1, 1):
+        block(-0.98, 0.95, edge * 0.72 - 0.15, edge * 0.72 + 0.0 if edge > 0 else edge * 0.72 + 0.15, -0.3, 0.13 if edge < 0 else 0.3, body, 0.07)
+    block(-1.0, -0.84, -0.72, 0.72, -0.3, -0.03, body, 0.06)
+    block(0.8, 1.05, -0.72, 0.72, -0.3, 0.12, body, 0.09)
+    # The board, its solder pads, the chip and a few small parts around it.
+    block(-1.0, 0.62, -0.53, 0.53, -0.05, 0.035, material("board", "#0F5B3A", 0.0, 0.38, 0.06, 120), 0.008)
+    for k in range(5):
+        y = -0.36 + k * 0.18
+        block(0.38, 0.56, y - 0.045, y + 0.045, 0.03, 0.045, gold(), 0.004)
+    for k in range(7):
+        y = -0.36 + k * 0.12
+        block(-0.96, -0.82, y - 0.032, y + 0.032, 0.03, 0.045, gold(), 0.004)
+    if marked:
+        chip(-0.22, 0.46)
+    else:
+        for k in range(6):
+            block(-0.36, -0.08, -0.14 + k * 0.056, -0.115 + k * 0.056, 0.03, 0.04, gold(), 0.003)
+    for x, y in ((-0.64, -0.36), (-0.64, 0.32), (0.16, -0.37), (0.16, 0.35), (-0.62, -0.02)):
+        block(x - 0.07, x + 0.07, y - 0.038, y + 0.038, 0.035, 0.085, material("part", "#8A6A45", 0.0, 0.4), 0.008)
+        for end in (-1, 1):
+            block(x + end * 0.07 - 0.018, x + end * 0.07 + 0.018, y - 0.042, y + 0.042, 0.033, 0.09, tin(), 0.008)
+
+
+def cable(x0, x1, radius=0.34):
+    """The jacket leaving the plug, with a short strain relief."""
+    skin = material("overmould", "#2B2E34", 0.0, 0.45, 0.1, 40)
+    shell(x0, x1, radius * 0.86, 0.0, skin, 0.03)
+    for k in range(4):
+        shell(x0 + k * 0.17, x0 + k * 0.17 + 0.11, radius * (1.06 - k * 0.045), 0.0, skin, 0.035)
+
+
+def emarker():
+    """One plug in close-up: the five wires of a marked USB 2.0 cable soldered to the board beside the chip."""
+    plug(True)
+    for k, colour in enumerate(("#3A3F47", "#0062CC", "#D98A0B", "#4D9BF0", "#E5484D")):
+        y = -0.36 + k * 0.18
+        path = [Vector((0.47, y, 0.075)), Vector((0.62, y, 0.11)), Vector((0.78, y * 0.82, 0.14)), Vector((0.95, y * 0.55, 0.11)), Vector((1.25, y * 0.4, 0.0))]
+        strands([[path[0], path[1]]], 0.026, tin(), 4)
+        strands([path[1:]], 0.052, plastic(colour), 6)
+    cable(1.05, 14.0)
+
+
+def setup(left, right, through):
+    """A whole cable, short, opened from above: which plug has a chip, and whether the chip's power wire runs through.
+
+    through None draws no such wire at all: a cable without a chip needs none.
+    """
+    def end(sign, marked):
+        before = set(bpy.data.objects)
+        plug(marked)
+        for made in set(bpy.data.objects) - before:
+            made.matrix_world = Matrix.Translation((sign * 3.3, 0, 0)) @ (Matrix.Rotation(math.pi, 4, "Z") if sign > 0 else Matrix.Identity(4)) @ made.matrix_world
+
+    end(-1, left)
+    end(1, right)
+    jacket_skin = material("overmould", "#2B2E34", 0.0, 0.45, 0.1, 40)
+    # The cable between them, its upper half taken away so the wire inside shows.
+    mesh = bmesh.new()
+    rings = []
+    for x, r in ((-2.3, 0.34), (2.3, 0.34), (2.3, 0.27), (-2.3, 0.27)):
+        rings.append([mesh.verts.new((x, r * math.cos(math.pi + a * math.pi / 40), r * math.sin(math.pi + a * math.pi / 40))) for a in range(41)])
+    for i in range(4):
+        first, second = rings[i], rings[(i + 1) % 4]
+        for a in range(40):
+            mesh.faces.new((first[a], first[a + 1], second[a + 1], second[a]))
+    for a in (0, 40):
+        mesh.faces.new([rings[i][a] for i in range(4)])
+    bmesh.ops.recalc_face_normals(mesh, faces=mesh.faces)
+    data = bpy.data.meshes.new("trough")
+    mesh.to_mesh(data)
+    mesh.free()
+    data.materials.append(jacket_skin)
+    made = bpy.data.objects.new("trough", data)
+    bpy.context.collection.objects.link(made)
+    wire = plastic("#F5A623")
+    if through:
+        strands([[Vector((-2.8, 0, -0.02)), Vector((2.8, 0, -0.02))]], 0.085, wire, 8)
+    elif through is not None:
+        for sign in (-1, 1):
+            strands([[Vector((sign * 2.8, 0, -0.02)), Vector((sign * 0.95, 0, -0.02))]], 0.085, wire, 8)
+
+
+PLUG_VIEW = (-0.52, -0.62, 0.58)
+TOP_VIEW = (0.0, -0.45, 0.9)
+SETUPS = {
+    "plug-plain": lambda: setup(False, False, None),
+    "plug-one": lambda: setup(True, False, True),
+    "plug-each": lambda: setup(True, True, False),
+    "plug-two": lambda: setup(True, True, True),
+}
+
+
 # name: what builds it, the picture's size, what the camera looks at and how much of the model fills the width.
 PICTURES = {
     "power-only": (power_only, (1000, 640), (0.35, 0, 0.28), 5.6),
@@ -372,6 +541,11 @@ PICTURES = {
     "twisted": (pair_twisted, (420, 252), (-0.3, 0, 0), 4.3),
     "shielded": (pair_shielded, (420, 252), (0.0, 0, 0), 4.6),
     "micro-coax": (pair_coax, (420, 252), (0.0, 0, 0), 4.2),
+    "emarker": (emarker, (1000, 620), (-0.1, 0, -0.05), 5.3),
+    "plug-plain": (SETUPS["plug-plain"], (1000, 220), (0.0, 0, 0), 11.6),
+    "plug-one": (SETUPS["plug-one"], (1000, 220), (0.0, 0, 0), 11.6),
+    "plug-each": (SETUPS["plug-each"], (1000, 220), (0.0, 0, 0), 11.6),
+    "plug-two": (SETUPS["plug-two"], (1000, 220), (0.0, 0, 0), 11.6),
 }
 
 
@@ -419,10 +593,10 @@ def render(name, draft):
     scene.collection.objects.link(eye)
     scene.camera = eye
     target = Vector(aim)
-    towards = Vector((-0.66, -0.68, 0.33)).normalized()  # seen from the cut end, a little from above
+    towards = Vector(TOP_VIEW if name in SETUPS else PLUG_VIEW if name == "emarker" else (-0.66, -0.68, 0.33)).normalized()  # seen from the cut end, a little from above
     distance = width * camera.lens / camera.sensor_width
     facing = towards.to_track_quat("Z", "Y").to_matrix().to_4x4()
-    roll = Matrix.Rotation(math.radians(-10), 4, "Z")
+    roll = Matrix.Rotation(math.radians(0 if name in SETUPS else -8 if name == "emarker" else -10), 4, "Z")
     eye.matrix_world = Matrix.Translation(target + towards * distance) @ facing @ roll
     camera.dof.use_dof = False
 
@@ -435,10 +609,13 @@ def render(name, draft):
     for x in (1.5, 4.0):
         seen = world_to_camera_view(scene, eye, Vector((x, 0, 0)))
         pixels.append((seen.x * scene.render.resolution_x, (1 - seen.y) * scene.render.resolution_y))
-    fade(path, *pixels)
+    if name in SETUPS:
+        save(path, np.array(Image.open(path).convert("RGBA")))
+    else:
+        fade(path, *pixels, feather=0.3 if name == "emarker" else 0.5)
 
 
-def fade(path, near, far):
+def fade(path, near, far, feather=0.5):
     """The cable goes on: it dissolves along its own length, so no edge of the fade or of the picture can be seen.
 
     near and far are two points on the cable's axis as the camera sees them, in pixels. Saved as WebP, to stay small.
@@ -452,11 +629,15 @@ def fade(path, near, far):
     along = (xs - near[0]) * axis[0] + (ys - near[1]) * axis[1]
     border = np.zeros_like(alpha, dtype=bool)
     border[:6, :] = border[:, -6:] = True
-    # Gone before the cable first reaches the top or the right edge; the fade is as long as half the picture's width.
+    # Gone before the cable first reaches the top or the right edge; the fade is feather picture widths long.
     gone = along[border & (alpha > 8)].min()
-    start = max(0.0, gone - 0.5 * w)
+    start = max(0.0, gone - feather * w)
     t = np.clip((along - start) / (gone - start), 0, 1)
     picture[..., 3] = np.round(alpha * (1 - t * t * t * (t * (6 * t - 15) + 10))).astype(np.uint8)
+    save(path, picture)
+
+
+def save(path, picture):
     for name, strip in (("top", picture[0]), ("left", picture[:, 0]), ("right", picture[:, -1]), ("bottom", picture[-1])):
         if strip[..., 3].max() > 8:
             raise SystemExit(f"{path.name}: the cable is cut off at the {name} edge")
