@@ -33,6 +33,10 @@ if [ ! -f "database/v$newest/base.yaml" ]; then
   echo "The database branch has no v$newest/base.yaml, the newest format this code reads." >&2
   exit 1
 fi
+# The USB standards page: its one file and its pictures. The sources they are made with are not copied.
+git archive -o database/standards.tar "$ref" standards/usb-standards.yaml standards/pictures
+tar -x -C database -f database/standards.tar
+rm database/standards.tar
 git log -1 --format='%H%n%cI' "$ref" > database/.source
 echo "Hardware database formats$copied from $(git rev-parse --short "$ref")."
 

@@ -74,7 +74,6 @@
   <!-- The icon in the About window. -->
   <ItemGroup>
     <AvaloniaResource Include="Assets\usb-helper.ico" />
-    <AvaloniaResource Include="Assets\cables\*.webp" />
     <!-- The setup of the README pictures (the example flag), shown as if the computer in it were this one. -->
     <EmbeddedResource Include="Assets\example-mac.json" LogicalName="example-mac.json" />
     <EmbeddedResource Include="Assets\example-asus.json" LogicalName="example-asus.json" />
@@ -140,7 +139,10 @@
   <!-- The hardware database is built into the app (#102). Its source is the database branch (#288): release/database.sh
        puts each format this code reads in database/v<N>/ before a build (#334). -->
   <ItemGroup>
-    <EmbeddedResource Include="..\..\database\**\*.yaml" LogicalName="database/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\database\**\*.yaml" Exclude="..\..\database\standards\**" LogicalName="database/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- The USB standards page: its one file and pictures, also from the database branch. Never a copy in this repository. -->
+    <EmbeddedResource Include="..\..\database\standards\usb-standards.yaml" LogicalName="standards/usb-standards.yaml" />
+    <EmbeddedResource Include="..\..\database\standards\pictures\*.webp" LogicalName="standards/pictures/%(Filename).webp" />
     <!-- The database branch's commit these files come from (#290), written by release/database.sh. -->
     <EmbeddedResource Include="..\..\database\.source" LogicalName="database.source" Condition="Exists('$(MSBuildThisFileDirectory)..\..\database\.source')" />
   </ItemGroup>

@@ -796,6 +796,12 @@ every section in one popup. **Export PDF** saves the whole page, with its
 drawings, tables and source links; the Export page has it too, as **USB standards
 (PDF)**.
 
+The page's text, tables, sources and pictures are one file and a picture folder,
+[standards/](https://github.com/klangche/USB-helper/tree/database/standards) on the
+database branch. A change there is built into the next version, and installed apps
+download it at start and show it from the start after that (not when **Download
+database updates** is off).
+
 ## Settings
 
 File > Settings opens the settings. Each change is saved at once. Under Tools, at
@@ -815,7 +821,7 @@ goes to Setup and the status panel bounces. The other settings:
 - **Check for updates at start** (on by default; also when a window inside the app closes after 30 minutes without a check): off, the app does not ask
   GitHub after it starts; Help > Check for updates still works.
 - **Download database updates** (on by default): off, the app does not ask
-  GitHub for newer database files and keeps the database it has; see
+  GitHub for newer database files or a newer USB standards page and keeps what it has; see
   [Database updates](#database-updates).
 - **Offer beta versions** (on by default, only when unlocked): off, only
   stable releases are offered, and a newer beta alone counts as up to date.
