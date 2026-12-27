@@ -37,6 +37,7 @@ public partial class StandardsView : UserControl
 
     private const string Pd = UsbIf + "usb-power-delivery";
     private const string Charging = UsbIf + "battery-charging-v12-spec-and-adopters-agreement";
+    private const string AudioClass = UsbIf + "audio-devices-rev-20-and-adopters-agreement";
     private const string Files = "https://www.usb.org/sites/default/files/";
     private const string Database = "https://github.com/klangche/USB-helper/tree/database";
 
@@ -68,13 +69,15 @@ public partial class StandardsView : UserControl
         Section("USB4", "USB4 routers and hubs", [("USB4 2.0, sections 2.1 and 6.1", Usb4), ("USB 2.0, section 4.1.1", Usb20), ("Macs: USB-Helper database", Database)], Usb4Routers());
         var see = new HyperlinkButton { Content = "See the cable lengths", Padding = default };
         see.Click += (_, _) => Glide(lengths);
-        Section("Cable types", "How a USB-C cable is built", [("USB Type-C 2.5, cable construction and wire gauges", TypeC)], CableTypes(see));
+        Section("Cable types", "How a USB-C cable is built", [("USB Type-C 2.5, cable construction, wire gauges and section 3.7.2 (crosstalk)", TypeC)], CableTypes(see));
+        Section("Audio", "USB audio",
+            [("USB 2.0, sections 5.6 and 5.8", Usb20), ("USB Audio 2.0 and its data formats", AudioClass), ("USB-Helper database", Database)], Audio());
         Section("Power", "USB power standards",
-            [("USB Type-C 2.5, table 4-19", TypeC), ("USB Power Delivery 3.3, tables 3.1 and 3.6", Pd), ("Battery Charging 1.2", Charging), ("USB 2.0", Usb20), ("USB 3.2", Usb32)], PowerStandards());
+            [("USB Type-C 2.5, table 4-19", TypeC), ("USB Power Delivery 3.3, tables 3.1, 3.6 and A.1", Pd), ("Battery Charging 1.2", Charging), ("USB 2.0", Usb20), ("USB 3.2", Usb32)], PowerStandards());
         Section("Charging", "Charges from USB-A but not from USB-C",
             [("USB Type-C 2.5, sections 2.3.1, 3.6.1 and 4.8.1", TypeC)], ChargingFromC());
         Section("PD injectors", "PD injectors: adding power in the middle",
-            [("USB Type-C 2.5, sections 2.2 and 4.10", TypeC), ("USB Power Delivery 3.3, fast role swap", Pd)], Injectors());
+            [("USB Type-C 2.5, sections 2.2 and 4.10", TypeC), ("USB Power Delivery 3.3, chapter 10", Pd)], Injectors());
     }
 
     /// <summary>One card with its button at the top of the page.</summary>
@@ -230,12 +233,13 @@ public partial class StandardsView : UserControl
         _ => Fast,
     };
 
-    private static TextBlock Label(string text, IBrush? colour, double size) => new()
+    // In the theme's own text colour, so it reads in light and dark; the colour of a signal is on its contact.
+    private static TextBlock Label(string text, bool dim, double size) => new()
     {
         Text = text,
         FontSize = size,
         FontWeight = FontWeight.SemiBold,
-        Foreground = colour ?? Brushes.Gray,
+        Opacity = dim ? 0.6 : 1,
         HorizontalAlignment = HorizontalAlignment.Center,
     };
 
@@ -266,8 +270,8 @@ public partial class StandardsView : UserControl
         {
             var open = unconnected?.Invoke(pin.Pin) == true;
             var shown = has(pin.Pin) || open;
-            var name = Label(open ? "open" : shown ? pin.Name : "–", has(pin.Pin) && pin.Name != "GND" ? Signal(pin.Name) : null, pin.Name == "VCONN" || open ? 8 : 12);
-            var number = Label(pin.Pin, null, 8);
+            var name = Label(open ? "open" : shown ? pin.Name : "–", !has(pin.Pin) || pin.Name == "GND", pin.Name == "VCONN" || open ? 8 : 12);
+            var number = Label(pin.Pin, true, 8);
             return new StackPanel { Children = { nameFirst ? name : number, nameFirst ? number : name } };
         }
         Control Metal2((string Pin, string Name) pin)
@@ -417,7 +421,7 @@ public partial class StandardsView : UserControl
         var all = new StackPanel { Width = 320, Spacing = 4 };
         if (superSpeed)
         {
-            all.Children.Add(Row(50, back.Select(pin => (Control)Label($"{pin.Pin} {pin.Name}", pin.Name == "GND" ? null : pin.Colour, 11))));
+            all.Children.Add(Row(50, back.Select(pin => (Control)Label($"{pin.Pin} {pin.Name}", pin.Name == "GND", 11))));
         }
         all.Children.Add(new Border
         {
@@ -427,7 +431,7 @@ public partial class StandardsView : UserControl
             Padding = new Thickness(14),
             Child = new Border { Background = Cavity, Padding = new Thickness(6, 0, 6, 4), Child = inside },
         });
-        all.Children.Add(Row(68, front.Select(pin => (Control)Label($"{pin.Pin} {pin.Name}", pin.Name == "GND" ? null : pin.Colour, 12))));
+        all.Children.Add(Row(68, front.Select(pin => (Control)Label($"{pin.Pin} {pin.Name}", pin.Name == "GND", 12))));
         return Drawing(all);
     }
 
@@ -539,15 +543,38 @@ public partial class StandardsView : UserControl
             Part("Shielded or twin-axial pairs", Text("One of the ways the fast wires are built."), null),
             Part("Micro coax", Text("Another way to build the fast wires: each has its own shield, so no extra drain wire is needed."), null)),
         Text("Thicker wire loses less signal but makes a stiffer cable."),
+        Lead("Interference:", "in a full-featured cable the fast wires can disturb the USB 2.0 pair (crosstalk), and the specification limits how much. A USB 2.0 cable has no fast wires, so it has none of that crosstalk."),
         see,
     ];
+    private static IEnumerable<Control> Audio() =>
+    [
+        Lead("Why USB-Helper warns above 4 tiers for audio:", "it is USB-Helper's own number, not from a specification. The computer's own hubs count. From 5 tiers there is a warning, and more than 7, the USB limit, is a fault."),
+        Text("Two ways to send data", "title"),
+        Table("2*,3*,3*",
+            ["", "Isochronous", "Bulk"],
+            ["Room on the bus", "Reserved in advance", "Whatever is free"],
+            ["Timing", "Delay has a limit", "No promise"],
+            ["A damaged packet", "Not sent again", "Sent again"],
+            ["Made for", "Live sound and video", "Files and other data"]),
+        Text("Both are digital. USB audio sends the sound as numbers, in isochronous transfers."),
+        Text("Is USB 2.0 enough for a studio?", "title"),
+        Table("3*,2*",
+            ["32-bit audio", "Data each second"],
+            ["2 channels at 96 kHz", "0.8 MB"],
+            ["32 channels at 96 kHz", "12.3 MB"],
+            ["64 channels at 48 kHz", "12.3 MB"],
+            ["Most one USB 2.0 isochronous stream can carry", "24.6 MB"]),
+        Text("Yes, for these: USB 2.0 has room, 32-bit float included. USB 3 has the same two kinds of transfer and more room."),
+        Lead("The cable does not choose the transfer:", "the device does. The cable and every hub decide the speed: USB 3 speed needs all of them to support it. A USB 2.0 audio device uses the USB 2.0 wires even through USB 3 ports and hubs."),
+    ];
+
     private static IEnumerable<Control> PowerStandards() =>
     [
         Text("The charger and the device agree on a level. A later row in this table wins over an earlier one."),
         Table("2*,*,2*,2*",
             ["Standard", "Voltage", "Most current", "Agreed by"],
             ["USB 2.0", "5 V", "100 mA at first, 500 mA after setup", "USB data"],
-            ["USB 3.2", "5 V", "150 mA at first, 900 mA after setup (1.5 A with two lanes)", "USB data"],
+            ["USB 3.2", "5 V", "150 mA at first, 900 mA after setup (two lanes: 250 mA, then 1.5 A)", "USB data"],
             ["Battery Charging (BC 1.2)", "5 V", "1.5 A", "Signals on D+ and D−"],
             ["USB-C current", "5 V", "1.5 A or 3 A", "A resistor on CC"],
             ["USB Power Delivery (PD)", "up to 48 V", "5 A, 240 W", "Messages on CC"]),
@@ -585,13 +612,13 @@ public partial class StandardsView : UserControl
 
     private static IEnumerable<Control> Injectors() =>
     [
-        Text("The specification defines no PD injector. It lists the cables and adapters it allows, and a part that only pushes extra power into a USB-C connection is not one of them. There are four ways to try. Three are in the specification."),
+        Text("The specification defines no PD injector. It lists the cables and adapters it allows, and a part that only pushes extra power into a USB-C connection is not one of them. Four ways to try, three of them in the specification:"),
         Parts(2,
             Part("1. Power only, spliced in", Text("Not in the specification. The computer and the added charger never agree on the power."), null),
-            Part("2. Pass the talk through", Text("Called Charge-Through. Power and CC go straight through, so the computer agrees the power with the charger. The box itself is a USB 2.0 device, no data goes on to the charger, and the computer may not switch the port to video."), null),
+            Part("2. Pass the talk through", Text("Called Charge-Through. Power and CC go straight through, so the computer agrees the power with the charger. The box itself is a USB device, no data goes on to the charger, and the computer must not switch the port to video."), null),
             Part("3. Take over the talk", Text("A powered accessory for a video mode (Alt Mode) makes its own agreement with each side, and may change the voltage in between."), null),
-            Part("4. A hub or dock that charges", Text("It takes power from a charger and feeds the computer. It adds a USB hub, so it costs one USB tier."), null)),
-        Lead("What happens to video:", "a USB 2.0 or USB 3 hub passes on USB, not DisplayPort Alt Mode. Video only gets through if the box has its own display output, which takes lanes of the cable, or is a USB4 hub that carries DisplayPort through a tunnel."),
+            Part("4. A hub or dock that charges", Text("It takes power from a charger and feeds the computer. It adds at least one USB hub, so it costs at least one USB tier."), null)),
+        Lead("What happens to video:", "a USB 2.0 or USB 3 hub does not pass DisplayPort Alt Mode on. A hub or dock can still give a screen: with its own output (DisplayPort Alt Mode or DisplayLink), or through a USB4 DisplayPort tunnel."),
     ];
 
 }
