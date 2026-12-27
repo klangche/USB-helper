@@ -9,6 +9,7 @@
   <StackPanel Margin="16" Spacing="12">
     <TextBlock Text="{x:Static res:Strings.CloseChoiceText}" TextWrapping="Wrap" />
     <TextBlock x:Name="TestRunning" Text="{x:Static res:Strings.CloseChoiceTestRunning}" TextWrapping="Wrap" Opacity="0.8" />
+    <TextBlock x:Name="TimeLeft" IsVisible="False" FontFeatures="+tnum" />
     <CheckBox x:Name="AlwaysBox" Content="{x:Static res:Strings.CloseChoiceAlways}" />
     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
       <Button x:Name="MinimizeButton" Content="{x:Static res:Strings.CloseChoiceMinimize}" IsDefault="True" Click="MinimizeClick" />

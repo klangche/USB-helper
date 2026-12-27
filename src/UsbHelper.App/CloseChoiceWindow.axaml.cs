@@ -22,6 +22,9 @@ public partial class CloseChoiceWindow : InAppDialog
         TestRunning.IsVisible = testRunning;
     }
 
+    /// <summary>The time left of the running test, live.</summary>
+    internal void ShowTimeLeft(ViewModels.TestsViewModel tests) => ExitTestsDialog.ShowTimeLeft(this, TimeLeft, tests);
+
     /// <summary>"Always do this" was ticked.</summary>
     internal bool Always => AlwaysBox.IsChecked == true;
 

@@ -113,6 +113,10 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         {
             if (DataContext is MainViewModel viewModel)
             {
+                if (viewModel.Update is { } update)
+                {
+                    update.MayClose = ConfirmExitTests;
+                }
                 viewModel.PropertyChanged += (_, e) =>
                 {
                     if (e.PropertyName == nameof(MainViewModel.OverallText) && BackdropLayer.IsVisible)
@@ -225,12 +229,69 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
 
 
+    private Task<bool>? exitQuestion;
+
+    /// <summary>A Duration test is running, so leaving it is asked about.</summary>
+    internal bool TestRunning => DataContext is MainViewModel { Tests.IsRunning: true };
+
+    /// <summary>
+    /// Asked before anything that stops a running test (#1300). True when nothing runs or the person chose to exit, and the
+    /// test is then stopped. A second ask while the question is up is refused, so one click cannot answer for another.
+    /// </summary>
+    internal async Task<bool> ConfirmExitTests()
+    {
+        if (DataContext is not MainViewModel { Tests: { IsRunning: true } tests })
+        {
+            return true;
+        }
+        if (exitQuestion != null)
+        {
+            return false;
+        }
+        BringUp(); // Asked from the menu while minimized: the question has to be seen.
+        exitQuestion = ExitTestsDialog.Ask(this, tests);
+        var exit = await exitQuestion;
+        exitQuestion = null;
+        if (exit)
+        {
+            tests.Stop();
+        }
+        return exit || !tests.IsRunning; // A run that ended by itself leaves nothing to stop.
+    }
+
+    private void BringUp()
+    {
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = shownState;
+        }
+        Activate();
+    }
+
+    // Closes the window, once a running test may be stopped.
+    private async Task ExitAsked()
+    {
+        if (await ConfirmExitTests())
+        {
+            Close();
+        }
+    }
+
     /// <summary>The person asked to close the window: true to keep it open, because it was minimized or is being asked about.</summary>
     internal bool KeepOpenOnClose()
     {
-        if (DataContext is not MainViewModel viewModel || viewModel.Settings.ClosesOnClose)
+        if (DataContext is not MainViewModel viewModel)
         {
             return false;
+        }
+        if (viewModel.Settings.ClosesOnClose)
+        {
+            if (!viewModel.Tests.IsRunning)
+            {
+                return false;
+            }
+            _ = ExitAsked();
+            return true;
         }
         if (viewModel.Settings.MinimizesOnClose)
         {
@@ -255,6 +316,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     private async Task AskOnClose(MainViewModel viewModel)
     {
         closeChoice = new CloseChoiceWindow(viewModel.Tests.IsRunning);
+        closeChoice.ShowTimeLeft(viewModel.Tests);
         var choice = await closeChoice.ShowDialog<CloseChoice?>(this);
         var always = closeChoice.Always;
         closeChoice = null;
@@ -269,6 +331,10 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
         if (choice == CloseChoice.Close)
         {
+            if (viewModel.Tests.IsRunning)
+            {
+                viewModel.Tests.Stop(); // The popup said so.
+            }
             Close();
         }
         else
@@ -539,7 +605,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             case SessionChoice.NewSession:
                 viewModel.StartNewSession();
                 break;
-            case SessionChoice.Restart:
+            case SessionChoice.Restart when await ConfirmExitTests():
                 viewModel.Restart();
                 break;
             default:
@@ -657,7 +723,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     void IMainWindowActions.ShowAbout() =>
         _ = new AboutWindow { DataContext = new AboutViewModel { Database = (DataContext as MainViewModel)?.DatabaseVersion, DatabaseDetail = (DataContext as MainViewModel)?.DatabaseMarkerDetail } }.ShowDialog(this);
 
-    void IMainWindowActions.Exit() => Close();
+    void IMainWindowActions.Exit() => _ = ExitAsked();
 
     // Takes the screenshot first, so it shows the window as it was when the user chose Export. Then the export popup asks for
     // the name and the parts. Async void, run by the command: any failure is shown instead of ending the app.
