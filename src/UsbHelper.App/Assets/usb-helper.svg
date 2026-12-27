@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 1024 1024">
-<!-- THE SOURCE of every app icon (64 pixels and larger). After a change run make-icons.sh in this folder. -->
+<!-- THE SOURCE of every app icon (larger than 48 pixels). After a change run make-icons.sh in this folder. -->
 <!-- Edit by hand: colours are the #... values; line thickness is stroke-width. Each layer below has its name. -->
 <defs>
   <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A78EE"/><stop offset="1" stop-color="#155BD8"/></linearGradient>

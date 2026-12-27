@@ -10,7 +10,10 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 # macOS draws icons on a grid with a clear margin (an 824 tile in 1024), so its tile is smaller; the art is the same.
-mac() { sed -e 's/scale(1)/scale(0.8583)/' -e "2s/.*/<!-- The macOS app icon, made from $1 by make-icons.sh; do not edit. -->/" -e "3{/^<!--/d}" "$assets/$1" > "$2"; }
+mac() {
+  sed -e 's/scale(1)/scale(0.8583)/' -e "s/<!-- THE SOURCE .*-->/<!-- The macOS app icon, made from $1 by make-icons.sh; do not edit. -->/" "$assets/$1" > "$2"
+  grep -q 'scale(0.8583)' "$2" || { echo "$1: the <g id=\"tile\"> transform must keep scale(1)" >&2; exit 1; }
+}
 mac usb-helper.svg "$assets/usb-helper-macos.svg"
 mac usb-helper-small.svg "$work/macos-small.svg"
 
