@@ -574,32 +574,6 @@ def plug(marked, vconn=False):
         strands([points[1:]], 0.05, plastic(colour), 8)
 
 
-def fitting(x0, radius):
-    """The metal collar and short smooth boot where the cable leaves the head; returns where the cable starts."""
-    loft(rounded(x0 - 0.02, x0 + 0.16, radius * 1.32, radius * 1.18, 2.4, 0.04), aluminium(), "collar")
-    stations = [(x0 + 0.14 + 0.24 * i / 20, radius * (1.2 - 0.14 * i / 20), radius * (1.16 - 0.1 * i / 20), 2.0) for i in range(21)]
-    loft(stations, material("boot", "#1B1E24", 0.0, 0.4), "boot")
-    return x0 + 0.36
-
-
-def one_turn(start, centre, end, radius=1.3, drift=0.5, lift=0.6, fall=1.5):
-    """A straight cable along x with one round turn in it, like a single coil of a cable laid on a table.
-
-    It leaves the turn a little further on (drift) and passes over itself (lift), so the two never run into each other.
-    """
-    def ease(t):
-        t = min(1.0, max(0.0, t))
-        return t * t * (3 - 2 * t)
-
-    enter, leave = centre - drift / 2, centre + drift / 2
-    points = [Vector((x, 0, 0)) for x in np.arange(start, enter, 0.025)]
-    for t in np.linspace(0, 1, 420):
-        a = TAU * t
-        points.append(Vector((enter + radius * math.sin(a) + drift * t, radius * (1 - math.cos(a)), lift * ease(t * 1.25 - 0.25))))
-    points += [Vector((x, 0, lift * (1 - ease((x - leave) / fall)))) for x in np.arange(leave + 0.025, end, 0.025)]
-    return points
-
-
 def silicone(name="silicone"):
     """The soft, smooth jacket of the e-marker pictures."""
     made = material(name, "#262A31", 0.0, 0.54, 0.05, 320)
@@ -682,39 +656,14 @@ CABLE = 0.27  # the jacket's radius beside the plug head
 
 
 def emarker():
-    """One plug in close-up, the e-marker lit on its board, its cable looping away."""
+    """One plug in close-up, the e-marker lit on its board, its cable flowing away in one wide bend."""
     plug(True)
-    start = fitting(2.3, 0.3)
-    path = one_turn(start - 0.05, start + 2.4, 11.0, radius=1.2, fall=4.0)
-    strands([path], CABLE, fading(silicone("tail"), start + 3.8, start + 6.2), 12)
-
-
-def frames(path):
-    """Sideways and up along a path, up staying as near the table's up as the path allows."""
-    out = []
-    for k, point in enumerate(path):
-        ahead = (path[min(k + 1, len(path) - 1)] - path[max(k - 1, 0)]).normalized()
-        side = Vector((0, 0, 1)).cross(ahead).normalized()
-        out.append((point, side, ahead.cross(side)))
-    return out
-
-
-def opened(path, outer, inner):
-    """A short cutaway in the jacket: along this piece of the path only the lower half is left, the cut edges clean."""
-    mesh = bmesh.new()
-    rings = []
-    for r, order in ((outer, 1), (inner, -1)):
-        for point, side, up in frames(path)[::order]:
-            rings.append([mesh.verts.new(point + side * (r * math.cos(math.pi + a * math.pi / 40)) + up * (r * math.sin(math.pi + a * math.pi / 40))) for a in range(41)])
-    for k in range(len(rings)):
-        first, second = rings[k], rings[(k + 1) % len(rings)]
-        for a in range(40):
-            mesh.faces.new((first[a], first[a + 1], second[a + 1], second[a]))
-    mesh_object(mesh, "trough", silicone())
-    edge = material("wrap", "#E9E9E4", 0.0, 0.62, 0.55, 90)  # the wrap under the jacket, as in the micro coax picture
-    for point, side, up in (frames(path)[0], frames(path)[-1]):
-        ring = [point + (side * math.cos(TAU * a / 64) + up * math.sin(TAU * a / 64)) * outer * 0.88 for a in range(32, 65)]
-        strands([ring], 0.032, edge, 4)
+    start = relief(CABLE)
+    lead = Vector((start - 0.08, 0, 0))
+    bend = bezier(lead, lead + Vector((3.4, 0, 0)), Vector((start + 4.2, 1.6, 0)), Vector((start + 7.4, 1.3, 0)), 0.08)
+    on = bezier(Vector((start + 7.4, 1.3, 0)), Vector((start + 9.0, 1.15, 0)), Vector((start + 10.0, 0.3, 0)), Vector((start + 11.6, 0.0, 0)), 0.08)
+    path = [Vector(v) for v in np.concatenate([bend, on[1:]])]
+    strands([path], CABLE, fading(silicone("tail"), start + 3.6, start + 7.0), 12)
 
 
 def relief(radius):
@@ -733,14 +682,14 @@ def relief(radius):
 def setup(left, right, through):
     """A whole cable coiled on a table: which plug has a chip, and whether the chip's power wire runs through.
 
-    through None draws no such wire at all: a cable without a chip needs none.
+    The jacket is whole. A cable whose VCONN wire runs through brings one more wire into each head.
     """
     radius = CABLE
     ends = []
     # Where each plug's cable comes out, and the way the plug points (metal end first), as they lie on the table.
     for marked, out, points in ((left, (-4.3, -4.6), (-0.93, -0.36)), (right, (4.6, -4.9), (0.62, -0.78))):
         before = set(bpy.data.objects)
-        plug(marked, through is not None)
+        plug(marked, through is True)  # VCONN reaches the head only if it runs through
         start = relief(radius)
         away = Vector((-points[0], -points[1], 0)).normalized()  # from the metal end towards the cable
         turn = Matrix.Rotation(math.atan2(away.y, away.x), 4, "Z")
@@ -752,25 +701,7 @@ def setup(left, right, through):
 
     (first, first_way), (last, away) = ends
     path = settled(first, first_way, last, -away, radius)
-    skin = silicone()
-    if through is None:
-        strands([path], radius, skin, 12)
-    else:
-        # The jacket is open for a short stretch near the first plug, where the wires show.
-        a, b = 14, 34
-        strands([path[: a + 1]], radius, skin, 12)
-        strands([path[b:]], radius, skin, 12)
-        opened(path[a : b + 1], radius, radius * 0.8)
-        # The other wires, thin, along the sides so the thick VCONN wire in the middle is easy to see.
-        inside = frames(path[a - 2 : b + 3])
-        for y, z, colour in zip((-0.17, -0.12, -0.07, 0.175, 0.19), (-0.04, -0.11, -0.17, -0.06, -0.02), WIRES):
-            strands([[point + side * y + up * z for point, side, up in inside]], 0.028, plastic(colour), 8)
-        wire = plastic(VCONN)
-        if through:
-            strands([path], 0.085, wire, 8)
-        else:
-            middle = (a + b) // 2
-            strands([path[: middle - 1], path[middle + 2 :]], 0.085, wire, 8)
+    strands([path], radius, silicone(), 12)
 
     bpy.ops.mesh.primitive_plane_add(size=80)
     bpy.context.object.is_shadow_catcher = True  # the table: only the shadows the cable and plugs throw on it
