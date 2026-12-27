@@ -2616,7 +2616,7 @@ public sealed class MainViewModel : ObservableObject
     public string? BusCountsDevices { get; private set; }
 
     // The same numbers and the same "at least" as the row counter of the controller, or of the computer (NodeViewModel.Count).
-    private void UpdateBusCounts(IReadOnlyList<UsbNode> scope)
+    private void UpdateBusCounts(IReadOnlyList<UsbNode> scope, Func<string, int> computerHubs)
     {
         BusCountsRows.Clear();
         BusCountsHubs = null;
@@ -2628,11 +2628,17 @@ public sealed class MainViewModel : ObservableObject
                 ? string.Format(CultureInfo.CurrentCulture, Strings.ReportAtLeast, number)
                 : number.ToString(CultureInfo.CurrentCulture);
             BusCountsDevices = string.Format(CultureInfo.CurrentCulture, Strings.CountsDevicesLine, Cell(counted.Devices));
-            BusCountsRow Row(string bus, BusCounts counts) => new(bus, Cell(counts.Hubs), Cell(counts.DeepestTier));
+            // The tier as the tree's header says it, "4+1" with the computer's own hubs.
+            BusCountsRow Row(string label, BusCounts counts, UsbBus? bus = null)
+            {
+                var tier = NodeViewModel.DeepestText(scope, marks, computerHubs, bus: bus);
+                return new(label, Cell(counts.Hubs),
+                    counted.AtLeast ? string.Format(CultureInfo.CurrentCulture, Strings.ReportAtLeast, tier) : tier);
+            }
             if (counted.PerBus.AnyBusKnown)
             {
-                BusCountsRows.Add(Row(Strings.CountsBusUsb2, counted.PerBus.Usb2));
-                BusCountsRows.Add(Row(Strings.CountsBusUsb3, counted.PerBus.Usb3));
+                BusCountsRows.Add(Row(Strings.CountsBusUsb2, counted.PerBus.Usb2, UsbBus.Usb2));
+                BusCountsRows.Add(Row(Strings.CountsBusUsb3, counted.PerBus.Usb3, UsbBus.Usb3));
             }
             else
             {
@@ -2839,7 +2845,7 @@ public sealed class MainViewModel : ObservableObject
         // The selected controller only decides which ports are open.
         OnPropertyChanged(nameof(SelectedControllerId));
         OnPropertyChanged(nameof(StatusScope));
-        UpdateBusCounts(judged);
+        UpdateBusCounts(judged, ComputerHubsFunc(judged));
 
         var placement = MonitorPlacement.Place(judged, monitors ?? []);
         log.DisplayLinks(placement, judged);

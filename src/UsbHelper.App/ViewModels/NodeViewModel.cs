@@ -990,7 +990,7 @@ public sealed class NodeViewModel : ObservableObject
     {
         Text = name;
         IsLast = true;
-        SetCounts(TreeCounts(controllers, marks));
+        SetCounts(TreeCounts(controllers, marks, computerHubs: computerHubs));
         // Every monitor is on the Displays line from the host, none under a hub or port (#820): a monitor connects to a
         // video output of the computer, not through the USB tree. A DisplayLink monitor stays under its USB device (#92):
         // while one is connected, indirect monitors are not listed again. Windows does not say which indirect monitor
@@ -1103,7 +1103,7 @@ public sealed class NodeViewModel : ObservableObject
         PortBadge = group.UsbC == true ? Strings.UsbCPort : null;
         PortType = PortBadge;
         // A computer port's own counts, as the host's but only for what is behind this port, so one port can be checked.
-        SetCounts(port == null ? null : TreeCounts(context.Controllers, marks, group.Nodes));
+        SetCounts(port == null ? null : TreeCounts(context.Controllers, marks, group.Nodes, context.ComputerHubs));
         SetNote(group.Reasons.Count == 0 ? null : string.Join("\n", group.Reasons.Select(ReasonText)));
         var wanted = group.Nodes
             .Where(node => node.Kind != UsbNodeKind.Port || Shown(node, report, context.Layout))
@@ -1427,7 +1427,7 @@ public sealed class NodeViewModel : ObservableObject
         // A USB 3 hub's two halves are one row: a fault or reconnect on either says so.
         bool On(IReadOnlySet<string> ids) => ids.Contains(node.Id) || (half != null && ids.Contains(half.Hub.Id));
         Label = Status is { } judged ? StatusLabels.Of(judged, On(report.Faults), On(report.Reconnects)) : null;
-        SetCounts(node.Kind == UsbNodeKind.Controller ? TreeCounts([node], marks) : null);
+        SetCounts(node.Kind == UsbNodeKind.Controller ? TreeCounts([node], marks, computerHubs: context.ComputerHubs) : null);
         var depth = report.Depths.GetValueOrDefault(node.Id);
         if (half != null && report.Depths.GetValueOrDefault(half.Hub.Id) is { } halfDepth && (depth == null || halfDepth.Tier > depth.Tier))
         {
@@ -1489,8 +1489,7 @@ public sealed class NodeViewModel : ObservableObject
     /// </summary>
     internal static string DepthLine(ConnectionDepth depth, int computerHubs = 0)
     {
-        // The tier as the tree counts it, then the computer's own hubs added: "3+1".
-        var tier = computerHubs > 0 ? string.Create(CultureInfo.CurrentCulture, $"{depth.Tier}+{computerHubs}") : depth.Tier.ToString(CultureInfo.CurrentCulture);
+        var tier = TierWithComputer(depth.Tier, computerHubs);
         return depth.HubsInFront switch
         {
             0 => string.Format(CultureInfo.CurrentCulture, Strings.NodeDepthTip, tier),
@@ -1535,7 +1534,7 @@ public sealed class NodeViewModel : ObservableObject
     // fixed order, USB 2, USB 3 (#195), then any USB4 routers (#359). The deepest tier is of any bus. Without any known bus there are no brackets. "At least" when a hub, port or bus could not be read; a hub on a port whose bus is unknown
     // is in the total but on neither bus. Null when nothing is connected.
     private static CountsText? TreeCounts(IReadOnlyList<UsbNode> tree, IReadOnlyDictionary<string, CableMark> marks,
-        IReadOnlyList<UsbNode>? ports = null)
+        IReadOnlyList<UsbNode>? ports = null, Func<string, int>? computerHubs = null)
     {
         if (Count(tree, marks, ports) is not { } counted)
         {
@@ -1544,7 +1543,8 @@ public sealed class NodeViewModel : ObservableObject
         var (all, perBus, devices, atLeast) = counted;
         var hubs = string.Format(CultureInfo.CurrentCulture, atLeast ? Strings.CountsHubsAtLeast : Strings.CountsHubs, all.Hubs);
         var depth = string.Format(CultureInfo.CurrentCulture, atLeast ? Strings.CountsDevicesAtLeast : Strings.CountsDevices, devices)
-            + string.Format(CultureInfo.CurrentCulture, atLeast ? Strings.CountsDepthAtLeast : Strings.CountsDepth, all.DeepestTier);
+            + string.Format(CultureInfo.CurrentCulture, atLeast ? Strings.CountsDepthAtLeast : Strings.CountsDepth,
+                DeepestText(tree, marks, computerHubs, ports));
         if (!perBus.AnyBusKnown)
         {
             return new CountsText(hubs, HubsText(counted), RoutersText(perBus), null, null, depth);
@@ -1552,6 +1552,29 @@ public sealed class NodeViewModel : ObservableObject
         string Number(BusCounts bus) => bus.Hubs.ToString(CultureInfo.CurrentCulture);
         return new CountsText(hubs, HubsText(counted), RoutersText(perBus), Number(perBus.Usb2), Number(perBus.Usb3), depth);
     }
+
+    /// <summary>
+    /// The deepest tier as a row says it: "4", or "4+1" with the computer's own hubs in front. The row with the highest sum
+    /// speaks, on a tie the one deepest in the real tree. "0" when nothing is counted there.
+    /// </summary>
+    /// <param name="ports">As in <see cref="Count"/>.</param>
+    /// <param name="bus">Only what is on this bus; null for every bus.</param>
+    internal static string DeepestText(IReadOnlyList<UsbNode> tree, IReadOnlyDictionary<string, CableMark> marks,
+        Func<string, int>? computerHubs, IReadOnlyList<UsbNode>? ports = null, UsbBus? bus = null)
+    {
+        var buses = bus == null ? null : TopologyCounts.Buses(tree);
+        var (tier, extra) = TopologyCounts.Depths(tree, marks, ports == null ? null : PortIds(ports).ToHashSet())
+            .Where(each => buses == null || buses[each.Key] == bus)
+            .Select(each => (each.Value.Tier, Extra: computerHubs?.Invoke(each.Key) ?? 0))
+            .OrderByDescending(each => each.Tier + each.Extra).ThenByDescending(each => each.Tier)
+            .FirstOrDefault();
+        return TierWithComputer(tier, extra);
+    }
+
+    // The tier as the tree counts it, then the computer's own hubs added: "3+1".
+    private static string TierWithComputer(int tier, int computerHubs) => computerHubs > 0
+        ? string.Create(CultureInfo.CurrentCulture, $"{tier}+{computerHubs}")
+        : tier.ToString(CultureInfo.CurrentCulture);
 
     /// <summary>
     /// "Hubs: 3 (2+1)" (#298, #359): the sum of the hubs on each bus, then in brackets those on USB 2 and USB 3, then any USB4 routers;

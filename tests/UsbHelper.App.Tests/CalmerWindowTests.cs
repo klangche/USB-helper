@@ -80,6 +80,7 @@ public class CalmerWindowTests
         var raw = Flat(window.Roots[0]).Where(row => row.Tier != null).ToDictionary(row => row.Id, row => (row.Tier, row.TierText));
         Assert.NotEmpty(raw);
 
+        var rawDeepest = raw.Values.Max(row => row.Tier);
         window.IncludeThisComputer = true; // Off at every start.
         var measured = Flat(window.Roots[0]).Where(row => row.Tier != null).ToList();
 
@@ -88,6 +89,12 @@ public class CalmerWindowTests
         Assert.All(measured, row => Assert.Equal(row.Tier + 1, row.BarWithComputer));
         Assert.All(measured, row => Assert.Contains($"Tier {row.Tier}+1", row.TierText, StringComparison.Ordinal));
         Assert.Equal("HOST - This computer +1 Tier reported", window.Roots[0].RowText);
+        // The HOST summary, the port lines and the panel's table say the deepest tier as the rows do.
+        var counted = Flat(window.Roots[0]).Where(row => row.Counts != null).ToList();
+        Assert.True(counted.Count > 1);
+        Assert.All(counted, row => Assert.Contains("+1", row.CountsTail, StringComparison.Ordinal));
+        Assert.EndsWith($", deepest tier: {rawDeepest}+1", window.Roots[0].Counts, StringComparison.Ordinal);
+        Assert.Contains(window.BusCountsRows, row => row.DeepestTier == $"{rawDeepest}+1");
     }
 
     // Controllers that measure different hidden hubs: no single number holds for every tier, so none is named.
