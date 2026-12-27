@@ -671,6 +671,7 @@ public partial class StandardsView : UserControl
         Parts(1, Part("Shielded pairs", Art("full-featured", 720), null)),
         Parts(1, Part("Micro coaxial", Art("full-coax", 720), null)),
         Parts(1, Part("Triple-shielded graphene", Art("graphene", 720), null)),
+        Text("Power only is allowed only on a cable fixed to a device that is not a charger. Twisted pair is a USB 2.0 cable."),
         Text("The last three are ways to build a full-featured cable. The graphene one is a construction example: each coax has its own shield, each pair a second one and the whole cable a third."),
         Text("How a pair of wires is built", "title"),
         Parts(3,
