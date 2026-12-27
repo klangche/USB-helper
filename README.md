@@ -45,23 +45,19 @@ model; macOS: the model identifier such as `MacBookPro18,2`) and judges the
 setup by that model's profile from a reviewed, cited hardware database: how
 many hubs, how deep the tiers, and how many displays.
 
-<!-- The image paths below: "dev/" on the dev branch, "main/" on main. At a release, change them to "main/" in the README that goes to main. -->
-<p align="center"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/macos-light-demomotion.webp" alt="USB-helper on macOS: systems unticked, this computer measured, the status panel opening and the tree folding"><br>
-<sub>macOS: <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/macos-light-demomotion.webp">Light</a> · <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/macos-dark-demomotion.webp">Dark</a> (clips)</sub></p>
+<!-- The image paths below: "dev/" on the dev branch, "main/" on main. The "readme-pictures" check fails a pull request to main that still has "dev/". -->
+<p align="center"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/macos-light-demomotion.webp" alt="USB-helper on macOS: systems unticked, this computer measured, the status panel opening and the tree folding"><br>
+<sub>macOS: <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/macos-light-demomotion.webp">Light</a> · <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/macos-dark-demomotion.webp">Dark</a> (clips)</sub></p>
 
 <table>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows-light-demomotion.webp" alt="USB-helper on Windows, going through the pages in the side menu"><br>
-      <sub>Windows: <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows-light-demomotion.webp">Light</a> · <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows-dark-demomotion.webp">Dark</a> (clips)</sub></td>
-<!-- linux-preview:start (dev only: the "linux-preview" check stops this block from reaching main until Linux is released) -->
-    <td align="center"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/linux-light-demomotion.webp" alt="USB-helper on Linux, in development: the Tests page, preview and duration test"><br>
-      <sub>Linux, in development: <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/linux-light-demomotion.webp">Light</a> · <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/linux-dark-demomotion.webp">Dark</a> (clips)</sub></td>
-<!-- linux-preview:end -->
+    <td align="center"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-light-demomotion.webp" alt="USB-helper on Windows, going through the pages in the side menu"><br>
+      <sub>Windows: <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-light-demomotion.webp">Light</a> · <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-dark-demomotion.webp">Dark</a> (clips)</sub></td>
   </tr>
 </table>
 
 The app follows the system's dark or light mode; each clip above is there in both. CI records them
-from the latest `dev`, so they show the app as it is being built. The setup in them is an example, not the CI machine: the same desk on every system (a USB4 dock with a webcam, a capture card, a
+from the latest `main`, so they show the released app. The setup in them is an example, not the CI machine: the same desk on every system (a USB4 dock with a webcam, a capture card, a
 USB audio interface and a Bluetooth headset transmitter), on a MacBook Pro 16 for macOS and an ASUS ExpertBook for Windows.
 
 ## Features
@@ -120,11 +116,11 @@ is an estimate: GitHub does not say who downloads. Microsoft Store installs are 
 - **Windows, Microsoft Store**: [get it from the Store](https://apps.microsoft.com/detail/9NN2Q52KGX2H).
   The Store signs the app and updates it, so it also runs with Smart App
   Control on. Stable releases only; betas stay on GitHub.
-  Pictures of the Windows app for the Store listing (2560x1440): [Tree](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows-light-tree.png) ·
-  [Status](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows-light-status.png) ·
-  [Welcome guide](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows-light-welcome.png) ·
-  [Tree, dark](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows-dark-tree.png) ·
-  [Status, dark](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/dev/windows-dark-status.png).
+  Pictures of the Windows app for the Store listing (2560x1440): [Tree](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-light-tree.png) ·
+  [Status](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-light-status.png) ·
+  [Welcome guide](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-light-welcome.png) ·
+  [Tree, dark](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-dark-tree.png) ·
+  [Status, dark](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-dark-status.png).
 - **Windows**: `usb-helper-<version>-windows-x64.msi` (installs for the current
   user) or `usb-helper-<version>-windows-x64.zip` (portable; follow
   `READ_ME_FIRST.txt` in it).
