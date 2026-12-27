@@ -792,9 +792,11 @@ are built, the e-marker, USB audio, USB power standards, why some products charg
 adding power in the middle. Each card links its source.
 
 **Go to section** stays at the top, names the section you are reading and opens
-every section in one popup. **Export PDF** saves the whole page, with its
-drawings, tables and source links; the Export page has it too, as **USB standards
-(PDF)**.
+every section in one popup; each card's small headline says where you are.
+**Search** takes words with **and** (also without it) and **or**, and lists the
+places where the words stand closest together first. The text can be selected and
+copied. **USB standards (PDF)** on the Export page saves the whole page, with its
+drawings, tables and source links.
 
 The page's text, tables, sources and pictures are one file and a picture folder,
 [standards/](https://github.com/klangche/USB-helper/tree/database/standards) on the

@@ -23,14 +23,14 @@
       <Setter Property="BorderThickness" Value="0,0,0,1" />
       <Setter Property="Padding" Value="0,6" />
     </Style>
-    <Style Selector="TextBlock">
+    <Style Selector="TextBlock, SelectableTextBlock">
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
-    <Style Selector="TextBlock.title">
+    <Style Selector="TextBlock.title, SelectableTextBlock.title">
       <Setter Property="FontSize" Value="15" />
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
-    <Style Selector="TextBlock.head">
+    <Style Selector="TextBlock.head, SelectableTextBlock.head">
       <Setter Property="FontSize" Value="12" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Opacity" Value="0.6" />
@@ -49,14 +49,22 @@
     <Flyout x:Key="SectionsFlyout" Placement="Center">
       <StackPanel x:Name="Groups" Spacing="10" MaxWidth="560" />
     </Flyout>
+    <Flyout x:Key="SearchFlyout" Placement="Center">
+      <StackPanel Spacing="8" Width="520">
+        <TextBox PlaceholderText="Words, and, or" />
+        <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Spacing="4" />
+        </ScrollViewer>
+      </StackPanel>
+    </Flyout>
     </ResourceDictionary>
   </UserControl.Resources>
   <DockPanel>
     <!-- Stays at the top while the page scrolls. -->
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,24,8">
-      <Button x:Name="GoTo" Click="OpenSections" />
-      <Button x:Name="SavePdf" Content="Export PDF" Click="SavePdfClick" />
-      <TextBlock x:Name="PdfResult" VerticalAlignment="Center" FontSize="12" Opacity="0.7" />
+      <!-- One width, so it stays still while its name follows the scrolling. -->
+      <Button x:Name="GoTo" Click="OpenSections" Width="150" HorizontalContentAlignment="Center" ToolTip.Tip="Go to section" />
+      <Button x:Name="Search" Content="Search" Click="OpenSearch" />
     </StackPanel>
     <ScrollViewer x:Name="Scroll" HorizontalScrollBarVisibility="Disabled">
       <StackPanel x:Name="Sections" Spacing="12" Margin="0,0,24,0" MaxWidth="1000" />

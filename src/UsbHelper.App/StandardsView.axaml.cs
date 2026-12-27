@@ -3,9 +3,9 @@ using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
-using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using UsbHelper.App.Standards;
 
@@ -50,6 +50,8 @@ public partial class StandardsView : UserControl
         }
         Scroll.ScrollChanged += (_, _) => ShowCurrent();
         ShowCurrent();
+        var box = (TextBox)SearchPanel.Children[0];
+        box.TextChanged += (_, _) => ShowHits(box.Text ?? "");
     }
 
     // The cards in page order, each with its button in the "Go to section" popup.
@@ -59,6 +61,8 @@ public partial class StandardsView : UserControl
     private Border Section(string group, string jump, string title, IReadOnlyList<(string Text, Uri Url)> sources, IEnumerable<Control> body)
     {
         var stack = new StackPanel { Spacing = 8 };
+        // The headline says where in "Go to section" this is (owner 2026-12-27).
+        stack.Children.Add(Text(group == jump ? group : $"{group} · {jump}", "head"));
         stack.Children.Add(Text(title, "title"));
         stack.Children.AddRange(body);
         var from = new WrapPanel();
@@ -113,7 +117,7 @@ public partial class StandardsView : UserControl
         var current = atEnd
             ? sections[^1]
             : sections.LastOrDefault(each => (each.Card.TranslatePoint(default, Sections)?.Y ?? 0) <= Scroll.Offset.Y + 40, sections[0]);
-        GoTo.Content = "Go to section: " + current.Name;
+        GoTo.Content = current.Name;
         // Each group's buttons are alone in their panel, so the others are cleared here.
         foreach (var each in sections)
         {
@@ -121,42 +125,60 @@ public partial class StandardsView : UserControl
         }
     }
 
-    private async void SavePdfClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private StackPanel SearchPanel => (StackPanel)((Flyout)Resources["SearchFlyout"]!).Content!;
+
+    private void OpenSearch(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        try
+        var box = (TextBox)SearchPanel.Children[0];
+        ((Flyout)Resources["SearchFlyout"]!).ShowAt(Scroll);
+        box.Focus();
+        box.SelectAll();
+    }
+
+    /// <summary>Lists what <paramref name="query"/> finds; a choice scrolls to it.</summary>
+    internal void ShowHits(string query)
+    {
+        var list = (StackPanel)((ScrollViewer)SearchPanel.Children[1]).Content!;
+        list.Children.Clear();
+        var texts = sections.Select(each => (IReadOnlyList<TextBlock>)[.. each.Card.GetLogicalDescendants().OfType<TextBlock>()]).ToList();
+        var hits = StandardsSearch.Find([.. texts.Select(blocks => (IReadOnlyList<string>)[.. blocks.Select(Words)])], query);
+        foreach (var hit in hits)
         {
-            if (TopLevel.GetTopLevel(this) is not { } top)
+            var block = texts[hit.Section][hit.Passage];
+            var row = new Button
             {
-                return;
-            }
-            var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Content = new StackPanel
+                {
+                    Children =
+                    {
+                        new TextBlock { Text = sections[hit.Section].Name, FontWeight = FontWeight.SemiBold },
+                        new TextBlock { Text = Words(block), FontSize = 12, Opacity = 0.7, MaxLines = 2, TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis },
+                    },
+                },
+            };
+            row.Click += (_, _) =>
             {
-                Title = "Export USB standards",
-                SuggestedFileName = "usb-standards.pdf",
-                DefaultExtension = "pdf",
-                FileTypeChoices = [new FilePickerFileType("PDF") { Patterns = ["*.pdf"] }],
-            });
-            if (file == null)
-            {
-                return;
-            }
-            var bytes = Report.StandardsPdf.Make(DateTime.Now);
-            await using (var stream = await file.OpenWriteAsync())
-            {
-                await stream.WriteAsync(bytes);
-            }
-            PdfResult.Text = "Saved " + file.Name;
+                ((Flyout)Resources["SearchFlyout"]!).Hide();
+                Glide(block, above: 48);
+            };
+            list.Children.Add(row);
         }
-        catch (Exception ex)
+        if (hits.Count == 0 && !string.IsNullOrWhiteSpace(query))
         {
-            PdfResult.Text = "Could not save the PDF: " + ex.Message;
+            list.Children.Add(new TextBlock { Text = "Nothing found", Opacity = 0.7 });
         }
     }
 
+    private static string Words(TextBlock block) => block.Inlines is { Count: > 0 } runs
+        ? string.Concat(runs.OfType<Avalonia.Controls.Documents.Run>().Select(run => run.Text))
+        : block.Text ?? "";
+
     /// <summary>Scrolls to a card: a glide, or at once when the system asks for reduced motion.</summary>
-    private async void Glide(Control card)
+    private async void Glide(Control card, double above = 0)
     {
-        var y = card.TranslatePoint(default, Sections)?.Y ?? 0;
+        var y = (card.TranslatePoint(default, Sections)?.Y ?? 0) - above;
         var to = new Vector(0, Math.Clamp(y, 0, Math.Max(0, Scroll.Extent.Height - Scroll.Viewport.Height)));
         gliding?.Cancel();
         if (MotionPolicy.Reduced)
@@ -182,9 +204,10 @@ public partial class StandardsView : UserControl
         }
     }
 
-    private static TextBlock Text(string text, string? kind = null)
+    // Selectable, so it can be copied (owner 2026-12-27).
+    private static SelectableTextBlock Text(string text, string? kind = null)
     {
-        var block = new TextBlock { Text = text };
+        var block = new SelectableTextBlock { Text = text };
         if (kind != null)
         {
             block.Classes.Add(kind);
@@ -193,9 +216,9 @@ public partial class StandardsView : UserControl
     }
 
     // A paragraph that starts with a word in bold.
-    private static TextBlock Lead(string lead, string rest)
+    private static SelectableTextBlock Lead(string lead, string rest)
     {
-        var block = new TextBlock();
+        var block = new SelectableTextBlock();
         block.Inlines!.Add(new Avalonia.Controls.Documents.Run(lead + " ") { FontWeight = FontWeight.SemiBold });
         block.Inlines.Add(new Avalonia.Controls.Documents.Run(rest));
         return block;
@@ -231,7 +254,7 @@ public partial class StandardsView : UserControl
     private static Border Part(string title, Control? drawing, string? note)
     {
         var stack = new StackPanel { Spacing = 8 };
-        stack.Children.Add(new TextBlock { Text = title, FontWeight = FontWeight.SemiBold });
+        stack.Children.Add(new SelectableTextBlock { Text = title, FontWeight = FontWeight.SemiBold });
         if (drawing != null)
         {
             stack.Children.Add(drawing);
@@ -453,10 +476,10 @@ public partial class StandardsView : UserControl
             Child = Row(68, front.Select(pin => (Control)Contact(pin.Colour, 42, 30))),
         });
         var all = new StackPanel { Width = 320, Spacing = 4 };
-        if (superSpeed)
-        {
-            all.Children.Add(Row(50, back.Select(pin => (Control)Label($"{pin.Pin} {pin.Name}", pin.Name == "GND", 11))));
-        }
+        // Room for the far contacts' names over every plug, so the three line up (owner 2026-12-27).
+        var names = Row(50, back.Select(pin => (Control)Label($"{pin.Pin} {pin.Name}", pin.Name == "GND", 11)));
+        names.Opacity = superSpeed ? 1 : 0;
+        all.Children.Add(names);
         all.Children.Add(new Border
         {
             Height = 120,
@@ -516,8 +539,8 @@ public partial class StandardsView : UserControl
         {
             Children =
             {
-                new TextBlock { Text = title, FontWeight = FontWeight.SemiBold, TextAlignment = TextAlignment.Center },
-                new TextBlock { Text = sub, FontSize = 12, Opacity = 0.6, TextAlignment = TextAlignment.Center },
+                new SelectableTextBlock { Text = title, FontWeight = FontWeight.SemiBold, TextAlignment = TextAlignment.Center },
+                new SelectableTextBlock { Text = sub, FontSize = 12, Opacity = 0.6, TextAlignment = TextAlignment.Center },
             },
         },
     };
