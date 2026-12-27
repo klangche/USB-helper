@@ -795,14 +795,16 @@ adding power in the middle. Each card links its source.
 every section in one popup; each card's small headline says where you are.
 **Search** takes words with **and** (also without it) and **or**, and lists the
 places where the words stand closest together first. The text can be selected and
-copied. **USB standards (PDF)** on the Export page saves the whole page, with its
-drawings, tables and source links.
+copied. A click on a picture or a diagram shows its card large over the window,
+and a click or Esc closes it. **USB standards (PDF)** on the Export page saves the
+whole page, with its drawings, tables and source links.
 
 The page's text, tables, sources and pictures are one file and a picture folder,
 [standards/](https://github.com/klangche/USB-helper/tree/database/standards) on the
 database branch. A change there is built into the next version, and installed apps
-download it at start and show it from the start after that (not when **Download
-database updates** is off).
+download it at start, on Refresh and on Help > Check for updates, and show it at
+once (not when **Download database updates** is off). Without a network, or when
+the newer file cannot be read, the page in use stays.
 
 ## Settings
 
@@ -821,7 +823,7 @@ goes to Setup and the status panel bounces. The other settings:
   goes in the file.
 
 - **Check for updates at start** (on by default; also when a window inside the app closes after 30 minutes without a check): off, the app does not ask
-  GitHub after it starts; Help > Check for updates still works.
+  GitHub after it starts or on Refresh; Help > Check for updates still works.
 - **Download database updates** (on by default): off, the app does not ask
   GitHub for newer database files or a newer USB standards page and keeps what it has; see
   [Database updates](#database-updates).
@@ -878,7 +880,8 @@ goes to Setup and the status panel bounces. The other settings:
 
 The hardware database is built into the app, and newer files reach a running
 copy without a new app version (#290). Each start, in the background and next
-to the update check, the app asks GitHub for the newest change to the files of
+to the update check, and again on Refresh and on Help > Check for updates, the
+app asks GitHub for the newest change to the files of
 its database format on the `database` branch. When that change is newer than
 the database in use, the app downloads the files, loads and checks them as at
 every start, stores them in the `database-cache` folder next to

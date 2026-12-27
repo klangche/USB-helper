@@ -54,11 +54,18 @@ public sealed class StandardsContent
 
     private static StandardsContent? current;
 
-    /// <summary>What the page shows: the built-in copy, or the newer one set at start.</summary>
+    /// <summary>Another page became <see cref="Current"/>; an open page fills itself again.</summary>
+    public static event Action? Changed;
+
+    /// <summary>What the page shows: the built-in copy, or a newer downloaded one.</summary>
     public static StandardsContent Current
     {
         get => current ??= Embedded();
-        set => current = value;
+        set
+        {
+            current = value;
+            Changed?.Invoke();
+        }
     }
 
     public byte[] Picture(string name) => Files[$"pictures/{name}.webp"];

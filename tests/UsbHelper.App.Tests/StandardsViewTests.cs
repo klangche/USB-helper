@@ -1,11 +1,15 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using UsbHelper.App.Report;
 using UsbHelper.App.Standards;
+using UsbHelper.App.ViewModels;
+using UsbHelper.Core.Detection;
 
 namespace UsbHelper.App.Tests;
 
@@ -31,6 +35,79 @@ public class StandardsViewTests
             var scroll = view.FindControl<ScrollViewer>("Scroll")!;
             Assert.True(scroll.Extent.Width <= scroll.Viewport.Width);
             window.Close();
+        }, CancellationToken.None);
+    }
+
+    // A click on a picture or a diagram opens its card (owner 2026-12-27); Esc or a click closes it.
+    [Fact]
+    public async Task AClickedPictureOpensItsCardLargeAndNothingScrollsBehind()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var window = new MainWindow { DataContext = new MainViewModel(new ComputerIdentity(null, null, null)), Width = 1200, Height = 800 };
+            window.Show();
+            void Run(int ms = 0)
+            {
+                for (var i = 0; i < 5; i++) { Dispatcher.UIThread.RunJobs(); window.UpdateLayout(); Thread.Sleep(ms / 5); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
+            }
+            Run();
+            var tabs = window.GetVisualDescendants().OfType<TabControl>().First(t => t.Items.OfType<TabItem>().Any(i => i.Header as string == "USB standards"));
+            tabs.SelectedItem = tabs.Items.OfType<TabItem>().First(i => i.Header as string == "USB standards");
+            Run();
+            var view = window.GetVisualDescendants().OfType<StandardsView>().First();
+            var scroll = view.FindControl<ScrollViewer>("Scroll")!;
+            var n = 0;
+            foreach (var title in new[] { "Plug one way up", "One chip in the cable", "Twisted pair" })
+            {
+                var part = view.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("part") && b.GetVisualDescendants().OfType<TextBlock>().First().Text == title);
+                part.BringIntoView();
+                Run();
+                var click = part.GetVisualDescendants().OfType<Border>().First(b => b.Cursor != null);
+                var at = click.TranslatePoint(new Avalonia.Point(click.Bounds.Width / 2, Math.Min(click.Bounds.Height / 2, 60)), window)!.Value;
+                var before = scroll.Offset;
+                window.MouseDown(at, MouseButton.Left);
+                window.MouseUp(at, MouseButton.Left);
+                Run(1000);
+                var open = window.Dialogs.Children.OfType<StandardsEnlarged>().Single();
+                window.MouseWheel(new Avalonia.Point(600, 400), new Avalonia.Vector(0, -5));
+                Run();
+                Assert.Equal(before, scroll.Offset);
+                if (n == 0) { window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None); }
+                else { window.MouseDown(new Avalonia.Point(600, 400), MouseButton.Left); window.MouseUp(new Avalonia.Point(600, 400), MouseButton.Left); }
+                Run(100);
+                Thread.Sleep(400); Run(100);
+                Assert.Empty(window.Dialogs.Children.OfType<StandardsEnlarged>());
+                n++;
+            }
+            window.Close();
+        }, CancellationToken.None);
+    }
+
+    // A newer page takes the place of an open one (owner 2026-12-27).
+    [Fact]
+    public async Task ANewerPageFillsTheOpenOne()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var before = StandardsContent.Current;
+            var view = new StandardsView();
+            var window = new Window { Content = view };
+            window.Show();
+            try
+            {
+                var yaml = System.Text.Encoding.UTF8.GetString(before.Files[StandardsContent.FileName]).Replace("Old name, new name", "A newer title", StringComparison.Ordinal);
+                StandardsContent.Current = StandardsContent.Read(new Dictionary<string, byte[]>(before.Files) { [StandardsContent.FileName] = System.Text.Encoding.UTF8.GetBytes(yaml) });
+                Dispatcher.UIThread.RunJobs();
+                Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == "A newer title");
+                Assert.Equal(before.Sections.Count, view.FindControl<StackPanel>("Sections")!.Children.Count);
+            }
+            finally
+            {
+                window.Close();
+                StandardsContent.Current = before;
+            }
         }, CancellationToken.None);
     }
 
@@ -73,7 +150,8 @@ public class StandardsViewTests
             var pdf = StandardsPdf.Make(new DateTime(2026, 12, 27));
             Assert.Equal("%PDF", Encoding.ASCII.GetString(pdf, 0, 4));
             var text = Encoding.Latin1.GetString(pdf);
-            Assert.InRange(Regex.Matches(text, @"/Type /Page\b").Count, 5, 14);
+            // The page is content and grows; this only catches a page that no longer breaks into sheets sensibly.
+            Assert.InRange(Regex.Matches(text, @"/Type /Page\b").Count, 5, 20);
             Assert.Contains("https://www.usb.org/", text);
             window.Close();
         }, CancellationToken.None);

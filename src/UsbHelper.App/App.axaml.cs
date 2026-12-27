@@ -242,7 +242,22 @@ public partial class App : Application
         var standards = new StandardsUpdate(http, AppVersion.Current, StandardsUpdate.NextTo(SettingsFile.Default.Path), log, DatabaseUpdateTimeout, settings, EmbeddedDatabase.Version());
         var databaseUpdate = new DatabaseUpdate(http, AppVersion.Current, cache, viewModel, log, DatabaseUpdateTimeout, settings, EmbeddedDatabase.Version());
         _ = LoadInBackground(viewModel, log, desktop, platform, cache, databaseUpdate);
-        _ = standards.CheckAtStartAsync();
+        _ = standards.CheckAsync();
+        // Owner 2026-12-27: Refresh and "Check for updates" look for new content as the start does.
+        void CheckContent()
+        {
+            _ = databaseUpdate.CheckAtStartAsync();
+            _ = standards.CheckAsync();
+        }
+        viewModel.UserRefreshed += () =>
+        {
+            CheckContent();
+            _ = viewModel.Update?.CheckOnRefreshAsync();
+        };
+        if (viewModel.Update is { } asked)
+        {
+            asked.Asked += CheckContent;
+        }
         return viewModel;
     }
 

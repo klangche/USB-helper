@@ -191,8 +191,18 @@ public sealed class UpdateViewModel(
     /// <summary>The last check started from the menu.</summary>
     public Task Checking { get; private set; } = Task.CompletedTask;
 
+    /// <summary>The user chose Help > Check for updates.</summary>
+    public event Action? Asked;
+
     /// <summary>Help > Check for updates.</summary>
-    public RelayCommand CheckNow => new(() => Checking = CheckAsync(fromMenu: true));
+    public RelayCommand CheckNow => new(() =>
+    {
+        Asked?.Invoke();
+        Checking = CheckAsync(fromMenu: true);
+    });
+
+    /// <summary>With Refresh (owner 2026-12-27): quiet unless something is newer, and off with the setting.</summary>
+    public Task CheckOnRefreshAsync() => IsOffered || !settings.CheckForUpdatesAtStart ? Task.CompletedTask : CheckAsync();
 
     // One release to pick, installed by this app: the popup's message names it, so its button only says what it does.
     private bool IsSingleChoice => !opensReleasePage && found != null && found.Betas.Count + (found.Stable == null ? 0 : 1) == 1;

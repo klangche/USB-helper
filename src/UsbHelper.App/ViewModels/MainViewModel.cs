@@ -463,6 +463,9 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>File > Refresh and the toolbar's Refresh button (#206): the window asks what to clear.</summary>
     public RelayCommand RefreshCommand { get; }
 
+    /// <summary>The user refreshed (F5, the menu): the moment to look for updates too.</summary>
+    public event Action? UserRefreshed;
+
     /// <summary>
     /// Raised by <see cref="RequestRefresh"/>: whoever reads the USB tree reads it again and calls
     /// <see cref="Load(IReadOnlyList{UsbNode}, IReadOnlyList{DisplayMonitor})"/>.
@@ -503,6 +506,10 @@ public sealed class MainViewModel : ObservableObject
         usedDisplayReads = displayReads;
         IsLoading = true;
         RefreshRequested();
+        if (clearLog || logged)
+        {
+            UserRefreshed?.Invoke(); // after the read has started; nothing waits for the network
+        }
     }
 
     // What a fresh session forgets (#206, #341): the log, the disconnected and reconnected devices and the ports

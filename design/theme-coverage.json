@@ -102,6 +102,11 @@
     "popups": 0,
     "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
   },
+  "StandardsStyles.axaml": {
+    "kind": "styles",
+    "popups": 0,
+    "how": "The card styles of the USB standards page; theme brushes only. Used by the page and by a card opened large on the dialog layer."
+  },
   "StandardsView.axaml": {
     "kind": "view",
     "popups": 2,

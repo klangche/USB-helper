@@ -6,8 +6,8 @@ namespace UsbHelper.App.Update;
 
 /// <summary>
 /// A newer USB standards page without a new app version (owner 2026-12-27), the way <see cref="DatabaseUpdate"/> gets
-/// database files: at start, in the background, <c>standards/</c> on the database branch is downloaded when it is newer,
-/// read in full and stored for the next start. Any failure keeps the page in use and adds one line to the log.
+/// database files: in the background, <c>standards/</c> on the database branch is downloaded when it is newer,
+/// read in full, stored and shown. Any failure keeps the page in use and adds one line to the log.
 /// </summary>
 /// <param name="folder">The cache, <c>standards-cache/</c> next to settings.json: one folder per commit and <c>current</c>.</param>
 /// <param name="builtIn">The built-in copy's commit.</param>
@@ -50,8 +50,15 @@ public sealed class StandardsUpdate(
         return File.Exists(current) ? DatabaseVersion.Parse(File.ReadAllText(current), builtIn: false) : null;
     }
 
-    /// <summary>Never throws. Off with "Download database updates".</summary>
-    public async Task CheckAtStartAsync()
+    private Task running = Task.CompletedTask;
+
+    /// <summary>
+    /// At start, on Refresh and on "Check for updates". A newer page shows at once. Never throws. Off with "Download
+    /// database updates". Call on the UI thread.
+    /// </summary>
+    public Task CheckAsync() => running.IsCompleted ? running = RunAsync() : running;
+
+    private async Task RunAsync()
     {
         if (!settings.DownloadDatabaseUpdates)
         {
@@ -67,9 +74,10 @@ public sealed class StandardsUpdate(
                 return;
             }
             var files = await DatabaseCheck.DownloadFolderAsync(http, appVersion, newest, StandardsContent.Folder, IsContent, cancel.Token);
-            StandardsContent.Read(files);
+            var page = StandardsContent.Read(files);
             Save(newest, files);
-            log.Add($"USB standards page {newest.ShortSha} downloaded; it shows from the next start");
+            StandardsContent.Current = page;
+            log.Add($"USB standards page {newest.ShortSha} downloaded");
         }
         catch (Exception e)
         {
