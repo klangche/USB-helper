@@ -2285,6 +2285,39 @@ This version keeps running.</value>
   <data name="TestsChartTip" xml:space="preserve">
     <value>Last 60 seconds: read in blue, write in orange, the link's signalling rate as the dashed line.</value>
   </data>
+  <data name="SettingsIcon" xml:space="preserve">
+    <value>App icon</value>
+  </data>
+  <data name="SettingsIconStandard" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="SettingsIconText" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="SettingsIconOwn" xml:space="preserve">
+    <value>Your own</value>
+  </data>
+  <data name="SettingsIconChange" xml:space="preserve">
+    <value>Choose picture...</value>
+  </data>
+  <data name="SettingsIconRemove" xml:space="preserve">
+    <value>Remove picture</value>
+  </data>
+  <data name="SettingsIconNote" xml:space="preserve">
+    <value>Shown on the window and the taskbar or Dock while USB-Helper is open, where the system allows it. The Start menu, Finder and pinned shortcuts keep the standard icon.</value>
+  </data>
+  <data name="SettingsIconNoteStore" xml:space="preserve">
+    <value>Shown on the window while USB-Helper is open. The taskbar and the Start menu may keep the standard icon.</value>
+  </data>
+  <data name="IconTooLarge" xml:space="preserve">
+    <value>This picture is too large (at most 10 MB and 50 megapixels). The icon was not changed.</value>
+  </data>
+  <data name="IconUnreadable" xml:space="preserve">
+    <value>This file is not an SVG, PNG or WebP picture that can be read. The icon was not changed.</value>
+  </data>
+  <data name="IconNotSaved" xml:space="preserve">
+    <value>The picture could not be saved: {0}</value>
+  </data>
   <data name="SettingsAppearance" xml:space="preserve">
     <value>Appearance</value>
   </data>

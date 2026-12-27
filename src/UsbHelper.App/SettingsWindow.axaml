@@ -40,6 +40,27 @@
         <Setter Property="FontSize" Value="15" />
         <Setter Property="FontWeight" Value="SemiBold" />
       </Style>
+      <!-- The icon choices: tiles with a picture, the chosen one with an accent frame. -->
+      <Style Selector="Button.tile">
+        <Setter Property="Width" Value="124" />
+        <Setter Property="Height" Value="112" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+      </Style>
+      <Style Selector="Button.tile /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="Transitions">
+          <Transitions>
+            <BrushTransition Property="BorderBrush" Duration="0:0:0.2" />
+            <BrushTransition Property="Background" Duration="0:0:0.2" />
+          </Transitions>
+        </Setter>
+      </Style>
+      <Style Selector="Button.tile.on /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BorderBrush" Value="#007AFF" />
+        <Setter Property="Background" Value="#1F007AFF" />
+      </Style>
       <Style Selector="CheckBox.chip">
         <Setter Property="Margin" Value="0,0,8,0" />
       </Style>
@@ -72,6 +93,42 @@
         <RadioButton Classes="chip" Content="{x:Static res:Strings.SettingsFollowSystem}" IsChecked="{Binding FollowsSystem, Mode=TwoWay}" />
         <RadioButton Classes="chip" Content="{x:Static res:Strings.SettingsLight}" IsChecked="{Binding IsLightMode, Mode=TwoWay}" />
         <RadioButton Classes="chip" Content="{x:Static res:Strings.SettingsDark}" IsChecked="{Binding IsDarkMode, Mode=TwoWay}" />
+      </StackPanel>
+      <!-- The app icon (owner 2026-12-27): the standard one, the text one or the user's own picture. -->
+      <StackPanel x:Name="IconChoices" Spacing="8">
+        <TextBlock Text="{x:Static res:Strings.SettingsIcon}" />
+        <WrapPanel ItemSpacing="10" LineSpacing="10">
+          <Button x:Name="StandardIconTile" Classes="tile" Classes.on="{Binding IsStandardIcon}" Click="ChooseStandardIcon">
+            <StackPanel Spacing="8">
+              <Image Source="/Assets/usb-helper.ico" Width="52" Height="52" />
+              <TextBlock Text="{x:Static res:Strings.SettingsIconStandard}" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="TextIconTile" Classes="tile" Classes.on="{Binding IsTextIcon}" Click="ChooseTextIcon">
+            <StackPanel Spacing="8">
+              <Image Source="/Assets/usb-helper-text.ico" Width="52" Height="52" />
+              <TextBlock Text="{x:Static res:Strings.SettingsIconText}" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="OwnIconTile" Classes="tile" Classes.on="{Binding IsOwnIcon}" Click="ChooseOwnIcon">
+            <StackPanel Spacing="8">
+              <Panel Width="52" Height="52">
+                <Border BorderBrush="Gray" BorderThickness="1" CornerRadius="12" IsVisible="{Binding !HasOwnIcon}">
+                  <TextBlock Text="+" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <Image Source="{Binding OwnIconPreview, Converter={x:Static app:PngConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality" />
+              </Panel>
+              <TextBlock Text="{x:Static res:Strings.SettingsIconOwn}" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </WrapPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasOwnIcon}">
+          <Button Content="{x:Static res:Strings.SettingsIconChange}" Click="ChangeOwnIcon" />
+          <Button Content="{x:Static res:Strings.SettingsIconRemove}" Click="RemoveOwnIcon" />
+        </StackPanel>
+        <TextBlock Text="{Binding IconNote}" TextWrapping="Wrap" Opacity="0.7" />
+        <TextBlock Text="{Binding IconMessage}" IsVisible="{Binding IconMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+                   TextWrapping="Wrap" Foreground="{DynamicResource AppDanger}" />
       </StackPanel>
       <!-- #756: the theme. Only V2 today; more can come. -->
       <StackPanel Orientation="Horizontal" Spacing="8">

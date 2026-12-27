@@ -56,3 +56,17 @@ with open(target, "wb") as file:
 PY
 
 "$assets/../../../installer/make-images.sh"
+
+# The second icon the user can pick in Settings (the words USB and helper): an .ico for windows and taskbars, and a
+# picture with the Mac margin for the Dock.
+pngs=()
+for size in 16 20 24 32 40 48 64 256; do
+  source=usb-helper-text.svg
+  if ((size <= 48)); then source=usb-helper-text-small.svg; fi
+  render "$assets/$source" "$size" "$work/text-$size.png"
+  pngs+=("$work/text-$size.png")
+done
+convert "${pngs[@]}" -type TrueColorAlpha -define png:color-type=6 -strip "$assets/usb-helper-text.ico"
+mac usb-helper-text.svg "$work/macos-text.svg"
+render "$work/macos-text.svg" 512 "$work/text-mac.png"
+convert "$work/text-mac.png" -strip "$assets/usb-helper-text-mac.png"

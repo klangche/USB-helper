@@ -22,6 +22,7 @@ public sealed class SettingsViewModel : ObservableObject
     private IEntitlements? entitlements;
     private AppSettings current;
     private string? logoMessage;
+    private string? iconMessage;
 
     /// <summary>Default settings kept in memory only, for tests and for a model without a file.</summary>
     public SettingsViewModel()
@@ -37,6 +38,7 @@ public sealed class SettingsViewModel : ObservableObject
         this.logo = logo;
         themes = logo == null ? null : ThemeLogos.Next(logo);
         ThemeOffers = [new ThemeLogoViewModel(this, LogoTheme.Light), new ThemeLogoViewModel(this, LogoTheme.Dark)];
+        OwnIcon = file == null ? null : new OwnIcon(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(file.Path)!, "icon"));
         CustomGuide = new CustomGuideFile(file == null ? null
             : System.IO.Path.Combine(System.IO.Path.GetDirectoryName(file.Path)!, Core.Database.CustomGuide.FileName));
     }
@@ -150,6 +152,76 @@ public sealed class SettingsViewModel : ObservableObject
         if (chosen)
         {
             Change(current with { ColorMode = mode }, "Colour mode", mode);
+        }
+    }
+
+    /// <summary>The user's own icon picture, next to settings.json; null when the settings are kept in memory only.</summary>
+    public OwnIcon? OwnIcon { get; }
+
+    /// <summary>The icon in use: "Standard", "Text" or "Own"; "Own" without a picture is the standard one.</summary>
+    public string AppIcon => current.AppIcon switch
+    {
+        "Text" => "Text",
+        "Own" when HasOwnIcon => "Own",
+        _ => "Standard",
+    };
+
+    public bool IsStandardIcon => AppIcon == "Standard";
+
+    public bool IsTextIcon => AppIcon == "Text";
+
+    public bool IsOwnIcon => AppIcon == "Own";
+
+    public bool HasOwnIcon => OwnIcon?.Path is { } path && File.Exists(path);
+
+    /// <summary>The user's picture as PNG, for its tile; null when there is none.</summary>
+    public byte[]? OwnIconPreview => OwnIcon?.Read();
+
+    /// <summary>Why the last picture was refused; null when it was taken.</summary>
+    public string? IconMessage => iconMessage;
+
+    /// <summary>Says where the icon shows. The Store app gets no promise about the taskbar, which may use the package's own.</summary>
+    public string IconNote => AppUpdates ? Strings.SettingsIconNote : Strings.SettingsIconNoteStore;
+
+    public void ChooseIcon(string icon)
+    {
+        Change(current with { AppIcon = icon }, Strings.SettingsIcon, icon);
+        IconChanged();
+    }
+
+    /// <summary>Makes a copy of the picture at <paramref name="source"/> the icon; a refused one changes nothing and says why.</summary>
+    public void ImportIcon(string source) => ChangeOwnIcon(() => OwnIcon?.Import(source), "Own");
+
+    /// <summary>Deletes the user's picture and goes back to the standard icon.</summary>
+    public void RemoveIcon() => ChangeOwnIcon(() => OwnIcon?.Remove(), "Standard");
+
+    private void ChangeOwnIcon(Action change, string then)
+    {
+        try
+        {
+            change();
+            iconMessage = null;
+            Change(current with { AppIcon = then }, Strings.SettingsIcon, then);
+        }
+        catch (InvalidDataException e)
+        {
+            iconMessage = e.Message;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            log?.Add($"The own icon could not be changed: {e.Message}");
+            iconMessage = string.Format(CultureInfo.CurrentCulture, Strings.IconNotSaved, e.Message);
+        }
+        IconChanged();
+    }
+
+    // AppIcon is raised also when the choice stays "Own" and only the picture is new.
+    private void IconChanged()
+    {
+        foreach (var name in new[] { nameof(IsStandardIcon), nameof(IsTextIcon), nameof(IsOwnIcon), nameof(HasOwnIcon),
+            nameof(OwnIconPreview), nameof(IconMessage), nameof(AppIcon) })
+        {
+            OnPropertyChanged(name);
         }
     }
 
@@ -510,5 +582,5 @@ public sealed class SettingsViewModel : ObservableObject
         && a.CheckedOperatingSystems.SequenceEqual(b.CheckedOperatingSystems) && a.CheckedComputers.SequenceEqual(b.CheckedComputers)
         && a.CheckedGuide == b.CheckedGuide && a.CustomConversionOffered == b.CustomConversionOffered
         && a.Theme == b.Theme && a.ColorMode == b.ColorMode
-        && a.CloseAction == b.CloseAction && a.Usage == b.Usage;
+        && a.CloseAction == b.CloseAction && a.Usage == b.Usage && a.AppIcon == b.AppIcon;
 }

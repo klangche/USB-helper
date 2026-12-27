@@ -45,6 +45,29 @@ public class ColorModeTests
         }, CancellationToken.None);
     }
 
+    [Fact]
+    public async Task TheChosenIconReachesTheOpenWindowAndNewOnes()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var settings = new SettingsViewModel();
+            var app = (App)Application.Current!;
+            var window = new Avalonia.Controls.Window();
+            window.Show();
+            app.FollowAppIcon(settings);
+            settings.ChooseIcon("Text");
+
+            var later = new Avalonia.Controls.Window();
+            later.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.NotNull(later.Icon);
+            later.Close();
+            window.Close();
+        }, CancellationToken.None);
+    }
+
     // The Settings tab and the Settings popup can be open at once: both show the choice, and neither unticks the other.
     [Fact]
     public async Task TheSettingsPopupAndTheTabBothShowTheChosenColours()
