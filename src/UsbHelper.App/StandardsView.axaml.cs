@@ -11,7 +11,7 @@ namespace UsbHelper.App;
 
 /// <summary>
 /// The USB standards page (owner 2026-12-27). Every statement must be true: it comes from the USB-IF specifications named under
-/// each section, or from USB-Helper's own database. What could not be confirmed is left out. "Router" is never written alone.
+/// each section, or from USB-Helper's own database. What could not be confirmed is left out, except what the owner chose to add, marked as experience on the page. "Router" is never written alone.
 /// </summary>
 public partial class StandardsView : UserControl
 {
@@ -544,6 +544,7 @@ public partial class StandardsView : UserControl
             Part("Micro coax", Text("Another way to build the fast wires: each has its own shield, so no extra drain wire is needed."), null)),
         Text("Thicker wire loses less signal but makes a stiffer cable."),
         Lead("Interference:", "in a full-featured cable the fast wires can disturb the USB 2.0 pair (crosstalk), and the specification limits how much. A USB 2.0 cable has no fast wires, so it has none of that crosstalk."),
+        Lead("From pro AV experience, not a specification:", "a USB 2.0 cable often works more reliably than a full-featured USB-C cable, unless that one is very good."),
         see,
     ];
     private static IEnumerable<Control> Audio() =>
