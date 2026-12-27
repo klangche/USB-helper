@@ -31,7 +31,14 @@ public partial class App : Application
         {
             if (OperatingSystem.IsMacOS())
             {
-                MacNativeMenu.SetAppMenu(this, () => desktop.TryShutdown());
+                MacNativeMenu.SetAppMenu(this, async () =>
+            {
+                // Quit stops a running test, so it asks first.
+                if (desktop.MainWindow is not MainWindow main || await main.ConfirmExitTests())
+                {
+                    desktop.TryShutdown();
+                }
+            });
             }
             var screenshot = ScreenshotRequest.Parse(desktop.Args ?? []);
             if (screenshot != null)
