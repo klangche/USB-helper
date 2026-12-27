@@ -185,6 +185,7 @@ public sealed class SettingsViewModel : ObservableObject
 
     public void ChooseIcon(string icon)
     {
+        iconMessage = null;
         Change(current with { AppIcon = icon }, Strings.SettingsIcon, icon);
         IconChanged();
     }

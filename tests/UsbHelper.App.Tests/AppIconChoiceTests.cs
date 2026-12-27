@@ -58,6 +58,7 @@ public sealed class AppIconChoiceTests : IDisposable
     [Theory]
     [InlineData("broken.png", "not a picture")]
     [InlineData("photo.gif", "GIF89a")]
+    [InlineData("page.svg", "<html/>")]
     public void ARefusedPictureChangesNothingAndSaysWhy(string name, string content)
     {
         var settings = Load();
@@ -68,6 +69,35 @@ public sealed class AppIconChoiceTests : IDisposable
         Assert.Equal("Text", settings.AppIcon);
         Assert.False(settings.HasOwnIcon);
         Assert.Contains("icon was not changed", settings.IconMessage);
+    }
+
+    [Fact]
+    public void DeeplyNestedGroupsAreRefusedAndDoNotCrash()
+    {
+        var settings = Load();
+        var deep = string.Concat(Enumerable.Repeat("<g>", 400)) + "<rect width='9' height='9'/>" + string.Concat(Enumerable.Repeat("</g>", 400));
+
+        settings.ImportIcon(Write("deep.svg", $"<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'>{deep}</svg>"));
+
+        Assert.False(settings.HasOwnIcon);
+        Assert.NotNull(settings.IconMessage);
+    }
+
+    [Fact]
+    public void AnSvgDrawsNoOtherFile()
+    {
+        var other = new Uri(Write("secret.svg", Wide)).AbsoluteUri;
+        var settings = Load();
+
+        settings.ImportIcon(Write("spy.svg", $"""
+            <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+              <rect width="10" height="10" fill="#00ff00"/>
+              <image href="{other}" y="20" width="100" height="50"/>
+            </svg>
+            """));
+
+        using var stored = SKBitmap.Decode(settings.OwnIconPreview);
+        Assert.Equal(0, stored.GetPixel(256, 230).Alpha);
     }
 
     [Fact]
