@@ -1,8 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-<!-- The app icon: a USB-C port, a tree to a camera, a microphone and a speaker. Solid shapes on whole units. USB-helper's own drawing. Edit this and usb-helper-small.svg, then run make-icons.sh. -->
-<defs><linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A78EE"/><stop offset="1" stop-color="#155BD8"/></linearGradient></defs>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 1024 1024">
+<!-- THE SOURCE of every app icon (64 pixels and larger). After a change run make-icons.sh in this folder. -->
+<!-- Edit by hand: colours are the #... values; line thickness is stroke-width. Each layer below has its name. -->
+<defs>
+  <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A78EE"/><stop offset="1" stop-color="#155BD8"/></linearGradient>
+</defs>
 <g id="tile" transform="translate(512 512) scale(1) translate(-512 -512)">
-<rect x="32" y="32" width="960" height="960" rx="216" fill="url(#blue)"/>
-<g transform="translate(0 -48)"><path fill="#FFFFFF" fill-rule="evenodd" d="M176 440H256A64 64 0 0 1 256 568H176A64 64 0 0 1 176 440ZM176 488H256A16 16 0 0 1 256 520H176A16 16 0 0 1 176 488Z"/><path fill="#FFFFFF" d="M304 480H656V528H304Z"/><path fill="#FF9F0A" d="M368 480V336Q368 272 432 272H624V320H432Q416 320 416 336V480Z"/><path fill="#FFFFFF" d="M464 528V736Q464 800 528 800H576V752H528Q512 752 512 736V528Z"/><path fill="#FFFFFF" d="M676 240H764Q784 240 784 260V332Q784 352 764 352H676Q656 352 656 332V260Q656 240 676 240Z"/><path fill="#FFFFFF" d="M784 280L864 232V360L784 312Z"/><path fill="#FFFFFF" d="M752 440A48 48 0 0 1 848 440V488A48 48 0 0 1 752 488Z"/><path fill="#FFFFFF" d="M688 488H728A72 72 0 0 0 872 488H912A112 112 0 0 1 688 488Z"/><path fill="#FFFFFF" d="M780 592H820V640H780Z"/><path fill="#FFFFFF" d="M608 736H656L728 680V872L656 816H608Z"/><path fill="#FFFFFF" d="M782.6 720.9A96 96 0 0 1 782.6 831.1L749.9 808.1A56 56 0 0 0 749.9 743.9Z"/><path fill="#FFFFFF" d="M841.6 679.6A168 168 0 0 1 841.6 872.4L808.9 849.4A128 128 0 0 0 808.9 702.6Z"/></g>
+  <g id="background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="32" y="32" width="960" height="960" rx="216" fill="url(#blue)"/>
+  </g>
+  <g id="trunk" inkscape:groupmode="layer" inkscape:label="trunk" fill="none" stroke="#FFFFFF" stroke-width="48">
+    <path id="line-to-microphone" d="M304 456H656"/>
+    <path id="line-to-speaker" d="M488 480V688Q488 728 528 728H576"/>
+  </g>
+  <g id="orange-line" inkscape:groupmode="layer" inkscape:label="orange line" fill="none" stroke="#FF9F0A" stroke-width="48">
+    <path id="line-to-camera" d="M392 432V288Q392 248 432 248H624"/>
+  </g>
+  <g id="port" inkscape:groupmode="layer" inkscape:label="port" fill="#FFFFFF">
+    <!-- The USB-C port; the second part of the path is its slot. -->
+    <path fill-rule="evenodd" d="M176 392H256A64 64 0 0 1 256 520H176A64 64 0 0 1 176 392ZM176 440A16 16 0 0 0 176 472H256A16 16 0 0 0 256 440Z"/>
+  </g>
+  <g id="camera" inkscape:groupmode="layer" inkscape:label="camera" fill="#FFFFFF">
+    <rect x="656" y="192" width="128" height="112" rx="20"/>
+    <path d="M784 232L864 184V312L784 264Z"/>
+  </g>
+  <g id="microphone" inkscape:groupmode="layer" inkscape:label="microphone" fill="#FFFFFF">
+    <rect x="752" y="344" width="96" height="144" rx="48"/>
+    <path d="M708 440A92 92 0 0 0 892 440M800 532V592" fill="none" stroke="#FFFFFF" stroke-width="40"/>
+  </g>
+  <g id="speaker" inkscape:groupmode="layer" inkscape:label="speaker" fill="#FFFFFF">
+    <path d="M608 688H656L728 632V824L656 768H608Z"/>
+    <path d="M766.3 684.4A76 76 0 0 1 766.3 771.6M825.2 643.1A148 148 0 0 1 825.2 812.9" fill="none" stroke="#FFFFFF" stroke-width="40"/>
+  </g>
 </g>
 </svg>
