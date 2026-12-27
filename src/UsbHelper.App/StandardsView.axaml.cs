@@ -74,7 +74,7 @@ public partial class StandardsView : UserControl
         see.Click += (_, _) => Glide(lengths);
         Section("Cables", "Cable types", "How a USB-C cable is built", [("USB Type-C 2.5, cable construction, wire gauges and section 3.7.2 (crosstalk)", TypeC)], CableTypes(see));
         Section("Cables", "E-marker", "The e-marker: the chip in the cable",
-            [("USB Type-C 2.5, sections 3.4 and 4.9", TypeC), ("USB Power Delivery 3.3, section 3.2", Pd)], Emarker());
+            [("USB Type-C 2.5, sections 3.4, 4.5.2.4 and 4.9", TypeC), ("USB Power Delivery 3.3, section 3.2 and table 6.47", Pd)], Emarker());
         Section("Audio", "Audio", "USB audio",
             [("USB 2.0, sections 5.6 and 5.8", Usb20), ("USB 3.2", Usb32), ("USB Audio 2.0 and its data formats", AudioClass), ("USB-Helper database", Database)], Audio());
         Section("Power", "Power", "USB power standards",
@@ -658,6 +658,13 @@ public partial class StandardsView : UserControl
             ["USB PD power", "At most 60 W", "Up to 100 W, or 240 W with an Extended Power Range cable"],
             ["USB 3.2 and USB4 speed", "No", "Yes, in a full-featured cable"],
             ["What the cable tells", "Nothing", "Current, speed and maker"]),
+        Text("Where the chips sit", "title"),
+        Table("2*,3*,2*",
+            ["Setup", "How it works", "Answers as"],
+            ["One chip in the cable", "The wire that powers the chip (VCONN) runs through the cable, so either end can power it.", "SOP′"],
+            ["A chip at each end", "The VCONN wire does not run through, so each end needs its own chip, and only the powered one answers.", "SOP′"],
+            ["Two chips powered at once", "Active cables can have a second one.", "SOP′ and SOP″"]),
+        Text("SOP′ and SOP″ are the two addresses a charger or computer can use to talk to the cable. USB Power Delivery does not call them master and slave."),
         Lead("Which to choose:", "the marked cable is the better one and the one to buy when in doubt: it is required above 60 W and for fast data. For USB 2.0 and charging up to 60 W, a cable without the chip is within the specification."),
         Text("USB-Helper does not read the e-marker."),
     ];
