@@ -62,7 +62,7 @@ many hubs, how deep the tiers, and how many displays.
 
 The app follows the system's dark or light mode; each clip above is there in both. CI records them
 from the latest `dev`, so they show the app as it is being built. The setup in them is an example, not the CI machine: the same desk on every system (a USB4 dock with a webcam, a capture card, a
-USB audio interface and a Bluetooth headset transmitter), on a MacBook Pro 16 for macOS and an ASUS ExpertBook for Windows and Linux.
+USB audio interface and a Bluetooth headset transmitter), on a MacBook Pro 16 for macOS and an ASUS ExpertBook for Windows.
 
 ## Features
 
