@@ -418,8 +418,12 @@
                   <Border Width="400" Height="225" Background="Black" CornerRadius="14" ClipToBounds="True">
                     <Grid>
                       <Image Source="{Binding Preview}" IsVisible="{Binding ShowsPreviewPicture}" Stretch="Uniform" />
-                      <TextBlock Text="{Binding NoPictureText}" IsVisible="{Binding ShowsNoPicture}" TextWrapping="Wrap" Opacity="0.7" Foreground="White"
-                                 Margin="12" VerticalAlignment="Center" TextAlignment="Center" />
+                      <StackPanel VerticalAlignment="Center" Margin="12" Spacing="10" IsVisible="{Binding ShowsNoPicture}">
+                        <!-- A lost camera gets a large warning, until its line is cleared in the status panel. -->
+                        <Path Classes="lostwarning" IsVisible="{Binding ShowsLostWarning}" HorizontalAlignment="Center" Fill="{DynamicResource AppWarning}"
+                              Data="F0 M60,0 L120,104 L0,104 Z M54,34 L66,34 L64,70 L56,70 Z M54,80 L66,80 L66,92 L54,92 Z" />
+                        <TextBlock Text="{Binding NoPictureText}" TextWrapping="Wrap" Opacity="0.7" Foreground="White" TextAlignment="Center" />
+                      </StackPanel>
                     </Grid>
                   </Border>
                 </Viewbox>

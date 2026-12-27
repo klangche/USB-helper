@@ -3016,13 +3016,15 @@ public sealed class MainViewModel : ObservableObject
     private DisconnectedItem DisconnectedItem(string format, MissingDevice device)
     {
         var id = device.Node.Id;
+        // A reconnect with its time (#543).
+        var text = string.Format(CultureInfo.CurrentCulture, format, device.Node.Name, device.PortName, device.At?.ToString("t", CultureInfo.CurrentCulture));
         return new DisconnectedItem(
-            // A reconnect with its time (#543).
-            string.Format(CultureInfo.CurrentCulture, format, device.Node.Name, device.PortName, device.At?.ToString("t", CultureInfo.CurrentCulture)),
+            text,
             new RelayCommand(() =>
             {
                 history.Clear(id);
                 Refresh();
+                Tests.Av.DisconnectedCleared(text, Disconnected.Count);
             }));
     }
 
