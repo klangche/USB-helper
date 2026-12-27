@@ -664,7 +664,7 @@ public partial class StandardsView : UserControl
         Parts(1, Part("One chip in the cable", Art("plug-one", 720), "The wire that powers the chip (VCONN, drawn in orange) runs through the cable, so either end can power it. Answers as SOP′.")),
         Parts(1, Part("A chip at each end", Art("plug-each", 720), "The VCONN wire does not run through, so each end needs its own chip, and only the powered one answers, as SOP′.")),
         Parts(1, Part("Two chips powered at once", Art("plug-two", 720), "Active cables can have a second one. One answers as SOP′ and the other as SOP″.")),
-        Text("The other wires are left out of these three pictures."),
+        Text("Along the cable, only the VCONN wire is drawn in these three pictures."),
         Text("SOP′ and SOP″ are the two addresses a charger or computer can use to talk to the cable. USB Power Delivery does not call them master and slave."),
         Lead("Which to choose:", "the marked cable is the better one and the one to buy when in doubt: it is required above 60 W and for fast data. For USB 2.0 and charging up to 60 W, a cable without the chip is within the specification."),
         Text("USB-Helper does not read the e-marker."),

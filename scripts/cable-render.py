@@ -460,10 +460,6 @@ def loft(stations, skin, name="loft", segments=96):
     return mesh_object(mesh, name, skin)
 
 
-def overmould():
-    return material("overmould", "#24272E", 0.0, 0.36, 0.045, 130, 0.15)
-
-
 def rounded(x0, x1, w, h, n, soft=0.07):
     """Stations of a body from x0 to x1 whose two ends are rounded off."""
     edge = [(0.0, 1 - soft / w), (0.15, 1 - soft * 0.45 / w), (0.45, 1 - soft * 0.13 / w), (1.0, 1.0)]
@@ -472,78 +468,118 @@ def rounded(x0, x1, w, h, n, soft=0.07):
     return front + back
 
 
-def plug(marked):
-    """A USB-C plug opened from above, in the proportions of a real one: metal end at -x, board inside, cable at +x."""
-    metal = material("shellmetal", (0.68, 0.69, 0.71, 1), 1.0, 0.24, 0.012, 300)
-    dark = material("inner", "#101115", 0.0, 0.5)
-    nose(-1.9, -0.98, 1.08, 0.34, 0.035, metal)
-    nose(-1.05, -0.96, 1.16, 0.42, 0.06, metal)  # the collar where it enters the moulding
-    # The mouth: a slot for the socket's tongue, with a row of contacts above and below it.
+def usb_c(metal, dark):
+    """The metal end of a USB-C plug, as it really looks: a slim seamless oval with rounded ends and no holes."""
+    nose(-1.82, -0.98, 0.96, 0.34, 0.035, metal)
+    # The lip at the tip is rounded, and the end never has square latch holes (those belong to USB-A).
+    lip = []
+    w, h = 0.96 - 0.035, 0.34 - 0.035
+    r, flat = h / 2, (w - h) / 2
+    for i in range(49):
+        a = -math.pi / 2 + math.pi * i / 48
+        lip.append(Vector((-1.82, flat + r * math.cos(a), r * math.sin(a))))
+    lip += [Vector((p.x, -p.y, -p.z)) for p in lip]
+    strands([lip + lip[:1]], 0.021, metal, 6)
+    block(-1.06, -0.98, -0.3, 0.3, -0.12, 0.12, dark, 0.05)  # the back of the mouth
     for level in (-1, 1):
-        block(-1.86, -1.0, -0.36, 0.36, level * 0.1 - 0.022, level * 0.1 + 0.022, dark, 0.012)
         for k in range(12):
-            y = -0.31 + k * 0.62 / 11
-            block(-1.83, -1.35, y - 0.015, y + 0.015, level * 0.078 - 0.008, level * 0.078 + 0.008, gold(), 0.004)
-    block(-1.12, -1.0, -0.46, 0.46, -0.12, 0.12, dark, 0.03)
-    for y in (-0.27, 0.27):
-        block(-1.55, -1.3, y - 0.055, y + 0.055, 0.166, 0.173, dark, 0.003)  # the two latch windows
+            y = -0.275 + k * 0.05
+            block(-1.78, -1.1, y - 0.012, y + 0.012, level * 0.128 - 0.007, level * 0.128 + 0.007, gold(), 0.003)
 
-    body = loft(rounded(-1.0, 1.32, 0.8, 0.42, 4.2), overmould(), "body")
-    opening = block(-0.86, 1.14, -0.645, 0.645, -0.14, 1.0, material("cavity", "#1A1C21", 0.0, 0.55), 0.17)
-    opening.hide_render = True
-    opening.hide_viewport = True
-    cut = body.modifiers.new("open", "BOOLEAN")
-    cut.object = opening
-    cut.operation = "DIFFERENCE"
-    cut.solver = "EXACT"
-    soften = body.modifiers.new("bevel", "BEVEL")
-    soften.width, soften.segments, soften.limit_method = 0.028, 4, "ANGLE"
 
-    # The board with its traces and solder pads, the chip and a few small parts around it.
+def clear():
+    """Clear plastic: nearly all see-through face on, more of the studio reflected where it turns away."""
+    found = bpy.data.materials.get("clear")
+    if found:
+        return found
+    made = bpy.data.materials.new("clear")
+    made.use_nodes = True
+    nodes, links = made.node_tree.nodes, made.node_tree.links
+    nodes.remove(nodes["Principled BSDF"])
+    through, shine, mix = nodes.new("ShaderNodeBsdfTransparent"), nodes.new("ShaderNodeBsdfPrincipled"), nodes.new("ShaderNodeMixShader")
+    shine.inputs["Base Color"].default_value = linear("#C9D6E4")
+    shine.inputs["Roughness"].default_value = 0.06
+    facing, curve = nodes.new("ShaderNodeLayerWeight"), nodes.new("ShaderNodeMapRange")
+    facing.inputs["Blend"].default_value = 0.35
+    curve.inputs["From Min"].default_value, curve.inputs["From Max"].default_value = 0.05, 1.0
+    curve.inputs["To Min"].default_value, curve.inputs["To Max"].default_value = 0.025, 0.65
+    links.new(facing.outputs["Facing"], curve.inputs["Value"])
+    links.new(curve.outputs["Result"], mix.inputs["Fac"])
+    links.new(through.outputs["BSDF"], mix.inputs[1])
+    links.new(shine.outputs["BSDF"], mix.inputs[2])
+    links.new(mix.outputs["Shader"], nodes["Material Output"].inputs["Surface"])
+    return made
+
+
+def aluminium():
+    return material("aluminium", "#9AA1AB", 0.9, 0.3, 0.01, 300)
+
+
+WIRES = ("#2A2E35", "#35A25A", "#8E5BD0", "#E8E9EC", "#E5484D")  # ground, D+, CC, D−, power
+VCONN = "#F5A623"
+
+
+def pad_y(k, pads):
+    return -0.34 + k * 0.68 / (pads - 1)
+
+
+def board_of_parts(marked, pads):
+    """The small board inside the head, its solder pads, the e-marker and the parts around it."""
     board = material("board", "#0C4F36", 0.0, 0.3, 0.02, 200, 0.4)
     trace = material("trace", "#1C7A55", 0.35, 0.32)
-    block(-1.0, 0.78, -0.55, 0.55, -0.075, 0.015, board, 0.012)
-    for k in range(5):
-        y = -0.34 + k * 0.17
-        block(0.46, 0.68, y - 0.042, y + 0.042, 0.012, 0.028, gold(), 0.006)
-        strands([[Vector((0.47, y, 0.015)), Vector((0.3, y, 0.015)), Vector((0.14, y * 0.62, 0.015)), Vector((0.02, y * 0.62, 0.015))]], 0.008, trace, 2)
+    block(-0.98, 0.5, -0.52, 0.52, -0.075, 0.015, board, 0.012)
+    for k in range(pads):
+        y = pad_y(k, pads)
+        block(0.22, 0.46, y - 0.045, y + 0.045, 0.012, 0.03, gold(), 0.006)
+        strands([[Vector((0.23, y, 0.016)), Vector((0.08, y, 0.016)), Vector((-0.02, y * 0.62, 0.016)), Vector((-0.12, y * 0.62, 0.016))]], 0.008, trace, 2)
     for k in range(9):
         y = -0.4 + k * 0.1
-        strands([[Vector((-0.96, y, 0.015)), Vector((-0.8, y, 0.015)), Vector((-0.66, y * 0.55, 0.015)), Vector((-0.45, y * 0.55, 0.015))]], 0.007, trace, 2)
-        block(-0.96, -0.86, y - 0.028, y + 0.028, 0.012, 0.026, gold(), 0.004)
+        strands([[Vector((-0.94, y, 0.016)), Vector((-0.8, y, 0.016)), Vector((-0.7, y * 0.55, 0.016)), Vector((-0.54, y * 0.55, 0.016))]], 0.007, trace, 2)
+        block(-0.95, -0.85, y - 0.028, y + 0.028, 0.012, 0.028, gold(), 0.004)
     if marked:
-        chip(-0.2, 0.5)
+        chip(-0.3, 0.48)
     else:
         for k in range(6):
-            block(-0.34, -0.06, -0.15 + k * 0.06, -0.122 + k * 0.06, 0.012, 0.022, gold(), 0.003)
-    for x, y in ((-0.64, -0.38), (-0.64, 0.34), (0.2, -0.41), (0.2, 0.39), (-0.66, -0.01), (0.24, 0.0)):
+            block(-0.44, -0.16, -0.15 + k * 0.06, -0.122 + k * 0.06, 0.012, 0.022, gold(), 0.003)
+    for x, y in ((-0.7, -0.37), (-0.7, 0.34), (0.08, -0.43), (0.08, 0.42), (-0.72, -0.01)):
         block(x - 0.062, x + 0.062, y - 0.034, y + 0.034, 0.015, 0.068, material("part", "#7A5C3C", 0.0, 0.35), 0.01)
         for end in (-1, 1):
             block(x + end * 0.062 - 0.018, x + end * 0.062 + 0.018, y - 0.038, y + 0.038, 0.013, 0.073, tin(), 0.01)
 
 
+def plug(marked, vconn=False):
+    """A see-through USB-C plug head: the slim metal end at -x, the board under clear plastic, the cable's wires on it."""
+    metal = material("shellmetal", (0.72, 0.73, 0.75, 1), 1.0, 0.2, 0.012, 300)
+    usb_c(metal, material("inner", "#101115", 0.0, 0.5))
+    loft(rounded(-1.06, -0.94, 0.6, 0.27, 2.8, 0.03), aluminium(), "seat")
+    loft(rounded(-0.98, 1.34, 0.78, 0.4, 4.6, 0.14), clear(), "body")
+    colours = WIRES[:3] + (VCONN,) + WIRES[3:] if vconn else WIRES
+    board_of_parts(marked, len(colours))
+    for k, colour in enumerate(colours):
+        y = pad_y(k, len(colours))
+        points = [Vector((0.34, y, 0.06)), Vector((0.54, y, 0.085)), Vector((0.82, y * 0.7, 0.08)), Vector((1.08, y * 0.45, 0.03)), Vector((1.34, y * 0.42, 0.0))]
+        strands([[Vector((0.3, y, 0.034)), points[0], points[1]]], 0.022, tin(), 4)
+        strands([points[1:]], 0.052, plastic(colour), 8)
+
+
+def nylon():
+    return material("nylon", "#454C5A", 0.0, 0.36, 0.02, 200, 0.2)
+
+
 def cable(x0, x1, radius=0.3):
-    """The strain relief, tapering with soft ribs, and the jacket leaving it."""
-    stations = []
-    length = 0.72
-    for i in range(61):
-        t = i / 60
-        rib = 0.022 * max(0.0, math.sin(t * TAU * 4)) ** 0.6 * (1 - t * 0.6)
-        r = radius * (1.32 - 0.32 * t) + rib
-        stations.append((x0 + length * t, r, r, 2.0))
-    loft(stations, overmould(), "relief")
-    loft([(x0 + length - 0.02, radius, radius, 2.0), (x1, radius, radius, 2.0)], overmould(), "jacket")
+    """A metal collar, a short smooth boot and a braided cable."""
+    loft(rounded(x0 - 0.02, x0 + 0.16, radius * 1.32, radius * 1.18, 2.4, 0.04), aluminium(), "collar")
+    stations = [(x0 + 0.14 + 0.24 * i / 20, radius * (1.2 - 0.14 * i / 20), radius * (1.16 - 0.1 * i / 20), 2.0) for i in range(21)]
+    loft(stations, material("boot", "#1B1E24", 0.0, 0.4), "boot")
+    start = x0 + 0.36
+    loft([(start, radius * 0.93, radius * 0.93, 2.0), (x1, radius * 0.93, radius * 0.93, 2.0)], nylon(), "jacket")
+    braid(start, x1, radius * 0.96, radius * 0.055, nylon(), carriers=8, each=3, pitch=1.5)
 
 
 def emarker():
-    """One plug in close-up: the five wires of a marked USB 2.0 cable soldered to the board beside the chip."""
+    """One plug in close-up, the e-marker lit on its board."""
     plug(True)
-    for k, colour in enumerate(("#3A3F47", "#0062CC", "#D98A0B", "#4D9BF0", "#E5484D")):
-        y = -0.34 + k * 0.17
-        points = [Vector((0.56, y, 0.06)), Vector((0.74, y, 0.085)), Vector((0.95, y * 0.72, 0.09)), Vector((1.14, y * 0.42, 0.04)), Vector((1.4, y * 0.36, 0.0))]
-        strands([[Vector((0.54, y, 0.03)), points[0], points[1]]], 0.022, tin(), 4)
-        strands([points[1:]], 0.05, plastic(colour), 8)
-    cable(1.28, 14.0)
+    cable(1.3, 9.0)
 
 
 def setup(left, right, through):
@@ -553,8 +589,8 @@ def setup(left, right, through):
     """
     def end(sign, marked):
         before = set(bpy.data.objects)
-        plug(marked)
-        cable(1.28, 2.0, 0.27)
+        plug(marked, through is not None)
+        cable(1.3, 2.15, 0.27)
         turn = Matrix.Rotation(math.pi, 4, "Z") if sign > 0 else Matrix.Identity(4)
         for made in set(bpy.data.objects) - before:
             made.matrix_world = Matrix.Translation((sign * 3.05, 0, 0)) @ turn @ made.matrix_world
@@ -572,8 +608,8 @@ def setup(left, right, through):
             mesh.faces.new((first[a], first[a + 1], second[a + 1], second[a]))
     for a in (0, 40):
         mesh.faces.new([rings[i][a] for i in range(4)])
-    mesh_object(mesh, "trough", overmould())
-    wire = plastic("#F5A623")
+    mesh_object(mesh, "trough", nylon())
+    wire = plastic(VCONN)
     if through:
         strands([[Vector((-2.5, 0, -0.03)), Vector((2.5, 0, -0.03))]], 0.07, wire, 8)
     elif through is not None:
@@ -601,7 +637,7 @@ PICTURES = {
     "twisted": (pair_twisted, (420, 252), (-0.3, 0, 0), 4.3),
     "shielded": (pair_shielded, (420, 252), (0.0, 0, 0), 4.6),
     "micro-coax": (pair_coax, (420, 252), (0.0, 0, 0), 4.2),
-    "emarker": (emarker, (1000, 620), (0.05, 0, -0.02), 5.0),
+    "emarker": (emarker, (1000, 620), (0.45, 0, -0.02), 5.9),
     "plug-plain": (SETUPS["plug-plain"], (1000, 250), (0.0, 0, 0), 10.3),
     "plug-one": (SETUPS["plug-one"], (1000, 250), (0.0, 0, 0), 10.3),
     "plug-each": (SETUPS["plug-each"], (1000, 250), (0.0, 0, 0), 10.3),
@@ -628,6 +664,7 @@ def render(name, draft):
     scene.cycles.samples = 24 if draft else 160
     scene.cycles.use_denoising = True
     scene.cycles.max_bounces = 6
+    scene.cycles.transparent_max_bounces = 16
     scene.render.film_transparent = True
     scene.view_settings.view_transform = "AgX"
     scene.view_settings.look = "AgX - Medium High Contrast"
@@ -672,7 +709,7 @@ def render(name, draft):
     if name in SETUPS:
         save(path, np.array(Image.open(path).convert("RGBA")))
     else:
-        fade(path, *pixels, feather=0.3 if name == "emarker" else 0.5)
+        fade(path, *pixels, feather=0.2 if name == "emarker" else 0.5)
 
 
 def fade(path, near, far, feather=0.5):
