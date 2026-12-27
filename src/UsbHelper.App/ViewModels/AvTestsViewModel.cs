@@ -833,6 +833,8 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref chosenCamera, value))
             {
+                warningCleared = false;
+                warnedCamera = null;
                 FillModes();
                 UpdateLive();
             }
@@ -945,6 +947,30 @@ public sealed class AvTestsViewModel : ObservableObject
     /// <summary>A camera that sent pictures and then none for this long is lost.</summary>
     public TimeSpan LostAfter { get; set; } = TimeSpan.FromSeconds(3);
 
+    /// <summary>A quiet camera that the system no longer lists is lost after this long: a slow one stays listed.</summary>
+    public TimeSpan GoneAfter { get; set; } = TimeSpan.FromMilliseconds(700);
+
+    /// <summary>The large warning over the picture: a lost camera whose entry has not been cleared in the status panel.</summary>
+    public bool ShowsLostWarning => CameraLost && !warningCleared;
+
+    private bool warningCleared;
+    // The camera last lost: kept while the tab is away, so a Clear pressed then still counts.
+    private string? warnedCamera;
+
+    /// <summary>
+    /// A Clear was pressed in the status panel: <paramref name="cleared"/> is its line, <paramref name="left"/> how many
+    /// lines remain. The camera's own line takes the warning away, and so does the last line, as the panel's name for a
+    /// camera can differ from the camera's.
+    /// </summary>
+    public void DisconnectedCleared(string cleared, int left)
+    {
+        if (warnedCamera is { } name && (left == 0 || cleared.Contains(name, StringComparison.OrdinalIgnoreCase)))
+        {
+            warningCleared = true;
+            OnPropertyChanged(nameof(ShowsLostWarning));
+        }
+    }
+
     // The last picture is never left on screen for a camera that is gone.
     private void SetLost(string? name)
     {
@@ -953,10 +979,12 @@ public sealed class AvTestsViewModel : ObservableObject
             FpsText = "";
             Preview = null;
         }
+        warnedCamera = name ?? warnedCamera;
         if (lostCamera != name)
         {
             lostCamera = name;
             OnPropertyChanged(nameof(CameraLost));
+            OnPropertyChanged(nameof(ShowsLostWarning));
             OnPropertyChanged(nameof(NoPictureText));
         }
     }
@@ -976,11 +1004,25 @@ public sealed class AvTestsViewModel : ObservableObject
             {
                 while (true)
                 {
-                    await Task.Delay(TimeSpan.FromTicks(Math.Min(LostAfter.Ticks / 2, TimeSpan.TicksPerSecond)), session.Token).ConfigureAwait(false);
+                    await Task.Delay(TimeSpan.FromTicks(Math.Min(GoneAfter.Ticks / 2, LostAfter.Ticks / 2)), session.Token).ConfigureAwait(false);
                     var at = Interlocked.Read(ref last);
-                    if (at != 0 && System.Diagnostics.Stopwatch.GetElapsedTime(at) >= LostAfter)
+                    if (at == 0)
+                    {
+                        continue;
+                    }
+                    var silence = System.Diagnostics.Stopwatch.GetElapsedTime(at);
+                    // The list is asked for only while the camera is quiet.
+                    if (silence >= LostAfter || (silence >= GoneAfter && Same(await listCameras().ConfigureAwait(false), device, []) == null))
                     {
                         quiet = true;
+                        // The picture goes now: closing a session on a camera that is gone can take a while.
+                        OnUi(() =>
+                        {
+                            if (!cancel.IsCancellationRequested)
+                            {
+                                SetLost(device.Name);
+                            }
+                        });
                         session.Cancel();
                         return;
                     }
@@ -1001,6 +1043,9 @@ public sealed class AvTestsViewModel : ObservableObject
                     return;
                 }
                 Interlocked.Exchange(ref last, System.Diagnostics.Stopwatch.GetTimestamp());
+                // Pictures again: the next loss warns anew.
+                warningCleared = false;
+                warnedCamera = null;
                 if (lostCamera != null)
                 {
                     OnUi(() => SetLost(null));

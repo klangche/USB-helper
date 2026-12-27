@@ -302,6 +302,63 @@ public class AvTestsViewModelTests
         Assert.Contains("USB Speaker", vm.SpeakerText);
     }
 
+    // A camera that goes quiet and is no longer listed is lost at once, not after the long wait a slow camera gets. The
+    // warning stays until the panel's Clear takes the camera off the list, or pictures come again.
+    [Fact]
+    public async Task An_unlisted_quiet_camera_is_lost_quickly_and_Clear_takes_the_warning_away()
+    {
+        var plugged = true;
+        var vm = CameraMake(
+            () => Task.FromResult<IReadOnlyList<CameraDevice>>(plugged ? [Cam] : []),
+            async (preview, cancel) =>
+            {
+                if (!plugged)
+                {
+                    throw new InvalidOperationException("gone");
+                }
+                preview!(new CameraPreview(2, 2, new byte[16]));
+                plugged = false;
+                await Task.Delay(Timeout.Infinite, cancel);
+            });
+        vm.LostAfter = TimeSpan.FromMinutes(5);
+        vm.GoneAfter = TimeSpan.FromMilliseconds(100);
+        await vm.RefreshCamerasAsync();
+        vm.Camera = true;
+        vm.TabShown(true);
+        await Until(() => vm.CameraLost);
+        Assert.True(vm.ShowsLostWarning);
+        vm.DisconnectedCleared("Mouse was on port 2", 1);
+        Assert.True(vm.ShowsLostWarning);
+        // Cleared from another tab: the warning does not come back with the tab.
+        vm.TabShown(false);
+        vm.DisconnectedCleared("Cam was on port 1", 1);
+        vm.TabShown(true);
+        await Until(() => vm.CameraLost);
+        Assert.False(vm.ShowsLostWarning);
+        vm.TabShown(false);
+    }
+
+    // A slow camera stays listed: its silence is not a loss until the long wait is over.
+    [Fact]
+    public async Task A_slow_camera_that_is_still_listed_is_not_called_lost()
+    {
+        var vm = CameraMake(
+            () => Task.FromResult<IReadOnlyList<CameraDevice>>([Cam]),
+            async (preview, cancel) =>
+            {
+                preview!(new CameraPreview(2, 2, new byte[16]));
+                await Task.Delay(Timeout.Infinite, cancel);
+            });
+        vm.LostAfter = TimeSpan.FromMinutes(5);
+        vm.GoneAfter = TimeSpan.FromMilliseconds(100);
+        await vm.RefreshCamerasAsync();
+        vm.Camera = true;
+        vm.TabShown(true);
+        await Task.Delay(1000);
+        Assert.False(vm.CameraLost);
+        vm.TabShown(false);
+    }
+
     // #918: the speaker plays on the chosen channel, left then right by default.
     [Fact]
     public async Task The_speaker_always_plays_both_channels()
