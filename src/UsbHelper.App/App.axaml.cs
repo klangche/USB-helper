@@ -187,6 +187,18 @@ public partial class App : Application
             UpdateKind.Linux => $"Linux app; updates open the release page: {cannotInstall}",
             _ => "Portable; updates open the release page",
         });
+        // A downloaded AppImage gets its own app menu entry and icon (#1321). A screenshot run (not welcome) writes nothing.
+        if (welcome && kind == UpdateKind.Linux && LinuxInstall.AppImage is { } image)
+        {
+            try
+            {
+                LinuxMenuEntry.Write(image, Path.Combine(Environment.GetEnvironmentVariable("APPDIR")!, "usb-helper.svg"), LinuxMenuEntry.DataHome);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                log.Add($"The app menu entry could not be written: {e.Message}");
+            }
+        }
         // The script reports a failed install, after this app had quit, through a file the next start reads.
         var lastFailure = kind switch
         {

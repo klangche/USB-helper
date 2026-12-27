@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Makes every app icon file from usb-helper.svg (and usb-helper-small.svg, for 48 pixels and smaller): the Mac SVG, .ico (Windows exe, windows, taskbar), .icns (macOS app and
-# .dmg), and through installer/make-images.sh the .msi setup pictures and the Store logos. Linux ships the SVG itself.
+# .dmg), and through installer/make-images.sh the .msi setup pictures and the Store logos. Linux ships the SVG itself, plus a PNG as the AppImage's file icon.
 # Needs rsvg-convert (librsvg), ImageMagick 6 or 7 (convert) and python3. Run it after changing the SVG, from any folder:
 # src/UsbHelper.App/Assets/make-icons.sh
 set -euo pipefail
@@ -55,4 +55,5 @@ with open(target, "wb") as file:
     file.write(b"icns" + struct.pack(">I", len(body) + 8) + body)
 PY
 
+rsvg-convert --width 256 --height 256 "$assets/usb-helper.svg" --output "$assets/../../../release/linux/usb-helper.png"
 "$assets/../../../installer/make-images.sh"

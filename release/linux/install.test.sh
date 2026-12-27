@@ -41,6 +41,12 @@ mkdir -p "$app"
 check test "$(run --uninstall >/dev/null 2>&1; echo $?)" = 1
 check test -d "$app"
 rmdir "$app"
+# The entry a downloaded AppImage wrote for itself is replaced, not refused, and removed with the app.
+printf '[Desktop Entry]\nExec="/somewhere/USB-helper.AppImage"\nX-USB-helper-Added=app\n' > "$home/.local/share/applications/usb-helper.desktop"
+run --file "$package"
+check grep -q "Exec=\"$app/USB-helper.AppImage\"" "$home/.local/share/applications/usb-helper.desktop"
+run --uninstall
+check test ! -e "$home/.local/share/applications/usb-helper.desktop"
 # Files of the same names that the script did not make stay.
 ln -s "$home/someone-elses" "$home/.local/bin/usb-helper"
 echo mine > "$home/.local/share/applications/usb-helper.desktop"
