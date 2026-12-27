@@ -479,6 +479,12 @@ def rounded(x0, x1, w, h, n, soft=0.07):
     return front + back
 
 
+# The contacts a USB 2.0 plug has: 7 on one side, 5 on the other (USB Type-C spec, Table 3-11; B5 is VCONN).
+# A full-featured plug has 22: A1 to A12, and B1 to B12 without B6 and B7.
+USB2_A = (1, 4, 5, 6, 7, 9, 12)
+USB2_B = (1, 4, 5, 9, 12)
+
+
 def usb_c(metal, dark):
     """The metal end of a USB-C plug, as it really looks: a slim seamless oval with rounded ends and no holes."""
     nose(-1.82, -0.98, 0.96, 0.34, 0.035, metal)
@@ -492,9 +498,9 @@ def usb_c(metal, dark):
     lip += [Vector((p.x, -p.y, -p.z)) for p in lip]
     strands([lip + lip[:1]], 0.021, metal, 6)
     block(-1.06, -0.98, -0.3, 0.3, -0.12, 0.12, dark, 0.05)  # the back of the mouth
-    for level in (-1, 1):
-        for k in range(12):
-            y = -0.275 + k * 0.05
+    for level, contacts in ((1, USB2_A), (-1, USB2_B)):
+        for n in contacts:
+            y = level * (-0.275 + (n - 1) * 0.05)  # B1 sits under A12, so the B side counts the other way
             block(-1.78, -1.1, y - 0.012, y + 0.012, level * 0.128 - 0.007, level * 0.128 + 0.007, gold(), 0.003)
 
 
