@@ -56,13 +56,20 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
     {
         run++;
         Dispatcher.UIThread.UnhandledException -= Unhandled;
+        Remove();
+        window.RendererDiagnostics.DebugOverlays = RendererDebugOverlays.None;
+        failed(e);
+    }
+
+    // The text is used again by the next box, and a control can only have one parent: the old box lets go of it.
+    private void Remove()
+    {
         if (box != null)
         {
             host.Children.Remove(box);
+            box.Child = null;
             box = null;
         }
-        window.RendererDiagnostics.DebugOverlays = RendererDebugOverlays.None;
-        failed(e);
     }
 
     // An exception on the UI thread while measuring is taken as the overlay's: it goes off and the app stays.
@@ -78,8 +85,7 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
         if (box != null)
         {
             Dispatcher.UIThread.UnhandledException -= Unhandled;
-            host.Children.Remove(box);
-            box = null;
+            Remove();
             window.RendererDiagnostics.DebugOverlays = RendererDebugOverlays.None;
             return;
         }
