@@ -582,35 +582,24 @@ def fitting(x0, radius):
     return x0 + 0.36
 
 
-def looped(start, end, radius, drift, lift, tail=None, steps=520):
-    """A path from x = start that makes one loop towards +y on its way, then goes on to x = end.
-
-    drift is how far the loop moves along while going round, lift how high it rises to pass over itself.
-    """
-    def ease(t):
-        t = min(1.0, max(0.0, t))
-        return t * t * (3 - 2 * t)
-
-    loop_at = start + tail
-    out = loop_at + drift
-    points = [Vector((start + (loop_at - start) * i / 40, 0, 0)) for i in range(40)]
-    for i in range(steps + 1):
-        t = i / steps
-        a = TAU * t
-        points.append(Vector((loop_at + radius * math.sin(a) + drift * t, radius * (1 - math.cos(a)), lift * ease(t))))
-    points += [Vector((out + (end - out) * i / 200, 0, lift * (1 - ease((end - out) * i / 200 / 1.4)))) for i in range(1, 201)]
-    return points
+def loop_up(x, size=1.0):
+    """Control points of one open loop standing up (towards +y) above x: a smooth round bow, nothing crosses or touches."""
+    half = [(-2.0, 0.0), (-1.45, 0.14), (-1.15, 0.65), (-1.05, 1.35), (-0.82, 2.0), (-0.45, 2.35)]
+    points = half + [(0.0, 2.47)] + [(-px, py) for px, py in reversed(half)]
+    return [(x + px * size, py * size, 0) for px, py in points]
 
 
-def fading(skin, start, end):
-    """Makes a material dissolve between x = start and x = end, so a cable can go on without an end."""
+def fading(skin, start, end, along=(1, 0, 0)):
+    """Makes a material dissolve between start and end, measured along a direction, so a cable can go on without an end."""
     nodes, links = skin.node_tree.nodes, skin.node_tree.links
-    place, split, curve = nodes.new("ShaderNodeNewGeometry"), nodes.new("ShaderNodeSeparateXYZ"), nodes.new("ShaderNodeMapRange")
+    place, dot, curve = nodes.new("ShaderNodeNewGeometry"), nodes.new("ShaderNodeVectorMath"), nodes.new("ShaderNodeMapRange")
+    dot.operation = "DOT_PRODUCT"
+    dot.inputs[1].default_value = along
     curve.interpolation_type = "SMOOTHERSTEP"
     curve.inputs["From Min"].default_value, curve.inputs["From Max"].default_value = start, end
     curve.inputs["To Min"].default_value, curve.inputs["To Max"].default_value = 1.0, 0.0
-    links.new(place.outputs["Position"], split.inputs["Vector"])
-    links.new(split.outputs["X"], curve.inputs["Value"])
+    links.new(place.outputs["Position"], dot.inputs[0])
+    links.new(dot.outputs["Value"], curve.inputs["Value"])
     links.new(curve.outputs["Result"], nodes["Principled BSDF"].inputs["Alpha"])
     return skin
 
@@ -622,8 +611,18 @@ def emarker():
     """One plug in close-up, the e-marker lit on its board, its cable looping away."""
     plug(True)
     start = fitting(2.3, 0.3)
-    path = looped(start - 0.05, 10.6, 1.35, 1.0, 0.62, tail=0.6)
-    strands([path], CABLE, fading(jacket_skin(CABLE, "tail"), 5.3, 7.3), 12)
+    # Drawn in the picture's own plane, so the loop is seen as it is: right and up as the camera sees them.
+    towards = Vector(PLUG_VIEW).normalized()
+    right = Vector((0, 0, 1)).cross(towards).normalized()
+    up = towards.cross(right)
+    roll = Matrix.Rotation(math.radians(-8), 3, towards)
+    right, up = roll @ right, roll @ up
+    origin = Vector((start, 0, 0))
+    bow = [(px, py + 0.9) for px, py, _ in loop_up(4.0, 0.8)]
+    flat = [origin + right * px + up * py for px, py in [(1.25, 0.82)] + bow + [(6.4, 0.9), (7.6, 0.9), (9.0, 0.9)]]
+    path = spline([origin - Vector((0.05, 0, 0)), origin + Vector((0.35, 0, 0))] + flat)
+    edge = origin.dot(right)
+    strands([path], CABLE, fading(jacket_skin(CABLE, "tail"), edge + 5.6, edge + 7.4, right), 12)
 
 
 def spline(controls, step=0.025):
@@ -675,16 +674,13 @@ def setup(left, right, through):
 
     end(-1, left)
     end(1, right)
-    path = spline([
-        (-half - 0.06, 0, 0), (-3.1, 0, 0), (-2.4, 0.05, 0), (-1.3, 0.55, 0), (-0.95, 1.6, 0.05), (-1.8, 2.3, 0.2),
-        (-2.75, 1.85, 0.4), (-2.7, 0.9, 0.58), (-1.95, 0.3, 0.55), (-1.15, -0.05, 0.15), (-0.4, -0.02, 0), (0.2, 0, 0),
-        (1.0, 0, 0), (1.8, 0, 0), (2.5, 0.04, 0), (3.1, 0.01, 0), (half + 0.06, 0, 0)])
+    path = spline([(-half - 0.06, 0, 0), (-3.35, 0, 0)] + loop_up(-1.1) + [(x, 0, 0) for x in (1.3, 2.2, 3.1, half + 0.06)])
     radius, wire = CABLE, plastic(VCONN)
     if through is None:
         strands([path], radius, jacket_skin(radius), 12)
         return
     # The jacket is open for a short stretch of its straight run, where the wire shows.
-    x0, x1 = -0.3, 1.9
+    x0, x1 = 1.1, 2.9
     first = next(i for i, p in enumerate(path) if i > len(path) / 3 and p.x >= x0 and abs(p.y) < 0.01)
     last = next(i for i, p in enumerate(path) if i > first and p.x >= x1)
     for piece in (path[:first + 1], path[last:]):
@@ -696,7 +692,7 @@ def setup(left, right, through):
     if through:
         strands([path], 0.085, wire, 8)
     else:
-        strands([[p for p in path[:last] if p.x < 0.45 or p.y > 0.01], [p for p in path[last - 40:] if p.x > 1.15]], 0.085, wire, 8)
+        strands([[p for p in path[:last] if p.x < 1.65], [p for p in path[last - 40:] if p.x > 2.35]], 0.085, wire, 8)
 
 
 PLUG_VIEW = (-0.5, -0.56, 0.66)
@@ -719,11 +715,11 @@ PICTURES = {
     "twisted": (pair_twisted, (420, 252), (-0.3, 0, 0), 4.3),
     "shielded": (pair_shielded, (420, 252), (0.0, 0, 0), 4.6),
     "micro-coax": (pair_coax, (420, 252), (0.0, 0, 0), 4.2),
-    "emarker": (emarker, (1000, 700), (2.8, 1.0, 0.2), 10.8),
-    "plug-plain": (SETUPS["plug-plain"], (1440, 480), (0.0, 0.95, 0), 16.6),
-    "plug-one": (SETUPS["plug-one"], (1440, 480), (0.0, 0.95, 0), 16.6),
-    "plug-each": (SETUPS["plug-each"], (1440, 480), (0.0, 0.95, 0), 16.6),
-    "plug-two": (SETUPS["plug-two"], (1440, 480), (0.0, 0.95, 0), 16.6),
+    "emarker": (emarker, (1200, 800), (4.1, -0.7, 0.4), 12.9),
+    "plug-plain": (SETUPS["plug-plain"], (1440, 480), (0.0, 1.05, 0), 16.6),
+    "plug-one": (SETUPS["plug-one"], (1440, 480), (0.0, 1.05, 0), 16.6),
+    "plug-each": (SETUPS["plug-each"], (1440, 480), (0.0, 1.05, 0), 16.6),
+    "plug-two": (SETUPS["plug-two"], (1440, 480), (0.0, 1.05, 0), 16.6),
 }
 
 
