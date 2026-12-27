@@ -198,7 +198,7 @@ public class WelcomeTests
                 {
                     await Task.Delay(20);
                 }
-                Assert.Equal(goesToSetup ? 0 : 4, tabs.SelectedIndex);
+                Assert.Equal(goesToSetup ? 0 : 5, tabs.SelectedIndex);
                 Assert.Equal(goesToSetup && !MotionPolicy.Reduced, widest > 44);
             }
             window.Close();

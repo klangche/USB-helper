@@ -13,7 +13,9 @@ public enum ExportParts
     Screenshot = 4,
     Log = 8,
     Pdf = 16,
-    All = Setup | Tree | Screenshot | Log | Pdf,
+    /// <summary>The USB standards page as a PDF.</summary>
+    Standards = 32,
+    All = Setup | Tree | Screenshot | Log | Pdf | Standards,
 }
 
 /// <summary>What the export popup was closed with: save the ticked parts, or open the one ticked part.</summary>
@@ -78,6 +80,8 @@ public sealed class ExportOptions : ObservableObject
 
     public bool IncludePdf { get => Has(ExportParts.Pdf); set => Set(ExportParts.Pdf, value); }
 
+    public bool IncludeStandards { get => Has(ExportParts.Standards); set => Set(ExportParts.Standards, value); }
+
     public bool IncludeLog { get => Has(ExportParts.Log); set => Set(ExportParts.Log, value); }
 
     public bool IncludeSetup { get => Has(ExportParts.Setup); set => Set(ExportParts.Setup, value); }
@@ -94,7 +98,7 @@ public sealed class ExportOptions : ObservableObject
     /// <summary>"Export all": every part ticked, the PDF too when it can be made.</summary>
     public void TickAll()
     {
-        foreach (var part in new[] { ExportParts.Pdf, ExportParts.Log, ExportParts.Setup, ExportParts.Tree, ExportParts.Screenshot })
+        foreach (var part in new[] { ExportParts.Pdf, ExportParts.Log, ExportParts.Setup, ExportParts.Tree, ExportParts.Screenshot, ExportParts.Standards })
         {
             Set(part, true, part switch
             {
@@ -102,6 +106,7 @@ public sealed class ExportOptions : ObservableObject
                 ExportParts.Log => nameof(IncludeLog),
                 ExportParts.Setup => nameof(IncludeSetup),
                 ExportParts.Tree => nameof(IncludeTree),
+                ExportParts.Standards => nameof(IncludeStandards),
                 _ => nameof(IncludeScreenshot),
             });
         }

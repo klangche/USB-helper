@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="UsbHelper.App.StandardsView">
+  <!-- USB names, cable lengths, plugs, video, USB4 and cable builds (owner 2026-12-27). The text is in StandardsView.axaml.cs. -->
+  <UserControl.Styles>
+    <Style Selector="Border.standard">
+      <Setter Property="Background" Value="{DynamicResource V2Side}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="20,16" />
+    </Style>
+    <Style Selector="Border.part">
+      <Setter Property="Background" Value="{DynamicResource V2Surface}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="12" />
+      <Setter Property="Margin" Value="0,0,8,8" />
+    </Style>
+    <Style Selector="Border.row">
+      <Setter Property="BorderBrush" Value="{DynamicResource V2Line}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="Padding" Value="0,6" />
+    </Style>
+    <Style Selector="TextBlock">
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.title">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.head">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Opacity" Value="0.6" />
+    </Style>
+  </UserControl.Styles>
+  <UserControl.Resources>
+    <ResourceDictionary>
+    <ResourceDictionary.ThemeDictionaries>
+      <!-- The source links stay readable on the dark cards. -->
+      <ResourceDictionary x:Key="Dark">
+        <SolidColorBrush x:Key="HyperlinkButtonForeground" Color="#6CB4FF" />
+        <SolidColorBrush x:Key="HyperlinkButtonForegroundPointerOver" Color="#9CCBFF" />
+      </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+    <!-- The sections, in a popup in the middle of the page like the header choices (owner 2026-12-27). -->
+    <Flyout x:Key="SectionsFlyout" Placement="Center">
+      <StackPanel x:Name="Groups" Spacing="10" MaxWidth="560" />
+    </Flyout>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <DockPanel>
+    <!-- Stays at the top while the page scrolls. -->
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,24,8">
+      <Button x:Name="GoTo" Click="OpenSections" />
+      <Button x:Name="SavePdf" Content="Export PDF" Click="SavePdfClick" />
+      <TextBlock x:Name="PdfResult" VerticalAlignment="Center" FontSize="12" Opacity="0.7" />
+    </StackPanel>
+    <ScrollViewer x:Name="Scroll" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel x:Name="Sections" Spacing="12" Margin="0,0,24,0" MaxWidth="1000" />
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

@@ -39,8 +39,8 @@ public class ScrollBarPlaceTests
                     seen.Add($"{tab}: {edge - right:0}");
                 }
             }
-            // Every page that scrolls was looked at: the tree, Tests, the log, Export and Settings.
-            Assert.Equal(5, seen.Select(place => place.Split(':')[0]).Distinct().Count());
+            // Every page that scrolls was looked at: the tree, Tests, the log, USB standards, Export and Settings.
+            Assert.Equal(6, seen.Select(place => place.Split(':')[0]).Distinct().Count());
             // A long log: the text stops before the scrollbar starts.
             tabs.SelectedIndex = 2;
             Dispatcher.UIThread.RunJobs();

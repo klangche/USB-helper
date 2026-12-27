@@ -98,7 +98,8 @@ public partial class ThemeCoverageTests
             var root = XElement.Load(Path.Combine(Root(), "src", "UsbHelper.App", file)).Name.LocalName;
             Assert.True(root != "Window" || file == "MainWindow.axaml", $"{file} is a native window. Make it an InAppDialog." + Help);
         }
-        foreach (var file in Files("*.cs").Where(file => file != "MainWindow.axaml.cs"))
+        // StandardsPdf lays the page out in a window that is never shown, so the PDF is light whatever look the app has.
+        foreach (var file in Files("*.cs").Where(file => file is not ("MainWindow.axaml.cs" or "Report/StandardsPdf.cs")))
         {
             var text = File.ReadAllText(Path.Combine(Root(), "src", "UsbHelper.App", file));
             Assert.False(Regex.IsMatch(text, @":\s*Window\b|new Window\b"), $"{file} makes a native window." + Help);

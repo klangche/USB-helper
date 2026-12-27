@@ -2117,6 +2117,9 @@ This version keeps running.</value>
   <data name="ExportPartScreenshot" xml:space="preserve">
     <value>Screenshot</value>
   </data>
+  <data name="ExportPartStandards" xml:space="preserve">
+    <value>USB standards (PDF)</value>
+  </data>
   <data name="ExportNothingTicked" xml:space="preserve">
     <value>Tick at least one part to export</value>
   </data>

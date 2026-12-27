@@ -90,7 +90,7 @@ Copy this to `src/UsbHelper.App/MyTheme.axaml`, load it right after `V2Theme.axa
 
 ## Checklist before a theme or a new popup is done
 
-1. Open every page (Setup, Tests, Log, Export, Settings) in light and dark.
+1. Open every page (Setup, Tests, Log, USB standards, Export, Settings) in light and dark.
 2. Open every header popup (Judged by, Compare against, This computer) and every drop-down.
 3. Open every dialog: the wizard, Open blank YAML, Report computer, Report bug, About, Update, Session, Refresh, the PDF viewer, the log.
 4. Run `dotnet test`. If `ThemeCoverageTests` fails, a file or popup is new: fix it, then update `design/theme-coverage.json`.

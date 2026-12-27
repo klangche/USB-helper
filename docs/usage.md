@@ -332,6 +332,8 @@ when none is entered). The parts:
 - `tree` (inside `setup.json`, owner 2026-12-17): the tree as text, as File > Copy tree as text gives it. With
   "Tree" unticked it is left out; "Tree" alone, without the setup, gives a `tree.txt`.
 - `screenshot.png`: the main window as shown.
+- `usb-standards.pdf`: the USB standards page. Alone, it is saved as
+  `usb-standards_<date>_<time>.pdf`.
 - `log` (inside `setup.json`): the log; "Log" alone, without the setup, gives a `log.txt`. The file still loads for Compare.
 - `diagnostics.json` (zip only): the raw data of this computer from read-only
   system commands (no administrator rights), in named `sections` (`system`,
@@ -780,6 +782,19 @@ free-unlock build, below). The email and code are kept in the settings file
 everyone (never a stable release); the status line of that beta then shows
 "Unlocked (free beta)". A build without codes (for example one built from
 source) says "Unlock codes are not available in this build".
+
+## USB standards
+
+The USB standards page in the left menu is a reference: old and new USB names,
+cable lengths, USB-C and USB-A plugs with their pins, DisplayPort Alt Mode,
+DisplayLink, USB4 routers compared with a regular hub and dock, and how cables
+are built, the e-marker, USB audio, USB power standards, why some products charge only from USB-A, and
+adding power in the middle. Each card links its source.
+
+**Go to section** stays at the top, names the section you are reading and opens
+every section in one popup. **Export PDF** saves the whole page, with its
+drawings, tables and source links; the Export page has it too, as **USB standards
+(PDF)**.
 
 ## Settings
 

@@ -102,6 +102,11 @@
     "popups": 0,
     "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
   },
+  "StandardsView.axaml": {
+    "kind": "view",
+    "popups": 1,
+    "how": "The USB standards page inside the shell; inherits V2Theme.axaml. Its cards and text follow light and dark; contact colours are fixed."
+  },
   "TestsView.axaml": {
     "kind": "view",
     "popups": 20,

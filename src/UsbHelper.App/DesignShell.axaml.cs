@@ -255,6 +255,10 @@ public partial class DesignShell : UserControl
         {
             header = "Settings";
         }
+        else if (string.Equals(header, "Standards", StringComparison.OrdinalIgnoreCase))
+        {
+            header = "USB standards";
+        }
         var item = Tabs.Items.OfType<TabItem>().FirstOrDefault(tab => string.Equals(tab.Header?.ToString(), header, StringComparison.OrdinalIgnoreCase));
         if (item == null)
         {
@@ -367,7 +371,7 @@ public partial class DesignShell : UserControl
         {
             StopBlinking();
         }
-        if (e.Source == Tabs && Tabs.SelectedIndex == 3 && DataContext is MainViewModel exporting && TopLevel.GetTopLevel(this) is MainWindow exportWindow)
+        if (e.Source == Tabs && Tabs.SelectedIndex == 4 && DataContext is MainViewModel exporting && TopLevel.GetTopLevel(this) is MainWindow exportWindow)
         {
             ShowExport(exporting, exportWindow);
         }
