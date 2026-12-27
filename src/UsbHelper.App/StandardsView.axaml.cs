@@ -70,6 +70,8 @@ public partial class StandardsView : UserControl
         var see = new HyperlinkButton { Content = "See the cable lengths", Padding = default };
         see.Click += (_, _) => Glide(lengths);
         Section("Cable types", "How a USB-C cable is built", [("USB Type-C 2.5, cable construction, wire gauges and section 3.7.2 (crosstalk)", TypeC)], CableTypes(see));
+        Section("E-marker", "The e-marker: the chip in the cable",
+            [("USB Type-C 2.5, sections 3.4 and 4.9", TypeC), ("USB Power Delivery 3.3, section 3.2", Pd)], Emarker());
         Section("Audio", "USB audio",
             [("USB 2.0, sections 5.6 and 5.8", Usb20), ("USB 3.2", Usb32), ("USB Audio 2.0 and its data formats", AudioClass), ("USB-Helper database", Database)], Audio());
         Section("Power", "USB power standards",
@@ -536,12 +538,108 @@ public partial class StandardsView : UserControl
         ];
     }
 
+    // One conductor in a cable's cross-section.
+    private static void Wire(Canvas canvas, double x, double y, double radius, IBrush? fill, IBrush? edge = null)
+    {
+        var wire = new Ellipse { Width = radius * 2, Height = radius * 2, Fill = fill, Stroke = edge ?? Metal, StrokeThickness = 2 };
+        Canvas.SetLeft(wire, x - radius);
+        Canvas.SetTop(wire, y - radius);
+        canvas.Children.Add(wire);
+    }
+
+    // A USB-C cable cut through: the wires the specification's wiring tables list (the drawing is not to scale).
+    private static Control Cut(bool data, bool fast)
+    {
+        var canvas = new Canvas { Width = 220, Height = 220 };
+        Wire(canvas, 110, 110, 104, Cavity);
+        Wire(canvas, 110, 52, 14, Power);
+        Wire(canvas, 110, 168, 14, Ground);
+        Wire(canvas, 52, 110, 8, Setup);
+        if (data)
+        {
+            Wire(canvas, 110, 110, 24, null, Gold);
+            Wire(canvas, 100, 110, 9, Usb2);
+            Wire(canvas, 120, 110, 9, Usb2);
+        }
+        if (fast)
+        {
+            Wire(canvas, 168, 110, 8, Setup);
+            Wire(canvas, 82, 76, 7, Extra);
+            Wire(canvas, 138, 144, 7, Extra);
+            foreach (var (x, y) in new[] { (159.0, 61.0), (61.0, 61.0), (61.0, 159.0), (159.0, 159.0) })
+            {
+                Wire(canvas, x, y, 23, null);
+                Wire(canvas, x - 9, y, 8, Fast);
+                Wire(canvas, x + 9, y, 8, Fast);
+            }
+        }
+        return Drawing(canvas);
+    }
+
+    // The three ways to build a fast pair, cut through.
+    private static Control Pair(bool shielded, bool coax)
+    {
+        var canvas = new Canvas { Width = 130, Height = 70 };
+        if (shielded)
+        {
+            Wire(canvas, 65, 35, 34, null);
+        }
+        foreach (var x in new[] { 48.0, 82.0 })
+        {
+            if (coax)
+            {
+                Wire(canvas, x, 35, 16, Cavity);
+            }
+            Wire(canvas, x, 35, coax ? 7 : 14, Fast, Gold);
+        }
+        return Drawing(canvas);
+    }
+
+    // The cable from the side, with or without the chip in its plugs.
+    private static Control Ends(bool marked)
+    {
+        Border Plug()
+        {
+            var plug = new Border { Width = 56, Height = 34, CornerRadius = new CornerRadius(8), Background = Metal };
+            if (marked)
+            {
+                plug.Child = new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(3), Background = Setup, BorderBrush = Gold, BorderThickness = new Thickness(2) };
+            }
+            return plug;
+        }
+        var cable = new Rectangle { Width = 130, Height = 10, Fill = Ground, VerticalAlignment = VerticalAlignment.Center };
+        return Drawing(new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Children = { Plug(), cable, Plug() } });
+    }
+
+    private static IEnumerable<Control> Emarker() =>
+    [
+        Text("A small chip in the cable that answers when a charger or computer asks what the cable can carry and how fast it is."),
+        Parts(2,
+            Part("Without the chip", Ends(false), "Fine for USB 2.0 up to 3 A, which is 60 W."),
+            Part("With the chip (e-marker)", Ends(true), "Needed for more than 3 A and in every full-featured cable.")),
+        Table("*,2*,2*",
+            ["", "Without", "With"],
+            ["Current", "At most 3 A", "Up to 5 A, if the chip says so"],
+            ["USB PD power", "At most 60 W", "Up to 100 W, or 240 W with an Extended Power Range cable"],
+            ["USB 3.2 and USB4 speed", "No", "Yes, in a full-featured cable"],
+            ["What the cable tells", "Nothing", "Current, speed and maker"]),
+        Lead("Which to choose:", "the marked cable is the better one and the one to buy when in doubt: it is required above 60 W and for fast data. For USB 2.0 and charging up to 60 W, a cable without the chip is within the specification."),
+        Text("USB-Helper does not read the e-marker."),
+    ];
+
     private static IEnumerable<Control> CableTypes(Control see) =>
     [
+        Text("Cut through, not to scale", "title"),
+        Legend(),
         Parts(3,
-            Part("Plain twisted pair", Text("What the USB 2.0 wires in a USB-C cable typically are: unshielded."), null),
-            Part("Shielded or twin-axial pairs", Text("One of the ways the fast wires are built."), null),
-            Part("Micro coax", Text("Another way to build the fast wires: each has its own shield, so no extra drain wire is needed."), null)),
+            Part("Power only", Cut(false, false), "Power, ground and CC. Only on a cable fixed to its device."),
+            Part("USB 2.0", Cut(true, false), "Adds one twisted pair for USB 2.0. A marked one also has a VCONN wire."),
+            Part("Full-featured", Cut(true, true), "Adds four fast pairs, two sideband wires and VCONN.")),
+        Text("How a pair of wires is built", "title"),
+        Parts(3,
+            Part("Plain twisted pair", Pair(false, false), "What the USB 2.0 wires in a USB-C cable typically are: unshielded."),
+            Part("Shielded or twin-axial pairs", Pair(true, false), "One of the ways the fast wires are built."),
+            Part("Micro coax", Pair(false, true), "Another way to build the fast wires: each has its own shield, so no extra drain wire is needed.")),
         Text("Thicker wire loses less signal but makes a stiffer cable."),
         Lead("Interference:", "in a full-featured cable the fast wires can disturb the USB 2.0 pair (crosstalk), and the specification limits how much. A USB 2.0 cable has no fast wires, so it has none of that crosstalk."),
         Lead("From pro AV experience, not a specification:", "a USB 2.0 cable often works more reliably than a full-featured USB-C cable, unless that one is very good."),
