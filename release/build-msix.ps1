@@ -11,6 +11,11 @@ function Build-Msix([string] $version, [string] $output) {
     $makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe" | Sort-Object FullName | Select-Object -Last 1
     if (-not $makeappx) { throw "No makeappx.exe in the Windows SDK." }
     # resources.pri lists the logo sizes, so Windows finds the "unplated" ones. <packaging> would split it into several files.
+    # Only the logos are indexed (from a folder of their own), so nothing of the app itself ends up in it.
+    $logos = "$env:RUNNER_TEMP\msix-logos"
+    Remove-Item $logos -Recurse -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory $logos | Out-Null
+    Copy-Item installer/msix "$logos\msix" -Recurse
     $makepri = Join-Path $makeappx.DirectoryName makepri.exe
     $config = "$env:RUNNER_TEMP\priconfig.xml"
     & $makepri createconfig /cf $config /dq en-us /o
@@ -19,7 +24,7 @@ function Build-Msix([string] $version, [string] $output) {
     $packaging = $xml.resources.packaging
     if ($packaging) { [void]$xml.resources.RemoveChild($packaging) }
     $xml.Save($config)
-    & $makepri new /pr $root /cf $config /mn "$root\AppxManifest.xml" /of "$root\resources.pri" /o
+    & $makepri new /pr $logos /cf $config /mn "$root\AppxManifest.xml" /of "$root\resources.pri" /o
     if ($LASTEXITCODE) { throw "makepri new failed." }
     & $makeappx.FullName pack /d $root /p $output /o
     if ($LASTEXITCODE) { throw "makeappx pack failed." }
