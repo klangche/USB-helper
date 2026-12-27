@@ -5,6 +5,7 @@ using Avalonia.Headless;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using UsbHelper.App.Report;
+using UsbHelper.App.Standards;
 
 namespace UsbHelper.App.Tests;
 
@@ -33,6 +34,24 @@ public class StandardsViewTests
         }, CancellationToken.None);
     }
 
+    // Search (owner 2026-12-27): "and" and "or", and words side by side come first.
+    [Fact]
+    public void SearchTakesAndOrAndRanksNearWordsFirst()
+    {
+        IReadOnlyList<IReadOnlyList<string>> page =
+        [
+            ["A charger gives power.", "The cable carries 100 W."],
+            ["An e-marker cable for 240 W.", "Power from the cable."],
+        ];
+
+        Assert.Equal(1, StandardsSearch.Find(page, "cable and power")[0].Section);
+        Assert.Equal((1, 0), StandardsSearch.Find(page, "emarker 240w") is var hits ? (hits[0].Section, hits[0].Passage) : default);
+        Assert.Equal([0, 1], StandardsSearch.Find(page, "100w or 240w").Select(hit => hit.Section).Order());
+        Assert.Empty(StandardsSearch.Find(page, "charger 240"));
+        IReadOnlyList<IReadOnlyList<string>> hyphens = [["A full-featured USB-C e-marker."]];
+        Assert.All(new[] { "full featured", "usb c", "usbc", "emarker", "e-marker", "usb-c" }, query => Assert.Single(StandardsSearch.Find(hyphens, query)));
+    }
+
     // "Go to section" (owner 2026-12-27): every section has one button in the popup, and the PDF of the page is light
     // and complete whatever look the app has.
     [Fact]
@@ -49,7 +68,7 @@ public class StandardsViewTests
             var groups = (StackPanel)((Flyout)view.Resources["SectionsFlyout"]!).Content!;
             var choices = groups.Children.OfType<WrapPanel>().SelectMany(group => group.Children).Count();
             Assert.Equal(view.FindControl<StackPanel>("Sections")!.Children.Count, choices);
-            Assert.Equal("Go to section: Names", view.FindControl<Button>("GoTo")!.Content);
+            Assert.Equal("Names", view.FindControl<Button>("GoTo")!.Content);
 
             var pdf = StandardsPdf.Make(new DateTime(2026, 12, 27));
             Assert.Equal("%PDF", Encoding.ASCII.GetString(pdf, 0, 4));
