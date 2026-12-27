@@ -439,7 +439,7 @@ sections:
       - [140 W, "5, 9, 15, 20, 28 V", "28 V × 5 A", "E-marker 5 A, Extended Power Range"]
       - [180 W, "5, 9, 15, 20, 28, 36 V", "36 V × 5 A", "E-marker 5 A, Extended Power Range"]
       - [240 W, "5, 9, 15, 20, 28, 36, 48 V", "48 V × 5 A", "E-marker 5 A, Extended Power Range"]
-  - text: 5, 9 and 15 V never give more than 3 A. 5 A needs an e-marked 5 A cable.
+  - text: The fixed 5, 9 and 15 V steps never give more than 3 A. 5 A needs an e-marked 5 A cable.
   - lead:
       "Adjustable voltage:": "besides the fixed steps a charger can offer a voltage the device tunes: PPS (Programmable Power Supply) and AVS (Adjustable Voltage Supply)."
   - heading: USB PD versions
