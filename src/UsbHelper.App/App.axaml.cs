@@ -58,6 +58,7 @@ public partial class App : Application
             if (screenshot == null)
             {
                 FollowColorMode(viewModel.Settings);
+                FollowAppIcon(viewModel.Settings);
             }
             var window = new MainWindow { DataContext = viewModel };
             desktop.MainWindow = window;
