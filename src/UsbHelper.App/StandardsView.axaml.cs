@@ -557,15 +557,14 @@ public partial class StandardsView : UserControl
         Wire(canvas, 52, 110, 8, Setup);
         if (data)
         {
-            Wire(canvas, 110, 110, 24, null, Gold);
             Wire(canvas, 100, 110, 9, Usb2);
             Wire(canvas, 120, 110, 9, Usb2);
         }
         if (fast)
         {
             Wire(canvas, 168, 110, 8, Setup);
-            Wire(canvas, 82, 76, 7, Extra);
-            Wire(canvas, 138, 144, 7, Extra);
+            Wire(canvas, 110, 80, 7, Extra);
+            Wire(canvas, 110, 140, 7, Extra);
             foreach (var (x, y) in new[] { (159.0, 61.0), (61.0, 61.0), (61.0, 159.0), (159.0, 159.0) })
             {
                 Wire(canvas, x, y, 23, null);
@@ -618,7 +617,7 @@ public partial class StandardsView : UserControl
             Part("Without the chip", Ends(false), "Fine for USB 2.0 up to 3 A, which is 60 W."),
             Part("With the chip (e-marker)", Ends(true), "Needed for more than 3 A and in every full-featured cable.")),
         Table("*,2*,2*",
-            ["", "Without", "With"],
+            ["USB-C to USB-C cable", "Without", "With"],
             ["Current", "At most 3 A", "Up to 5 A, if the chip says so"],
             ["USB PD power", "At most 60 W", "Up to 100 W, or 240 W with an Extended Power Range cable"],
             ["USB 3.2 and USB4 speed", "No", "Yes, in a full-featured cable"],
@@ -632,9 +631,9 @@ public partial class StandardsView : UserControl
         Text("Cut through, not to scale", "title"),
         Legend(),
         Parts(3,
-            Part("Power only", Cut(false, false), "Power, ground and CC. Only on a cable fixed to its device."),
-            Part("USB 2.0", Cut(true, false), "Adds one twisted pair for USB 2.0. A marked one also has a VCONN wire."),
-            Part("Full-featured", Cut(true, true), "Adds four fast pairs, two sideband wires and VCONN.")),
+            Part("Power only", Cut(false, false), "Power, ground and CC. Only on a cable fixed to a device that is not a charger."),
+            Part("USB 2.0", Cut(true, false), "Adds one twisted pair for USB 2.0. A marked one may also have a VCONN wire."),
+            Part("Full-featured", Cut(true, true), "Adds four fast pairs and two sideband wires. It may also have a VCONN wire.")),
         Text("How a pair of wires is built", "title"),
         Parts(3,
             Part("Plain twisted pair", Pair(false, false), "What the USB 2.0 wires in a USB-C cable typically are: unshielded."),
