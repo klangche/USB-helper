@@ -351,7 +351,7 @@ sections:
       - title: One chip in the cable
         picture: plug-one
         width: 720
-        note: The wire that powers the chip (VCONN, drawn in amber) runs through the cable, so either end can power it. Answers as SOP′.
+        note: The wire that powers the chip (VCONN) runs through the cable, so either end can power it. Answers as SOP′.
   - parts:
       per row: 1
       items:
@@ -366,7 +366,7 @@ sections:
         picture: plug-two
         width: 720
         note: Active cables can have a second one. One answers as SOP′ and the other as SOP″.
-  - text: Each cable is cut open in one short place to show its wires. VCONN is the thick amber one in the middle.
+  - text: Where VCONN runs through the cable, each plug head has one wire more.
   - text: SOP′ and SOP″ are the two addresses a charger or computer can use to talk to the cable. USB Power Delivery does not call them master and slave.
   - lead:
       "Which to choose:": "the marked cable is the better one and the one to buy when in doubt: it is required above 60 W and for fast data. For USB 2.0 and charging up to 60 W, a cable without the chip is within the specification."
