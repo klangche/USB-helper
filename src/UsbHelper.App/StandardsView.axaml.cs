@@ -62,7 +62,9 @@ public partial class StandardsView : UserControl
     {
         var stack = new StackPanel { Spacing = 8 };
         // The headline says where in "Go to section" this is (owner 2026-12-27).
-        stack.Children.Add(Text(group == jump ? group : $"{group} · {jump}", "head"));
+        var where = Text(group == jump ? group : $"{group} · {jump}", "head");
+        where.Classes.Add("where");
+        stack.Children.Add(where);
         stack.Children.Add(Text(title, "title"));
         stack.Children.AddRange(body);
         var from = new WrapPanel();
@@ -140,11 +142,11 @@ public partial class StandardsView : UserControl
     {
         var list = (StackPanel)((ScrollViewer)SearchPanel.Children[1]).Content!;
         list.Children.Clear();
-        var texts = sections.Select(each => (IReadOnlyList<TextBlock>)[.. each.Card.GetLogicalDescendants().OfType<TextBlock>()]).ToList();
-        var hits = StandardsSearch.Find([.. texts.Select(blocks => (IReadOnlyList<string>)[.. blocks.Select(Words)])], query);
+        var texts = sections.Select(each => Passages(each.Card).ToList()).ToList();
+        var hits = StandardsSearch.Find([.. texts.Select(passages => (IReadOnlyList<string>)[.. passages.Select(passage => passage.Text)])], query);
         foreach (var hit in hits)
         {
-            var block = texts[hit.Section][hit.Passage];
+            var (block, text) = texts[hit.Section][hit.Passage];
             var row = new Button
             {
                 HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -154,7 +156,7 @@ public partial class StandardsView : UserControl
                     Children =
                     {
                         new TextBlock { Text = sections[hit.Section].Name, FontWeight = FontWeight.SemiBold },
-                        new TextBlock { Text = Words(block), FontSize = 12, Opacity = 0.7, MaxLines = 2, TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis },
+                        new TextBlock { Text = text, FontSize = 12, Opacity = 0.7, MaxLines = 2, TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis },
                     },
                 },
             };
@@ -168,6 +170,25 @@ public partial class StandardsView : UserControl
         if (hits.Count == 0 && !string.IsNullOrWhiteSpace(query))
         {
             list.Children.Add(new TextBlock { Text = "Nothing found", Opacity = 0.7 });
+        }
+    }
+
+    // What is searched: each paragraph, and each table row as one, so words in its cells count as side by side. The small
+    // "where you are" line is left out.
+    private static IEnumerable<(Control Place, string Text)> Passages(Control card)
+    {
+        var rows = new HashSet<Control>();
+        foreach (var block in card.GetLogicalDescendants().OfType<TextBlock>().Where(block => !block.Classes.Contains("where")))
+        {
+            var row = block.GetLogicalAncestors().OfType<Border>().FirstOrDefault(border => border.Classes.Contains("row"));
+            if (row == null)
+            {
+                yield return (block, Words(block));
+            }
+            else if (rows.Add(row))
+            {
+                yield return (row, string.Join("  ", row.GetLogicalDescendants().OfType<TextBlock>().Select(Words).Where(text => text.Length > 0)));
+            }
         }
     }
 
