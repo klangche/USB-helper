@@ -13,7 +13,7 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <!-- The exe icon on Windows; on every system Avalonia makes it each window's icon. Assets/make-icon.sh generates it from the SVG. -->
+    <!-- The exe icon on Windows; on every system Avalonia makes it each window's icon. Assets/make-icons.sh generates it from the SVG. -->
     <ApplicationIcon>Assets\usb-helper.ico</ApplicationIcon>
     <!-- Published builds are compiled ahead of time, so the app starts without waiting for the JIT compiler. -->
     <PublishReadyToRun>true</PublishReadyToRun>

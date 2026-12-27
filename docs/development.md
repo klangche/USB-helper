@@ -80,12 +80,15 @@ a code, and never put one in an issue, pull request or test.
   `.msi` finds the installed one. `release.yml` installs, upgrades and
   uninstalls every `.msi` it builds as a check. `release/msi-version.sh` maps
   release versions to MSI versions, tested by `release/msi-version.test.sh`.
-- `src/UsbHelper.App/Assets`: the app icon. `usb-helper.svg` is the source;
-  `usb-helper.ico` (16 to 256 pixels) is generated from it and is the exe icon
-  (`ApplicationIcon`), which Avalonia also uses for every window. After changing
-  the SVG, run `src/UsbHelper.App/Assets/make-icon.sh` (needs `rsvg-convert` from
-  librsvg and ImageMagick's `convert`; on Windows in WSL or Git Bash) and commit
-  both files.
+- `src/UsbHelper.App/Assets`: the app icon. `usb-helper.svg` is the source
+  every icon is made from, with `usb-helper-small.svg` for 48 pixels and
+  smaller; both have named layers for drawing programs. `usb-helper-macos.svg`
+  is generated, so do not edit it. After changing a source, run `src/UsbHelper.App/Assets/make-icons.sh` (needs
+  `rsvg-convert` from librsvg, ImageMagick's `convert` and `python3`; on Windows
+  in WSL) and commit what it writes: the Mac SVG, `usb-helper.ico` (16 to 256
+  pixels; the exe icon, which Avalonia also uses for every window),
+  `usb-helper.icns` (macOS app and `.dmg`), and the `.msi` pictures and Store
+  logos in `installer/`. Linux installs `usb-helper.svg` itself.
 - `src/UsbHelper.Starter`: `USB-helper.exe` at the top of the zip and the
   install folder (#130), compiled with NativeAOT (its compiler packages are
   pinned in the project; update both pins together). It starts

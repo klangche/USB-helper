@@ -1,1 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><!-- The "usb" icon from Font Awesome Free 7 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0) Copyright Fonticons, Inc. Changed for USB-helper: square 640x640 view box, filled white. --><path fill="#FFFFFF" d="M633.5 320C633.5 323.1 631.8 326.1 629 327.5L539.9 381C538.5 381.8 537.1 382.4 535.4 382.4C534 382.4 532.3 382.1 530.9 381.3C528.1 379.6 526.4 376.8 526.4 373.5L526.4 337.9L295.7 337.9C321 377.5 336.2 444.8 365.3 444.8L392 444.8L392 418C392 413 395.9 409.1 400.9 409.1L490 409.1C495 409.1 498.9 413 498.9 418L498.9 507.1C498.9 512.1 495 516 490 516L400.9 516C395.9 516 392 512.1 392 507.1L392 480.4L365.3 480.4C289.9 480.4 284.2 337.9 240.6 337.9L140.3 337.9C132.2 368.5 104.4 391.4 71.3 391.4C32 391.3 0 359.3 0 320C0 280.7 32 248.7 71.3 248.7C104.4 248.7 132.3 271.5 140.3 302.2C179.4 302.2 184.2 311.7 214.9 241.8C255 152.7 273 159.7 323.8 159.7C331.3 138.8 350.8 124.1 374.2 124.1C403.7 124.1 427.7 148 427.7 177.6C427.7 207.2 403.8 231.1 374.2 231.1C350.8 231.1 331.3 216.3 323.8 195.5L294 195.5C264.9 195.5 249.7 262.9 224.4 302.4L526.5 302.4L526.5 266.8C526.5 263.5 528.2 260.7 531 259C533.8 257.3 537.4 257.6 539.9 259.3L629 312.8C631.8 313.9 633.5 316.9 633.5 320z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 1024 1024">
+<!-- THE SOURCE of every app icon (larger than 48 pixels). After a change run make-icons.sh in this folder. -->
+<!-- Edit by hand: colours are the #... values; line thickness is stroke-width, dot size is r. Each layer below has its name. -->
+<defs>
+  <linearGradient id="g" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EEF2FA"/></linearGradient>
+</defs>
+<g id="tile" transform="translate(512 512) scale(1) translate(-512 -512)">
+<g id="art" transform="translate(16.516129 16.516129) scale(1.935484)">
+  <g id="background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="8" y="8" width="496" height="496" rx="112" fill="url(#g)"/>
+    <rect x="10" y="10" width="492" height="492" rx="110" fill="none" stroke="#8A93A6" stroke-opacity="0.35" stroke-width="4"/>
+  </g>
+  <g id="grey-lines" inkscape:groupmode="layer" inkscape:label="grey lines">
+    <path d="M76 136H436" stroke="#D9DCE2" stroke-width="26" stroke-linecap="round" fill="none"/>
+    <path d="M76 256H436" stroke="#D9DCE2" stroke-width="26" stroke-linecap="round" fill="none"/>
+    <path d="M76 376H436" stroke="#D9DCE2" stroke-width="26" stroke-linecap="round" fill="none"/>
+  </g>
+  <g id="orange-dots" inkscape:groupmode="layer" inkscape:label="orange dots">
+    <circle cx="308" cy="56" r="10.00" fill="#EF6C00"/>
+    <circle cx="308" cy="96" r="10.00" fill="#EF6C00"/>
+    <circle cx="308" cy="136" r="10.00" fill="#EF6C00"/>
+    <circle cx="308" cy="176" r="10.00" fill="#EF6C00"/>
+    <circle cx="308" cy="216" r="10.00" fill="#EF6C00"/>
+    <circle cx="308" cy="256" r="10.00" fill="#EF6C00"/>
+    <circle cx="308" cy="296" r="10.00" fill="#EF6C00"/>
+    <circle cx="308" cy="336" r="10.00" fill="#EF6C00"/>
+    <circle cx="308" cy="376" r="10.00" fill="#EF6C00"/>
+    <circle cx="308" cy="416" r="10.00" fill="#EF6C00"/>
+    <circle cx="308" cy="456" r="10.00" fill="#EF6C00"/>
+  </g>
+  <g id="row-1" inkscape:groupmode="layer" inkscape:label="row 1">
+    <path d="M76 136H116" stroke="#2E7D32" stroke-width="26" stroke-linecap="round" fill="none"/>
+    <circle cx="164.0" cy="136" r="11.00" fill="#00A6C8"/>
+    <circle cx="116" cy="136" r="32.00" fill="#2E7D32"/>
+    <circle cx="216" cy="136" r="27.00" fill="#FFFFFF" stroke="#00A6C8" stroke-width="18"/>
+  </g>
+  <g id="row-2" inkscape:groupmode="layer" inkscape:label="row 2">
+    <path d="M76 256H152" stroke="#2E7D32" stroke-width="26" stroke-linecap="round" fill="none"/>
+    <circle cx="200.0" cy="256" r="11.00" fill="#00A6C8"/>
+    <circle cx="152" cy="256" r="32.00" fill="#2E7D32"/>
+    <circle cx="252" cy="256" r="27.00" fill="#FFFFFF" stroke="#00A6C8" stroke-width="18"/>
+  </g>
+  <g id="row-3" inkscape:groupmode="layer" inkscape:label="row 3">
+    <path d="M76 376H308" stroke="#EF6C00" stroke-width="26" stroke-linecap="round" fill="none"/>
+    <circle cx="356.0" cy="376" r="11.00" fill="#EF6C00"/>
+    <circle cx="308" cy="376" r="32.00" fill="#EF6C00"/>
+    <circle cx="408" cy="376" r="27.00" fill="#FFFFFF" stroke="#EF6C00" stroke-width="18"/>
+  </g>
+</g>
+</g>
+</svg>

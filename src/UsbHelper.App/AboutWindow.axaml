@@ -10,10 +10,7 @@
 
   <StackPanel Margin="16" Spacing="10">
     <StackPanel Orientation="Horizontal" Spacing="12">
-      <!-- The app icon (#103) is white, so it sits on a dark tile to show in the light theme too. -->
-      <Border Background="#202020" CornerRadius="6" Padding="8">
-        <Image Source="/Assets/usb-helper.ico" Width="48" Height="48" />
-      </Border>
+      <Image Source="/Assets/usb-helper.ico" Width="64" Height="64" />
       <StackPanel VerticalAlignment="Center" Spacing="2">
         <TextBlock Text="{Binding Name}" FontSize="20" FontWeight="SemiBold" />
         <app:VersionLine />

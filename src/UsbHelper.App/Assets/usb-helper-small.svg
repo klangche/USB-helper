@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 1024 1024">
+<!-- THE SOURCE of the app icon at 48 pixels and smaller: thicker lines, bigger and fewer dots. -->
+<defs>
+  <linearGradient id="g" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EEF2FA"/></linearGradient>
+</defs>
+<g id="tile" transform="translate(512 512) scale(1) translate(-512 -512)">
+<g id="art" transform="translate(16.516129 16.516129) scale(1.935484)">
+  <g id="background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="8" y="8" width="496" height="496" rx="112" fill="url(#g)"/>
+    <rect x="10" y="10" width="492" height="492" rx="110" fill="none" stroke="#8A93A6" stroke-opacity="0.35" stroke-width="4"/>
+  </g>
+  <g id="grey-lines" inkscape:groupmode="layer" inkscape:label="grey lines">
+    <path d="M72 130H440" stroke="#D9DCE2" stroke-width="44" stroke-linecap="round" fill="none"/>
+    <path d="M72 256H440" stroke="#D9DCE2" stroke-width="44" stroke-linecap="round" fill="none"/>
+    <path d="M72 382H440" stroke="#D9DCE2" stroke-width="44" stroke-linecap="round" fill="none"/>
+  </g>
+  <g id="orange-dots" inkscape:groupmode="layer" inkscape:label="orange dots">
+    <circle cx="292" cy="64" r="17.00" fill="#EF6C00"/>
+    <circle cx="292" cy="193" r="17.00" fill="#EF6C00"/>
+    <circle cx="292" cy="319" r="17.00" fill="#EF6C00"/>
+    <circle cx="292" cy="448" r="17.00" fill="#EF6C00"/>
+  </g>
+  <g id="row-1" inkscape:groupmode="layer" inkscape:label="row 1">
+    <path d="M72 130H96" stroke="#2E7D32" stroke-width="44" stroke-linecap="round" fill="none"/>
+    <circle cx="151.5" cy="130" r="11.00" fill="#00A6C8"/>
+    <circle cx="96" cy="130" r="40.00" fill="#2E7D32"/>
+    <circle cx="208" cy="130" r="30.00" fill="#FFFFFF" stroke="#00A6C8" stroke-width="22"/>
+  </g>
+  <g id="row-2" inkscape:groupmode="layer" inkscape:label="row 2">
+    <path d="M72 256H124" stroke="#2E7D32" stroke-width="44" stroke-linecap="round" fill="none"/>
+    <circle cx="179.5" cy="256" r="11.00" fill="#00A6C8"/>
+    <circle cx="124" cy="256" r="40.00" fill="#2E7D32"/>
+    <circle cx="236" cy="256" r="30.00" fill="#FFFFFF" stroke="#00A6C8" stroke-width="22"/>
+  </g>
+  <g id="row-3" inkscape:groupmode="layer" inkscape:label="row 3">
+    <path d="M72 382H292" stroke="#EF6C00" stroke-width="44" stroke-linecap="round" fill="none"/>
+    <circle cx="355.5" cy="382" r="11.00" fill="#EF6C00"/>
+    <circle cx="292" cy="382" r="40.00" fill="#EF6C00"/>
+    <circle cx="420" cy="382" r="30.00" fill="#FFFFFF" stroke="#EF6C00" stroke-width="22"/>
+  </g>
+</g>
+</g>
+</svg>
