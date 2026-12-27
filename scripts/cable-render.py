@@ -427,58 +427,123 @@ def chip(x, side):
     strands([[Vector((x - half * 0.6, half * 0.6, 0.139)), Vector((x - half * 0.6, half * 0.6, 0.142))]], side * 0.045, material("dot", "#8C9096", 0.0, 0.5), 6)
 
 
-def plug(marked, mouth=True):
-    """A USB-C plug opened from above: metal nose at -x, the circuit board in its moulded housing, the cable end at +x."""
-    body = material("overmould", "#2B2E34", 0.0, 0.45, 0.1, 40)
-    metal = material("shellmetal", (0.62, 0.63, 0.65, 1), 1.0, 0.3, 0.02, 200)
-    nose(-2.15, -0.92, 1.06, 0.34, 0.04, metal)
-    block(-2.0, -0.95, -0.34, 0.34, -0.035, 0.035, material("tongue", "#14151A", 0.0, 0.4), 0.02)
-    if mouth:
+def mesh_object(mesh, name, skin, sharp=35):
+    bmesh.ops.recalc_face_normals(mesh, faces=mesh.faces)
+    data = bpy.data.meshes.new(name)
+    mesh.to_mesh(data)
+    mesh.free()
+    data.materials.append(skin)
+    for face in data.polygons:
+        face.use_smooth = True
+    data.set_sharp_from_angle(angle=math.radians(sharp))
+    made = bpy.data.objects.new(name, data)
+    bpy.context.collection.objects.link(made)
+    return made
+
+
+def loft(stations, skin, name="loft", segments=96):
+    """A solid moulded along x: each station is (x, half width, half height, squareness), its section a superellipse."""
+    mesh = bmesh.new()
+    rings = []
+    for x, w, h, n in stations:
+        ring_points = []
+        for i in range(segments):
+            angle = TAU * i / segments
+            c, d = math.cos(angle), math.sin(angle)
+            ring_points.append(mesh.verts.new((x, w * math.copysign(abs(c) ** (2 / n), c), h * math.copysign(abs(d) ** (2 / n), d))))
+        rings.append(ring_points)
+    for first, second in zip(rings, rings[1:]):
+        for i in range(segments):
+            mesh.faces.new((first[i], first[(i + 1) % segments], second[(i + 1) % segments], second[i]))
+    mesh.faces.new(list(reversed(rings[0])))
+    mesh.faces.new(rings[-1])
+    return mesh_object(mesh, name, skin)
+
+
+def overmould():
+    return material("overmould", "#24272E", 0.0, 0.36, 0.045, 130, 0.15)
+
+
+def rounded(x0, x1, w, h, n, soft=0.07):
+    """Stations of a body from x0 to x1 whose two ends are rounded off."""
+    edge = [(0.0, 1 - soft / w), (0.15, 1 - soft * 0.45 / w), (0.45, 1 - soft * 0.13 / w), (1.0, 1.0)]
+    front = [(x0 + soft * t, w * k, h * (1 - (1 - k) * w / h), n) for t, k in edge]
+    back = [(x1 - soft * t, w * k, h * (1 - (1 - k) * w / h), n) for t, k in reversed(edge)]
+    return front + back
+
+
+def plug(marked):
+    """A USB-C plug opened from above, in the proportions of a real one: metal end at -x, board inside, cable at +x."""
+    metal = material("shellmetal", (0.68, 0.69, 0.71, 1), 1.0, 0.24, 0.012, 300)
+    dark = material("inner", "#101115", 0.0, 0.5)
+    nose(-1.9, -0.98, 1.08, 0.34, 0.035, metal)
+    nose(-1.05, -0.96, 1.16, 0.42, 0.06, metal)  # the collar where it enters the moulding
+    # The mouth: a slot for the socket's tongue, with a row of contacts above and below it.
+    for level in (-1, 1):
+        block(-1.86, -1.0, -0.36, 0.36, level * 0.1 - 0.022, level * 0.1 + 0.022, dark, 0.012)
         for k in range(12):
-            y = -0.3 + k * 0.6 / 11
-            block(-1.96, -1.5, y - 0.016, y + 0.016, 0.03, 0.045, gold(), 0.004)
-    # The housing: a floor, two side walls that step down at the front, and the two ends.
-    block(-0.98, 0.95, -0.72, 0.72, -0.34, -0.14, body, 0.09)
-    for edge in (-1, 1):
-        block(-0.98, 0.95, edge * 0.72 - 0.15, edge * 0.72 + 0.0 if edge > 0 else edge * 0.72 + 0.15, -0.3, 0.13 if edge < 0 else 0.3, body, 0.07)
-    block(-1.0, -0.84, -0.72, 0.72, -0.3, -0.03, body, 0.06)
-    block(0.8, 1.05, -0.72, 0.72, -0.3, 0.12, body, 0.09)
-    # The board, its solder pads, the chip and a few small parts around it.
-    block(-1.0, 0.62, -0.53, 0.53, -0.05, 0.035, material("board", "#0F5B3A", 0.0, 0.38, 0.06, 120), 0.008)
+            y = -0.31 + k * 0.62 / 11
+            block(-1.83, -1.35, y - 0.015, y + 0.015, level * 0.078 - 0.008, level * 0.078 + 0.008, gold(), 0.004)
+    block(-1.12, -1.0, -0.46, 0.46, -0.12, 0.12, dark, 0.03)
+    for y in (-0.27, 0.27):
+        block(-1.55, -1.3, y - 0.055, y + 0.055, 0.166, 0.173, dark, 0.003)  # the two latch windows
+
+    body = loft(rounded(-1.0, 1.32, 0.8, 0.42, 4.2), overmould(), "body")
+    opening = block(-0.86, 1.14, -0.645, 0.645, -0.14, 1.0, material("cavity", "#1A1C21", 0.0, 0.55), 0.17)
+    opening.hide_render = True
+    opening.hide_viewport = True
+    cut = body.modifiers.new("open", "BOOLEAN")
+    cut.object = opening
+    cut.operation = "DIFFERENCE"
+    cut.solver = "EXACT"
+    soften = body.modifiers.new("bevel", "BEVEL")
+    soften.width, soften.segments, soften.limit_method = 0.028, 4, "ANGLE"
+
+    # The board with its traces and solder pads, the chip and a few small parts around it.
+    board = material("board", "#0C4F36", 0.0, 0.3, 0.02, 200, 0.4)
+    trace = material("trace", "#1C7A55", 0.35, 0.32)
+    block(-1.0, 0.78, -0.55, 0.55, -0.075, 0.015, board, 0.012)
     for k in range(5):
-        y = -0.36 + k * 0.18
-        block(0.38, 0.56, y - 0.045, y + 0.045, 0.03, 0.045, gold(), 0.004)
-    for k in range(7):
-        y = -0.36 + k * 0.12
-        block(-0.96, -0.82, y - 0.032, y + 0.032, 0.03, 0.045, gold(), 0.004)
+        y = -0.34 + k * 0.17
+        block(0.46, 0.68, y - 0.042, y + 0.042, 0.012, 0.028, gold(), 0.006)
+        strands([[Vector((0.47, y, 0.015)), Vector((0.3, y, 0.015)), Vector((0.14, y * 0.62, 0.015)), Vector((0.02, y * 0.62, 0.015))]], 0.008, trace, 2)
+    for k in range(9):
+        y = -0.4 + k * 0.1
+        strands([[Vector((-0.96, y, 0.015)), Vector((-0.8, y, 0.015)), Vector((-0.66, y * 0.55, 0.015)), Vector((-0.45, y * 0.55, 0.015))]], 0.007, trace, 2)
+        block(-0.96, -0.86, y - 0.028, y + 0.028, 0.012, 0.026, gold(), 0.004)
     if marked:
-        chip(-0.22, 0.46)
+        chip(-0.2, 0.5)
     else:
         for k in range(6):
-            block(-0.36, -0.08, -0.14 + k * 0.056, -0.115 + k * 0.056, 0.03, 0.04, gold(), 0.003)
-    for x, y in ((-0.64, -0.36), (-0.64, 0.32), (0.16, -0.37), (0.16, 0.35), (-0.62, -0.02)):
-        block(x - 0.07, x + 0.07, y - 0.038, y + 0.038, 0.035, 0.085, material("part", "#8A6A45", 0.0, 0.4), 0.008)
+            block(-0.34, -0.06, -0.15 + k * 0.06, -0.122 + k * 0.06, 0.012, 0.022, gold(), 0.003)
+    for x, y in ((-0.64, -0.38), (-0.64, 0.34), (0.2, -0.41), (0.2, 0.39), (-0.66, -0.01), (0.24, 0.0)):
+        block(x - 0.062, x + 0.062, y - 0.034, y + 0.034, 0.015, 0.068, material("part", "#7A5C3C", 0.0, 0.35), 0.01)
         for end in (-1, 1):
-            block(x + end * 0.07 - 0.018, x + end * 0.07 + 0.018, y - 0.042, y + 0.042, 0.033, 0.09, tin(), 0.008)
+            block(x + end * 0.062 - 0.018, x + end * 0.062 + 0.018, y - 0.038, y + 0.038, 0.013, 0.073, tin(), 0.01)
 
 
-def cable(x0, x1, radius=0.34):
-    """The jacket leaving the plug, with a short strain relief."""
-    skin = material("overmould", "#2B2E34", 0.0, 0.45, 0.1, 40)
-    shell(x0, x1, radius * 0.86, 0.0, skin, 0.03)
-    for k in range(4):
-        shell(x0 + k * 0.17, x0 + k * 0.17 + 0.11, radius * (1.06 - k * 0.045), 0.0, skin, 0.035)
+def cable(x0, x1, radius=0.3):
+    """The strain relief, tapering with soft ribs, and the jacket leaving it."""
+    stations = []
+    length = 0.72
+    for i in range(61):
+        t = i / 60
+        rib = 0.022 * max(0.0, math.sin(t * TAU * 4)) ** 0.6 * (1 - t * 0.6)
+        r = radius * (1.32 - 0.32 * t) + rib
+        stations.append((x0 + length * t, r, r, 2.0))
+    loft(stations, overmould(), "relief")
+    loft([(x0 + length - 0.02, radius, radius, 2.0), (x1, radius, radius, 2.0)], overmould(), "jacket")
 
 
 def emarker():
     """One plug in close-up: the five wires of a marked USB 2.0 cable soldered to the board beside the chip."""
     plug(True)
     for k, colour in enumerate(("#3A3F47", "#0062CC", "#D98A0B", "#4D9BF0", "#E5484D")):
-        y = -0.36 + k * 0.18
-        path = [Vector((0.47, y, 0.075)), Vector((0.62, y, 0.11)), Vector((0.78, y * 0.82, 0.14)), Vector((0.95, y * 0.55, 0.11)), Vector((1.25, y * 0.4, 0.0))]
-        strands([[path[0], path[1]]], 0.026, tin(), 4)
-        strands([path[1:]], 0.052, plastic(colour), 6)
-    cable(1.05, 14.0)
+        y = -0.34 + k * 0.17
+        points = [Vector((0.56, y, 0.06)), Vector((0.74, y, 0.085)), Vector((0.95, y * 0.72, 0.09)), Vector((1.14, y * 0.42, 0.04)), Vector((1.4, y * 0.36, 0.0))]
+        strands([[Vector((0.54, y, 0.03)), points[0], points[1]]], 0.022, tin(), 4)
+        strands([points[1:]], 0.05, plastic(colour), 8)
+    cable(1.28, 14.0)
 
 
 def setup(left, right, through):
@@ -489,16 +554,17 @@ def setup(left, right, through):
     def end(sign, marked):
         before = set(bpy.data.objects)
         plug(marked)
+        cable(1.28, 2.0, 0.27)
+        turn = Matrix.Rotation(math.pi, 4, "Z") if sign > 0 else Matrix.Identity(4)
         for made in set(bpy.data.objects) - before:
-            made.matrix_world = Matrix.Translation((sign * 3.3, 0, 0)) @ (Matrix.Rotation(math.pi, 4, "Z") if sign > 0 else Matrix.Identity(4)) @ made.matrix_world
+            made.matrix_world = Matrix.Translation((sign * 3.05, 0, 0)) @ turn @ made.matrix_world
 
     end(-1, left)
     end(1, right)
-    jacket_skin = material("overmould", "#2B2E34", 0.0, 0.45, 0.1, 40)
     # The cable between them, its upper half taken away so the wire inside shows.
     mesh = bmesh.new()
     rings = []
-    for x, r in ((-2.3, 0.34), (2.3, 0.34), (2.3, 0.27), (-2.3, 0.27)):
+    for x, r in ((-1.1, 0.27), (1.1, 0.27), (1.1, 0.205), (-1.1, 0.205)):
         rings.append([mesh.verts.new((x, r * math.cos(math.pi + a * math.pi / 40), r * math.sin(math.pi + a * math.pi / 40))) for a in range(41)])
     for i in range(4):
         first, second = rings[i], rings[(i + 1) % 4]
@@ -506,23 +572,17 @@ def setup(left, right, through):
             mesh.faces.new((first[a], first[a + 1], second[a + 1], second[a]))
     for a in (0, 40):
         mesh.faces.new([rings[i][a] for i in range(4)])
-    bmesh.ops.recalc_face_normals(mesh, faces=mesh.faces)
-    data = bpy.data.meshes.new("trough")
-    mesh.to_mesh(data)
-    mesh.free()
-    data.materials.append(jacket_skin)
-    made = bpy.data.objects.new("trough", data)
-    bpy.context.collection.objects.link(made)
+    mesh_object(mesh, "trough", overmould())
     wire = plastic("#F5A623")
     if through:
-        strands([[Vector((-2.8, 0, -0.02)), Vector((2.8, 0, -0.02))]], 0.085, wire, 8)
+        strands([[Vector((-2.5, 0, -0.03)), Vector((2.5, 0, -0.03))]], 0.07, wire, 8)
     elif through is not None:
         for sign in (-1, 1):
-            strands([[Vector((sign * 2.8, 0, -0.02)), Vector((sign * 0.95, 0, -0.02))]], 0.085, wire, 8)
+            strands([[Vector((sign * 2.5, 0, -0.03)), Vector((sign * 0.42, 0, -0.03))]], 0.07, wire, 8)
 
 
-PLUG_VIEW = (-0.52, -0.62, 0.58)
-TOP_VIEW = (0.0, -0.45, 0.9)
+PLUG_VIEW = (-0.5, -0.56, 0.66)
+TOP_VIEW = (0.0, -0.5, 0.87)
 SETUPS = {
     "plug-plain": lambda: setup(False, False, None),
     "plug-one": lambda: setup(True, False, True),
@@ -541,11 +601,11 @@ PICTURES = {
     "twisted": (pair_twisted, (420, 252), (-0.3, 0, 0), 4.3),
     "shielded": (pair_shielded, (420, 252), (0.0, 0, 0), 4.6),
     "micro-coax": (pair_coax, (420, 252), (0.0, 0, 0), 4.2),
-    "emarker": (emarker, (1000, 620), (-0.1, 0, -0.05), 5.3),
-    "plug-plain": (SETUPS["plug-plain"], (1000, 220), (0.0, 0, 0), 11.6),
-    "plug-one": (SETUPS["plug-one"], (1000, 220), (0.0, 0, 0), 11.6),
-    "plug-each": (SETUPS["plug-each"], (1000, 220), (0.0, 0, 0), 11.6),
-    "plug-two": (SETUPS["plug-two"], (1000, 220), (0.0, 0, 0), 11.6),
+    "emarker": (emarker, (1000, 620), (0.05, 0, -0.02), 5.0),
+    "plug-plain": (SETUPS["plug-plain"], (1000, 250), (0.0, 0, 0), 10.3),
+    "plug-one": (SETUPS["plug-one"], (1000, 250), (0.0, 0, 0), 10.3),
+    "plug-each": (SETUPS["plug-each"], (1000, 250), (0.0, 0, 0), 10.3),
+    "plug-two": (SETUPS["plug-two"], (1000, 250), (0.0, 0, 0), 10.3),
 }
 
 
