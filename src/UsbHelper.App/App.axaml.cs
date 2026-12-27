@@ -187,8 +187,8 @@ public partial class App : Application
             UpdateKind.Linux => $"Linux app; updates open the release page: {cannotInstall}",
             _ => "Portable; updates open the release page",
         });
-        // A downloaded AppImage gets its own app menu entry and icon (#1321).
-        if (kind == UpdateKind.Linux && LinuxInstall.AppImage is { } image)
+        // A downloaded AppImage gets its own app menu entry and icon (#1321). A screenshot run (not welcome) writes nothing.
+        if (welcome && kind == UpdateKind.Linux && LinuxInstall.AppImage is { } image)
         {
             try
             {

@@ -18,13 +18,19 @@ public static class LinuxMenuEntry
     public static bool Write(string appImage, string icon, string dataHome)
     {
         var entry = Path.Combine(dataHome, "applications", "usb-helper.desktop");
-        if (File.Exists(entry) && !File.ReadLines(entry).Contains(Marker))
+        var ours = File.Exists(entry);
+        if (ours && !File.ReadLines(entry).Contains(Marker))
         {
             return false;
         }
         var icons = Path.Combine(dataHome, "icons", "hicolor", "scalable", "apps");
         Directory.CreateDirectory(icons);
-        File.Copy(icon, Path.Combine(icons, "usb-helper.svg"), overwrite: true);
+        // An icon that stands there without our entry is someone else's; a link is never written through.
+        var copy = new FileInfo(Path.Combine(icons, "usb-helper.svg"));
+        if (copy.LinkTarget == null && (ours || !copy.Exists))
+        {
+            File.Copy(icon, copy.FullName, overwrite: true);
+        }
         Directory.CreateDirectory(Path.GetDirectoryName(entry)!);
         // Written beside and renamed over, and the theme folder's time changed, so a running desktop reads both again.
         File.WriteAllText(entry + ".new", Text(appImage));

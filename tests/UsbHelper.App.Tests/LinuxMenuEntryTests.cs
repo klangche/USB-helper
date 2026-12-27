@@ -40,6 +40,18 @@ public sealed class LinuxMenuEntryTests : IDisposable
     }
 
     [Fact]
+    public void AnIconTheAppDidNotWriteStays()
+    {
+        var icon = Path.Combine(folder, "data", "icons", "hicolor", "scalable", "apps", "usb-helper.svg");
+        Directory.CreateDirectory(Path.GetDirectoryName(icon)!);
+        File.WriteAllText(icon, "mine");
+
+        Assert.True(Write("/home/a/USB-helper.AppImage"));
+
+        Assert.Equal("mine", File.ReadAllText(icon));
+    }
+
+    [Fact]
     public void ReservedCharactersInThePathAreEscaped() =>
         Assert.Contains("Exec=\"/a b/100%%/\\\\$x\"\n", LinuxMenuEntry.Text("/a b/100%/$x"));
 }
