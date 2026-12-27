@@ -332,6 +332,8 @@ when none is entered). The parts:
 - `tree` (inside `setup.json`, owner 2026-12-17): the tree as text, as File > Copy tree as text gives it. With
   "Tree" unticked it is left out; "Tree" alone, without the setup, gives a `tree.txt`.
 - `screenshot.png`: the main window as shown.
+- `usb-standards.pdf`: the USB standards page. Alone, it is saved as
+  `usb-standards_<date>_<time>.pdf`.
 - `log` (inside `setup.json`): the log; "Log" alone, without the setup, gives a `log.txt`. The file still loads for Compare.
 - `diagnostics.json` (zip only): the raw data of this computer from read-only
   system commands (no administrator rights), in named `sections` (`system`,

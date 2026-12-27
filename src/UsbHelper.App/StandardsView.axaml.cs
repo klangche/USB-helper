@@ -582,7 +582,8 @@ public partial class StandardsView : UserControl
         },
     };
 
-    private static Rectangle Line() => new() { Width = 2, Height = 16, Fill = Brushes.Gray, HorizontalAlignment = HorizontalAlignment.Center };
+    // A Border, not a shape: the PDF draws boxes.
+    private static Border Line() => new() { Width = 2, Height = 16, Background = Brushes.Gray, HorizontalAlignment = HorizontalAlignment.Center };
 
     private static IEnumerable<Control> Usb4Routers()
     {
