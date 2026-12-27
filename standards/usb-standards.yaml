@@ -110,10 +110,10 @@ sections:
       items:
       - title: Plug one way up
         plug in socket: one way up
-        note: The plug's pair meets the socket's A6 and A7.
+        note: "The socket's face: the plug's pair meets A6 and A7. B7 and B6 are not used."
       - title: Plug turned over
         plug in socket: turned over
-        note: The same pair now meets the socket's B6 and B7.
+        note: The same pair now meets B6 and B7. A6 and A7 are not used.
   - heading: "The extra pins B6 and B7: three levels"
   - parts:
       per row: 3
@@ -163,7 +163,7 @@ sections:
       per row: 2
       items:
       - title: Video on all four lanes
-        lanes:
+        cable lanes:
         - Video: extra
         - Video: extra
         - Video: extra
@@ -171,7 +171,7 @@ sections:
         - USB 2.0: usb2
         note: Most video, but other devices only get USB 2.0.
       - title: Video on two lanes
-        lanes:
+        cable lanes:
         - Video: extra
         - Video: extra
         - USB 3: usb3
@@ -318,8 +318,8 @@ sections:
   name: E-marker
   title: "The e-marker: the chip in the cable"
   sources:
-    USB Type-C 2.5, sections 3.4 and 4.9: typec
-    USB Power Delivery 3.3, section 3.2: pd
+    USB Type-C 2.5, sections 3.4, 4.5.2.4 and 4.9: typec
+    USB Power Delivery 3.3, section 3.2 and table 6.47: pd
   blocks:
   - text: A small chip in the cable that answers when a charger or computer asks what the cable can carry and how fast it is.
   - parts:
