@@ -61,11 +61,15 @@ def frames(path):
     return tangents, normals, np.cross(tangents, normals)
 
 
-def helix(path, radius, turns_per_px, phase):
+def helix(path, radius, turns_per_px, phase, until=1.0):
     """A path that winds around another: a twisted pair, or the strands of a wire."""
     points, s = resample(path, 2.0)
     _, n, b = frames(points)
-    angle = phase + s * turns_per_px * 2 * np.pi
+    # Past "until" the winding stops, easing out, so the stripped ends lie side by side.
+    ease = 0.12 * s[-1]
+    past = np.clip(s - (until * s[-1] - ease), 0, ease)
+    wound = np.minimum(s, until * s[-1] - ease) + past - past * past / (2 * ease)
+    angle = phase + (s if until >= 1 else wound) * turns_per_px * 2 * np.pi
     r = np.broadcast_to(radius if np.isscalar(radius) else np.interp(s / s[-1], *radius), s.shape)
     return points + (n * np.cos(angle)[:, None] + b * np.sin(angle)[:, None]) * r[:, None]
 
@@ -129,7 +133,7 @@ class Scene:
                 shadowed = np.clip(0.55 + 0.45 * far / r, 0, 1) if look == "braid" else np.ones_like(far)
                 self.put(y0, x0, end[2] + dz, face[None, None, :] * lit * shadowed[..., None], far <= r)
 
-    def image(self):
+    def image(self, fade=0):
         solid = self.z > -1e8
         colour = self.c.copy()
         # Soft shadows: what is nearer, towards the light, darkens what lies behind it.
@@ -141,7 +145,11 @@ class Scene:
         colour *= (1 - 0.45 * np.clip(dark, 0, 1))[..., None]
         data = np.dstack([np.clip(colour, 0, 1) * 255, solid * 255]).astype(np.uint8)
         small = Image.fromarray(data, "RGBA").convert("RGBa").resize((self.w // SS, self.h // SS), Image.LANCZOS)
-        return small.convert("RGBA")
+        picture = np.array(small.convert("RGBA"))
+        if fade:  # the cable goes on: it fades out instead of ending at the picture's edge
+            ramp = np.clip((picture.shape[1] - np.arange(picture.shape[1])) / fade, 0, 1)
+            picture[..., 3] = (picture[..., 3] * ramp).astype(np.uint8)
+        return Image.fromarray(picture, "RGBA")
 
 
 def shade(normal, colour, look, along, around):
@@ -201,8 +209,8 @@ class Cable:
     """The peeled cable itself: jacket, wrap, shield, coming in from the upper right."""
 
     def __init__(self, scene, shielded=True):
-        self.cut = np.array([640.0, 232.0, 20.0])
-        jacket = bezier((1130, 30, -400), (940, 40, -280), (760, 182, -110), self.cut)
+        self.cut = np.array([640.0, 250.0, 20.0])
+        jacket = bezier((1130, 150, -400), (940, 112, -280), (760, 196, -110), self.cut)
         self.out = unit(jacket[-1] - jacket[-2])
         scene.tube(jacket, 98, JACKET, "jacket")
         self.face = self.cut
@@ -227,7 +235,7 @@ class Cable:
 def pair(scene, path, first, second, radius, split=18, turns=1 / 105, tips=(0.0, 0.0)):
     """Two wires twisted around each other, opening a little towards their tips."""
     for k, colour in enumerate((first, second)):
-        wound = helix(path, ([0, 0.55, 1], [radius * 1.02, radius * 1.1, split]), turns, k * np.pi + tips[0])
+        wound = helix(path, ([0, 0.7, 1], [radius * 1.02, radius * 1.1, split]), turns, k * np.pi + tips[0], until=0.8)
         wire(scene, part(wound, 0, 1 - tips[1] * k), radius, colour)
 
 
@@ -252,7 +260,7 @@ def full_featured():
     wire(scene, run(30, 38, (265, 400, 80), (120, -100, 20)), 16, GROUND, 0.15)
     foiled(scene, run(40, 50, (350, 485, 20), (80, -110, 0)))
     wire(scene, run(12, 56, (455, 440, 55), (20, -90, 0)), 9, SIDE, 0.13)
-    return scene.image()
+    return scene.image(fade=110)
 
 
 def usb2():
@@ -263,7 +271,7 @@ def usb2():
     pair(scene, run(-5, 0, (80, 300, 60), (230, -90, 20)), D_PLUS, D_MINUS, 13, split=28, turns=1 / 130)
     wire(scene, run(32, 8, (285, 205, 30), (150, -40, 0)), 11, SETUP, 0.14)
     wire(scene, run(10, 45, (240, 440, 70), (170, -130, 0)), 21, GROUND, 0.15)
-    return scene.image()
+    return scene.image(fade=110)
 
 
 def power_only():
@@ -273,7 +281,7 @@ def power_only():
     wire(scene, run(-38, -30, (170, 130, 10), (180, -100, 0)), 27, POWER, 0.15)
     wire(scene, run(8, 4, (215, 300, 60), (170, -70, 20)), 13, SETUP, 0.14)
     wire(scene, run(30, 42, (260, 440, 50), (160, -140, 0)), 27, GROUND, 0.15)
-    return scene.image()
+    return scene.image(fade=110)
 
 
 def full_coax():
@@ -296,7 +304,7 @@ def full_coax():
     coax(scene, run(14, 58, (460, 460, 40), (20, -80, 0)), 22, FAST_A)
     coax(scene, run(50, 30, (500, 385, 20), (20, -60, 0)), 22, FAST_B)
     wire(scene, run(10, -54, (420, 70, -20), (60, -10, 0)), 8, SIDE, 0.14)
-    return scene.image()
+    return scene.image(fade=110)
 
 
 def construction(kind):
@@ -305,7 +313,7 @@ def construction(kind):
     middle = bezier((470, 45, -60), (340, 40, -10), (270, 140, 20), (40, 130, 40))
     if kind == "twisted":
         for k, colour in enumerate((FAST_A, FAST_B)):
-            wound = helix(middle, ([0, 0.7, 1], [23, 24, 40]), 1 / 135, k * np.pi)
+            wound = helix(middle, ([0, 0.7, 1], [23, 24, 40]), 1 / 135, k * np.pi + 0.3, until=0.8)
             wire(scene, wound, 21, colour, 0.14)
     elif kind == "shielded":
         def step(to, radius, colour, look):
@@ -314,7 +322,7 @@ def construction(kind):
         step(0.44, 54, BRAID, "braid")
         step(0.56, 48, FOIL, "foil")
         for k, colour in enumerate((FAST_A, FAST_B)):
-            wound = helix(part(middle, 0.5, 1), ([0, 1], [23, 36]), 1 / 190, k * np.pi + 0.6)
+            wound = helix(part(middle, 0.5, 1), ([0, 1], [23, 36]), 1 / 190, k * np.pi + 0.6, until=0.72)
             wire(scene, wound, 20, colour, 0.22)
     else:  # micro coax: each wire is a small cable of its own
         for k, offset in enumerate((-46, 46)):

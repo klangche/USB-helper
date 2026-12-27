@@ -789,6 +789,11 @@ DisplayLink, USB4 routers compared with a regular hub and dock, and how cables
 are built, the e-marker, USB audio, USB power standards, why some products charge only from USB-A, and
 adding power in the middle. Each card links its source.
 
+**Go to section** stays at the top, names the section you are reading and opens
+every section in one popup. **Export PDF** saves the whole page, with its
+drawings, tables and source links; the Export page has it too, as **USB standards
+(PDF)**.
+
 ## Settings
 
 File > Settings opens the settings. Each change is saved at once. Under Tools, at

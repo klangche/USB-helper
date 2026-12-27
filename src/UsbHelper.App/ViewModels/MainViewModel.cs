@@ -2004,14 +2004,16 @@ public sealed class MainViewModel : ObservableObject
     /// one part alone keeps its own extension instead of a zip. The save dialog lets the user change it. Characters a file
     /// name cannot hold become <c>-</c>.
     /// </summary>
-    public string SaveFileName(ExportParts parts, DateTime time) => FileName(time, parts switch
-    {
-        ExportParts.Pdf => "pdf",
-        ExportParts.Setup => "json",
-        ExportParts.Screenshot => "png",
-        ExportParts.Tree or ExportParts.Log => "txt",
-        _ => "zip",
-    });
+    public string SaveFileName(ExportParts parts, DateTime time) => parts == ExportParts.Standards
+        ? $"usb-standards_{time.ToString("yyyy-MM-dd_HH.mm", CultureInfo.InvariantCulture)}.pdf"
+        : FileName(time, parts switch
+        {
+            ExportParts.Pdf => "pdf",
+            ExportParts.Setup => "json",
+            ExportParts.Screenshot => "png",
+            ExportParts.Tree or ExportParts.Log => "txt",
+            _ => "zip",
+        });
 
     private string FileName(DateTime time, string extension)
     {
@@ -2076,6 +2078,17 @@ public sealed class MainViewModel : ObservableObject
         {
             files.Add(("report.pdf", report));
         }
+        if (parts.HasFlag(ExportParts.Standards))
+        {
+            try
+            {
+                files.Add(("usb-standards.pdf", WriteStandards(created)));
+            }
+            catch (Exception e) when (!single)
+            {
+                log.Add($"USB standards PDF could not be made: {e.Message}");
+            }
+        }
         files.AddRange(extra ?? []);
         if (files.Count == 0)
         {
@@ -2097,6 +2110,9 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>Writes the PDF report; tests replace it to make it fail.</summary>
     internal Action<Stream, ReportModel> WriteReport { get; set; } = ReportPdf.Write;
+
+    /// <summary>Makes the USB standards PDF; it draws the page, so it runs on the UI thread.</summary>
+    internal Func<DateTime, byte[]> WriteStandards { get; set; } = StandardsPdf.Make;
 
     private ReportModel BrandedReport(DateTime created, string appVersion) =>
         Report(created, CompanyName, ReportLogo(Settings.Branding), appVersion);

@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 
 namespace UsbHelper.App;
@@ -54,38 +55,43 @@ public partial class StandardsView : UserControl
     public StandardsView()
     {
         InitializeComponent();
-        Section("Names", "Old name, new name",
+        Section("Standards and plugs", "Names", "Old name, new name",
             [("USB-IF naming guidelines, 2024", Files + "usb_data_performance_language_usage_guidelines_jan_2024_0.pdf"),
              ("USB 3.2 guidelines", Files + "usb_3_2_language_product_and_packaging_guidelines_final.pdf"),
              ("USB 3.1 guidelines", Files + "usb_3_1_language_product_and_packaging_guidelines_final_0.pdf"),
              ("USB 2.0", Usb20), ("USB4", Usb4)], Names());
-        var lengths = Section("Cable lengths", "Practical passive cable lengths", [("USB Type-C 2.5, table 3-1", TypeC), ("USB 2.0, section 7.1.16", Usb20), ("USB 3.1 Legacy Cable, section 5.5.7", Legacy)], Lengths());
-        Section("USB-C", "USB-C plugs: fits both ways up", [("USB Type-C 2.5, cable assemblies and pin assignments", TypeC)], UsbC());
-        Section("USB-A", "USB-A plugs", [("USB 2.0, table 6-1", Usb20), ("USB 3.1 Legacy Cable, table 5-2 and figure 5-5", Legacy)], UsbA());
-        Section("Display", "Video over USB-C: DisplayPort Alt Mode",
+        var lengths = Section("Standards and plugs", "Cable lengths", "Practical passive cable lengths", [("USB Type-C 2.5, table 3-1", TypeC), ("USB 2.0, section 7.1.16", Usb20), ("USB 3.1 Legacy Cable, section 5.5.7", Legacy)], Lengths());
+        Section("Standards and plugs", "USB-C", "USB-C plugs: fits both ways up", [("USB Type-C 2.5, cable assemblies and pin assignments", TypeC)], UsbC());
+        Section("Standards and plugs", "USB-A", "USB-A plugs", [("USB 2.0, table 6-1", Usb20), ("USB 3.1 Legacy Cable, table 5-2 and figure 5-5", Legacy)], UsbA());
+        Section("Video and USB4", "Display", "Video over USB-C: DisplayPort Alt Mode",
             [("USB Type-C 2.5, DisplayPort Alt Mode", TypeC), ("MST: USB-Helper database", Database)], Video());
-        Section("DisplayLink", "DisplayLink",
+        Section("Video and USB4", "DisplayLink", "DisplayLink",
             [("Synaptics DisplayLink support", "https://support.displaylink.com/knowledgebase/articles/1932214-displaylink-manager-app-for-macos-introduction-in"),
              ("Apple, MacBook Air M1 specs", "https://support.apple.com/en-us/111883"),
              ("Apple, MacBook Air M2 specs", "https://support.apple.com/en-us/111867")], DisplayLink());
-        Section("USB4", "USB4 routers and hubs", [("USB4 2.0, sections 2.1 and 6.1", Usb4), ("USB 2.0, section 4.1.1", Usb20), ("Macs: USB-Helper database", Database)], Usb4Routers());
+        Section("Video and USB4", "USB4", "USB4 routers and hubs", [("USB4 2.0, sections 2.1 and 6.1", Usb4), ("USB 2.0, section 4.1.1", Usb20), ("Macs: USB-Helper database", Database)], Usb4Routers());
         var see = new HyperlinkButton { Content = "See the cable lengths", Padding = default };
         see.Click += (_, _) => Glide(lengths);
-        Section("Cable types", "How a USB-C cable is built", [("USB Type-C 2.5, cable construction, wire gauges and section 3.7.2 (crosstalk)", TypeC)], CableTypes(see));
-        Section("E-marker", "The e-marker: the chip in the cable",
+        Section("Cables", "Cable types", "How a USB-C cable is built", [("USB Type-C 2.5, cable construction, wire gauges and section 3.7.2 (crosstalk)", TypeC)], CableTypes(see));
+        Section("Cables", "E-marker", "The e-marker: the chip in the cable",
             [("USB Type-C 2.5, sections 3.4 and 4.9", TypeC), ("USB Power Delivery 3.3, section 3.2", Pd)], Emarker());
-        Section("Audio", "USB audio",
+        Section("Audio", "Audio", "USB audio",
             [("USB 2.0, sections 5.6 and 5.8", Usb20), ("USB 3.2", Usb32), ("USB Audio 2.0 and its data formats", AudioClass), ("USB-Helper database", Database)], Audio());
-        Section("Power", "USB power standards",
+        Section("Power", "Power", "USB power standards",
             [("USB Type-C 2.5, table 4-19", TypeC), ("USB Power Delivery 3.3, tables 3.1, 3.6 and A.1", Pd), ("Battery Charging 1.2", Charging), ("USB 2.0", Usb20), ("USB 3.2", Usb32)], PowerStandards());
-        Section("Charging", "Charges from USB-A but not from USB-C",
+        Section("Power", "Charging", "Charges from USB-A but not from USB-C",
             [("USB Type-C 2.5, sections 2.3.1, 3.6.1 and 4.8.1", TypeC)], ChargingFromC());
-        Section("PD injectors", "PD injectors: adding power in the middle",
+        Section("Power", "PD injectors", "PD injectors: adding power in the middle",
             [("USB Type-C 2.5, sections 2.2 and 4.10", TypeC), ("USB Power Delivery 3.3, chapter 10", Pd)], Injectors());
+        Scroll.ScrollChanged += (_, _) => ShowCurrent();
+        ShowCurrent();
     }
 
-    /// <summary>One card with its button at the top of the page.</summary>
-    private Border Section(string jump, string title, (string Text, string Url)[] sources, IEnumerable<Control> body)
+    // The cards in page order, each with its button in the "Go to section" popup.
+    private readonly List<(Border Card, string Name, RadioButton Button)> sections = [];
+
+    /// <summary>One card, with its button in its group in the popup.</summary>
+    private Border Section(string group, string jump, string title, (string Text, string Url)[] sources, IEnumerable<Control> body)
     {
         var stack = new StackPanel { Spacing = 8 };
         stack.Children.Add(Text(title, "title"));
@@ -100,10 +106,81 @@ public partial class StandardsView : UserControl
         var card = new Border { Child = stack };
         card.Classes.Add("standard");
         Sections.Children.Add(card);
-        var button = new Button { Content = jump, Margin = new Thickness(0, 0, 8, 8) };
-        button.Click += (_, _) => Glide(card);
-        Jumps.Children.Add(button);
+        var button = new RadioButton { Content = jump, GroupName = "StandardsSections", Margin = new Thickness(0, 0, 8, 6) };
+        button.Classes.Add("chip");
+        button.Click += (_, _) =>
+        {
+            Popup.Hide();
+            Glide(card);
+        };
+        Choices(group).Children.Add(button);
+        sections.Add((card, jump, button));
         return card;
+    }
+
+    private FlyoutBase Popup => (FlyoutBase)Resources["SectionsFlyout"]!;
+
+    private readonly Dictionary<string, WrapPanel> groups = [];
+
+    // A group's heading and its buttons, made at its first section.
+    private WrapPanel Choices(string group)
+    {
+        if (!groups.TryGetValue(group, out var choices))
+        {
+            var box = (StackPanel)((Flyout)Popup).Content!;
+            box.Children.Add(Text(group, "head"));
+            box.Children.Add(choices = groups[group] = new WrapPanel());
+        }
+        return choices;
+    }
+
+    private void OpenSections(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Popup.ShowAt(Scroll);
+
+    // The button names the section at the top of the page, and its choice is the raised one.
+    private void ShowCurrent()
+    {
+        if (sections.Count == 0)
+        {
+            return;
+        }
+        var atEnd = Scroll.Offset.Y > 0 && Scroll.Offset.Y >= Scroll.Extent.Height - Scroll.Viewport.Height - 1;
+        var current = atEnd
+            ? sections[^1]
+            : sections.LastOrDefault(each => (each.Card.TranslatePoint(default, Sections)?.Y ?? 0) <= Scroll.Offset.Y + 40, sections[0]);
+        GoTo.Content = "Go to section: " + current.Name;
+        current.Button.IsChecked = true;
+    }
+
+    private async void SavePdfClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        try
+        {
+            if (TopLevel.GetTopLevel(this) is not { } top)
+            {
+                return;
+            }
+            var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Export USB standards",
+                SuggestedFileName = "usb-standards.pdf",
+                DefaultExtension = "pdf",
+                FileTypeChoices = [new FilePickerFileType("PDF") { Patterns = ["*.pdf"] }],
+            });
+            if (file == null)
+            {
+                return;
+            }
+            var bytes = Report.StandardsPdf.Make(DateTime.Now);
+            await using (var stream = await file.OpenWriteAsync())
+            {
+                await stream.WriteAsync(bytes);
+            }
+            PdfResult.Text = "Saved " + file.Name;
+        }
+        catch (Exception ex)
+        {
+            PdfResult.Text = "Could not save the PDF: " + ex.Message;
+        }
     }
 
     /// <summary>Scrolls to a card: a glide, or at once when the system asks for reduced motion.</summary>
