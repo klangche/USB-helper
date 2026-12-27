@@ -86,10 +86,11 @@ public sealed class SessionHistory(TimeProvider? clock = null)
 
     /// <summary>
     /// The setup moved to another of the computer's ports (#342): what came back is neither missing nor reconnected (except back into the same port, which stays reconnected); what
-    /// did not come back stays missing. Call after <see cref="Record"/> of the tree after the move.
+    /// did not come back stays missing, on the same port of a hub that moved. Call after <see cref="Record"/> of the tree after the move.
     /// </summary>
     public void ApplyMove(SetupMove move)
     {
+        FollowHubs(move);
         foreach (var (before, after) in move.Pairs)
         {
             if (before != after)
@@ -103,6 +104,45 @@ public sealed class SessionHistory(TimeProvider? clock = null)
                 reconnected.Remove(after);
                 gone.Remove(after);
             }
+        }
+    }
+
+    // What is still gone from a hub that came back elsewhere goes with it, to the hub's port of the same number:
+    // the old port is no more, and the device would have no row until it is back.
+    private void FollowHubs(SetupMove move)
+    {
+        var ports = new Dictionary<string, (UsbNode Port, MissingDevice Hub)>();
+        foreach (var (before, after) in move.Pairs.Where(pair => pair.Before != pair.After))
+        {
+            if (seen.TryGetValue(before, out var old) && seen.TryGetValue(after, out var hub))
+            {
+                foreach (var port in old.Node.Children)
+                {
+                    if (hub.Node.Children.FirstOrDefault(each => each.PortNumber == port.PortNumber && each.Name == port.Name) is { } same)
+                    {
+                        ports[port.Id] = (same, hub);
+                    }
+                }
+            }
+        }
+        foreach (var id in gone)
+        {
+            var device = seen[id];
+            var behind = device.AncestorIds.ToList();
+            var at = behind.FindIndex(ports.ContainsKey);
+            if (at < 0)
+            {
+                continue;
+            }
+            var (port, hub) = ports[behind[at]];
+            // Further down, behind a hub that is gone too, only the way to the moved hub changes.
+            var direct = behind[at] == device.PortId;
+            seen[id] = device with
+            {
+                PortId = direct ? port.Id : device.PortId,
+                PortName = direct ? $"{port.Name} of {hub.Node.Name}" : device.PortName,
+                AncestorIds = [.. hub.AncestorIds, hub.Node.Id, port.Id, .. behind.Skip(at + 1)],
+            };
         }
     }
 
