@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text;
+using SkiaSharp;
 
 namespace UsbHelper.App.Tests;
 
@@ -29,6 +30,20 @@ public class AppIconTests
     {
         var icns = File.ReadAllBytes(Path.Combine(AppSource(), "Assets", "usb-helper.icns"));
         Assert.Equal("icns", Encoding.ASCII.GetString(icns, 0, 4));
+    }
+
+    [Theory]
+    [InlineData("usb-helper.ico")]
+    [InlineData("usb-helper.icns")]
+    public void IconIsABlueTileWithNothingBehindIt(string file)
+    {
+        // Both files hold PNGs; the last PNG signature starts the largest one (#204: the .icns once had a white square).
+        var bytes = File.ReadAllBytes(Path.Combine(AppSource(), "Assets", file));
+        var start = bytes.AsSpan().LastIndexOf(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A });
+        using var image = SKBitmap.Decode(bytes.AsSpan(start));
+        Assert.Equal(0, image.GetPixel(0, 0).Alpha);
+        var tile = image.GetPixel(image.Width / 2, image.Height / 8);
+        Assert.True(tile.Alpha == 255 && tile.Blue > 180 && tile.Red < 100, tile.ToString());
     }
 
     [Fact]

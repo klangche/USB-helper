@@ -53,7 +53,6 @@ A value outside the rules needs a row here, with its reason.
 
 | File | Value | Reason |
 |---|---|---|
-| `DesignShell.axaml` | `#202020` | The app icon stands on its own dark tile in light and dark. |
 
 ## What a theme may change
 

@@ -61,7 +61,7 @@ C#/WinRT (WinRT.Runtime.dll, Windows builds): MIT. Copyright (c) Microsoft Corpo
 WiX Toolset (custom actions and dialogs inside the .msi): Microsoft Reciprocal License (MS-RL), https://opensource.org/licenses/ms-rl. Copyright (c) .NET Foundation and contributors. Source: https://github.com/wixtoolset/wix
 Inter font (in Avalonia.Fonts.Inter): SIL Open Font License 1.1
 PDFium (in the bblanchon.PDFium packages): BSD 3-Clause and Apache 2.0, with the libraries listed below
-Font Awesome Free "usb" icon (app icon): CC BY 4.0, (c) Fonticons, Inc., https://fontawesome.com, https://creativecommons.org/licenses/by/4.0/. Changed: square view box, drawn white
+Font Awesome Free "usb" icon (app icon): CC BY 4.0, (c) Fonticons, Inc., https://fontawesome.com, https://creativecommons.org/licenses/by/4.0/. Changed: square view box, drawn white on a blue tile
 usb.ids (Linux USB ID repository, Stephen J. Gowdy) and pci.ids (PCI ID Project): used under the 3-clause BSD license
 
 
