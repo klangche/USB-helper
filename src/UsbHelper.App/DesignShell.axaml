@@ -100,7 +100,7 @@
       <StackPanel Spacing="2">
         <TextBlock Text="USB Helper" FontSize="18" FontWeight="Bold" Margin="12,4,0,16" />
         <ListBox x:Name="Nav" Classes="nav" SelectedIndex="0">
-          <!-- Five fixed pages, never virtualized: on a Mac the last one, Settings, was missing (owner 2026-12-25). -->
+          <!-- Six fixed pages, never virtualized: on a Mac the last one, Settings, was missing (owner 2026-12-25). -->
           <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
           <ListBoxItem>
             <DockPanel>
@@ -112,6 +112,7 @@
           </ListBoxItem>
           <ListBoxItem Content="Tests" IsEnabled="{Binding !IsViewing}" ToolTip.Tip="{Binding TestsTip}" />
           <ListBoxItem Content="Log" />
+          <ListBoxItem Content="USB standards" />
           <ListBoxItem Content="Export" />
           <ListBoxItem Content="Settings" />
         </ListBox>
@@ -253,6 +254,9 @@
       </TabItem>
       <TabItem Header="Log" FontSize="14">
         <app:LogView DataContext="{Binding Log}" />
+      </TabItem>
+      <TabItem Header="USB standards" FontSize="14">
+        <app:StandardsView />
       </TabItem>
       <TabItem Header="Export" FontSize="14">
         <!-- Starts at the left like every other page; at most 800 wide. It scrolls when the window is low. -->

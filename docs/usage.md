@@ -781,6 +781,13 @@ everyone (never a stable release); the status line of that beta then shows
 "Unlocked (free beta)". A build without codes (for example one built from
 source) says "Unlock codes are not available in this build".
 
+## USB standards
+
+The USB standards page in the left menu is a reference: old and new USB names,
+cable lengths, USB-C and USB-A plugs with their pins, DisplayPort Alt Mode,
+DisplayLink, USB4 routers compared with a regular hub and dock, and how cables
+are built. Each card links its source.
+
 ## Settings
 
 File > Settings opens the settings. Each change is saved at once. Under Tools, at

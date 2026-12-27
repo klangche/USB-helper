@@ -61,7 +61,7 @@ public partial class MainWindow
 
     private async Task RecordPagesDemo(DesignShell shell, string name)
     {
-        var pages = new[] { "Tests", "Log", "Export", "Settings", "Setup" };
+        var pages = new[] { "Tests", "Log", "USB standards", "Export", "Settings", "Setup" };
         var events = pages.Select((page, i) => (1500 + (i * 1800), (Action)(() => shell.ShowTab(page)))).ToArray();
         await Record(name, 1500 + (pages.Length * 1800), DemoSettle, null, events);
     }
