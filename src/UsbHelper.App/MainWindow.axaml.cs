@@ -755,6 +755,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     private static byte[] MakeExport(MainViewModel viewModel, ExportParts parts, byte[] screenshot, DateTime now, string? diagnostics = null)
     {
         using var buffer = new MemoryStream();
+        viewModel.WriteStandards ??= Report.StandardsPdf.Make;
         viewModel.Export(buffer, parts, screenshot, now, diagnostics: diagnostics);
         return buffer.ToArray();
     }

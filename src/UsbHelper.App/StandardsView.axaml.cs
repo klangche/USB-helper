@@ -106,7 +106,8 @@ public partial class StandardsView : UserControl
         var card = new Border { Child = stack };
         card.Classes.Add("standard");
         Sections.Children.Add(card);
-        var button = new RadioButton { Content = jump, GroupName = "StandardsSections", Margin = new Thickness(0, 0, 8, 6) };
+        // No GroupName: Avalonia keeps named groups of controls outside a window in one list for all threads.
+        var button = new RadioButton { Content = jump, Margin = new Thickness(0, 0, 8, 6) };
         button.Classes.Add("chip");
         button.Click += (_, _) =>
         {
@@ -148,7 +149,11 @@ public partial class StandardsView : UserControl
             ? sections[^1]
             : sections.LastOrDefault(each => (each.Card.TranslatePoint(default, Sections)?.Y ?? 0) <= Scroll.Offset.Y + 40, sections[0]);
         GoTo.Content = "Go to section: " + current.Name;
-        current.Button.IsChecked = true;
+        // Each group's buttons are alone in their panel, so the others are cleared here.
+        foreach (var each in sections)
+        {
+            each.Button.IsChecked = each.Button == current.Button;
+        }
     }
 
     private async void SavePdfClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)

@@ -2078,7 +2078,7 @@ public sealed class MainViewModel : ObservableObject
         {
             files.Add(("report.pdf", report));
         }
-        if (parts.HasFlag(ExportParts.Standards))
+        if (parts.HasFlag(ExportParts.Standards) && WriteStandards != null)
         {
             try
             {
@@ -2111,8 +2111,11 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Writes the PDF report; tests replace it to make it fail.</summary>
     internal Action<Stream, ReportModel> WriteReport { get; set; } = ReportPdf.Write;
 
-    /// <summary>Makes the USB standards PDF; it draws the page, so it runs on the UI thread.</summary>
-    internal Func<DateTime, byte[]> WriteStandards { get; set; } = StandardsPdf.Make;
+    /// <summary>
+    /// Makes the USB standards PDF. It draws the page, so the window sets it, on the UI thread; without a window there is
+    /// no page to draw.
+    /// </summary>
+    internal Func<DateTime, byte[]>? WriteStandards { get; set; }
 
     private ReportModel BrandedReport(DateTime created, string appVersion) =>
         Report(created, CompanyName, ReportLogo(Settings.Branding), appVersion);
