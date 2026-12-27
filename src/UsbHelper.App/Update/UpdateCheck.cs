@@ -6,10 +6,11 @@ using System.Text.Json;
 namespace UsbHelper.App.Update;
 
 /// <summary>
-/// A release the app can update to: its zip, .msi or macOS .dmg (<see cref="UpdateKind"/>), that file's SHA-256 file, and its page on
+/// A release the app can update to: its zip, .msi, macOS .dmg or Linux AppImage (<see cref="UpdateKind"/>), that file's SHA-256
+/// (a file next to it; for the AppImage, the one GitHub lists for it), and its page on
 /// GitHub, which the portable and macOS apps open instead of downloading (#131).
 /// </summary>
-public sealed record Release(string Version, Uri Download, Uri Checksum, Uri Page);
+public sealed record Release(string Version, Uri Download, Uri? Checksum, Uri Page, string? Sha256 = null);
 
 /// <summary>
 /// The newest stable release, only when newer than this version; the newest beta of each release line X.Y, newest line
@@ -106,8 +107,10 @@ public static class UpdateCheck
         return new UpdateCheckResult(newerStable, newerBetas, log);
     }
 
+    private static Uri Download(JsonElement asset) => new(asset.GetProperty("browser_download_url").GetString() ?? "");
+
     // The highest stable or beta version of each release line X.Y, newest line first, that is published (not a draft) and has
-    // its zip, .msi or .dmg, and that file's checksum.
+    // its zip, .msi, .dmg or AppImage, and that file's checksum.
     private static List<(ReleaseVersion Version, Release Release)> Newest(IEnumerable<JsonElement> releases, bool prerelease, UpdateKind kind)
     {
         var newest = new Dictionary<(int, int), (ReleaseVersion Version, Release Release)>();
@@ -120,13 +123,33 @@ public static class UpdateCheck
             }
             var fileName = kind.AssetName(version.ToString());
             var assets = release.GetProperty("assets").EnumerateArray()
-                .ToDictionary(asset => asset.GetProperty("name").GetString() ?? "", asset => asset.GetProperty("browser_download_url").GetString() ?? "");
-            if (assets.TryGetValue(fileName, out var file) && assets.TryGetValue(fileName + ".sha256", out var checksum)
-                && (!newest.TryGetValue(version.Line, out var known) || version.CompareTo(known.Version) > 0))
+                .ToDictionary(asset => asset.GetProperty("name").GetString() ?? "");
+            if (!assets.TryGetValue(fileName, out var asset) || (newest.TryGetValue(version.Line, out var known) && version.CompareTo(known.Version) <= 0))
             {
-                var page = new Uri($"{ReleasePages}{Uri.EscapeDataString(release.GetProperty("tag_name").GetString()!)}");
-                newest[version.Line] = (version, new Release(version.ToString(), new Uri(file), new Uri(checksum), page));
+                continue;
             }
+            // Linux has one file per processor and no .sha256 next to it: GitHub lists each file's SHA-256 (#1096).
+            string? sha256 = null;
+            Uri? checksum = null;
+            if (kind == UpdateKind.Linux)
+            {
+                if (!asset.TryGetProperty("digest", out var digest) || digest.GetString() is not { } listed
+                    || !listed.StartsWith("sha256:", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+                sha256 = listed["sha256:".Length..];
+            }
+            else if (assets.TryGetValue(fileName + ".sha256", out var sums))
+            {
+                checksum = Download(sums);
+            }
+            else
+            {
+                continue;
+            }
+            var page = new Uri($"{ReleasePages}{Uri.EscapeDataString(release.GetProperty("tag_name").GetString()!)}");
+            newest[version.Line] = (version, new Release(version.ToString(), Download(asset), checksum, page, sha256));
         }
         return [.. newest.Values.OrderByDescending(line => line.Version)];
     }

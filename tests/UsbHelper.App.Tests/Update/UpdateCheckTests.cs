@@ -62,10 +62,27 @@ public class UpdateCheckTests
 
         Assert.Equal("0.6.0", result.Stable!.Version);
         Assert.Equal("https://github.com/klangche/USB-helper/releases/download/v0.6.0/usb-helper-0.6.0-windows-x64.zip", result.Stable.Download.ToString());
-        Assert.Equal(result.Stable.Download + ".sha256", result.Stable.Checksum.ToString());
+        Assert.Equal(result.Stable.Download + ".sha256", result.Stable.Checksum!.ToString());
         Assert.Equal("https://github.com/klangche/USB-helper/releases/tag/v0.6.0", result.Stable.Page.ToString());
         Assert.Empty(result.Betas);
         Assert.Equal("Update check: stable 0.6.0 is newer than 0.6.0-beta.3", result.Log);
+    }
+
+    [Theory]
+    [InlineData("\"sha256:ab12\"", "ab12")]
+    [InlineData("null", null)]
+    public async Task TheAppImageIsCheckedAgainstTheSha256GitHubLists(string digest, string? sha256)
+    {
+        var name = UpdateKind.Linux.AssetName("0.6.0");
+        var release = $$"""
+            {"tag_name":"v0.6.0","draft":false,"prerelease":false,"assets":[
+              {"name":"{{name}}","digest":{{digest}},"browser_download_url":"https://example.invalid/{{name}}"}]}
+            """;
+
+        var result = await UpdateCheck.FindAsync(Feed(release).Client(), "0.5.0", Timeout, UpdateKind.Linux);
+
+        Assert.Equal(sha256, result.Stable?.Sha256);
+        Assert.Null(result.Stable?.Checksum);
     }
 
     [Fact]
@@ -192,7 +209,7 @@ public class UpdateCheckTests
         var result = await UpdateCheck.FindAsync(feed.Client(), "0.5.0", Timeout, UpdateKind.Msi);
 
         Assert.Equal("https://github.com/klangche/USB-helper/releases/download/v0.6.0/usb-helper-0.6.0-windows-x64.msi", result.Stable!.Download.ToString());
-        Assert.Equal(result.Stable.Download + ".sha256", result.Stable.Checksum.ToString());
+        Assert.Equal(result.Stable.Download + ".sha256", result.Stable.Checksum!.ToString());
         Assert.Equal("0.7.0-beta.1", result.Betas[0].Version);
         Assert.EndsWith(".msi", result.Betas[0].Download.ToString());
     }
@@ -328,7 +345,7 @@ public class UpdateCheckTests
         var result = await UpdateCheck.FindAsync(feed.Client(), "0.5.0", Timeout, UpdateKind.MacOs);
 
         Assert.Equal("https://github.com/klangche/USB-helper/releases/download/v0.6.0/usb-helper-0.6.0-macos-universal.dmg", result.Stable!.Download.ToString());
-        Assert.Equal(result.Stable.Download + ".sha256", result.Stable.Checksum.ToString());
+        Assert.Equal(result.Stable.Download + ".sha256", result.Stable.Checksum!.ToString());
         Assert.Equal("https://github.com/klangche/USB-helper/releases/tag/v0.6.0", result.Stable.Page.ToString());
         Assert.Equal("0.7.0-beta.2", result.Betas[0].Version);
     }

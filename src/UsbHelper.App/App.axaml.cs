@@ -170,8 +170,8 @@ public partial class App : Application
         var cannotInstall = kind switch
         {
             UpdateKind.MacOs => MacOsInstall.CannotReplace(bundle),
-            // Linux (#1096): the folder install.sh made is replaced from the next .tar.gz.
-            UpdateKind.Linux => LinuxInstall.CannotReplace(AppContext.BaseDirectory),
+            // Linux (#1096): the AppImage file is replaced by the next one.
+            UpdateKind.Linux => LinuxInstall.CannotReplace(LinuxInstall.AppImage),
             _ => null,
         };
         log.Add(kind switch
@@ -180,7 +180,7 @@ public partial class App : Application
             UpdateKind.MacOs when cannotInstall == null => "macOS app; updates use the .dmg",
             UpdateKind.MacOs => $"macOS app; updates open the release page: {cannotInstall}",
             UpdateKind.Store => "Microsoft Store app; the Store updates it",
-            UpdateKind.Linux when cannotInstall == null => "Linux app; updates use the .tar.gz",
+            UpdateKind.Linux when cannotInstall == null => "Linux AppImage; updates replace it",
             UpdateKind.Linux => $"Linux app; updates open the release page: {cannotInstall}",
             _ => "Portable; updates open the release page",
         });
@@ -271,7 +271,7 @@ public partial class App : Application
     // app so its files can be replaced.
     private static void Install(UpdateKind kind, string file, string? bundle, IClassicDesktopStyleApplicationLifetime desktop)
     {
-        var start = kind == UpdateKind.Linux ? LinuxInstall.StartInfo(Environment.ProcessId, file, AppContext.BaseDirectory.TrimEnd('/'))
+        var start = kind == UpdateKind.Linux ? LinuxInstall.StartInfo(Environment.ProcessId, file, LinuxInstall.AppImage!)
             : bundle != null ? MacOsInstall.StartInfo(Environment.ProcessId, file, bundle) : MsiInstall.StartInfo(file);
         Process.Start(start)!.Dispose();
         desktop.Shutdown();
@@ -283,7 +283,8 @@ public partial class App : Application
     {
         try
         {
-            if (Environment.ProcessPath is not { } path)
+            // An AppImage runs from a mount that goes away with this process: start the file itself.
+            if ((LinuxInstall.AppImage ?? Environment.ProcessPath) is not { } path)
             {
                 log.Add("The installed version could not be started: the app's own path is unknown");
                 return;

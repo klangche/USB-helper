@@ -446,7 +446,7 @@ jobs:
           LINUX_SHIPS: ${{ vars.USBH_LINUX_SHIPS }}
         shell: bash
         run: |
-          releases=$(gh api "repos/$GH_REPO/releases?per_page=100" --paginate --jq '.[] | select(.prerelease) | "\(.tag_name) \(.id) \(any(.assets[]; .name | endswith(".tar.gz")))"')
+          releases=$(gh api "repos/$GH_REPO/releases?per_page=100" --paginate --jq '.[] | select(.prerelease) | "\(.tag_name) \(.id) \(any(.assets[]; .name | endswith(".AppImage")))"')
           # While Linux ships from dev only (#1096), its newest beta stays: a stable release has no Linux download.
           if [ "$LINUX_SHIPS" != true ]; then
             releases=$(printf '%s\n' "$releases" | awk '$3 == "true" && !kept++ { next } { print }')
