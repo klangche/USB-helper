@@ -178,7 +178,7 @@ public sealed class TestsViewModel : ObservableObject
         speedRan = false;
         reconnectsRan = false;
         ElapsedText = "";
-        RemainingText = "";
+        TimeLeft = "";
         Notify();
         ClearCommand.Refresh();
     }
@@ -284,15 +284,26 @@ public sealed class TestsViewModel : ObservableObject
     }
 
     /// <summary>"Remaining 14:18" while a run with a time limit is on; empty otherwise.</summary>
-    public string RemainingText { get; private set => SetField(ref field, value); } = "";
+    public string RemainingText => TimeLeft.Length == 0 ? "" : string.Format(CultureInfo.CurrentCulture, Strings.TestsRemaining, TimeLeft);
+
+    /// <summary>The time left alone, "14:18"; empty without an end time or a run.</summary>
+    public string TimeLeft
+    {
+        get;
+        private set
+        {
+            if (SetField(ref field, value))
+            {
+                OnPropertyChanged(nameof(RemainingText));
+            }
+        }
+    } = "";
 
     // Both from the same second, so running and remaining always add up to the set time.
     private void ShowTimes()
     {
         ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsRunning, Elapsed());
-        RemainingText = deadline is { } end
-            ? string.Format(CultureInfo.CurrentCulture, Strings.TestsRemaining, Span(Math.Max(0, Math.Ceiling((end - started).TotalSeconds) - ElapsedSeconds())))
-            : "";
+        TimeLeft = deadline is { } end ? Span(Math.Max(0, Math.Ceiling((end - started).TotalSeconds) - ElapsedSeconds())) : "";
     }
 
     private double ElapsedSeconds() => Math.Floor((clock.GetUtcNow() - started).TotalSeconds);
@@ -682,7 +693,8 @@ public sealed class TestsViewModel : ObservableObject
         }
     }
 
-    private void Stop()
+    /// <summary>Ends the run, such as when the person leaves its page and has said so.</summary>
+    internal void Stop()
     {
         audioRun?.Cancel();
         audioRun = null;
@@ -701,7 +713,7 @@ public sealed class TestsViewModel : ObservableObject
             targetEnd = null;
         }
         RefreshTarget();
-        RemainingText = "";
+        TimeLeft = "";
         ElapsedText = string.Format(CultureInfo.CurrentCulture, Strings.TestsStopped, Elapsed());
         var stoppedText = string.Format(CultureInfo.CurrentCulture, Strings.DidTestsStopped, Elapsed());
         Note(stoppedText);

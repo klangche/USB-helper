@@ -48,8 +48,23 @@ public partial class TestsView : UserControl
         if (Section == "Switch")
         {
             var view = Switch.SelectedIndex == 0 ? "Preview" : "Duration";
+            if (view == "Preview" && TopLevel.GetTopLevel(this) is MainWindow { TestRunning: true } main)
+            {
+                _ = LeaveDuration(main);
+                return;
+            }
             Apply(view);
             (DataContext as TestsViewModel)?.ShowView(view);
+        }
+    }
+
+    // Preview stops a running Duration test: stay on the run until the person has said so.
+    private async Task LeaveDuration(MainWindow main)
+    {
+        Dispatcher.UIThread.Post(() => Switch.SelectedIndex = 1);
+        if (await main.ConfirmExitTests())
+        {
+            Dispatcher.UIThread.Post(() => Switch.SelectedIndex = 0);
         }
     }
 

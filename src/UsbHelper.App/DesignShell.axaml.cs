@@ -62,6 +62,7 @@ public partial class DesignShell : UserControl
         }
         blink.Tick += (_, _) => TreeDot.Opacity = TreeDot.Opacity > 0.5 ? 0.2 : 1;
         MenuBar.IsVisible = !OperatingSystem.IsMacOS();
+        Nav.SelectionChanged += NavChanged;
         Nav.AddHandler(PointerPressedEvent, NavPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         // Settings and About are the existing dialogs' content, shown in a tab instead of over the window.
         DataContextChanged += (_, _) =>
@@ -279,6 +280,26 @@ public partial class DesignShell : UserControl
         }
     }
 
+    // The sidebar picks the tab. Leaving the Tests tab stops a running Duration test, so that is asked first (#1300).
+    private async void NavChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        var target = Nav.SelectedIndex;
+        if (e.Source != Nav || target < 0 || target == Tabs.SelectedIndex)
+        {
+            return;
+        }
+        if (Tabs.SelectedIndex == 1 && TopLevel.GetTopLevel(this) is MainWindow { TestRunning: true } window)
+        {
+            Nav.SelectedIndex = 1;
+            if (await window.ConfirmExitTests())
+            {
+                Nav.SelectedIndex = target;
+            }
+            return;
+        }
+        Tabs.SelectedIndex = target;
+    }
+
     // The Export tab: the export choices inline, instead of a popup. A new set of choices each time it opens.
     private void ShowExport(MainViewModel viewModel, MainWindow window)
     {
@@ -336,6 +357,7 @@ public partial class DesignShell : UserControl
         {
             return;
         }
+        Nav.SelectedIndex = Tabs.SelectedIndex;
         // The selectors only on Tree. Elsewhere they fade out but keep their room, so no page moves (owner 2026-12-25).
         var judging = Tabs.SelectedIndex == 0;
         Judging.Opacity = judging ? 1 : 0;

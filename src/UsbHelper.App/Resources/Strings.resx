@@ -2930,4 +2930,19 @@ This version keeps running.</value>
   <data name="WelcomeOwnMore" xml:space="preserve">
     <value> and {0} more</value>
   </data>
+  <data name="ExitTestsTitle" xml:space="preserve">
+    <value>Exit tests?</value>
+  </data>
+  <data name="ExitTestsText" xml:space="preserve">
+    <value>Leaving this page stops the test.</value>
+  </data>
+  <data name="ExitTestsTimeLeft" xml:space="preserve">
+    <value>{0} remaining of the test.</value>
+  </data>
+  <data name="ExitTestsStay" xml:space="preserve">
+    <value>Stay</value>
+  </data>
+  <data name="ExitTestsExit" xml:space="preserve">
+    <value>Exit tests</value>
+  </data>
 </root>

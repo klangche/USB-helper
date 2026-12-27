@@ -90,10 +90,14 @@ public sealed class UpdateViewModel(
     /// <summary>True while a download runs or waits for the restart: Cancel is shown (#489).</summary>
     public bool CanCancel => IsBusy || IsReady;
 
+    /// <summary>Asked before an install, which closes the app; false leaves the app as it is (a test is running).</summary>
+    public Func<Task<bool>>? MayClose { get; set; }
+
     /// <summary>Installs the downloaded file and closes this app; only after the user pressed it.</summary>
-    public RelayCommand RestartNow => new(() =>
+    public RelayCommand RestartNow => new(async () =>
     {
-        if (readyFile is { } file)
+        // Asked here, where the app closes: the download before it stops nothing.
+        if (readyFile is { } file && (MayClose == null || await MayClose()) && readyFile == file)
         {
             Step?.Invoke(Strings.AlivenessUpdateInstalling);
             log.Add($"Installing {file}");
