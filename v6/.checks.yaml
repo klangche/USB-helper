@@ -118,24 +118,34 @@ checks:
     tier limit: 6
     expect: orange
 
-  # Lightware: tiers, at most 7; no recommended number (#680).
-  - name: Lightware ticked M-series, 4 hubs (7 tiers)
+  # Lightware: tiers, at most 7, on macOS 5; no recommended number (#680).
+  - name: Lightware ticked M-series, 2 hubs (5 tiers)
     system: macos-apple-silicon
     philosophy: lightware
-    hubs: 4
+    hubs: 2
     expect: green
+  - name: Lightware ticked M-series, 3 hubs (6 tiers, above its Mac 5)
+    system: macos-apple-silicon
+    philosophy: lightware
+    hubs: 3
+    expect: purple
   - name: Lightware ticked M-series, 5 hubs (8 tiers, above USB's 7)
     system: macos-apple-silicon
     philosophy: lightware
     hubs: 5
     expect: purple
-  - name: Lightware ticked A-series (MacBook Neo), 3 hubs (7 tiers, #693)
+  - name: Lightware ticked A-series (MacBook Neo), 1 hub (5 tiers, #693)
     system: macos-a-series
     philosophy: lightware
-    hubs: 3
+    hubs: 1
     expect: green
-  - name: Lightware ticked A-series (MacBook Neo), 4 hubs (8 tiers, above USB's 7, #693)
+  - name: Lightware ticked A-series (MacBook Neo), 2 hubs (6 tiers, above its Mac 5, #693)
     system: macos-a-series
     philosophy: lightware
-    hubs: 4
+    hubs: 2
     expect: purple
+  - name: Lightware ticked Windows, 5 hubs (7 tiers)
+    system: windows-intel
+    philosophy: lightware
+    hubs: 5
+    expect: green
