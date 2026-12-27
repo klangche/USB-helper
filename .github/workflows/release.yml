@@ -502,5 +502,7 @@ jobs:
           $text
           \`\`\`
 
+          4. If the look changed, replace the pictures under Store listings > English > **Screenshots** with these (2560x1440, ready a few minutes after the release run ends): [Tree](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-light-tree.png) · [Status](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-light-status.png) · [Welcome guide](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-light-welcome.png) · [Tree, dark](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-dark-tree.png) · [Status, dark](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-dark-status.png)
+
           Close this issue as completed when the submission is sent. Close it as not planned if you skip this version, so the next text includes its changes."
           gh api "repos/$GH_REPO/issues" -f title="Submit v$VERSION to the Microsoft Store" -f body="$body" -f 'labels[]=release' -f 'assignees[]=klangche' --jq .html_url >> "$GITHUB_STEP_SUMMARY"
