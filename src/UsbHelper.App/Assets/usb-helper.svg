@@ -1,11 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-<!-- The app icon: a USB-C port, a tree to a camera, a microphone and a speaker, one line width. USB-helper's own drawing. Edit this and usb-helper-small.svg, then run make-icons.sh. -->
-<defs>
-<linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A9BFF"/><stop offset="1" stop-color="#0E4FD0"/></linearGradient>
-<filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#062A6B" flood-opacity="0.3"/></filter>
-</defs>
-<g id="tile" transform="translate(512 512) scale(0.9375) translate(-512 -512)">
-<rect width="1024" height="1024" rx="230" fill="url(#blue)"/>
-<g filter="url(#shadow)"><g transform="translate(8 -8)"><g fill="none" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"><path d="M380 512V320Q380 270 430 270H610" stroke="#FF9F0A"/><path d="M460 512V704Q460 754 510 754H570" stroke="#FFFFFF"/><path d="M330 512H650" stroke="#FFFFFF"/><rect x="130" y="458" width="200" height="108" rx="54" stroke="#FFFFFF"/><path d="M190 512H270" stroke="#FFFFFF"/><path d="M4.5 6.5H13.5A2 2 0 0 1 15.5 8.5V15.5A2 2 0 0 1 13.5 17.5H4.5A2 2 0 0 1 2.5 15.5V8.5A2 2 0 0 1 4.5 6.5Z M15.5 10.5L21.5 7V17L15.5 13.5" stroke="#FFFFFF" transform="translate(653 150) scale(10)" stroke-width="3.4"/><path d="M12 3A3 3 0 0 1 15 6V11A3 3 0 0 1 9 11V6A3 3 0 0 1 12 3Z M4 11A8 8 0 0 0 20 11 M12 19V22" stroke="#FFFFFF" transform="translate(678 392) scale(10)" stroke-width="3.4"/><path d="M3 9H6.5L11 5V19L6.5 15H3Z M15.5 9A4.5 4.5 0 0 1 15.5 15 M19.5 6A8.5 8.5 0 0 1 19.5 18" stroke="#FFFFFF" transform="translate(604 634) scale(10)" stroke-width="3.4"/></g></g></g>
+<!-- The app icon: a USB-C port, a tree to a camera, a microphone and a speaker. Solid shapes on whole units. USB-helper's own drawing. Edit this and usb-helper-small.svg, then run make-icons.sh. -->
+<defs><linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A78EE"/><stop offset="1" stop-color="#155BD8"/></linearGradient></defs>
+<g id="tile" transform="translate(512 512) scale(1) translate(-512 -512)">
+<rect x="32" y="32" width="960" height="960" rx="216" fill="url(#blue)"/>
+<g transform="translate(0 -48)"><path fill="#FFFFFF" fill-rule="evenodd" d="M176 440H256A64 64 0 0 1 256 568H176A64 64 0 0 1 176 440ZM176 488H256A16 16 0 0 1 256 520H176A16 16 0 0 1 176 488Z"/><path fill="#FFFFFF" d="M304 480H656V528H304Z"/><path fill="#FF9F0A" d="M368 480V336Q368 272 432 272H624V320H432Q416 320 416 336V480Z"/><path fill="#FFFFFF" d="M464 528V736Q464 800 528 800H576V752H528Q512 752 512 736V528Z"/><path fill="#FFFFFF" d="M676 240H764Q784 240 784 260V332Q784 352 764 352H676Q656 352 656 332V260Q656 240 676 240Z"/><path fill="#FFFFFF" d="M784 280L864 232V360L784 312Z"/><path fill="#FFFFFF" d="M752 440A48 48 0 0 1 848 440V488A48 48 0 0 1 752 488Z"/><path fill="#FFFFFF" d="M688 488H728A72 72 0 0 0 872 488H912A112 112 0 0 1 688 488Z"/><path fill="#FFFFFF" d="M780 592H820V640H780Z"/><path fill="#FFFFFF" d="M608 736H656L728 680V872L656 816H608Z"/><path fill="#FFFFFF" d="M782.6 720.9A96 96 0 0 1 782.6 831.1L749.9 808.1A56 56 0 0 0 749.9 743.9Z"/><path fill="#FFFFFF" d="M841.6 679.6A168 168 0 0 1 841.6 872.4L808.9 849.4A128 128 0 0 0 808.9 702.6Z"/></g>
 </g>
 </svg>

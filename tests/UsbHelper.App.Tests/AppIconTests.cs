@@ -37,7 +37,7 @@ public class AppIconTests
     [InlineData("usb-helper.icns")]
     public void IconIsABlueTileWithNothingBehindIt(string file)
     {
-        // Both files hold PNGs; the last PNG signature starts the largest one (#204: the .icns once had a white square).
+        // Both files hold PNGs; the last PNG signature starts a large one (#204: the .icns once had a white square).
         var bytes = File.ReadAllBytes(Path.Combine(AppSource(), "Assets", file));
         var start = bytes.AsSpan().LastIndexOf(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A });
         using var image = SKBitmap.Decode(bytes.AsSpan(start));

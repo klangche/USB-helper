@@ -81,7 +81,7 @@ a code, and never put one in an issue, pull request or test.
   uninstalls every `.msi` it builds as a check. `release/msi-version.sh` maps
   release versions to MSI versions, tested by `release/msi-version.test.sh`.
 - `src/UsbHelper.App/Assets`: the app icon. `usb-helper.svg` is the source,
-  with `usb-helper-small.svg` for 32 pixels and smaller. After changing them, run `src/UsbHelper.App/Assets/make-icons.sh` (needs
+  with `usb-helper-small.svg` for 48 pixels and smaller. After changing them, run `src/UsbHelper.App/Assets/make-icons.sh` (needs
   `rsvg-convert` from librsvg, ImageMagick's `convert` and `python3`; on Windows
   in WSL) and commit what it writes: the Mac SVG, `usb-helper.ico` (16 to 256
   pixels; the exe icon, which Avalonia also uses for every window),

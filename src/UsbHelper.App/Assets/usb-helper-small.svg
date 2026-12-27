@@ -1,11 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-<!-- The app icon for 32 pixels and smaller: the port and the tree, without the three symbols. Run make-icons.sh after a change. -->
-<defs>
-<linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A9BFF"/><stop offset="1" stop-color="#0E4FD0"/></linearGradient>
-<filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#062A6B" flood-opacity="0.3"/></filter>
-</defs>
-<g id="tile" transform="translate(512 512) scale(0.9375) translate(-512 -512)">
-<rect width="1024" height="1024" rx="230" fill="url(#blue)"/>
-<g filter="url(#shadow)"><g transform="translate(7 0)"><g fill="none" stroke-width="68" stroke-linecap="round" stroke-linejoin="round"><path d="M430 512V320Q430 270 480 270H830" stroke="#FF9F0A"/><path d="M580 512V704Q580 754 630 754H760" stroke="#FFFFFF"/><path d="M390 512H910" stroke="#FFFFFF"/><rect x="100" y="417" width="290" height="190" rx="95" stroke="#FFFFFF"/><path d="M187 512H303" stroke="#FFFFFF"/></g></g></g>
+<!-- The app icon for 48 pixels and smaller: the port and the tree, on a 64-unit grid. Run make-icons.sh after a change. -->
+<defs><linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A78EE"/><stop offset="1" stop-color="#155BD8"/></linearGradient></defs>
+<g id="tile" transform="translate(512 512) scale(1) translate(-512 -512)">
+<rect width="1024" height="1024" rx="224" fill="url(#blue)"/>
+<path fill="#FFFFFF" fill-rule="evenodd" d="M160 384H256A96 96 0 0 1 256 576H160A96 96 0 0 1 160 384ZM128 448V512H256V448Z"/><path fill="#FFFFFF" d="M320 448H960V512H320Z"/><path fill="#FF9F0A" d="M448 448V320Q448 256 512 256H832V320H512V448Z"/><path fill="#FFFFFF" d="M576 512V704Q576 768 640 768H768V704H640V512Z"/>
 </g>
 </svg>
