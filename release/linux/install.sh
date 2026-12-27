@@ -59,7 +59,15 @@ find_asset() { # find_asset LIST ARCH CHANNEL
 # Only what this script made: the folder with its marker, and the link and menu entry that point into it.
 ours() { [ ! -e "$1" ] || [ -f "$1/$marker" ]; }
 our_link() { [ -L "$link" ] && case $(readlink "$link") in "$app/USB-helper.AppImage" | "$app/UsbHelper") true ;; *) false ;; esac; }
-our_entry() { [ -f "$entry" ] && grep -qF -e "Exec=\"$app/USB-helper.AppImage\"" -e "Exec=\"$app/UsbHelper\"" "$entry"; }
+# The app writes an entry of its own when a downloaded AppImage is started (its line below); that one is ours too.
+our_entry() { [ -f "$entry" ] && grep -qF -e "Exec=\"$app/USB-helper.AppImage\"" -e "Exec=\"$app/UsbHelper\"" -e "X-USB-helper-Added=app" "$entry"; }
+
+# Makes a running desktop read the menu entry and icon again: a changed theme folder time for the icon, and the entry
+# database where the computer has the tool. Neither is needed for the app to work, so a failure is ignored.
+refresh_menu() {
+  touch "$data/icons/hicolor" 2>/dev/null || true
+  if command -v update-desktop-database >/dev/null; then update-desktop-database -q "$data/applications" 2>/dev/null || true; fi
+}
 
 uninstall() {
   local folder found=0
@@ -157,7 +165,8 @@ main() {
 
   ln -sfn "$app/USB-helper.AppImage" "$link"
   cp "$tmp/squashfs-root/usb-helper.svg" "$icon"
-  cat > "$entry" <<DESKTOP
+  # Written beside and renamed over: a desktop that is running notices a replaced file more surely than a rewritten one.
+  cat > "$entry.new" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=USB-helper
@@ -166,7 +175,10 @@ Exec="$app/USB-helper.AppImage"
 Icon=usb-helper
 Terminal=false
 Categories=Utility;System;
+StartupWMClass=UsbHelper
 DESKTOP
+  mv -f "$entry.new" "$entry"
+  refresh_menu
 
   say "USB-helper is installed. Start it from your app menu, or with: $link"
   check_libraries

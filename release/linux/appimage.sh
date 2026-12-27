@@ -41,7 +41,10 @@ Exec=UsbHelper
 Icon=usb-helper
 Terminal=false
 Categories=Utility;System;
+StartupWMClass=UsbHelper
 DESKTOP
+# The file's own picture in a file manager: a PNG, which thumbnailers read (made by make-icons.sh).
+cp "$root/release/linux/usb-helper.png" "$dir/.DirIcon"
 image=$out/USB-helper-linux-$arch.AppImage
 ARCH=$machine "$stage/appimagetool" --appimage-extract-and-run --no-appstream --runtime-file "$stage/runtime" "$dir" "$image" >&2
 chmod 755 "$image"
