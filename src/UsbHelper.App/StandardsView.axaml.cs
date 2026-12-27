@@ -623,11 +623,11 @@ public partial class StandardsView : UserControl
         ];
     }
 
-    // Our own drawing of a cable (scripts/cable-art.py).
+    // Our own 3D render of a cable (scripts/cable-render.py).
     private static Control Art(string name, double width) => Drawing(new Image
     {
         Width = width,
-        Source = new Bitmap(AssetLoader.Open(new Uri($"avares://UsbHelper/Assets/cables/{name}.png"))),
+        Source = new Bitmap(AssetLoader.Open(new Uri($"avares://UsbHelper/Assets/cables/{name}.webp"))),
     });
 
     // The cable from the side, with or without the chip in its plugs.
@@ -664,7 +664,7 @@ public partial class StandardsView : UserControl
 
     private static IEnumerable<Control> CableTypes(Control see) =>
     [
-        Text("Peeled open: drawings, not to scale", "title"),
+        Text("Peeled open: 3D renders, not to scale", "title"),
         Legend(),
         Parts(1, Part("Power only", Art("power-only", 720), "Power, ground and CC. Only on a cable fixed to a device that is not a charger.")),
         Parts(1, Part("USB 2.0", Art("usb2", 720), "Adds one twisted pair for USB 2.0, inside a braided shield. A marked one may also have a VCONN wire.")),

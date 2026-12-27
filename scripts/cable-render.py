@@ -1,0 +1,398 @@
+#!/usr/bin/env python3
+"""Renders the cable pictures of the USB standards page (src/UsbHelper.App/Assets/cables/).
+
+Our own 3D models, path traced with Blender's Python module: jacket, braid woven from single wires, coax with a
+wound shield, insulation and twisted copper strands. The colours are the page's legend, not real wire colours.
+Run from the repository root, with Python 3.11: pip install bpy==5.0.1 numpy pillow && python scripts/cable-render.py
+Options: --only NAME, --draft (small and fast).
+"""
+import math
+import random
+import sys
+from pathlib import Path
+
+import bpy  # first: it brings bmesh and mathutils with it
+import bmesh
+from mathutils import Matrix, Vector
+from PIL import Image, ImageChops
+
+OUT = Path("src/UsbHelper.App/Assets/cables")
+TAU = 2 * math.pi
+
+
+def linear(code):
+    def channel(value):
+        value /= 255
+        return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+    return tuple(channel(int(code[i:i + 2], 16)) for i in (1, 3, 5)) + (1,)
+
+
+def material(name, colour, metal=0.0, rough=0.4, bump=0.0, scale=60.0, coat=0.0):
+    found = bpy.data.materials.get(name)
+    if found:
+        return found
+    made = bpy.data.materials.new(name)
+    made.use_nodes = True
+    nodes, links = made.node_tree.nodes, made.node_tree.links
+    shader = nodes["Principled BSDF"]
+    shader.inputs["Base Color"].default_value = linear(colour) if isinstance(colour, str) else colour
+    shader.inputs["Metallic"].default_value = metal
+    shader.inputs["Roughness"].default_value = rough
+    shader.inputs["Coat Weight"].default_value = coat
+    if bump:
+        noise = nodes.new("ShaderNodeTexNoise")
+        noise.inputs["Scale"].default_value = scale
+        noise.inputs["Detail"].default_value = 3
+        place = nodes.new("ShaderNodeNewGeometry")
+        height = nodes.new("ShaderNodeBump")
+        height.inputs["Strength"].default_value = bump
+        height.inputs["Distance"].default_value = 0.02
+        links.new(place.outputs["Position"], noise.inputs["Vector"])
+        links.new(noise.outputs["Fac"], height.inputs["Height"])
+        links.new(height.outputs["Normal"], shader.inputs["Normal"])
+    return made
+
+
+def copper():
+    return material("copper", (0.93, 0.47, 0.22, 1), 1.0, 0.27)
+
+
+def shield_copper():
+    return material("shield", (0.83, 0.56, 0.26, 1), 1.0, 0.3)
+
+
+def tin():
+    return material("tin", (0.66, 0.68, 0.70, 1), 1.0, 0.3)
+
+
+def plastic(code, rough=0.3):
+    return material(f"plastic{code}{rough}", code, 0.0, rough, 0.04, 90, 0.25)
+
+
+def strands(paths, radius, skin, resolution=4):
+    """Round wires along the given paths, their ends closed, as one object."""
+    curve = bpy.data.curves.new("wire", "CURVE")
+    curve.dimensions = "3D"
+    curve.bevel_depth = radius
+    curve.bevel_resolution = resolution
+    curve.use_fill_caps = True
+    for path in paths:
+        spline = curve.splines.new("POLY")
+        spline.points.add(len(path) - 1)
+        for point, place in zip(spline.points, path):
+            point.co = (*place, 1)
+    curve.materials.append(skin)
+    made = bpy.data.objects.new("wire", curve)
+    bpy.context.collection.objects.link(made)
+    return made
+
+
+def shell(x0, x1, outer, inner, skin, bevel=0.0, segments=160):
+    """A hollow cylinder along x: the jacket and the wrappings under it."""
+    mesh = bmesh.new()
+    rings = []
+    for x, r in ((x0, inner), (x0, outer), (x1, outer), (x1, inner)):
+        rings.append([mesh.verts.new((x, r * math.cos(a * TAU / segments), r * math.sin(a * TAU / segments))) for a in range(segments)])
+    for i in range(4):
+        first, second = rings[i], rings[(i + 1) % 4]
+        for a in range(segments):
+            mesh.faces.new((first[a], first[(a + 1) % segments], second[(a + 1) % segments], second[a]))
+    bmesh.ops.recalc_face_normals(mesh, faces=mesh.faces)
+    data = bpy.data.meshes.new("shell")
+    mesh.to_mesh(data)
+    mesh.free()
+    data.materials.append(skin)
+    for face in data.polygons:
+        face.use_smooth = True
+    data.set_sharp_from_angle(angle=math.radians(40))
+    made = bpy.data.objects.new("shell", data)
+    bpy.context.collection.objects.link(made)
+    if bevel:
+        soften = made.modifiers.new("bevel", "BEVEL")
+        soften.width = bevel
+        soften.segments = 5
+        soften.limit_method = "ANGLE"
+    return made
+
+
+def braid(x0, x1, radius, wire, skin, carriers=14, each=5, pitch=2.3, seed=3):
+    """Flat bundles of single wires wound both ways, passing over and under each other, frayed a little at the end."""
+    random.seed(seed)
+    paths = []
+    steps = 90
+    for way in (1, -1):
+        for c in range(carriers):
+            for k in range(each):
+                start = TAU * c / carriers + k * wire * 2.05 / radius
+                stop = x0 + random.uniform(-0.035, 0.035)
+                path = []
+                for i in range(steps + 1):
+                    x = stop + (x1 - stop) * i / steps
+                    angle = start + way * TAU * x / pitch
+                    weave = math.sin(carriers * TAU * x / pitch + (c % 2) * math.pi) * way
+                    r = radius + weave * wire * 1.1
+                    path.append((x, r * math.cos(angle), r * math.sin(angle)))
+                paths.append(path)
+    strands(paths, wire, skin, 2)
+
+
+class Wire:
+    """One conductor leaving the cable: where it sits in the bundle, how far it sticks out and how it spreads."""
+
+    def __init__(self, y, z, tip, splay=0.06, bend=(0.0, 0.0), start=2.0, leave=0.9):
+        self.y, self.z, self.tip, self.splay, self.bend, self.start, self.leave = y, z, tip, splay, bend, start, leave
+
+    def centre(self, x):
+        out = max(0.0, self.leave - x)
+        grow = 1 + self.splay * out * out
+        return Vector((x, self.y * grow + self.bend[0] * out * out, self.z * grow + self.bend[1] * out * out))
+
+    def path(self, x0, x1, steps=60):
+        return [self.centre(x0 + (x1 - x0) * i / steps) for i in range(steps + 1)]
+
+    def helix(self, x0, x1, radius, phase, pitch, steps=110):
+        points = []
+        for i in range(steps + 1):
+            x = x0 + (x1 - x0) * i / steps
+            c = self.centre(x)
+            along = (self.centre(x - 0.01) - self.centre(x + 0.01)).normalized()
+            side = along.cross(Vector((0, 0, 1))).normalized()
+            up = side.cross(along)
+            angle = phase + TAU * x / pitch
+            points.append(c + (side * math.cos(angle) + up * math.sin(angle)) * radius)
+        return points
+
+
+def disc(wire, x, radius, skin):
+    """Closes the cut face of a layer."""
+    strands([[wire.centre(x + 0.02), wire.centre(x + 0.012)]], radius, skin, 8)
+
+
+def core(wire, x0, x1, radius, pitch=0.75, rings=2, skin=None):
+    """Copper strands twisted together and cut off square: 7 of them, or 19."""
+    one = radius / (2 * rings + 1)
+    paths = [wire.path(x0, x1)]
+    for ring in range(1, rings + 1):
+        for k in range(6 * ring):
+            paths.append(wire.helix(x0, x1, one * 2.0 * ring, TAU * k / (6 * ring), pitch))
+    strands(paths, one * 1.02, skin or copper(), 3)
+
+
+def coax(wire, colour, radius):
+    """Micro coax, stepped back layer by layer: coloured jacket, wound shield, insulation, twisted copper."""
+    tip = wire.tip
+    jacket, shield, inside = tip + 1.15, tip + 0.56, tip + 0.25
+    strands([wire.path(wire.start, jacket)], radius, plastic(colour), 8)
+    count = 22
+    fine = radius * 0.1
+    strands([wire.path(jacket + 0.02, shield)], radius * 0.83, shield_copper(), 6)
+    strands([wire.helix(jacket + 0.02, shield - 0.012 * (k % 3), radius * 0.84, TAU * k / count, 1.15) for k in range(count)], fine, shield_copper(), 2)
+    strands([wire.path(shield + 0.05, inside)], radius * 0.7, plastic("#17191D", 0.34), 8)
+    core(wire, inside + 0.05, tip, radius * 0.53)
+
+
+def insulated(wire, colour, radius, bare=0.3, rings=2):
+    strands([wire.path(wire.start, wire.tip + bare)], radius, plastic(colour), 8)
+    core(wire, wire.tip + bare + 0.05, wire.tip, radius * 0.66, 0.9, rings)
+
+
+def twisted(wire, colours, radius, bare=0.24, pitch=1.25, untwist=0.55):
+    """Two insulated wires wound around each other, parted at their ends."""
+    for k, colour in enumerate(colours):
+        def centre(x, k=k):
+            middle = wire.centre(x)
+            done = max(0.0, wire.tip + untwist - x)
+            angle = TAU * max(x, wire.tip + untwist) / pitch + k * math.pi
+            r = radius * (1.02 + 1.5 * done * done / untwist)
+            return middle + Vector((0, math.cos(angle) * r, math.sin(angle) * r))
+        lead = Wire(0, 0, wire.tip + 0.02 * k)
+        lead.centre = centre
+        insulated(lead_start(lead, wire.start), colour, radius, bare, 1)
+
+
+def lead_start(lead, start):
+    lead.start = start
+    return lead
+
+
+def jacket(cut=1.5, outer=1.0, wrap=True, shield=True, far=14.0):
+    """The cable itself, coming from the right: the outer jacket, then the wrap and the braid sticking out of it."""
+    shell(cut, far, outer, outer * 0.83, material("jacket", "#2B2E34", 0.0, 0.42, 0.16, 38), 0.055)
+    if wrap:
+        shell(cut - 0.22, cut + 0.5, outer * 0.825, outer * 0.77, material("wrap", "#E9E9E4", 0.0, 0.62, 0.55, 26), 0.012)
+    if shield:
+        braid(cut - 0.66, cut + 0.3, outer * 0.752, 0.0155, tin(), 16, 6, 2.0)
+        shell(cut - 0.25, cut + 0.4, outer * 0.71, outer * 0.69, material("foil", (0.55, 0.57, 0.6, 1), 1.0, 0.33, 0.35, 20))
+    shell(cut + 0.55, far, outer * 0.82, 0.0, material("inside", "#101114", 0.0, 0.8))
+
+
+def ring(angle, distance):
+    return distance * math.cos(math.radians(angle)), distance * math.sin(math.radians(angle))
+
+
+def full_coax():
+    """A full-featured cable with its fast wires as micro coax."""
+    jacket()
+    teal, light = "#0E7C66", "#2FAE8F"
+    tips = [-0.75, -0.3, -1.2, -0.55, -0.15, -1.0, -0.4, -0.9]
+    for i, tip in enumerate(tips):
+        y, z = ring(i * 45 + 18, 0.53)
+        coax(Wire(y, z, tip, 0.07, start=2.1, leave=1.1), teal if i % 2 == 0 else light, 0.2)
+    y, z = ring(150, 0.2)
+    insulated(Wire(y, z, -1.55, 0.1), "#E5484D", 0.14)
+    y, z = ring(-35, 0.2)
+    insulated(Wire(y, z, -0.55, 0.1), "#22252A", 0.14)
+    y, z = ring(232, 0.2)
+    twisted(Wire(y, z, -1.35, 0.05, (-0.02, -0.02)), ("#0062CC", "#4D9BF0"), 0.062)
+    y, z = ring(62, 0.2)
+    insulated(Wire(y, z, -1.25, 0.2, (0.02, 0.05)), "#D98A0B", 0.075, 0.24, 1)
+    for angle, tip in ((100, -0.75), (285, -1.0)):
+        y, z = ring(angle, 0.3)
+        insulated(Wire(y, z, tip, 0.45), "#8E4EC6", 0.055, 0.22, 1)
+
+
+def full_featured():
+    """A full-featured cable with shielded twisted pairs."""
+    jacket()
+    for angle, tip in ((40, -0.45), (135, -0.95), (222, -0.3), (318, -0.75)):
+        y, z = ring(angle, 0.47)
+        pair = Wire(y, z, tip, 0.06, start=2.1)
+        strands([pair.path(2.1, tip + 1.2)], 0.215, material("pairfoil", (0.72, 0.74, 0.77, 1), 1.0, 0.34, 0.3, 30), 8)
+        strands([pair.path(tip + 1.22, tip + 1.08)], 0.19, material("drainwrap", "#E9E9E4", 0.0, 0.6, 0.4, 30), 8)
+        twisted(Wire(y, z, tip, 0.06, start=tip + 1.25), ("#0E7C66", "#2FAE8F"), 0.11, 0.25, 1.4, 0.5)
+    insulated(Wire(*ring(90, 0.52), -0.9, 0.06), "#E5484D", 0.15)
+    insulated(Wire(*ring(272, 0.52), -0.75, 0.06), "#22252A", 0.15)
+    twisted(Wire(*ring(180, 0.2), -1.35, 0.06, (-0.02, -0.02)), ("#0062CC", "#4D9BF0"), 0.078, 0.24, 1.3)
+    insulated(Wire(*ring(0, 0.45), -0.6, 0.12), "#D98A0B", 0.08, 0.24, 1)
+    for angle, tip in ((180, -0.3), (0, -0.85)):
+        insulated(Wire(*ring(angle, 0.62), tip, 0.2), "#8E4EC6", 0.062, 0.22, 1)
+
+
+def usb2():
+    jacket()
+    insulated(Wire(*ring(80, 0.43), -1.0, 0.1), "#E5484D", 0.21)
+    insulated(Wire(*ring(280, 0.43), -0.75, 0.1), "#22252A", 0.21)
+    twisted(Wire(*ring(185, 0.3), -1.35, 0.06, (-0.02, 0)), ("#0062CC", "#4D9BF0"), 0.14, 0.3, 2.1, 0.8)
+    insulated(Wire(*ring(5, 0.4), -1.25, 0.12), "#D98A0B", 0.11)
+    strands([Wire(0, 0, 0).path(2.0, 0.45)], 0.13, plastic("#17191D", 0.5), 8)
+
+
+def power_only():
+    jacket(wrap=False, shield=False)
+    shell(1.2, 2.2, 0.82, 0.55, material("filler", "#C9C9C2", 0.0, 0.7, 0.8, 30), 0.02)
+    insulated(Wire(*ring(95, 0.36), -1.1, 0.14), "#E5484D", 0.27)
+    insulated(Wire(*ring(258, 0.36), -0.75, 0.14), "#22252A", 0.27)
+    insulated(Wire(*ring(0, 0.3), -1.5, 0.14), "#D98A0B", 0.13)
+
+
+def pair_twisted():
+    twisted(Wire(0, 0, -1.8, 0.0, start=6.0), ("#0E7C66", "#2FAE8F"), 0.24, 0.45, 2.9, 1.0)
+
+
+def pair_shielded():
+    shell(1.55, 9, 0.66, 0.55, material("jacket", "#2B2E34", 0.0, 0.42, 0.16, 38), 0.04)
+    braid(0.85, 2.0, 0.52, 0.0125, tin(), 12, 5, 1.6)
+    strands([Wire(0, 0, 0).path(2.4, 0.45)], 0.47, material("pairfoil", (0.72, 0.74, 0.77, 1), 1.0, 0.34, 0.3, 30), 10)
+    twisted(Wire(0, 0, -1.75, 0.0, start=0.5), ("#0E7C66", "#2FAE8F"), 0.22, 0.42, 2.4, 0.9)
+
+
+def pair_coax():
+    coax(Wire(0.05, 0.38, -1.45, 0.02, start=7.0), "#0E7C66", 0.33)
+    coax(Wire(-0.05, -0.38, -0.95, 0.02, start=7.0), "#2FAE8F", 0.33)
+
+
+# name: what builds it, the picture's size, what the camera looks at and how much of the model fills the width.
+PICTURES = {
+    "power-only": (power_only, (1000, 640), (0.35, 0, 0.28), 5.2),
+    "usb2": (usb2, (1000, 640), (0.35, 0, 0.28), 5.2),
+    "full-featured": (full_featured, (1000, 640), (0.35, 0, 0.28), 5.2),
+    "full-coax": (full_coax, (1000, 640), (0.35, 0, 0.28), 5.2),
+    "twisted": (pair_twisted, (420, 252), (-0.3, 0, 0), 3.7),
+    "shielded": (pair_shielded, (420, 252), (0.0, 0, 0), 4.0),
+    "micro-coax": (pair_coax, (420, 252), (0.0, 0, 0), 3.7),
+}
+
+
+def light(name, place, power, size, colour=(1, 1, 1)):
+    data = bpy.data.lights.new(name, "AREA")
+    data.energy, data.size, data.color = power, size, colour
+    made = bpy.data.objects.new(name, data)
+    made.location = place
+    made.rotation_euler = (-Vector(place)).to_track_quat("-Z", "Y").to_euler()
+    bpy.context.collection.objects.link(made)
+
+
+def render(name, draft):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    build, size, aim, width = PICTURES[name]
+    build()
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 24 if draft else 160
+    scene.cycles.use_denoising = True
+    scene.cycles.max_bounces = 6
+    scene.render.film_transparent = True
+    scene.view_settings.view_transform = "AgX"
+    scene.view_settings.look = "AgX - Medium High Contrast"
+    scene.view_settings.exposure = 0.25
+    scale = 0.6 if draft else 1.0
+    scene.render.resolution_x, scene.render.resolution_y = int(size[0] * scale), int(size[1] * scale)
+
+    # A studio: a soft grey room, a large key light from above the cut end, a rim from behind.
+    world = bpy.data.worlds.new("world")
+    scene.world = world
+    world.use_nodes = True
+    back = world.node_tree.nodes["Background"]
+    back.inputs["Color"].default_value = (0.55, 0.57, 0.6, 1)
+    back.inputs["Strength"].default_value = 0.42
+    light("key", (-4, -3, 5), 300, 2.2, (1, 0.96, 0.91))
+    light("fill", (-5, -4, -1.5), 90, 4)
+    light("rim", (3, 3.5, 3.5), 300, 1.5, (0.86, 0.91, 1))
+    light("strip", (1.5, -2.5, 3.5), 110, 0.6)
+
+    camera = bpy.data.cameras.new("camera")
+    camera.lens = 100
+    eye = bpy.data.objects.new("camera", camera)
+    scene.collection.objects.link(eye)
+    scene.camera = eye
+    target = Vector(aim)
+    towards = Vector((-0.66, -0.68, 0.33)).normalized()  # seen from the cut end, a little from above
+    distance = width * camera.lens / camera.sensor_width
+    facing = towards.to_track_quat("Z", "Y").to_matrix().to_4x4()
+    roll = Matrix.Rotation(math.radians(-10), 4, "Z")
+    eye.matrix_world = Matrix.Translation(target + towards * distance) @ facing @ roll
+    camera.dof.use_dof = False
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    path = (OUT / f"{name}.render.png").resolve()
+    scene.render.filepath = str(path)
+    bpy.ops.render.render(write_still=True)
+    fade(path)
+
+
+def fade(path):
+    """The cable goes on: it fades out at the right and top edges instead of ending there. Saved as WebP, to stay small."""
+    picture = Image.open(path).convert("RGBA")
+    w, h = picture.size
+    edge = w // 9
+    ramp = Image.new("L", (w, 1))
+    ramp.putdata([min(255, int(255 * (w - 1 - x) / edge)) for x in range(w)])
+    top = Image.new("L", (1, h))
+    top.putdata([min(255, int(255 * y / (h // 9))) for y in range(h)])
+    faded = ImageChops.multiply(ramp.resize((w, h)), top.resize((w, h)))
+    picture.putalpha(ImageChops.multiply(picture.getchannel("A"), faded))
+    picture.save(path.with_name(path.name.replace(".render.png", ".webp")), quality=88, alpha_quality=92, method=6)
+    path.unlink()
+
+
+def main():
+    args = sys.argv[1:]
+    only = args[args.index("--only") + 1].split(",") if "--only" in args else list(PICTURES)
+    for name in only:
+        render(name, "--draft" in args)
+        print("done", name)
+
+
+if __name__ == "__main__":
+    main()
