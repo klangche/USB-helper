@@ -498,7 +498,7 @@ public partial class StandardsView : UserControl
         });
         var all = new StackPanel { Width = 320, Spacing = 4 };
         // Room for the far contacts' names over every plug, so the three line up (owner 2026-12-27).
-        var names = Row(50, back.Select(pin => (Control)Label($"{pin.Pin} {pin.Name}", pin.Name == "GND", 11)));
+        var names = Row(50, back.Select(pin => (Control)Label(superSpeed ? $"{pin.Pin} {pin.Name}" : " ", pin.Name == "GND", 11)));
         names.Opacity = superSpeed ? 1 : 0;
         all.Children.Add(names);
         all.Children.Add(new Border

@@ -48,6 +48,8 @@ public class StandardsViewTests
         Assert.Equal((1, 0), StandardsSearch.Find(page, "emarker 240w") is var hits ? (hits[0].Section, hits[0].Passage) : default);
         Assert.Equal([0, 1], StandardsSearch.Find(page, "100w or 240w").Select(hit => hit.Section).Order());
         Assert.Empty(StandardsSearch.Find(page, "charger 240"));
+        IReadOnlyList<IReadOnlyList<string>> hyphens = [["A full-featured USB-C e-marker."]];
+        Assert.All(new[] { "full featured", "usb c", "usbc", "emarker", "e-marker", "usb-c" }, query => Assert.Single(StandardsSearch.Find(hyphens, query)));
     }
 
     // "Go to section" (owner 2026-12-27): every section has one button in the popup, and the PDF of the page is light

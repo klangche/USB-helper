@@ -14,12 +14,12 @@ public static partial class StandardsSearch
 {
     private const int MostHits = 30;
 
-    // Letters and numbers apart, so "100w" finds "100 W" and "emarker" finds "e-marker".
+    // Letters and numbers apart, so "100w" finds "100 W"; a word may also span two, so "emarker" finds "e-marker".
     [GeneratedRegex(@"\p{L}+|\p{Nd}+(?:[.,]\p{Nd}+)*")]
     private static partial Regex Part();
 
     private static string[] Words(string text) =>
-        [.. Part().Matches(text.Replace("-", "", StringComparison.Ordinal)).Select(match => match.Value.ToLowerInvariant())];
+        [.. Part().Matches(text).Select(match => match.Value.ToLowerInvariant())];
 
     /// <param name="sections">The texts of each section, in page order.</param>
     public static IReadOnlyList<StandardsHit> Find(IReadOnlyList<IReadOnlyList<string>> sections, string query)
@@ -74,17 +74,23 @@ public static partial class StandardsSearch
             .OrderBy(hit => hit.Spread).ThenBy(hit => hit.Section).ThenBy(hit => hit.Passage).Take(MostHits)];
     }
 
-    // The parts one after another; the last may be only begun.
+    // The parts one after another; the last may be only begun. A part may be two words written as one ("e-marker").
     private static bool Matches(List<(string Word, int Passage)> words, int at, string[] parts)
     {
-        if (at + parts.Length > words.Count)
-        {
-            return false;
-        }
         for (var i = 0; i < parts.Length; i++)
         {
-            var word = words[at + i].Word;
-            if (i < parts.Length - 1 ? word != parts[i] : !word.StartsWith(parts[i], StringComparison.Ordinal))
+            var last = i == parts.Length - 1;
+            bool Fits(string word) => last ? word.StartsWith(parts[i], StringComparison.Ordinal) : word == parts[i];
+            if (at < words.Count && Fits(words[at].Word))
+            {
+                at++;
+            }
+            else if (at + 1 < words.Count && words[at].Passage == words[at + 1].Passage
+                && parts[i].StartsWith(words[at].Word, StringComparison.Ordinal) && Fits(words[at].Word + words[at + 1].Word))
+            {
+                at += 2;
+            }
+            else
             {
                 return false;
             }
