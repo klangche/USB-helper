@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Generates the .msi setup pictures (#204) and the Store logos (#718) from the app icon, usb-helper.svg. Needs rsvg-convert
+# Generates the .msi setup pictures (#204) and the Store logos (#718) from the app icon, usb-helper.svg and, up to 32 pixels, usb-helper-small.svg. Needs rsvg-convert
 # and ImageMagick 6 or 7 (convert). src/UsbHelper.App/Assets/make-icons.sh runs it after the icon changes.
 set -euo pipefail
 
@@ -28,7 +28,11 @@ convert -size 493x58 xc:white \
 # release/build-msix.ps1 indexes them.
 rm -rf "$here/msix"
 mkdir -p "$here/msix"
-render() { rsvg-convert --width "$1" --height "$1" "$source" --output "$here/msix/$2.png"; }
+render() {
+  local from=$source
+  if (($1 <= 32)); then from=${source%.svg}-small.svg; fi
+  rsvg-convert --width "$1" --height "$1" "$from" --output "$here/msix/$2.png"
+}
 render 44 Square44x44Logo
 render 150 Square150x150Logo
 render 50 StoreLogo

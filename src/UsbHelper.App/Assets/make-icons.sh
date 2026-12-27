@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Makes every app icon file from usb-helper.svg: the Mac SVG, .ico (Windows exe, windows, taskbar), .icns (macOS app and
+# Makes every app icon file from usb-helper.svg (and usb-helper-small.svg, for 32 pixels and smaller): the Mac SVG, .ico (Windows exe, windows, taskbar), .icns (macOS app and
 # .dmg), and through installer/make-images.sh the .msi setup pictures and the Store logos. Linux ships the SVG itself.
 # Needs rsvg-convert (librsvg), ImageMagick 6 or 7 (convert) and python3. Run it after changing the SVG, from any folder:
 # src/UsbHelper.App/Assets/make-icons.sh
@@ -10,22 +10,27 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 # macOS draws icons on a grid with a clear margin (an 824 tile in 1024), so its tile is smaller; the art is the same.
-sed -e 's/scale(0.9375)/scale(0.8046875)/' -e 's/and the only file to edit:.*-->/made from usb-helper.svg by make-icons.sh; do not edit. -->/' \
-  -e 's/<!-- The app icon, made/<!-- The macOS app icon, made/' "$assets/usb-helper.svg" > "$assets/usb-helper-macos.svg"
+mac() { sed -e 's/scale(0.9375)/scale(0.8046875)/' -e "s/<!-- .* -->/<!-- The macOS app icon, made from $1 by make-icons.sh; do not edit. -->/" "$assets/$1" > "$2"; }
+mac usb-helper.svg "$assets/usb-helper-macos.svg"
+mac usb-helper-small.svg "$work/macos-small.svg"
 
 # Each size is drawn from the SVG, so small sizes stay sharp.
 render() { rsvg-convert --width "$2" --height "$2" "$1" --output "$3"; }
 
 pngs=()
 for size in 16 20 24 32 40 48 64 256; do
-  render "$assets/usb-helper.svg" "$size" "$work/$size.png"
+  source=usb-helper.svg
+  if ((size <= 32)); then source=usb-helper-small.svg; fi
+  render "$assets/$source" "$size" "$work/$size.png"
   pngs+=("$work/$size.png")
 done
 # 32-bit colour with alpha in every size; -strip leaves out dates, so the same SVG always gives the same file.
 convert "${pngs[@]}" -type TrueColorAlpha -define png:color-type=6 -strip "$assets/usb-helper.ico"
 
 for size in 16 32 64 128 256 512 1024; do
-  render "$assets/usb-helper-macos.svg" "$size" "$work/mac-$size.png"
+  source="$assets/usb-helper-macos.svg"
+  if ((size <= 32)); then source="$work/macos-small.svg"; fi
+  render "$source" "$size" "$work/mac-$size.png"
   convert "$work/mac-$size.png" -depth 8 "RGBA:$work/mac-$size.rgba"
 done
 # The .icns: the same entries as Apple's iconutil writes. Written here so it can be made on any system.

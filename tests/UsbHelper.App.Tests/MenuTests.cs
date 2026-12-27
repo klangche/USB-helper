@@ -370,8 +370,8 @@ public class MenuTests
         var about = new AboutViewModel();
         Assert.Equal("USB-helper", about.Name);
         Assert.Contains("MPL-2.0", about.License);
-        Assert.Contains("Font Awesome", about.IconAttribution);
-        Assert.Contains("CC BY 4.0", about.IconAttribution);
+        Assert.Contains("own drawing", about.IconAttribution);
+        Assert.Contains("trademarks of USB Implementers Forum", about.IconAttribution);
         Assert.Contains("There is no USB 2.1", about.Quirks);
         Assert.Equal(new Uri("https://github.com/klangche/USB-helper"), about.Repository);
     }
