@@ -44,7 +44,7 @@ sources:  # where the rules come from, each with a short name
     read: read on lightware.com on 2026-12-14  # how USB-Helper read it
   manual:  # the short name the rules use
     files:  # the documents
-      - name: "Extender manual: an extender takes 1 or 2 tiers"  # the name shown for it
+      - name: "Extender manual: how many tiers an extender takes"  # the name shown for it
         pdf: https://assets.prod.pim.lightware.com/assets/File-Downloads/Guides-and-Manuals/User-Manual/USB20_Extender_series_UserManual.pdf
     title: USB20 Extender Series – User Manual  # the document's title
     author: Lightware  # who wrote it
