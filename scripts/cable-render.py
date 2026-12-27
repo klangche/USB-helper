@@ -582,11 +582,45 @@ def fitting(x0, radius):
     return x0 + 0.36
 
 
-def loop_up(x, size=1.0):
-    """Control points of one open loop standing up (towards +y) above x: a smooth round bow, nothing crosses or touches."""
-    half = [(-2.0, 0.0), (-1.45, 0.14), (-1.15, 0.65), (-1.05, 1.35), (-0.82, 2.0), (-0.45, 2.35)]
-    points = half + [(0.0, 2.47)] + [(-px, py) for px, py in reversed(half)]
-    return [(x + px * size, py * size, 0) for px, py in points]
+def one_turn(start, centre, end, radius=1.3, drift=0.5, lift=0.6, fall=1.5):
+    """A straight cable along x with one round turn in it, like a single coil of a cable laid on a table.
+
+    It leaves the turn a little further on (drift) and passes over itself (lift), so the two never run into each other.
+    """
+    def ease(t):
+        t = min(1.0, max(0.0, t))
+        return t * t * (3 - 2 * t)
+
+    enter, leave = centre - drift / 2, centre + drift / 2
+    points = [Vector((x, 0, 0)) for x in np.arange(start, enter, 0.025)]
+    for t in np.linspace(0, 1, 420):
+        a = TAU * t
+        points.append(Vector((enter + radius * math.sin(a) + drift * t, radius * (1 - math.cos(a)), lift * ease(t * 1.25 - 0.25))))
+    points += [Vector((x, 0, lift * (1 - ease((x - leave) / fall)))) for x in np.arange(leave + 0.025, end, 0.025)]
+    return points
+
+
+def silicone(name="silicone"):
+    """The soft, smooth jacket of the e-marker pictures."""
+    made = material(name, "#30343C", 0.0, 0.48)
+    made.node_tree.nodes["Principled BSDF"].inputs["Sheen Weight"].default_value = 0.25
+    return made
+
+
+def coiled(start, end, radius=2.2, turns=3, rise=0.5):
+    """A cable laid in a coil: straight in along x, a few round turns side by side and on top of each other, straight out."""
+    def ease(t):
+        t = min(1.0, max(0.0, t))
+        return t * t * (3 - 2 * t)
+
+    points = [Vector((x, 0, 0)) for x in np.arange(start, 0, 0.025)]
+    for s in np.linspace(0, turns, int(560 * turns)):
+        a = TAU * s
+        # The turns do not lie exactly on each other, as a coil never does.
+        r = radius + 0.3 * math.sin(a * 0.37) * min(1.0, s, turns - s)
+        points.append(Vector((r * math.sin(a), radius - r * math.cos(a), rise * s)))
+    points += [Vector((x, 0, rise * turns * (1 - ease(x / 2.2)))) for x in np.arange(0.025, end, 0.025)]
+    return points
 
 
 def fading(skin, start, end, along=(1, 0, 0)):
@@ -611,32 +645,8 @@ def emarker():
     """One plug in close-up, the e-marker lit on its board, its cable looping away."""
     plug(True)
     start = fitting(2.3, 0.3)
-    # Drawn in the picture's own plane, so the loop is seen as it is: right and up as the camera sees them.
-    towards = Vector(PLUG_VIEW).normalized()
-    right = Vector((0, 0, 1)).cross(towards).normalized()
-    up = towards.cross(right)
-    roll = Matrix.Rotation(math.radians(-8), 3, towards)
-    right, up = roll @ right, roll @ up
-    origin = Vector((start, 0, 0))
-    bow = [(px, py + 0.9) for px, py, _ in loop_up(4.0, 0.8)]
-    flat = [origin + right * px + up * py for px, py in [(1.25, 0.82)] + bow + [(6.4, 0.9), (7.6, 0.9), (9.0, 0.9)]]
-    path = spline([origin - Vector((0.05, 0, 0)), origin + Vector((0.35, 0, 0))] + flat)
-    edge = origin.dot(right)
-    strands([path], CABLE, fading(jacket_skin(CABLE, "tail"), edge + 5.6, edge + 7.4, right), 12)
-
-
-def spline(controls, step=0.025):
-    """A smooth path through the points (Catmull-Rom), with its points evenly close."""
-    points = [Vector(c) for c in controls]
-    points = [points[0] * 2 - points[1]] + points + [points[-1] * 2 - points[-2]]
-    path = []
-    for a, b, c, d in zip(points, points[1:], points[2:], points[3:]):
-        count = max(2, int((c - b).length / step))
-        for i in range(count):
-            t = i / count
-            path.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t))
-    path.append(points[-2])
-    return path
+    path = one_turn(start - 0.05, start + 2.4, 11.0, radius=1.2, fall=4.0)
+    strands([path], CABLE, fading(silicone("tail"), start + 3.8, start + 6.2), 12)
 
 
 def opened(x0, x1, outer, inner):
@@ -651,7 +661,7 @@ def opened(x0, x1, outer, inner):
             mesh.faces.new((first[a], first[a + 1], second[a + 1], second[a]))
     for a in (0, 40):
         mesh.faces.new([rings[i][a] for i in range(4)])
-    mesh_object(mesh, "trough", jacket_skin(CABLE))
+    mesh_object(mesh, "trough", silicone())
     edge = material("wrap", "#E9E9E4", 0.0, 0.62, 0.55, 90)  # the wrap under the jacket, as in the micro coax picture
     for x in (x0, x1):
         ring = [Vector((x, outer * 0.96 * math.cos(TAU * i / 64), outer * 0.96 * math.sin(TAU * i / 64))) for i in range(65)]
@@ -663,7 +673,7 @@ def setup(left, right, through):
 
     through None draws no such wire at all: a cable without a chip needs none.
     """
-    half = 3.6  # half the distance between the two boots
+    half = 3.5  # half the distance between the two boots
     def end(sign, marked):
         before = set(bpy.data.objects)
         plug(marked, through is not None)
@@ -674,29 +684,31 @@ def setup(left, right, through):
 
     end(-1, left)
     end(1, right)
-    path = spline([(-half - 0.06, 0, 0), (-3.35, 0, 0)] + loop_up(-1.1) + [(x, 0, 0) for x in (1.3, 2.2, 3.1, half + 0.06)])
-    radius, wire = CABLE, plastic(VCONN)
+    path = coiled(-half - 0.06, half + 0.06)
+    radius = CABLE
     if through is None:
-        strands([path], radius, jacket_skin(radius), 12)
+        strands([path], radius, silicone(), 12)
         return
-    # The jacket is open for a short stretch of its straight run, where the wire shows.
-    x0, x1 = 1.1, 2.9
-    first = next(i for i, p in enumerate(path) if i > len(path) / 3 and p.x >= x0 and abs(p.y) < 0.01)
-    last = next(i for i, p in enumerate(path) if i > first and p.x >= x1)
+    # The jacket is open for a short stretch of the first straight run, where the wires show.
+    x0, x1 = -3.05, -1.85
+    first = next(i for i, p in enumerate(path) if p.x >= x0)
+    last = next(i for i, p in enumerate(path) if p.x >= x1)
     for piece in (path[:first + 1], path[last:]):
-        strands([piece], radius, jacket_skin(radius), 12)
+        strands([piece], radius, silicone(), 12)
     opened(x0, x1, radius, radius * 0.8)
     # The other wires, thin, along the sides so the thick VCONN wire in the middle is easy to see.
     for y, z, colour in zip((-0.17, -0.12, -0.07, 0.175, 0.19), (-0.04, -0.11, -0.17, -0.06, -0.02), WIRES):
         strands([[Vector((x0 - 0.3, y, z)), Vector((x1 + 0.3, y, z))]], 0.028, plastic(colour), 8)
+    wire = plastic(VCONN)
     if through:
         strands([path], 0.085, wire, 8)
     else:
-        strands([[p for p in path[:last] if p.x < 1.65], [p for p in path[last - 40:] if p.x > 2.35]], 0.085, wire, 8)
+        gap, again = (next(i for i, p in enumerate(path) if p.x >= x) for x in (-2.62, -2.28))
+        strands([path[:gap], path[again:]], 0.085, wire, 8)
 
 
 PLUG_VIEW = (-0.5, -0.56, 0.66)
-TOP_VIEW = (0.0, -0.5, 0.87)
+TOP_VIEW = (0.0, -0.6, 0.8)
 SETUPS = {
     "plug-plain": lambda: setup(False, False, None),
     "plug-one": lambda: setup(True, False, True),
@@ -715,11 +727,11 @@ PICTURES = {
     "twisted": (pair_twisted, (420, 252), (-0.3, 0, 0), 4.3),
     "shielded": (pair_shielded, (420, 252), (0.0, 0, 0), 4.6),
     "micro-coax": (pair_coax, (420, 252), (0.0, 0, 0), 4.2),
-    "emarker": (emarker, (1200, 800), (4.1, -0.7, 0.4), 12.9),
-    "plug-plain": (SETUPS["plug-plain"], (1440, 480), (0.0, 1.05, 0), 16.6),
-    "plug-one": (SETUPS["plug-one"], (1440, 480), (0.0, 1.05, 0), 16.6),
-    "plug-each": (SETUPS["plug-each"], (1440, 480), (0.0, 1.05, 0), 16.6),
-    "plug-two": (SETUPS["plug-two"], (1440, 480), (0.0, 1.05, 0), 16.6),
+    "emarker": (emarker, (1200, 800), (2.6, 0.7, 0.2), 11.4),
+    "plug-plain": (SETUPS["plug-plain"], (1440, 640), (0.0, 1.9, 0.5), 17.0),
+    "plug-one": (SETUPS["plug-one"], (1440, 640), (0.0, 1.9, 0.5), 17.0),
+    "plug-each": (SETUPS["plug-each"], (1440, 640), (0.0, 1.9, 0.5), 17.0),
+    "plug-two": (SETUPS["plug-two"], (1440, 640), (0.0, 1.9, 0.5), 17.0),
 }
 
 
