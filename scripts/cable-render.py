@@ -279,6 +279,62 @@ def usb2():
     strands([Wire(0, 0, 0).path(2.0, 0.45)], 0.13, plastic("#17191D", 0.5), 8)
 
 
+def honeycomb(wire, x0, x1, radius, cells=14):
+    """The graphene lattice, drawn large: thin hexagons around a shield, so it can be told from foil."""
+    around = TAU * radius / cells
+    side = around / math.sqrt(3)
+    skin = material("lattice", (0.34, 0.37, 0.42, 1), 1.0, 0.3)
+
+    def place(x, turn):
+        angle = turn / radius
+        return wire.centre(x) + Vector((0, math.cos(angle) * radius, math.sin(angle) * radius))
+
+    paths = []
+    for row in range(int((x1 - x0) / (side * 1.5)) + 1):
+        x = x0 + row * side * 1.5
+        for c in range(cells):
+            turn = (c + row % 2 / 2) * around
+            corners = [(x, turn - around / 2), (x + side / 2, turn), (x, turn + around / 2)]
+            corners = [(x - side, turn - around / 2)] + corners
+            for (xa, ta), (xb, tb) in zip(corners, corners[1:]):
+                if min(xa, xb) >= x0 - 1e-6 and max(xa, xb) <= x1:
+                    paths.append([place(xa + (xb - xa) * i / 4, ta + (tb - ta) * i / 4) for i in range(5)])
+    strands(paths, radius * 0.022, skin, 2)
+
+
+def graphene_skin():
+    return material("graphene", (0.045, 0.05, 0.062, 1), 0.85, 0.34)
+
+
+def graphene():
+    """Triple shielded: a shield on every coax, one on every pair and one, under the braid, around them all."""
+    jacket()
+    shell(0.55, 2.0, 0.715, 0.69, graphene_skin())
+    outer = Wire(0, 0, 0)
+    honeycomb(outer, 0.55, 0.8, 0.72, 40)
+    teal, light = "#0E7C66", "#2FAE8F"
+    pairs = [(40, -1.05), (135, -1.5), (222, -0.95), (318, -1.3)]
+    for angle, tip in pairs:
+        y, z = ring(angle, 0.45)
+        pair = Wire(y, z, tip, 0.13, start=2.1, leave=1.2)
+        edge = tip + 1.36
+        strands([pair.path(2.1, edge)], 0.225, graphene_skin(), 8)
+        honeycomb(pair, edge, 0.75, 0.23)
+        for k, colour in enumerate((teal, light)):
+            side = 0.108 if k else -0.108
+            turn = math.radians(angle + 90)
+            coax(Wire(y + side * math.cos(turn), z + side * math.sin(turn), tip - 0.1 * k, 0.13, start=edge + 0.03, leave=1.2), colour, 0.105)
+    insulated(Wire(*ring(90, 0.5), -1.0, 0.08), "#E5484D", 0.14)
+    insulated(Wire(*ring(272, 0.5), -0.85, 0.08), "#3A3F47", 0.14)
+    low = Wire(*ring(180, 0.18), -1.5, 0.05, (-0.02, -0.02))
+    strands([low.path(2.0, -0.55)], 0.17, graphene_skin(), 8)
+    honeycomb(low, -0.55, 0.6, 0.175, 11)
+    twisted(Wire(*ring(180, 0.18), -1.5, 0.05, (-0.02, -0.02), start=-0.53), ("#0062CC", "#4D9BF0"), 0.07, 0.22, 1.2, 0.5)
+    insulated(Wire(*ring(0, 0.45), -0.65, 0.12), "#D98A0B", 0.075, 0.24, 1)
+    for angle, tip in ((180, -0.35), (0, -0.9)):
+        insulated(Wire(*ring(angle, 0.62), tip, 0.2), "#8E4EC6", 0.06, 0.22, 1)
+
+
 def power_only():
     jacket(wrap=False, shield=False)
     shell(1.2, 2.2, 0.82, 0.55, material("filler", "#C9C9C2", 0.0, 0.7, 0.8, 30), 0.02)
@@ -309,6 +365,7 @@ PICTURES = {
     "usb2": (usb2, (1000, 640), (0.35, 0, 0.28), 5.6),
     "full-featured": (full_featured, (1000, 640), (0.35, 0, 0.28), 5.6),
     "full-coax": (full_coax, (1000, 640), (0.35, 0, 0.28), 5.8),
+    "graphene": (graphene, (1000, 640), (0.35, 0, 0.28), 5.8),
     "twisted": (pair_twisted, (420, 252), (-0.3, 0, 0), 4.3),
     "shielded": (pair_shielded, (420, 252), (0.0, 0, 0), 4.6),
     "micro-coax": (pair_coax, (420, 252), (0.0, 0, 0), 4.2),
