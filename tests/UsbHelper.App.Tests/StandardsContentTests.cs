@@ -1,9 +1,9 @@
 using System.Net;
 using System.Text;
+using UsbHelper.App.Settings;
 using UsbHelper.App.Standards;
 using UsbHelper.App.Tests.Update;
 using UsbHelper.App.Update;
-using UsbHelper.App.Settings;
 using UsbHelper.App.ViewModels;
 using UsbHelper.Core.Database;
 using UsbHelper.Core.Diagnostics;
