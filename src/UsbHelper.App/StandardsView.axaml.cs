@@ -559,9 +559,16 @@ public partial class StandardsView : UserControl
     }
 
     // Our own 3D render of a cable (standards/source/cable-render.py on the database branch).
-    private Control Art(string name, double width) => Drawing(new Image
+    private Control Art(string name, double width)
     {
-        Width = width,
-        Source = new Bitmap(new MemoryStream(content.Picture(name))),
-    });
+        try
+        {
+            return Drawing(new Image { Width = width, Source = new Bitmap(new MemoryStream(content.Picture(name))) });
+        }
+        // A damaged downloaded picture is left out: it must never stop the app from starting.
+        catch (Exception)
+        {
+            return new Panel();
+        }
+    }
 }

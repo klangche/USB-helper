@@ -98,6 +98,26 @@ public class StandardsContentTests
         }
     }
 
+    [Fact]
+    public void ADamagedDownloadGivesTheBuiltInPageAndIsFetchedAgain()
+    {
+        var folder = Directory.CreateTempSubdirectory().FullName;
+        var sha = new string('b', 40);
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(folder, sha));
+            File.WriteAllText(Path.Combine(folder, sha, StandardsContent.FileName), "format: 1\nsections: [");
+            File.WriteAllText(Path.Combine(folder, "current"), new DatabaseVersion(sha, DateTimeOffset.UtcNow, BuiltIn: false).Format());
+
+            Assert.NotEmpty(StandardsUpdate.LoadAtStart(folder, builtIn: null).Sections);
+            Assert.False(File.Exists(Path.Combine(folder, "current")));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     // The weekly cleanup never deletes the branch that holds the page (owner 2026-12-27).
     [Fact]
     public void TheBranchCleanupKeepsTheDatabaseBranch()

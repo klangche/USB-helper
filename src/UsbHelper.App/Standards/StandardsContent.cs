@@ -250,7 +250,9 @@ public sealed class StandardsContent
     private static InvalidDataException Error(YamlNode node, string problem) => new($"{FileName}, line {node.Start.Line}: {problem}");
 
     private static List<(string Key, YamlNode Value)> Pairs(YamlNode node) => node is YamlMappingNode { Children.Count: > 0 } map
-        ? map.Children.Select(pair => (Text(pair.Key), pair.Value)).ToList()
+        ? map.Children.Select(pair => (Text(pair.Key), pair.Value)).DistinctBy(pair => pair.Item1).ToList() is var pairs && pairs.Count == map.Children.Count
+            ? pairs
+            : throw Error(node, "the same name twice")
         : throw Error(node, "expected 'name: value' lines");
 
     private static (string Key, YamlNode Value) One(YamlNode node) =>

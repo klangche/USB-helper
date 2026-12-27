@@ -28,9 +28,18 @@ public sealed class StandardsUpdate(
                     .ToDictionary(path => Path.GetRelativePath(files, path).Replace('\\', '/'), File.ReadAllBytes));
             }
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        catch (Exception)
         {
-            // The built-in page, and the next check downloads it again.
+            // Whatever is wrong with the cache, the app starts with the built-in page. Without "current" the next check
+            // downloads it again.
+            try
+            {
+                File.Delete(Path.Combine(folder, "current"));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // Tried again at the next start.
+            }
         }
         return StandardsContent.Embedded();
     }
