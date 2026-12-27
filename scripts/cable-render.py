@@ -180,15 +180,19 @@ def core(wire, x0, x1, radius, pitch=0.75, rings=2, skin=None):
     strands(paths, one * 1.02, skin or copper(), 3)
 
 
-def coax(wire, colour, radius):
-    """Micro coax, stepped back layer by layer: coloured jacket, wound shield, insulation, twisted copper."""
+def coax(wire, colour, radius, graphene_shield=False):
+    """Micro coax, stepped back layer by layer: coloured jacket, shield, insulation, twisted copper."""
     tip = wire.tip
     jacket, shield, inside = tip + 1.15, tip + 0.56, tip + 0.25
     strands([wire.path(wire.start, jacket)], radius, plastic(colour), 8)
-    count = 22
-    fine = radius * 0.1
-    strands([wire.path(jacket + 0.02, shield)], radius * 0.83, shield_copper(), 6)
-    strands([wire.helix(jacket + 0.02, shield - 0.012 * (k % 3), radius * 0.84, TAU * k / count, 1.15) for k in range(count)], fine, shield_copper(), 2)
+    if graphene_shield:
+        strands([wire.path(jacket + 0.02, shield)], radius * 0.83, graphene_skin(), 6)
+        honeycomb(wire, shield, jacket, radius * 0.85, 9)
+    else:
+        count = 22
+        fine = radius * 0.1
+        strands([wire.path(jacket + 0.02, shield)], radius * 0.83, shield_copper(), 6)
+        strands([wire.helix(jacket + 0.02, shield - 0.012 * (k % 3), radius * 0.84, TAU * k / count, 1.15) for k in range(count)], fine, shield_copper(), 2)
     strands([wire.path(shield + 0.05, inside)], radius * 0.7, plastic("#17191D", 0.34), 8)
     core(wire, inside + 0.05, tip, radius * 0.53)
 
@@ -283,7 +287,7 @@ def honeycomb(wire, x0, x1, radius, cells=14):
     """The graphene lattice, drawn large: thin hexagons around a shield, so it can be told from foil."""
     around = TAU * radius / cells
     side = around / math.sqrt(3)
-    skin = material("lattice", (0.34, 0.37, 0.42, 1), 1.0, 0.3)
+    skin = material("lattice", (0.17, 0.19, 0.22, 1), 0.3, 0.55)
 
     def place(x, turn):
         angle = turn / radius
@@ -303,15 +307,14 @@ def honeycomb(wire, x0, x1, radius, cells=14):
 
 
 def graphene_skin():
-    return material("graphene", (0.045, 0.05, 0.062, 1), 0.85, 0.34)
+    return material("graphene", (0.028, 0.031, 0.037, 1), 0.2, 0.68)
 
 
 def graphene():
-    """Triple shielded: a shield on every coax, one on every pair and one, under the braid, around them all."""
-    jacket()
-    shell(0.55, 2.0, 0.715, 0.69, graphene_skin())
-    outer = Wire(0, 0, 0)
-    honeycomb(outer, 0.55, 0.8, 0.72, 40)
+    """Triple shielded, all of it graphene: a shield on every coax, one on every pair and one around them all."""
+    jacket(shield=False)
+    shell(0.75, 2.0, 0.755, 0.71, graphene_skin())  # where a metal braid would be
+    honeycomb(Wire(0, 0, 0), 0.75, 1.5, 0.76, 42)
     teal, light = "#0E7C66", "#2FAE8F"
     pairs = [(40, -1.05), (135, -1.5), (222, -0.95), (318, -1.3)]
     for angle, tip in pairs:
@@ -323,7 +326,7 @@ def graphene():
         for k, colour in enumerate((teal, light)):
             side = 0.108 if k else -0.108
             turn = math.radians(angle + 90)
-            coax(Wire(y + side * math.cos(turn), z + side * math.sin(turn), tip - 0.1 * k, 0.13, start=edge + 0.03, leave=1.2), colour, 0.105)
+            coax(Wire(y + side * math.cos(turn), z + side * math.sin(turn), tip - 0.1 * k, 0.13, start=edge + 0.03, leave=1.2), colour, 0.105, graphene_shield=True)
     insulated(Wire(*ring(90, 0.5), -1.0, 0.08), "#E5484D", 0.14)
     insulated(Wire(*ring(272, 0.5), -0.85, 0.08), "#3A3F47", 0.14)
     low = Wire(*ring(180, 0.18), -1.5, 0.05, (-0.02, -0.02))

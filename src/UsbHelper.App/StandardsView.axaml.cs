@@ -672,7 +672,7 @@ public partial class StandardsView : UserControl
         Parts(1, Part("Micro coaxial", Art("full-coax", 720), null)),
         Parts(1, Part("Triple-shielded graphene", Art("graphene", 720), null)),
         Text("Power only is allowed only on a cable fixed to a device that is not a charger. Twisted pair is a USB 2.0 cable."),
-        Text("The last three are ways to build a full-featured cable. The graphene one is a construction example: each coax has its own shield, each pair a second one and the whole cable a third."),
+        Text("The last three are ways to build a full-featured cable. The graphene one is a construction example: each coax has a graphene shield, each pair a second one and the whole cable a third, with no metal shield drawn."),
         Text("How a pair of wires is built", "title"),
         Parts(3,
             Part("Plain twisted pair", Art("twisted", 300), null),
@@ -690,7 +690,7 @@ public partial class StandardsView : UserControl
             Padding = default,
         },
         Lead("Opinion, not a specification:", "graphene shielding is new, and we expect it to become the common standard."),
-        Lead("Graphene shielding:", "one manufacturer lists graphene nano shielding on its 20 Gbps USB-C cables, as double shielded with graphene and aluminium foil. This is the manufacturer's claim; graphene is not a USB requirement, and no triple-shielded graphene micro coaxial product is claimed here."),
+        Lead("Graphene shielding:", "one manufacturer lists graphene nano shielding on its 20 Gbps USB-C cables, as double shielded with graphene and aluminium foil. This is the manufacturer's claim; that cable keeps a metal foil, graphene is not a USB requirement, and no all-graphene cable is claimed here."),
         new HyperlinkButton
         {
             Content = "Read more: the graphene-shielded cable",
