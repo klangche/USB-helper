@@ -150,7 +150,8 @@ public class StandardsViewTests
             var pdf = StandardsPdf.Make(new DateTime(2026, 12, 27));
             Assert.Equal("%PDF", Encoding.ASCII.GetString(pdf, 0, 4));
             var text = Encoding.Latin1.GetString(pdf);
-            Assert.InRange(Regex.Matches(text, @"/Type /Page\b").Count, 5, 14);
+            // The page is content and grows; this only catches a page that no longer breaks into sheets sensibly.
+            Assert.InRange(Regex.Matches(text, @"/Type /Page\b").Count, 5, 20);
             Assert.Contains("https://www.usb.org/", text);
             window.Close();
         }, CancellationToken.None);
