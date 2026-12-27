@@ -71,7 +71,7 @@ public partial class StandardsView : UserControl
         see.Click += (_, _) => Glide(lengths);
         Section("Cable types", "How a USB-C cable is built", [("USB Type-C 2.5, cable construction, wire gauges and section 3.7.2 (crosstalk)", TypeC)], CableTypes(see));
         Section("Audio", "USB audio",
-            [("USB 2.0, sections 5.6 and 5.8", Usb20), ("USB Audio 2.0 and its data formats", AudioClass), ("USB-Helper database", Database)], Audio());
+            [("USB 2.0, sections 5.6 and 5.8", Usb20), ("USB 3.2", Usb32), ("USB Audio 2.0 and its data formats", AudioClass), ("USB-Helper database", Database)], Audio());
         Section("Power", "USB power standards",
             [("USB Type-C 2.5, table 4-19", TypeC), ("USB Power Delivery 3.3, tables 3.1, 3.6 and A.1", Pd), ("Battery Charging 1.2", Charging), ("USB 2.0", Usb20), ("USB 3.2", Usb32)], PowerStandards());
         Section("Charging", "Charges from USB-A but not from USB-C",
@@ -548,7 +548,7 @@ public partial class StandardsView : UserControl
     ];
     private static IEnumerable<Control> Audio() =>
     [
-        Lead("Why USB-Helper warns above 4 tiers for audio:", "it is USB-Helper's own number, not from a specification. The computer's own hubs count. From 5 tiers there is a warning, and more than 7, the USB limit, is a fault."),
+        Lead("USB-Helper's tier warning for audio:", "USB-Helper's own guide warns above 4 tiers. It is its own number, not from a specification. The computer's own hubs count. From 5 tiers there is a warning, and more than 7, the USB limit, is a fault."),
         Text("Two ways to send data", "title"),
         Table("2*,3*,3*",
             ["", "Isochronous", "Bulk"],
@@ -556,16 +556,16 @@ public partial class StandardsView : UserControl
             ["Timing", "Delay has a limit", "No promise"],
             ["A damaged packet", "Not sent again", "Sent again"],
             ["Made for", "Live sound and video", "Files and other data"]),
-        Text("Both are digital. USB audio sends the sound as numbers, in isochronous transfers."),
+        Text("Both are digital. USB Audio Class devices send the sound as numbers, in isochronous transfers."),
         Text("Is USB 2.0 enough for a studio?", "title"),
         Table("3*,2*",
             ["32-bit audio", "Data each second"],
             ["2 channels at 96 kHz", "0.8 MB"],
             ["32 channels at 96 kHz", "12.3 MB"],
             ["64 channels at 48 kHz", "12.3 MB"],
-            ["Most one USB 2.0 isochronous stream can carry", "24.6 MB"]),
-        Text("Yes, for these: USB 2.0 has room, 32-bit float included. USB 3 has the same two kinds of transfer and more room."),
-        Lead("The cable does not choose the transfer:", "the device does. The cable and every hub decide the speed: USB 3 speed needs all of them to support it. A USB 2.0 audio device uses the USB 2.0 wires even through USB 3 ports and hubs."),
+            ["Most one USB 2.0 High speed (480 Mbps) isochronous stream can carry", "24.6 MB"]),
+        Text("Yes, for these: USB 2.0 High speed has room, 32-bit float included. USB 3 has the same two kinds of transfer and more room."),
+        Lead("The cable does not choose the transfer:", "the device does. The port, cable, hubs and device all have to support USB 3 speed. A USB 2.0 audio device uses the USB 2.0 wires even through USB 3 ports and hubs."),
     ];
 
     private static IEnumerable<Control> PowerStandards() =>
