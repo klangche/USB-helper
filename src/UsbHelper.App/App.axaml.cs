@@ -9,6 +9,7 @@ using UsbHelper.App.Licensing;
 using UsbHelper.App.Platform;
 using UsbHelper.App.Resources;
 using UsbHelper.App.Settings;
+using UsbHelper.App.Standards;
 using UsbHelper.App.Themes;
 using UsbHelper.App.Update;
 using UsbHelper.App.ViewModels;
@@ -152,6 +153,7 @@ public partial class App : Application
         log.SessionStarted(AppVersion.Current);
         var settings = SettingsViewModel.Load(SettingsFile.Default, log);
         var cache = new DatabaseCache(DatabaseCache.NextTo(SettingsFile.Default.Path));
+        StandardsContent.Current = StandardsUpdate.LoadAtStart(StandardsUpdate.NextTo(SettingsFile.Default.Path), EmbeddedDatabase.Version());
         var platform = PlatformServices.Current();
         if (!platform.IsSupported)
         {
@@ -225,8 +227,10 @@ public partial class App : Application
         // #341: "Restart" starts the installed version, then this one closes.
         viewModel.RestartRequested = () => Restart(desktop, log);
         viewModel.WelcomeAtStart = welcome && settings.Usage == null; // before the database fills in the ticks
+        var standards = new StandardsUpdate(http, AppVersion.Current, StandardsUpdate.NextTo(SettingsFile.Default.Path), log, DatabaseUpdateTimeout, settings, EmbeddedDatabase.Version());
         var databaseUpdate = new DatabaseUpdate(http, AppVersion.Current, cache, viewModel, log, DatabaseUpdateTimeout, settings, EmbeddedDatabase.Version());
         _ = LoadInBackground(viewModel, log, desktop, platform, cache, databaseUpdate);
+        _ = standards.CheckAtStartAsync();
         return viewModel;
     }
 

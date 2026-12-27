@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="UsbHelper.App.StandardsView">
-  <!-- USB names, cable lengths, plugs, video, USB4 and cable builds (owner 2026-12-27). The text is in StandardsView.axaml.cs. -->
+  <!-- USB names, cable lengths, plugs, video, USB4 and cable builds (owner 2026-12-27). What it says is in standards/usb-standards.yaml on the database branch. -->
   <UserControl.Styles>
     <Style Selector="Border.standard">
       <Setter Property="Background" Value="{DynamicResource V2Side}" />

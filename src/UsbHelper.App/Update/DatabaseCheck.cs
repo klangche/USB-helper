@@ -24,8 +24,10 @@ public static class DatabaseCheck
     public static readonly string CommitsUrl = CommitsUrlOf(DatabaseFormats.Newest);
 
     /// <summary>The newest commit that touched <paramref name="format"/>'s folder on the database branch (#334).</summary>
-    public static string CommitsUrlOf(int format) =>
-        $"https://api.github.com/repos/{Repository}/commits?sha=database&path={DatabaseFormats.Folder(format)}&per_page=1";
+    public static string CommitsUrlOf(int format) => CommitsUrlIn(DatabaseFormats.Folder(format));
+
+    private static string CommitsUrlIn(string folder) =>
+        $"https://api.github.com/repos/{Repository}/commits?sha=database&path={folder}&per_page=1";
 
     /// <summary>Every file of a commit (its sha appended, then <c>?recursive=1</c>).</summary>
     public const string TreesUrl = $"https://api.github.com/repos/{Repository}/git/trees/";
@@ -37,10 +39,13 @@ public static class DatabaseCheck
     /// <exception cref="HttpRequestException">No network, or GitHub answered with an error (a rate limit too).</exception>
     /// <exception cref="InvalidDataException">GitHub's answer is not what was expected.</exception>
     /// <param name="format">The format whose folder is checked; the newest this app reads when not given.</param>
-    public static async Task<DatabaseVersion> NewestAsync(HttpClient http, string appVersion, CancellationToken cancel, int? format = null)
+    public static Task<DatabaseVersion> NewestAsync(HttpClient http, string appVersion, CancellationToken cancel, int? format = null) =>
+        NewestInAsync(http, appVersion, DatabaseFormats.Folder(format ?? DatabaseFormats.Newest), cancel);
+
+    /// <summary>The newest commit that touched <paramref name="folder"/> on the database branch, with its committer date.</summary>
+    public static async Task<DatabaseVersion> NewestInAsync(HttpClient http, string appVersion, string folder, CancellationToken cancel)
     {
-        var folder = DatabaseFormats.Folder(format ?? DatabaseFormats.Newest);
-        using var json = await GetJsonAsync(http, CommitsUrlOf(format ?? DatabaseFormats.Newest), appVersion, cancel);
+        using var json = await GetJsonAsync(http, CommitsUrlIn(folder), appVersion, cancel);
         var commit = json.RootElement.EnumerateArray().FirstOrDefault();
         if (commit.ValueKind != JsonValueKind.Object)
         {
@@ -66,7 +71,16 @@ public static class DatabaseCheck
     public static async Task<Dictionary<string, string>> DownloadAsync(
         HttpClient http, string appVersion, DatabaseVersion version, CancellationToken cancel, int? format = null)
     {
-        var folder = DatabaseFormats.Folder(format ?? DatabaseFormats.Newest);
+        var files = await DownloadFolderAsync(http, appVersion, version, DatabaseFormats.Folder(format ?? DatabaseFormats.Newest),
+            path => Path.GetExtension(path) is ".yaml" or ".yml", cancel);
+        // Without a byte order mark, as File.ReadAllText reads the files of a folder.
+        return files.ToDictionary(file => file.Key, file => Encoding.UTF8.GetString(file.Value).TrimStart('\uFEFF'));
+    }
+
+    /// <summary>Every file of <paramref name="folder"/> at <paramref name="version"/> that <paramref name="wanted"/> takes, by its path inside the folder.</summary>
+    public static async Task<Dictionary<string, byte[]>> DownloadFolderAsync(
+        HttpClient http, string appVersion, DatabaseVersion version, string folder, Func<string, bool> wanted, CancellationToken cancel)
+    {
         if (!DatabaseVersion.IsSha(version.Sha))
         {
             throw new InvalidDataException("not a commit sha");
@@ -81,7 +95,7 @@ public static class DatabaseCheck
         {
             var path = entry.GetProperty("path").GetString() ?? "";
             if (entry.GetProperty("type").GetString() == "blob" && path.StartsWith(folder + "/", StringComparison.Ordinal)
-                && Path.GetExtension(path) is ".yaml" or ".yml")
+                && wanted(path[(folder.Length + 1)..]))
             {
                 var relative = SafePath(path[(folder.Length + 1)..]);
                 if (!relative.Split('/').Any(part => part.StartsWith('.')))
@@ -94,11 +108,11 @@ public static class DatabaseCheck
         {
             throw new InvalidDataException($"{paths.Count} files, more than {MaxFiles}");
         }
-        var files = new Dictionary<string, string>();
+        var files = new Dictionary<string, byte[]>();
         foreach (var path in paths)
         {
             var url = $"{RawUrl}{version.Sha}/{folder}/{string.Join('/', path.Split('/').Select(Uri.EscapeDataString))}";
-            files[path] = await GetTextAsync(http, url, appVersion, cancel);
+            files[path] = await GetBytesAsync(http, url, appVersion, cancel);
         }
         return files;
     }
@@ -141,8 +155,8 @@ public static class DatabaseCheck
         }
     }
 
-    // A file's text as UTF-8, read up to the size limit.
-    private static async Task<string> GetTextAsync(HttpClient http, string url, string appVersion, CancellationToken cancel)
+    // A file, read up to the size limit.
+    private static async Task<byte[]> GetBytesAsync(HttpClient http, string url, string appVersion, CancellationToken cancel)
     {
         using var request = Request(url, appVersion, "text/plain");
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel);
@@ -159,8 +173,7 @@ public static class DatabaseCheck
             }
             buffer.Write(chunk, 0, read);
         }
-        // Without a byte order mark, as File.ReadAllText reads the files of a folder.
-        return Encoding.UTF8.GetString(buffer.GetBuffer(), 0, (int)buffer.Length).TrimStart('\uFEFF');
+        return buffer.ToArray();
     }
 
     private static void Check(HttpResponseMessage response)
