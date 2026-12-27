@@ -128,7 +128,7 @@ checks:
     system: macos-apple-silicon
     philosophy: lightware
     hubs: 3
-    expect: red
+    expect: purple
   - name: Lightware ticked M-series, 5 hubs (8 tiers, above USB's 7)
     system: macos-apple-silicon
     philosophy: lightware
@@ -143,7 +143,7 @@ checks:
     system: macos-a-series
     philosophy: lightware
     hubs: 2
-    expect: red
+    expect: purple
   - name: Lightware ticked Windows, 5 hubs (7 tiers)
     system: windows-intel
     philosophy: lightware
