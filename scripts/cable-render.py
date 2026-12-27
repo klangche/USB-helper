@@ -240,15 +240,15 @@ def full_coax():
         coax(Wire(y, z, tip, 0.07, start=2.1, leave=1.1), teal if i % 2 == 0 else light, 0.2)
     y, z = ring(150, 0.2)
     insulated(Wire(y, z, -1.55, 0.1), "#E5484D", 0.14)
-    y, z = ring(-35, 0.2)
-    insulated(Wire(y, z, -0.55, 0.1), "#22252A", 0.14)
+    y, z = ring(200, 0.28)
+    insulated(Wire(y, z, -1.75, 0.16, (-0.05, -0.02)), "#3A3F47", 0.14)
     y, z = ring(232, 0.2)
     twisted(Wire(y, z, -1.35, 0.05, (-0.02, -0.02)), ("#0062CC", "#4D9BF0"), 0.062)
     y, z = ring(62, 0.2)
     insulated(Wire(y, z, -1.25, 0.2, (0.02, 0.05)), "#D98A0B", 0.075, 0.24, 1)
-    for angle, tip in ((100, -0.75), (285, -1.0)):
+    for angle, tip in ((115, -1.55), (262, -1.7)):
         y, z = ring(angle, 0.3)
-        insulated(Wire(y, z, tip, 0.45), "#8E4EC6", 0.055, 0.22, 1)
+        insulated(Wire(y, z, tip, 0.2), "#8E4EC6", 0.065, 0.22, 1)
 
 
 def full_featured():
@@ -286,7 +286,7 @@ def power_only():
 
 
 def pair_twisted():
-    twisted(Wire(0, 0, -1.8, 0.0, start=6.0), ("#0E7C66", "#2FAE8F"), 0.24, 0.45, 2.9, 1.0)
+    twisted(Wire(0, 0, -1.8, 0.0, start=6.0), ("#0062CC", "#4D9BF0"), 0.24, 0.45, 2.9, 1.0)
 
 
 def pair_shielded():
