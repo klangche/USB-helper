@@ -652,7 +652,7 @@ public partial class StandardsView : UserControl
     private static IEnumerable<Control> Emarker() =>
     [
         Text("A small chip in the cable that answers when a charger or computer asks what the cable can carry and how fast it is."),
-        Parts(1, Part("The e-marker chip in a USB-C plug", Art("emarker", 640), "The black chip in the middle of the circuit board. Needed for more than 3 A and in every full-featured cable.")),
+        Parts(1, Part("The e-marker chip in a USB-C plug", Art("emarker", 720), "The black chip in the middle of the circuit board. Needed for more than 3 A and in every full-featured cable.")),
         Parts(1, Part("Without the chip", Art("plug-plain", 720), "Fine for USB 2.0 up to 3 A, which is 60 W.")),
         Table("*,2*,2*",
             ["USB-C to USB-C cable", "Without", "With"],

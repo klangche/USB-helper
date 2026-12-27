@@ -527,94 +527,156 @@ def board_of_parts(marked, pads):
     """The small board inside the head, its solder pads, the e-marker and the parts around it."""
     board = material("board", "#0C4F36", 0.0, 0.3, 0.02, 200, 0.4)
     trace = material("trace", "#1C7A55", 0.35, 0.32)
-    block(-0.98, 0.5, -0.52, 0.52, -0.075, 0.015, board, 0.012)
+    black = material("package", "#14161B", 0.0, 0.3)
+    block(-0.96, 1.3, -0.52, 0.52, -0.075, 0.015, board, 0.012)
     for k in range(pads):
         y = pad_y(k, pads)
-        block(0.22, 0.46, y - 0.045, y + 0.045, 0.012, 0.03, gold(), 0.006)
-        strands([[Vector((0.23, y, 0.016)), Vector((0.08, y, 0.016)), Vector((-0.02, y * 0.62, 0.016)), Vector((-0.12, y * 0.62, 0.016))]], 0.008, trace, 2)
+        block(1.02, 1.26, y - 0.045, y + 0.045, 0.012, 0.03, gold(), 0.006)
+        strands([[Vector((1.03, y, 0.016)), Vector((0.86, y, 0.016)), Vector((0.74, y * 0.62, 0.016)), Vector((0.36, y * 0.62, 0.016))]], 0.008, trace, 2)
     for k in range(9):
         y = -0.4 + k * 0.1
-        strands([[Vector((-0.94, y, 0.016)), Vector((-0.8, y, 0.016)), Vector((-0.7, y * 0.55, 0.016)), Vector((-0.54, y * 0.55, 0.016))]], 0.007, trace, 2)
-        block(-0.95, -0.85, y - 0.028, y + 0.028, 0.012, 0.028, gold(), 0.004)
+        strands([[Vector((-0.92, y, 0.016)), Vector((-0.66, y, 0.016)), Vector((-0.52, y * 0.55, 0.016)), Vector((-0.22, y * 0.55, 0.016))]], 0.007, trace, 2)
+        block(-0.93, -0.83, y - 0.028, y + 0.028, 0.012, 0.028, gold(), 0.004)
     if marked:
-        chip(-0.3, 0.48)
+        chip(0.08, 0.5)
     else:
         for k in range(6):
-            block(-0.44, -0.16, -0.15 + k * 0.06, -0.122 + k * 0.06, 0.012, 0.022, gold(), 0.003)
-    for x, y in ((-0.7, -0.37), (-0.7, 0.34), (0.08, -0.43), (0.08, 0.42), (-0.72, -0.01)):
+            block(-0.06, 0.22, -0.15 + k * 0.06, -0.122 + k * 0.06, 0.012, 0.022, gold(), 0.003)
+    for x, y in ((-0.68, -0.37), (-0.68, 0.34), (-0.7, -0.01), (-0.36, 0.42), (0.5, -0.42), (0.5, 0.41), (0.82, -0.4), (0.82, 0.4)):
         block(x - 0.062, x + 0.062, y - 0.034, y + 0.034, 0.015, 0.068, material("part", "#7A5C3C", 0.0, 0.35), 0.01)
         for end in (-1, 1):
             block(x + end * 0.062 - 0.018, x + end * 0.062 + 0.018, y - 0.038, y + 0.038, 0.013, 0.073, tin(), 0.01)
+    block(0.52, 0.72, -0.1, 0.1, 0.015, 0.075, black, 0.01)
 
 
 def plug(marked, vconn=False):
     """A see-through USB-C plug head: the slim metal end at -x, the board under clear plastic, the cable's wires on it."""
     metal = material("shellmetal", (0.72, 0.73, 0.75, 1), 1.0, 0.2, 0.012, 300)
     usb_c(metal, material("inner", "#101115", 0.0, 0.5))
-    loft(rounded(-1.06, -0.94, 0.6, 0.27, 2.8, 0.03), aluminium(), "seat")
-    loft(rounded(-0.98, 1.34, 0.78, 0.4, 4.6, 0.14), clear(), "body")
+    loft(rounded(-1.06, -0.94, 0.58, 0.26, 2.8, 0.03), aluminium(), "seat")
+    loft(rounded(-0.98, 2.3, 0.7, 0.37, 4.4, 0.14), clear(), "body")
     colours = WIRES[:3] + (VCONN,) + WIRES[3:] if vconn else WIRES
     board_of_parts(marked, len(colours))
     for k, colour in enumerate(colours):
         y = pad_y(k, len(colours))
-        points = [Vector((0.34, y, 0.06)), Vector((0.54, y, 0.085)), Vector((0.82, y * 0.7, 0.08)), Vector((1.08, y * 0.45, 0.03)), Vector((1.34, y * 0.42, 0.0))]
-        strands([[Vector((0.3, y, 0.034)), points[0], points[1]]], 0.022, tin(), 4)
-        strands([points[1:]], 0.052, plastic(colour), 8)
+        points = [Vector((1.14, y, 0.06)), Vector((1.34, y, 0.085)), Vector((1.7, y * 0.7, 0.08)), Vector((2.0, y * 0.45, 0.03)), Vector((2.34, y * 0.42, 0.0))]
+        strands([[Vector((1.1, y, 0.034)), points[0], points[1]]], 0.022, tin(), 4)
+        strands([points[1:]], 0.05, plastic(colour), 8)
 
 
 def nylon():
     return material("nylon", "#454C5A", 0.0, 0.36, 0.02, 200, 0.2)
 
 
-def cable(x0, x1, radius=0.3):
-    """A metal collar, a short smooth boot and a braided cable."""
+def fitting(x0, radius):
+    """The metal collar and short smooth boot where the cable leaves the head; returns where the cable starts."""
     loft(rounded(x0 - 0.02, x0 + 0.16, radius * 1.32, radius * 1.18, 2.4, 0.04), aluminium(), "collar")
     stations = [(x0 + 0.14 + 0.24 * i / 20, radius * (1.2 - 0.14 * i / 20), radius * (1.16 - 0.1 * i / 20), 2.0) for i in range(21)]
     loft(stations, material("boot", "#1B1E24", 0.0, 0.4), "boot")
-    start = x0 + 0.36
-    loft([(start, radius * 0.93, radius * 0.93, 2.0), (x1, radius * 0.93, radius * 0.93, 2.0)], nylon(), "jacket")
-    braid(start, x1, radius * 0.96, radius * 0.055, nylon(), carriers=8, each=3, pitch=1.5)
+    return x0 + 0.36
+
+
+def looped(start, end, radius, drift, lift, tail=None, steps=520):
+    """A path from x = start that makes one loop towards +y on its way, then goes on to x = end.
+
+    drift is how far the loop moves along while going round, lift how high it rises to pass over itself.
+    """
+    def ease(t):
+        t = min(1.0, max(0.0, t))
+        return t * t * (3 - 2 * t)
+
+    loop_at = start + tail
+    out = loop_at + drift
+    points = [Vector((start + (loop_at - start) * i / 40, 0, 0)) for i in range(40)]
+    for i in range(steps + 1):
+        t = i / steps
+        a = TAU * t
+        points.append(Vector((loop_at + radius * math.sin(a) + drift * t, radius * (1 - math.cos(a)), lift * ease(t))))
+    points += [Vector((out + (end - out) * i / 200, 0, lift * (1 - ease((end - out) * i / 200 / 1.4)))) for i in range(1, 201)]
+    return points
+
+
+def braid_along(path, radius, wire, skin, carriers=8, each=3, pitch=1.5):
+    """The same weave as braid(), following any path."""
+    frames, along = [], 0.0
+    normal = Vector((0, 0, 1))
+    for i, point in enumerate(path):
+        ahead = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
+        normal = (normal - ahead * normal.dot(ahead)).normalized()
+        if i:
+            along += (point - path[i - 1]).length
+        frames.append((point, normal.copy(), ahead.cross(normal), along))
+    paths = []
+    for way in (1, -1):
+        for c in range(carriers):
+            for k in range(each):
+                first = TAU * c / carriers + k * wire * 2.05 / radius
+                strand = []
+                for point, side, up, at in frames:
+                    angle = first + way * TAU * at / pitch
+                    r = radius + math.sin(carriers * TAU * at / pitch + (c % 2) * math.pi) * way * wire * 1.1
+                    strand.append(point + side * (r * math.cos(angle)) + up * (r * math.sin(angle)))
+                paths.append(strand)
+    strands(paths, wire, skin, 2)
+
+
+def fading(name, colour, rough, start, end):
+    """A material that dissolves between x = start and x = end, so a cable can go on without an end."""
+    made = material(name, colour, 0.0, rough)
+    nodes, links = made.node_tree.nodes, made.node_tree.links
+    place, split, curve = nodes.new("ShaderNodeNewGeometry"), nodes.new("ShaderNodeSeparateXYZ"), nodes.new("ShaderNodeMapRange")
+    curve.interpolation_type = "SMOOTHERSTEP"
+    curve.inputs["From Min"].default_value, curve.inputs["From Max"].default_value = start, end
+    curve.inputs["To Min"].default_value, curve.inputs["To Max"].default_value = 1.0, 0.0
+    links.new(place.outputs["Position"], split.inputs["Vector"])
+    links.new(split.outputs["X"], curve.inputs["Value"])
+    links.new(curve.outputs["Result"], nodes["Principled BSDF"].inputs["Alpha"])
+    return made
+
+
+def braided(path, radius, skin):
+    strands([path], radius * 0.93, skin, 12)
+    braid_along(path, radius * 0.96, radius * 0.055, skin)
 
 
 def emarker():
-    """One plug in close-up, the e-marker lit on its board."""
+    """One plug in close-up, the e-marker lit on its board, its braided cable looping away."""
     plug(True)
-    cable(1.3, 9.0)
+    start = fitting(2.3, 0.3)
+    path = looped(start - 0.05, 10.6, 1.35, 1.0, 0.62, tail=0.6)
+    braided(path, 0.28, fading("nylon-tail", "#454C5A", 0.36, 5.3, 7.3))
 
 
 def setup(left, right, through):
-    """A whole cable, short, opened from above: which plug has a chip, and whether the chip's power wire runs through.
+    """A whole cable with a loop, seen from above: which plug has a chip, and whether the chip's power wire runs through.
 
     through None draws no such wire at all: a cable without a chip needs none.
     """
+    half = 3.6  # half the cable between the two boots
     def end(sign, marked):
         before = set(bpy.data.objects)
         plug(marked, through is not None)
-        cable(1.3, 2.15, 0.27)
+        fitting(2.3, 0.27)
         turn = Matrix.Rotation(math.pi, 4, "Z") if sign > 0 else Matrix.Identity(4)
         for made in set(bpy.data.objects) - before:
-            made.matrix_world = Matrix.Translation((sign * 3.05, 0, 0)) @ turn @ made.matrix_world
+            made.matrix_world = Matrix.Translation((sign * (half + 2.66), 0, 0)) @ turn @ made.matrix_world
 
     end(-1, left)
     end(1, right)
-    # The cable between them, its upper half taken away so the wire inside shows.
-    mesh = bmesh.new()
-    rings = []
-    for x, r in ((-1.1, 0.27), (1.1, 0.27), (1.1, 0.205), (-1.1, 0.205)):
-        rings.append([mesh.verts.new((x, r * math.cos(math.pi + a * math.pi / 40), r * math.sin(math.pi + a * math.pi / 40))) for a in range(41)])
-    for i in range(4):
-        first, second = rings[i], rings[(i + 1) % 4]
-        for a in range(40):
-            mesh.faces.new((first[a], first[a + 1], second[a + 1], second[a]))
-    for a in (0, 40):
-        mesh.faces.new([rings[i][a] for i in range(4)])
-    mesh_object(mesh, "trough", nylon())
+    path = looped(-half - 0.06, half + 0.06, 1.05, 1.1, 0.6, tail=half - 0.49)
+    # Braided where it leaves the heads, clear in between so the wire inside shows.
+    near = [p for i, p in enumerate(path) if i < len(path) / 2 and p.x < -half + 0.6 and p.y < 0.01]
+    far = [p for i, p in enumerate(path) if i > len(path) / 2 and p.x > half - 0.6 and p.y < 0.01]
+    for piece in (near, far):
+        braided(piece, 0.26, nylon())
+    strands([path[len(near) - 1:len(path) - len(far) + 1]], 0.22, clear(), 12)
     wire = plastic(VCONN)
     if through:
-        strands([[Vector((-2.5, 0, -0.03)), Vector((2.5, 0, -0.03))]], 0.07, wire, 8)
+        strands([path], 0.075, wire, 8)
     elif through is not None:
-        for sign in (-1, 1):
-            strands([[Vector((sign * 2.5, 0, -0.03)), Vector((sign * 0.42, 0, -0.03))]], 0.07, wire, 8)
+        # One stub from each end, stopping short of the middle of the loop.
+        middle = max(range(len(path)), key=lambda i: path[i].y)
+        strands([path[:middle - 45], path[middle + 45:]], 0.075, wire, 8)
 
 
 PLUG_VIEW = (-0.5, -0.56, 0.66)
@@ -637,11 +699,11 @@ PICTURES = {
     "twisted": (pair_twisted, (420, 252), (-0.3, 0, 0), 4.3),
     "shielded": (pair_shielded, (420, 252), (0.0, 0, 0), 4.6),
     "micro-coax": (pair_coax, (420, 252), (0.0, 0, 0), 4.2),
-    "emarker": (emarker, (1000, 620), (0.45, 0, -0.02), 5.9),
-    "plug-plain": (SETUPS["plug-plain"], (1000, 250), (0.0, 0, 0), 10.3),
-    "plug-one": (SETUPS["plug-one"], (1000, 250), (0.0, 0, 0), 10.3),
-    "plug-each": (SETUPS["plug-each"], (1000, 250), (0.0, 0, 0), 10.3),
-    "plug-two": (SETUPS["plug-two"], (1000, 250), (0.0, 0, 0), 10.3),
+    "emarker": (emarker, (1000, 700), (2.8, 1.0, 0.2), 10.8),
+    "plug-plain": (SETUPS["plug-plain"], (1000, 290), (0.0, 0.7, 0), 17.0),
+    "plug-one": (SETUPS["plug-one"], (1000, 290), (0.0, 0.7, 0), 17.0),
+    "plug-each": (SETUPS["plug-each"], (1000, 290), (0.0, 0.7, 0), 17.0),
+    "plug-two": (SETUPS["plug-two"], (1000, 290), (0.0, 0.7, 0), 17.0),
 }
 
 
@@ -664,7 +726,7 @@ def render(name, draft):
     scene.cycles.samples = 24 if draft else 160
     scene.cycles.use_denoising = True
     scene.cycles.max_bounces = 6
-    scene.cycles.transparent_max_bounces = 16
+    scene.cycles.transparent_max_bounces = 96
     scene.render.film_transparent = True
     scene.view_settings.view_transform = "AgX"
     scene.view_settings.look = "AgX - Medium High Contrast"
@@ -706,10 +768,10 @@ def render(name, draft):
     for x in (1.5, 4.0):
         seen = world_to_camera_view(scene, eye, Vector((x, 0, 0)))
         pixels.append((seen.x * scene.render.resolution_x, (1 - seen.y) * scene.render.resolution_y))
-    if name in SETUPS:
-        save(path, np.array(Image.open(path).convert("RGBA")))
+    if name in SETUPS or name == "emarker":
+        save(path, trimmed(np.array(Image.open(path).convert("RGBA"))))
     else:
-        fade(path, *pixels, feather=0.2 if name == "emarker" else 0.5)
+        fade(path, *pixels, feather=0.5)
 
 
 def fade(path, near, far, feather=0.5):
@@ -734,10 +796,16 @@ def fade(path, near, far, feather=0.5):
     save(path, picture)
 
 
+def trimmed(picture, margin=20):
+    """Without the empty rows above and below."""
+    rows = np.where((picture[..., 3] > 8).any(axis=1))[0]
+    return picture[max(0, rows[0] - margin):rows[-1] + margin + 1]
+
+
 def save(path, picture):
     for name, strip in (("top", picture[0]), ("left", picture[:, 0]), ("right", picture[:, -1]), ("bottom", picture[-1])):
         if strip[..., 3].max() > 8:
-            raise SystemExit(f"{path.name}: the cable is cut off at the {name} edge")
+            (print if "--draft" in sys.argv else sys.exit)(f"{path.name}: the cable is cut off at the {name} edge")
     Image.fromarray(picture).save(path.with_name(path.name.replace(".render.png", ".webp")), quality=88, alpha_quality=100, method=6)
     path.unlink()
 
