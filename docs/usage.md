@@ -786,7 +786,8 @@ source) says "Unlock codes are not available in this build".
 The USB standards page in the left menu is a reference: old and new USB names,
 cable lengths, USB-C and USB-A plugs with their pins, DisplayPort Alt Mode,
 DisplayLink, USB4 routers compared with a regular hub and dock, and how cables
-are built. Each card links its source.
+are built, USB power standards, why some products charge only from USB-A, and
+adding power in the middle. Each card links its source.
 
 ## Settings
 

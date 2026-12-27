@@ -18,15 +18,15 @@ public partial class StandardsView : UserControl
     // What a contact carries. The colours are information, like the status colours, and are the same in every theme.
     private static readonly IBrush Power = Brush.Parse("#E5484D");
     private static readonly IBrush Ground = Brush.Parse("#4A4F58");
-    private static readonly IBrush Setup = Brush.Parse("#F5A524");
-    private static readonly IBrush Usb2 = Brush.Parse("#007AFF");
-    private static readonly IBrush Fast = Brush.Parse("#17A589");
+    private static readonly IBrush Setup = Brush.Parse("#A86400");
+    private static readonly IBrush Usb2 = Brush.Parse("#0062CC");
+    private static readonly IBrush Fast = Brush.Parse("#0E7C66");
     private static readonly IBrush Extra = Brush.Parse("#8E4EC6");
     private static readonly IBrush Empty = Brush.Parse("#2C3038");
     private static readonly IBrush Metal = Brush.Parse("#B9C0C9");
     private static readonly IBrush Cavity = Brush.Parse("#1B1E24");
     private static readonly IBrush Gold = Brush.Parse("#E7C873");
-    private static readonly IBrush Router = Brush.Parse("#F08C00");
+    private static readonly IBrush Router = Brush.Parse("#A85800");
 
     private const string UsbIf = "https://www.usb.org/document-library/";
     private const string TypeC = UsbIf + "usb-type-cr-cable-and-connector-specification-release-24";
@@ -34,6 +34,11 @@ public partial class StandardsView : UserControl
     private const string Usb32 = UsbIf + "usb-32-revision-11-june-2022";
     private const string Legacy = UsbIf + "usb-31-legacy-cable-and-connector-revision-10";
     private const string Usb4 = UsbIf + "usb4r-specification-v20";
+
+    private const string Pd = UsbIf + "usb-power-delivery";
+    private const string Charging = UsbIf + "battery-charging-v12-spec-and-adopters-agreement";
+    private const string Files = "https://www.usb.org/sites/default/files/";
+    private const string Database = "https://github.com/klangche/USB-helper/tree/database";
 
     private static readonly (string Pin, string Name)[] Top =
         [("A12", "GND"), ("A11", "RX+"), ("A10", "RX−"), ("A9", "V+"), ("A8", "SBU"), ("A7", "D−"), ("A6", "D+"), ("A5", "CC"), ("A4", "V+"), ("A3", "TX−"), ("A2", "TX+"), ("A1", "GND")];
@@ -46,19 +51,30 @@ public partial class StandardsView : UserControl
     public StandardsView()
     {
         InitializeComponent();
-        Section("Names", "Old name, new name", [("USB 2.0", Usb20), ("USB 3.2", Usb32), ("USB4", Usb4)], Names());
-        var lengths = Section("Cable lengths", "Longest passive cable", [("USB Type-C 2.5, table 3-1", TypeC), ("USB 2.0, section 7.1.16", Usb20), ("USB 3.1 Legacy Cable, section 5.5.7", Legacy)], Lengths());
+        Section("Names", "Old name, new name",
+            [("USB-IF naming guidelines, 2024", Files + "usb_data_performance_language_usage_guidelines_jan_2024_0.pdf"),
+             ("USB 3.2 guidelines", Files + "usb_3_2_language_product_and_packaging_guidelines_final.pdf"),
+             ("USB 3.1 guidelines", Files + "usb_3_1_language_product_and_packaging_guidelines_final_0.pdf"),
+             ("USB 2.0", Usb20), ("USB4", Usb4)], Names());
+        var lengths = Section("Cable lengths", "Practical passive cable lengths", [("USB Type-C 2.5, table 3-1", TypeC), ("USB 2.0, section 7.1.16", Usb20), ("USB 3.1 Legacy Cable, section 5.5.7", Legacy)], Lengths());
         Section("USB-C", "USB-C plugs: fits both ways up", [("USB Type-C 2.5, cable assemblies and pin assignments", TypeC)], UsbC());
         Section("USB-A", "USB-A plugs", [("USB 2.0, table 6-1", Usb20), ("USB 3.1 Legacy Cable, table 5-2 and figure 5-5", Legacy)], UsbA());
         Section("Display", "Video over USB-C: DisplayPort Alt Mode",
-            [("USB Type-C 2.5, DisplayPort Alt Mode", TypeC), ("MST: USB-Helper database", "https://github.com/klangche/USB-helper/tree/database")], Video());
+            [("USB Type-C 2.5, DisplayPort Alt Mode", TypeC), ("MST: USB-Helper database", Database)], Video());
         Section("DisplayLink", "DisplayLink",
             [("Synaptics DisplayLink support", "https://support.displaylink.com/knowledgebase/articles/1932214-displaylink-manager-app-for-macos-introduction-in"),
-             ("Apple, MacBook Air tech specs", "https://support.apple.com/en-us/111883")], DisplayLink());
-        Section("USB4", "USB4 routers and hubs", [("USB4 2.0, sections 2.1 and 6.1", Usb4), ("USB 2.0, section 4.1.1", Usb20)], Usb4Routers());
+             ("Apple, MacBook Air M1 specs", "https://support.apple.com/en-us/111883"),
+             ("Apple, MacBook Air M2 specs", "https://support.apple.com/en-us/111867")], DisplayLink());
+        Section("USB4", "USB4 routers and hubs", [("USB4 2.0, sections 2.1 and 6.1", Usb4), ("USB 2.0, section 4.1.1", Usb20), ("Macs: USB-Helper database", Database)], Usb4Routers());
         var see = new HyperlinkButton { Content = "See the cable lengths", Padding = default };
         see.Click += (_, _) => Glide(lengths);
         Section("Cable types", "How a USB-C cable is built", [("USB Type-C 2.5, cable construction and wire gauges", TypeC)], CableTypes(see));
+        Section("Power", "USB power standards",
+            [("USB Type-C 2.5, table 4-19", TypeC), ("USB Power Delivery 3.3, tables 3.1 and 3.6", Pd), ("Battery Charging 1.2", Charging), ("USB 2.0", Usb20), ("USB 3.2", Usb32)], PowerStandards());
+        Section("Charging", "Charges from USB-A but not from USB-C",
+            [("USB Type-C 2.5, sections 2.3.1, 3.6.1 and 4.8.1", TypeC)], ChargingFromC());
+        Section("PD injectors", "PD injectors: adding power in the middle",
+            [("USB Type-C 2.5, sections 2.2 and 4.10", TypeC), ("USB Power Delivery 3.3, fast role swap", Pd)], Injectors());
     }
 
     /// <summary>One card with its button at the top of the page.</summary>
@@ -198,6 +214,7 @@ public partial class StandardsView : UserControl
             ["USB-C to USB-C", "480 Mbps", "4 m"],
             ["USB-C to USB-C", "5 Gbps", "2 m"],
             ["USB-C to USB-C", "10 Gbps", "1 m"],
+            ["USB-C to USB-C", "20 Gbps", "1 m (2 m over USB4)"],
             ["USB-C to USB-C", "40 Gbps", "0.8 m"],
             ["USB-C to USB-C", "80 Gbps", "0.8 m"]),
         Text("The USB-C lengths are practical lengths from the specification, not hard limits."),
@@ -344,7 +361,7 @@ public partial class StandardsView : UserControl
         [
             Lead("Full-featured cable:", "the USB-C cable that has the fast data wires. It carries USB 3.2 and USB4 as well as USB 2.0, and always has an electronic marker chip that says what it can do."),
             Table("2*,*,*,*",
-                ["", "Charging only", "USB 2.0", "Full-featured"],
+                ["", "Power only", "USB 2.0", "Full-featured"],
                 ["Power", "Yes", "Yes", "Yes"],
                 ["USB 2.0 data", "No", "Yes", "Yes"],
                 ["USB 3.2 and USB4", "No", "No", "Yes, up to the speed it is rated for"],
@@ -352,7 +369,7 @@ public partial class StandardsView : UserControl
                 ["Electronic marker", "Not defined", "Only needed above 3 A", "Always"]),
             Legend(),
             Parts(3,
-                Part("Charging only", CPlug(power.Contains), "Power and CC, no data. The specification has no charging-only cable; it allows a power-only plug only on a cable fixed to a device that is not a charger."),
+                Part("Power only", CPlug(power.Contains), "Power and CC, no data. The specification has no charging-only cable; it allows a power-only plug only on a cable fixed to a device that is not a charger."),
                 Part("USB 2.0", CPlug(two.Contains), "One USB 2.0 pair. No fast data."),
                 Part("Full-featured", CPlug(full.Contains), "The USB 2.0 pair and all the fast data wires.")),
             Text("4x USB 2.0 contacts in the socket, 2x in the plug", "title"),
@@ -417,7 +434,7 @@ public partial class StandardsView : UserControl
     private static IEnumerable<Control> UsbA() =>
     [
         Parts(3,
-            Part("Charging only", APlug(false, false), "Power and ground only."),
+            Part("Charging only", APlug(false, false), "Power and ground only, no data wires. The specification defines no such plug."),
             Part("USB 2.0", APlug(true, false), "Four contacts."),
             Part("USB 3", APlug(true, true), "Four contacts in front, five more further in. It only fits one way up.")),
     ];
@@ -444,11 +461,11 @@ public partial class StandardsView : UserControl
         var usb2 = ("USB 2.0", Usb2);
         return
         [
-            Text("A USB-C cable has four fast lanes. DisplayPort Alt Mode hands some or all of them to video. USB 2.0 has its own wires and keeps working."),
+            Text("A full-featured USB-C cable has four fast lanes. DisplayPort Alt Mode hands some or all of them to video. USB 2.0 has its own wires and keeps working."),
             Parts(2,
-                Part("Video on all four lanes", Lanes(video, video, video, video, usb2), "Most picture, but other devices only get USB 2.0."),
+                Part("Video on all four lanes", Lanes(video, video, video, video, usb2), "Most video, but other devices only get USB 2.0."),
                 Part("Video on two lanes", Lanes(video, video, usb3, usb3, usb2), "Half the lanes for video, USB 3 stays for devices.")),
-            Lead("More screens on one cable (MST):", "one DisplayPort link is split to several screens. Windows can extend the desktop this way. macOS does not."),
+            Lead("More screens on one cable (MST):", "one DisplayPort link is split to several screens. In USB-Helper's database, Windows on Intel and AMD can extend the desktop this way, and macOS cannot."),
         ];
     }
 
@@ -459,8 +476,8 @@ public partial class StandardsView : UserControl
             ["How the picture travels", "Real video signal on the cable lanes", "Compressed and sent as USB data"],
             ["Software", "Built in", "Driver needed. On Mac it also needs the Screen Recording permission"],
             ["Downside", "Limited by what the computer can drive", "Protected video may not show"],
-            ["Good for", "Normal screens", "More screens than the computer can drive itself"]),
-        Lead("Two screens on one cable with a Mac:", "macOS does not extend the desktop over MST. A DisplayLink dock can give two screens on one cable, also on an M1 or M2 MacBook Air, which drives only one external screen itself. Macs whose chip drives two can use Thunderbolt for both on one cable."),
+            ["Used for", "Normal screens", "More screens than the computer can drive itself"]),
+        Lead("Two screens on one cable with a Mac:", "macOS does not extend the desktop over MST. A DisplayLink dock can give two screens on one cable, also on an M1 or M2 MacBook Air, which drives only one external screen itself."),
     ];
 
     private static Border Node(string title, string sub, IBrush colour) => new()
@@ -494,15 +511,15 @@ public partial class StandardsView : UserControl
         [
             Parts(3,
                 Part("Regular USB hub", Lanes(hub3, hub), "Passes USB on. Nothing else."),
-                Part("Dock without USB4 or Thunderbolt", Lanes(hub3, hub, ("Video, network and other ports", Ground)), "Hubs plus extra ports. Video takes fixed lanes of the cable."),
+                Part("Dock without USB4 or Thunderbolt", Lanes(hub3, hub, ("Video, network and other ports", Ground)), "Hubs plus extra ports. With DisplayPort Alt Mode, video takes fixed lanes of the cable."),
                 Part("USB4 hub or dock", Lanes(("USB4 router", Router), hub3, hub, ("PCIe switch", Ground)), "The USB4 router shares the link between USB, video and PCIe as needed.")),
             Table("*,*,*,*",
                 ["", "Regular USB hub", "Dock without USB4 or Thunderbolt", "USB4 hub or dock"],
                 ["USB4 router", "No", "No", "Yes"],
                 ["Sharing the cable", "USB only", "Fixed lanes when video uses Alt Mode", "Moves to whoever needs it"],
                 ["Counts as a USB tier", "Yes", "Yes, every hub inside it", "Yes, its USB 3 and USB 2.0 hubs"],
-                ["Chain limit", "7 USB tiers (at most 5 hubs)", "7 USB tiers (at most 5 hubs)", "7 USB tiers, and at most 5 USB4 routers below the computer's"]),
-            Text("Some computers use a hub of their own: M-series Macs use one. A measured M1 Max reports a limit of 6 tiers instead of 7."),
+                ["Chain limit", "7 USB tiers (at most 5 hubs)", "7 USB tiers (at most 5 hubs)", "7 USB tiers, and at most 5 USB4 routers in one chain below the computer's"]),
+            Text("Some computers use a hub of their own. In USB-Helper's database, M-series Macs do, and a measured M1 Max reports a limit of 6 tiers instead of 7."),
             Text("How a USB4 setup connects", "title"),
             computer,
             Line(),
@@ -519,9 +536,62 @@ public partial class StandardsView : UserControl
     [
         Parts(3,
             Part("Plain twisted pair", Text("What the USB 2.0 wires in a USB-C cable typically are: unshielded."), null),
-            Part("Shielded or twin-axial pairs", Text("One of the ways the fast wires are built. Keep to the lengths above."), null),
+            Part("Shielded or twin-axial pairs", Text("One of the ways the fast wires are built."), null),
             Part("Micro coax", Text("Another way to build the fast wires: each has its own shield, so no extra drain wire is needed."), null)),
         Text("Thicker wire loses less signal but makes a stiffer cable."),
         see,
     ];
+    private static IEnumerable<Control> PowerStandards() =>
+    [
+        Text("The charger and the device agree on a level. A later row in this table wins over an earlier one."),
+        Table("2*,*,2*,2*",
+            ["Standard", "Voltage", "Most current", "Agreed by"],
+            ["USB 2.0", "5 V", "100 mA at first, 500 mA after setup", "USB data"],
+            ["USB 3.2", "5 V", "150 mA at first, 900 mA after setup (1.5 A with two lanes)", "USB data"],
+            ["Battery Charging (BC 1.2)", "5 V", "1.5 A", "Signals on D+ and D−"],
+            ["USB-C current", "5 V", "1.5 A or 3 A", "A resistor on CC"],
+            ["USB Power Delivery (PD)", "up to 48 V", "5 A, 240 W", "Messages on CC"]),
+        Text("USB PD: what a charger offers", "title"),
+        Table("2*,3*,3*",
+            ["Charger rating", "Fixed voltages", "Cable"],
+            ["up to 15 W", "5 V", "Any USB-C"],
+            ["over 15 up to 27 W", "5, 9 V", "Any USB-C"],
+            ["over 27 up to 45 W", "5, 9, 15 V", "Any USB-C"],
+            ["over 45 up to 100 W", "5, 9, 15, 20 V", "Over 60 W needs a 5 A cable"],
+            ["over 100 up to 140 W", "also 28 V", "Extended Power Range cable"],
+            ["over 140 up to 180 W", "also 36 V", "Extended Power Range cable"],
+            ["over 180 up to 240 W", "also 48 V", "Extended Power Range cable"]),
+        Lead("Adjustable voltage:", "besides the fixed steps a charger can offer a voltage the device tunes: PPS (Programmable Power Supply) and AVS (Adjustable Voltage Supply)."),
+        Text("USB PD versions", "title"),
+        Table("*,3*",
+            ["Version", "First released"],
+            ["PD 1.0", "July 2012"],
+            ["PD 2.0", "August 2014"],
+            ["PD 3.0", "December 2015"],
+            ["PD 3.1", "May 2021"],
+            ["PD 3.2", "October 2023"],
+            ["PD 3.3", "October 2026"]),
+    ];
+
+    private static IEnumerable<Control> ChargingFromC() =>
+    [
+        Text("A USB-A charger has 5 V on its port all the time. A USB-C charger keeps the power off until it finds a resistor (Rd, 5.1 kΩ) on the CC contact of what is plugged in. A USB-C product without that resistor gets nothing from a USB-C charger, but the USB-A to USB-C cable in the box still powers it. A product that behaves like this is likely missing it."),
+        Parts(3,
+            Part("USB-A charger and the A-to-C cable", Text("Works."), null),
+            Part("USB-C charger and a C-to-C cable", Text("Nothing happens: the charger finds no resistor."), null),
+            Part("USB-C charger, a USB-C to USB-A adapter, then the A-to-C cable", Text("Can work: the adapter has the resistor, so the charger switches on. The specification makes this adapter for a device plugged straight into it, and does not guarantee it with a cable after it."), null)),
+        Lead("The real fix is in the product:", "a 5.1 kΩ resistor from each of its two CC contacts to ground. Only the maker can do that."),
+    ];
+
+    private static IEnumerable<Control> Injectors() =>
+    [
+        Text("The specification defines no PD injector. It lists the cables and adapters it allows, and a part that only pushes extra power into a USB-C connection is not one of them. There are four ways to try. Three are in the specification."),
+        Parts(2,
+            Part("1. Power only, spliced in", Text("Not in the specification. The computer and the added charger never agree on the power."), null),
+            Part("2. Pass the talk through", Text("Called Charge-Through. Power and CC go straight through, so the computer agrees the power with the charger. The box itself is a USB 2.0 device, no data goes on to the charger, and the computer may not switch the port to video."), null),
+            Part("3. Take over the talk", Text("A powered accessory for a video mode (Alt Mode) makes its own agreement with each side, and may change the voltage in between."), null),
+            Part("4. A hub or dock that charges", Text("It takes power from a charger and feeds the computer. It adds a USB hub, so it costs one USB tier."), null)),
+        Lead("What happens to video:", "a USB 2.0 or USB 3 hub passes on USB, not DisplayPort Alt Mode. Video only gets through if the box has its own display output, which takes lanes of the cable, or is a USB4 hub that carries DisplayPort through a tunnel."),
+    ];
+
 }

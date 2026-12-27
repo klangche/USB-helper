@@ -36,7 +36,7 @@ public class TextBoxVisibleTests
                 return box.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PART_BorderElement");
             }
 
-            var company = Frame(4, t => t is not ContinuousLog);
+            var company = Frame(5, t => t is not ContinuousLog);
             Assert.True(Assert.IsAssignableFrom<ISolidColorBrush>(company.BorderBrush).Color.A > 0);
             Assert.Equal(default, Frame(2, t => t is ContinuousLog).BorderThickness);
             window.Close();

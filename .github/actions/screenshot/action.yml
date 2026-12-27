@@ -30,7 +30,7 @@ runs:
           # Every picture is 2560x1440 whatever the screen: the app lays its content out at 1280x720 itself.
           # Popups and the open panel are hidden states, opened for their own picture. Motion is recorded in the one theme
           # the pull request comment shows.
-          views=Tree,Overview,Tests,Log,Export,Settings,About,Status,Welcome,Report,Refresh,Close
+          views=Tree,Overview,Tests,Log,Standards,Export,Settings,About,Status,Welcome,Report,Refresh,Close
           motions=${MOTIONS:-StatusMotion,PopupMotion,ScrollMotion,ThemeMotion,DemoMotion}
           # The README clip (DemoMotion) is recorded in both themes; the others only in the one the comment shows.
           demo=
