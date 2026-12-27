@@ -1,35 +1,51 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 1024 1024">
 <!-- The macOS app icon, made from usb-helper.svg by make-icons.sh; do not edit. -->
-<!-- Edit by hand: colours are the #... values; line thickness is stroke-width. Each layer below has its name. -->
+<!-- Edit by hand: colours are the #... values; line thickness is stroke-width, dot size is r. Each layer below has its name. -->
 <defs>
-  <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A78EE"/><stop offset="1" stop-color="#155BD8"/></linearGradient>
+  <linearGradient id="g" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EEF2FA"/></linearGradient>
 </defs>
 <g id="tile" transform="translate(512 512) scale(0.8583) translate(-512 -512)">
+<g id="art" transform="translate(16.516129 16.516129) scale(1.935484)">
   <g id="background" inkscape:groupmode="layer" inkscape:label="background">
-    <rect x="32" y="32" width="960" height="960" rx="216" fill="url(#blue)"/>
+    <rect x="8" y="8" width="496" height="496" rx="112" fill="url(#g)"/>
+    <rect x="10" y="10" width="492" height="492" rx="110" fill="none" stroke="#8A93A6" stroke-opacity="0.35" stroke-width="4"/>
   </g>
-  <g id="trunk" inkscape:groupmode="layer" inkscape:label="trunk" fill="none" stroke="#FFFFFF" stroke-width="48">
-    <path id="line-to-microphone" d="M304 456H656"/>
-    <path id="line-to-speaker" d="M488 480V688Q488 728 528 728H576"/>
+  <g id="grey-lines" inkscape:groupmode="layer" inkscape:label="grey lines">
+    <path d="M76 136H436" stroke="#D9DCE2" stroke-width="26" stroke-linecap="round" fill="none"/>
+    <path d="M76 256H436" stroke="#D9DCE2" stroke-width="26" stroke-linecap="round" fill="none"/>
+    <path d="M76 376H436" stroke="#D9DCE2" stroke-width="26" stroke-linecap="round" fill="none"/>
   </g>
-  <g id="orange-line" inkscape:groupmode="layer" inkscape:label="orange line" fill="none" stroke="#FF9F0A" stroke-width="48">
-    <path id="line-to-camera" d="M392 432V288Q392 248 432 248H624"/>
+  <g id="orange-dots" inkscape:groupmode="layer" inkscape:label="orange dots">
+    <circle cx="308" cy="56" r="10.00" fill="#EF6C00"/>
+    <circle cx="308" cy="96" r="10.00" fill="#EF6C00"/>
+    <circle cx="308" cy="136" r="10.00" fill="#EF6C00"/>
+    <circle cx="308" cy="176" r="10.00" fill="#EF6C00"/>
+    <circle cx="308" cy="216" r="10.00" fill="#EF6C00"/>
+    <circle cx="308" cy="256" r="10.00" fill="#EF6C00"/>
+    <circle cx="308" cy="296" r="10.00" fill="#EF6C00"/>
+    <circle cx="308" cy="336" r="10.00" fill="#EF6C00"/>
+    <circle cx="308" cy="376" r="10.00" fill="#EF6C00"/>
+    <circle cx="308" cy="416" r="10.00" fill="#EF6C00"/>
+    <circle cx="308" cy="456" r="10.00" fill="#EF6C00"/>
   </g>
-  <g id="port" inkscape:groupmode="layer" inkscape:label="port" fill="#FFFFFF">
-    <!-- The USB-C port; the second part of the path is its slot. -->
-    <path fill-rule="evenodd" d="M176 392H256A64 64 0 0 1 256 520H176A64 64 0 0 1 176 392ZM176 440A16 16 0 0 0 176 472H256A16 16 0 0 0 256 440Z"/>
+  <g id="row-1" inkscape:groupmode="layer" inkscape:label="row 1">
+    <path d="M76 136H116" stroke="#2E7D32" stroke-width="26" stroke-linecap="round" fill="none"/>
+    <circle cx="164.0" cy="136" r="11.00" fill="#00A6C8"/>
+    <circle cx="116" cy="136" r="32.00" fill="#2E7D32"/>
+    <circle cx="216" cy="136" r="27.00" fill="#FFFFFF" stroke="#00A6C8" stroke-width="18"/>
   </g>
-  <g id="camera" inkscape:groupmode="layer" inkscape:label="camera" fill="#FFFFFF">
-    <rect x="656" y="192" width="128" height="112" rx="20"/>
-    <path d="M784 232L864 184V312L784 264Z"/>
+  <g id="row-2" inkscape:groupmode="layer" inkscape:label="row 2">
+    <path d="M76 256H152" stroke="#2E7D32" stroke-width="26" stroke-linecap="round" fill="none"/>
+    <circle cx="200.0" cy="256" r="11.00" fill="#00A6C8"/>
+    <circle cx="152" cy="256" r="32.00" fill="#2E7D32"/>
+    <circle cx="252" cy="256" r="27.00" fill="#FFFFFF" stroke="#00A6C8" stroke-width="18"/>
   </g>
-  <g id="microphone" inkscape:groupmode="layer" inkscape:label="microphone" fill="#FFFFFF">
-    <rect x="752" y="344" width="96" height="144" rx="48"/>
-    <path d="M708 440A92 92 0 0 0 892 440M800 532V592" fill="none" stroke="#FFFFFF" stroke-width="40"/>
+  <g id="row-3" inkscape:groupmode="layer" inkscape:label="row 3">
+    <path d="M76 376H308" stroke="#EF6C00" stroke-width="26" stroke-linecap="round" fill="none"/>
+    <circle cx="356.0" cy="376" r="11.00" fill="#EF6C00"/>
+    <circle cx="308" cy="376" r="32.00" fill="#EF6C00"/>
+    <circle cx="408" cy="376" r="27.00" fill="#FFFFFF" stroke="#EF6C00" stroke-width="18"/>
   </g>
-  <g id="speaker" inkscape:groupmode="layer" inkscape:label="speaker" fill="#FFFFFF">
-    <path d="M608 688H656L728 632V824L656 768H608Z"/>
-    <path d="M766.3 684.4A76 76 0 0 1 766.3 771.6M825.2 643.1A148 148 0 0 1 825.2 812.9" fill="none" stroke="#FFFFFF" stroke-width="40"/>
-  </g>
+</g>
 </g>
 </svg>
