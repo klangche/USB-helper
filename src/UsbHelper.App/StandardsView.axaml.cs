@@ -5,6 +5,8 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Avalonia.Styling;
 
 namespace UsbHelper.App;
@@ -538,61 +540,12 @@ public partial class StandardsView : UserControl
         ];
     }
 
-    // One conductor in a cable's cross-section.
-    private static void Wire(Canvas canvas, double x, double y, double radius, IBrush? fill, IBrush? edge = null)
+    // Our own drawing of a cable (scripts/cable-art.py).
+    private static Control Art(string name, double width) => Drawing(new Image
     {
-        var wire = new Ellipse { Width = radius * 2, Height = radius * 2, Fill = fill, Stroke = edge ?? Metal, StrokeThickness = 2 };
-        Canvas.SetLeft(wire, x - radius);
-        Canvas.SetTop(wire, y - radius);
-        canvas.Children.Add(wire);
-    }
-
-    // A USB-C cable cut through: the wires the specification's wiring tables list (the drawing is not to scale).
-    private static Control Cut(bool data, bool fast)
-    {
-        var canvas = new Canvas { Width = 220, Height = 220 };
-        Wire(canvas, 110, 110, 104, Cavity);
-        Wire(canvas, 110, 52, 14, Power);
-        Wire(canvas, 110, 168, 14, Ground);
-        Wire(canvas, 52, 110, 8, Setup);
-        if (data)
-        {
-            Wire(canvas, 100, 110, 9, Usb2);
-            Wire(canvas, 120, 110, 9, Usb2);
-        }
-        if (fast)
-        {
-            Wire(canvas, 168, 110, 8, Setup);
-            Wire(canvas, 110, 80, 7, Extra);
-            Wire(canvas, 110, 140, 7, Extra);
-            foreach (var (x, y) in new[] { (159.0, 61.0), (61.0, 61.0), (61.0, 159.0), (159.0, 159.0) })
-            {
-                Wire(canvas, x, y, 23, null);
-                Wire(canvas, x - 9, y, 8, Fast);
-                Wire(canvas, x + 9, y, 8, Fast);
-            }
-        }
-        return Drawing(canvas);
-    }
-
-    // The three ways to build a fast pair, cut through.
-    private static Control Pair(bool shielded, bool coax)
-    {
-        var canvas = new Canvas { Width = 130, Height = 70 };
-        if (shielded)
-        {
-            Wire(canvas, 65, 35, 34, null);
-        }
-        foreach (var x in new[] { 48.0, 82.0 })
-        {
-            if (coax)
-            {
-                Wire(canvas, x, 35, 16, Cavity);
-            }
-            Wire(canvas, x, 35, coax ? 7 : 14, Fast, Gold);
-        }
-        return Drawing(canvas);
-    }
+        Width = width,
+        Source = new Bitmap(AssetLoader.Open(new Uri($"avares://UsbHelper/Assets/cables/{name}.png"))),
+    });
 
     // The cable from the side, with or without the chip in its plugs.
     private static Control Ends(bool marked)
@@ -628,20 +581,27 @@ public partial class StandardsView : UserControl
 
     private static IEnumerable<Control> CableTypes(Control see) =>
     [
-        Text("Cut through, not to scale", "title"),
+        Text("Peeled open: drawings, not to scale", "title"),
         Legend(),
-        Parts(3,
-            Part("Power only", Cut(false, false), "Power, ground and CC. Only on a cable fixed to a device that is not a charger."),
-            Part("USB 2.0", Cut(true, false), "Adds one twisted pair for USB 2.0. A marked one may also have a VCONN wire."),
-            Part("Full-featured", Cut(true, true), "Adds four fast pairs and two sideband wires. It may also have a VCONN wire.")),
+        Parts(1, Part("Power only", Art("power-only", 720), "Power, ground and CC. Only on a cable fixed to a device that is not a charger.")),
+        Parts(1, Part("USB 2.0", Art("usb2", 720), "Adds one twisted pair for USB 2.0, inside a braided shield. A marked one may also have a VCONN wire.")),
+        Parts(1, Part("Full-featured", Art("full-featured", 720), "Adds four fast pairs, each shielded here, and two sideband wires. It may also have a VCONN wire.")),
+        Parts(1, Part("Full-featured, built with micro coax", Art("full-coax", 720), "The same cable with each fast wire as its own small coax: copper core, insulation, shield and jacket.")),
         Text("How a pair of wires is built", "title"),
         Parts(3,
-            Part("Plain twisted pair", Pair(false, false), "What the USB 2.0 wires in a USB-C cable typically are: unshielded."),
-            Part("Shielded or twin-axial pairs", Pair(true, false), "One of the ways the fast wires are built."),
-            Part("Micro coax", Pair(false, true), "Another way to build the fast wires: each has its own shield, so no extra drain wire is needed.")),
+            Part("Plain twisted pair", Art("twisted", 300), "What the USB 2.0 wires in a USB-C cable typically are: unshielded."),
+            Part("Shielded or twin-axial pairs", Art("shielded", 300), "One of the ways the fast wires are built."),
+            Part("Micro coax", Art("micro-coax", 300), "Another way to build the fast wires: each has its own shield, so no extra drain wire is needed.")),
         Text("Thicker wire loses less signal but makes a stiffer cable."),
         Lead("Interference:", "in a full-featured cable the fast wires can disturb the USB 2.0 pair (crosstalk), and the specification limits how much. A USB 2.0 cable has no fast wires, so it has none of that crosstalk."),
         Lead("From pro AV experience, not a specification:", "a USB 2.0 cable often works more reliably than a full-featured USB-C cable, unless that one is very good."),
+        Lead("Longer micro coax cables:", "one manufacturer sells passive micro coax USB-C cables up to 5 m, listed up to 20 Gbps, and says they have less interference and signal loss and more flexibility than twisted pair. These are the manufacturer's claims: the specification's practical length at 20 Gbps is 1 m, or 2 m over USB4."),
+        new HyperlinkButton
+        {
+            Content = "Read more: the manufacturer's page",
+            NavigateUri = new Uri("https://www.purelink.com/blog/purelink-launches-pureinstall-micro-coax-usb-c-cable-range"),
+            Padding = default,
+        },
         see,
     ];
     private static IEnumerable<Control> Audio() =>
