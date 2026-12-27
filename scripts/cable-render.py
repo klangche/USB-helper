@@ -596,7 +596,7 @@ def looped(start, end, radius, drift, lift, tail=None, steps=520):
     return points
 
 
-def braid_along(path, radius, wire, skin, carriers=8, each=3, pitch=1.5):
+def braid_along(path, radius, wire, skin, carriers=12, each=5, pitch=1.25):
     """The same weave as braid(), following any path."""
     frames, along = [], 0.0
     normal = Vector((0, 0, 1))
@@ -614,7 +614,7 @@ def braid_along(path, radius, wire, skin, carriers=8, each=3, pitch=1.5):
                 strand = []
                 for point, side, up, at in frames:
                     angle = first + way * TAU * at / pitch
-                    r = radius + math.sin(carriers * TAU * at / pitch + (c % 2) * math.pi) * way * wire * 1.1
+                    r = radius + math.sin(carriers * TAU * at / pitch / 2 + (c % 2) * math.pi) * way * wire * 0.6
                     strand.append(point + side * (r * math.cos(angle)) + up * (r * math.sin(angle)))
                 paths.append(strand)
     strands(paths, wire, skin, 2)
@@ -635,8 +635,8 @@ def fading(name, colour, rough, start, end):
 
 
 def braided(path, radius, skin):
-    strands([path], radius * 0.93, skin, 12)
-    braid_along(path, radius * 0.96, radius * 0.055, skin)
+    strands([path], radius * 0.95, skin, 12)
+    braid_along(path, radius * 0.97, radius * 0.05, skin)
 
 
 def emarker():
@@ -647,36 +647,74 @@ def emarker():
     braided(path, 0.28, fading("nylon-tail", "#454C5A", 0.36, 5.3, 7.3))
 
 
+def spline(controls, step=0.025):
+    """A smooth path through the points (Catmull-Rom), with its points evenly close."""
+    points = [Vector(c) for c in controls]
+    points = [points[0] * 2 - points[1]] + points + [points[-1] * 2 - points[-2]]
+    path = []
+    for a, b, c, d in zip(points, points[1:], points[2:], points[3:]):
+        count = max(2, int((c - b).length / step))
+        for i in range(count):
+            t = i / count
+            path.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t))
+    path.append(points[-2])
+    return path
+
+
+def opened(x0, x1, outer, inner):
+    """A short cutaway in the jacket: the upper half is taken off between x0 and x1, the cut edges clean."""
+    mesh = bmesh.new()
+    rings = []
+    for x, r in ((x0, outer), (x1, outer), (x1, inner), (x0, inner)):
+        rings.append([mesh.verts.new((x, r * math.cos(math.pi + a * math.pi / 40), r * math.sin(math.pi + a * math.pi / 40))) for a in range(41)])
+    for i in range(4):
+        first, second = rings[i], rings[(i + 1) % 4]
+        for a in range(40):
+            mesh.faces.new((first[a], first[a + 1], second[a + 1], second[a]))
+    for a in (0, 40):
+        mesh.faces.new([rings[i][a] for i in range(4)])
+    mesh_object(mesh, "trough", material("lining", "#171A20", 0.0, 0.55))
+    edge = material("cut", "#59606E", 0.0, 0.45)
+    for x in (x0, x1):
+        ring = [Vector((x, outer * 0.96 * math.cos(TAU * i / 64), outer * 0.96 * math.sin(TAU * i / 64))) for i in range(65)]
+        strands([ring[32:]], 0.035, edge, 4)
+
+
 def setup(left, right, through):
-    """A whole cable with a loop, seen from above: which plug has a chip, and whether the chip's power wire runs through.
+    """A whole cable with a soft loop, seen from above: which plug has a chip, and whether the chip's power wire runs through.
 
     through None draws no such wire at all: a cable without a chip needs none.
     """
-    half = 3.6  # half the cable between the two boots
+    half = 3.6  # half the distance between the two boots
     def end(sign, marked):
         before = set(bpy.data.objects)
         plug(marked, through is not None)
-        fitting(2.3, 0.27)
+        fitting(2.3, 0.26)
         turn = Matrix.Rotation(math.pi, 4, "Z") if sign > 0 else Matrix.Identity(4)
         for made in set(bpy.data.objects) - before:
             made.matrix_world = Matrix.Translation((sign * (half + 2.66), 0, 0)) @ turn @ made.matrix_world
 
     end(-1, left)
     end(1, right)
-    path = looped(-half - 0.06, half + 0.06, 1.05, 1.1, 0.6, tail=half - 0.49)
-    # Braided where it leaves the heads, clear in between so the wire inside shows.
-    near = [p for i, p in enumerate(path) if i < len(path) / 2 and p.x < -half + 0.6 and p.y < 0.01]
-    far = [p for i, p in enumerate(path) if i > len(path) / 2 and p.x > half - 0.6 and p.y < 0.01]
-    for piece in (near, far):
-        braided(piece, 0.26, nylon())
-    strands([path[len(near) - 1:len(path) - len(far) + 1]], 0.22, clear(), 12)
-    wire = plastic(VCONN)
+    path = spline([
+        (-half - 0.06, 0, 0), (-3.1, 0, 0), (-2.4, 0.05, 0), (-1.3, 0.55, 0), (-0.95, 1.6, 0.05), (-1.8, 2.3, 0.2),
+        (-2.75, 1.85, 0.4), (-2.7, 0.9, 0.58), (-1.95, 0.3, 0.55), (-1.15, -0.05, 0.15), (-0.4, -0.02, 0), (0.2, 0, 0),
+        (1.0, 0, 0), (1.8, 0, 0), (2.5, 0.04, 0), (3.1, 0.01, 0), (half + 0.06, 0, 0)])
+    radius, wire = 0.24, plastic(VCONN)
+    if through is None:
+        braided(path, radius, nylon())
+        return
+    # The jacket is open for a short stretch of its straight run, where the wire shows.
+    x0, x1 = -0.2, 1.8
+    first = next(i for i, p in enumerate(path) if i > len(path) / 3 and p.x >= x0 and abs(p.y) < 0.01)
+    last = next(i for i, p in enumerate(path) if i > first and p.x >= x1)
+    for piece in (path[:first + 1], path[last:]):
+        braided(piece, radius, nylon())
+    opened(x0, x1, radius, radius * 0.74)
     if through:
-        strands([path], 0.075, wire, 8)
-    elif through is not None:
-        # One stub from each end, stopping short of the middle of the loop.
-        middle = max(range(len(path)), key=lambda i: path[i].y)
-        strands([path[:middle - 45], path[middle + 45:]], 0.075, wire, 8)
+        strands([path], 0.1, wire, 8)
+    else:
+        strands([[p for p in path[:last] if p.x < 0.45 or p.y > 0.01], [p for p in path[last - 40:] if p.x > 1.15]], 0.1, wire, 8)
 
 
 PLUG_VIEW = (-0.5, -0.56, 0.66)
@@ -700,10 +738,10 @@ PICTURES = {
     "shielded": (pair_shielded, (420, 252), (0.0, 0, 0), 4.6),
     "micro-coax": (pair_coax, (420, 252), (0.0, 0, 0), 4.2),
     "emarker": (emarker, (1000, 700), (2.8, 1.0, 0.2), 10.8),
-    "plug-plain": (SETUPS["plug-plain"], (1000, 290), (0.0, 0.7, 0), 17.0),
-    "plug-one": (SETUPS["plug-one"], (1000, 290), (0.0, 0.7, 0), 17.0),
-    "plug-each": (SETUPS["plug-each"], (1000, 290), (0.0, 0.7, 0), 17.0),
-    "plug-two": (SETUPS["plug-two"], (1000, 290), (0.0, 0.7, 0), 17.0),
+    "plug-plain": (SETUPS["plug-plain"], (1440, 480), (0.0, 0.95, 0), 16.6),
+    "plug-one": (SETUPS["plug-one"], (1440, 480), (0.0, 0.95, 0), 16.6),
+    "plug-each": (SETUPS["plug-each"], (1440, 480), (0.0, 0.95, 0), 16.6),
+    "plug-two": (SETUPS["plug-two"], (1440, 480), (0.0, 0.95, 0), 16.6),
 }
 
 
