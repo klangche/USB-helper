@@ -13,8 +13,10 @@ from pathlib import Path
 
 import bpy  # first: it brings bmesh and mathutils with it
 import bmesh
+import numpy as np
+from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Matrix, Vector
-from PIL import Image, ImageChops
+from PIL import Image
 
 OUT = Path("src/UsbHelper.App/Assets/cables")
 TAU = 2 * math.pi
@@ -303,13 +305,13 @@ def pair_coax():
 
 # name: what builds it, the picture's size, what the camera looks at and how much of the model fills the width.
 PICTURES = {
-    "power-only": (power_only, (1000, 640), (0.35, 0, 0.28), 5.2),
-    "usb2": (usb2, (1000, 640), (0.35, 0, 0.28), 5.2),
-    "full-featured": (full_featured, (1000, 640), (0.35, 0, 0.28), 5.2),
-    "full-coax": (full_coax, (1000, 640), (0.35, 0, 0.28), 5.2),
-    "twisted": (pair_twisted, (420, 252), (-0.3, 0, 0), 3.7),
-    "shielded": (pair_shielded, (420, 252), (0.0, 0, 0), 4.0),
-    "micro-coax": (pair_coax, (420, 252), (0.0, 0, 0), 3.7),
+    "power-only": (power_only, (1000, 640), (0.35, 0, 0.28), 5.6),
+    "usb2": (usb2, (1000, 640), (0.35, 0, 0.28), 5.6),
+    "full-featured": (full_featured, (1000, 640), (0.35, 0, 0.28), 5.6),
+    "full-coax": (full_coax, (1000, 640), (0.35, 0, 0.28), 5.8),
+    "twisted": (pair_twisted, (420, 252), (-0.3, 0, 0), 4.3),
+    "shielded": (pair_shielded, (420, 252), (0.0, 0, 0), 4.6),
+    "micro-coax": (pair_coax, (420, 252), (0.0, 0, 0), 4.2),
 }
 
 
@@ -368,21 +370,37 @@ def render(name, draft):
     path = (OUT / f"{name}.render.png").resolve()
     scene.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)
-    fade(path)
+    bpy.context.view_layer.update()
+    pixels = []
+    for x in (1.5, 4.0):
+        seen = world_to_camera_view(scene, eye, Vector((x, 0, 0)))
+        pixels.append((seen.x * scene.render.resolution_x, (1 - seen.y) * scene.render.resolution_y))
+    fade(path, *pixels)
 
 
-def fade(path):
-    """The cable goes on: it fades out at the right and top edges instead of ending there. Saved as WebP, to stay small."""
-    picture = Image.open(path).convert("RGBA")
-    w, h = picture.size
-    edge = w // 9
-    ramp = Image.new("L", (w, 1))
-    ramp.putdata([min(255, int(255 * (w - 1 - x) / edge)) for x in range(w)])
-    top = Image.new("L", (1, h))
-    top.putdata([min(255, int(255 * y / (h // 9))) for y in range(h)])
-    faded = ImageChops.multiply(ramp.resize((w, h)), top.resize((w, h)))
-    picture.putalpha(ImageChops.multiply(picture.getchannel("A"), faded))
-    picture.save(path.with_name(path.name.replace(".render.png", ".webp")), quality=88, alpha_quality=92, method=6)
+def fade(path, near, far):
+    """The cable goes on: it dissolves along its own length, so no edge of the fade or of the picture can be seen.
+
+    near and far are two points on the cable's axis as the camera sees them, in pixels. Saved as WebP, to stay small.
+    """
+    picture = np.array(Image.open(path).convert("RGBA"))
+    alpha = picture[..., 3].astype(float)
+    h, w = alpha.shape
+    axis = np.array(far) - np.array(near)
+    axis /= np.linalg.norm(axis)
+    ys, xs = np.mgrid[0:h, 0:w]
+    along = (xs - near[0]) * axis[0] + (ys - near[1]) * axis[1]
+    border = np.zeros_like(alpha, dtype=bool)
+    border[:6, :] = border[:, -6:] = True
+    # Gone before the cable first reaches the top or the right edge; the fade is as long as half the picture's width.
+    gone = along[border & (alpha > 8)].min()
+    start = max(0.0, gone - 0.5 * w)
+    t = np.clip((along - start) / (gone - start), 0, 1)
+    picture[..., 3] = np.round(alpha * (1 - t * t * t * (t * (6 * t - 15) + 10))).astype(np.uint8)
+    for name, strip in (("top", picture[0]), ("left", picture[:, 0]), ("right", picture[:, -1]), ("bottom", picture[-1])):
+        if strip[..., 3].max() > 8:
+            raise SystemExit(f"{path.name}: the cable is cut off at the {name} edge")
+    Image.fromarray(picture).save(path.with_name(path.name.replace(".render.png", ".webp")), quality=88, alpha_quality=100, method=6)
     path.unlink()
 
 
