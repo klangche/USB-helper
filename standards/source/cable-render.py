@@ -181,10 +181,13 @@ def core(wire, x0, x1, radius, pitch=0.75, rings=2, skin=None):
     strands(paths, one * 1.02, skin or copper(), 3)
 
 
-def coax(wire, colour, radius, graphene_shield=False):
-    """Micro coax, stepped back layer by layer: coloured jacket, shield, insulation, twisted copper."""
+def coax(wire, colour, radius, graphene_shield=False, short=1.0):
+    """Micro coax, stepped back layer by layer: coloured jacket, shield, insulation, twisted copper.
+
+    short shrinks the lengths of the steps, for the coax inside a plug head.
+    """
     tip = wire.tip
-    jacket, shield, inside = tip + 1.15, tip + 0.56, tip + 0.25
+    jacket, shield, inside = tip + 1.15 * short, tip + 0.56 * short, tip + 0.25 * short
     strands([wire.path(wire.start, jacket)], radius, plastic(colour), 8)
     if graphene_shield:
         strands([wire.path(jacket + 0.02, shield)], radius * 0.83, graphene_skin(), 6)
@@ -193,7 +196,7 @@ def coax(wire, colour, radius, graphene_shield=False):
         count = 22
         fine = radius * 0.1
         strands([wire.path(jacket + 0.02, shield)], radius * 0.83, shield_copper(), 6)
-        strands([wire.helix(jacket + 0.02, shield - 0.012 * (k % 3), radius * 0.84, TAU * k / count, 1.15) for k in range(count)], fine, shield_copper(), 2)
+        strands([wire.helix(jacket + 0.02, shield - 0.012 * (k % 3), radius * 0.84, TAU * k / count, 1.15 * short) for k in range(count)], fine, shield_copper(), 2)
     strands([wire.path(shield + 0.05, inside)], radius * 0.7, plastic("#17191D", 0.34), 8)
     core(wire, inside + 0.05, tip, radius * 0.53)
 
@@ -479,13 +482,15 @@ def rounded(x0, x1, w, h, n, soft=0.07):
     return front + back
 
 
-# The contacts a USB 2.0 plug has: 7 on one side, 5 on the other (USB Type-C spec, Table 3-11; B5 is VCONN).
-# A full-featured plug has 22: A1 to A12, and B1 to B12 without B6 and B7.
+# The contacts a full-featured plug has, 12 on one side and 10 on the other (USB Type-C spec: no B6 and B7).
+PLUG_A = tuple(range(1, 13))
+PLUG_B = tuple(n for n in PLUG_A if n not in (6, 7))
+# A USB 2.0 plug needs only 7 and 5 of them (Table 3-11).
 USB2_A = (1, 4, 5, 6, 7, 9, 12)
 USB2_B = (1, 4, 5, 9, 12)
 
 
-def usb_c(metal, dark):
+def usb_c(metal, dark, full):
     """The metal end of a USB-C plug, as it really looks: a slim seamless oval with rounded ends and no holes."""
     nose(-1.82, -0.98, 0.96, 0.34, 0.035, metal)
     # The lip at the tip is rounded, and the end never has square latch holes (those belong to USB-A).
@@ -498,7 +503,7 @@ def usb_c(metal, dark):
     lip += [Vector((p.x, -p.y, -p.z)) for p in lip]
     strands([lip + lip[:1]], 0.021, metal, 6)
     block(-1.06, -0.98, -0.3, 0.3, -0.12, 0.12, dark, 0.05)  # the back of the mouth
-    for level, contacts in ((1, USB2_A), (-1, USB2_B)):
+    for level, contacts in ((1, PLUG_A if full else USB2_A), (-1, PLUG_B if full else USB2_B)):
         for n in contacts:
             y = level * (-0.275 + (n - 1) * 0.05)  # B1 sits under A12, so the B side counts the other way
             block(-1.78, -1.1, y - 0.012, y + 0.012, level * 0.128 - 0.007, level * 0.128 + 0.007, gold(), 0.003)
@@ -532,22 +537,49 @@ def aluminium():
     return material("aluminium", "#9AA1AB", 0.9, 0.3, 0.01, 300)
 
 
-WIRES = (GROUND_WIRE, DATA_WIRES[0], SETUP_WIRE, DATA_WIRES[1], POWER_WIRE)  # a USB 2.0 cable's
-VCONN = SETUP_WIRE  # the legend gives CC and VCONN one colour
+# What a full-featured micro coax cable brings into a plug head, on each side of the board, from -y to +y, split as
+# the USB Type-C spec's paddle card is (Figure 3-21): two fast pairs a side, as two coax each; CC, D+, D- and SBU1 on
+# top; VCONN and SBU2 underneath. The plug bridges its power and ground contacts, so one wire of each is enough. CC and
+# VCONN have one colour; VCONN is there only when it runs through.
+FAST_COAX = ("#0E7C66", "#2FAE8F")
+SIDEBAND = "#8E4EC6"
+VCONN = SETUP_WIRE
+
+
+def head_wires(vconn, full):
+    """(top, bottom): each wire as (colour, is coax). Not full: a USB 2.0 cable, which may go without a chip."""
+    if not full:
+        singles = (POWER_WIRE, SETUP_WIRE, DATA_WIRES[0], DATA_WIRES[1])
+        return [(c, False) for c in singles], [(GROUND_WIRE, False)]
+    pair = [(colour, True) for colour in FAST_COAX]
+    top = pair + [(c, False) for c in (POWER_WIRE, SETUP_WIRE, DATA_WIRES[0], DATA_WIRES[1], SIDEBAND)] + pair
+    bottom = pair + [(c, False) for c in ((SIDEBAND, VCONN, GROUND_WIRE) if vconn else (SIDEBAND, GROUND_WIRE))] + pair
+    return top, bottom
 
 
 def pad_y(k, pads):
-    return -0.34 + k * 0.68 / (pads - 1)
+    return -0.44 + k * 0.88 / (pads - 1) if pads > 1 else 0.0
 
 
-def board_of_parts(marked, pads):
+# The board's middle: what is drawn for its top side is mirrored through here for the underside.
+BOARD_MID = -0.03
+
+
+def under(point):
+    return Vector((point.x, point.y, 2 * BOARD_MID - point.z))
+
+
+def board_of_parts(marked, pads, under_pads):
     """The small board inside the head, its solder pads, the e-marker and the parts around it."""
     board = material("board", "#0C4F36", 0.0, 0.3, 0.02, 200, 0.4)
     trace = material("trace", "#1C7A55", 0.35, 0.32)
     block(-0.96, 1.3, -0.52, 0.52, -0.075, 0.015, board, 0.012)
+    for k in range(under_pads):
+        y = pad_y(k, under_pads)
+        block(1.02, 1.26, y - 0.022, y + 0.022, 2 * BOARD_MID - 0.03, 2 * BOARD_MID - 0.012, gold(), 0.004)
     for k in range(pads):
         y = pad_y(k, pads)
-        block(1.02, 1.26, y - 0.045, y + 0.045, 0.012, 0.03, gold(), 0.006)
+        block(1.02, 1.26, y - 0.022, y + 0.022, 0.012, 0.03, gold(), 0.004)
         strands([[Vector((1.03, y, 0.016)), Vector((0.86, y, 0.016)), Vector((0.74, y * 0.62, 0.016)), Vector((0.36, y * 0.62, 0.016))]], 0.008, trace, 2)
     for k in range(9):
         y = -0.4 + k * 0.1
@@ -564,19 +596,39 @@ def board_of_parts(marked, pads):
             block(x + end * 0.062 - 0.018, x + end * 0.062 + 0.018, y - 0.038, y + 0.038, 0.013, 0.073, tin(), 0.01)
 
 
-def plug(marked, vconn=False):
+def plug(marked, vconn=False, full=True):
     """A see-through USB-C plug head: the slim metal end at -x, the board under clear plastic, the cable's wires on it."""
     metal = material("shellmetal", (0.72, 0.73, 0.75, 1), 1.0, 0.2, 0.012, 300)
-    usb_c(metal, material("inner", "#101115", 0.0, 0.5))
+    usb_c(metal, material("inner", "#101115", 0.0, 0.5), full)
     loft(rounded(-1.06, -0.94, 0.58, 0.26, 2.8, 0.03), aluminium(), "seat")
     loft(rounded(-0.98, 2.3, 0.7, 0.37, 4.4, 0.14), clear(), "body")
-    colours = WIRES[:3] + (VCONN,) + WIRES[3:] if vconn else WIRES
-    board_of_parts(marked, len(colours))
-    for k, colour in enumerate(colours):
-        y = pad_y(k, len(colours))
-        points = [Vector((1.14, y, 0.06)), Vector((1.34, y, 0.085)), Vector((1.7, y * 0.7, 0.08)), Vector((2.0, y * 0.45, 0.03)), Vector((2.34, y * 0.42, 0.0))]
-        strands([[Vector((1.1, y, 0.034)), points[0], points[1]]], 0.022, tin(), 4)
-        strands([points[1:]], 0.05, plastic(colour), 8)
+    top, bottom = head_wires(vconn, full)
+    board_of_parts(marked, len(top), len(bottom))
+    # The underside's wires leave the collar lower and wider, so they are seen going in under the board.
+    for wires, side, spread, low, high in ((top, lambda point: point, 0.42, 0.02, 0.1), (bottom, under, 0.6, 0.15, 0.22)):
+        for k, (colour, is_coax) in enumerate(wires):
+            y = pad_y(k, len(wires))
+            lead = head_lead(y, y * spread, high if k % 2 else low, side)  # two layers where they leave the collar
+            strands([[side(Vector((1.07, y, 0.034))), lead.centre(1.16)]], 0.014, tin(), 4)
+            if is_coax:
+                coax(lead, colour, 0.034, short=0.5)
+            else:
+                strands([lead.path(2.34, 1.34)], 0.027, plastic(colour), 8)
+                strands([lead.path(1.34, 1.14)], 0.012, copper(), 4)
+
+
+def head_lead(pad, out, lift, side):
+    """One wire inside a head: from its pad at pad across the board to the collar at out, lift high there."""
+    wire = Wire(0, 0, 1.14, start=2.34)
+
+    def centre(x):
+        t = min(1.0, max(0.0, (x - 1.16) / 0.86))
+        t = t * t * (3 - 2 * t)
+        rise = math.sin(min(1.0, max(0.0, (x - 1.14) / 0.5)) * math.pi / 2)
+        return side(Vector((x, pad + (out - pad) * t, 0.045 + 0.04 * rise * (1 - t) + (lift - 0.045) * t)))
+
+    wire.centre = centre
+    return wire
 
 
 def silicone(name="silicone"):
@@ -661,33 +713,34 @@ def emarker():
     bend = bezier(lead, lead + Vector((3.4, 0, 0)), Vector((start + 4.2, 1.6, 0)), Vector((start + 7.4, 1.3, 0)), 0.08)
     on = bezier(Vector((start + 7.4, 1.3, 0)), Vector((start + 9.0, 1.15, 0)), Vector((start + 10.0, 0.3, 0)), Vector((start + 11.6, 0.0, 0)), 0.08)
     path = [Vector(v) for v in np.concatenate([bend, on[1:]])]
-    strands([path], CABLE, fading(silicone("tail"), start + 3.6, start + 7.0), 12)
+    strands([path], CABLE, fading(silicone("tail"), start + 2.8, start + 6.2), 12)
 
 
 def relief(radius):
     """The collar and the short ribbed strain relief where the cable leaves the head; returns where the cable starts."""
     loft(rounded(2.28, 2.46, radius * 1.45, radius * 1.3, 2.4, 0.04), aluminium(), "collar")
     stations = []
-    for k in range(61):
-        t = k / 60
-        rib = 0.02 * max(0.0, math.sin(t * TAU * 5)) ** 0.6 * (1 - t)
-        r = radius * (1.32 - 0.34 * t) + rib
-        stations.append((2.44 + 0.8 * t, r, r, 2.0))
+    for k in range(121):
+        t = k / 120
+        rib = 0.02 * max(0.0, math.sin(t * TAU * 10)) ** 0.6 * (1 - t)
+        r = radius * (1.32 - 0.29 * t) + rib  # ends just outside the cable, so the two never flicker
+        stations.append((2.44 + 1.6 * t, r, r, 2.0))
     loft(stations, material("boot", "#1B1E24", 0.0, 0.5), "relief")
-    return 3.2
+    return 4.0
 
 
 def setup(left, right, through):
     """A whole cable coiled on a table: which plug has a chip, and whether the chip's power wire runs through.
 
-    The jacket is whole. A cable whose VCONN wire runs through brings one more wire into each head.
+    The jacket is whole. A cable whose VCONN wire runs through brings one more wire into each head. A full-featured cable
+    always has a chip, so the one without is a USB 2.0 cable.
     """
     radius = CABLE
     ends = []
     # Where each plug's cable comes out, and the way the plug points (metal end first), as they lie on the table.
     for marked, out, points in ((left, (-4.3, -4.6), (-0.93, -0.36)), (right, (4.6, -4.9), (0.62, -0.78))):
         before = set(bpy.data.objects)
-        plug(marked, through is True)  # VCONN reaches the head only if it runs through
+        plug(marked, through is True, left or right)  # VCONN reaches the head only if it runs through
         start = relief(radius)
         away = Vector((-points[0], -points[1], 0)).normalized()  # from the metal end towards the cable
         turn = Matrix.Rotation(math.atan2(away.y, away.x), 4, "Z")
@@ -726,10 +779,10 @@ PICTURES = {
     "shielded": (pair_shielded, (420, 252), (0.0, 0, 0), 4.6),
     "micro-coax": (pair_coax, (420, 252), (0.0, 0, 0), 4.2),
     "emarker": (emarker, (1200, 800), (2.6, 0.7, 0.2), 11.4),
-    "plug-plain": (SETUPS["plug-plain"], (1400, 1000), (-0.1, -2.5, 0.2), 20.6),
-    "plug-one": (SETUPS["plug-one"], (1400, 1000), (-0.1, -2.5, 0.2), 20.6),
-    "plug-each": (SETUPS["plug-each"], (1400, 1000), (-0.1, -2.5, 0.2), 20.6),
-    "plug-two": (SETUPS["plug-two"], (1400, 1000), (-0.1, -2.5, 0.2), 20.6),
+    "plug-plain": (SETUPS["plug-plain"], (1400, 1000), (-0.1, -2.5, 0.2), 22.2),
+    "plug-one": (SETUPS["plug-one"], (1400, 1000), (-0.1, -2.5, 0.2), 22.2),
+    "plug-each": (SETUPS["plug-each"], (1400, 1000), (-0.1, -2.5, 0.2), 22.2),
+    "plug-two": (SETUPS["plug-two"], (1400, 1000), (-0.1, -2.5, 0.2), 22.2),
 }
 
 

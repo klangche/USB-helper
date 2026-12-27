@@ -55,11 +55,14 @@ A new kind of drawing needs code in the app.
 - Only what a source backs up. What comes from experience, a maker's claim or an opinion says so in its own words.
 - "Router" is never written alone: "USB4 router".
 - Pictures are ours. Nothing copied from a manufacturer, and no reference photos.
+- Old pictures are always kept. Before a picture in `pictures/` is replaced or removed, copy it to
+  `source/archive/` as `YYYY-MM-DD_HHMM_name.webp` (UTC, when that version was made). Nothing there is deleted.
 
 ## Folders
 
 - `pictures/`: the pictures the page shows, at full size. The app ships and downloads these.
 - `source/`: how they are made. Never shipped or downloaded.
+  - `archive/`: every earlier version of the pictures, dated. The page does not show them.
   - `cable-render.py` draws every picture from 3D parts shared by all of them. From the root of this branch, with
     Python 3.11: `pip install bpy==5.0.1 numpy pillow && python standards/source/cable-render.py`
     (`--only NAME`, `--draft`).
