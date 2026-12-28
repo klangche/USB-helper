@@ -78,7 +78,7 @@ internal sealed class StandardsEnlarged : Panel
     }
 
     // The transform that lays the large card over the small one.
-    private ITransform AtSource()
+    internal ITransform AtSource()
     {
         var from = source.TranslatePoint(default, this) ?? default;
         var at = card.TranslatePoint(default, box) ?? default; // inside the scaled box
@@ -86,8 +86,10 @@ internal sealed class StandardsEnlarged : Panel
         var width = (card.TranslatePoint(new Point(card.Bounds.Width, 0), box) ?? default).X - at.X;
         var scale = width > 0 ? source.Bounds.Width / width : 1;
         var builder = TransformOperations.CreateBuilder(2);
-        builder.AppendTranslate(from.X - origin.X - (at.X * scale), from.Y - origin.Y - (at.Y * scale));
+        // Scale first: Avalonia applies these in the order given, so a move before the scale would be shrunk with it and the
+        // picture would start towards the top left of its card.
         builder.AppendScale(scale, scale);
+        builder.AppendTranslate(from.X - origin.X - (at.X * scale), from.Y - origin.Y - (at.Y * scale));
         return builder.Build();
     }
 
@@ -104,7 +106,7 @@ internal sealed class StandardsEnlarged : Panel
             () =>
             {
                 box.Transitions = [Move()];
-                box.RenderTransform = TransformOperations.Parse("translate(0px, 0px) scale(1)");
+                box.RenderTransform = TransformOperations.Parse("scale(1) translate(0px, 0px)");
             },
             DispatcherPriority.Background);
     }
@@ -129,7 +131,7 @@ internal sealed class StandardsEnlarged : Panel
         box.Transitions = null;
         box.RenderTransform = null;
         var back = AtSource();
-        box.RenderTransform = TransformOperations.Parse("translate(0px, 0px) scale(1)");
+        box.RenderTransform = TransformOperations.Parse("scale(1) translate(0px, 0px)");
         box.Transitions = [Move()];
         box.RenderTransform = back;
         DispatcherTimer.RunOnce(Remove, Time * MotionPolicy.Slowdown);

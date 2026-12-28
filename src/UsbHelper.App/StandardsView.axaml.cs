@@ -233,6 +233,7 @@ public partial class StandardsView : UserControl
     internal void ShowHits(string query)
     {
         Hits.Children.Clear();
+        ((ScrollViewer)Results.Child!).Offset = default; // new words, best first: not where the last list was scrolled to
         var texts = sections.Select(each => Passages(each.Card).ToList()).ToList();
         var hits = StandardsSearch.Find([.. texts.Select(passages => (IReadOnlyList<string>)[.. passages.Select(passage => passage.Text)])], query);
         foreach (var hit in hits)
