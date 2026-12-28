@@ -70,3 +70,8 @@ A new kind of drawing needs code in the app.
 
 The drawn plug and USB4 diagrams are code in the app (`StandardsView.axaml.cs` on `dev`). The source links are under
 `links:` and each section's `sources:` in the file.
+
+## Versions
+
+Every content change raises the number in the "Page version" line and adds a row to `VERSIONS.md`. In the row before it,
+change the "current" link to the commit that held that version (`tree/<commit>/standards`).

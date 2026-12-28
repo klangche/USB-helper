@@ -36,18 +36,30 @@ sections:
     USB4: usb4
     USB Type-C 2.5: typec
   blocks:
+  - text: Page version 1.1, 28 December 2026.
+  - link:
+      "Earlier versions and what changed": https://github.com/klangche/USB-helper/blob/database/standards/VERSIONS.md
   - table:
-      columns: "*,2*,*,*,2*,*"
+      columns: "*,2*,*,*,2*,*,*"
       rows:
-      - [Speed, First called, Renamed, Renamed again, Name today, Connector]
-      - [1.5 Mbps, "Low speed (USB 1.0, 1.1)", "", "", Low speed, A]
-      - [12 Mbps, "Full speed (USB 1.0, 1.1)", "", "", Full speed, A]
-      - [480 Mbps, High speed (USB 2.0), "", "", High speed (USB 2.0), A + C]
-      - [5 Gbps, USB 3.0 SuperSpeed, USB 3.1 Gen 1, USB 3.2 Gen 1, USB 5Gbps, A + C]
-      - [10 Gbps, USB 3.1 Gen 2, USB 3.2 Gen 2, "", USB 10Gbps, A + C]
-      - [20 Gbps, USB 3.2 Gen 2×2, "", "", USB 20Gbps, C]
-      - [40 Gbps, USB4, "", "", USB 40Gbps, C]
-      - [80 Gbps, USB4 Version 2.0, "", "", USB 80Gbps, C]
+      - [Speed, First called, Renamed, Renamed again, Name today, Lanes, Connector]
+      - [1.5 Mbps, "Low speed (USB 1.0, 1.1)", "", "", Low speed, "–", A]
+      - [12 Mbps, "Full speed (USB 1.0, 1.1)", "", "", Full speed, "–", A]
+      - [480 Mbps, High speed (USB 2.0), "", "", High speed (USB 2.0), "–", A + C]
+      - [5 Gbps, USB 3.0 SuperSpeed, USB 3.1 Gen 1, "USB 3.2 Gen 1 (Gen 1×1)", USB 5Gbps, "1", A + C]
+      - [10 Gbps, USB 3.1 Gen 2, "USB 3.2 Gen 2 (Gen 2×1)", "", USB 10Gbps, "1", A + C]
+      - [10 Gbps, USB 3.2 Gen 1×2, "", "", "", "2", C]
+      - [20 Gbps, USB 3.2 Gen 2×2, "", "", USB 20Gbps, "2", C]
+      - [40 Gbps, USB4, "", "", USB 40Gbps, "2", C]
+      - [80 Gbps, USB4 Version 2.0, "", "", USB 80Gbps, "2", C]
+  - lead:
+      "What a lane is:": "one pair of wires for sending and one for receiving. A USB-C cable made for fast data has two lanes, USB-A has one. Gen 2×2 means speed class 2 (10 Gbps a lane) on 2 lanes. USB 2.0 and slower use a single pair of their own, not a lane."
+  - lead:
+      "Not PCI Express lanes:": "USB lanes are wires in the cable. PCI Express lanes are inside the computer, and their number says nothing about a USB port's name."
+  - lead:
+      "USB4 carries both:": "USB 3, DisplayPort and PCI Express can travel as tunnels over the same USB4 lanes. USB 2.0 stays on its own pair."
+  - lead:
+      "Older box names:": "5 Gbps was also sold as SuperSpeed USB, 10 Gbps as SuperSpeed USB 10Gbps and 20 Gbps as SuperSpeed USB 20Gbps."
   - text: "Connector: USB-A, USB-C or both. The older standards also have B plugs for the device end. A device running at 1.5 or 12 Mbps can have a USB-C plug today; it then follows USB 2.0."
 
 - group: Standards and plugs
