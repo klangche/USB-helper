@@ -47,6 +47,9 @@ public sealed class HardwareDatabase
     /// <summary>Every guide, selectable or not, by id (the file name).</summary>
     public IReadOnlyDictionary<string, Guide> Guides { get; }
 
+    /// <summary>What a camera's or an audio format's level is called (base.yaml's <c>quality</c>); empty before format 6.</summary>
+    public QualityLevels Quality { get; private init; } = QualityLevels.None;
+
     /// <summary>
     /// base.yaml's standard counts (#386), each with the path elements it adds: what a philosophy in the readable layout
     /// may name under <c>counts</c>. Empty in format 3.
@@ -117,7 +120,7 @@ public sealed class HardwareDatabase
     /// minor only adds fields: this app ignores those it does not know in base, platform and computer files, so an
     /// addition needs no new folder.
     /// </summary>
-    public const int KnownMinor = 0;
+    public const int KnownMinor = 1;
 
     private static int Minor(IReadOnlyDictionary<string, string> files) =>
         files.TryGetValue(BaseFile, out var yaml)
@@ -128,7 +131,7 @@ public sealed class HardwareDatabase
     {
         var errors = new List<DatabaseError>();
         var newerMinor = format >= 6 && Minor(files) > KnownMinor;
-        var usb = ReadBase(files, format, errors, newerMinor);
+        var usb = ReadBase(files, format, errors, out var quality, newerMinor);
         var chips = new Dictionary<string, List<string>>();
         var platforms = ReadPlatforms(files, usb, format, chips, errors, newerMinor);
         var computers = ReadComputers(files, platforms, format, errors, newerMinor);
@@ -145,6 +148,7 @@ public sealed class HardwareDatabase
         }
         return new HardwareDatabase(platforms, computers, guides, chips, MaxTiers(usb), format, usb)
         {
+            Quality = quality,
             StandardCounts = format >= 4 ? GuideLayout.Standard(usb?.Find("counts")) : [],
         };
     }
@@ -473,8 +477,9 @@ public sealed class HardwareDatabase
     private static string? Status(ProfileValue profile) => profile.Find("verification.status")?.Scalar as string;
 
     // base.yaml without schema_version: the USB facts every profile starts from.
-    private static ProfileValue ReadBase(IReadOnlyDictionary<string, string> files, int format, List<DatabaseError> errors, bool newerMinor = false)
+    private static ProfileValue ReadBase(IReadOnlyDictionary<string, string> files, int format, List<DatabaseError> errors, out QualityLevels quality, bool newerMinor = false)
     {
+        quality = QualityLevels.None;
         var empty = ProfileValue.CreateMapping(new Dictionary<string, ProfileValue>(), BaseFile, 0);
         if (!files.TryGetValue(BaseFile, out var yaml))
         {
@@ -488,6 +493,12 @@ public sealed class HardwareDatabase
         }
 
         var body = Without(root, "schema_version", "schema_minor");
+        if (format >= 6)
+        {
+            // Words about devices, not a hardware fact: read here and kept out of the platform profiles.
+            quality = QualityLevels.Read(body.Find("quality"), errors, newerMinor);
+            body = Without(body, "quality");
+        }
         ProfileSchema.Validate(body, format >= 4 ? ProfileSchema.BaseFieldsV4 : ProfileSchema.BaseFields, errors, newerMinor);
         if (!root.Fields.TryGetValue("schema_version", out var version) || version.Scalar is not long number || number != format)
         {
