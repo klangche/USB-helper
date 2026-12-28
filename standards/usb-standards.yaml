@@ -54,7 +54,7 @@ sections:
       - [480 Mbps, "High speed (USB 2.0)\n2000", "", "", "Hi-Speed USB\n2000", "–", A + C]
       - [5 Gbps, "USB 3.0 SuperSpeed\n2008", "USB 3.1 Gen 1\n2013", "USB 3.2 Gen 1 (Gen 1×1)\n2017", "USB 5Gbps\n2022", "1", A + C]
       - [10 Gbps, "USB 3.1 Gen 2\n2013", "USB 3.2 Gen 2 (Gen 2×1)\n2017", "", "USB 10Gbps\n2022", "1", A + C]
-      - [10 Gbps, "USB 3.2 Gen 1×2\n2017", "", "", "", "2", C]
+      - [10 Gbps, "USB 3.2 Gen 1×2\n2017", "", "", "USB 10Gbps\n2022", "2", C]
       - [20 Gbps, "USB 3.2 Gen 2×2\n2017", "", "", "USB 20Gbps\n2022", "2", C]
       - [20 Gbps, "USB4\n2019", "", "", "USB 20Gbps\n2022", "2", C]
       - [40 Gbps, "USB4\n2019", "", "", "USB 40Gbps\n2022", "2", C]
