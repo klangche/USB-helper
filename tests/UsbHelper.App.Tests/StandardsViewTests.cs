@@ -72,6 +72,15 @@ public class StandardsViewTests
                 window.MouseUp(at, MouseButton.Left);
                 Run(1000);
                 var open = window.Dialogs.Children.OfType<StandardsEnlarged>().Single();
+                // It grows from the card's own place (owner 2026-12-28): the start lies exactly over the small card.
+                var box = open.Children.OfType<Viewbox>().Single();
+                var large = (Border)box.Child!;
+                var start = open.AtSource().Value;
+                Avalonia.Point AtStart(Avalonia.Point onCard) => large.TranslatePoint(onCard, box)!.Value.Transform(start) + box.Bounds.Position;
+                var from = part.TranslatePoint(default, open)!.Value;
+                var corner = AtStart(default);
+                Assert.True(Math.Abs(corner.X - from.X) < 2 && Math.Abs(corner.Y - from.Y) < 2, $"starts at {corner}, the card is at {from}");
+                Assert.InRange(AtStart(new Avalonia.Point(large.Bounds.Width, 0)).X - corner.X, part.Bounds.Width - 2, part.Bounds.Width + 2);
                 window.MouseWheel(new Avalonia.Point(600, 400), new Avalonia.Vector(0, -5));
                 Run();
                 Assert.Equal(before, scroll.Offset);
