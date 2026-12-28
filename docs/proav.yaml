@@ -11,3 +11,18 @@ because:
   - ["You do not choose the laptop:", "its own hubs count too. M-series Macs have one, and a measured M1 Max reports a limit of 6 tiers instead of 7. Staying at {av} leaves room for that."]
   - ["Every box costs:", "a hub or dock adds at least one USB hub, so at least one tier."]
 note: "{av} and {other} are USB-Helper's own numbers from pro AV experience, not from a specification. {max} is the USB 2.0 specification (section 4.1.1). USB-Helper warns above {av} tiers for cameras and audio and above {other} for other devices, and shows a fault above {max}."
+hero: "What fits between the laptop and the camera, and why."
+stats:
+  - ["{av}", "USB tiers for cameras and audio"]
+  - ["{other}", "USB tiers for everything else"]
+  - ["{max}", "USB tiers, never more"]
+try:
+  title: "Try your room"
+  text: "A device in the computer's own port is on tier 2. Every hub adds one. Docks, extenders and screens can hold several hubs."
+  hubs: "Hubs between the computer and the device"
+  laptop: "The laptop has a hub of its own (M-series Mac)"
+  levels: { ok: "Within", warn: "Warning", fault: "Fault" }
+rules:
+  title: "The rules, straight from the file"
+  text: "USB-Helper judges from this file. What you see here is read from it as the page opens."
+  link: "Open the whole file on GitHub"

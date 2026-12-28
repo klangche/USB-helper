@@ -164,9 +164,21 @@ function block(b) {
   }
 }
 
-function proAv(text, limits) {
-  const numbers = { av: Math.min(limits.cameras.recommended, limits.audio.recommended), other: limits.recommended, max: limits.max };
-  const fill = value => String(value).replace(/\{(av|other|max)\}/g, (_, key) => numbers[key]);
+const numbersFrom = limits => ({ av: Math.min(limits.cameras.recommended, limits.audio.recommended), other: limits.recommended, max: limits.max });
+const filler = numbers => value => String(value).replace(/\{(av|other|max)\}/g, (_, key) => numbers[key]);
+
+function hero(text, numbers) {
+  const fill = filler(numbers);
+  return el('div', { class: 'hero' },
+    el('h1', {}, 'USB guide for pro AV'),
+    el('p', {}, text.hero),
+    el('div', { class: 'stats' }, ...text.stats.map(([n, label], i) =>
+      el('div', { class: `stat s${i}` }, el('b', {}, fill(n)), el('span', {}, fill(label))))),
+    el('p', { class: 'by' }, el('a', { href: `https://github.com/${REPO}` }, 'USB-Helper')));
+}
+
+function proAv(text, numbers) {
+  const fill = filler(numbers);
   return el('section', { class: 'proav', id: 'pro-av' },
     el('h2', {}, fill(text.title)),
     table(text.table.map(row => row.map(fill))),
@@ -175,12 +187,87 @@ function proAv(text, limits) {
     el('p', { class: 'source' }, fill(text.note)));
 }
 
-function show(standards, proav, guide) {
+// A device in the computer's own port is on tier 2 and each hub adds one (base.yaml, tiers).
+function tryIt(text, numbers) {
+  const words = text.levels;
+  const level = (tier, recommended) => tier > numbers.max ? 'fault' : tier > recommended ? 'warn' : 'ok';
+  const hubs = el('input', { type: 'range', min: 0, max: numbers.max - 1, value: 2, id: 'hubs' });
+  const count = el('output', { for: 'hubs' });
+  const laptop = el('input', { type: 'checkbox', id: 'laptop' });
+  const chain = el('ol', { class: 'chain' });
+  const verdicts = el('div', { class: 'verdicts', 'aria-live': 'polite' });
+  const draw = () => {
+    const own = laptop.checked ? 1 : 0, outside = Number(hubs.value), tier = 2 + own + outside;
+    count.value = outside;
+    const steps = ['Computer', ...(own ? ['Built-in hub'] : []), ...Array(outside).fill('Hub'), 'Device'];
+    chain.replaceChildren(...steps.map((name, i) =>
+      el('li', { class: level(i + 1, numbers.av) }, el('b', {}, String(i + 1)), name)));
+    verdicts.replaceChildren(...[['Camera and audio', numbers.av], ['Everything else', numbers.other]].map(([what, recommended]) => {
+      const state = level(tier, recommended);
+      return el('div', { class: `verdict ${state}` }, el('span', {}, `${what}, tier ${tier}`), el('strong', {}, words[state]));
+    }));
+  };
+  hubs.addEventListener('input', draw);
+  laptop.addEventListener('change', draw);
+  draw();
+  return el('section', { id: 'try' },
+    el('h2', {}, text.title), el('p', {}, text.text),
+    el('label', { class: 'field', for: 'hubs' }, el('span', {}, text.hubs + ': ', count), hubs),
+    el('label', { class: 'check' }, laptop, text.laptop),
+    chain, verdicts);
+}
+
+// The lines of one key and everything under it, comments included, exactly as the file has them.
+function excerpt(source, key, indent = 0) {
+  const lines = source.split('\n');
+  const from = lines.findIndex(line => line.startsWith(' '.repeat(indent) + key + ':'));
+  if (from < 0) return null;
+  let to = from + 1;
+  while (to < lines.length && (!lines[to].trim() || lines[to].search(/\S/) > indent)) to++;
+  return lines.slice(from, to).map(line => line.slice(indent)).join('\n').trimEnd();
+}
+
+function code(yaml) {
+  if (!yaml) return null;
+  const pre = el('pre');
+  for (const line of yaml.split('\n')) {
+    const at = line.search(/(^|\s)#/);
+    const body = at < 0 ? line : line.slice(0, at);
+    const key = body.match(/^(\s*)([^:#]+:)(.*)$/);
+    if (key) pre.append(key[1], el('span', { class: 'k' }, key[2]), el('span', { class: 'v' }, key[3]));
+    else pre.append(body);
+    if (at >= 0) pre.append(el('span', { class: 'c' }, line.slice(at)));
+    pre.append('\n');
+  }
+  return pre;
+}
+
+function rules(text, source, base, guide, path) {
+  const url = `https://github.com/${REPO}/blob/database/${path}`;
+  const notes = guide.notes || [];
+  const note = marker => notes.find(n => n.includes(marker));
+  const rule = (title, why, ...yaml) => el('div', { class: 'rule' }, el('h3', {}, title),
+    why ? el('p', {}, el('strong', {}, 'Why: '), why) : null, ...yaml.map(code));
+  return el('section', { id: 'rules' },
+    el('p', { class: 'where' }, `${guide.name} philosophy, signed off ${new Date(guide['signed off'].date).toISOString().slice(0, 10)}`),
+    el('h2', {}, text.title), el('p', {}, text.text),
+    el('p', {}, el('a', { class: 'button', href: url }, text.link)),
+    rule('Cameras and audio', note('cameras and audio get'), excerpt(source, 'cameras', 4), excerpt(source, 'audio', 4)),
+    rule('Every device', note('#574'), excerpt(source, 'tiers', 2)?.split('\n').slice(0, 3).join('\n')),
+    rule('What a tier is', null, excerpt(base, 'max_tiers', 2), excerpt(base, 'tiers', 2)),
+    rule("The computer's own hubs", note('#457'), excerpt(source, 'computer_hubs')),
+    el('details', {}, el('summary', {}, `Every change and why (${notes.length} notes)`), ...notes.map(n => el('p', {}, n))),
+    el('details', {}, el('summary', {}, 'The whole file'), code(source)));
+}
+
+function show(standards, proav, guide, base, source, path) {
   const links = standards.links || {};
   const main = document.getElementById('page');
   const goto = document.getElementById('goto');
-  main.replaceChildren(proAv(proav, guide.limits.tiers));
-  goto.replaceChildren(new Option('Go to section', ''), new Option('Pro AV limits', 'pro-av'));
+  const numbers = numbersFrom(guide.limits.tiers);
+  document.getElementById('hero').replaceChildren(hero(proav, numbers));
+  main.replaceChildren(proAv(proav, numbers), tryIt(proav.try, numbers), rules(proav.rules, source, base, guide, path));
+  goto.replaceChildren(new Option('Go to section', ''), new Option('Pro AV limits', 'pro-av'), new Option(proav.try.title, 'try'), new Option('The rules', 'rules'));
   const groups = {};
   for (const s of standards.sections) {
     const group = groups[s.group] ||= goto.appendChild(el('optgroup', { label: s.group }));
@@ -195,11 +282,28 @@ function show(standards, proav, guide) {
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }
 
+// Cards rise gently into view; nothing moves when the system asks for reduced motion.
+function reveal() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  const seen = new IntersectionObserver(entries => entries.forEach(entry => {
+    if (entry.isIntersecting) { entry.target.classList.remove('below'); seen.unobserve(entry.target); }
+  }));
+  for (const card of document.querySelectorAll('main section')) {
+    if (card.getBoundingClientRect().top > innerHeight) { card.classList.add('below'); seen.observe(card); }
+  }
+}
+
 (async () => {
   try {
-    const texts = DATA ? [DATA.standards, DATA.proav, DATA.guide] : await Promise.all(
-      [read(RAW + 'standards/usb-standards.yaml'), read('proav.yaml'), newestGuide().then(path => read(RAW + path))]);
-    show(...texts.map(text => jsyaml.load(text)));
+    let parts = DATA && [DATA.standards, DATA.proav, DATA.guide, DATA.base, DATA.path];
+    if (!parts) {
+      const path = await newestGuide();
+      parts = [...await Promise.all([read(RAW + 'standards/usb-standards.yaml'), read('proav.yaml'), read(RAW + path),
+        read(RAW + path.replace(/guides\/.*/, 'base.yaml'))]), path];
+    }
+    const [standards, proav, guide, base, path] = parts;
+    show(jsyaml.load(standards), jsyaml.load(proav), jsyaml.load(guide), base, guide, path);
+    reveal();
   } catch (error) {
     console.error(error);
     document.getElementById('page').replaceChildren(el('p', {}, 'The guide could not be loaded. Try again in a moment.'));
