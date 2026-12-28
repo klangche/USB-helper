@@ -703,16 +703,17 @@ def fading(skin, start, end, along=(1, 0, 0)):
 
 
 CABLE = 0.27  # the jacket's radius beside the plug head
+INTO_RELIEF = 0.7  # how far the cable reaches back into the strain relief
 
 
 def emarker():
     """One plug in close-up, the e-marker on its board, its cable flowing away in one wide bend."""
     plug(True)
     start = relief(CABLE)
-    lead = Vector((start - 0.08, 0, 0))
+    lead = Vector((start, 0, 0))
     bend = bezier(lead, lead + Vector((3.4, 0, 0)), Vector((start + 4.2, 1.6, 0)), Vector((start + 7.4, 1.3, 0)), 0.08)
     on = bezier(Vector((start + 7.4, 1.3, 0)), Vector((start + 9.0, 1.15, 0)), Vector((start + 10.0, 0.3, 0)), Vector((start + 11.6, 0.0, 0)), 0.08)
-    path = [Vector(v) for v in np.concatenate([bend, on[1:]])]
+    path = [lead - Vector((INTO_RELIEF, 0, 0))] + [Vector(v) for v in np.concatenate([bend, on[1:]])]
     strands([path], CABLE, fading(silicone("tail"), start + 2.8, start + 6.2), 12)
 
 
@@ -727,6 +728,19 @@ def relief(radius):
         stations.append((2.44 + 1.6 * t, r, r, 2.0))
     loft(stations, material("boot", "#1B1E24", 0.0, 0.5), "relief")
     return 4.0
+
+
+def through_reliefs(first, first_way, last, last_way, radius):
+    """The coiled cable between two plugs, centred in both strain reliefs: straight through them and a little past,
+    then coming down to rest on the table. first and last are where the reliefs end, the ways point out of them."""
+    inner, outer = first + first_way * 0.5, last + last_way * 0.5
+    path = settled(inner, first_way, outer, -last_way, radius)
+    along = np.concatenate([[0], np.cumsum([(b - a).length for a, b in zip(path, path[1:])])])
+    for k, point in enumerate(path):
+        for reached, end in ((along[k], first), (along[-1] - along[k], last)):
+            t = min(1.0, reached / 2.2)
+            point.z = max(point.z, end.z + (radius - end.z) * t * t * (3 - 2 * t))
+    return [first - first_way * INTO_RELIEF] + path + [last - last_way * INTO_RELIEF]
 
 
 def setup(left, right, through):
@@ -748,10 +762,10 @@ def setup(left, right, through):
         place = Matrix.Translation(exit_at) @ turn @ Matrix.Translation((-start, 0, 0))
         for made in set(bpy.data.objects) - before:
             made.matrix_world = place @ made.matrix_world
-        ends.append((exit_at - away * 0.08, away))
+        ends.append((exit_at, away))
 
     (first, first_way), (last, away) = ends
-    path = settled(first, first_way, last, -away, radius)
+    path = through_reliefs(first, first_way, last, away, radius)
     strands([path], radius, silicone(), 12)
 
     bpy.ops.mesh.primitive_plane_add(size=80)
