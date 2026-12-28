@@ -46,7 +46,7 @@ sections:
     USB Type-C 2.5: typec
   blocks:
   - table:
-      columns: "0.9*,1.8*,1.9*,1.9*,1.3*,0.6*,1.1*"
+      columns: "1*,1.9*,2*,2*,1.3*,0.6*,1.1*"
       rows:
       - [Speed, Named, Renamed, Re-Renamed, Name today, Lanes, Connector]
       - ["1.5 Mbps\n1996", "Low speed (USB 1.0)", "", "", "Low speed", "–", A]
