@@ -53,7 +53,7 @@ public static class TreeText
         {
             row.Append('[').Append(Strings.DisplayBadge).Append("] ");
         }
-        row.Append(item.Text);
+        row.Append(item.WrittenText);
         if (item.PortType is { } portType)
         {
             row.Append(" [").Append(portType).Append(']');

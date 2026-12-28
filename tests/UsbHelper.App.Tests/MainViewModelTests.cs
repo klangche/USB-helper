@@ -860,7 +860,7 @@ public class MainViewModelTests
         var report = viewModel.Report(DateTime.Now, null, null, "0").Tree;
 
         Assert.Equal(app.Count, report.Count);
-        Assert.Equal(app.Select(item => item.Text), report.Select(row => row.Text));
+        Assert.Equal(app.Select(item => item.WrittenText), report.Select(row => row.Text));
         Assert.Equal(app.Select(item => item.TierText), report.Select(row => row.Tier));
         Assert.Equal(app.Select(item => item.BarTier), report.Select(row => row.BarTier));
         Assert.Equal(app.Select(item => item.BarWithComputer), report.Select(row => row.BarWithComputer));

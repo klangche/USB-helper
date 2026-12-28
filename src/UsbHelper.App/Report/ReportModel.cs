@@ -36,6 +36,13 @@ public sealed record ReportModel(
     /// <summary>The email the report features are unlocked for (#232), in the header and footer; null when none.</summary>
     public string? LicensedTo { get; init; }
 
+    /// <summary>"This computer" is ticked under Compare against; when not, the report does not name the computer.</summary>
+    public bool ThisComputerCompared { get; init; } = true;
+
+    /// <summary>The computer's brand and model; null when not reported, or when it is not compared.</summary>
+    public string? ComputerName => !ThisComputerCompared ? null
+        : string.Join(" ", new[] { Computer.Manufacturer, Computer.Model }.OfType<string>()) is { Length: > 0 } name ? name : null;
+
     /// <summary>Lines under the computer in the summary (#538): its machine name, operating system and chip, and the profile used.</summary>
     public IReadOnlyList<string> ComputerDetails { get; init; } = [];
 
@@ -146,7 +153,7 @@ public sealed record ReportRow(
         level,
         guides,
         isLast,
-        item.Text,
+        item.WrittenText,
         item.Label,
         [.. new[] { item.MarkBadge, item.IsDisplay ? Strings.DisplayBadge : null, item.WarningBadge }.OfType<string>()],
         item.PortType,

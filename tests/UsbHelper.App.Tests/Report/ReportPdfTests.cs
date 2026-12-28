@@ -582,6 +582,26 @@ public class ReportPdfTests
         new(id, UsbNodeKind.Hub, id, ports.Select((child, index) => Port(id, index + 1, child)).ToList());
 
     [Fact]
+    public void Without_this_computer_the_report_names_only_what_is_compared()
+    {
+        var viewModel = new MainViewModel(DatabaseFolder.Load("Dell Inc.", "Latitude 7450", status: "verified"), [],
+            new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: "os-p", MachineName: "ASSET-0042"), () => []);
+        viewModel.Load([new UsbNode("C1", UsbNodeKind.Controller, "Controller", [Hub("ROOT", Device("MOUSE"))])]);
+
+        var model = viewModel.Report(new DateTime(2026, 11, 13, 9, 30, 0), null, null, "0.9.0");
+
+        Assert.False(model.ThisComputerCompared);
+        Assert.Null(model.ComputerName);
+        Assert.Empty(model.ComputerDetails);
+        Assert.Equal(viewModel.Roots[0].RowText, model.Tree[0].Text);
+        Assert.StartsWith(model.Tree[0].Text, TreeText.Render(viewModel.Roots[0]), StringComparison.Ordinal);
+        Assert.DoesNotContain("Latitude", TreeText.Render(viewModel.Roots[0]), StringComparison.Ordinal);
+        using var pdf = new MemoryStream();
+        ReportPdf.Write(pdf, model);
+        Assert.True(pdf.Length > 0);
+    }
+
+    [Fact]
     public void The_model_is_built_from_the_current_setup()
     {
         var root = Hub("ROOT", Hub("DOCK", Device("KEYBOARD")), Device("MOUSE"));
@@ -601,7 +621,8 @@ public class ReportPdfTests
         Assert.Equal("Machine name: ASSET-0042", model.ComputerDetails[0]);
         Assert.Contains(model.ComputerDetails, line => line.StartsWith("OS and chip: ", StringComparison.Ordinal));
         Assert.Contains($"Profile: {viewModel.Computers.Single().Profile.Id}", model.ComputerDetails);
-        Assert.Equal("Latitude 7450", model.Computer.Model);
+        Assert.Equal("Dell Inc. Latitude 7450", model.ComputerName);
+        Assert.Equal(viewModel.HostName, model.Tree[0].Text);
         Assert.Equal(1, model.Counts.Hubs);
         Assert.Equal(2, model.Counts.Devices); // The keyboard and the mouse; the dock is a hub (#307).
         Assert.Equal(3, model.Profiles.Count); // The detected platform's profile is checked at start; then this computer, measured (#368).

@@ -2254,6 +2254,7 @@ public sealed class MainViewModel : ObservableObject
             profiles, displays, ReportRow.Of(Roots[0]), findings)
         {
             LicensedTo = Entitlements.LicensedTo,
+            ThisComputerCompared = IncludeThisComputer,
             // The issues read as the findings do in the report: check names and "Hardware database", no files (#247).
             Outcomes = OutcomeGroups.Lines(OutcomeGroups.Group(Systems(lastReport, Checked)),
                 message => ReportFindings.Readable(message, [.. Checked.SelectMany(option => option.Profile.Files).Concat(GuideFiles()).Distinct()]),
@@ -2264,7 +2265,7 @@ public sealed class MainViewModel : ObservableObject
             Database = setup.Database,
             Philosophy = setup.Philosophy,
             // #538: more about the computer than the window shows.
-            ComputerDetails = [.. new[]
+            ComputerDetails = !IncludeThisComputer ? [] : [.. new[]
             {
                 setup.Computer.MachineName is { Length: > 0 } machine ? string.Format(CultureInfo.CurrentCulture, Strings.ReportMachineName, machine) : null,
                 ThisComputerProfile is { PlatformName.Length: > 0 } system
@@ -2908,11 +2909,14 @@ public sealed class MainViewModel : ObservableObject
         HasTierBars = Flat(Roots[0]).Any(row => row.BarTier != null);
         // The number is what the rows show, so the HOST line can never disagree with them; collapsed rows count too.
         var added = Flat(Roots[0]).Max(row => row.BarWithComputer - row.Tier) ?? 0;
+        var mode = HostModeText(simulated, MeasuringComputer, OperatingSystems.Any(option => option.IsChecked), added,
+            MeasuringComputer ? MeasuredHubs(judged) : 0);
         Roots[0].SetHostMode(
-            IsViewing ? string.Format(CultureInfo.CurrentCulture, Strings.HostModeFile, ViewingText) : HostModeText(simulated, MeasuringComputer, OperatingSystems.Any(option => option.IsChecked), added,
-                MeasuringComputer ? MeasuredHubs(judged) : 0),
+            IsViewing ? string.Format(CultureInfo.CurrentCulture, Strings.HostModeFile, ViewingText) : mode,
             simulated > 0,
-            simulated == 0 && !MeasuringComputer ? AddsTip(Checked.Select(option => (option.ChipLabel, ChipHubs(option.Profile)))) : null);
+            simulated == 0 && !MeasuringComputer ? AddsTip(Checked.Select(option => (option.ChipLabel, ChipHubs(option.Profile)))) : null,
+            // Without this computer the PDF and the text tree name no computer, a viewed file's neither.
+            MeasuringComputer ? null : mode);
         foreach (var row in Flat(Roots[0]).Where(row => row.KindSymbol != null && row.DeviceKind != UsbDeviceKind.Neither))
         {
             row.KindLimits = KindLimits(row.DeviceKind);
