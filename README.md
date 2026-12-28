@@ -67,6 +67,17 @@ device that has gone missing, and grey means there is not enough information to 
 
 A PDF report for the room, your company name and logo, and beta updates are Pro features that need unlocking.
 
+## Different guides, different philosophies
+
+USB-IF, who own the USB standard, set the outer limit: seven tiers, computer and device included.
+Manufacturers build different products, so they give different advice within it. None of them is wrong.
+
+USB-helper lets you compare your setup with public guides from [Ochno](https://ochno.atlassian.net/wiki/spaces/~ocs/pages/1114996744/Guide+USB+hub+chains+in+video+conference+room)
+and [Lightware](https://www.lightware.com/en/news/usb-tiers-explained-lightware-usbxpert).
+The credit for them is theirs, and each guide links to its source. USB-helper's own guide mostly warns
+earlier, to leave some margin. More guides will be added when their sources are public or their owners
+have said yes.
+
 ## Download
 
 | System | File | Good to know |
