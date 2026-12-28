@@ -19,7 +19,7 @@ links:
   naming-usb4: https://www.usb.org/sites/default/files/usb4_language_product_and_packaging_guidelines_final__0.pdf
   naming-list: https://www.usb.org/sites/default/files/usb-if_integrators_list_marketing_name_guidance_january_2023.pdf
   news-80: https://www.usb.org/sites/default/files/2022-10/USB-IF%20USB%2080Gbps%20Announcement_FINAL_v2.pdf
-  years: https://en.wikipedia.org/wiki/USB
+  logo-speed: https://www.usb.org/sites/default/files/usb-if_usb_performance_logo_usage_guidelines_final_20230818.pdf
   database: https://github.com/klangche/USB-helper/tree/database
   displaylink: https://support.displaylink.com/knowledgebase/articles/1932214-displaylink-manager-app-for-macos-introduction-in
   air-m1: https://support.apple.com/en-us/111883
@@ -39,7 +39,8 @@ sections:
     USB4 naming guidelines: naming-usb4
     USB-IF product list naming, 2023: naming-list
     USB-IF 80Gbps announcement, 2022: news-80
-    "Release and naming years, Wikipedia": years
+    USB-IF speed logo guidelines, 2022: logo-speed
+    "USB 3.2 specification, revision history": usb32
     USB 2.0: usb20
     USB4: usb4
     USB Type-C 2.5: typec
