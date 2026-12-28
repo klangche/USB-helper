@@ -38,6 +38,12 @@ public static class UpdateCheck
     // A release's page is this plus its tag.
     private const string ReleasePages = "https://github.com/klangche/USB-helper/releases/tag/";
 
+    /// <summary>
+    /// A client that asks for compressed answers: the release list is megabytes of repeating JSON, about a tenth of that
+    /// compressed (#1386).
+    /// </summary>
+    public static HttpClient Client() => new(new HttpClientHandler { AutomaticDecompression = System.Net.DecompressionMethods.All });
+
     /// <param name="kind">Which asset a release must have to count: the zip, the .msi for an .msi install, or the .dmg on macOS.</param>
     public static async Task<UpdateCheckResult> FindAsync(HttpClient http, string current, TimeSpan timeout, UpdateKind kind = UpdateKind.Portable)
     {
