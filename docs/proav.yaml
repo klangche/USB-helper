@@ -104,6 +104,7 @@ chapters:
       - [USB-C, "4", "5"]
   - text: "Put the camera or videobar on USB-A. Measured with USB-Helper on a MacBook Air M4, 18 December 2026; the Windows column is worked out from the same layout."
   - link: {"Unisynk: Pro AV Dock": "https://unisynk.se/en-se/pro-av-dock/"}
+  - lead: ["Tip: limit the resolution when 4K is not needed.", "The Unisynk dock has a button that locks its HDMI video to 1080p. It is simpler for the people in the room and sends less over the one cable. In USB4, video and data share the link, so less video leaves more room for data. In DisplayPort Alt Mode, video that needs all four lanes leaves only USB 2.0, and a lower resolution can keep it on two. From pro AV experience it can also make a system more stable, even when every part supports full-featured USB-C."]
 
 - title: Cables
   blocks:
