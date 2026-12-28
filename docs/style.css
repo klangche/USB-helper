@@ -54,3 +54,4 @@ svg { display:block; max-width:100%; height:auto; margin:0 auto; }
 .legend { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:13px; }
 .legend i { display:inline-block; width:11px; height:11px; margin-right:6px; }
 h3 { font-size:16px; margin:20px 0 8px; }
+.notice { margin-top:28px; font-size:13px; opacity:.75; }

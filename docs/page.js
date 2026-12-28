@@ -207,6 +207,7 @@ function paper(text, standards, guide, source, path) {
         el('li', {}, el('a', { href: safe(href) }, USB_IF[key]))))),
     el('section', { class: 'refs' }, el('h2', {}, 'References'),
       el('ol', {}, ...Object.entries(text.refs).map(([name, href]) => el('li', {}, el('a', { href: safe(href) }, name))))),
+    ...(text.notice ? [el('p', { class: 'notice' }, text.notice)] : []),
   ];
 }
 
