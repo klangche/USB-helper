@@ -66,6 +66,31 @@ public partial class App : Application
             ShowOnNextStart(window);
             // While closing, a new start waits and then runs, instead of being sent to this window.
             desktop.Exit += (_, _) => Program.Instance?.StopAnswering();
+            // Windows does not ask for an app outside the Store, so the app asks (owner 2026-12-28).
+            if (OperatingSystem.IsWindows() && !Update.UpdateKinds.IsPackaged())
+            {
+                AvTest.DeviceConsent.Ask = device => Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
+                {
+                    var camera = device == AvTest.DeviceConsent.Camera;
+                    if (camera ? viewModel.Settings.CameraAllowed : viewModel.Settings.MicrophoneAllowed)
+                    {
+                        return true;
+                    }
+                    if (!await DeviceConsentDialog.Ask(window, camera))
+                    {
+                        return false;
+                    }
+                    if (camera)
+                    {
+                        viewModel.Settings.CameraAllowed = true;
+                    }
+                    else
+                    {
+                        viewModel.Settings.MicrophoneAllowed = true;
+                    }
+                    return true;
+                });
+            }
             if (screenshot != null)
             {
                 // #709: no update check, so no popup covers the window.

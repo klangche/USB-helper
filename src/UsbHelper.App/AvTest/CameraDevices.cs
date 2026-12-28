@@ -45,6 +45,7 @@ public static class CameraDevices
 #if WINDOWS
         if (OperatingSystem.IsWindows())
         {
+            await DeviceConsent.RequireAsync(DeviceConsent.Camera);
             return await WindowsCameras.MeasureAsync(camera, mode, seconds, preview, cancel);
         }
 #endif

@@ -129,6 +129,20 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
+    /// <summary>See <see cref="AppSettings.CameraAllowed"/>.</summary>
+    public bool CameraAllowed
+    {
+        get => current.CameraAllowed;
+        set => Change(current with { CameraAllowed = value }, "Camera allowed", value ? "yes" : "no");
+    }
+
+    /// <summary>See <see cref="AppSettings.MicrophoneAllowed"/>.</summary>
+    public bool MicrophoneAllowed
+    {
+        get => current.MicrophoneAllowed;
+        set => Change(current with { MicrophoneAllowed = value }, "Microphone allowed", value ? "yes" : "no");
+    }
+
     /// <summary>See <see cref="AppSettings.Usage"/>.</summary>
     public string? Usage
     {
@@ -536,5 +550,6 @@ public sealed class SettingsViewModel : ObservableObject
         && a.CheckedOperatingSystems.SequenceEqual(b.CheckedOperatingSystems) && a.CheckedComputers.SequenceEqual(b.CheckedComputers)
         && a.CheckedGuide == b.CheckedGuide && a.CustomConversionOffered == b.CustomConversionOffered
         && a.Theme == b.Theme && a.ColorMode == b.ColorMode
-        && a.CloseAction == b.CloseAction && a.Usage == b.Usage && a.AppIcon == b.AppIcon;
+        && a.CloseAction == b.CloseAction && a.Usage == b.Usage && a.AppIcon == b.AppIcon
+        && a.CameraAllowed == b.CameraAllowed && a.MicrophoneAllowed == b.MicrophoneAllowed;
 }
