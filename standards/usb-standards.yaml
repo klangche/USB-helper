@@ -16,6 +16,10 @@ links:
   naming-2024: https://www.usb.org/sites/default/files/usb_data_performance_language_usage_guidelines_jan_2024_0.pdf
   naming-32: https://www.usb.org/sites/default/files/usb_3_2_language_product_and_packaging_guidelines_final.pdf
   naming-31: https://www.usb.org/sites/default/files/usb_3_1_language_product_and_packaging_guidelines_final_0.pdf
+  naming-usb4: https://www.usb.org/sites/default/files/usb4_language_product_and_packaging_guidelines_final__0.pdf
+  naming-list: https://www.usb.org/sites/default/files/usb-if_integrators_list_marketing_name_guidance_january_2023.pdf
+  news-80: https://www.usb.org/sites/default/files/2022-10/USB-IF%20USB%2080Gbps%20Announcement_FINAL_v2.pdf
+  logo-speed: https://www.usb.org/sites/default/files/usb-if_usb_performance_logo_usage_guidelines_final_20230818.pdf
   database: https://github.com/klangche/USB-helper/tree/database
   displaylink: https://support.displaylink.com/knowledgebase/articles/1932214-displaylink-manager-app-for-macos-introduction-in
   air-m1: https://support.apple.com/en-us/111883
@@ -32,31 +36,54 @@ sections:
     USB-IF naming guidelines, 2024: naming-2024
     USB 3.2 guidelines: naming-32
     USB 3.1 guidelines: naming-31
+    USB4 naming guidelines: naming-usb4
+    USB-IF product list naming, 2023: naming-list
+    USB-IF 80Gbps announcement, 2022: news-80
+    USB-IF speed logo guidelines, 2022: logo-speed
+    "USB 3.2 specification, revision history": usb32
     USB 2.0: usb20
     USB4: usb4
     USB Type-C 2.5: typec
   blocks:
   - table:
-      columns: "*,2*,*,*,2*,*,*"
+      columns: "0.9*,1.8*,1.7*,1.9*,1.3*,0.6*,0.9*"
       rows:
-      - [Speed, First called, Renamed, Renamed again, Name today, Lanes, Connector]
-      - [1.5 Mbps, "Low speed (USB 1.0, 1.1)", "", "", Low speed, "–", A]
-      - [12 Mbps, "Full speed (USB 1.0, 1.1)", "", "", Full speed, "–", A]
-      - [480 Mbps, High speed (USB 2.0), "", "", High speed (USB 2.0), "–", A + C]
-      - [5 Gbps, USB 3.0 SuperSpeed, USB 3.1 Gen 1, "USB 3.2 Gen 1 (Gen 1×1)", USB 5Gbps, "1", A + C]
-      - [10 Gbps, USB 3.1 Gen 2, "USB 3.2 Gen 2 (Gen 2×1)", "", USB 10Gbps, "1", A + C]
-      - [10 Gbps, USB 3.2 Gen 1×2, "", "", "", "2", C]
-      - [20 Gbps, USB 3.2 Gen 2×2, "", "", USB 20Gbps, "2", C]
-      - [40 Gbps, USB4, "", "", USB 40Gbps, "2", C]
-      - [80 Gbps, USB4 Version 2.0, "", "", USB 80Gbps, "2", C]
+      - [Speed, Named, Renamed, Re-Renamed, Name today, Lanes, Connector]
+      - [1.5 Mbps, "Low speed (USB 1.0)\n1996", "", "", "Low speed\n1996", "–", A]
+      - [12 Mbps, "Full speed (USB 1.0)\n1996", "", "", "Full speed\n1996", "–", A]
+      - [480 Mbps, "High speed (USB 2.0)\n2000", "", "", "Hi-Speed USB\n2000", "–", A + C]
+      - [5 Gbps, "USB 3.0 SuperSpeed\n2008", "USB 3.1 Gen 1\n2013", "USB 3.2 Gen 1 (Gen 1×1)\n2017", "USB 5Gbps\n2022", "1", A + C]
+      - [10 Gbps, "USB 3.1 Gen 2\n2013", "USB 3.2 Gen 2 (Gen 2×1)\n2017", "", "USB 10Gbps\n2022", "1", A + C]
+      - [10 Gbps, "USB 3.2 Gen 1×2\n2017", "", "", "USB 10Gbps\n2022", "2", C]
+      - [20 Gbps, "USB 3.2 Gen 2×2\n2017", "", "", "USB 20Gbps\n2022", "2", C]
+      - [20 Gbps, "USB4\n2019", "", "", "USB 20Gbps\n2022", "2", C]
+      - [40 Gbps, "USB4\n2019", "", "", "USB 40Gbps\n2022", "2", C]
+      - [80 Gbps, "USB4 Version 2.0\n2022", "", "", "USB 80Gbps\n2022", "2", C]
+  - lead:
+      "From 5 Gbps up, today:": "the name simply says the speed."
+  - lead:
+      "Speed only:": "the name says nothing about video (DisplayPort Alt Mode). The port, the device and the cable all have to support it, so check their specifications."
+  - lead:
+      "From pro AV experience, not a specification:": "professional manufacturers often print the details on the cable's plug, as text or icons."
+  - heading: Names for the box, before the speed names
+  - table:
+      columns: "0.9*,2*,3*"
+      rows:
+      - [Speed, USB-IF's name for buyers, Came with]
+      - [480 Mbps, Hi-Speed USB, "USB 2.0, 2000 (still in use)"]
+      - [5 Gbps, SuperSpeed USB, "USB 3.0, 2008"]
+      - [10 Gbps, SuperSpeed USB 10Gbps, "USB 3.1, 2013"]
+      - [20 Gbps, SuperSpeed USB 20Gbps, "USB 3.2, 2017"]
+      - [20 Gbps, USB4 20Gbps, "USB4, 2019"]
+      - [40 Gbps, USB4 40Gbps, "USB4, 2019"]
+  - lead:
+      "Never meant for the box:": "SuperSpeedPlus (or SuperSpeed+) and Enhanced SuperSpeed are specification words. The 2024 naming rules say the same of USB 3.2 and USB4 Version 2.0."
   - lead:
       "What a lane is:": "one pair of wires for sending and one for receiving. A full-featured USB-C cable has two lanes (four fast pairs; DisplayPort counts each pair as a lane of its own and says four). A USB 3 USB-A port or cable has one. Gen 2×2 means speed class 2 (10 Gbps a lane) on 2 lanes. USB 2.0 and slower use a single pair of their own, not a lane."
   - lead:
       "Not PCI Express lanes:": "USB lanes are wires in the cable. PCI Express lanes are inside the computer, and their number says nothing about a USB port's name."
   - lead:
       "USB4 carries both:": "USB 3, DisplayPort and PCI Express can travel as tunnels over the same USB4 lanes. USB 2.0 stays on its own pair."
-  - lead:
-      "Older box names:": "5 Gbps was also sold as SuperSpeed USB, 10 Gbps as SuperSpeed USB 10Gbps and 20 Gbps as SuperSpeed USB 20Gbps."
   - text: "Connector: USB-A, USB-C or both. The older standards also have B plugs for the device end. A device running at 1.5 or 12 Mbps can have a USB-C plug today; it then follows USB 2.0."
 
 - group: Standards and plugs
@@ -522,7 +549,7 @@ sections:
 
 - group: About this page
   name: Versions
-  title: Page version 1.3, 28 December 2026
+  title: Page version 1.4, 28 December 2026
   sources:
     The page history: database
   blocks:
@@ -531,6 +558,7 @@ sections:
       columns: "*,5*"
       rows:
       - [Version, What changed]
+      - [1.4, "Each name with its year, the names for the box, narrower Lanes column"]
       - [1.3, "The version and this list moved to the bottom of the page"]
       - [1.2, "Plug-way diagrams: only D+ and D- stand out"]
       - [1.1, "Lanes and the USB 3 names; e-marker rating, PPS and PD versions; cable, micro coax and hub video wording; new plug-way diagrams"]
