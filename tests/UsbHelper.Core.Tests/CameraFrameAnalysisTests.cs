@@ -101,6 +101,7 @@ public class CameraPreviewTests
     [InlineData(new[] { 59.94, 29.97, 25 }, new[] { 59.94, 29.97 })]
     [InlineData(new[] { 50.0, 25, 15 }, new[] { 50.0, 25 })]
     [InlineData(new[] { 24.0, 15 }, new[] { 24.0 })]
+    [InlineData(new[] { 120.0, 90, 60, 30 }, new[] { 120.0, 60, 30 })]
     public void Rates_offered_are_one_family(double[] listed, double[] offered)
     {
         var camera = new CameraDevice("cam", CameraDevice.Summarize(listed.Select(rate => new CameraMode(1920, 1080, rate))));

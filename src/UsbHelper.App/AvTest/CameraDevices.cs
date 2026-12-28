@@ -114,6 +114,8 @@ internal static class WindowsCameras
         // Shared, so another app keeps its picture. Only a size or rate the camera does not run now needs the camera to
         // itself, as Windows lets no one else change it; when another app holds it, it is read as it runs.
         var capture = await OpenAsync(group, Windows.Media.Capture.MediaCaptureSharingMode.SharedReadOnly);
+        // What the camera ran before a size was set on it, to put back if it cannot run that size.
+        Windows.Media.Capture.Frames.MediaFrameFormat? before = null;
         try
         {
         var source = Colour(capture);
@@ -127,7 +129,9 @@ internal static class WindowsCameras
                 source = Colour(capture);
                 if (Pick(source, mode!) is { } wanted)
                 {
+                    var running = source.CurrentFormat;
                     await source.SetFormatAsync(wanted);
+                    before = running;
                 }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -239,6 +243,18 @@ internal static class WindowsCameras
             if (mode != null)
             {
                 // The camera took the size but cannot run it: it is read as it runs by itself, and the window says so.
+                reader.Dispose();
+                if (before != null)
+                {
+                    try
+                    {
+                        await source.SetFormatAsync(before);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        // It stays as it is; the reading below says what it gives.
+                    }
+                }
                 capture.Dispose();
                 return await MeasureAsync(camera, null, seconds, preview, cancel);
             }

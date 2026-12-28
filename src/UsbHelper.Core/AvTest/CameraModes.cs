@@ -39,8 +39,8 @@ public sealed record CameraDevice(string Name, IReadOnlyList<CameraMode> Modes, 
 
     /// <summary>
     /// What the size list offers (#1381): every size the camera itself reports from 720p up, biggest and fastest first, so
-    /// the first is the one to pick. A size is listed at 60 and 30 fps, or at 50 and 25, whichever family the camera's
-    /// fastest rate belongs to, never both; a size with neither is listed at its fastest. The biggest is marked native (#922).
+    /// the first is the one to pick. A size is listed at its fastest rate and at 60 and 30 fps, or at 50 and 25, whichever
+    /// family the camera's fastest rate belongs to, never both; a size with neither is listed at its fastest. The biggest is marked native (#922).
     /// </summary>
     public IReadOnlyList<CameraMode> CommonModes
     {
@@ -59,7 +59,10 @@ public sealed record CameraDevice(string Name, IReadOnlyList<CameraMode> Modes, 
     private static IEnumerable<double> Offered(CameraMode size, int family)
     {
         var rates = RatesOf(size).OrderDescending().ToList();
-        var paired = rates.Where(rate => family != 0 && Family(rate) == family).DistinctBy(rate => Math.Round(rate)).ToList();
+        var own = rates.Where(rate => family != 0 && Family(rate) == family).ToList();
+        // The fastest, and the usual pair below it; other steps of the family (such as 90) are not listed.
+        var paired = own.Where((rate, index) => index == 0 || Math.Round(rate) == family || Math.Round(rate) == 2 * family)
+            .DistinctBy(rate => Math.Round(rate)).ToList();
         return paired.Count > 0 ? paired : rates.Take(1);
     }
 
