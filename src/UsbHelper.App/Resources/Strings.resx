@@ -148,8 +148,17 @@
   <data name="SaveFrameData" xml:space="preserve">
     <value>Save frame data...</value>
   </data>
+  <data name="FrameGraphCaption" xml:space="preserve">
+    <value>Worst frame each second, last 5 min, newest at the right. Red: stall. Grey: minimized.</value>
+  </data>
   <data name="FrameRunSummary" xml:space="preserve">
     <value>Frame rate measurement started {0}, ran {1}</value>
+  </data>
+  <data name="FrameRunStopped" xml:space="preserve">
+    <value>Frame rate measurement started {0}, ran {1}, now stopped</value>
+  </data>
+  <data name="FrameRunRules" xml:space="preserve">
+    <value>Measures while the frame rate display is on, and for 15 minutes after. Saving the data stops it. Once stopped, the data can be saved for 5 minutes, then it is deleted. Showing the display again after a stop starts over and deletes the old data.</value>
   </data>
   <data name="FrameRateSummary" xml:space="preserve">
     <value>Average {0} fps, lowest {1} fps, worst frame {2} ms (window in front, pauses of 1 s or more left out)</value>

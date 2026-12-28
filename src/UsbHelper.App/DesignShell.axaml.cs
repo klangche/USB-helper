@@ -322,8 +322,8 @@ public partial class DesignShell : UserControl
             }
         };
         ExportHost.Content = form;
-        SaveFramesButton.IsVisible = FramesSummary.IsVisible = window.Frames.HasData;
-        FramesSummary.Text = window.Frames.Summary();
+        window.Frames.Changed = () => ShowFrames(window.Frames);
+        ShowFrames(window.Frames);
         form.Chosen += async action =>
         {
             if (action is { } chosen)
@@ -336,6 +336,13 @@ public partial class DesignShell : UserControl
                 Tabs.SelectedIndex = 0;
             }
         };
+    }
+
+    // Only after the hidden frame overlay has measured something, and until that is deleted.
+    private void ShowFrames(FrameMeter frames)
+    {
+        SaveFramesButton.IsVisible = FramesSummary.IsVisible = FramesRules.IsVisible = frames.HasData;
+        FramesSummary.Text = frames.Summary();
     }
 
     // The overview is drawn from the current tree each time its tab opens.
