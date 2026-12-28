@@ -4,7 +4,7 @@ The page shows its number and this history in its last section, "Versions". Open
 
 | Version | Date | What changed | Open |
 | --- | --- | --- | --- |
-| 1.4 | 2026-12-28 | More of the names each speed has had; narrower Lanes column | [current](https://github.com/klangche/USB-helper/tree/database/standards) |
+| 1.4 | 2026-12-28 | Each name with its year, the names for the box, narrower Lanes column | [current](https://github.com/klangche/USB-helper/tree/database/standards) |
 | 1.3 | 2026-12-28 | The version and the history moved to the bottom of the page | [8de76702](https://github.com/klangche/USB-helper/tree/8de76702/standards) |
 | 1.2 | 2026-12-28 | Plug-way diagrams: only D+ and D- stand out | [9b52dc81](https://github.com/klangche/USB-helper/tree/9b52dc81/standards) |
 | 1.1 | 2026-12-28 | Lanes and the USB 3 renaming; e-marker rating, PPS and PD versions; cable advice, micro coax and hub video wording; new plug-way diagrams | [259034c4](https://github.com/klangche/USB-helper/tree/259034c4/standards) |
