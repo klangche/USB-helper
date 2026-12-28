@@ -53,7 +53,7 @@ sections:
       - [40 Gbps, USB4, "", "", USB 40Gbps, "2", C]
       - [80 Gbps, USB4 Version 2.0, "", "", USB 80Gbps, "2", C]
   - lead:
-      "What a lane is:": "one pair of wires for sending and one for receiving. A USB-C cable made for fast data has two lanes, USB-A has one. Gen 2×2 means speed class 2 (10 Gbps a lane) on 2 lanes. USB 2.0 and slower use a single pair of their own, not a lane."
+      "What a lane is:": "one pair of wires for sending and one for receiving. A full-featured USB-C cable has two lanes (four fast pairs; DisplayPort counts each pair as a lane of its own and says four). A USB 3 USB-A port or cable has one. Gen 2×2 means speed class 2 (10 Gbps a lane) on 2 lanes. USB 2.0 and slower use a single pair of their own, not a lane."
   - lead:
       "Not PCI Express lanes:": "USB lanes are wires in the cable. PCI Express lanes are inside the computer, and their number says nothing about a USB port's name."
   - lead:
