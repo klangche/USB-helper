@@ -125,8 +125,9 @@ files, and sends no personal data. Camera and microphone are used only for the t
 
 ## Support
 
-USB-helper is free and stays free. Support through GitHub Sponsors is coming soon. It is not there to make
-money, only to cover real costs such as platform and Store fees and upkeep. It is optional and unlocks nothing.
+USB-helper is free to use today. Sponsoring through GitHub Sponsors is coming soon. It will be optional and
+does not unlock Pro. It is not there to make money, only to cover real costs such as platform and Store fees
+and upkeep.
 
 ## License
 
