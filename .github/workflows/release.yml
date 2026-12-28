@@ -420,6 +420,19 @@ jobs:
           gh release view "$TAG" --json body --jq .body | release/linux/notes-without-linux.sh > notes.md
           gh release edit "$TAG" --notes-file notes.md
 
+      # Linux ships as a beta (owner 2026-12-28): a stable release's notes say so, above the generated ones.
+      - name: Say that Linux is a beta
+        if: github.ref_name == 'main' && vars.USBH_LINUX_SHIPS == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.version.outputs.version }}
+        shell: bash
+        run: |
+          { cat release/linux/beta-notes.md; gh release view "$TAG" --json body --jq .body; } > notes.md
+          gh release edit "$TAG" --notes-file notes.md
+
 
   # A stable release replaces its betas: delete every beta release at or below this version (release/old-betas.sh),
   # with its files. The git tags stay, so history and changelog links still work. Stable releases and betas of a later

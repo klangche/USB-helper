@@ -87,6 +87,33 @@ The opened disk image shows the app, an arrow to Applications and a note
 pointing to this command (#492, #494), plus `READ_ME_FIRST.txt` and the
 license.
 
+### Linux (beta)
+
+Linux is a beta: it is tested in virtual machines and in CI, and much of it has
+not been tried on real Linux hardware: hubs and USB4 docks, cameras,
+microphones and speakers, drive speed and displays.
+Intel/AMD and ARM, 64-bit. No administrator rights are needed to run it.
+
+Either download `USB-helper-linux-x64.AppImage` (or `arm64`) from the latest
+[release](https://github.com/klangche/USB-helper/releases/latest), allow it to
+run (file manager: Properties, "Allow executing"; terminal: `chmod +x`) and
+open it, or let the install script do it:
+
+```
+curl -fsSL https://raw.githubusercontent.com/klangche/USB-helper/main/release/linux/install.sh | bash
+```
+
+The script checks the download against the SHA-256 GitHub lists for it,
+installs for the current user (`~/.local/share/usb-helper`) and adds an app
+menu entry and the command `usb-helper`. Add `--beta` after `bash -s --` for the
+newest test build, or `--uninstall` to remove the app. A downloaded AppImage
+adds its own menu entry the first time it starts.
+
+It needs FUSE 3 (`fusermount3`), and `pactl` (package `pulseaudio-utils`) for
+the volume slider; the script names what is missing. The app updates itself by
+replacing the AppImage file and restarting. If a release has no Linux file yet,
+it is attached a little after the others.
+
 ### From 0.5.0
 
 That version was one `USB-helper.exe` that unpacked the app to
