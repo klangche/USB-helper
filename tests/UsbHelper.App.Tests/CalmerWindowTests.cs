@@ -88,7 +88,7 @@ public class CalmerWindowTests
         Assert.All(measured, row => Assert.Equal(raw[row.Id].Tier, row.Tier));
         Assert.All(measured, row => Assert.Equal(row.Tier + 1, row.BarWithComputer));
         Assert.All(measured, row => Assert.Contains($"Tier {row.Tier}+1", row.TierText, StringComparison.Ordinal));
-        Assert.Equal("HOST - This computer +1 Tier reported", window.Roots[0].RowText);
+        Assert.Equal("HOST - This computer + OS Systems +1 Tier reported", window.Roots[0].RowText);
         // The HOST summary, the port lines and the panel's table say the deepest tier as the rows do.
         var counted = Flat(window.Roots[0]).Where(row => row.Counts != null).ToList();
         Assert.True(counted.Count > 1);
@@ -120,7 +120,31 @@ public class CalmerWindowTests
 
         Assert.All(measured, row => Assert.Equal(ticked[row.Id], row.TierText));
         Assert.Contains("+1", window.Roots[0].CountsTail, StringComparison.Ordinal);
-        Assert.Equal("HOST - This computer +1 Tier", window.Roots[0].RowText);
+        Assert.Equal("HOST - This computer + OS Systems +1 Tier", window.Roots[0].RowText);
+    }
+
+    // Owner 2026-12-28: "This computer" is one more system beside the ticked ones. Ticking it hides none of them, on the
+    // HOST line or in the results.
+    [Fact]
+    public void ThisComputerIsNamedTogetherWithTheTickedSystems()
+    {
+        var files = EmbeddedDatabase.Files();
+        var database = DatabaseFormats.Read(files.Keys.Max(), files[files.Keys.Max()]);
+        var window = new MainViewModel(database, [], new ComputerIdentity("", "", Platform: "windows-intel"), () => Monitors);
+        foreach (var option in window.OperatingSystems)
+        {
+            option.IsChecked = option.Profile.Id is "macos-apple-silicon" or "windows-arm";
+        }
+        window.Load(Desk);
+        var ticked = window.OperatingSystems.Where(option => option.IsChecked).ToList();
+
+        window.IncludeThisComputer = true;
+
+        Assert.Equal(ticked, window.OperatingSystems.Where(option => option.IsChecked));
+        Assert.StartsWith("HOST - This computer + OS Systems", window.Roots[0].RowText, StringComparison.Ordinal);
+        var named = string.Join(' ', window.OutcomeRows.Select(row => row.Systems));
+        Assert.All(ticked, option => Assert.Contains(option.ShortLabel, named, StringComparison.Ordinal));
+        Assert.Contains(window.ThisComputerRow!.Label, named, StringComparison.Ordinal);
     }
 
     // Controllers that measure different hidden hubs: no single number holds for every tier, so none is named.

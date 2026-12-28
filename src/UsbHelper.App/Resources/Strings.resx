@@ -255,6 +255,9 @@
   <data name="HostModeRaw" xml:space="preserve">
     <value>HOST - Raw Tree</value>
   </data>
+  <data name="HostWithSystems" xml:space="preserve">
+    <value>{0} + OS Systems</value>
+  </data>
   <data name="HostModeRawAdds" xml:space="preserve">
     <value>HOST - Raw Tree + OS Systems</value>
   </data>

@@ -1976,11 +1976,16 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>
     /// The HOST line (owner 2026-12-26): what the tree is, and the tiers the computer adds in front of it ("+1 Tier"), if any.
     /// </summary>
-    private static string HostModeText(int simulated, bool measuring, int added, int reported)
+    private static string HostModeText(int simulated, bool measuring, bool systems, int added, int reported)
     {
         var text = simulated == 0 ? (measuring ? Strings.HostModeThis : added > 0 ? Strings.HostModeRawAdds : Strings.HostModeRaw)
             : measuring ? Strings.HostModeMixed
             : simulated == 1 ? Strings.HostModeSimulated : Strings.HostModeSimulatedMany;
+        // Ticked systems are judged together with this computer and the simulated ones, so the line names them too.
+        if (systems && (measuring || simulated > 0))
+        {
+            text = string.Format(CultureInfo.CurrentCulture, Strings.HostWithSystems, text);
+        }
         if (added == 0)
         {
             return text;
@@ -2904,7 +2909,8 @@ public sealed class MainViewModel : ObservableObject
         // The number is what the rows show, so the HOST line can never disagree with them; collapsed rows count too.
         var added = Flat(Roots[0]).Max(row => row.BarWithComputer - row.Tier) ?? 0;
         Roots[0].SetHostMode(
-            IsViewing ? string.Format(CultureInfo.CurrentCulture, Strings.HostModeFile, ViewingText) : HostModeText(simulated, MeasuringComputer, added, MeasuringComputer ? MeasuredHubs(judged) : 0),
+            IsViewing ? string.Format(CultureInfo.CurrentCulture, Strings.HostModeFile, ViewingText) : HostModeText(simulated, MeasuringComputer, OperatingSystems.Any(option => option.IsChecked), added,
+                MeasuringComputer ? MeasuredHubs(judged) : 0),
             simulated > 0,
             simulated == 0 && !MeasuringComputer ? AddsTip(Checked.Select(option => (option.ChipLabel, ChipHubs(option.Profile)))) : null);
         foreach (var row in Flat(Roots[0]).Where(row => row.KindSymbol != null && row.DeviceKind != UsbDeviceKind.Neither))
