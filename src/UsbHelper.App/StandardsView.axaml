@@ -18,25 +18,30 @@
     <Flyout x:Key="SectionsFlyout" Placement="Center">
       <StackPanel x:Name="Groups" Spacing="10" MaxWidth="560" />
     </Flyout>
-    <Flyout x:Key="SearchFlyout" Placement="Center">
-      <StackPanel Spacing="8" Width="520">
-        <TextBox PlaceholderText="Words, and, or" />
-        <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Spacing="4" />
-        </ScrollViewer>
-      </StackPanel>
-    </Flyout>
     </ResourceDictionary>
   </UserControl.Resources>
   <DockPanel>
     <!-- Stays at the top while the page scrolls. -->
-    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,24,8">
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="0,0,24,8">
       <!-- One width, so it stays still while its name follows the scrolling. -->
       <Button x:Name="GoTo" Click="OpenSections" Width="150" HorizontalContentAlignment="Center" ToolTip.Tip="Go to section" />
-      <Button x:Name="Search" Content="Search" Click="OpenSearch" />
-    </StackPanel>
-    <ScrollViewer x:Name="Scroll" HorizontalScrollBarVisibility="Disabled">
-      <StackPanel x:Name="Sections" Spacing="12" Margin="0,0,24,0" MaxWidth="1000" />
-    </ScrollViewer>
+      <!-- A field to type straight into (owner 2026-12-28); it narrows with the window. -->
+      <TextBox x:Name="Query" Grid.Column="1" MaxWidth="360" HorizontalAlignment="Left" MinWidth="120" Width="360" VerticalAlignment="Center" PlaceholderText="Search">
+        <TextBox.InnerRightContent>
+          <Button x:Name="Clear" Content="✕" Click="ClearSearch" IsVisible="False" Background="Transparent" BorderThickness="0" Padding="10,2" ToolTip.Tip="Clear search" />
+        </TextBox.InnerRightContent>
+      </TextBox>
+    </Grid>
+    <Panel>
+      <ScrollViewer x:Name="Scroll" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="Sections" Spacing="12" Margin="0,0,24,0" MaxWidth="1000" />
+      </ScrollViewer>
+      <!-- What the field finds, over the page, so typing goes on. -->
+      <Border x:Name="Results" Classes="standard" Padding="8" MaxWidth="520" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,0,24,8" IsVisible="False">
+        <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel x:Name="Hits" Spacing="4" />
+        </ScrollViewer>
+      </Border>
+    </Panel>
   </DockPanel>
 </UserControl>

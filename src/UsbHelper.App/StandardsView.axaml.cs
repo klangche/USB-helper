@@ -49,8 +49,36 @@ public partial class StandardsView : UserControl
         Build();
         Scroll.ScrollChanged += (_, _) => ShowCurrent();
         ShowCurrent();
-        var box = (TextBox)SearchPanel.Children[0];
-        box.TextChanged += (_, _) => ShowHits(box.Text ?? "");
+        Query.TextChanged += (_, _) =>
+        {
+            Clear.IsVisible = !string.IsNullOrEmpty(Query.Text);
+            ShowHits(Query.Text ?? "");
+            ShowResults();
+        };
+        Query.GotFocus += (_, _) => ShowResults();
+        Query.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                ClearSearch(null, e);
+            }
+            else if (e.Key == Key.Enter && Hits.Children.FirstOrDefault() is Button first)
+            {
+                e.Handled = true;
+                first.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            }
+        };
+        // A press on the page puts the results away; the words stay in the field.
+        Scroll.AddHandler(PointerPressedEvent, (_, _) => Results.IsVisible = false, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+    }
+
+    private void ShowResults() => Results.IsVisible = !string.IsNullOrWhiteSpace(Query.Text);
+
+    private void ClearSearch(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        Query.Text = "";
+        Query.Focus();
     }
 
     private void Build()
@@ -71,7 +99,6 @@ public partial class StandardsView : UserControl
         content = StandardsContent.Current;
         var at = Scroll.Offset;
         Popup.Hide();
-        ((Flyout)Resources["SearchFlyout"]!).Hide();
         ((StackPanel)((Flyout)Popup).Content!).Children.Clear();
         groups.Clear();
         sections.Clear();
@@ -81,7 +108,7 @@ public partial class StandardsView : UserControl
         UpdateLayout(); // the new cards have their places before the button names one
         Scroll.Offset = at;
         ShowCurrent();
-        ShowHits(((TextBox)SearchPanel.Children[0]).Text ?? ""); // the old rows led to the old cards
+        ShowHits(Query.Text ?? ""); // the old rows led to the old cards
         if (!MotionPolicy.Reduced)
         {
             _ = new Animation
@@ -169,7 +196,11 @@ public partial class StandardsView : UserControl
         return choices;
     }
 
-    private void OpenSections(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Popup.ShowAt(Scroll);
+    private void OpenSections(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        Results.IsVisible = false;
+        Popup.ShowAt(Scroll);
+    }
 
     // The button names the section at the top of the page, and its choice is the raised one.
     private void ShowCurrent()
@@ -190,21 +221,10 @@ public partial class StandardsView : UserControl
         }
     }
 
-    private StackPanel SearchPanel => (StackPanel)((Flyout)Resources["SearchFlyout"]!).Content!;
-
-    private void OpenSearch(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
-    {
-        var box = (TextBox)SearchPanel.Children[0];
-        ((Flyout)Resources["SearchFlyout"]!).ShowAt(Scroll);
-        box.Focus();
-        box.SelectAll();
-    }
-
     /// <summary>Lists what <paramref name="query"/> finds; a choice scrolls to it.</summary>
     internal void ShowHits(string query)
     {
-        var list = (StackPanel)((ScrollViewer)SearchPanel.Children[1]).Content!;
-        list.Children.Clear();
+        Hits.Children.Clear();
         var texts = sections.Select(each => Passages(each.Card).ToList()).ToList();
         var hits = StandardsSearch.Find([.. texts.Select(passages => (IReadOnlyList<string>)[.. passages.Select(passage => passage.Text)])], query);
         foreach (var hit in hits)
@@ -225,14 +245,14 @@ public partial class StandardsView : UserControl
             };
             row.Click += (_, _) =>
             {
-                ((Flyout)Resources["SearchFlyout"]!).Hide();
+                Results.IsVisible = false;
                 Glide(block, above: 48);
             };
-            list.Children.Add(row);
+            Hits.Children.Add(row);
         }
         if (hits.Count == 0 && !string.IsNullOrWhiteSpace(query))
         {
-            list.Children.Add(new TextBlock { Text = "Nothing found", Opacity = 0.7 });
+            Hits.Children.Add(new TextBlock { Text = "Nothing found", Opacity = 0.7 });
         }
     }
 
