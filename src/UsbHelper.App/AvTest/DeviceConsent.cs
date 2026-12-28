@@ -25,7 +25,7 @@ public static class DeviceConsent
     // A no is kept until the person picks a device or starts a test again, so a retrying test never asks over and over.
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> Declined = new();
 
-    public static void AskAgain() => Declined.Clear();
+    public static void AskAgain(string device) => Declined.TryRemove(device, out _);
 
     /// <summary>Returns when the device may be opened; throws <see cref="DeviceDeniedException"/> when not.</summary>
     public static async Task RequireAsync(string device)

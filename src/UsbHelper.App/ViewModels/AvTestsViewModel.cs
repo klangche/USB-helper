@@ -501,8 +501,11 @@ public sealed class AvTestsViewModel : ObservableObject
         var lastSound = System.Diagnostics.Stopwatch.StartNew();
         MicrophoneText = "";
         MicrophoneDenied = false;
+        DeviceConsent.AskAgain(DeviceConsent.Microphone);
         SetRecording(true);
         RecordPopup?.Invoke();
+        // Silence is counted only once the microphone may be opened: the app's own question can be on screen before.
+        var allowed = false;
         // Nothing but silence or a very low level for a few seconds: no voice is coming, so stop, drop it and say why.
         _ = Task.Run(async () =>
         {
@@ -511,7 +514,7 @@ public sealed class AvTestsViewModel : ObservableObject
                 while (!mine.IsCancellationRequested)
                 {
                     await Task.Delay(250, mine.Token).ConfigureAwait(false);
-                    if (lastSound.Elapsed.TotalSeconds >= SilentSeconds)
+                    if (Volatile.Read(ref allowed) && lastSound.Elapsed.TotalSeconds >= SilentSeconds)
                     {
                         discard = true;
                         OnUi(() =>
@@ -535,6 +538,9 @@ public sealed class AvTestsViewModel : ObservableObject
             {
                 // The live meter has the microphone open; it is let go before the recording opens it.
                 await meter.ConfigureAwait(false);
+                await DeviceConsent.RequireAsync(DeviceConsent.Microphone).ConfigureAwait(false);
+                lastSound.Restart();
+                Volatile.Write(ref allowed, true);
                 samples = (await record(device, 600, (left, right) =>
                 {
                     if (Math.Max(left, right) > SilentBelowDb)
@@ -719,7 +725,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             return;
         }
-        DeviceConsent.AskAgain();
+        DeviceConsent.AskAgain(DeviceConsent.Microphone);
         Claim(view);
         if (ReferenceEquals(value, NoAudio))
         {
@@ -758,7 +764,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             return;
         }
-        DeviceConsent.AskAgain();
+        DeviceConsent.AskAgain(DeviceConsent.Camera);
         Claim(view);
         if (ReferenceEquals(value, NoCamera))
         {
@@ -950,6 +956,9 @@ public sealed class AvTestsViewModel : ObservableObject
     /// <summary>Windows' own camera switch is off: its settings page is offered.</summary>
     public bool CameraBlockedByWindows => cameraDenied is { BySystem: true };
 
+    /// <summary>The timed run's picture box has something to say: the camera is lost or not allowed.</summary>
+    public bool ShowsRunNotice => CameraLost || cameraDenied != null;
+
     private void SetCameraDenied(DeviceDeniedException? value)
     {
         if (cameraDenied != value)
@@ -957,6 +966,7 @@ public sealed class AvTestsViewModel : ObservableObject
             cameraDenied = value;
             OnPropertyChanged(nameof(NoPictureText));
             OnPropertyChanged(nameof(CameraBlockedByWindows));
+            OnPropertyChanged(nameof(ShowsRunNotice));
         }
     }
 
@@ -1035,6 +1045,7 @@ public sealed class AvTestsViewModel : ObservableObject
 
     private void RaiseLost()
     {
+        OnPropertyChanged(nameof(ShowsRunNotice));
         OnPropertyChanged(nameof(CameraLost));
         OnPropertyChanged(nameof(ShowsLostWarning));
         OnPropertyChanged(nameof(NoPictureText));
@@ -1943,7 +1954,7 @@ public sealed class AvTestsViewModel : ObservableObject
     public void NewTest()
     {
         // A new run starts clean; its rounds keep a loss reported.
-        DeviceConsent.AskAgain();
+        DeviceConsent.AskAgain(DeviceConsent.Camera);
         ForgetLost();
         described.Clear();
     }
@@ -2039,6 +2050,7 @@ public sealed class AvTestsViewModel : ObservableObject
                 }
                 catch (Exception ex)
                 {
+                    SetCameraDenied(ex as DeviceDeniedException);
                     Warn(device.Name, Strings.TestsWarnFailed);
                     Say(string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraFailed, device.Name, ex.Message));
                 }
