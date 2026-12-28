@@ -90,7 +90,8 @@ license.
 ### Linux (beta)
 
 Linux is a beta: it is tested in virtual machines and in CI, and much of it has
-not been tried on real Linux hardware (the [README](../README.md) lists what).
+not been tried on real Linux hardware: hubs and USB4 docks, cameras,
+microphones and speakers, drive speed and displays.
 Intel/AMD and ARM, 64-bit. No administrator rights are needed to run it.
 
 Either download `USB-helper-linux-x64.AppImage` (or `arm64`) from the latest
