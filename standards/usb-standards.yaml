@@ -36,7 +36,7 @@ sections:
     USB4: usb4
     USB Type-C 2.5: typec
   blocks:
-  - text: Page version 1.1, 28 December 2026.
+  - text: Page version 1.2, 28 December 2026.
   - link:
       "Earlier versions and what changed": https://github.com/klangche/USB-helper/blob/database/standards/VERSIONS.md
   - table:
