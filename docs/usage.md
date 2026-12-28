@@ -833,7 +833,9 @@ goes to Setup and the status panel bounces. The other settings:
   stable releases are offered, and a newer beta alone counts as up to date.
   While locked the box is greyed out and unticked and only stable releases are
   offered; "Enter a code to unlock beta updates" opens the unlock popup. The
-  choice made while unlocked is kept and comes back on unlock.
+  choice made while unlocked is kept and comes back on unlock. A beta that is
+  not unlocked says in Help > Check for updates that new betas need a code,
+  instead of that it is up to date.
 - There is no database format setting (#389): the app always uses the
   newest format that loads. The window's bottom right shows the database in
   use, for example "Database v4 · 2026-11-24 (abc1234)"; hover it for where it

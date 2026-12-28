@@ -341,7 +341,9 @@ public sealed class UpdateViewModel(
         CloseText = newer ? Strings.UpdateSkip : Strings.UpdateClose;
         Message = newer ? ""
             : result.SkippedBecause is { } reason ? string.Format(CultureInfo.CurrentCulture, Strings.UpdateCheckFailed, reason)
-            : string.Format(CultureInfo.CurrentCulture, Strings.UpdateUpToDate, current);
+            // A beta that is not unlocked may well have newer betas: "up to date" would be wrong.
+            : string.Format(CultureInfo.CurrentCulture, current.Contains("-beta.", StringComparison.Ordinal) && !settings.BetasUnlocked
+                ? Strings.UpdateBetaLocked : Strings.UpdateUpToDate, current);
         IsOffered = newer || fromMenu;
     }
 
