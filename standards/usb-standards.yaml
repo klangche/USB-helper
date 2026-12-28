@@ -116,7 +116,7 @@ sections:
       - title: Plug one way up
         picture: plug-way-up
         width: 512
-        note: "The plug's D+ and D− (bright) are A6 and A7. B6 and B7 are not in the plug. Here they meet the socket's A6 and A7."
+        note: "The plug's D+ and D− (bright) are A6 and A7, and here they meet the socket's A6 and A7. B6 and B7 are not in the plug."
       - title: Plug turned over
         picture: plug-way-over
         width: 512
