@@ -7,10 +7,10 @@ table:
   - [Everything else, "{other} USB tiers"]
   - [Anything, "{max} USB tiers, the USB limit (at most 5 hubs)"]
 because:
-  - ["Live sound and picture:", "they are sent as isochronous transfers, and a damaged packet is not sent again. (USB 2.0, sections 5.6 and 5.8)"]
-  - ["You do not choose the laptop:", "its own hubs count too. M-series Macs have one, and a measured M1 Max reports a limit of 6 tiers instead of 7. Staying at {av} leaves room for that."]
+  - ["Live cannot wait:", "isochronous transfers, made for live sound and video, do not send a damaged packet again. USB audio devices use them. (USB 2.0, sections 5.6 and 5.8)"]
+  - ["You do not choose the laptop:", "its own hubs count inside the {av}. M-series Macs have one, and a measured M1 Max reports a limit of 6 tiers instead of 7. Plan the room with that hub counted."]
   - ["Every box costs:", "a hub or dock adds at least one USB hub, so at least one tier."]
-note: "{av} and {other} are USB-Helper's own numbers from pro AV experience, not from a specification. {max} is the USB 2.0 specification (section 4.1.1). USB-Helper warns above {av} tiers for cameras and audio and above {other} for other devices, and shows a fault above {max}."
+note: "{av} and {other} are USB-Helper's own numbers, not from a specification. {max} is the USB 2.0 specification (section 4.1.1). USB-Helper warns above {av} tiers for cameras and audio and above {other} for other devices, and shows a fault above {max}."
 hero: "What fits between the laptop and the camera, and why."
 stats:
   - ["{av}", "USB tiers for cameras and audio"]

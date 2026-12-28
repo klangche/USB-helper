@@ -15,6 +15,7 @@ const el = (tag, attrs = {}, ...kids) => {
   return node;
 };
 const esc = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const safe = url => /^https:/.test(url) ? url : '#';
 const picture = name => DATA ? DATA.pictures[name] : `${RAW}standards/pictures/${name}.webp`;
 
 async function read(url) {
@@ -95,7 +96,7 @@ function usbA(kind) {
   let body = '<rect x="0" y="18" width="320" height="120" rx="6" fill="#B9C0C9"/><rect x="14" y="32" width="292" height="92" fill="#1B1E24"/>';
   body += `<rect x="20" y="78" width="280" height="42" fill="${fast ? COLOURS.usb2 : '#2C3038'}"/>`;
   front.forEach(([pin, name, colour], i) => {
-    body += contact(24 + i * 68 + 4, 84, 56, 30, colour ? COLOURS[colour] : null, colour ? '#E7C873' : COLOURS.ground);
+    body += contact(24 + i * 68 + 11, 84, 42, 30, colour ? COLOURS[colour] : null, colour ? '#E7C873' : COLOURS.ground);
     body += word(24 + i * 68 + 32, 155, `${pin} ${name}`, 12, name === 'GND');
   });
   if (fast) back.forEach(([pin, name, colour], i) => {
@@ -118,17 +119,8 @@ const cableLanes = list => el('div', {}, ...list.map((map, i) => {
 const dialog = document.body.appendChild(el('dialog'));
 dialog.addEventListener('click', () => dialog.close());
 
-function drawing(part) {
-  if (part.picture) {
-    const image = el('img', { src: picture(part.picture), alt: part.title, width: part.width, tabindex: 0 });
-    const enlarge = () => {
-      dialog.replaceChildren(el('h3', {}, part.title), el('img', { src: image.src, alt: part.title }), part.note ? el('p', {}, part.note) : null);
-      dialog.showModal();
-    };
-    image.addEventListener('click', enlarge);
-    image.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enlarge(); } });
-    return image;
-  }
+function drawn(part) {
+  if (part.picture) return el('img', { src: picture(part.picture), alt: part.title, width: part.width });
   if (part.lanes) return lanes(part.lanes);
   if (part['cable lanes']) return cableLanes(part['cable lanes']);
   if (part['usb-c plug']) return usbC(part['usb-c plug'], part['open pins']);
@@ -137,9 +129,22 @@ function drawing(part) {
   return null;
 }
 
+function drawing(part) {
+  const small = drawn(part);
+  if (!small) return null;
+  const box = el('div', { class: 'zoom', tabindex: 0, role: 'button', 'aria-label': `Enlarge: ${part.title}` }, small);
+  const enlarge = () => {
+    dialog.replaceChildren(...[el('h3', {}, part.title), drawn(part), part.note ? el('p', {}, part.note) : null].filter(Boolean));
+    dialog.showModal();
+  };
+  box.addEventListener('click', enlarge);
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enlarge(); } });
+  return box;
+}
+
 function node(map, colour) {
   const [[title, sub]] = Object.entries(map).filter(([key]) => key !== 'colour');
-  return el('div', { class: 'node', style: `border-color:${COLOURS[colour || map.colour || 'router']}` }, el('strong', {}, title), el('small', {}, sub));
+  return el('div', { class: 'node', style: `border-color:${COLOURS[colour || map.colour || 'usb2']}` }, el('strong', {}, title), el('small', {}, sub));
 }
 
 const slug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -158,7 +163,7 @@ function block(b) {
     case 'tree': return el('div', { class: 'tree' }, node(value.top), el('div', { class: 'down' }), node(value.middle),
       el('div', { class: 'down' }), el('div', { class: 'fork' }, ...value.below.map(leaf =>
         el('div', {}, el('div', {}, el('div', { class: 'down' }), node(leaf))))));
-    case 'link': { const [[text, href]] = Object.entries(value); if (href.startsWith(SELF)) return null; return el('p', {}, el('a', { href }, text)); }
+    case 'link': { const [[text, href]] = Object.entries(value); if (href.startsWith(SELF)) return null; return el('p', {}, el('a', { href: safe(href) }, text)); }
     case 'go to': { const [[text, name]] = Object.entries(value); return el('p', {}, el('a', { href: '#' + slug(name) }, text)); }
     default: return null; // a kind added later: the rest of the guide still shows
   }
@@ -253,9 +258,9 @@ function rules(text, source, base, guide, path) {
     el('h2', {}, text.title), el('p', {}, text.text),
     el('p', {}, el('a', { class: 'button', href: url }, text.link)),
     rule('Cameras and audio', note('cameras and audio get'), excerpt(source, 'cameras', 4), excerpt(source, 'audio', 4)),
-    rule('Every device', note('#574'), excerpt(source, 'tiers', 2)?.split('\n').slice(0, 3).join('\n')),
+    rule('Every device', null, excerpt(source, 'tiers', 2)?.split('\n').slice(0, 3).join('\n')),
     rule('What a tier is', null, excerpt(base, 'max_tiers', 2), excerpt(base, 'tiers', 2)),
-    rule("The computer's own hubs", note('#457'), excerpt(source, 'computer_hubs')),
+    rule("The computer's own hubs", note('Changed on 2026-12-01 by the owner (#457)'), excerpt(source, 'computer_hubs')),
     el('details', {}, el('summary', {}, `Every change and why (${notes.length} notes)`), ...notes.map(n => el('p', {}, n))),
     el('details', {}, el('summary', {}, 'The whole file'), code(source)));
 }
@@ -276,7 +281,7 @@ function show(standards, proav, guide, base, source, path) {
       el('p', { class: 'where' }, s.group === s.name ? s.group : `${s.group} · ${s.name}`),
       el('h2', {}, s.title),
       ...s.blocks.map(block),
-      el('p', { class: 'source' }, 'Source: ', ...Object.entries(s.sources).map(([text, key]) => el('a', { href: links[key] || key }, text)))));
+      el('p', { class: 'source' }, 'Source: ', ...Object.entries(s.sources).map(([text, key]) => el('a', { href: safe(links[key] || key) }, text)))));
   }
   goto.onchange = () => { if (goto.value) location.hash = goto.value; goto.value = ''; };
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
