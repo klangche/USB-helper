@@ -2909,7 +2909,7 @@ public sealed class MainViewModel : ObservableObject
         // The number is what the rows show, so the HOST line can never disagree with them; collapsed rows count too.
         var added = Flat(Roots[0]).Max(row => row.BarWithComputer - row.Tier) ?? 0;
         Roots[0].SetHostMode(
-            IsViewing ? string.Format(CultureInfo.CurrentCulture, Strings.HostModeFile, ViewingText) : HostModeText(simulated, MeasuringComputer, Checked.Any(option => option.Laptop == null), added,
+            IsViewing ? string.Format(CultureInfo.CurrentCulture, Strings.HostModeFile, ViewingText) : HostModeText(simulated, MeasuringComputer, OperatingSystems.Any(option => option.IsChecked), added,
                 MeasuringComputer ? MeasuredHubs(judged) : 0),
             simulated > 0,
             simulated == 0 && !MeasuringComputer ? AddsTip(Checked.Select(option => (option.ChipLabel, ChipHubs(option.Profile)))) : null);
