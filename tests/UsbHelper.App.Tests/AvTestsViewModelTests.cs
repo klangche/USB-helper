@@ -375,6 +375,21 @@ public class AvTestsViewModelTests
         vm.TabShown(false);
     }
 
+    // Sizes read from the open camera: what it runs stays picked, so learning them does not change how it is opened.
+    [Fact]
+    public async Task A_camera_with_learned_sizes_keeps_the_one_it_runs()
+    {
+        var camera = Cam with
+        {
+            Modes = CameraDevice.Summarize([new CameraMode(1920, 1080, 30), new CameraMode(1280, 720, 60), new CameraMode(1280, 720, 30)]),
+            Running = new CameraMode(1280, 720, 30),
+        };
+        var vm = CameraMake(() => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]), (_, _) => Task.CompletedTask);
+        await vm.RefreshCamerasAsync();
+        Assert.Equal((1280, 720), (vm.ChosenMode!.Width, vm.ChosenMode.Height));
+        Assert.Equal(30, vm.ChosenRate);
+    }
+
     // A slow camera stays listed: its silence is not a loss until the long wait is over.
     [Fact]
     public async Task A_slow_camera_that_is_still_listed_is_not_called_lost()

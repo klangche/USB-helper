@@ -27,6 +27,12 @@ public sealed record CameraDevice(string Name, IReadOnlyList<CameraMode> Modes, 
 {
     public override string ToString() => Name;
 
+    /// <summary>
+    /// What the camera ran when its sizes were read from the open camera: it is picked first, so learning the sizes does
+    /// not change how the camera is opened. Null when the sizes come from the system's list.
+    /// </summary>
+    public CameraMode? Running { get; init; }
+
     /// <summary>The standard 16:9 and 4:3 sizes, biggest first: 8K, 5K, 4K, 2K, 1080p, 720p and so on; and the 4:3 ones from 12 MP down to 320×240.</summary>
     public static readonly IReadOnlyList<(int Width, int Height)> StandardSizes =
     [

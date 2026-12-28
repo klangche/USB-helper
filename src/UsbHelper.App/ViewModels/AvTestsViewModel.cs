@@ -859,7 +859,16 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             CameraModes.Add(mode);
         }
-        ChosenMode = CameraModes.FirstOrDefault();
+        var running = chosenCamera?.Running;
+        var same = running == null ? null : CameraModes.FirstOrDefault(mode => (mode.Width, mode.Height) == (running.Width, running.Height));
+        ChosenMode = same ?? CameraModes.FirstOrDefault();
+        // The rate it ran at, when that is not the size's fastest.
+        if (same != null && same.Rates.FirstOrDefault(rate => Math.Abs(rate - running!.MaxFps) < 0.01) is > 0 and var rate && rate != same.Rates[0])
+        {
+            chosenRate = rate;
+            OnPropertyChanged(nameof(ChosenRate));
+            OnPropertyChanged(nameof(RateLabel));
+        }
     }
 
     /// <summary>The microphone's loudest level in the last buffer, 0 to 1 on a scale from −60 to 0 dBFS; drawn as a bar (#885).</summary>
