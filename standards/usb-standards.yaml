@@ -483,13 +483,13 @@ sections:
       - [27 W, "5, 9 V", "9 V × 3 A", Any USB-C]
       - [45 W, "5, 9, 15 V", "15 V × 3 A", Any USB-C]
       - [60 W, "5, 9, 15, 20 V", "20 V × 3 A", Any USB-C]
-      - [100 W, "5, 9, 15, 20 V", "20 V × 5 A", "E-marker 5 A (20 V)"]
-      - [140 W, "5, 9, 15, 20, 28 V", "28 V × 5 A", "E-marker 5 A, supports 28 V"]
-      - [180 W, "5, 9, 15, 20, 28, 36 V", "36 V × 5 A", "E-marker 5 A, supports 36 V"]
-      - [240 W, "5, 9, 15, 20, 28, 36, 48 V", "48 V × 5 A", "E-marker 5 A, supports 48 V"]
+      - [100 W, "5, 9, 15, 20 V", "20 V × 5 A", "E-marker 100W - 5 A and 20 V, Standard Power Range"]
+      - [140 W, "5, 9, 15, 20, 28 V", "28 V × 5 A", "E-marker 140W - 5 A and 28 V, Extended Power Range"]
+      - [180 W, "5, 9, 15, 20, 28, 36 V", "36 V × 5 A", "E-marker 180W - 5 A and 36 V, Extended Power Range"]
+      - [240 W, "5, 9, 15, 20, 28, 36, 48 V", "48 V × 5 A", "E-marker 240W - 5 A and 48 V, Extended Power Range"]
   - text: The fixed 5, 9 and 15 V steps never give more than 3 A. 5 A needs an e-marked 5 A cable.
   - lead:
-      "140 W and up takes an EPR cable:": "there is no 28 V or 36 V cable. An e-marker states 20 V or 50 V, so these cables are Extended Power Range (EPR) cables, marked 5 A and 50 V, and one of them covers 140, 180 and 240 W."
+      "What the cable itself says:": "the volts in the cable column are what that level uses. There is no 28 V or 36 V cable: an e-marker states 20 V or 50 V, so 140, 180 and 240 W all take an Extended Power Range cable marked 5 A and 50 V."
   - lead:
       "PPS and AVS:": "the fixed steps are set voltages. With PPS (Programmable Power Supply) the device instead asks for the voltage it wants, in 20 mV steps, and sets a current limit. AVS (Adjustable Voltage Supply) is also adjustable, in 100 mV steps, and reaches the higher levels. A charger does not have to offer PPS."
   - lead:
