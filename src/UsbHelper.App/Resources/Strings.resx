@@ -573,6 +573,9 @@ Keep USB-helper.exe together with the "app" folder next to it, or download USB-h
   <data name="UpdateUpToDate" xml:space="preserve">
     <value>USB-helper {0} is up to date.</value>
   </data>
+  <data name="UpdateBetaLocked" xml:space="preserve">
+    <value>USB-helper {0} is a beta. New betas are offered only when USB-helper is unlocked with a code. Full releases are offered without one.</value>
+  </data>
   <data name="UpdateCheckFailed" xml:space="preserve">
     <value>The update check failed: {0}</value>
   </data>

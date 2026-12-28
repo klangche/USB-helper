@@ -324,6 +324,29 @@ public sealed class UpdateViewModelTests : IDisposable
         Assert.False(model.IsOffered);
     }
 
+    [Theory]
+    [InlineData("0.7.0-beta.1", "USB-helper 0.7.0-beta.1 is a beta. New betas are offered only when USB-helper is unlocked with a code. Full releases are offered without one.")]
+    [InlineData("9.0.0", "USB-helper 9.0.0 is up to date.")]
+    public async Task ALockedBetaSaysWhyNoNewerBetaIsOffered(string current, string expected)
+    {
+        var model = new UpdateViewModel(GitHub().Client(), current, UpdateKind.Portable, app, restarted.Add, opened.Add, log, TimeSpan.FromSeconds(60));
+
+        await model.CheckAsync(fromMenu: true);
+
+        Assert.Equal(expected, model.Message);
+    }
+
+    [Fact]
+    public async Task ALockedBetaIsStillOfferedTheFullRelease()
+    {
+        var model = new UpdateViewModel(GitHub().Client(), "0.6.0-beta.1", UpdateKind.Portable, app, restarted.Add, opened.Add, log, TimeSpan.FromSeconds(60));
+
+        await model.CheckAsync();
+
+        Assert.True(model.CanPickStable);
+        Assert.Empty(model.BetaChoices);
+    }
+
     [Fact]
     public async Task ALateStartUpCheckWithNothingNewerKeepsTheMenusNotice()
     {
