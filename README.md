@@ -53,6 +53,8 @@ many hubs, how deep the tiers, and how many displays.
   <tr>
     <td align="center"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-light-demomotion.webp" alt="USB-helper on Windows, going through the pages in the side menu"><br>
       <sub>Windows: <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-light-demomotion.webp">Light</a> · <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-dark-demomotion.webp">Dark</a> (clips)</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/linux-light-demomotion.webp" alt="USB-helper on Linux (beta): the Tests page, preview and duration test"><br>
+      <sub>Linux (beta): <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/linux-light-demomotion.webp">Light</a> · <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/linux-dark-demomotion.webp">Dark</a> (clips)</sub></td>
   </tr>
 </table>
 
@@ -103,7 +105,7 @@ A code from the project owner, for one email address, unlocks:
 |---|---|---|
 | **Windows x64** | [Microsoft Store](https://apps.microsoft.com/detail/9NN2Q52KGX2H), `.msi` (per user) or portable `.zip` | No administrator rights. Also runs on Windows 11 on ARM through emulation. |
 | **macOS** | Universal `.dmg` with every release and beta | Apple silicon and Intel. Signed ad hoc (no paid Apple developer account yet), so the first start needs [one Terminal command](#first-install-on-macos). |
-| Linux | | Planned. |
+| **Linux (beta)** | `.AppImage` for Intel/AMD and ARM (64-bit) | A first version, see [Linux (beta)](#linux-beta). |
 
 ## Install
 
@@ -127,6 +129,24 @@ is an estimate: GitHub does not say who downloads. Microsoft Store installs are 
 - **macOS**: `usb-helper-<version>-macos-universal.dmg`; drag the app to
   Applications. The first start needs one Terminal command (in
   `READ_ME_FIRST.txt`), see [Install](docs/install.md).
+
+- **Linux (beta)**: download `USB-helper-linux-x64.AppImage` (ARM:
+  `arm64`), allow it to run and open it, or install it with
+  `curl -fsSL https://raw.githubusercontent.com/klangche/USB-helper/main/release/linux/install.sh | bash`,
+  see [Install](docs/install.md#linux-beta).
+
+### Linux (beta)
+
+The Linux version is new. It is tested in virtual machines and in CI, and
+these have **not** been tried on real Linux hardware:
+
+- the USB tree with real hubs, USB4/Thunderbolt docks and overcurrent warnings
+- cameras, microphones, speakers and the volume slider
+- drive speed tests, connected displays and the computer's model name
+- opening the downloaded file by double-click, and updating with the app's button
+
+There is no "device not recognized" warning on Linux. Please
+[report](https://github.com/klangche/USB-helper/issues) what does not work.
 
 ### First install on macOS
 
