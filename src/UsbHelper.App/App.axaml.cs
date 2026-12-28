@@ -199,6 +199,18 @@ public partial class App : Application
                 log.Add($"The app menu entry could not be written: {e.Message}");
             }
         }
+        // A pinned taskbar button otherwise keeps the icon of the version before. A screenshot run (not welcome) writes nothing.
+        if (welcome && kind == UpdateKind.Msi)
+        {
+            try
+            {
+                PinnedIcon.RefreshOnce(Path.Combine(Path.GetDirectoryName(SettingsFile.Default.Path)!, "icon-version.txt"), AppVersion.Current, PinnedIcon.Refresh);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                log.Add($"The taskbar icon could not be refreshed: {e.Message}");
+            }
+        }
         // The script reports a failed install, after this app had quit, through a file the next start reads.
         var lastFailure = kind switch
         {
