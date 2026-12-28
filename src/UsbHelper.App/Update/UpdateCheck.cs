@@ -50,19 +50,20 @@ public static class UpdateCheck
         using var cancel = new CancellationTokenSource(timeout);
         try
         {
-            // Both at once, within the one timeout.
-            var list = Get(http, ReleasesUrl, current, cancel.Token);
-            var latest = Get(http, LatestUrl, current, cancel.Token);
-            using var releases = await list ?? throw new HttpRequestException("GitHub has no release list");
-            using var stable = await latest;
+            using var releases = await Get(http, ReleasesUrl, current, cancel.Token) ?? throw new HttpRequestException("GitHub has no release list");
             var all = releases.RootElement.EnumerateArray().ToList();
+            // A stable release in the list is newer than any outside it, so "latest" is asked only without one: GitHub
+            // counts every request against an hourly limit. Both within the one timeout.
+            using var stable = all.Any(release => !release.GetProperty("draft").GetBoolean() && !release.GetProperty("prerelease").GetBoolean())
+                ? null
+                : await Get(http, LatestUrl, current, cancel.Token);
             var stables = stable == null ? all : [.. all, stable.RootElement];
             (ReleaseVersion, Release)? newestStable = Newest(stables, prerelease: false, kind) is [var first, ..] ? first : null;
             return Compare(newestStable, Newest(all, prerelease: true, kind), current);
         }
         catch (GitHubException e)
         {
-            return Skipped(e.Message);
+            return Skipped(e.Answer.Reason, e.Answer.Logged);
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
@@ -87,14 +88,17 @@ public static class UpdateCheck
         }
         if (!response.IsSuccessStatusCode)
         {
-            throw new GitHubException($"GitHub answered {(int)response.StatusCode} {response.StatusCode}");
+            throw new GitHubException(await GitHubAnswer.ReadAsync(response, cancel));
         }
         return await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancel), cancellationToken: cancel);
     }
 
-    private sealed class GitHubException(string message) : Exception(message);
+    private sealed class GitHubException(GitHubAnswer answer) : Exception(answer.Reason)
+    {
+        public GitHubAnswer Answer { get; } = answer;
+    }
 
-    private static UpdateCheckResult Skipped(string reason) => new(null, [], $"Update check skipped: {reason}", reason);
+    private static UpdateCheckResult Skipped(string reason, string? logged = null) => new(null, [], $"Update check skipped: {logged ?? reason}", reason);
 
     private static UpdateCheckResult Compare((ReleaseVersion Version, Release Release)? stable, List<(ReleaseVersion Version, Release Release)> betas, string current)
     {

@@ -29,6 +29,9 @@ public static class DatabaseCheck
     private static string CommitsUrlIn(string folder) =>
         $"https://api.github.com/repos/{Repository}/commits?sha=database&path={folder}&per_page=1";
 
+    /// <summary>The newest commit of the database branch, whichever folder it touched.</summary>
+    public const string HeadUrl = $"https://api.github.com/repos/{Repository}/commits?sha=database&per_page=1";
+
     /// <summary>Every file of a commit (its sha appended, then <c>?recursive=1</c>).</summary>
     public const string TreesUrl = $"https://api.github.com/repos/{Repository}/git/trees/";
 
@@ -43,13 +46,20 @@ public static class DatabaseCheck
         NewestInAsync(http, appVersion, DatabaseFormats.Folder(format ?? DatabaseFormats.Newest), cancel);
 
     /// <summary>The newest commit that touched <paramref name="folder"/> on the database branch, with its committer date.</summary>
-    public static async Task<DatabaseVersion> NewestInAsync(HttpClient http, string appVersion, string folder, CancellationToken cancel)
+    public static Task<DatabaseVersion> NewestInAsync(HttpClient http, string appVersion, string folder, CancellationToken cancel) =>
+        CommitAsync(http, appVersion, CommitsUrlIn(folder), $"the database branch has no {folder}/ folder", cancel);
+
+    /// <summary>The newest commit of the database branch: unchanged means that no folder has anything newer.</summary>
+    public static Task<DatabaseVersion> HeadAsync(HttpClient http, string appVersion, CancellationToken cancel) =>
+        CommitAsync(http, appVersion, HeadUrl, "the database branch has no commit", cancel);
+
+    private static async Task<DatabaseVersion> CommitAsync(HttpClient http, string appVersion, string url, string none, CancellationToken cancel)
     {
-        using var json = await GetJsonAsync(http, CommitsUrlIn(folder), appVersion, cancel);
+        using var json = await GetJsonAsync(http, url, appVersion, cancel);
         var commit = json.RootElement.EnumerateArray().FirstOrDefault();
         if (commit.ValueKind != JsonValueKind.Object)
         {
-            throw new InvalidDataException($"the database branch has no {folder}/ folder");
+            throw new InvalidDataException(none);
         }
         var sha = commit.GetProperty("sha").GetString();
         var date = commit.GetProperty("commit").GetProperty("committer").GetProperty("date").GetString();
@@ -144,7 +154,7 @@ public static class DatabaseCheck
     {
         using var request = Request(url, appVersion, "application/vnd.github+json");
         using var response = await http.SendAsync(request, cancel);
-        Check(response);
+        await CheckAsync(response, cancel);
         try
         {
             return await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancel), cancellationToken: cancel);
@@ -160,7 +170,7 @@ public static class DatabaseCheck
     {
         using var request = Request(url, appVersion, "text/plain");
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel);
-        Check(response);
+        await CheckAsync(response, cancel);
         await using var stream = await response.Content.ReadAsStreamAsync(cancel);
         using var buffer = new MemoryStream();
         var chunk = new byte[81920];
@@ -176,11 +186,11 @@ public static class DatabaseCheck
         return buffer.ToArray();
     }
 
-    private static void Check(HttpResponseMessage response)
+    private static async Task CheckAsync(HttpResponseMessage response, CancellationToken cancel)
     {
         if (!response.IsSuccessStatusCode)
         {
-            throw new HttpRequestException($"GitHub answered {(int)response.StatusCode} {response.StatusCode}");
+            throw new HttpRequestException((await GitHubAnswer.ReadAsync(response, cancel)).Logged);
         }
     }
 }

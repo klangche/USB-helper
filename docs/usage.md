@@ -824,6 +824,8 @@ goes to Setup and the status panel bounces. The other settings:
 
 - **Check for updates at start** (on by default; also when a window inside the app closes after 30 minutes without a check): off, the app does not ask
   GitHub after it starts or on Refresh; Help > Check for updates still works.
+  A Refresh within 15 minutes of the last check does not ask for a new app
+  version again.
 - **Download database updates** (on by default): off, the app does not ask
   GitHub for newer database files or a newer USB standards page and keeps what it has; see
   [Database updates](#database-updates).
@@ -881,13 +883,18 @@ goes to Setup and the status panel bounces. The other settings:
 The hardware database is built into the app, and newer files reach a running
 copy without a new app version (#290). Each start, in the background and next
 to the update check, and again on Refresh and on Help > Check for updates, the
-app asks GitHub for the newest change to the files of
-its database format on the `database` branch. When that change is newer than
+app asks GitHub for the newest change on the `database` branch. Only when that
+change differs from the last one it checked does it look at the files of its
+database format and at the USB standards page. When their newest change is newer than
 the database in use, the app downloads the files, loads and checks them as at
 every start, stores them in the `database-cache` folder next to
 `settings.json`, and uses them at once: the menus fill in again with the same
 ticks and the same philosophy. Custom is checked again against the new files and
 falls back to USB-Helper's guide when it no longer fits, as at start.
+
+GitHub allows 60 requests an hour from one internet address, shared by everyone
+behind it. When they are used up, the app says that there were too many checks
+from this network and when to try again.
 
 At the next start the app uses the newer of its built-in database and the
 stored one. A stored database that no longer loads (for example after an app

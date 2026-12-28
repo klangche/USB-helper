@@ -59,8 +59,12 @@ public sealed class StandardsUpdate(
     /// </summary>
     public Task CheckAsync() => running.IsCompleted ? running = RunAsync() : running;
 
+    /// <summary>True when the last check could not finish, so it has to be made again.</summary>
+    public bool Failed { get; private set; }
+
     private async Task RunAsync()
     {
+        Failed = false;
         if (!settings.DownloadDatabaseUpdates)
         {
             return;
@@ -86,6 +90,7 @@ public sealed class StandardsUpdate(
         catch (Exception e)
         {
             // Offline, a GitHub error, a file this app cannot show: nothing else observes this task.
+            Failed = true;
             log.Add($"USB standards page not updated: {e.Message}");
         }
     }

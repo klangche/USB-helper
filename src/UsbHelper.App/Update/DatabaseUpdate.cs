@@ -94,8 +94,12 @@ public sealed class DatabaseUpdate(
 
     private Task running = Task.CompletedTask;
 
+    /// <summary>True when the last check could not finish for some format, so it has to be made again.</summary>
+    public bool Failed { get; private set; }
+
     private async Task RunAsync()
     {
+        Failed = false;
         foreach (var format in formats.Reverse())
         {
             await CheckAsync(format);
@@ -127,17 +131,20 @@ public sealed class DatabaseUpdate(
         }
         catch (DatabaseException e)
         {
+            Failed = true;
             log.Add($"Database update{label} not used: {e.Errors.Count} problem(s), first: {e.Errors[0]}");
             return;
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
+            Failed = true;
             log.Add($"Database update check{label} skipped: no answer within {timeout.TotalSeconds.ToString("0.#", CultureInfo.InvariantCulture)} s");
             return;
         }
         catch (Exception e)
         {
             // Offline, a GitHub error or rate limit, an unexpected answer: nothing else observes this task.
+            Failed = true;
             log.Add($"Database update check{label} skipped: {e.Message}");
             return;
         }
@@ -148,6 +155,7 @@ public sealed class DatabaseUpdate(
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             // It is checked, so it is used now; the next start downloads it again.
+            Failed = true;
             log.Add($"Database update {newest.ShortSha} could not be stored in {formatCache.FilesOf(newest.Sha)}: {e.Message}");
         }
         if (inUse)
