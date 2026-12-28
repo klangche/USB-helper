@@ -64,7 +64,8 @@ chapters:
 
 - title: One cable, a whole tree
   blocks:
-  - text: "It is more complex than most think. This is an example setup from USB-Helper's own screenshots: one USB-C cable from a MacBook Pro M1 Max to a pre-production USB4 portable docking station."
+  - text: "It is more complex than most think. This is an example setup from USB-Helper's own screenshots: one USB-C cable from a MacBook Pro M1 Max to a pre-production USB4 portable docking station. The USB4 router inside it is a chip from Parade Technologies, the PS9010. That is the chip's name, not the dock's."
+  - link: {"Parade: the PS9010 USB4 dock controller": "https://www.paradetech.com/parade-introduces-usb4-dock-controller/"}
   - tree:
       caption: "The example tree. Tier on a laptop with no built-in hub, and on the M-series Mac. The Shure is added to the example."
       rows:
