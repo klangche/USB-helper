@@ -83,13 +83,28 @@ public static class CameraDevices
 [System.Runtime.Versioning.SupportedOSPlatform("windows10.0.17763.0")]
 internal static class WindowsCameras
 {
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, IReadOnlyList<CameraMode>> Profiles = new();
+
     public static async Task<IReadOnlyList<CameraDevice>> ListAsync()
     {
         var found = await Windows.Devices.Enumeration.DeviceInformation.FindAllAsync(Windows.Devices.Enumeration.DeviceClass.VideoCapture);
         var cameras = new List<CameraDevice>();
+        // A camera that was unplugged is read again when it comes back.
+        foreach (var gone in Profiles.Keys.Where(id => found.All(device => device.Id != id)).ToList())
+        {
+            Profiles.TryRemove(gone, out _);
+        }
         foreach (var device in found)
         {
+            // Read once per camera: the watch for plugged devices lists them every few seconds, and asking the driver for
+            // its profiles that often can disturb an open camera.
+            if (Profiles.TryGetValue(device.Id, out var known))
+            {
+                cameras.Add(new CameraDevice(device.Name, known, device.Id));
+                continue;
+            }
             var modes = new List<CameraMode>();
+            var read = true;
             try
             {
                 // The known profiles are read from the driver's list; the camera is not opened.
@@ -103,9 +118,15 @@ internal static class WindowsCameras
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                // No profile list for this camera: it is still listed, with no sizes.
+                // No profile list for this camera: it is still listed, with no sizes, and asked again next time.
+                read = false;
             }
-            cameras.Add(new CameraDevice(device.Name, CameraDevice.Summarize(modes), device.Id));
+            var summary = CameraDevice.Summarize(modes);
+            if (read)
+            {
+                Profiles[device.Id] = summary;
+            }
+            cameras.Add(new CameraDevice(device.Name, summary, device.Id));
         }
         return cameras;
     }
@@ -115,6 +136,8 @@ internal static class WindowsCameras
         var groups = await Windows.Media.Capture.Frames.MediaFrameSourceGroup.FindAllAsync();
         var group = groups.FirstOrDefault(found => found.SourceInfos.Any(info => info.DeviceInformation?.Id == camera.Id))
             ?? throw new InvalidOperationException("the camera was not found");
+        // Another window in front must not slow the camera test down.
+        using var speed = new WindowsFullSpeed();
         using var capture = new Windows.Media.Capture.MediaCapture();
         await capture.InitializeAsync(new Windows.Media.Capture.MediaCaptureInitializationSettings
         {
@@ -146,6 +169,8 @@ internal static class WindowsCameras
         using var reader = await capture.CreateFrameReaderAsync(source);
         var lastPreview = TimeSpan.Zero;
         var previewBusy = 0;
+        // One buffer for the full picture, used again for every frame: only one picture is converted at a time.
+        byte[] pixels = [];
         CameraLive? latest = null;
         var latestAt = TimeSpan.Zero;
         reader.FrameArrived += (sender, arrived) =>
@@ -171,39 +196,54 @@ internal static class WindowsCameras
                 // The measurement above is taken as the frame arrives. The picture is made on another thread from the held
                 // frame, and a frame that comes while it is busy is not shown, so drawing can never delay or drop the
                 // camera's frames (#922).
-                if (preview != null && video.SoftwareBitmap is { } bitmap && clock.Elapsed - lastPreview > TimeSpan.FromMilliseconds(16)
+                if (preview != null && clock.Elapsed - lastPreview > TimeSpan.FromMilliseconds(16)
                     && Interlocked.Exchange(ref previewBusy, 1) == 0)
                 {
-                    lastPreview = clock.Elapsed;
-                    keep = true;
-                    var held = frame;
-                    _ = Task.Run(() =>
+                    // Each read of SoftwareBitmap is a hold of its own on the camera's buffer. It must be disposed, or the
+                    // buffers run out and the camera's frames stall.
+                    var bitmap = video.SoftwareBitmap;
+                    if (bitmap == null)
                     {
-                        try
+                        Volatile.Write(ref previewBusy, 0);
+                    }
+                    else
+                    {
+                        lastPreview = clock.Elapsed;
+                        keep = true;
+                        var held = frame;
+                        _ = Task.Run(() =>
                         {
-                            using var converted = Windows.Graphics.Imaging.SoftwareBitmap.Convert(bitmap, Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, Windows.Graphics.Imaging.BitmapAlphaMode.Ignore);
-                            var pixels = new byte[converted.PixelWidth * converted.PixelHeight * 4];
-                            converted.CopyToBuffer(System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsBuffer(pixels));
-                            // Worked out twice a second, from a copy, so a long run never holds up the camera's frames.
-                            var live = latest;
-                            if (live == null || clock.Elapsed - latestAt >= TimeSpan.FromMilliseconds(CameraFrameAnalysis.LiveEveryMs(times.Count)))
+                            try
                             {
-                                double[] copy;
-                                lock (times)
+                                using var converted = Windows.Graphics.Imaging.SoftwareBitmap.Convert(bitmap, Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, Windows.Graphics.Imaging.BitmapAlphaMode.Ignore);
+                                var size = converted.PixelWidth * converted.PixelHeight * 4;
+                                if (pixels.Length != size)
                                 {
-                                    copy = [.. times];
+                                    pixels = new byte[size];
                                 }
-                                latest = live = CameraFrameAnalysis.Live(copy);
-                                latestAt = clock.Elapsed;
+                                converted.CopyToBuffer(System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsBuffer(pixels));
+                                // Worked out twice a second, from a copy, so a long run never holds up the camera's frames.
+                                var live = latest;
+                                if (live == null || clock.Elapsed - latestAt >= TimeSpan.FromMilliseconds(CameraFrameAnalysis.LiveEveryMs(times.Count)))
+                                {
+                                    double[] copy;
+                                    lock (times)
+                                    {
+                                        copy = [.. times];
+                                    }
+                                    latest = live = CameraFrameAnalysis.Live(copy);
+                                    latestAt = clock.Elapsed;
+                                }
+                                preview(CameraPreview.Shrink(pixels, converted.PixelWidth, converted.PixelHeight, converted.PixelWidth * 4) with { Live = live });
                             }
-                            preview(CameraPreview.Shrink(pixels, converted.PixelWidth, converted.PixelHeight, converted.PixelWidth * 4) with { Live = live });
-                        }
-                        finally
-                        {
-                            held.Dispose();
-                            Volatile.Write(ref previewBusy, 0);
-                        }
-                    });
+                            finally
+                            {
+                                bitmap.Dispose();
+                                held.Dispose();
+                                Volatile.Write(ref previewBusy, 0);
+                            }
+                        });
+                    }
                 }
             }
             }
@@ -236,6 +276,68 @@ internal static class WindowsCameras
             return CameraFrameAnalysis.Analyze(times, width, height) with { Format = wireFormat };
         }
     }
+}
+
+/// <summary>
+/// Keeps Windows from slowing the app down (power throttling, "efficiency mode") while a camera is read: a window that is
+/// covered or in the background otherwise gets less processor, and late frames would look like dropped ones. The Mac side
+/// does the same with an App Nap activity.
+/// </summary>
+[System.Runtime.Versioning.SupportedOSPlatform("windows10.0.17763.0")]
+internal sealed class WindowsFullSpeed : IDisposable
+{
+    private const int ProcessPowerThrottling = 4;
+    private const uint ExecutionSpeedAndTimers = 0x1 | 0x4;
+    private static readonly Lock Gate = new();
+    private static int open;
+
+    public WindowsFullSpeed()
+    {
+        lock (Gate)
+        {
+            if (open++ == 0)
+            {
+                // Control both, state off: never throttled. Windows 10 knows only the first and may refuse the pair.
+                if (!Set(ExecutionSpeedAndTimers))
+                {
+                    Set(0x1);
+                }
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        lock (Gate)
+        {
+            if (--open == 0)
+            {
+                // Back to Windows' own choice.
+                Set(0);
+            }
+        }
+    }
+
+    private static bool Set(uint control)
+    {
+        var state = new State { Version = 1, ControlMask = control, StateMask = 0 };
+        return SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, ref state, System.Runtime.InteropServices.Marshal.SizeOf<State>());
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct State
+    {
+        public uint Version;
+        public uint ControlMask;
+        public uint StateMask;
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern IntPtr GetCurrentProcess();
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool SetProcessInformation(IntPtr process, int informationClass, ref State information, int size);
 }
 #endif
 
