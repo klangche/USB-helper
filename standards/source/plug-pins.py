@@ -1,6 +1,6 @@
 """The two "plug in the socket" diagrams: python3 plug-pins.py writes ../pictures/plug-way-{up,over}.webp (needs Pillow).
 
-Every contact of a USB-C plug keeps its signal colour, toned down; only D+ and D- are at full strength, and B6 and B7 are not
+Every contact of a USB-C plug keeps a hint of its signal colour, nearly gone; only D+ and D- are at full strength, and B6 and B7 are not
 in the plug. "over" is the same plug turned 180 degrees. Colours and layout follow the app's own plug diagrams. The background
 is transparent and the labels are a middle grey, so one picture reads on light and dark."""
 from pathlib import Path
@@ -14,7 +14,8 @@ BOTTOM = [("B1", "GND"), ("B2", "TX+"), ("B3", "TX−"), ("B4", "V+"), ("B5", "V
 NOT_IN_PLUG = {"B6", "B7"}
 COLOUR = {"GND": "#8A919C", "V+": "#E5484D", "CC": "#C98200", "VCONN": "#C98200", "D+": "#2A8CFF", "D−": "#2A8CFF", "SBU": "#8E4EC6"}
 FAST, METAL, CAVITY, TEXT, BRIGHT = "#0E9C7E", "#B9C0C9", "#1B1E24", "#80868F", "#1F7AE0"
-TONED = 0.45
+TONED = 0.14  # almost gone, a hint of the colour left (owner 2026-12-28)
+FAINT = 90  # the other contacts' names, see-through
 
 
 def rgb(value):
@@ -43,7 +44,8 @@ def draw(top, bottom):
         pen.rounded_rectangle([x0 * S, y0 * S, x1 * S, y1 * S], radius * S, **paint)
 
     def text(x, y, value, size, colour):
-        pen.text((x * S, y * S), value, font=font(size), fill=rgb(colour), anchor="mm")
+        fill = rgb(colour) + (255 if colour == BRIGHT else FAINT,)
+        pen.text((x * S, y * S), value, font=font(size), fill=fill, anchor="mm")
 
     box(0, 40, width, 150, 22, fill=METAL)
     box(8, 48, width - 8, 142, 20, fill=CAVITY)
