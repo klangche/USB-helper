@@ -142,6 +142,14 @@ public class StandardsViewTests
             Assert.True(results.IsVisible);
             Assert.NotEmpty(hits.Children);
             Assert.True(box.IsFocused);
+            // A new search starts at the top of its list (owner 2026-12-28).
+            var list = (ScrollViewer)results.Child!;
+            list.Offset = new Vector(0, 100);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(list.Offset.Y > 0);
+            box.Text = "cable";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(0, list.Offset.Y);
             window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
             Assert.False(results.IsVisible);
             var centre = box.TranslatePoint(new Point(20, box.Bounds.Height / 2), window)!.Value;
