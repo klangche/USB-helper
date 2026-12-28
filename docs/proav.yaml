@@ -1,5 +1,5 @@
 title: "USB in pro AV rooms"
-subtitle: "Hub tiers, cables, video and power in BYOD and BYOM installations"
+subtitle: "Hub tiers, plugs, cables and video in BYOD and BYOM installations"
 publisher: "USB-Helper discussion paper"
 
 chapters:
@@ -43,6 +43,18 @@ chapters:
       - [Interactive display, Almost always at least two]
       - ["Videobar, camera, audio device", Often some]
   - lead: ["The laptop is not yours to choose.", "A measured M1 Max allows 6 tiers instead of 7. Design with its built-in hub counted."]
+
+- title: USB standards and plugs
+  blocks:
+  - use: {section: Names, kind: table, match: Re-Renamed}
+    caption: "Old names, new names"
+  - use: {section: USB-C, kind: legend, match: Sideband}
+  - use: {section: USB-C, kind: parts, match: power only}
+    caption: Three kinds of USB-C plug
+  - use: {section: USB-C, kind: parts, match: plug-way-up}
+    caption: A USB-C plug fits both ways up
+  - use: {section: USB-A, kind: parts, match: charging only}
+    caption: USB-A plugs
 
 - title: USB 2.0, USB 3 and USB4
   blocks:
@@ -94,12 +106,15 @@ chapters:
 
 - title: Cables
   blocks:
+  - lead: ["The wrong cable is easy to buy.", "Many people replace a broken USB-C cable with a cheap one, without knowing or caring which kind of cable and which standard is needed."]
   - lead: ["From pro AV experience, not a specification.", "For audio, a USB 2.0 cable often works more reliably than a full-featured USB-C cable, unless that one is very good. Otherwise use the correct cable for the job. Stick with the same cable brand as the dock, from a maker you trust and can easily get hold of."]
   - use: {section: Cable lengths, kind: table, match: Cable}
     caption: Practical passive cable lengths
   - pictures:
       caption: "3D renders, not to scale"
       items: [[usb2, "Twisted pair, USB 2.0"], [full-featured, Shielded pairs], [full-coax, Micro coaxial], [graphene, "Graphene shielding, a construction example"]]
+  - use: {section: E-marker, kind: parts, match: '"emarker"'}
+    caption: The e-marker chip in a plug
   - use: {section: Cable types, kind: lead, match: Longer micro coax}
   - use: {section: Cable types, kind: link, match: purelink.com/blog}
 
@@ -108,11 +123,8 @@ chapters:
   - use: {section: Display, kind: text, match: four fast lanes}
   - use: {section: DisplayLink, kind: lead, match: Two screens}
 
-- title: Power and PD injectors
+- title: PD injectors
   blocks:
-  - text: "Power decides whether one cable is enough. More than 60 W needs a cable with a 5 A e-marker, and more than 100 W Extended Power Range."
-  - use: {section: Power, kind: table, match: Charger}
-    caption: What a USB PD charger offers
   - lead: ["Warning, from pro AV experience.", "PD injectors do not work, and today's ones might break the IC circuit in your laptop. Be careful. USB4 may solve this later, which is our view, but it does not today. The USB specifications define no PD injector."]
 
 - title: Design practice

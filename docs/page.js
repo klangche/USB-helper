@@ -19,6 +19,72 @@ const USB_IF = { typec: 'USB Type-C Cable and Connector 2.5', usb20: 'USB 2.0', 
 const picture = name => DATA ? DATA.pictures[name] : `${RAW}standards/pictures/${name}.webp`;
 const safe = url => /^https:/.test(url) ? url : '#';
 
+const esc = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// The face of a USB-C plug: a metal shell with a row of contacts above and below, as in the app.
+const TOP = [['A12','GND'],['A11','RX+'],['A10','RX−'],['A9','V+'],['A8','SBU'],['A7','D−'],['A6','D+'],['A5','CC'],['A4','V+'],['A3','TX−'],['A2','TX+'],['A1','GND']];
+const BOTTOM = [['B1','GND'],['B2','TX+'],['B3','TX−'],['B4','V+'],['B5','VCONN'],['B6','D+'],['B7','D−'],['B8','SBU'],['B9','V+'],['B10','RX−'],['B11','RX+'],['B12','GND']];
+const SIGNAL = { GND: 'ground', 'V+': 'power', CC: 'setup', VCONN: 'setup', 'D+': 'usb2', 'D−': 'usb2', SBU: 'extra' };
+
+const svg = (w, h, body, label) => {
+  const box = el('div');
+  box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" role="img" aria-label="${esc(label)}">${body}</svg>`;
+  return box.firstChild;
+};
+const word = (x, y, text, size, dim) =>
+  `<text x="${x}" y="${y}" font-size="${size}" font-weight="600" text-anchor="middle" fill="currentColor" opacity="${dim ? .6 : 1}">${esc(text)}</text>`;
+const contact = (x, y, w, h, colour, edge, width = 2) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${colour || '#2C3038'}" stroke="${edge}" stroke-width="${width}"/>`;
+
+function cPlug(has, open = () => false, idle = () => false, label) {
+  let body = '<rect x="0" y="32" width="512" height="106" rx="30" fill="#B9C0C9"/><rect x="8" y="40" width="496" height="90" rx="24" fill="#1B1E24"/>';
+  [[TOP, 46, 25, 12], [BOTTOM, 94, 153, 165]].forEach(([pins, y, nameY, numberY]) => pins.forEach(([pin, name], i) => {
+    const x = 34 + i * 37;
+    const loose = open(pin), used = has(pin);
+    const shown = used || loose || idle(pin);
+    body += word(x + 18.5, nameY, loose ? 'open' : shown ? name : '–', name === 'VCONN' || loose ? 8 : 12, !used || name === 'GND');
+    body += word(x + 18.5, numberY, pin, 8, true);
+    body += contact(x + 5.5, y, 26, 30, used ? COLOURS[SIGNAL[name] || 'usb3'] : null,
+      loose || idle(pin) || used ? '#E7C873' : COLOURS.ground, loose ? 4 : 2);
+  }));
+  return svg(512, 170, body, label);
+}
+
+const POWER = ['A1','A4','A9','A12','B1','B4','B9','B12','A5'];
+const TWO = [...POWER, 'A6','A7','B5'];
+const FULL = [...TWO, 'A2','A3','A8','A10','A11','B2','B3','B8','B10','B11'];
+const usbC = (kind, open = []) => {
+  const set = { 'power only': POWER, 'usb 2.0': TWO, 'full-featured': FULL }[kind];
+  return cPlug(pin => !set || set.includes(pin), pin => open.includes(pin), undefined, `USB-C plug, ${kind}`);
+};
+const socket = way => {
+  const turned = way === 'turned over';
+  const lit = turned ? ['B6','B7'] : ['A6','A7'], waits = turned ? ['A6','A7'] : ['B6','B7'];
+  return cPlug(pin => lit.includes(pin), undefined, pin => waits.includes(pin), `USB-C socket, plug ${way}`);
+};
+
+function usbA(kind) {
+  const data = kind !== 'charging only', fast = kind === 'usb 3';
+  const front = [['4','GND','ground'],['3', data ? 'D+' : '–', data && 'usb2'],['2', data ? 'D−' : '–', data && 'usb2'],['1','V+','power']];
+  const back = [['5','RX−','usb3'],['6','RX+','usb3'],['7','GND','ground'],['8','TX−','usb3'],['9','TX+','usb3']];
+  let body = '<rect x="0" y="18" width="320" height="120" rx="6" fill="#B9C0C9"/><rect x="14" y="32" width="292" height="92" fill="#1B1E24"/>';
+  body += `<rect x="20" y="78" width="280" height="42" fill="${fast ? COLOURS.usb2 : '#2C3038'}"/>`;
+  front.forEach(([pin, name, colour], i) => {
+    body += contact(24 + i * 68 + 11, 84, 42, 30, colour ? COLOURS[colour] : null, colour ? '#E7C873' : COLOURS.ground);
+    body += word(24 + i * 68 + 32, 155, `${pin} ${name}`, 12, name === 'GND');
+  });
+  if (fast) back.forEach(([pin, name, colour], i) => {
+    body += contact(35 + i * 50 + 12, 44, 26, 22, COLOURS[colour], '#E7C873');
+    body += word(35 + i * 50 + 25, 12, `${pin} ${name}`, 11, name === 'GND');
+  });
+  return svg(320, 162, body, `USB-A plug, ${kind}`);
+}
+
+function plug(part) {
+  if (part['usb-c plug']) return usbC(part['usb-c plug'], part['open pins']);
+  if (part['usb-a plug']) return usbA(part['usb-a plug']);
+  return null;
+}
+
 async function read(url) {
   const reply = await fetch(url, { cache: 'no-cache' });
   if (!reply.ok) throw new Error(`${reply.status} ${url}`);
@@ -73,6 +139,7 @@ function paper(text, standards, guide, source, path) {
   const box = part => el('div', { class: 'part' }, el('h4', {}, part.title),
     part.picture ? el('img', { src: picture(part.picture), alt: part.title, width: part.width }) : null,
     part.lanes || part['cable lanes'] ? lanes(part.lanes || part['cable lanes']) : null,
+    plug(part),
     part.note ? el('p', {}, part.note) : null);
 
   // A block of the standards page, taken as it is.
@@ -86,6 +153,9 @@ function paper(text, standards, guide, source, path) {
       case 'lead': { const [[head, rest]] = Object.entries(value); return lead(head, rest); }
       case 'link': { const [[name, href]] = Object.entries(value); return el('p', {}, el('a', { href: safe(href) }, name)); }
       case 'table': return table(value.rows, caption);
+      case 'legend': return el('div', { class: 'legend' }, ...Object.entries(value).map(([name, colour]) =>
+        el('span', {}, el('i', { style: `background:${COLOURS[colour]}` }), name)));
+      case 'heading': return el('h3', {}, value);
       case 'parts': return figure(el('div', { class: 'parts', style: `--n:${Math.min(value['per row'], 2)}` }, ...value.items.map(box)), caption);
       case 'tree': return figure(el('div', { class: 'tree' }, node(value.top), el('div', { class: 'down' }), node(value.middle),
         el('div', { class: 'down' }), el('div', { class: 'below' }, ...value.below.map(node))), caption);
