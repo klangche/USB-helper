@@ -1,5 +1,5 @@
 'use strict';
-// Draws the whitepaper from the database branch itself: proav.yaml, standards/usb-standards.yaml with its pictures,
+// Draws the discussion paper from the database branch itself: proav.yaml, standards/usb-standards.yaml with its pictures,
 // and the newest USB-Helper philosophy. No text of the paper is written here.
 const REPO = 'klangche/USB-helper';
 const RAW = `https://raw.githubusercontent.com/${REPO}/database/`;
@@ -50,7 +50,6 @@ function paper(text, standards, guide, source, path) {
   // A device in the computer's own port is on tier 2 and each hub adds one (base.yaml).
   const numbers = { av, other: limits.recommended, max: limits.max, avHubs: av - 2, otherHubs: limits.recommended - 2, maxHubs: limits.max - 2 };
   const fill = value => String(value).replace(/\{(\w+)\}/g, (all, key) => key in numbers ? numbers[key] : all);
-  const used = new Map(); // links of the sources drawn from, for the reference list
   let tables = 0, figures = 0;
 
   const table = (rows, caption) => {
@@ -82,7 +81,6 @@ function paper(text, standards, guide, source, path) {
     // "parts" may be several blocks in a row; the one holding the match is taken.
     const value = from?.blocks.find(b => kind in b && JSON.stringify(b[kind]).includes(match))?.[kind];
     if (value == null) { console.warn(`Not found: ${section}, ${kind}, ${match}`); return null; }
-    for (const [name, key] of Object.entries(from.sources)) used.set(name, standards.links?.[key] || key);
     switch (kind) {
       case 'text': return el('p', {}, value);
       case 'lead': { const [[head, rest]] = Object.entries(value); return lead(head, rest); }
@@ -109,9 +107,16 @@ function paper(text, standards, guide, source, path) {
         for (let n = 0; n <= limits.max - 2; n++) rows.push([`${n} ${n === 1 ? 'hub' : 'hubs'}`, grade(n + 2), grade(n + 3)]);
         return table(rows, value.caption);
       }
+      case 'tree': return figure(el('div', { class: 'devices' }, ...value.rows.map(([depth, name, tier, live]) => {
+        const mac = tier ? tier + 1 : 0;
+        return el('div', { class: live && mac > av ? 'device over' : 'device', style: `padding-left:${depth * 14}px` },
+          el('span', {}, name), el('b', {}, tier ? `${tier} / ${mac}` : ''));
+      })), value.caption);
+      case 'pictures': return figure(el('div', { class: 'pictures' }, ...value.items.map(([file, name]) =>
+        el('div', {}, el('img', { src: picture(file), alt: name }), el('small', {}, name)))), value.caption);
       case 'link': { const [[name, href]] = Object.entries(value); return el('p', {}, el('a', { href: safe(href) }, name)); }
       case 'rules': return el('div', {},
-        el('pre', {}, ['counts', 'computer_hubs', 'limits'].map(key => excerpt(source, key, 0)).filter(Boolean).join('\n\n')),
+        el('pre', {}, ['limits'].map(key => excerpt(source, key, 0)).filter(Boolean).join('\n\n')),
         el('p', {}, el('a', { href: `https://github.com/${REPO}/blob/database/${path}` },
           `The whole file: ${guide.name} philosophy, signed off ${new Date(guide['signed off'].date).toISOString().slice(0, 10)}`)),
         el('p', {}, el('a', { href: `https://github.com/${REPO}/blob/database/${path.replace(/guides\/.*/, 'base.yaml')}` },
@@ -128,10 +133,10 @@ function paper(text, standards, guide, source, path) {
     el('nav', { 'aria-label': 'Contents' }, el('ol', {}, ...text.chapters.map(c => el('li', {}, el('a', { href: '#' + slug(c.title) }, c.title))))),
     ...chapters,
     el('section', { class: 'refs' }, el('h2', {}, 'USB-IF documents'),
-      el('ul', {}, ...Object.entries(standards.links).filter(([, href]) => href.startsWith('https://www.usb.org/')).map(([key, href]) =>
-        el('li', {}, el('a', { href }, USB_IF[key] || key))))),
+      el('ul', {}, ...Object.entries(standards.links).filter(([key]) => key in USB_IF).map(([key, href]) =>
+        el('li', {}, el('a', { href: safe(href) }, USB_IF[key]))))),
     el('section', { class: 'refs' }, el('h2', {}, 'References'),
-      el('ol', {}, ...[...Object.entries(text.refs), ...used].map(([name, href]) => el('li', {}, el('a', { href: safe(href) }, name))))),
+      el('ol', {}, ...Object.entries(text.refs).map(([name, href]) => el('li', {}, el('a', { href: safe(href) }, name))))),
   ];
 }
 

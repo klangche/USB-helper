@@ -32,6 +32,13 @@ img { display:block; max-width:100%; height:auto; margin:0 auto; }
 .below { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; border-top:1px solid var(--ink); padding-top:10px; }
 pre { padding:12px 14px; background:var(--soft); border:1px solid var(--line); font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; white-space:pre-wrap; }
 .refs { font-size:14px; }
+.devices { font-size:14px; }
+.device { display:flex; justify-content:space-between; gap:10px; padding-block:5px; border-bottom:1px solid var(--line); }
+.device b { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.device.over { color:#c2620c; font-weight:600; }
+.device.over b::after { content:" over"; }
+.pictures { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; text-align:center; }
+.pictures small { color:var(--dim); }
 @media (max-width:560px) {
   .parts { grid-template-columns:1fr; }
   /* Wide tables become one block per row, so nothing ever scrolls sideways. */
