@@ -1,4 +1,5 @@
 using Avalonia;
+using UsbHelper.App.Update;
 using UsbHelper.Detection.MacOS;
 
 namespace UsbHelper.App;
@@ -17,6 +18,14 @@ class Program
         {
             MacAudioDescriptors.HelperPath = Environment.ProcessPath;
         }
+        // One running app per install (#1366): a second start shows the first one's window and ends here, before it would
+        // touch the running one's crash log. A screenshot run is a tool, so it starts beside the app.
+        using var instance = ScreenshotRequest.Parse(args) == null ? SingleInstance.Start(SettingsFolder, Install) : null;
+        if (instance == null && ScreenshotRequest.Parse(args) == null)
+        {
+            return 0;
+        }
+        Instance = instance;
         // The log on disk: a run that ends without reaching the line below is offered as a crash report at the next start.
         var crash = CrashLog.Current = CrashLog.Open();
         AppDomain.CurrentDomain.UnhandledException += (_, e) => crash.Unhandled(e.ExceptionObject);
@@ -24,6 +33,27 @@ class Program
         var code = BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         crash.Clean();
         return code;
+    }
+
+    /// <summary>This run's claim to be the only one of its install; null in a screenshot run.</summary>
+    internal static SingleInstance? Instance { get; private set; }
+
+    internal static string SettingsFolder => Path.GetDirectoryName(Settings.SettingsFile.Default.Path)!;
+
+    // An AppImage runs from a new mount each time, so there the file itself is the install. On macOS it is the bundle, not
+    // the folder of the chip in use: a start under Rosetta is the same app.
+    internal static string Install => LinuxInstall.AppImage
+        ?? (OperatingSystem.IsMacOS() ? MacOsInstall.Bundle(AppContext.BaseDirectory) : null)
+        ?? AppContext.BaseDirectory;
+
+    // "Restart": the new process must be able to claim the install while this one is still here.
+    internal static void ReleaseInstance() => Instance?.Dispose();
+
+    // The restart failed, so this run stays: claim the install again.
+    internal static void ReclaimInstance(Action show)
+    {
+        Instance = SingleInstance.Start(SettingsFolder, Install);
+        Instance?.OnShow(show);
     }
 
     // Also used by the Avalonia designer.
