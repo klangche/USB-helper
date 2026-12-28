@@ -117,6 +117,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 {
                     update.MayClose = ConfirmExitTests;
                 }
+                viewModel.Log.ClearedByUser += Frames.Clear;
                 viewModel.PropertyChanged += (_, e) =>
                 {
                     if (e.PropertyName == nameof(MainViewModel.OverallText) && BackdropLayer.IsVisible)
@@ -706,6 +707,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
         if (DataContext is MainViewModel viewModel && await new RefreshWindow().ShowDialog<bool?>(this) is { } clearLog)
         {
+            Frames.Clear();
             viewModel.RequestRefresh(clearLog);
         }
     }

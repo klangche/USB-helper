@@ -25,7 +25,14 @@ public sealed class LogViewModel
     public Action<string>? Did { get; set; }
 
     /// <summary>Empties the log, as a refresh that clears it does; the entries are logged again as they happen.</summary>
-    public void Clear() => log.Clear();
+    public void Clear()
+    {
+        log.Clear();
+        ClearedByUser?.Invoke();
+    }
+
+    /// <summary>The Clear button was pressed; the app's own clearing does not raise it.</summary>
+    public event Action? ClearedByUser;
 
     /// <summary>The log was written to a file: from the menu, the log window or the session popup alike (#714).</summary>
     public void Saved() => Did?.Invoke(Strings.DidSavedLog);

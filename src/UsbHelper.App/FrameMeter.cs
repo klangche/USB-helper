@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
+using Avalonia.Rendering;
 using Avalonia.Threading;
 using UsbHelper.App.Resources;
 
@@ -10,8 +11,8 @@ namespace UsbHelper.App;
 
 /// <summary>
 /// The hidden frame-time overlay (Ctrl+Shift+F, Cmd+Shift+F on macOS): frames per second and the longest gap between two
-/// frames as the UI thread sees them, which is what the animations get, and a graph of the worst gap in each kept second.
-/// Avalonia's own time graphs are not used: they forget everything when hidden.
+/// frames as the UI thread sees them, which is what the animations get, plus Avalonia's own layout and render time graphs.
+/// Hiding takes the graphs off the screen without turning them off, so they are never emptied by it.
 /// Measuring runs while it is shown and for 15 minutes after it is hidden; showing it again in that time goes on with the
 /// same run. Saving the data stops it too. A stopped run can be saved for 5 more minutes and is then deleted. The last hour
 /// is kept, one row a second, with a summary of the whole run. A failure turns the overlay off and stops measuring instead
@@ -20,7 +21,6 @@ namespace UsbHelper.App;
 internal sealed class FrameMeter(Window window, Panel host, Action<Exception> failed)
 {
     private const int KeptSeconds = 3600;
-    private const int GraphedSeconds = 300;
     private static readonly TimeSpan AfterHidden = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan AfterStopped = TimeSpan.FromMinutes(5);
 
@@ -42,7 +42,6 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
 
     private readonly Queue<(TimeSpan At, double Gap)> gaps = new();
     private readonly TextBlock text = new() { Foreground = Brushes.White, FontSize = 14 };
-    private FrameGraph? graph;
     private Border? box;
     private bool minimized; // since the last frame
     private DispatcherTimer? countdown;
@@ -54,9 +53,6 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
     internal bool Shown => box != null;
 
     internal string Text => text.Text ?? "";
-
-    /// <summary>What the graph draws, oldest first: the worst gap of each kept second, in ms.</summary>
-    internal IEnumerable<double> Graphed => rows.TakeLast(GraphedSeconds).Select(row => row.Worst);
 
     internal bool Measuring => measuring;
 
@@ -101,6 +97,7 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
         Dispatcher.UIThread.UnhandledException -= Unhandled;
         window.PropertyChanged -= Minimized;
         Remove();
+        window.RendererDiagnostics.DebugOverlays = RendererDebugOverlays.None;
         if (last is { } at)
         {
             Close(at);
@@ -130,6 +127,35 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
         {
             Delete();
             Changed?.Invoke();
+        }
+    }
+
+    /// <summary>The person pressed Refresh or cleared the log: everything measured is gone. A shown display starts over
+    /// from zero; a hidden or stopped run ends.</summary>
+    internal void Clear()
+    {
+        try
+        {
+            if (Shown)
+            {
+                Delete();
+                started = TimeOnly.FromDateTime(DateTime.Now);
+                OverlayGraphs.Empty(window);
+            }
+            else
+            {
+                if (measuring)
+                {
+                    Stop();
+                }
+                countdown?.Stop();
+                Delete();
+            }
+            Changed?.Invoke();
+        }
+        catch (Exception e)
+        {
+            Fail(e);
         }
     }
 
@@ -167,13 +193,13 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
         minimized |= e.Property == Window.WindowStateProperty
             && (window.WindowState == WindowState.Minimized || Equals(e.OldValue, WindowState.Minimized));
 
-    // The text and graph are used again by the next box, and a control can only have one parent: the old box lets go of them.
+    // The text is used again by the next box, and a control can only have one parent: the old box lets go of it.
     private void Remove()
     {
         if (box != null)
         {
             host.Children.Remove(box);
-            ((StackPanel)box.Child!).Children.Clear();
+            box.Child = null;
             box = null;
         }
     }
@@ -191,6 +217,7 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
         {
             Dispatcher.UIThread.UnhandledException -= Unhandled;
             Remove();
+            OverlayGraphs.Show(window, false);
             CountDown(AfterHidden);
             return;
         }
@@ -201,19 +228,9 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
             Delete(); // A stopped run is not carried on: this is a new one.
             Changed?.Invoke();
         }
-        graph ??= new FrameGraph(rows) { Width = GraphedSeconds, Height = 48 };
         box = new Border
         {
-            Child = new StackPanel
-            {
-                Spacing = 4,
-                Children =
-                {
-                    text,
-                    graph,
-                    new TextBlock { Text = Strings.FrameGraphCaption, Foreground = Brushes.White, FontSize = 11, Opacity = 0.7 },
-                },
-            },
+            Child = text,
             Background = new SolidColorBrush(Color.Parse("#CC000000")),
             Padding = new Thickness(8, 4),
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
@@ -221,7 +238,8 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
             IsHitTestVisible = false,
         };
         host.Children.Add(box);
-        graph.InvalidateVisual();
+        window.RendererDiagnostics.DebugOverlays = RendererDebugOverlays.LayoutTimeGraph | RendererDebugOverlays.RenderTimeGraph;
+        OverlayGraphs.Show(window, true);
         if (!measuring)
         {
             measuring = true;
@@ -315,7 +333,6 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
         }
         second.Clear();
         secondStart = null;
-        graph?.InvalidateVisual();
         Changed?.Invoke();
     }
 
@@ -335,26 +352,6 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
             ? line + "\n" + string.Format(CultureInfo.InvariantCulture, Strings.FrameRateSummary,
                 Math.Round(activeFrames / activeSeconds), Math.Round(lowest), Math.Round(worst))
             : line;
-    }
-
-    /// <summary>One bar a second, newest at the right: its height is the worst gap, full from 100 ms. Orange is a dropped
-    /// frame, red a stall of a quarter second or more, grey a second it was minimized.</summary>
-    private sealed class FrameGraph(Queue<(TimeOnly Time, double Fps, double Worst, string State)> rows) : Control
-    {
-        public override void Render(DrawingContext context)
-        {
-            context.FillRectangle(new SolidColorBrush(Color.Parse("#33FFFFFF")), new Rect(0, Bounds.Height - 1, Bounds.Width, 1));
-            var x = Bounds.Width - Math.Min(rows.Count, GraphedSeconds);
-            foreach (var row in rows.TakeLast(GraphedSeconds))
-            {
-                var height = Math.Max(1, Math.Min(row.Worst, 100) / 100 * Bounds.Height);
-                var brush = row.State == "minimized" ? Brushes.Gray
-                    : row.Worst >= 250 ? Brushes.Red
-                    : row.Worst > 34 ? Brushes.Orange
-                    : Brushes.LightGreen;
-                context.FillRectangle(brush, new Rect(x++, Bounds.Height - height, 1, height));
-            }
-        }
     }
 
     /// <summary>The kept rows as CSV. It names the app's version and the operating system, nothing about the person or computer.</summary>
