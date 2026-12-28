@@ -327,7 +327,7 @@ sections:
   - parts:
       per row: 1
       items:
-      - {title: Triple-shielded graphene, picture: graphene, width: 720}
+      - {title: Triple graphene shielding, picture: graphene, width: 720}
   - text: Power only is allowed only on a cable fixed to a device that is not a charger. Twisted pair is a USB 2.0 cable.
   - text: "The last three are ways to build a full-featured cable. The graphene one is a construction example: each coax has a graphene shield, each pair a second one and the whole cable a third, with no metal shield drawn."
   - heading: How a pair of wires is built
@@ -551,7 +551,7 @@ sections:
 
 - group: About this page
   name: Versions
-  title: Page version 1.6, 28 December 2026
+  title: Page version 1.7, 28 December 2026
   sources:
     The page history: database
   blocks:
@@ -560,6 +560,7 @@ sections:
       columns: "*,5*"
       rows:
       - [Version, What changed]
+      - [1.7, "New title on the graphene cable picture"]
       - [1.6, "USB PD table: what the cable has to support at each level"]
       - [1.5, "Names table: the year each speed came, under the speed; years otherwise only for the renamings"]
       - [1.4, "Each name with its year, the names for the box, narrower Lanes column"]
