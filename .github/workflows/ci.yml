@@ -86,8 +86,8 @@ jobs:
           # The same layout as release.yml: no .pdb files (#122), USB-helper.exe next to app.
           New-Item -ItemType Directory win-x64/app | Out-Null
           Copy-Item publish/* win-x64/app -Recurse -Exclude *.pdb
-          . release/vc-runtime.ps1
-          Copy-VcRuntime win-x64/app
+          . release/build-miniaudio.ps1
+          Build-Miniaudio win-x64/app
           Copy-Item starter/USB-helper.exe win-x64
 
       - uses: actions/upload-artifact@v7
