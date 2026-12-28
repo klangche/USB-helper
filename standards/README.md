@@ -65,6 +65,7 @@ A new kind of drawing needs code in the app.
   - `archive/`: every earlier version of the pictures, dated. The page does not show them.
   - `cable-render.py` draws every picture from 3D parts shared by all of them. From the root of this branch, with
     Python 3.11: `pip install bpy==5.0.1 numpy pillow && python standards/source/cable-render.py`
+  - `plug-pins.py` draws the two "plug in the socket" diagrams (`plug-way-up`, `plug-way-over`): `python standards/source/plug-pins.py`, needs Pillow.
     (`--only NAME`, `--draft`).
 
 The drawn plug and USB4 diagrams are code in the app (`StandardsView.axaml.cs` on `dev`). The source links are under
