@@ -97,6 +97,32 @@ public class CalmerWindowTests
         Assert.Contains(window.BusCountsRows, row => row.DeepestTier == $"{rawDeepest}+1");
     }
 
+    // Owner 2026-12-28: a measured computer with no hubs of its own, or with none it can read, never takes the ticked
+    // systems' own "+1" away, and the HOST line does not call their hubs "reported".
+    [Theory]
+    [InlineData("windows-intel", 7)] // Measured: none (a virtual machine, a PC without a built-in hub).
+    [InlineData("linux-arm", null)] // Not reported.
+    public void MeasuringTheComputerKeepsTheTickedSystemsHubs(string platform, int? tierLimit)
+    {
+        var files = EmbeddedDatabase.Files();
+        var database = DatabaseFormats.Read(files.Keys.Max(), files[files.Keys.Max()]);
+        var window = new MainViewModel(database, [], new ComputerIdentity("", "", Platform: platform), () => Monitors);
+        foreach (var option in window.OperatingSystems)
+        {
+            option.IsChecked = option.Profile.Id == "macos-apple-silicon";
+        }
+        window.Load([Desk[0] with { TierLimit = tierLimit }]);
+        var ticked = Flat(window.Roots[0]).Where(row => row.Tier != null).ToDictionary(row => row.Id, row => row.TierText);
+        Assert.All(ticked.Values, text => Assert.Contains("+1", text, StringComparison.Ordinal));
+
+        window.IncludeThisComputer = true;
+        var measured = Flat(window.Roots[0]).Where(row => row.Tier != null).ToList();
+
+        Assert.All(measured, row => Assert.Equal(ticked[row.Id], row.TierText));
+        Assert.Contains("+1", window.Roots[0].CountsTail, StringComparison.Ordinal);
+        Assert.Equal("HOST - This computer +1 Tier", window.Roots[0].RowText);
+    }
+
     // Controllers that measure different hidden hubs: no single number holds for every tier, so none is named.
     [Fact]
     public void ControllersThatDisagreeNameNoHiddenHubs()

@@ -1939,32 +1939,44 @@ public sealed class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// How many tiers the computer's own hubs add in front of a row, for the tier bar's second, dotted bar: this computer's hubs
-    /// on its real path when it is measured, else the most built-in hubs of a simulated laptop that is ticked; 0 for none.
+    /// How many tiers the computer's own hubs add in front of a row, for the tier bar's second, dotted bar: the most that any
+    /// system in the verdict counts there. A measured computer is one more system beside the ticked ones and never takes their
+    /// place; 0 for none.
     /// </summary>
     private Func<string, int> ComputerHubsFunc(IReadOnlyList<UsbNode> judged)
     {
-        if (MeasuringComputer)
-        {
-            var paths = TopologyCounts.Paths(judged, marks);
-            return id => paths.TryGetValue(id, out var path) ? path.ComputerHubs.Count : 0;
-        }
+        var here = ThisComputerProfile;
         // A ticked system counts its own hubs in its verdict, so the tree shows them too: a simulated laptop's built-in hubs, or the
-        // hubs its chip's file gives (the strictest of the ticked ones).
-        var simulated = Checked
+        // hubs its chip's file gives (the strictest of the ticked ones). A ticked system that is this computer counts what this
+        // computer measures, below.
+        var ticked = Checked
+            .Where(option => option.Laptop != null || here == null || here.Platform.Length == 0
+                || option.Profile.Platform != here.Platform || option.Profile.Chip != here.Chip)
             .Select(option => option.Laptop?.BuiltInHubs ?? ChipHubs(option.Profile))
             .DefaultIfEmpty(0).Max();
-        return _ => simulated;
+        if (!MeasuringComputer)
+        {
+            return _ => ticked;
+        }
+        var paths = TopologyCounts.Paths(judged, marks);
+        // What cannot be read is not 0: this computer then counts its database value, as its verdict does.
+        var database = here == null ? 0 : ChipHubs(here);
+        return id => Math.Max(ticked, !paths.TryGetValue(id, out var path) ? 0
+            : path.ComputerHubs.Count > 0 || path.ComputerHubsMeasured ? path.ComputerHubs.Count
+            : database);
     }
 
     private static int ChipHubs(ResolvedProfile profile) => profile.Find("computer_hubs") is { } value
         ? (int)(value.Kind == ValueKind.Mapping ? value.Fields.Values.Select(each => each.Scalar as long?).Max() ?? 0 : value.Scalar as long? ?? 0)
         : 0;
 
+    private int MeasuredHubs(IReadOnlyList<UsbNode> judged) =>
+        TopologyCounts.Paths(judged, marks).Values.Select(path => path.ComputerHubs.Count).DefaultIfEmpty(0).Max();
+
     /// <summary>
     /// The HOST line (owner 2026-12-26): what the tree is, and the tiers the computer adds in front of it ("+1 Tier"), if any.
     /// </summary>
-    private static string HostModeText(int simulated, bool measuring, int added)
+    private static string HostModeText(int simulated, bool measuring, int added, int reported)
     {
         var text = simulated == 0 ? (measuring ? Strings.HostModeThis : added > 0 ? Strings.HostModeRawAdds : Strings.HostModeRaw)
             : measuring ? Strings.HostModeMixed
@@ -1974,7 +1986,8 @@ public sealed class MainViewModel : ObservableObject
             return text;
         }
         text = string.Format(CultureInfo.CurrentCulture, added == 1 ? Strings.HostTier : Strings.HostTiers, text, added);
-        return simulated == 0 && measuring ? string.Format(CultureInfo.CurrentCulture, Strings.HostReported, text) : text;
+        // "reported" only when this computer itself reports that many; a ticked system or the database may add more.
+        return simulated == 0 && measuring && reported >= added ? string.Format(CultureInfo.CurrentCulture, Strings.HostReported, text) : text;
     }
 
     /// <summary>The raw tree's hover: what each ticked system adds; null when none does.</summary>
@@ -2891,7 +2904,7 @@ public sealed class MainViewModel : ObservableObject
         // The number is what the rows show, so the HOST line can never disagree with them; collapsed rows count too.
         var added = Flat(Roots[0]).Max(row => row.BarWithComputer - row.Tier) ?? 0;
         Roots[0].SetHostMode(
-            IsViewing ? string.Format(CultureInfo.CurrentCulture, Strings.HostModeFile, ViewingText) : HostModeText(simulated, MeasuringComputer, added),
+            IsViewing ? string.Format(CultureInfo.CurrentCulture, Strings.HostModeFile, ViewingText) : HostModeText(simulated, MeasuringComputer, added, MeasuringComputer ? MeasuredHubs(judged) : 0),
             simulated > 0,
             simulated == 0 && !MeasuringComputer ? AddsTip(Checked.Select(option => (option.ChipLabel, ChipHubs(option.Profile)))) : null);
         foreach (var row in Flat(Roots[0]).Where(row => row.KindSymbol != null && row.DeviceKind != UsbDeviceKind.Neither))
