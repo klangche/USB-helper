@@ -89,6 +89,11 @@ internal static class WindowsCameras
     {
         var found = await Windows.Devices.Enumeration.DeviceInformation.FindAllAsync(Windows.Devices.Enumeration.DeviceClass.VideoCapture);
         var cameras = new List<CameraDevice>();
+        // A camera that was unplugged is read again when it comes back.
+        foreach (var gone in Profiles.Keys.Where(id => found.All(device => device.Id != id)).ToList())
+        {
+            Profiles.TryRemove(gone, out _);
+        }
         foreach (var device in found)
         {
             // Read once per camera: the watch for plugged devices lists them every few seconds, and asking the driver for
@@ -99,6 +104,7 @@ internal static class WindowsCameras
                 continue;
             }
             var modes = new List<CameraMode>();
+            var read = true;
             try
             {
                 // The known profiles are read from the driver's list; the camera is not opened.
@@ -112,10 +118,14 @@ internal static class WindowsCameras
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                // No profile list for this camera: it is still listed, with no sizes.
+                // No profile list for this camera: it is still listed, with no sizes, and asked again next time.
+                read = false;
             }
             var summary = CameraDevice.Summarize(modes);
-            Profiles[device.Id] = summary;
+            if (read)
+            {
+                Profiles[device.Id] = summary;
+            }
             cameras.Add(new CameraDevice(device.Name, summary, device.Id));
         }
         return cameras;

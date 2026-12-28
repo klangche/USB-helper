@@ -1573,7 +1573,7 @@ public sealed class AvTestsViewModel : ObservableObject
         foreach (var device in found)
         {
             // The open camera, listed unchanged, stays the same one: a refresh must not reopen it and restart its numbers.
-            var same = !CameraLost && chosenCamera is { } open && open.Name == device.Name && open.Id == device.Id && open.Modes.SequenceEqual(device.Modes);
+            var same = chosenCamera is { } open && open.Name == device.Name && open.Id == device.Id && open.Modes.SequenceEqual(device.Modes);
             Cameras.Add(same ? chosenCamera! : device);
         }
         OnPropertyChanged(nameof(NoPictureText));
@@ -1816,7 +1816,6 @@ public sealed class AvTestsViewModel : ObservableObject
     /// <summary>Runs the ticked tests one after the other; each line it would log goes to <paramref name="note"/>.</summary>
     public async Task RunAsync(Action<string> note, CancellationToken cancel, bool another = false)
     {
-        ForgetLost();
         running = true;
         listening?.Cancel();
         listening = null;
@@ -1906,7 +1905,12 @@ public sealed class AvTestsViewModel : ObservableObject
     private readonly HashSet<string> described = [];
 
     /// <summary>A new test starts: each camera's sizes are said once again.</summary>
-    public void NewTest() => described.Clear();
+    public void NewTest()
+    {
+        // A new run starts clean; its rounds keep a loss reported.
+        ForgetLost();
+        described.Clear();
+    }
 
     /// <summary>The line in <see cref="CameraText"/> that lists the camera's sizes, the same in every round.</summary>
     public string CameraDescription { get; private set; } = "";
