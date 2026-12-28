@@ -106,7 +106,7 @@ chapters:
 
 - title: Cables
   blocks:
-  - lead: ["The wrong cable is easy to buy.", "Many people replace a broken USB-C cable with a cheap one, without knowing or caring which kind of cable and which standard is needed."]
+  - lead: ["The wrong cable is easy to buy.", "Many people replace a broken USB-C cable with a cheap one, without knowing or caring which kind of cable and which standard is needed. Many times the replacement is only a USB 2.0 cable, or even worse a charging cable. The USB-C specification defines no charging-only cable, but that does not tell you what is in the box."]
   - lead: ["From pro AV experience, not a specification.", "For audio, a USB 2.0 cable often works more reliably than a full-featured USB-C cable, unless that one is very good. Otherwise use the correct cable for the job. Stick with the same cable brand as the dock, from a maker you trust and can easily get hold of."]
   - use: {section: Cable lengths, kind: table, match: Cable}
     caption: Practical passive cable lengths
