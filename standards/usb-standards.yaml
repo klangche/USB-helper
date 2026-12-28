@@ -36,9 +36,6 @@ sections:
     USB4: usb4
     USB Type-C 2.5: typec
   blocks:
-  - text: Page version 1.2, 28 December 2026.
-  - link:
-      "Earlier versions and what changed": https://github.com/klangche/USB-helper/blob/database/standards/VERSIONS.md
   - table:
       columns: "*,2*,*,*,2*,*,*"
       rows:
@@ -522,3 +519,21 @@ sections:
         note: "It takes power from a charger and feeds the computer. It adds at least one USB hub, so it costs at least one USB tier. Its USB-C ports pass video on only if the maker built that in: a USB4 hub or dock must, and on USB 2.0 and USB 3 docks it is very rare (pro AV experience)."
   - lead:
       "What happens to video:": "a USB 2.0 or USB 3 hub does not pass DisplayPort Alt Mode on. A hub or dock can still give a screen: with its own output (DisplayPort Alt Mode or DisplayLink), or through a USB4 DisplayPort tunnel."
+
+- group: About this page
+  name: Versions
+  title: Page version 1.3, 28 December 2026
+  sources:
+    The page history: database
+  blocks:
+  - text: What changed in the page's text, tables and pictures, newest first.
+  - table:
+      columns: "*,5*"
+      rows:
+      - [Version, What changed]
+      - [1.3, "The version and this list moved to the bottom of the page"]
+      - [1.2, "Plug-way diagrams: only D+ and D- stand out"]
+      - [1.1, "Lanes and the USB 3 names; e-marker rating, PPS and PD versions; cable, micro coax and hub video wording; new plug-way diagrams"]
+      - [1.0, "First numbered version"]
+  - link:
+      "Open an earlier version": https://github.com/klangche/USB-helper/blob/database/standards/VERSIONS.md

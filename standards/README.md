@@ -73,5 +73,6 @@ The drawn plug and USB4 diagrams are code in the app (`StandardsView.axaml.cs` o
 
 ## Versions
 
-Every content change raises the number in the "Page version" line and adds a row to `VERSIONS.md`. In the row before it,
+Every content change raises the number in the title of the last section ("Versions"), adds a row to its table and one
+to `VERSIONS.md`. In the row before it,
 change the "current" link to the commit that held that version (`tree/<commit>/standards`).
