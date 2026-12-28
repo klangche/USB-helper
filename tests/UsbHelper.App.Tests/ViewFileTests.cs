@@ -81,6 +81,20 @@ public class ViewFileTests
     }
 
     [Fact]
+    public void WithoutThisComputerAViewedFilesReportNamesNoComputer()
+    {
+        var other = NewViewModel(new ComputerIdentity("Other Inc.", "Model X", Platform: "os-p"));
+        other.Load([Controller("FILE")]);
+        var live = NewViewModel(new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: "os-p"));
+        live.Load([Controller("LIVE")]);
+        live.OpenFile("other.json", Json(other));
+        live.IncludeThisComputer = false;
+
+        Assert.DoesNotContain("Model X", TreeText.Render(live.Roots[0]), StringComparison.Ordinal);
+        Assert.DoesNotContain("Model X", live.Report(DateTime.Now, null, null, "0").Tree[0].Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ABrokenFileChangesNothing()
     {
         var live = NewViewModel(new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: "os-p"));
