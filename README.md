@@ -16,7 +16,7 @@ v3/                  the files for apps that read database format 3 (schema_vers
 `standards/` holds the app's USB standards page: one file, its pictures and how they are made. Edit it with
 [standards/README.md](standards/README.md). This branch is never removed by the weekly branch cleanup.
 
-`docs/` is the public web guide for pro AV. It draws itself from `standards/`, the newest USB-Helper philosophy and
+`docs/` is the public web whitepaper for pro AV. It draws itself from `standards/`, the newest USB-Helper philosophy and
 `docs/proav.yaml`, so there is no second copy to keep in step.
 
 ## Changing a file

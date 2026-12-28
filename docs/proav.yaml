@@ -1,28 +1,82 @@
-# The pro AV part of the web guide. The numbers in {braces} are read from the newest USB-Helper philosophy
-# (v6/guides/usb-helper-*.yaml), so the page and the app always agree.
-title: "In pro AV: never go past these"
-table:
-  - [What, Never go past]
-  - [Cameras and audio, "{av} USB tiers"]
-  - [Everything else, "{other} USB tiers"]
-  - [Anything, "{max} USB tiers, the USB limit (at most 5 hubs)"]
-because:
-  - ["Live cannot wait:", "isochronous transfers, made for live sound and video, do not send a damaged packet again. USB audio devices use them. (USB 2.0, sections 5.6 and 5.8)"]
-  - ["You do not choose the laptop:", "its own hubs count inside the {av}. M-series Macs have one, and a measured M1 Max reports a limit of 6 tiers instead of 7. Plan the room with that hub counted."]
-  - ["Every box costs:", "a hub or dock adds at least one USB hub, so at least one tier."]
-note: "{av} and {other} are USB-Helper's own numbers, not from a specification. {max} is the USB 2.0 specification (section 4.1.1). USB-Helper warns above {av} tiers for cameras and audio and above {other} for other devices, and shows a fault above {max}."
-hero: "What fits between the laptop and the camera, and why."
-stats:
-  - ["{av}", "USB tiers for cameras and audio"]
-  - ["{other}", "USB tiers for everything else"]
-  - ["{max}", "USB tiers, never more"]
-try:
-  title: "Try your room"
-  text: "A device in the computer's own port is on tier 2. Every hub adds one. Docks, extenders and screens can hold several hubs."
-  hubs: "Hubs between the computer and the device"
-  laptop: "The laptop has a hub of its own (M-series Mac)"
-  levels: { ok: "Within", warn: "Warning", fault: "Fault" }
-rules:
-  title: "The rules, straight from the file"
-  text: "USB-Helper judges from this file. What you see here is read from it as the page opens."
-  link: "Open the whole file on GitHub"
+# The pro AV whitepaper. Its own words are here. Tables and figures marked "use" are read from
+# standards/usb-standards.yaml, and {av}, {other}, {max} from the newest USB-Helper philosophy, so they stay true.
+title: "USB in pro AV rooms"
+subtitle: "Hub tiers, cables, video and power in BYOD and BYOM installations"
+publisher: "USB-Helper whitepaper"
+
+chapters:
+- title: Summary
+  blocks:
+  - text: "A meeting room is built once, but the laptops plugged into it change every day. This paper sets the limits to design to, and says which of them come from the USB specification and which are USB-Helper's own."
+  - table:
+      caption: Design limits
+      rows:
+      - [Device, Highest tier, "Most hubs on the way, the computer's own included"]
+      - [Cameras and audio, "{av}", "{avHubs}"]
+      - [Other USB devices, "{other}", "{otherHubs}"]
+      - [USB specification limit, "{max}", "{maxHubs}"]
+  - text: "{av} and {other} are USB-Helper's own numbers, not from a specification. {max} is the limit of USB 2.0, section 4.1.1. The computer's own hubs are part of the count."
+
+- title: How tiers are counted
+  blocks:
+  - text: "The computer's root hub is tier 1. A device plugged into the computer's own port is on tier 2, and every hub on the way adds one. A hub inside a dock, an extender, a screen or the computer itself counts the same as a separate hub."
+  - tiers:
+      caption: Tier of a camera or audio device
+      head: [Hubs outside the computer, No built-in hub, One built-in hub]
+  - lead: ["The laptop is not yours to choose.", "M-series Macs have a hub of their own, and a measured M1 Max reports a limit of 6 tiers instead of 7. Design the room with that hub counted."]
+
+- title: Where hubs come from
+  blocks:
+  - use: {section: USB4, kind: table, match: Counts as a USB tier}
+    caption: Hubs, docks and USB4
+  - use: {section: USB4, kind: tree, match: host USB4 router}
+    caption: How a USB4 setup connects
+  - text: "Count every box in the chain. A hub or dock adds at least one USB hub, so at least one tier."
+
+- title: Live sound and picture
+  blocks:
+  - text: "USB audio devices send sound in isochronous transfers, made for live sound and video. A damaged packet is not sent again."
+  - use: {section: Audio, kind: table, match: Isochronous}
+    caption: Two ways to send data
+
+- title: Cables
+  blocks:
+  - use: {section: Cable lengths, kind: table, match: Cable}
+    caption: Practical passive cable lengths
+  - use: {section: Cable lengths, kind: text, match: practical lengths}
+  - use: {section: Cable types, kind: lead, match: pro AV experience}
+  - use: {section: Cable types, kind: parts, match: full-coax}
+    caption: A micro coaxial USB-C cable (3D render, not to scale)
+  - use: {section: Cable types, kind: lead, match: Longer micro coax}
+  - use: {section: Cable types, kind: link, match: manufacturer}
+
+- title: Video over USB-C
+  blocks:
+  - use: {section: Display, kind: text, match: four fast lanes}
+  - use: {section: Display, kind: parts, match: two lanes}
+    caption: What is left for USB
+  - use: {section: DisplayLink, kind: table, match: DisplayLink}
+    caption: DisplayPort Alt Mode and DisplayLink
+  - use: {section: DisplayLink, kind: lead, match: Two screens}
+
+- title: Power and PD injectors
+  blocks:
+  - use: {section: Power, kind: table, match: Charger}
+    caption: What a USB PD charger offers
+  - use: {section: PD injectors, kind: text, match: defines no PD injector}
+  - use: {section: PD injectors, kind: parts, match: Charge-Through}
+    caption: Four ways to add power in the middle
+  - use: {section: PD injectors, kind: lead, match: happens to video}
+
+- title: Design practice
+  blocks:
+  - list:
+    - "Draw the whole USB path for each device, and count every hub, the ones inside products too."
+    - "Keep cameras and audio at tier {av} or lower, and everything else at {other} or lower."
+    - "Count a built-in hub in the laptop, also when the laptops you plan for have none."
+    - "Measure the finished room with the computers it will be used with. USB-Helper shows the tree and the tier of every device."
+
+- title: The rule file
+  blocks:
+  - text: "USB-Helper judges from a public file, signed off and dated. These are its limits for cameras and audio, as the file has them. 5 and 7 are its limits for every other device."
+  - rules: {}
