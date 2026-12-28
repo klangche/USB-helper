@@ -65,10 +65,9 @@ public static class ReportPdf
         TestsRun(layout, model);
         Findings(layout, model);
 
-        var computer = string.Join(" ", new[] { model.Computer.Manufacturer, model.Computer.Model }.OfType<string>());
         var metadata = SKDocumentPdfMetadata.Default;
-        metadata.Title = string.Format(CultureInfo.InvariantCulture, Strings.ReportPdfTitle,
-            model.RoomName ?? (computer.Length > 0 ? computer : Strings.UnknownValue));
+        var subject = model.RoomName ?? (model.ThisComputerCompared ? model.ComputerName ?? Strings.UnknownValue : null);
+        metadata.Title = subject == null ? Strings.ReportTitle : string.Format(CultureInfo.InvariantCulture, Strings.ReportPdfTitle, subject);
         metadata.Author = model.CompanyName;
         metadata.Creator = string.Format(CultureInfo.InvariantCulture, Strings.ReportCreator, model.AppVersion);
         metadata.Creation = model.Created;
@@ -175,25 +174,29 @@ public static class ReportPdf
     private static void Summary(ReportLayout layout, ReportModel model)
     {
         Heading(layout, Strings.ReportSummary, 150);
-        var computer = string.Join(" ", new[] { model.Computer.Manufacturer, model.Computer.Model }.OfType<string>());
         var profiles = model.Profiles.Select(profile => profile.Label).ToList();
         var left = ReportLayout.X(1);
         var right = ReportLayout.X(8);
         var details = model.ComputerDetails.Count * BodyLine;
-        var height = Math.Max(30 + 34 + details + profiles.Count * BodyLine, 76);
+        // The computer's name and details only when it is compared; else the checked profiles start at the top.
+        var block = model.ThisComputerCompared ? 38 + details : 0;
+        var height = Math.Max(26 + block + profiles.Count * BodyLine, 76);
         layout.Place(height, (canvas, top) =>
         {
-            Caption.Draw(canvas, Strings.ReportComputer, left, top + 8);
-            new TextStyle(ReportFace.Medium, 11, Ink).Draw(canvas, computer.Length > 0 ? computer : Strings.UnknownValue, left, top + 24);
-            // #538: machine name, operating system and chip, and the profile used, under the computer.
-            var detailY = top + 38;
-            foreach (var detail in model.ComputerDetails)
+            if (model.ThisComputerCompared)
             {
-                Body.Draw(canvas, detail, left, detailY);
-                detailY += BodyLine;
+                Caption.Draw(canvas, Strings.ReportComputer, left, top + 8);
+                new TextStyle(ReportFace.Medium, 11, Ink).Draw(canvas, model.ComputerName ?? Strings.UnknownValue, left, top + 24);
+                // #538: machine name, operating system and chip, and the profile used, under the computer.
+                var detailY = top + 38;
+                foreach (var detail in model.ComputerDetails)
+                {
+                    Body.Draw(canvas, detail, left, detailY);
+                    detailY += BodyLine;
+                }
             }
-            Caption.Draw(canvas, Strings.ReportCheckedProfiles, left, top + 46 + details);
-            var y = top + 60 + details;
+            Caption.Draw(canvas, Strings.ReportCheckedProfiles, left, top + 8 + block);
+            var y = top + 22 + block;
             foreach (var profile in model.Profiles)
             {
                 Body.Draw(canvas, profile.Label, left, y);

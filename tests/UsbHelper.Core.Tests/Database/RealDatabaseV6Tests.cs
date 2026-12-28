@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using UsbHelper.Core.Database;
 
 namespace UsbHelper.Core.Tests.Database;
@@ -40,7 +41,7 @@ public class RealDatabaseV6Tests
     public void AFileOfANewerMinorMayHaveFieldsThisAppDoesNotKnow()
     {
         var files = Files();
-        files["base.yaml"] = files["base.yaml"].Replace("schema_minor: 0", "schema_minor: 1");
+        files["base.yaml"] = Regex.Replace(files["base.yaml"], @"schema_minor: \d+", "schema_minor: 99");
         files["platforms/macos.yaml"] = files["platforms/macos.yaml"].Replace("name: macOS", "name: macOS\nfuture_field: 3");
 
         DatabaseFormats.Read(6, files);
@@ -53,5 +54,30 @@ public class RealDatabaseV6Tests
         files["platforms/macos.yaml"] = files["platforms/macos.yaml"].Replace("name: macOS", "name: macOS\nfuture_field: 3");
 
         Assert.Throws<DatabaseException>(() => DatabaseFormats.Read(6, files));
+    }
+
+    // The words about camera and audio formats are data (schema minor 1): levels are changed or added in base.yaml.
+    [Fact]
+    public void TheQualityLevelsAreReadInTheFilesOrder()
+    {
+        var files = Files();
+        var at = files["base.yaml"].IndexOf("\nquality:", StringComparison.Ordinal);
+        var rest = at < 0 ? files["base.yaml"] : files["base.yaml"][..at] + files["base.yaml"][files["base.yaml"].IndexOf("\n# The parts", StringComparison.Ordinal)..];
+        files["base.yaml"] = rest + """
+
+            quality:
+              camera_note: rated over USB
+              camera:
+                - { width: 3840, height: 2160, fps: 30, text: big }
+                - { text: below }
+              audio:
+                - { hz: 16000, text: good }
+            """;
+
+        var quality = DatabaseFormats.Read(6, files).Quality;
+
+        Assert.Equal([new QualityLevel("big", 3840, 2160, 30), new QualityLevel("below")], quality.Camera);
+        Assert.Equal([new QualityLevel("good", Hz: 16000)], quality.Audio);
+        Assert.Equal("rated over USB", quality.CameraNote);
     }
 }

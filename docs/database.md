@@ -37,6 +37,21 @@ must be there, or the script fails. Run it once after cloning, and again to get 
   `last-release` check shows such a change as a load error with the last release's code; a failing test that only
   expects other data is not one.
 
+### Camera and audio words (`quality`, format 6, `schema_minor` 1)
+
+`quality` in `v6/base.yaml` holds what the Tests tab says about a camera's or an audio format, so the words and the
+levels change without a new app version. `camera` and `audio` are lists, best level first; a device gets the first level
+it meets. A camera level takes `width`, `height` and `fps`, an audio level `hz` (the sample rate). A number left out
+asks for nothing, so a last level with only `text` catches everything else. `camera_note` is one sentence shown after
+the camera level. An app older than this shows its own words.
+
+```yaml
+quality:
+  camera:
+    - { width: 3840, height: 2160, fps: 30, text: "USB-Helper recommends it for conference rooms." }
+    - { text: "USB-Helper rates it below usable level." }
+```
+
 ### Format v5 (#516)
 
 v4 with Linux in place of Ubuntu and Debian, and no Android or iPhone/iPad. Read as v4 (`HardwareDatabase.LoadV5`);
