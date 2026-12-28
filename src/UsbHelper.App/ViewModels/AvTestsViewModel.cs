@@ -83,8 +83,11 @@ public sealed class AvTestsViewModel : ObservableObject
 
     private void ReportMicError(AudioDevice device, Exception ex) => OnUi(() =>
     {
-        MicrophoneDenied = ex is InvalidOperationException && ex.Message.Contains("not allowed", StringComparison.Ordinal);
-        MicrophoneText = MicrophoneDenied
+        // The settings button is for the system's switch; a no to the app's own question is changed by choosing again.
+        var declined = ex is DeviceDeniedException { BySystem: false };
+        MicrophoneDenied = !declined && ex is InvalidOperationException && ex.Message.Contains("not allowed", StringComparison.Ordinal);
+        MicrophoneText = declined ? Strings.TestsMicDeclined
+            : MicrophoneDenied
             ? Strings.TestsMicDenied
             : string.Format(CultureInfo.CurrentCulture, Strings.TestsAudioFailed, device.Name, ex.Message);
         Log?.Invoke(MicrophoneText);
@@ -716,6 +719,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             return;
         }
+        DeviceConsent.AskAgain();
         Claim(view);
         if (ReferenceEquals(value, NoAudio))
         {
@@ -754,6 +758,7 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             return;
         }
+        DeviceConsent.AskAgain();
         Claim(view);
         if (ReferenceEquals(value, NoCamera))
         {
@@ -937,7 +942,35 @@ public sealed class AvTestsViewModel : ObservableObject
     public bool ShowsNoPicture => preview == null;
 
     public string NoPictureText => lostCamera is { } lost ? string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraLost, lost)
+        : cameraDenied is { } denied ? (denied.BySystem ? Strings.TestsCameraDeniedByWindows : Strings.TestsCameraDeclined)
         : Cameras.Count == 0 ? Strings.TestsNoCameraFound : Strings.TestsNoPictureAllow;
+
+    private DeviceDeniedException? cameraDenied;
+
+    /// <summary>Windows' own camera switch is off: its settings page is offered.</summary>
+    public bool CameraBlockedByWindows => cameraDenied is { BySystem: true };
+
+    private void SetCameraDenied(DeviceDeniedException? value)
+    {
+        if (cameraDenied != value)
+        {
+            cameraDenied = value;
+            OnPropertyChanged(nameof(NoPictureText));
+            OnPropertyChanged(nameof(CameraBlockedByWindows));
+        }
+    }
+
+    public RelayCommand OpenCameraSettingsCommand => field ??= new RelayCommand(() =>
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:privacy-webcam") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Log?.Invoke(ex.Message);
+        }
+    });
 
     /// <summary>The open camera stopped sending pictures: unplugged, or no longer answering.</summary>
     public bool CameraLost => lostCamera != null;
@@ -990,6 +1023,7 @@ public sealed class AvTestsViewModel : ObservableObject
     // Another camera (or none) was chosen, or a new test run starts.
     private void ForgetLost()
     {
+        SetCameraDenied(null);
         warningCleared = false;
         warnedCamera = null;
         if (lostCamera != null)
@@ -1798,6 +1832,7 @@ public sealed class AvTestsViewModel : ObservableObject
                     {
                         FpsText = "";
                         Preview = null;
+                        SetCameraDenied(error as DeviceDeniedException);
                         if (gone)
                         {
                             SetLost(device.Name);
@@ -1908,6 +1943,7 @@ public sealed class AvTestsViewModel : ObservableObject
     public void NewTest()
     {
         // A new run starts clean; its rounds keep a loss reported.
+        DeviceConsent.AskAgain();
         ForgetLost();
         described.Clear();
     }

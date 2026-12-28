@@ -423,6 +423,7 @@
                         <Path Classes="lostwarning" IsVisible="{Binding ShowsLostWarning}" HorizontalAlignment="Center" Fill="{DynamicResource AppWarning}"
                               Data="F0 M60,0 L120,104 L0,104 Z M54,34 L66,34 L64,70 L56,70 Z M54,80 L66,80 L66,92 L54,92 Z" />
                         <TextBlock Text="{Binding NoPictureText}" TextWrapping="Wrap" Opacity="0.7" Foreground="White" TextAlignment="Center" />
+                        <Button Content="{x:Static res:Strings.TestsOpenSettings}" Command="{Binding OpenCameraSettingsCommand}" IsVisible="{Binding CameraBlockedByWindows}" HorizontalAlignment="Center" />
                       </StackPanel>
                     </Grid>
                   </Border>

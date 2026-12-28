@@ -259,6 +259,7 @@ public static class AudioDevices
 
     private static async Task AllowMicrophone()
     {
+        await DeviceConsent.RequireAsync(DeviceConsent.Microphone);
         if (OperatingSystem.IsMacOS() && !await UsbHelper.Detection.MacOS.MacPermissions.RequestAsync(UsbHelper.Detection.MacOS.MacPermissions.Microphone))
         {
             throw new InvalidOperationException("the microphone is not allowed (System Settings, Privacy and Security, Microphone)");

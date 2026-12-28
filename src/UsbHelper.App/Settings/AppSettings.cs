@@ -70,6 +70,12 @@ public sealed record AppSettings
     /// the Store again (owner: purchased is purchased).
     /// </summary>
     public bool StoreProOwned { get; set; }
+
+    /// <summary>The person allowed the camera in the app's own question (the installed Windows app only).</summary>
+    public bool CameraAllowed { get; set; }
+
+    /// <summary>As <see cref="CameraAllowed"/>, for the microphone.</summary>
+    public bool MicrophoneAllowed { get; set; }
 }
 
 // Compiled serializer: camelCase names, indented so the file can be read by hand.
