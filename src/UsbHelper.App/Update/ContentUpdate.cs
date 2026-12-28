@@ -30,9 +30,9 @@ public sealed class ContentUpdate(
             return;
         }
         string head;
+        using var cancel = new CancellationTokenSource(timeout);
         try
         {
-            using var cancel = new CancellationTokenSource(timeout);
             var newest = await DatabaseCheck.HeadAsync(http, appVersion, cancel.Token);
             head = newest.Sha;
             if (Read() == Key(head))
@@ -41,6 +41,11 @@ public sealed class ContentUpdate(
                 log.Add($"Database and USB standards page update check: nothing new on GitHub ({newest.ShortSha}, {date})");
                 return;
             }
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            log.Add($"Database and USB standards page update check skipped: no answer within {timeout.TotalSeconds.ToString("0.#", CultureInfo.InvariantCulture)} s");
+            return;
         }
         catch (Exception e)
         {

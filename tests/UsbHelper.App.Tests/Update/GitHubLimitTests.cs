@@ -80,11 +80,12 @@ public sealed class GitHubLimitTests : IDisposable
     public async Task TheHourlyLimitSaysWhenToTryAgain()
     {
         var reset = new DateTimeOffset(2026, 12, 28, 15, 40, 0, TimeSpan.Zero);
+        // 50 s before it: the time named is rounded up to the minute.
         var http = new FakeHttp((_, _) =>
         {
             var refused = new HttpResponseMessage(HttpStatusCode.Forbidden);
             refused.Headers.Add("X-RateLimit-Remaining", "0");
-            refused.Headers.Add("X-RateLimit-Reset", reset.ToUnixTimeSeconds().ToString());
+            refused.Headers.Add("X-RateLimit-Reset", (reset.ToUnixTimeSeconds() - 50).ToString());
             refused.Content = new StringContent("""{"message":"API rate limit exceeded for 203.0.113.7 (and 2001:db8::1)."}""");
             return Task.FromResult(refused);
         });

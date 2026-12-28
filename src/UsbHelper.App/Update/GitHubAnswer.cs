@@ -22,7 +22,7 @@ public sealed partial record GitHubAnswer(string Reason, string Detail)
         // Within what a date can hold: the header is whatever the network sent.
         if (long.TryParse(Header(response, "X-RateLimit-Reset"), NumberStyles.None, CultureInfo.InvariantCulture, out var reset) && reset < 250_000_000_000)
         {
-            time = DateTimeOffset.FromUnixTimeSeconds(reset).ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture);
+            time = DateTimeOffset.FromUnixTimeSeconds((reset + 59) / 60 * 60).ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture);
         }
         // GitHub's hourly limit without a sign-in, which everyone behind one internet address shares.
         var limited = response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests && left == "0" && time != null;
