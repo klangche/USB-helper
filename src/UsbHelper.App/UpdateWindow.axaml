@@ -27,6 +27,8 @@
     <ScrollViewer Height="60">
       <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
     </ScrollViewer>
+    <Button Content="{x:Static res:Strings.UpdateGetInstaller}" Command="{Binding OpenInstallerPage}"
+            IsVisible="{Binding OffersInstaller}" HorizontalAlignment="Right" />
     <WrapPanel HorizontalAlignment="Right">
       <Button Command="{Binding UpdateToStable}" IsEnabled="{Binding CanPickStable}"
               IsVisible="{Binding StableText, Converter={x:Static ObjectConverters.IsNotNull}}" Margin="0,0,8,0">

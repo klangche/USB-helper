@@ -121,6 +121,13 @@ jobs:
       - run: dotnet test --no-restore -c Release --blame-hang-timeout 5m
         timeout-minutes: 20
 
+      # MSI versions have no pre-release part: release/msi-version.sh maps X.Y.Z-beta.N to X.Y.(Z*1000+N) and X.Y.Z to
+      # X.Y.(Z*1000+999), so betas and releases upgrade each other in order. The same number is the file version of what we
+      # build: betas of one version must not look alike to Windows Installer (#1402).
+      - name: MSI version
+        shell: bash
+        run: echo "MSI_VERSION=$(release/msi-version.sh '${{ needs.version.outputs.version }}')" >> "$GITHUB_ENV"
+
       # Loose files (#123): the exe, its DLLs and the .NET runtime in one folder, ReadyToRun, not trimmed. No single file:
       # nothing is extracted or unpacked at start.
       # Unlock code secrets (#234): only this step gets them, and only on a push (a beta from dev, a release from main),
@@ -133,7 +140,7 @@ jobs:
         run: >-
           dotnet publish src/UsbHelper.App --no-restore -c Release -f net10.0-windows10.0.19041.0 -r win-x64 --self-contained
           -p:DebugType=none
-          -p:Version=${{ needs.version.outputs.version }} -o publish
+          -p:Version=${{ needs.version.outputs.version }} -p:FileVersion=${{ env.MSI_VERSION }}.0 -o publish
         env:
           USBH_LICENCE_KEY_0: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev' && secrets.USBH_LICENCE_KEY_0 || '' }}
           USBH_LICENCE_KEY_1: ${{ github.event_name == 'push' && secrets.USBH_LICENCE_KEY_1 || '' }}
@@ -144,7 +151,7 @@ jobs:
         run: >-
           dotnet publish src/UsbHelper.Starter --no-restore -c Release -r win-x64
           -p:DebugType=none
-          -p:Version=${{ needs.version.outputs.version }} -o starter
+          -p:Version=${{ needs.version.outputs.version }} -p:FileVersion=${{ env.MSI_VERSION }}.0 -o starter
 
       - name: Screenshots
         if: github.event_name == 'push'
@@ -210,12 +217,6 @@ jobs:
           . release/start-test.ps1
           Expand-Archive "$env:NAME.zip" start-test
           Test-Start "$PWD\start-test\USB-helper\USB-helper.exe"
-
-      # MSI versions have no pre-release part: release/msi-version.sh maps X.Y.Z-beta.N to X.Y.(Z*1000+N) and X.Y.Z to
-      # X.Y.(Z*1000+999), so betas and releases upgrade each other in order.
-      - name: MSI version
-        shell: bash
-        run: echo "MSI_VERSION=$(release/msi-version.sh '${{ needs.version.outputs.version }}')" >> "$GITHUB_ENV"
 
       # WiX Toolset, pinned in .config/dotnet-tools.json.
       - name: MSI
@@ -300,6 +301,70 @@ jobs:
           Msiexec "/x $code /qn /l*v msi.log"
           if ((Test-Path $folder) -or (Test-Path $shortcut) -or (Entries).Count) { throw "Uninstall left the folder, the shortcut or the entry." }
           "Uninstalled by product code $code"
+
+      # 0.18.1 allowed two open windows, and its update only closes the one that asked (#1402). This installs it, opens
+      # two, and runs the new .msi as 0.18.1 does: the new files must be in place afterwards.
+      - name: Test upgrade from 0.18.1 with two windows open
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          . release/build-msi.ps1
+          $folder = "$env:LOCALAPPDATA\Programs\USB-helper"
+          $updates = "$env:RUNNER_TEMP\from-0181"
+          gh release download v0.18.1 --pattern '*-windows-x64.msi' --dir $updates
+          if ($LASTEXITCODE) { throw "No 0.18.1 .msi." }
+          $old = (Get-ChildItem $updates -Filter *.msi).FullName
+          $process = Start-Process msiexec.exe -ArgumentList "/i $old /qn" -Wait -PassThru
+          if ($process.ExitCode) { throw "0.18.1 did not install: $($process.ExitCode)." }
+          Build-Msi upgrade-test '0.19.999' "$updates\new.msi"
+          $app = "$folder\app\UsbHelper.exe"
+          $windows = 1..2 | ForEach-Object { Start-Process $app -PassThru }
+          Start-Sleep -Seconds 15
+          $open = @($windows | Where-Object { -not $_.HasExited })
+          if ($open.Count -ne 2) { throw "0.18.1 has $($open.Count) windows open, not 2." }
+          # The window that asked quits right after it has started msiexec.
+          $process = Start-Process msiexec.exe -ArgumentList "/i $updates\new.msi /passive /norestart /l*v $updates\install.log LAUNCHAPPONEXIT=1" -PassThru
+          $open[0] | Stop-Process -Force
+          if (-not $process.WaitForExit(300000)) { throw "msiexec did not finish within 5 minutes." }
+          "msiexec exit code $($process.ExitCode); the second old window is $(if ($open[1].HasExited) { 'closed' } else { 'still open' })"
+          Select-String -Path "$updates\install.log" -Pattern 'RESTART MANAGER|requires a system restart|is in use|FilesInUse' | Select-Object -First 30 | ForEach-Object Line
+          Get-Process UsbHelper -ErrorAction SilentlyContinue | Stop-Process -Force
+          $stale = @(Get-ChildItem "$PWD\layout" -Recurse -File | Where-Object {
+            $installed = Join-Path $folder $_.FullName.Substring("$PWD\layout".Length)
+            -not (Test-Path $installed) -or (Get-FileHash $installed).Hash -ne (Get-FileHash $_.FullName).Hash })
+          if ($process.ExitCode -or $stale) { throw "The upgrade from 0.18.1 did not replace $($stale.Count) files: $(($stale.Name | Select-Object -First 10) -join ', ')" }
+          "Upgraded from 0.18.1: every file is the new one"
+          $code = [regex]::Match((Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\$([Security.Principal.WindowsIdentity]::GetCurrent().User.Value)\Products\*\InstallProperties" | Where-Object DisplayName -eq 'USB-helper').UninstallString, '\{[0-9A-Fa-f-]+\}').Value
+          Start-Process msiexec.exe -ArgumentList "/x $code /qn" -Wait
+
+      # Betas of one version carried the same file version, so an upgrade kept the old exe and dlls (#1402). The older
+      # .msi here has the same file versions and other contents: every installed file must become the new one.
+      - name: Test upgrade between builds with the same file versions
+        shell: pwsh
+        run: |
+          . release/build-msi.ps1
+          $folder = "$env:LOCALAPPDATA\Programs\USB-helper"
+          $temp = "$env:RUNNER_TEMP\same-version"
+          New-Item -ItemType Directory -Force $temp | Out-Null
+          Copy-Item layout "$temp\older" -Recurse
+          # Bytes after the end of a PE file change its contents and leave its version resource.
+          $changed = @(Get-ChildItem "$temp\older" -Recurse -File | Where-Object { $_.Name -match '^(UsbHelper.*\.(exe|dll)|USB-helper\.exe|miniaudio\.dll)$' })
+          if ($changed.Count -lt 5) { throw "Only $($changed.Count) files of our own to change." }
+          foreach ($file in $changed) { Add-Content -Path $file.FullName -Value 'older' -NoNewline }
+          Build-Msi upgrade-test '0.19.100' "$temp\older.msi" "$temp\older"
+          Build-Msi upgrade-test '0.19.101' "$temp\newer.msi"
+          foreach ($msi in 'older', 'newer') {
+            $process = Start-Process msiexec.exe -ArgumentList "/i $temp\$msi.msi /qn" -Wait -PassThru
+            if ($process.ExitCode) { throw "$msi.msi did not install: $($process.ExitCode)." }
+          }
+          $stale = @(Get-ChildItem "$PWD\layout" -Recurse -File | Where-Object {
+            $installed = Join-Path $folder $_.FullName.Substring("$PWD\layout".Length)
+            -not (Test-Path $installed) -or (Get-FileHash $installed).Hash -ne (Get-FileHash $_.FullName).Hash })
+          if ($stale) { throw "The upgrade kept or lost $($stale.Count) files: $(($stale.Name | Select-Object -First 10) -join ', ')" }
+          $installed = (Get-Item "$folder\app\UsbHelper.exe").VersionInfo.ProductVersion
+          if ($installed -ne (Get-Item layout\app\UsbHelper.exe).VersionInfo.ProductVersion) { throw "The installed app is $installed." }
+          "Every file is the new one; the installed app is $installed"
 
       # The MSIX for the Microsoft Store (#536, #718): the same layout, unsigned; the Store signs it on submission. Its
       # version is the MSI version with a fourth part 0.

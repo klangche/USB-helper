@@ -8,12 +8,13 @@ public class MsiInstallTests
     [Fact]
     public void TheMsiRunsWithProgressNoRestartAndLaunchesTheNewVersion()
     {
-        var start = MsiInstall.StartInfo(@"C:\Temp\USB-helper-update\usb-helper-0.7.0-windows-x64.msi");
+        var msi = Path.Combine("USB-helper-installer", "usb-helper-0.7.0-windows-x64.msi");
+        var start = MsiInstall.StartInfo(msi);
 
         Assert.Equal("msiexec.exe", start.FileName);
         Assert.False(start.UseShellExecute);
         Assert.Equal(
-            ["/i", @"C:\Temp\USB-helper-update\usb-helper-0.7.0-windows-x64.msi", "/passive", "/norestart", "LAUNCHAPPONEXIT=1"],
+            ["/i", msi, "/passive", "/norestart", "/l*v", Path.Combine(Path.GetDirectoryName(msi)!, MsiInstall.LogFile), "LAUNCHAPPONEXIT=1"],
             start.ArgumentList);
     }
 
