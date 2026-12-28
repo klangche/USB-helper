@@ -22,11 +22,15 @@
   </UserControl.Resources>
   <DockPanel>
     <!-- Stays at the top while the page scrolls. -->
-    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="0,0,24,8">
+    <Grid DockPanel.Dock="Top" ColumnSpacing="8" Margin="0,0,24,8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" MaxWidth="360" />
+      </Grid.ColumnDefinitions>
       <!-- One width, so it stays still while its name follows the scrolling. -->
       <Button x:Name="GoTo" Click="OpenSections" Width="150" HorizontalContentAlignment="Center" ToolTip.Tip="Go to section" />
       <!-- A field to type straight into (owner 2026-12-28); it narrows with the window. -->
-      <TextBox x:Name="Query" Grid.Column="1" MaxWidth="360" HorizontalAlignment="Left" MinWidth="120" Width="360" VerticalAlignment="Center" PlaceholderText="Search">
+      <TextBox x:Name="Query" Grid.Column="1" VerticalAlignment="Center" PlaceholderText="Search">
         <TextBox.InnerRightContent>
           <Button x:Name="Clear" Content="✕" Click="ClearSearch" IsVisible="False" Background="Transparent" BorderThickness="0" Padding="10,2" ToolTip.Tip="Clear search" />
         </TextBox.InnerRightContent>

@@ -135,6 +135,16 @@ public class StandardsViewTests
             Assert.True(box.IsFocused);
             window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
             Assert.False(results.IsVisible);
+            var centre = box.TranslatePoint(new Point(20, box.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(centre, MouseButton.Left);
+            window.MouseUp(centre, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(results.IsVisible);
+            // At the narrowest window the field stays inside the page.
+            Assert.True(box.Bounds.Right <= view.Bounds.Width);
+            window.Width = 360;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(box.Bounds.Right <= view.Bounds.Width);
             window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
             Assert.Equal("", box.Text);
             window.Close();

@@ -55,7 +55,15 @@ public partial class StandardsView : UserControl
             ShowHits(Query.Text ?? "");
             ShowResults();
         };
-        Query.GotFocus += (_, _) => ShowResults();
+        // Also on a press: after a choice the field keeps the focus. Not when focus only reaches the clear button.
+        Query.GotFocus += (_, e) =>
+        {
+            if (e.Source == Query)
+            {
+                ShowResults();
+            }
+        };
+        Query.AddHandler(PointerPressedEvent, (_, _) => ShowResults(), Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
         Query.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape)
