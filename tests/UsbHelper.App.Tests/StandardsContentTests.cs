@@ -93,6 +93,12 @@ public class StandardsContentTests
             await new StandardsUpdate(web.Client(), "1.0.0", Path.Combine(folder, "cache"), log, TimeSpan.FromSeconds(10), settings, builtIn).CheckAsync();
 
             Assert.Equal("N", Assert.Single(StandardsContent.Current.Sections).Name); // at once
+            // The log says where it came from, and a second check says it is current (owner 2026-12-28).
+            var update = new StandardsUpdate(web.Client(), "1.0.0", Path.Combine(folder, "cache"), log, TimeSpan.FromSeconds(10), settings, builtIn);
+            await update.CheckAsync();
+            var lines = log.Entries.Select(entry => entry.Text).ToList();
+            Assert.Contains(lines, line => line.Contains("USB standards page updated from source (GitHub 0123456, 2026-12-28)", StringComparison.Ordinal));
+            Assert.Contains(lines, line => line.Contains("is up to date (newest on GitHub: 0123456, 2026-12-28)", StringComparison.Ordinal));
             Assert.Equal("N", Assert.Single(StandardsUpdate.LoadAtStart(Path.Combine(folder, "cache"), builtIn).Sections).Name);
             Assert.DoesNotContain(web.Requests, url => url.AbsolutePath.Contains("source", StringComparison.Ordinal));
         }

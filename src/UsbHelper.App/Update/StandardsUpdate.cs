@@ -1,3 +1,4 @@
+using System.Globalization;
 using UsbHelper.App.Standards;
 using UsbHelper.App.ViewModels;
 using UsbHelper.Core.Diagnostics;
@@ -69,15 +70,18 @@ public sealed class StandardsUpdate(
         {
             var newest = await DatabaseCheck.NewestInAsync(http, appVersion, StandardsContent.Folder, cancel.Token);
             var cached = Cached(folder);
-            if (!newest.IsNewerThan(cached != null && cached.IsNewerThan(builtIn) ? cached : builtIn))
+            var current = cached != null && cached.IsNewerThan(builtIn) ? cached : builtIn;
+            var date = newest.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            if (!newest.IsNewerThan(current))
             {
+                log.Add($"USB standards page update check: {current?.LogText} is up to date (newest on GitHub: {newest.ShortSha}, {date})");
                 return;
             }
             var files = await DatabaseCheck.DownloadFolderAsync(http, appVersion, newest, StandardsContent.Folder, IsContent, cancel.Token);
             var page = StandardsContent.Read(files);
             Save(newest, files);
             StandardsContent.Current = page;
-            log.Add($"USB standards page {newest.ShortSha} downloaded");
+            log.Add($"USB standards page updated from source (GitHub {newest.ShortSha}, {date})");
         }
         catch (Exception e)
         {
