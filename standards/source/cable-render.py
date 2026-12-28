@@ -188,6 +188,8 @@ def coax(wire, colour, radius, graphene_shield=False, short=1.0):
     """
     tip = wire.tip
     jacket, shield, inside = tip + 1.15 * short, tip + 0.56 * short, tip + 0.25 * short
+    if graphene_shield:
+        shield = inside + 0.06 * short  # only a rim of the insulation shows, to keep shield and copper apart
     strands([wire.path(wire.start, jacket)], radius, plastic(colour), 8)
     if graphene_shield:
         # A thin skin on the insulation: graphene is thinner than a metal shield.
