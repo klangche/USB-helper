@@ -22,6 +22,7 @@ chapters:
   blocks:
   - text: "The computer's root hub is tier 1. After that every device, hub, camera, active cable and videobar takes at least one tier. Only a passive cable adds none."
   - text: "A device in the computer's own port is on tier 2, and every hub on the way adds one. A hub inside a dock, an extender, a screen, a camera or the computer itself counts the same as a separate hub."
+  - lead: ["The count is a design rule, not the whole truth.", "A well built product can perform better than its tiers suggest, as the O-PC-4 example below shows."]
   - table:
       caption: What takes a tier
       rows:
@@ -74,17 +75,18 @@ chapters:
 
 - title: "Example: Ochno O-PC-4"
   blocks:
-  - text: "Ochno's O-PC-4 is a USB-C switch for the meeting table. Ochno's topology guide counts it as 2 hub tiers, and allows at most 2 hub tiers inside the USB device behind it."
+  - text: "Ochno's O-PC-4 is a USB-C switch for the meeting table, and in our experience it works very well. Ochno's topology guide counts it as 2 hub tiers, and allows at most 2 hub tiers inside the USB device behind it."
+  - lead: ["From pro AV experience.", "Ochno has built the O-PC-4 to perform better than its tier count suggests, so the count does not tell the whole truth. A tool that reads the USB tree, USB-Helper too, shows 2 hubs. We count the O-PC-4 as one."]
   - table:
-      caption: Tiers behind an O-PC-4
+      caption: "Tiers behind an O-PC-4, counted as one hub"
       rows:
       - [On the way, Windows laptop with no built-in hub, M-series Mac]
       - [Computer, "1", "1"]
       - [Built-in hub, "-", "2"]
-      - [O-PC-4, "2 and 3", "3 and 4"]
-      - [Camera with no hub inside, "4", "5"]
-      - [Camera with two hubs inside, "6", "7"]
-  - text: "A camera without its own hub stays at {av} on the Windows laptop and is one over on the Mac."
+      - [O-PC-4, "2", "3"]
+      - [Camera with no hub inside, "3", "4"]
+      - [Camera with two hubs inside, "5", "6"]
+  - lead: ["Daisy chains, from pro AV experience.", "macOS is still not stable with daisy-chained units and does not support 16 connection points, while Windows PCs with Intel or AMD do. Windows PCs with ARM processors will most likely behave like M-series Macs, but that is not verified."]
   - link: {"Ochno: O-PC-4 system topologies": "https://ochno.atlassian.net/wiki/spaces/~ocs/pages/761593858/O-PC-4+System+Generic+Topologies"}
 
 - title: "Example: Unisynk Pro AV Dock"
@@ -128,7 +130,7 @@ chapters:
   - use: {section: Cable types, kind: parts, match: graphene}
     caption: "Triple-shielded graphene, a construction example"
   - use: {section: Cable types, kind: lead, match: Longer micro coax}
-  - use: {section: Cable types, kind: link, match: manufacturer}
+  - use: {section: Cable types, kind: link, match: purelink.com/blog}
   - use: {section: E-marker, kind: table, match: Without}
     caption: The e-marker chip
   - use: {section: E-marker, kind: parts, match: '"emarker"'}
