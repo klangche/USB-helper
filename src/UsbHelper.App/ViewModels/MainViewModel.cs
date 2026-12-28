@@ -15,8 +15,8 @@ using UsbHelper.Core.Topology;
 namespace UsbHelper.App.ViewModels;
 
 /// <summary>
-/// A platform or computer profile in one of the checkbox lists. Unchecked at start, except the platform profile of the
-/// detected operating system and processor.
+/// A platform or computer profile in one of the checkbox lists. Unchecked at start, except the default systems and the
+/// detected one.
 /// </summary>
 public sealed class ProfileOption(string label, ResolvedProfile profile, SimulatedLaptop? laptop = null) : ObservableObject
 {
@@ -267,7 +267,6 @@ public sealed class OutcomeRow(string title, string systems, string color, IRead
         {
             if (SetField(ref isExpanded, value))
             {
-                OnPropertyChanged(nameof(Chevron));
                 OnPropertyChanged(nameof(ShowsIssues));
                 OnPropertyChanged(nameof(ShowsHint));
             }
@@ -278,8 +277,6 @@ public sealed class OutcomeRow(string title, string systems, string color, IRead
 
     public bool ShowsHint => IsExpanded && IsQuiet;
 
-    /// <summary>"›" closed, "⌄" open; nothing when there is nothing to open.</summary>
-    public string Chevron => !CanExpand ? "" : IsExpanded ? "⌄" : "›";
 
     public RelayCommand Toggle => toggle ??= new RelayCommand(() => IsExpanded = !IsExpanded);
 
@@ -383,6 +380,14 @@ public sealed class MainViewModel : ObservableObject
         CodeEntitlements? entitlements = null)
     {
         Disconnected.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasDisconnected));
+        ClearAllDisconnected = new RelayCommand(() =>
+        {
+            // A copy: each Clear rebuilds the list.
+            foreach (var item in Disconnected.ToList())
+            {
+                item.Clear.Execute(null);
+            }
+        });
         Findings.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasFindings));
         Settings = settings ?? new SettingsViewModel();
         Settings.Did = UserDid;
@@ -458,6 +463,9 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>File > Refresh and the toolbar's Refresh button (#206): the window asks what to clear.</summary>
     public RelayCommand RefreshCommand { get; }
 
+    /// <summary>The user refreshed (F5, the menu): the moment to look for updates too.</summary>
+    public event Action? UserRefreshed;
+
     /// <summary>
     /// Raised by <see cref="RequestRefresh"/>: whoever reads the USB tree reads it again and calls
     /// <see cref="Load(IReadOnlyList{UsbNode}, IReadOnlyList{DisplayMonitor})"/>.
@@ -495,8 +503,13 @@ public sealed class MainViewModel : ObservableObject
         controllerSizes = [];
         SelectedNode = null;
         LoadingStage = Strings.ReadingDevices;
+        usedDisplayReads = displayReads;
         IsLoading = true;
         RefreshRequested();
+        if (clearLog || logged)
+        {
+            UserRefreshed?.Invoke(); // after the read has started; nothing waits for the network
+        }
     }
 
     // What a fresh session forgets (#206, #341): the log, the disconnected and reconnected devices and the ports
@@ -612,11 +625,17 @@ public sealed class MainViewModel : ObservableObject
         DatabaseErrors = errors.Select(error => error.ToString()).ToList();
         OnPropertyChanged(nameof(DatabaseErrors));
         OnPropertyChanged(nameof(HasDatabaseErrors));
-        // At start the detected operating system's platform profile and always Windows Intel and AMD are checked, with
-        // USB-Helper's guide. With "remember" on (#126), the operating systems and the guide picked last time instead.
+        // At start the same systems are checked on every computer, Windows Intel, Windows AMD and Mac M-series, and the
+        // detected one when it is another, with USB-Helper's guide. With "remember" on (#126), the operating systems and the guide picked last time instead.
         // Computer profiles, even an exact match, are never checked at start (#286).
         var remembered = Settings.RememberCheckedProfiles && Settings.CheckedOperatingSystems.Count > 0;
-        Fill(loaded, id => remembered ? WasChecked(Settings.CheckedOperatingSystems, id) : id == identity.Platform || AlwaysChecked.Contains(id),
+        // Personal use, and a first start before the welcome popup is answered: only this computer, measured.
+        var personal = WelcomeAtStart || Settings.Usage == AppSettings.PersonalUsage;
+        if (personal)
+        {
+            IncludeThisComputer = true;
+        }
+        Fill(loaded, id => remembered ? WasChecked(Settings.CheckedOperatingSystems, id) : !personal && ProAvSystem(id),
             _ => false);
         LoadingStage = Strings.ReadingDevices;
     }
@@ -649,12 +668,90 @@ public sealed class MainViewModel : ObservableObject
     }
 
     // Checked at start on every computer, besides the detected platform.
-    private static readonly string[] AlwaysChecked = ["windows-intel", "windows-amd"];
+    private static readonly string[] AlwaysChecked = ["windows-intel", "windows-amd", "macos-apple-silicon"];
+
+    /// <summary>The first start of a new install or of a version with the welcome popup: it is shown once the window is.</summary>
+    public bool WelcomeAtStart { get; set; }
+
+    private bool ProAvSystem(string id) => id == identity.Platform || AlwaysChecked.Contains(id);
 
     /// <summary>
-    /// This computer, judged with what it measures, is one of the systems. Off at every start, on every platform: only
+    /// The one of the welcome popup's two starting points that the ticks match, as an <see cref="AppSettings.Usage"/>
+    /// value; null when they match neither, and while the database is not read yet.
+    /// </summary>
+    public string? StartingPoint
+    {
+        get
+        {
+            if (OperatingSystems.Count == 0 || Computers.Any(option => option.IsChecked))
+            {
+                return null;
+            }
+            if (IncludeThisComputer)
+            {
+                return OperatingSystems.Any(option => option.IsChecked) ? null : AppSettings.PersonalUsage;
+            }
+            return OperatingSystems.All(option => option.IsChecked == ProAvSystem(option.Profile.Id)) ? AppSettings.ProAvUsage : null;
+        }
+    }
+
+    /// <summary>
+    /// What is ticked, when it is neither starting point, for the welcome popup's third card; else null, also while the
+    /// database is not read yet. A long list of computers is cut short.
+    /// </summary>
+    public string? OwnSetup
+    {
+        get
+        {
+            var computers = Computers.Where(option => option.IsChecked).ToList();
+            var systems = OperatingSystems.Where(option => option.IsChecked).ToList();
+            if (OperatingSystems.Count == 0 || StartingPoint != null)
+            {
+                return null;
+            }
+            const int Shown = 5;
+            List<string> names = [.. IncludeThisComputer ? [Strings.ThisComputer] : Array.Empty<string>(), .. systems.Concat(computers).Select(option => option.ShortLabel)];
+            return names.Count == 0 ? Strings.WelcomeOwnNothing
+                : string.Join(", ", names.Take(Shown)) + (names.Count > Shown ? string.Format(CultureInfo.CurrentCulture, Strings.WelcomeOwnMore, names.Count - Shown) : "");
+        }
+    }
+
+    /// <summary>
+    /// The welcome popup's answer; null when it was closed. A choice sets the ticks at once and is kept for later starts.
+    /// Closing it at the first start keeps what is shown, this computer only, and it is not asked again.
+    /// </summary>
+    public void ChooseUsage(string? usage)
+    {
+        var first = WelcomeAtStart;
+        WelcomeAtStart = false;
+        if (usage == null)
+        {
+            if (first)
+            {
+                Settings.Usage = AppSettings.PersonalUsage;
+            }
+            return;
+        }
+        Settings.Usage = usage;
+        var proAv = usage == AppSettings.ProAvUsage;
+        Batch(() =>
+        {
+            IncludeThisComputer = !proAv;
+            foreach (var option in OperatingSystems)
+            {
+                option.IsChecked = proAv && ProAvSystem(option.Profile.Id);
+            }
+            foreach (var option in Computers)
+            {
+                option.IsChecked = false;
+            }
+        });
+    }
+
+    /// <summary>
+    /// This computer, judged with what it measures, is one of the systems. On at start for personal use, else off: only
     /// the ticked systems are judged, as database values (general troubleshooting), and the computer's own hubs are not
-    /// counted, drawn or named. This menu tick is the only place to turn it on; it is not kept between starts.
+    /// counted, drawn or named.
     /// </summary>
     public bool IncludeThisComputer
     {
@@ -879,10 +976,10 @@ public sealed class MainViewModel : ObservableObject
         identity = value;
         ShortHostName = ShortHostNameFor(database, value);
         HostName = HostNameFor(database, value);
-        DetectedComputerDetail = string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer,
-            $"{value.Manufacturer ?? Strings.UnknownValue} {value.Model ?? Strings.UnknownValue}");
-        DetectedComputer = string.IsNullOrWhiteSpace(value.Manufacturer) || string.IsNullOrWhiteSpace(value.Model) ? DetectedComputerDetail
-            : string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer, BrandAndModel(value.Manufacturer, value.Model));
+        // Never "unknown": a missing maker or model is left out, and both missing leaves no text at all.
+        var parts = new[] { value.Manufacturer, value.Model }.Where(part => !string.IsNullOrWhiteSpace(part)).ToList();
+        DetectedComputerDetail = parts.Count == 0 ? "" : string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer, string.Join(' ', parts));
+        DetectedComputer = parts.Count == 2 ? string.Format(CultureInfo.CurrentCulture, Strings.DetectedComputer, BrandAndModel(value.Manufacturer!, value.Model)) : DetectedComputerDetail;
         OnPropertyChanged(nameof(DetectedComputer));
         OnPropertyChanged(nameof(DetectedComputerDetail));
         OnPropertyChanged(nameof(ShortHostName));
@@ -984,6 +1081,30 @@ public sealed class MainViewModel : ObservableObject
         OnViewingChanged();
         Refresh(displays);
         return null;
+    }
+
+    /// <summary>
+    /// The README pictures: the computer and setup of a setup file shown as if they were this one, with no file open, so the window looks
+    /// like the app running on that computer. Nothing is judged or kept differently from a real read.
+    /// </summary>
+    internal void ShowExample(string json)
+    {
+        var setup = SetupFile.FromJson(json);
+        var displays = setup.Displays;
+        readMonitors = () => displays;
+        // Nothing of the machine that really runs the app may be left: its devices would show as unplugged ("missing"), its own
+        // system (a Linux runner) would be ticked and judged, and both would show in the log.
+        foreach (var option in OperatingSystems)
+        {
+            option.IsChecked = AlwaysChecked.Contains(option.Profile.Id) || option.Profile.Id == setup.Computer.Platform;
+        }
+        tree = [];
+        history = new SessionHistory();
+        ports = new PortTesting();
+        log.Clear();
+        log.SessionStarted(AppVersion.Current);
+        SetIdentity(setup.Computer);
+        Load(setup.Controllers, displays);
     }
 
     /// <summary>Closes the open file and shows this computer again, with what happened meanwhile.</summary>
@@ -1818,27 +1939,69 @@ public sealed class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// How many tiers the computer's own hubs add in front of a row, for the tier bar's second, dotted bar: this computer's hubs
-    /// on its real path when it is measured, else the most built-in hubs of a simulated laptop that is ticked; 0 for none.
+    /// How many tiers the computer's own hubs add in front of a row, for the tier bar's second, dotted bar: the most that any
+    /// system in the verdict counts there. A measured computer is one more system beside the ticked ones and never takes their
+    /// place; 0 for none.
     /// </summary>
     private Func<string, int> ComputerHubsFunc(IReadOnlyList<UsbNode> judged)
     {
-        if (MeasuringComputer)
-        {
-            var paths = TopologyCounts.Paths(judged, marks);
-            return id => paths.TryGetValue(id, out var path) ? path.ComputerHubs.Count : 0;
-        }
+        var here = ThisComputerProfile;
         // A ticked system counts its own hubs in its verdict, so the tree shows them too: a simulated laptop's built-in hubs, or the
-        // hubs its chip's file gives (the strictest of the ticked ones).
-        var simulated = Checked
+        // hubs its chip's file gives (the strictest of the ticked ones). A ticked system that is this computer counts what this
+        // computer measures, below.
+        var ticked = Checked
+            .Where(option => option.Laptop != null || here == null || here.Platform.Length == 0
+                || option.Profile.Platform != here.Platform || option.Profile.Chip != here.Chip)
             .Select(option => option.Laptop?.BuiltInHubs ?? ChipHubs(option.Profile))
             .DefaultIfEmpty(0).Max();
-        return _ => simulated;
+        if (!MeasuringComputer)
+        {
+            return _ => ticked;
+        }
+        var paths = TopologyCounts.Paths(judged, marks);
+        // What cannot be read is not 0: this computer then counts its database value, as its verdict does.
+        var database = here == null ? 0 : ChipHubs(here);
+        return id => Math.Max(ticked, !paths.TryGetValue(id, out var path) ? 0
+            : path.ComputerHubs.Count > 0 || path.ComputerHubsMeasured ? path.ComputerHubs.Count
+            : database);
     }
 
     private static int ChipHubs(ResolvedProfile profile) => profile.Find("computer_hubs") is { } value
         ? (int)(value.Kind == ValueKind.Mapping ? value.Fields.Values.Select(each => each.Scalar as long?).Max() ?? 0 : value.Scalar as long? ?? 0)
         : 0;
+
+    private int MeasuredHubs(IReadOnlyList<UsbNode> judged) =>
+        TopologyCounts.Paths(judged, marks).Values.Select(path => path.ComputerHubs.Count).DefaultIfEmpty(0).Max();
+
+    /// <summary>
+    /// The HOST line (owner 2026-12-26): what the tree is, and the tiers the computer adds in front of it ("+1 Tier"), if any.
+    /// </summary>
+    private static string HostModeText(int simulated, bool measuring, bool systems, int added, int reported)
+    {
+        var text = simulated == 0 ? (measuring ? Strings.HostModeThis : added > 0 ? Strings.HostModeRawAdds : Strings.HostModeRaw)
+            : measuring ? Strings.HostModeMixed
+            : simulated == 1 ? Strings.HostModeSimulated : Strings.HostModeSimulatedMany;
+        // Ticked systems are judged together with this computer and the simulated ones, so the line names them too.
+        if (systems && (measuring || simulated > 0))
+        {
+            text = string.Format(CultureInfo.CurrentCulture, Strings.HostWithSystems, text);
+        }
+        if (added == 0)
+        {
+            return text;
+        }
+        text = string.Format(CultureInfo.CurrentCulture, added == 1 ? Strings.HostTier : Strings.HostTiers, text, added);
+        // "reported" only when this computer itself reports that many; a ticked system or the database may add more.
+        return simulated == 0 && measuring && reported >= added ? string.Format(CultureInfo.CurrentCulture, Strings.HostReported, text) : text;
+    }
+
+    /// <summary>The raw tree's hover: what each ticked system adds; null when none does.</summary>
+    private static string? AddsTip(IEnumerable<(string Name, int Hubs)> ticked)
+    {
+        var lines = ticked.Where(each => each.Hubs > 0).Distinct()
+            .Select(each => string.Format(CultureInfo.CurrentCulture, Strings.HostAdds, each.Name, each.Hubs)).ToList();
+        return lines.Count == 0 ? null : string.Join(Environment.NewLine, lines);
+    }
 
     /// <summary>File > Show log: opens the log window, which left the top bar for the export popup.</summary>
     public RelayCommand ShowLogCommand { get; }
@@ -1866,14 +2029,16 @@ public sealed class MainViewModel : ObservableObject
     /// one part alone keeps its own extension instead of a zip. The save dialog lets the user change it. Characters a file
     /// name cannot hold become <c>-</c>.
     /// </summary>
-    public string SaveFileName(ExportParts parts, DateTime time) => FileName(time, parts switch
-    {
-        ExportParts.Pdf => "pdf",
-        ExportParts.Setup => "json",
-        ExportParts.Screenshot => "png",
-        ExportParts.Tree or ExportParts.Log => "txt",
-        _ => "zip",
-    });
+    public string SaveFileName(ExportParts parts, DateTime time) => parts == ExportParts.Standards
+        ? $"usb-standards_{time.ToString("yyyy-MM-dd_HH.mm", CultureInfo.InvariantCulture)}.pdf"
+        : FileName(time, parts switch
+        {
+            ExportParts.Pdf => "pdf",
+            ExportParts.Setup => "json",
+            ExportParts.Screenshot => "png",
+            ExportParts.Tree or ExportParts.Log => "txt",
+            _ => "zip",
+        });
 
     private string FileName(DateTime time, string extension)
     {
@@ -1938,6 +2103,17 @@ public sealed class MainViewModel : ObservableObject
         {
             files.Add(("report.pdf", report));
         }
+        if (parts.HasFlag(ExportParts.Standards) && WriteStandards != null)
+        {
+            try
+            {
+                files.Add(("usb-standards.pdf", WriteStandards(created)));
+            }
+            catch (Exception e) when (!single)
+            {
+                log.Add($"USB standards PDF could not be made: {e.Message}");
+            }
+        }
         files.AddRange(extra ?? []);
         if (files.Count == 0)
         {
@@ -1959,6 +2135,12 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>Writes the PDF report; tests replace it to make it fail.</summary>
     internal Action<Stream, ReportModel> WriteReport { get; set; } = ReportPdf.Write;
+
+    /// <summary>
+    /// Makes the USB standards PDF. It draws the page, so the window sets it, on the UI thread; without a window there is
+    /// no page to draw.
+    /// </summary>
+    internal Func<DateTime, byte[]>? WriteStandards { get; set; }
 
     private ReportModel BrandedReport(DateTime created, string appVersion) =>
         Report(created, CompanyName, ReportLogo(Settings.Branding), appVersion);
@@ -2005,7 +2187,7 @@ public sealed class MainViewModel : ObservableObject
         foreach (var item in Roots.SelectMany(Flat).Where(item => item.IsDevice))
         {
             var texts = Tests.Warnings.Where(warning => warning.Device.Length > 0 && item.Text.Contains(warning.Device, StringComparison.OrdinalIgnoreCase)).Select(warning => warning.Text).ToList();
-            item.ShowTestWarning(texts.Count == 0 ? null : string.Join(", ", texts));
+            item.ShowTestWarning(texts);
         }
     }
 
@@ -2189,6 +2371,9 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>The log window's content.</summary>
     public LogViewModel Log { get; }
 
+    /// <summary>A line in the log from the window.</summary>
+    internal void Note(string message) => log.Add(message);
+
     /// <summary>The Tests button (#715): opens the Tests window.</summary>
     public RelayCommand ShowTestsCommand { get; }
 
@@ -2300,6 +2485,19 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>Clears the tree's selection and shows the status of all ports again.</summary>
+    public void ShowAllPorts()
+    {
+        if (Roots.Count == 0)
+        {
+            return;
+        }
+        SelectedNode = null;
+        following = false;
+        allControllers = true;
+        Refresh();
+    }
+
     private bool IsDisplay(NodeViewModel item) =>
         Roots[0].Children.FirstOrDefault(child => child.Id == NodeViewModel.DisplaysId) is { } displays && Contains(displays, item);
 
@@ -2394,16 +2592,19 @@ public sealed class MainViewModel : ObservableObject
         Refresh();
     }
 
-    public string OverallText => string.Format(CultureInfo.CurrentCulture, Strings.Overall,
+    public string OverallText => string.Format(CultureInfo.CurrentCulture, Strings.Overall, OverallSentence);
+
+    /// <summary>The overall result in words, "Exceeds limit: ...": the new design's open status bar.</summary>
+    public string OverallSentence =>
         // #399: grey because a count is incomplete when any grey system has a limit to judge by.
-        lastReport.Overall == ConnectionStatus.Grey && lastReport.Profiles.Any(profile => profile.Report.Overall == ConnectionStatus.Grey && profile.Report.HasLimit)
+        lastReport.Overall == ConnectionStatus.Grey && Judging(lastReport).Any(report => report.Overall == ConnectionStatus.Grey && report.HasLimit)
             ? Strings.StatusNotFullyKnown
             // #468: grey because the philosophy does not define a ticked system.
-            : lastReport.Overall == ConnectionStatus.Grey && lastReport.Profiles.Any(profile => profile.Report.NotDefined) ? Strings.StatusNotDefined
-            : StatusColors.Text(OverallLabel));
+            : lastReport.Overall == ConnectionStatus.Grey && Judging(lastReport).Any(report => report.NotDefined) ? Strings.StatusNotDefined
+            : StatusColors.Text(OverallLabel);
 
-    /// <summary>The overall result as one short word, for the badge that is always in view (new design).</summary>
-    public string OverallWord => StatusColors.Word(OverallLabel);
+    /// <summary>The same words as <see cref="OverallSentence"/> starts with, for the closed status rail (new design).</summary>
+    public string OverallWord => OverallSentence.Split(':')[0];
 
     /// <summary>How bad the overall result is, from 0 (green) up; a rise is a change for the worse (new design: the Tree tab blinks).</summary>
     public int OverallRank => lastReport.Overall switch
@@ -2440,7 +2641,7 @@ public sealed class MainViewModel : ObservableObject
     public string? BusCountsDevices { get; private set; }
 
     // The same numbers and the same "at least" as the row counter of the controller, or of the computer (NodeViewModel.Count).
-    private void UpdateBusCounts(IReadOnlyList<UsbNode> scope)
+    private void UpdateBusCounts(IReadOnlyList<UsbNode> scope, Func<string, int> computerHubs)
     {
         BusCountsRows.Clear();
         BusCountsHubs = null;
@@ -2452,11 +2653,17 @@ public sealed class MainViewModel : ObservableObject
                 ? string.Format(CultureInfo.CurrentCulture, Strings.ReportAtLeast, number)
                 : number.ToString(CultureInfo.CurrentCulture);
             BusCountsDevices = string.Format(CultureInfo.CurrentCulture, Strings.CountsDevicesLine, Cell(counted.Devices));
-            BusCountsRow Row(string bus, BusCounts counts) => new(bus, Cell(counts.Hubs), Cell(counts.DeepestTier));
+            // The tier as the tree's header says it, "4+1" with the computer's own hubs.
+            BusCountsRow Row(string label, BusCounts counts, UsbBus? bus = null)
+            {
+                var tier = NodeViewModel.DeepestText(scope, marks, computerHubs, bus: bus);
+                return new(label, Cell(counts.Hubs),
+                    counted.AtLeast ? string.Format(CultureInfo.CurrentCulture, Strings.ReportAtLeast, tier) : tier);
+            }
             if (counted.PerBus.AnyBusKnown)
             {
-                BusCountsRows.Add(Row(Strings.CountsBusUsb2, counted.PerBus.Usb2));
-                BusCountsRows.Add(Row(Strings.CountsBusUsb3, counted.PerBus.Usb3));
+                BusCountsRows.Add(Row(Strings.CountsBusUsb2, counted.PerBus.Usb2, UsbBus.Usb2));
+                BusCountsRows.Add(Row(Strings.CountsBusUsb3, counted.PerBus.Usb3, UsbBus.Usb3));
             }
             else
             {
@@ -2470,6 +2677,9 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>Devices that are gone, then devices that disconnected and came back; each can be cleared.</summary>
     public ObservableCollection<DisconnectedItem> Disconnected { get; } = [];
+
+    /// <summary>Clears every listed device, the same as each row's Clear.</summary>
+    public RelayCommand ClearAllDisconnected { get; }
 
     /// <summary>The heading shows only when a device is listed under it (#399).</summary>
     public bool HasDisconnected => Disconnected.Count > 0;
@@ -2498,6 +2708,7 @@ public sealed class MainViewModel : ObservableObject
         tree = detected;
         history.Record(tree);
         NoteMove(before);
+        usedDisplayReads = displayReads; // This load's displays are newer than any read still running.
         Refresh(monitors);
         LogTree();
         CopyTreeCommand.Refresh();
@@ -2527,8 +2738,8 @@ public sealed class MainViewModel : ObservableObject
                 history.Reconnect(node.Id);
             }
         }
-        Refresh();
-        LogTree();
+        treeUnjudged = true;
+        DisplaysReread = RereadDisplays();
     }
 
     /// <summary>A monitor was connected or removed (#133): the Displays group, the display count and the log follow.</summary>
@@ -2536,8 +2747,54 @@ public sealed class MainViewModel : ObservableObject
     {
         if (!IsLoading && Roots.Count > 0 && live == null)
         {
+            DisplaysReread = RereadDisplays();
+        }
+    }
+
+    // The tree as it looks now, after the first read and every change (#134).
+    private void LogTree() => log.Add("Tree:" + Environment.NewLine + TreeText.Render(Roots[0]));
+
+    // A tick, a setting or a new guide changes no display, so what was last read is judged again. Reading them runs
+    // system_profiler on macOS, which froze the window for 300 ms at every click (#1223).
+    private bool hasTierBars;
+
+    /// <summary>Whether any row has a tier bar; without one the whole tier ruler is hidden.</summary>
+    public bool HasTierBars { get => hasTierBars; private set => SetField(ref hasTierBars, value); }
+
+    private void Refresh() => Refresh(monitors);
+
+    /// <summary>The app reads the displays off the UI thread after a change; tests leave this off and read at once.</summary>
+    internal bool ReadsDisplaysInBackground { get; set; }
+
+    // The number of the newest display read, and of the newest one already used or made old by a load or a refresh.
+    private int displayReads, usedDisplayReads;
+
+    private bool treeUnjudged; // A USB change waits for the displays that go with it.
+
+    /// <summary>The newest display read, for the test.</summary>
+    internal Task DisplaysReread { get; private set; } = Task.CompletedTask;
+
+    // After a display or USB change: reads the displays, then judges, so no log ever mixes a new tree with old displays.
+    private async Task RereadDisplays()
+    {
+        var read = readMonitors;
+        var mine = ++displayReads;
+        var fresh = ReadsDisplaysInBackground ? await Task.Run(read) : read();
+        // A newer answer is already used, or an opened file brought its own displays: this one is old.
+        if (mine <= usedDisplayReads || read != readMonitors)
+        {
+            return;
+        }
+        usedDisplayReads = mine;
+        if (treeUnjudged)
+        {
+            Refresh(fresh);
+            LogTree();
+        }
+        else if (fresh == null ? monitors != null : monitors == null || !fresh.SequenceEqual(monitors))
+        {
             var before = TreeText.Render(Roots[0]);
-            Refresh();
+            Refresh(fresh);
             // Windows also reports changes nobody sees, such as a moved taskbar: log the tree only when this change shows.
             if (TreeText.Render(Roots[0]) != before)
             {
@@ -2546,15 +2803,11 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    // The tree as it looks now, after the first read and every change (#134).
-    private void LogTree() => log.Add("Tree:" + Environment.NewLine + TreeText.Render(Roots[0]));
-
-    private void Refresh() => Refresh(readMonitors());
-
     private void Refresh(IReadOnlyList<DisplayMonitor>? monitors)
     {
         var judged = Judged; // The tree with the device kinds selected by hand (#276).
         this.monitors = monitors;
+        treeUnjudged = false;
         log.Displays(monitors);
         var displays = DisplayMonitor.ExternalCount(monitors);
         var options = Checked;
@@ -2585,7 +2838,7 @@ public sealed class MainViewModel : ObservableObject
         var lines = all.Counts with
         {
             Connections = all.Connections,
-            NoMstMonitors = all.Profiles.SelectMany(each => each.Report.NoMstMonitors).ToHashSet(),
+            NoMstMonitors = Judging(all).SelectMany(report => report.NoMstMonitors).ToHashSet(),
         };
         // Owner 2026-12-21: measuring this computer or simulating a laptop never moves the real tree. The depths stay the raw
         // ones; the computer's own hubs are added to a row's text as "Tier 3+1" and drawn as the dotted bar.
@@ -2617,21 +2870,29 @@ public sealed class MainViewModel : ObservableObject
         // The selected controller only decides which ports are open.
         OnPropertyChanged(nameof(SelectedControllerId));
         OnPropertyChanged(nameof(StatusScope));
-        UpdateBusCounts(judged);
+        UpdateBusCounts(judged, ComputerHubsFunc(judged));
 
         var placement = MonitorPlacement.Place(judged, monitors ?? []);
         log.DisplayLinks(placement, judged);
         // #370: the tree is shown by the computer's ports, both halves of a connector together.
-        var layout = PortTree.Build(judged, ports.Pairs, missing);
+        var layout = history.Routers.Apply(PortTree.Build(judged, ports.Pairs, missing), missing);
         otherHalves = layout.OtherHalves;
         // #371: where the selected philosophy's limits fall, with this computer's measured counts, else the first ticked system's.
         // Every ticked system has its own count, so a row is at or over its limit when any of them says so, not only the first
         // one ticked: the order of the ticks never decides the warning. Of one limit the system with the highest count speaks.
-        IReadOnlyDictionary<string, IReadOnlyList<LimitMark>> limits = thisComputer != null
-            ? LimitMarks.Of(judged, Guide, thisComputer, measured: true, marks)
-            : profiles.Count == 0 ? LimitMarks.Of(judged, Guide, null, measured: false, marks)
-            : profiles.Select(profile => LimitMarks.Of(judged, Guide, profile, measured: false, marks))
-                .SelectMany(each => each).GroupBy(each => each.Key)
+        // A measured computer is one more system beside the ticked ones, as in the verdict; a ticked system that is this
+        // computer is it, so it is not counted a second time with database values.
+        List<IReadOnlyDictionary<string, IReadOnlyList<LimitMark>>> marked =
+        [
+            .. thisComputer != null ? [LimitMarks.Of(judged, Guide, thisComputer, measured: true, marks)] : Array.Empty<IReadOnlyDictionary<string, IReadOnlyList<LimitMark>>>(),
+            // A simulated laptop is marked on the tree with its built-in hubs, as it is judged.
+            .. options.Where(option => option.Laptop != null || thisComputer == null
+                    || option.Profile.Platform != thisComputer.Platform || option.Profile.Chip != thisComputer.Chip)
+                .Select(option => LimitMarks.Of(option.Laptop?.Apply(judged) ?? judged, Guide, option.Profile, measured: option.Laptop != null, marks)),
+        ];
+        IReadOnlyDictionary<string, IReadOnlyList<LimitMark>> limits = marked.Count == 0
+            ? LimitMarks.Of(judged, Guide, null, measured: false, marks)
+            : marked.SelectMany(each => each).GroupBy(each => each.Key)
                 .ToDictionary(group => group.Key, group => (IReadOnlyList<LimitMark>)[.. group.SelectMany(each => each.Value)
                     .GroupBy(mark => (mark.Measure, mark.Level, mark.Bus, Devices: string.Join('+', mark.Devices)))
                     .Select(same => same.MaxBy(mark => mark.Count)!)]);
@@ -2644,12 +2905,14 @@ public sealed class MainViewModel : ObservableObject
             Roots[0].UpdateHost(HostLine(judged), judged, layout, lines, marks, placement, limits, Guide, TierLimitsFor, ComputerHubsFunc(judged));
         }
         var simulated = options.Count(option => option.Laptop != null);
+        HasTierBars = Flat(Roots[0]).Any(row => row.BarTier != null);
+        // The number is what the rows show, so the HOST line can never disagree with them; collapsed rows count too.
+        var added = Flat(Roots[0]).Max(row => row.BarWithComputer - row.Tier) ?? 0;
         Roots[0].SetHostMode(
-            IsViewing ? string.Format(CultureInfo.CurrentCulture, Strings.HostModeFile, ViewingText) :
-            simulated == 0 ? (MeasuringComputer ? Strings.HostModeThis : Strings.HostModeRaw)
-            : MeasuringComputer ? Strings.HostModeMixed
-            : simulated == 1 ? Strings.HostModeSimulated : Strings.HostModeSimulatedMany,
-            simulated > 0);
+            IsViewing ? string.Format(CultureInfo.CurrentCulture, Strings.HostModeFile, ViewingText) : HostModeText(simulated, MeasuringComputer, OperatingSystems.Any(option => option.IsChecked), added,
+                MeasuringComputer ? MeasuredHubs(judged) : 0),
+            simulated > 0,
+            simulated == 0 && !MeasuringComputer ? AddsTip(Checked.Select(option => (option.ChipLabel, ChipHubs(option.Profile)))) : null);
         foreach (var row in Flat(Roots[0]).Where(row => row.KindSymbol != null && row.DeviceKind != UsbDeviceKind.Neither))
         {
             row.KindLimits = KindLimits(row.DeviceKind);
@@ -2681,6 +2944,7 @@ public sealed class MainViewModel : ObservableObject
         }
         OnPropertyChanged(nameof(OverallText));
         OnPropertyChanged(nameof(OverallWord));
+        OnPropertyChanged(nameof(OverallSentence));
         OnPropertyChanged(nameof(OverallRank));
         OnPropertyChanged(nameof(OverallColor));
 
@@ -2762,27 +3026,43 @@ public sealed class MainViewModel : ObservableObject
             .Where(finding => finding.IsReal)
             .Concat(portFindings)
             .Distinct();
+        // This computer's own findings that no listed one already says, so the list explains its "Over limit" rows too.
+        var said = findings.Select(finding => (finding.Kind, finding.SubjectId, finding.Message)).ToHashSet();
+        var mine = (lastReport.ThisComputer?.Report.Findings ?? [])
+            .Where(finding => finding.IsReal && finding.Kind != FactKind.DetectedFact && !said.Contains((finding.Kind, finding.SubjectId, finding.Message)))
+            .ToList();
+        string Named(string system, Finding finding) =>
+            string.Format(CultureInfo.CurrentCulture, Strings.FindingHeaderForProfile, system, KindText(finding.Kind), finding.SubjectName);
         foreach (var finding in findings)
         {
-            Findings.Add(new FindingItem(options.Count == 1 || finding.Kind == FactKind.DetectedFact
+            Findings.Add(new FindingItem(finding.Kind == FactKind.DetectedFact || (options.Count == 1 && mine.Count == 0)
                 ? FindingHeader(finding)
-                : string.Format(CultureInfo.CurrentCulture, Strings.FindingHeaderForProfile, options[strictest].ShortLabel, KindText(finding.Kind), finding.SubjectName),
-                finding.Brief));
+                : Named(options[strictest].ShortLabel, finding), finding.Brief));
+        }
+        foreach (var finding in mine)
+        {
+            Findings.Add(new FindingItem(Named(ShortThisComputerLabel, finding), finding.Brief));
         }
     }
 
     private DisconnectedItem DisconnectedItem(string format, MissingDevice device)
     {
         var id = device.Node.Id;
+        // A reconnect with its time (#543).
+        var text = string.Format(CultureInfo.CurrentCulture, format, device.Node.Name, device.PortName, device.At?.ToString("t", CultureInfo.CurrentCulture));
         return new DisconnectedItem(
-            // A reconnect with its time (#543).
-            string.Format(CultureInfo.CurrentCulture, format, device.Node.Name, device.PortName, device.At?.ToString("t", CultureInfo.CurrentCulture)),
+            text,
             new RelayCommand(() =>
             {
                 history.Clear(id);
                 Refresh();
+                Tests.Av.DisconnectedCleared(text, Disconnected.Count);
             }));
     }
+
+    // Every report behind the one verdict: the ticked systems' and, when measured, this computer's.
+    private static IEnumerable<DiagnosticReport> Judging(SystemsReport all) =>
+        all.Profiles.Concat(all.ThisComputer is { } here ? [here] : []).Select(result => result.Report);
 
     private static string FindingHeader(Finding finding) =>
         string.Format(CultureInfo.CurrentCulture, Strings.FindingHeader, KindText(finding.Kind), finding.SubjectName);

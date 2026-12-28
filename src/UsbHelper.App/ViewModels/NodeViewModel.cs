@@ -392,7 +392,7 @@ public sealed class NodeViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(KindSymbol));
                 OnPropertyChanged(nameof(KindTip));
-                OnPropertyChanged(nameof(KindBadge));
+                OnKindShown();
             }
         }
     }
@@ -409,7 +409,7 @@ public sealed class NodeViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(KindSymbol));
                 OnPropertyChanged(nameof(KindTip));
-                OnPropertyChanged(nameof(KindBadge));
+                OnKindShown();
             }
         }
     }
@@ -451,7 +451,7 @@ public sealed class NodeViewModel : ObservableObject
         ? Strings.KindNeither + Environment.NewLine + Strings.KindSelectedByHand
         : string.Join(Environment.NewLine, new[]
         {
-            KindWord(DeviceKind),
+            KindGlyphs.Words(KindGlyphs.For(DeviceKind, audio)),
             DeviceKind switch { UsbDeviceKind.Camera => Strings.KindCamera, UsbDeviceKind.Audio => Strings.KindAudio, _ => Strings.KindCameraAndAudio },
             KindByUser ? Strings.KindSelectedByHand : Strings.KindReported,
             Strings.KindWhyStricter,
@@ -507,8 +507,13 @@ public sealed class NodeViewModel : ObservableObject
 
     public string RowText => Id == HostId ? (string.IsNullOrEmpty(hostMode) ? Strings.HostRow : hostMode) : Text;
 
-    /// <summary>The host line's hover: what the colour means while a simulated computer is part of the result; null otherwise.</summary>
-    public string? HostTip => IsSimulated ? Strings.SimulatedBadgeTip : null;
+    /// <summary>
+    /// The host line's hover: what the colour means while a simulated computer is part of the result, else what each ticked
+    /// system adds on the raw tree; null when neither.
+    /// </summary>
+    public string? HostTip => IsSimulated ? Strings.SimulatedBadgeTip : hostAdds;
+
+    private string? hostAdds;
 
     private string hostMode = "";
     private bool isSimulated;
@@ -527,8 +532,9 @@ public sealed class NodeViewModel : ObservableObject
     }
 
     /// <summary>What the host line stands for: the raw tree, this computer, simulated computers, or this and simulated computers.</summary>
-    public void SetHostMode(string text, bool simulated)
+    public void SetHostMode(string text, bool simulated, string? adds)
     {
+        SetField(ref hostAdds, adds, nameof(HostTip));
         if (SetField(ref hostMode, text, nameof(RowText)))
         {
             OnPropertyChanged(nameof(RowText));
@@ -589,19 +595,25 @@ public sealed class NodeViewModel : ObservableObject
     public string? TestWarning
     {
         get;
-        private set
-        {
-            if (SetField(ref field, value))
-            {
-                WarningBadge = value == null ? null : "⚠";
-            }
-        }
+        private set => SetField(ref field, value);
     }
 
-    /// <summary>Sets or removes <see cref="TestWarning"/>.</summary>
-    public void ShowTestWarning(string? text) => TestWarning = text;
+    /// <summary>
+    /// Sets or removes <see cref="TestWarning"/>. The tag holds one warning and how many more, so it fits the row and the
+    /// PDF; the hover and the text tree say them all.
+    /// </summary>
+    public void ShowTestWarning(IReadOnlyList<string> texts)
+    {
+        TestWarning = texts.Count == 0 ? null : string.Join(", ", texts);
+        WarningBadge = texts.Count < 2 ? TestWarning : $"{texts[0]} +{texts.Count - 1}";
+        OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(RowTip));
+    }
 
-    /// <summary>A warning that is not a status (#296): "⚠ MST" on a display that is duplicated; null for none.</summary>
+    /// <summary>
+    /// The words of a warning that is not a status (#296), shown after "⚠": "MST" on a display that is duplicated, or what
+    /// a test measured wrong on a device, such as "4 dropped frames"; null for none.
+    /// </summary>
     public string? WarningBadge
     {
         get;
@@ -649,6 +661,15 @@ public sealed class NodeViewModel : ObservableObject
         get => trunkColor;
         private set => SetField(ref trunkColor, value);
     }
+
+    /// <summary>On the host with nothing in the USB tree: its USB dot and trunk are not drawn (owner 2026-12-25).</summary>
+    public bool NoUsbLine
+    {
+        get => noUsbLine;
+        private set => SetField(ref noUsbLine, value);
+    }
+
+    private bool noUsbLine;
 
     /// <summary>
     /// On the host, the colour of the Displays line's trunk, which leaves the host beside the USB trunk (#828); null
@@ -840,7 +861,7 @@ public sealed class NodeViewModel : ObservableObject
         {
             if (SetField(ref tierText, value))
             {
-                OnPropertyChanged(nameof(KindBadge));
+                OnKindShown();
             }
         }
     }
@@ -871,6 +892,25 @@ public sealed class NodeViewModel : ObservableObject
     /// </summary>
     public string? KindBadge => TierText == null ? null : KindSymbol == null ? null
         : (KindWord(DeviceKind) ?? "") + (KindByUser ? "✎" : "") is { Length: > 0 } badge ? badge.Trim() : null;
+
+    private void OnKindShown()
+    {
+        OnPropertyChanged(nameof(KindBadge));
+        OnPropertyChanged(nameof(KindIcons));
+        OnPropertyChanged(nameof(KindIconsMark));
+        OnPropertyChanged(nameof(KindIconsName));
+    }
+
+    /// <summary>The same as icons (new design): empty when there is no <see cref="KindBadge"/>.</summary>
+    public IReadOnlyList<KindGlyph> KindIcons => KindBadge == null ? [] : KindGlyphs.For(DeviceKind, audio);
+
+    /// <summary>"✎" after the icons of a kind selected by hand.</summary>
+    public string? KindIconsMark => KindBadge != null && KindByUser ? "✎" : null;
+
+    /// <summary>The icons in words, for screen readers.</summary>
+    public string? KindIconsName => KindBadge == null ? null : KindGlyphs.Words(KindIcons) is { Length: > 0 } words ? words : Strings.KindNeither;
+
+    private AudioDirections? audio;
 
     /// <summary>The row's tooltip: the status and, below it, the depth.</summary>
     public string? RowTip => string.Join("\n", new[] { StatusText, DepthText, note, SystemNameTip }.OfType<string>()
@@ -950,7 +990,7 @@ public sealed class NodeViewModel : ObservableObject
     {
         Text = name;
         IsLast = true;
-        SetCounts(TreeCounts(controllers, marks));
+        SetCounts(TreeCounts(controllers, marks, computerHubs: computerHubs));
         // Every monitor is on the Displays line from the host, none under a hub or port (#820): a monitor connects to a
         // video output of the computer, not through the USB tree. A DisplayLink monitor stays under its USB device (#92):
         // while one is connected, indirect monitors are not listed again. Windows does not say which indirect monitor
@@ -998,22 +1038,10 @@ public sealed class NodeViewModel : ObservableObject
 
     // The disconnected devices kept at a port, with every device that was behind them and is gone too; the USB 2 half of
     // a dropped USB 3 hub is shown with its USB 3 half (#370), and named with it.
-    private static IEnumerable<UsbNode> Kept(UsbNode port, DiagnosticReport report, PortTree layout)
-    {
-        var gone = report.Missing.Select(missing => missing.Node.Id).ToHashSet();
-        return report.Missing
+    private static IEnumerable<UsbNode> Kept(UsbNode port, DiagnosticReport report, PortTree layout) =>
+        report.Missing
             .Where(missing => missing.PortId == port.Id && !layout.HiddenMissing.Contains(missing.Node.Id))
-            .Select(missing => GoneBelow(missing.Node, gone) with { Name = layout.MissingNames.GetValueOrDefault(missing.Node.Id) ?? missing.Node.Name });
-    }
-
-    // A disconnected node as last seen, with only the ports that lead to something that is gone too.
-    private static UsbNode GoneBelow(UsbNode node, IReadOnlySet<string> gone) => node with
-    {
-        Children = [.. node.Children
-            .Where(child => child.Kind == UsbNodeKind.Port || gone.Contains(child.Id))
-            .Select(child => GoneBelow(child, gone))
-            .Where(child => child.Kind != UsbNodeKind.Port || child.Children.Count > 0)],
-    };
+            .Select(missing => layout.MissingNodes.GetValueOrDefault(missing.Node.Id) ?? missing.Node);
 
     // "Keyboard: the system calls Port 1 internal, but says the device is not part of the computer." (#370)
     private static string ReasonText(PortReason reason) => reason.Kind switch
@@ -1075,7 +1103,7 @@ public sealed class NodeViewModel : ObservableObject
         PortBadge = group.UsbC == true ? Strings.UsbCPort : null;
         PortType = PortBadge;
         // A computer port's own counts, as the host's but only for what is behind this port, so one port can be checked.
-        SetCounts(port == null ? null : TreeCounts(context.Controllers, marks, group.Nodes));
+        SetCounts(port == null ? null : TreeCounts(context.Controllers, marks, group.Nodes, context.ComputerHubs));
         SetNote(group.Reasons.Count == 0 ? null : string.Join("\n", group.Reasons.Select(ReasonText)));
         var wanted = group.Nodes
             .Where(node => node.Kind != UsbNodeKind.Port || Shown(node, report, context.Layout))
@@ -1087,12 +1115,12 @@ public sealed class NodeViewModel : ObservableObject
         var routerItem = Children.FirstOrDefault(child => child.Id.StartsWith(RouterPrefix, StringComparison.Ordinal));
         if (group.Router is { } router)
         {
-            if (routerItem?.Id != router.Id)
+            if (routerItem?.Id != router.Id || routerItem.IsDisconnected != group.RouterGone)
             {
                 var below = (routerItem?.Children ?? Children).ToList();
                 (routerItem?.Children ?? Children).Clear();
                 Children.Clear();
-                routerItem = new NodeViewModel(router.Id, portId: null, isDisconnected: false, hasLine: true, mark, resetAll);
+                routerItem = new NodeViewModel(router.Id, portId: null, isDisconnected: group.RouterGone, hasLine: true, mark, resetAll);
                 foreach (var item in below)
                 {
                     routerItem.Children.Add(item);
@@ -1105,7 +1133,14 @@ public sealed class NodeViewModel : ObservableObject
                     ? string.Format(CultureInfo.CurrentCulture, Strings.NodeUsb4DockRate, names, router.Depth, rate.Label)
                     : string.Format(CultureInfo.CurrentCulture, Strings.NodeUsb4Dock, names, router.Depth)
                 : string.Format(CultureInfo.CurrentCulture, Strings.NodeUsb4Router, router.Depth);
+            if (group.RouterGone)
+            {
+                holder.Text = string.Format(CultureInfo.CurrentCulture, Strings.NodeDisconnected, holder.Text);
+                holder.Status = ConnectionStatus.Red; // Marked as the devices under it are.
+                holder.Label = StatusLabel.Missing;
+            }
             holder.IsLast = true;
+            holder.SetBar(context, null, null); // Its row carries the limit lines like every row, so they run unbroken past it.
             holder.groupPortIds = groupPortIds; // Lit with its port (#266).
         }
         else if (routerItem != null)
@@ -1146,6 +1181,7 @@ public sealed class NodeViewModel : ObservableObject
         var onHost = Id == HostId;
         var usb = onHost ? Rows.Where(row => row.Id != DisplaysId).ToList() : [.. Rows];
         var displays = onHost ? Rows.FirstOrDefault(row => row.Id == DisplaysId) : null;
+        NoUsbLine = onHost && usb.Count == 0;
         TrunkColor = Color(Worst(usb.Select(child => child.PathStatus)));
         DisplayTrunkColor = displays == null ? null : Color(displays.PathStatus);
         for (var i = 0; i < Rows.Count; i++)
@@ -1226,7 +1262,7 @@ public sealed class NodeViewModel : ObservableObject
             item.IsLast = i == monitors.Count - 1;
             item.Status = report.Connections.TryGetValue(monitor.Id, out var status) ? status : null;
             item.Label = item.Status is { } known ? StatusLabels.Of(known) : null;
-            item.WarningBadge = report.NoMstMonitors.Contains(monitor.Id) ? Strings.NoMstBadge : null;
+            item.WarningBadge = report.NoMstMonitors.Contains(monitor.Id) ? Strings.NoMstShort : null;
             item.PathStatus = item.WarningBadge != null ? ConnectionStatus.Orange : item.Status; // The line to it is orange too.
         }
         while (Children.Count > start + monitors.Count)
@@ -1254,50 +1290,56 @@ public sealed class NodeViewModel : ObservableObject
         _ => Strings.OutputOther,
     };
 
-    // The tier bar: this row's tier on a 1 to 7 ruler with the philosophy's recommended and max lines for its kind. Every row
+    /// <summary>The ruler's limit lines for a philosophy's limits per kind of device (null: every device).</summary>
+    internal static IReadOnlyList<RulerLine> RulerLines(Func<UsbDeviceKind?, (long? Recommended, long? Max)> limits)
+    {
+        var lines = new List<RulerLine>();
+        // One line per kind, at the philosophy's lowest limit: where the warning starts. Tier 7 is USB's own max and gets no line.
+        (long Tier, bool IsMax)? Limit(UsbDeviceKind? of)
+        {
+            var (recommended, max) = limits(of);
+            static bool Shown(long? tier) => tier is >= 1 and < TierBar.Tiers;
+            if (Shown(recommended) && !(Shown(max) && max < recommended))
+            {
+                return (recommended!.Value, false);
+            }
+            return Shown(max) ? (max!.Value, true) : null;
+        }
+        var general = Limit(null);
+        if (general is { } every)
+        {
+            lines.Add(new RulerLine(every.Tier, every.IsMax, null));
+        }
+        // A tag is one letter: C (camera) and A (audio) each get their own line where their limits differ; when both share the
+        // limit it is one line for the two together, M (multimedia). A limit equal to the general one needs no line of its own.
+        var camera = Limit(UsbDeviceKind.Camera);
+        var audio = Limit(UsbDeviceKind.Audio);
+        void Add((long Tier, bool IsMax)? limit, string tag)
+        {
+            if (limit is { } own && own.Tier != general?.Tier)
+            {
+                lines.Add(new RulerLine(own.Tier, own.IsMax, tag));
+            }
+        }
+        if (camera?.Tier == audio?.Tier)
+        {
+            Add(camera, "M");
+        }
+        else
+        {
+            Add(camera, "C");
+            Add(audio, "A");
+        }
+        return lines;
+    }
+
+    // The tier bar: this row's tier on a 1 to 7 ruler with the philosophy's limit lines. Every row
     // gets the lines, so they run straight down the tree.
     private void SetBar(Context context, UsbDeviceKind? kind, int? tier)
     {
         BarWithComputer = null;
         BarTier = tier;
-        (long? Recommended, long? Max) Limits(UsbDeviceKind? of) => context.TierLimits?.Invoke(of) ?? (null, null);
-        var general = Limits(null);
-        var lines = new List<RulerLine>();
-        // The philosophy's own limits only: a max at tier 7 is the USB-IF's own, which needs no line (nothing is set by the
-        // philosophy), while a lower max gets the purple line, tagged P for the philosophy.
-        if (general.Recommended is >= 1)
-        {
-            lines.Add(new RulerLine(general.Recommended.Value, false, null));
-        }
-        if (general.Max is >= 1 and < TierBar.Tiers)
-        {
-            lines.Add(new RulerLine(general.Max.Value, true, "X"));
-        }
-        // A tag is one letter: C (camera) and A (audio) each get their own line where their limits differ; when both share the
-        // limit it is one line for the two together, M (multimedia). A limit equal to the general one needs no tag.
-        foreach (var isMax in new[] { false, true })
-        {
-            var generalAt = isMax ? general.Max : general.Recommended;
-            var camera = isMax ? Limits(UsbDeviceKind.Camera).Max : Limits(UsbDeviceKind.Camera).Recommended;
-            var audio = isMax ? Limits(UsbDeviceKind.Audio).Max : Limits(UsbDeviceKind.Audio).Recommended;
-            if (camera is >= 1 && camera == audio)
-            {
-                if (camera != generalAt)
-                {
-                    lines.Add(new RulerLine(camera.Value, isMax, "M"));
-                }
-                continue;
-            }
-            if (camera is >= 1 && camera != generalAt)
-            {
-                lines.Add(new RulerLine(camera.Value, isMax, "C"));
-            }
-            if (audio is >= 1 && audio != generalAt)
-            {
-                lines.Add(new RulerLine(audio.Value, isMax, "A"));
-            }
-        }
-        lines.RemoveAll(line => line.IsMax && line.Tier >= TierBar.Tiers); // The USB-IF max: no line.
+        var lines = RulerLines(of => context.TierLimits?.Invoke(of) ?? (null, null));
         // A new list each time would tell every row it changed; only a different set of lines does.
         if (!lines.SequenceEqual(BarLines))
         {
@@ -1338,6 +1380,12 @@ public sealed class NodeViewModel : ObservableObject
         SetField(ref systemName, node.SystemName, nameof(RowTip));
         SetField(ref listName, node.ListName, nameof(RowTip));
         IsDevice = node.Kind == UsbNodeKind.Device && !IsDisconnected;
+        if (audio != node.Audio)
+        {
+            audio = node.Audio;
+            OnKindShown();
+            OnPropertyChanged(nameof(KindTip));
+        }
         DeviceKind = node.DeviceKind;
         KindByUser = node.KindByUser;
         isHub = node.Kind == UsbNodeKind.Hub;
@@ -1379,7 +1427,7 @@ public sealed class NodeViewModel : ObservableObject
         // A USB 3 hub's two halves are one row: a fault or reconnect on either says so.
         bool On(IReadOnlySet<string> ids) => ids.Contains(node.Id) || (half != null && ids.Contains(half.Hub.Id));
         Label = Status is { } judged ? StatusLabels.Of(judged, On(report.Faults), On(report.Reconnects)) : null;
-        SetCounts(node.Kind == UsbNodeKind.Controller ? TreeCounts([node], marks) : null);
+        SetCounts(node.Kind == UsbNodeKind.Controller ? TreeCounts([node], marks, computerHubs: context.ComputerHubs) : null);
         var depth = report.Depths.GetValueOrDefault(node.Id);
         if (half != null && report.Depths.GetValueOrDefault(half.Hub.Id) is { } halfDepth && (depth == null || halfDepth.Tier > depth.Tier))
         {
@@ -1441,8 +1489,7 @@ public sealed class NodeViewModel : ObservableObject
     /// </summary>
     internal static string DepthLine(ConnectionDepth depth, int computerHubs = 0)
     {
-        // The tier as the tree counts it, then the computer's own hubs added: "3+1".
-        var tier = computerHubs > 0 ? string.Create(CultureInfo.CurrentCulture, $"{depth.Tier}+{computerHubs}") : depth.Tier.ToString(CultureInfo.CurrentCulture);
+        var tier = TierWithComputer(depth.Tier, computerHubs);
         return depth.HubsInFront switch
         {
             0 => string.Format(CultureInfo.CurrentCulture, Strings.NodeDepthTip, tier),
@@ -1487,7 +1534,7 @@ public sealed class NodeViewModel : ObservableObject
     // fixed order, USB 2, USB 3 (#195), then any USB4 routers (#359). The deepest tier is of any bus. Without any known bus there are no brackets. "At least" when a hub, port or bus could not be read; a hub on a port whose bus is unknown
     // is in the total but on neither bus. Null when nothing is connected.
     private static CountsText? TreeCounts(IReadOnlyList<UsbNode> tree, IReadOnlyDictionary<string, CableMark> marks,
-        IReadOnlyList<UsbNode>? ports = null)
+        IReadOnlyList<UsbNode>? ports = null, Func<string, int>? computerHubs = null)
     {
         if (Count(tree, marks, ports) is not { } counted)
         {
@@ -1496,7 +1543,8 @@ public sealed class NodeViewModel : ObservableObject
         var (all, perBus, devices, atLeast) = counted;
         var hubs = string.Format(CultureInfo.CurrentCulture, atLeast ? Strings.CountsHubsAtLeast : Strings.CountsHubs, all.Hubs);
         var depth = string.Format(CultureInfo.CurrentCulture, atLeast ? Strings.CountsDevicesAtLeast : Strings.CountsDevices, devices)
-            + string.Format(CultureInfo.CurrentCulture, atLeast ? Strings.CountsDepthAtLeast : Strings.CountsDepth, all.DeepestTier);
+            + string.Format(CultureInfo.CurrentCulture, atLeast ? Strings.CountsDepthAtLeast : Strings.CountsDepth,
+                DeepestText(tree, marks, computerHubs, ports));
         if (!perBus.AnyBusKnown)
         {
             return new CountsText(hubs, HubsText(counted), RoutersText(perBus), null, null, depth);
@@ -1504,6 +1552,29 @@ public sealed class NodeViewModel : ObservableObject
         string Number(BusCounts bus) => bus.Hubs.ToString(CultureInfo.CurrentCulture);
         return new CountsText(hubs, HubsText(counted), RoutersText(perBus), Number(perBus.Usb2), Number(perBus.Usb3), depth);
     }
+
+    /// <summary>
+    /// The deepest tier as a row says it: "4", or "4+1" with the computer's own hubs in front. The row with the highest sum
+    /// speaks, on a tie the one deepest in the real tree. "0" when nothing is counted there.
+    /// </summary>
+    /// <param name="ports">As in <see cref="Count"/>.</param>
+    /// <param name="bus">Only what is on this bus; null for every bus.</param>
+    internal static string DeepestText(IReadOnlyList<UsbNode> tree, IReadOnlyDictionary<string, CableMark> marks,
+        Func<string, int>? computerHubs, IReadOnlyList<UsbNode>? ports = null, UsbBus? bus = null)
+    {
+        var buses = bus == null ? null : TopologyCounts.Buses(tree);
+        var (tier, extra) = TopologyCounts.Depths(tree, marks, ports == null ? null : PortIds(ports).ToHashSet())
+            .Where(each => buses == null || buses[each.Key] == bus)
+            .Select(each => (each.Value.Tier, Extra: computerHubs?.Invoke(each.Key) ?? 0))
+            .OrderByDescending(each => each.Tier + each.Extra).ThenByDescending(each => each.Tier)
+            .FirstOrDefault();
+        return TierWithComputer(tier, extra);
+    }
+
+    // The tier as the tree counts it, then the computer's own hubs added: "3+1".
+    private static string TierWithComputer(int tier, int computerHubs) => computerHubs > 0
+        ? string.Create(CultureInfo.CurrentCulture, $"{tier}+{computerHubs}")
+        : tier.ToString(CultureInfo.CurrentCulture);
 
     /// <summary>
     /// "Hubs: 3 (2+1)" (#298, #359): the sum of the hubs on each bus, then in brackets those on USB 2 and USB 3, then any USB4 routers;

@@ -31,9 +31,6 @@
   <data name="LimitWarningOver" xml:space="preserve">
     <value>Over limit</value>
   </data>
-  <data name="NoMstBadge" xml:space="preserve">
-    <value>⚠ MST</value>
-  </data>
   <data name="ProfileMenu" xml:space="preserve">
     <value>Philosophy</value>
   </data>
@@ -148,6 +145,21 @@
   <data name="ExportProfile" xml:space="preserve">
     <value>Report computer...</value>
   </data>
+  <data name="SaveFrameData" xml:space="preserve">
+    <value>Save frame data...</value>
+  </data>
+  <data name="FrameRunSummary" xml:space="preserve">
+    <value>Frame rate measurement started {0}, ran {1}</value>
+  </data>
+  <data name="FrameRunStopped" xml:space="preserve">
+    <value>Frame rate measurement started {0}, ran {1}, now stopped</value>
+  </data>
+  <data name="FrameRunRules" xml:space="preserve">
+    <value>Measures while the frame rate display is on, and for 15 minutes after. Saving the data stops it. Once stopped, the data can be saved for 5 minutes, then it is deleted. Showing the display again after a stop starts over and deletes the old data.</value>
+  </data>
+  <data name="FrameRateSummary" xml:space="preserve">
+    <value>Average {0} fps, lowest {1} fps, worst frame {2} ms (window in front, pauses of 1 s or more left out)</value>
+  </data>
   <data name="DetectedComputer" xml:space="preserve">
     <value>Detected: {0}</value>
   </data>
@@ -241,7 +253,25 @@
     <value>Tests are off while a file is open</value>
   </data>
   <data name="HostModeRaw" xml:space="preserve">
-    <value>HOST - Raw tree, computer excluded</value>
+    <value>HOST - Raw Tree</value>
+  </data>
+  <data name="HostWithSystems" xml:space="preserve">
+    <value>{0} + OS Systems</value>
+  </data>
+  <data name="HostModeRawAdds" xml:space="preserve">
+    <value>HOST - Raw Tree + OS Systems</value>
+  </data>
+  <data name="HostAdds" xml:space="preserve">
+    <value>{0} +{1}</value>
+  </data>
+  <data name="HostTier" xml:space="preserve">
+    <value>{0} +{1} Tier</value>
+  </data>
+  <data name="HostTiers" xml:space="preserve">
+    <value>{0} +{1} Tiers</value>
+  </data>
+  <data name="HostReported" xml:space="preserve">
+    <value>{0} reported</value>
   </data>
   <data name="HostModeThis" xml:space="preserve">
     <value>HOST - This computer</value>
@@ -349,7 +379,7 @@
     <value>exceeded</value>
   </data>
   <data name="Disconnected" xml:space="preserve">
-    <value>Disconnected and reconnected devices</value>
+    <value>Connection changes</value>
   </data>
   <data name="DisconnectedFrom" xml:space="preserve">
     <value>{0}, last on {1}</value>
@@ -433,7 +463,7 @@
     <value>Tier {0}, {1} hubs in front</value>
   </data>
   <data name="StatusWithinLimits" xml:space="preserve">
-    <value>Within limits: within every limit of the philosophy, no observed fault</value>
+    <value>Within limits: every limit of the philosophy is met, no observed fault</value>
   </data>
   <data name="StatusNotEnoughEvidence" xml:space="preserve">
     <value>Not enough evidence: no profile, or no limit to judge by</value>
@@ -446,19 +476,19 @@
     <comment>The overall line when a ticked system is grey although the philosophy has a limit for it (#399).</comment>
   </data>
   <data name="StatusAboveRecommendation" xml:space="preserve">
-    <value>Above recommendation: above a recommended value, within the maximum</value>
+    <value>Above recommendation: a recommended value is passed, the maximum is not</value>
   </data>
   <data name="StatusReconnected" xml:space="preserve">
     <value>Reconnected: unplugged and back in this session</value>
   </data>
   <data name="StatusExceedsLimit" xml:space="preserve">
-    <value>Exceeds limit: above a maximum, so it may not work reliably (predicted)</value>
+    <value>Exceeds limit: it may not work reliably (predicted)</value>
   </data>
   <data name="StatusFaultObserved" xml:space="preserve">
     <value>Fault observed: the operating system reports an error on the port or device</value>
   </data>
   <data name="StatusMissing" xml:space="preserve">
-    <value>Missing: seen earlier in this session, no longer present</value>
+    <value>Missing: it was here earlier in this session</value>
   </data>
   <data name="KindDetectedFact" xml:space="preserve">
     <value>Detected</value>
@@ -522,8 +552,14 @@
 
 Keep USB-helper.exe together with the "app" folder next to it, or download USB-helper again from https://github.com/klangche/USB-helper/releases</value>
   </data>
-  <data name="UpdateAvailable" xml:space="preserve">
-    <value>A newer version is available. You have {0}.</value>
+  <data name="UpdateYouHave" xml:space="preserve">
+    <value>You have</value>
+  </data>
+  <data name="UpdateNewVersion" xml:space="preserve">
+    <value>New version</value>
+  </data>
+  <data name="UpdateTestBuild" xml:space="preserve">
+    <value>{0} (test build)</value>
   </data>
   <data name="UpdateToStable" xml:space="preserve">
     <value>Update to stable {0}</value>
@@ -537,6 +573,9 @@ Keep USB-helper.exe together with the "app" folder next to it, or download USB-h
   <data name="UpdateUpToDate" xml:space="preserve">
     <value>USB-helper {0} is up to date.</value>
   </data>
+  <data name="UpdateBetaLocked" xml:space="preserve">
+    <value>USB-helper {0} is a beta. New betas are offered only when USB-helper is unlocked with a code. Full releases are offered without one.</value>
+  </data>
   <data name="UpdateCheckFailed" xml:space="preserve">
     <value>The update check failed: {0}</value>
   </data>
@@ -544,10 +583,13 @@ Keep USB-helper.exe together with the "app" folder next to it, or download USB-h
     <value>Cancel</value>
   </data>
   <data name="UpdateReady" xml:space="preserve">
-    <value>{0} is downloaded and verified. Restart to finish the update, or cancel to keep this version.</value>
+    <value>{0} is downloaded and verified. Press Update and restart to restart the app, or Cancel to keep this version.</value>
+  </data>
+  <data name="UpdateNow" xml:space="preserve">
+    <value>Update</value>
   </data>
   <data name="UpdateRestart" xml:space="preserve">
-    <value>Restart and update</value>
+    <value>Update and restart</value>
   </data>
   <data name="UpdateCancelled" xml:space="preserve">
     <value>The update was cancelled. This version keeps running.</value>
@@ -556,11 +598,32 @@ Keep USB-helper.exe together with the "app" folder next to it, or download USB-h
     <value>OK</value>
   </data>
   <data name="UpdateDownloading" xml:space="preserve">
-    <value>Downloading {0}... {1}%</value>
+    <value>Downloading {0}... {1}%
+The app does not restart until you press the button again.</value>
+  </data>
+  <data name="UpdateInstallCancelled" xml:space="preserve">
+    <value>The installation was cancelled.</value>
+  </data>
+  <data name="UpdateInstallBusy" xml:space="preserve">
+    <value>Another installation was running.</value>
+  </data>
+  <data name="UpdateInstallRestart" xml:space="preserve">
+    <value>Files were in use. Restart the computer to finish.</value>
+  </data>
+  <data name="UpdateInstallUnfinished" xml:space="preserve">
+    <value>Windows Installer did not finish the installation.</value>
+  </data>
+  <data name="UpdateInstallOldFiles" xml:space="preserve">
+    <value>Windows Installer reported success, but the old files are still there.</value>
+  </data>
+  <data name="UpdateInstallCode" xml:space="preserve">
+    <value>(Windows Installer code {0})</value>
+  </data>
+  <data name="UpdateGetInstaller" xml:space="preserve">
+    <value>Download the installer</value>
   </data>
   <data name="UpdateFailed" xml:space="preserve">
     <value>The update could not be installed: {0}
-
 This version keeps running.</value>
   </data>
   <data name="MenuFile" xml:space="preserve">
@@ -650,6 +713,12 @@ This version keeps running.</value>
   <data name="AboutVersion" xml:space="preserve">
     <value>Version {0}</value>
   </data>
+  <data name="AboutVersionCopy" xml:space="preserve">
+    <value>Click to copy the version number</value>
+  </data>
+  <data name="AboutVersionCopied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
   <data name="AboutDatabaseBuiltIn" xml:space="preserve">
     <value>Database: built in, {0} ({1})</value>
   </data>
@@ -663,7 +732,7 @@ This version keeps running.</value>
     <value>Mozilla Public License 2.0 (MPL-2.0). Copyright (c) 2026 Linus Klang.</value>
   </data>
   <data name="AboutIconAttribution" xml:space="preserve">
-    <value>The app icon is the "usb" icon from Font Awesome Free by Fonticons, Inc., licensed under CC BY 4.0. Changed: square view box and drawn white. USB is a trademark of its owner; the icon stands for USB connections, and no endorsement is implied. Company and brand names, such as Crestron, Extron, Lightware and Ochno, belong to their owners. The guides are USB-Helper's own summaries of the documents they link to; no endorsement or affiliation is implied. Device names come from the public ID lists usb.ids (the Linux USB ID repository, maintained by Stephen J. Gowdy) and pci.ids (the PCI ID Project), used under the 3-clause BSD license. Licences of the other open source components: https://github.com/klangche/USB-helper/blob/main/THIRD-PARTY-NOTICES.txt</value>
+    <value>The app icon is USB-Helper's own drawing. USB and USB-C are trademarks of USB Implementers Forum; no endorsement or certification is implied. Company and brand names, such as Crestron, Extron, Lightware and Ochno, belong to their owners. The guides are USB-Helper's own summaries of the documents they link to; no endorsement or affiliation is implied. Device names come from the public ID lists usb.ids (the Linux USB ID repository, maintained by Stephen J. Gowdy) and pci.ids (the PCI ID Project), used under the 3-clause BSD license. Licenses of the other open source components: https://github.com/klangche/USB-helper/blob/main/THIRD-PARTY-NOTICES.txt</value>
   </data>
   <data name="AboutQuirks" xml:space="preserve">
     <value>Quirk: the tree shows the names devices give themselves. A USB 3 hub is two hubs, one on each bus, and many hub chips call their USB 2 half "USB2.1 Hub" and their USB 3 half "USB3.1 Hub" or "USB3.2 Hub". There is no USB 2.1: the "2.1" means a USB 2.0 hub with extra power saving.</value>
@@ -686,23 +755,17 @@ This version keeps running.</value>
   <data name="SettingsOfferBetas" xml:space="preserve">
     <value>Offer beta versions</value>
   </data>
-  <data name="SettingsOfferCrashReport" xml:space="preserve">
-    <value>Offer to report a crash at the next start</value>
-  </data>
   <data name="CrashTitle" xml:space="preserve">
     <value>USB-helper closed unexpectedly</value>
   </data>
   <data name="CrashText" xml:space="preserve">
-    <value>The last run did not end normally. You can report it with its log. Nothing is sent: you save a zip and attach it to a GitHub issue yourself. Home folder and user name are removed from the log; look through it before you attach it.</value>
+    <value>The last run did not end normally. You can report it with its log. Nothing is sent: you save a file and attach it to a GitHub issue yourself. Home folder and user name are removed from the log; look through it before you attach it.</value>
   </data>
   <data name="CrashReport" xml:space="preserve">
     <value>Report...</value>
   </data>
   <data name="CrashNotNow" xml:space="preserve">
     <value>Not now</value>
-  </data>
-  <data name="CrashNever" xml:space="preserve">
-    <value>Never ask again</value>
   </data>
   <data name="CrashReportTitle" xml:space="preserve">
     <value>USB-helper closed unexpectedly</value>
@@ -724,6 +787,9 @@ This version keeps running.</value>
   </data>
   <data name="MarkResetAll" xml:space="preserve">
     <value>Reset all</value>
+  </data>
+  <data name="HtmlMark" xml:space="preserve">
+    <value>HTML</value>
   </data>
   <data name="PdfMark" xml:space="preserve">
     <value>PDF</value>
@@ -757,6 +823,9 @@ This version keeps running.</value>
   </data>
   <data name="SourceOpenLocal" xml:space="preserve">
     <value>Open local file…</value>
+  </data>
+  <data name="PdfSaveFailed" xml:space="preserve">
+    <value>The PDF could not be saved: {0}</value>
   </data>
   <data name="PdfViewerFailed" xml:space="preserve">
     <value>The built-in viewer could not start, so the PDF opens in the system's PDF app.</value>
@@ -939,8 +1008,20 @@ This version keeps running.</value>
   <data name="UnlockNoMatch" xml:space="preserve">
     <value>This code does not match this email</value>
   </data>
+  <data name="SettingsUpdates" xml:space="preserve">
+    <value>Updates</value>
+  </data>
+  <data name="SettingsStartAndClose" xml:space="preserve">
+    <value>Start and close</value>
+  </data>
+  <data name="SettingsTools" xml:space="preserve">
+    <value>Tools</value>
+  </data>
+  <data name="SettingsPro" xml:space="preserve">
+    <value>Pro</value>
+  </data>
   <data name="SettingsLockedTitle" xml:space="preserve">
-    <value>Pro features</value>
+    <value>License and Pro features</value>
   </data>
   <data name="SettingsLockedText" xml:space="preserve">
     <value>Locked: beta updates and company branding. Unlocking also unlocks PDF reports.</value>
@@ -953,6 +1034,9 @@ This version keeps running.</value>
   </data>
   <data name="UpdateTitle" xml:space="preserve">
     <value>USB-helper update</value>
+  </data>
+  <data name="UpdateLinuxNote" xml:space="preserve">
+    <value>Opens the release page in your browser: download the new Linux package there.</value>
   </data>
   <data name="UpdatePortableNote" xml:space="preserve">
     <value>Opens the release page in your browser: download the new zip there.</value>
@@ -1263,6 +1347,24 @@ This version keeps running.</value>
   <data name="KindWordCamera" xml:space="preserve">
     <value>Camera</value>
   </data>
+  <data name="RulerRecommendedLine" xml:space="preserve">
+    <value>{0}: recommended up to tier {1}</value>
+  </data>
+  <data name="RulerGeneralRecommended" xml:space="preserve">
+    <value>Recommended max: {0}</value>
+  </data>
+  <data name="RulerGeneralMax" xml:space="preserve">
+    <value>Max: {0}</value>
+  </data>
+  <data name="RulerMaxLine" xml:space="preserve">
+    <value>{0}: max tier {1}</value>
+  </data>
+  <data name="KindWordMicrophone" xml:space="preserve">
+    <value>Microphone</value>
+  </data>
+  <data name="KindWordSpeaker" xml:space="preserve">
+    <value>Speaker</value>
+  </data>
   <data name="KindWordCameraAndAudio" xml:space="preserve">
     <value>Audio and camera</value>
   </data>
@@ -1315,7 +1417,7 @@ This version keeps running.</value>
     <value>This computer, measured</value>
   </data>
   <data name="IncludeThisComputerTip" xml:space="preserve">
-    <value>Off: only the ticked systems are judged, by the database, for troubleshooting in general. On: this computer is measured too. Off at every start.</value>
+    <value>Off: only the ticked systems are judged, by the database, for troubleshooting in general. On: this computer is measured too. On at start for personal troubleshooting, otherwise off.</value>
   </data>
   <data name="SimulateLaptop" xml:space="preserve">
     <value>Simulate computer</value>
@@ -2054,6 +2156,9 @@ This version keeps running.</value>
   <data name="ExportPartScreenshot" xml:space="preserve">
     <value>Screenshot</value>
   </data>
+  <data name="ExportPartStandards" xml:space="preserve">
+    <value>USB standards (PDF)</value>
+  </data>
   <data name="ExportNothingTicked" xml:space="preserve">
     <value>Tick at least one part to export</value>
   </data>
@@ -2159,6 +2264,18 @@ This version keeps running.</value>
   <data name="TestsStop" xml:space="preserve">
     <value>Stop</value>
   </data>
+  <data name="TestsRemaining" xml:space="preserve">
+    <value>Remaining {0}</value>
+  </data>
+  <data name="TestsFinishedTitle" xml:space="preserve">
+    <value>Test finished</value>
+  </data>
+  <data name="TestsFinishedRan" xml:space="preserve">
+    <value>The set time is reached and the test has stopped. It ran {0}.</value>
+  </data>
+  <data name="TestsFinishedClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
   <data name="TestsRunning" xml:space="preserve">
     <value>Running {0}</value>
   </data>
@@ -2212,6 +2329,30 @@ This version keeps running.</value>
   </data>
   <data name="TestsChartTip" xml:space="preserve">
     <value>Last 60 seconds: read in blue, write in orange, the link's signalling rate as the dashed line.</value>
+  </data>
+  <data name="SettingsIcon" xml:space="preserve">
+    <value>App icon</value>
+  </data>
+  <data name="SettingsIconNote" xml:space="preserve">
+    <value>Shown on the window and the taskbar or Dock while USB-Helper is open, where the system allows it. The Start menu, Finder and pinned shortcuts keep the standard icon.</value>
+  </data>
+  <data name="SettingsIconNoteStore" xml:space="preserve">
+    <value>Shown on the window while USB-Helper is open. The taskbar and the Start menu may keep the standard icon.</value>
+  </data>
+  <data name="SettingsAppearance" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="SettingsFollowSystem" xml:space="preserve">
+    <value>Follow system</value>
+  </data>
+  <data name="SettingsLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="SettingsDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="SettingsThemeNote" xml:space="preserve">
+    <value>More themes may come.</value>
   </data>
   <data name="SettingsTheme" xml:space="preserve">
     <value>Theme</value>
@@ -2303,7 +2444,7 @@ This version keeps running.</value>
   <data name="TestsReconnectsUnavailable" xml:space="preserve">
     <value>Reconnects: USB changes cannot be followed on this system, so nothing is counted.</value>
   </data>
-  <data name="ReportTitle" xml:space="preserve">
+  <data name="ReportWindowTitle" xml:space="preserve">
     <value>Report to the project</value>
   </data>
   <data name="ReportKindLabel" xml:space="preserve">
@@ -2334,7 +2475,7 @@ This version keeps running.</value>
     <value>What this computer does that the standard limits do not allow: for example fewer tiers or displays than its platform, or a port that fails. Say which port and what you connected.</value>
   </data>
   <data name="ReportIncludes" xml:space="preserve">
-    <value>The report is one JSON file: the type, your text, versions, this computer\'s model and chip, its profile, the proof, the setup, the tree and the log. No licence email, company, room or machine name, and no serial numbers. Look through it before you attach it. It is sent nowhere by the app.</value>
+    <value>The report is one JSON file: the type, your text, versions, this computer\'s model and chip, its profile, the proof, the setup, the tree and the log. No license email, company, room or machine name, and no serial numbers. Look through it before you attach it. It is sent nowhere by the app.</value>
   </data>
   <data name="ReportSave" xml:space="preserve">
     <value>Save JSON and open GitHub</value>
@@ -2356,6 +2497,9 @@ This version keeps running.</value>
   </data>
   <data name="TestsAudioUnreadable" xml:space="preserve">
     <value>The audio devices could not be read: {0}</value>
+  </data>
+  <data name="TestsResolution" xml:space="preserve">
+    <value>Resolution</value>
   </data>
   <data name="TestsAudioDevices" xml:space="preserve">
     <value>Audio devices</value>
@@ -2411,14 +2555,29 @@ This version keeps running.</value>
   <data name="TestsQualityNone" xml:space="preserve">
     <value>What it can do is not reported by the system.</value>
   </data>
-  <data name="TestsQualityGood" xml:space="preserve">
-    <value>Good for video conferencing.</value>
+  <data name="TestsQualityAudioStudio" xml:space="preserve">
+    <value>Its format is enough for video conferencing, broadcast and studio recording. It says nothing about how good the sound is.</value>
+  </data>
+  <data name="TestsQualityAudioBroadcast" xml:space="preserve">
+    <value>Its format is enough for video conferencing and broadcast. Studio recording often uses 96 kHz.</value>
+  </data>
+  <data name="TestsQualityAudioGood" xml:space="preserve">
+    <value>Its format is enough for video conferencing: speech comes through clearly. Broadcast usually uses 48 kHz.</value>
   </data>
   <data name="TestsQualityAudioPoor" xml:space="preserve">
-    <value>Too low for video conferencing (speech needs at least 16 kHz).</value>
+    <value>Too low for video conferencing: clear speech needs at least 16 kHz.</value>
+  </data>
+  <data name="TestsQualityCameraStudio" xml:space="preserve">
+    <value>Its format is enough for video conferencing, broadcast and 4K studio recording. It says nothing about how good the picture is.</value>
+  </data>
+  <data name="TestsQualityCameraBroadcast" xml:space="preserve">
+    <value>Its format is enough for video conferencing and Full HD broadcast. Studio recording often uses 4K.</value>
+  </data>
+  <data name="TestsQualityCameraGood" xml:space="preserve">
+    <value>Its format is enough for video conferencing: a 720p picture at 30 fps. Broadcast usually uses 1080p.</value>
   </data>
   <data name="TestsQualityCameraPoor" xml:space="preserve">
-    <value>Weak for video conferencing (below 720p at 30 fps).</value>
+    <value>Weak for video conferencing: it lists nothing at 720p and 30 fps or better.</value>
   </data>
   <data name="TestsQualityAudio" xml:space="preserve">
     <value>Up to {0:0.#} kHz. {1}</value>
@@ -2595,16 +2754,19 @@ This version keeps running.</value>
     <value>Round {0}: {1}</value>
   </data>
   <data name="TestsTargetNone" xml:space="preserve">
-    <value>No target time</value>
+    <value>No limit</value>
   </data>
   <data name="TestsTargetMinutes" xml:space="preserve">
     <value>Minutes</value>
   </data>
   <data name="TestsTargetEndAt" xml:space="preserve">
-    <value>End at</value>
+    <value>End time</value>
+  </data>
+  <data name="TestsTargetReset" xml:space="preserve">
+    <value>Reset</value>
   </data>
   <data name="TestsTargetTip" xml:space="preserve">
-    <value>A walk-away run: the tests go round again until the target time. The drive speed test is never repeated.</value>
+    <value>A walk-away run: the tests go round again until the target time. The drive speed test is never repeated. Empty minutes means no limit, and an end time earlier than now means tomorrow.</value>
   </data>
   <data name="ReportTestsRun" xml:space="preserve">
     <value>Tests run</value>
@@ -2616,7 +2778,61 @@ This version keeps running.</value>
     <value>Camera gave no frames</value>
   </data>
   <data name="TestsWarnDropped" xml:space="preserve">
-    <value>Camera dropped {0} frames</value>
+    <value>{0} dropped frames</value>
+  </data>
+  <data name="TestsCameraLost" xml:space="preserve">
+    <value>Camera lost. The picture from {0} stopped. Check that it is plugged in, then choose None and the camera again.</value>
+  </data>
+  <data name="ConsentCameraTitle" xml:space="preserve">
+    <value>Use the camera?</value>
+  </data>
+  <data name="ConsentCameraText" xml:space="preserve">
+    <value>USB-Helper opens the camera you pick to show its picture and measure it. No picture is saved or sent.</value>
+  </data>
+  <data name="ConsentMicrophoneTitle" xml:space="preserve">
+    <value>Use the microphone?</value>
+  </data>
+  <data name="ConsentMicrophoneText" xml:space="preserve">
+    <value>USB-Helper listens to the microphone you pick to show its level and to record when you press Record. Nothing is sent.</value>
+  </data>
+  <data name="ConsentAllow" xml:space="preserve">
+    <value>Allow</value>
+  </data>
+  <data name="ConsentRefuse" xml:space="preserve">
+    <value>Don't allow</value>
+  </data>
+  <data name="TestsMicDeclined" xml:space="preserve">
+    <value>The microphone is not allowed. To be asked again, choose None and then the microphone.</value>
+  </data>
+  <data name="TestsCameraDeclined" xml:space="preserve">
+    <value>The camera is not allowed. To be asked again, choose None and then the camera.</value>
+  </data>
+  <data name="TestsCameraDeniedByWindows" xml:space="preserve">
+    <value>The camera is switched off for apps in Windows. Turn it on under Privacy and security, Camera.</value>
+  </data>
+  <data name="TestsCameraTooLow" xml:space="preserve">
+    <value>This camera's resolution is too low to test. It needs 720p or more.</value>
+  </data>
+  <data name="TestsCameraTooLowShort" xml:space="preserve">
+    <value>Too low to test</value>
+  </data>
+  <data name="TestsCameraSizesUnread" xml:space="preserve">
+    <value>Sizes not read yet</value>
+  </data>
+  <data name="TestsCameraOtherSize" xml:space="preserve">
+    <value>The camera sends {0}×{1}, not the {2}×{3} you chose.</value>
+  </data>
+  <data name="TestsCameraLostLog" xml:space="preserve">
+    <value>{0}: camera lost. It stopped sending pictures.</value>
+  </data>
+  <data name="TestsCameraStalled" xml:space="preserve">
+    <value>{0}: no picture for {1:0.0} seconds.</value>
+  </data>
+  <data name="TestsCameraLostInRun" xml:space="preserve">
+    <value>{0}: camera lost during the test. It stopped sending pictures.</value>
+  </data>
+  <data name="TestsWarnCameraLost" xml:space="preserve">
+    <value>Camera lost during the test</value>
   </data>
   <data name="TestsWarnFailed" xml:space="preserve">
     <value>Test failed</value>
@@ -2724,7 +2940,7 @@ This version keeps running.</value>
     <value>The North Wind and the Sun argued about which of them was stronger. They saw a traveller in a warm cloak and agreed that whoever made him take it off would win. The wind blew hard, but the traveller only pulled his cloak tighter. Then the sun shone gently, and soon the traveller grew warm and took the cloak off. So the wind had to admit that kindness works better than force. Keep reading, slowly and clearly, until you have said enough.</value>
   </data>
   <data name="TestsCameraLiveTip" xml:space="preserve">
-    <value>Counted from the camera's own capture times, not from what is drawn, since the camera was opened. Min and max are the slowest and fastest second. A slow window cannot change it.</value>
+    <value>Counted from the camera's own capture times, not from what is drawn, since the camera was opened. Min and max are the slowest and fastest second. A slow screen cannot change it: a frame that arrived but was not shown still counts. Dropped means a frame is not in the camera's own timing; the app cannot tell whether the camera, the cable, a hub or the computer lost it.</value>
   </data>
   <data name="TestsCameraCompressed" xml:space="preserve">
     <value>Format {0}, compressed by the camera.</value>
@@ -2749,5 +2965,77 @@ This version keeps running.</value>
   </data>
   <data name="TestsWarnComputerBusy" xml:space="preserve">
     <value>Computer busy during the test</value>
+  </data>
+  <data name="CloseChoiceTitle" xml:space="preserve">
+    <value>Close USB-helper?</value>
+  </data>
+  <data name="CloseChoiceText" xml:space="preserve">
+    <value>Close the app, or minimize it and keep it running?</value>
+  </data>
+  <data name="CloseChoiceTestRunning" xml:space="preserve">
+    <value>A test is running. It goes on if you minimize, and stops if you close.</value>
+  </data>
+  <data name="CloseChoiceAlways" xml:space="preserve">
+    <value>Always do this (change it in Settings)</value>
+  </data>
+  <data name="CloseChoiceClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="CloseChoiceMinimize" xml:space="preserve">
+    <value>Minimize</value>
+  </data>
+  <data name="SettingsOnClose" xml:space="preserve">
+    <value>When closing the window</value>
+  </data>
+  <data name="SettingsOnCloseAsk" xml:space="preserve">
+    <value>Ask</value>
+  </data>
+  <data name="WelcomeTitle" xml:space="preserve">
+    <value>Welcome to USB-helper</value>
+  </data>
+  <data name="WelcomeText" xml:space="preserve">
+    <value>Pick a starting point by clicking a picture. You can change it any time, in the app or in Settings.</value>
+  </data>
+  <data name="WelcomePersonal" xml:space="preserve">
+    <value>Personal troubleshooting</value>
+  </data>
+  <data name="WelcomePersonalText" xml:space="preserve">
+    <value>Checks the computer you are on and what is plugged into it: hubs, docks, cameras and audio. Use it when a device drops out or does not show up.</value>
+  </data>
+  <data name="WelcomeProAv" xml:space="preserve">
+    <value>Pro AV</value>
+  </data>
+  <data name="WelcomeProAvText" xml:space="preserve">
+    <value>Judges a room setup as if a guest plugged in a Windows or Mac laptop. Use it to check a meeting room before guests bring their own.</value>
+  </data>
+  <data name="SettingsWelcome" xml:space="preserve">
+    <value>Welcome guide</value>
+  </data>
+  <data name="WelcomeOwn" xml:space="preserve">
+    <value>Your setup</value>
+  </data>
+  <data name="WelcomeOwnText" xml:space="preserve">
+    <value>Chosen now. Click to keep it as it is.</value>
+  </data>
+  <data name="WelcomeOwnNothing" xml:space="preserve">
+    <value>Nothing is ticked.</value>
+  </data>
+  <data name="WelcomeOwnMore" xml:space="preserve">
+    <value> and {0} more</value>
+  </data>
+  <data name="ExitTestsTitle" xml:space="preserve">
+    <value>Exit tests?</value>
+  </data>
+  <data name="ExitTestsText" xml:space="preserve">
+    <value>Leaving this page stops the test.</value>
+  </data>
+  <data name="ExitTestsTimeLeft" xml:space="preserve">
+    <value>{0} remaining of the test.</value>
+  </data>
+  <data name="ExitTestsStay" xml:space="preserve">
+    <value>Stay</value>
+  </data>
+  <data name="ExitTestsExit" xml:space="preserve">
+    <value>Exit tests</value>
   </data>
 </root>

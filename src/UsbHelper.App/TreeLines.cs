@@ -65,12 +65,21 @@ public sealed class TreeLines : Decorator
     /// <summary>How far the Displays trunk is moved toward the USB trunk, so the two lines sit close.</summary>
     private const double DisplayShift = 10;
 
+    /// <summary>The item has nothing on its own line: no dot and no trunk.</summary>
+    public static readonly StyledProperty<bool> NoNodeProperty = AvaloniaProperty.Register<TreeLines, bool>(nameof(NoNode));
+
+    public bool NoNode
+    {
+        get => GetValue(NoNodeProperty);
+        set => SetValue(NoNodeProperty, value);
+    }
+
     public static readonly StyledProperty<string?> SecondTrunkProperty = AvaloniaProperty.Register<TreeLines, string?>(nameof(SecondTrunk));
 
     static TreeLines()
     {
         AffectsMeasure<TreeLines>(GuidesProperty, HasLineProperty, SecondTrunkProperty);
-        AffectsRender<TreeLines>(DisplayGuideProperty);
+        AffectsRender<TreeLines>(DisplayGuideProperty, NoNodeProperty);
         AffectsRender<TreeLines>(GuidesProperty, HasLineProperty, IsLastProperty, HasChildrenProperty, HasStatusProperty, IsDashedProperty, ElbowBrushProperty,
             TrunkAboveProperty, TrunkBelowProperty, TrunkProperty, SecondTrunkProperty);
     }
@@ -212,6 +221,10 @@ public sealed class TreeLines : Decorator
             column++;
         }
 
+        if (NoNode)
+        {
+            return;
+        }
         var node = Center(column);
         if (HasChildren)
         {

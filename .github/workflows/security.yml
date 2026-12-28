@@ -1,0 +1,37 @@
+# Dependabot alerts and security pull requests only look at main, so this scans dev: restore fails on a package with a
+# known vulnerability (NuGet audit, warnings are errors). GitHub runs the schedule from main only.
+name: security
+
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths: [.github/workflows/security.yml]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  dev:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.sha || 'dev' }}
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - run: dotnet restore --locked-mode
+
+      - if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Security: the daily check of dev failed"
+          open=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq length)
+          [ "$open" -gt 0 ] || gh issue create --title "$title" --label bug --body "See $RUN"

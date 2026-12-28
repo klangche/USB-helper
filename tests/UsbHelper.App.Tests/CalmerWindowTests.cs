@@ -80,6 +80,7 @@ public class CalmerWindowTests
         var raw = Flat(window.Roots[0]).Where(row => row.Tier != null).ToDictionary(row => row.Id, row => (row.Tier, row.TierText));
         Assert.NotEmpty(raw);
 
+        var rawDeepest = raw.Values.Max(row => row.Tier);
         window.IncludeThisComputer = true; // Off at every start.
         var measured = Flat(window.Roots[0]).Where(row => row.Tier != null).ToList();
 
@@ -87,6 +88,63 @@ public class CalmerWindowTests
         Assert.All(measured, row => Assert.Equal(raw[row.Id].Tier, row.Tier));
         Assert.All(measured, row => Assert.Equal(row.Tier + 1, row.BarWithComputer));
         Assert.All(measured, row => Assert.Contains($"Tier {row.Tier}+1", row.TierText, StringComparison.Ordinal));
+        Assert.Equal("HOST - This computer + OS Systems +1 Tier reported", window.Roots[0].RowText);
+        // The HOST summary, the port lines and the panel's table say the deepest tier as the rows do.
+        var counted = Flat(window.Roots[0]).Where(row => row.Counts != null).ToList();
+        Assert.True(counted.Count > 1);
+        Assert.All(counted, row => Assert.Contains("+1", row.CountsTail, StringComparison.Ordinal));
+        Assert.EndsWith($", deepest tier: {rawDeepest}+1", window.Roots[0].Counts, StringComparison.Ordinal);
+        Assert.Contains(window.BusCountsRows, row => row.DeepestTier == $"{rawDeepest}+1");
+    }
+
+    // Owner 2026-12-28: a measured computer with no hubs of its own, or with none it can read, never takes the ticked
+    // systems' own "+1" away, and the HOST line does not call their hubs "reported".
+    [Theory]
+    [InlineData("windows-intel", 7)] // Measured: none (a virtual machine, a PC without a built-in hub).
+    [InlineData("linux-arm", null)] // Not reported.
+    public void MeasuringTheComputerKeepsTheTickedSystemsHubs(string platform, int? tierLimit)
+    {
+        var files = EmbeddedDatabase.Files();
+        var database = DatabaseFormats.Read(files.Keys.Max(), files[files.Keys.Max()]);
+        var window = new MainViewModel(database, [], new ComputerIdentity("", "", Platform: platform), () => Monitors);
+        foreach (var option in window.OperatingSystems)
+        {
+            option.IsChecked = option.Profile.Id == "macos-apple-silicon";
+        }
+        window.Load([Desk[0] with { TierLimit = tierLimit }]);
+        var ticked = Flat(window.Roots[0]).Where(row => row.Tier != null).ToDictionary(row => row.Id, row => row.TierText);
+        Assert.All(ticked.Values, text => Assert.Contains("+1", text, StringComparison.Ordinal));
+
+        window.IncludeThisComputer = true;
+        var measured = Flat(window.Roots[0]).Where(row => row.Tier != null).ToList();
+
+        Assert.All(measured, row => Assert.Equal(ticked[row.Id], row.TierText));
+        Assert.Contains("+1", window.Roots[0].CountsTail, StringComparison.Ordinal);
+        Assert.Equal("HOST - This computer + OS Systems +1 Tier", window.Roots[0].RowText);
+    }
+
+    // Owner 2026-12-28: "This computer" is one more system beside the ticked ones. Ticking it hides none of them, on the
+    // HOST line or in the results.
+    [Fact]
+    public void ThisComputerIsNamedTogetherWithTheTickedSystems()
+    {
+        var files = EmbeddedDatabase.Files();
+        var database = DatabaseFormats.Read(files.Keys.Max(), files[files.Keys.Max()]);
+        var window = new MainViewModel(database, [], new ComputerIdentity("", "", Platform: "windows-intel"), () => Monitors);
+        foreach (var option in window.OperatingSystems)
+        {
+            option.IsChecked = option.Profile.Id is "macos-apple-silicon" or "windows-arm";
+        }
+        window.Load(Desk);
+        var ticked = window.OperatingSystems.Where(option => option.IsChecked).ToList();
+
+        window.IncludeThisComputer = true;
+
+        Assert.Equal(ticked, window.OperatingSystems.Where(option => option.IsChecked));
+        Assert.StartsWith("HOST - This computer + OS Systems", window.Roots[0].RowText, StringComparison.Ordinal);
+        var named = string.Join(' ', window.OutcomeRows.Select(row => row.Systems));
+        Assert.All(ticked, option => Assert.Contains(option.ShortLabel, named, StringComparison.Ordinal));
+        Assert.Contains(window.ThisComputerRow!.Label, named, StringComparison.Ordinal);
     }
 
     // Controllers that measure different hidden hubs: no single number holds for every tier, so none is named.
@@ -98,6 +156,16 @@ public class CalmerWindowTests
         window.Load([Desk[0] with { TierLimit = 6 }, Controller("C2", Hub("ROOT2", new UsbNode("D2", UsbNodeKind.Device, "D2", []), local: null)) with { TierLimit = 7 }]);
 
         Assert.Equal(window.HostName, window.Roots[0].Text);
+    }
+
+    // Owner 2026-12-26: the closed status rail says the same words as the open one, capital included.
+    [Fact]
+    public void TheClosedStatusWordsStartTheOpenSentence()
+    {
+        var window = Window();
+
+        Assert.True(char.IsUpper(window.OverallWord[0]));
+        Assert.StartsWith(window.OverallWord + ":", window.OverallSentence, StringComparison.Ordinal);
     }
 
     // Without a measured tier limit nothing is named, also where the chip file has a value: files are for ticked systems.
@@ -206,7 +274,7 @@ public class CalmerWindowTests
         Assert.True(window.OutcomeRows[0].IsExpanded);
         Assert.True(window.OutcomeRows[0].ShowsIssues);
         Assert.True(Assert.Single(window.OutcomeRows[0].Issues).ShowsCounted);
-        Assert.Equal("⌄", window.OutcomeRows[0].Chevron);
+        Assert.True(window.OutcomeRows[0].IsExpanded);
     }
 
     [Fact]

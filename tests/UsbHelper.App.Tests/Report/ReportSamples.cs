@@ -90,7 +90,7 @@ internal static class ReportSamples
         Row(5, [true, false, true, false], false, "Port 2"),
         Row(6, [true, false, true, false, true], true, "Jabra Speak2 75", ConnectionStatus.Green) with
         {
-            Kind = "Audio",
+            Icons = [KindGlyph.Microphone, KindGlyph.Speaker],
             Tier = "Tier 4, 2 hubs in front",
             Limits = [JabraLimit, "USB-Helper: tiers max 7 tiers · 3 more fit behind"],
         },

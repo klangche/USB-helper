@@ -73,6 +73,21 @@ public partial class ThemeCoverageTests
         }
     }
 
+    // Counting the drop-downs did not show that they had Fluent's plain black boxes (#1266): every kind of field the app uses
+    // must also have a style of its own in the new design.
+    [Fact]
+    public void EveryKindOfFieldHasAV2Style()
+    {
+        string[] fields = ["TextBox", "ComboBox", "NumericUpDown", "TimePicker", "DatePicker", "CalendarDatePicker", "AutoCompleteBox", "DropDownButton", "SplitButton"];
+        var app = Path.Combine(Root(), "src", "UsbHelper.App");
+        var theme = File.ReadAllText(Path.Combine(app, "V2Theme.axaml"));
+        var sources = Files("*.axaml").Concat(Files("*.cs")).Select(file => File.ReadAllText(Path.Combine(app, file))).ToList();
+        foreach (var field in fields.Where(field => sources.Any(text => Regex.IsMatch(text, $@"<{field}[\s/>]|new {field}\b"))))
+        {
+            Assert.True(Regex.IsMatch(theme, $@"Selector=""(?:[^""]*, )?{field}\b"), $"{field} is used but V2Theme.axaml has no style for it." + Help);
+        }
+    }
+
     // A window of its own opens behind the main window or lags the app (#632). Everything that opens is a dialog on the dialog layer,
     // which carries the new design's styles.
     [Fact]
@@ -83,7 +98,8 @@ public partial class ThemeCoverageTests
             var root = XElement.Load(Path.Combine(Root(), "src", "UsbHelper.App", file)).Name.LocalName;
             Assert.True(root != "Window" || file == "MainWindow.axaml", $"{file} is a native window. Make it an InAppDialog." + Help);
         }
-        foreach (var file in Files("*.cs").Where(file => file != "MainWindow.axaml.cs"))
+        // StandardsPdf lays the page out in a window that is never shown, so the PDF is light whatever look the app has.
+        foreach (var file in Files("*.cs").Where(file => file is not ("MainWindow.axaml.cs" or "Report/StandardsPdf.cs")))
         {
             var text = File.ReadAllText(Path.Combine(Root(), "src", "UsbHelper.App", file));
             Assert.False(Regex.IsMatch(text, @":\s*Window\b|new Window\b"), $"{file} makes a native window." + Help);

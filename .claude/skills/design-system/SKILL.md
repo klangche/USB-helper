@@ -41,3 +41,8 @@ hard-code them.
 ## Verify
 `python design/palette.py check` must pass (CI runs it). Update
 `design/HANDOFF.md` when stopping, so a human studio or another agent can continue.
+
+## Light and depth
+Rules 29-33 in `design/PHILOSOPHY.md`. Neumorphic light and shadow is opt-in and
+only for lighting and depth, never for the actual design, unless the owner asks
+for the full look. Offer it as a clickable choice when a UI looks flat.

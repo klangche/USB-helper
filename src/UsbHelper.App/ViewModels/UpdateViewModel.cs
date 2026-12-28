@@ -9,7 +9,7 @@ namespace UsbHelper.App.ViewModels;
 /// The update popup (#123, #131): shown while <see cref="IsOffered"/>. <see cref="CheckAsync"/> runs after the window
 /// shows and never blocks it; when a newer stable release or beta exists, the popup offers each with "Skip". Help > Check
 /// for updates (<see cref="CheckNow"/>) runs it again and also says when there is nothing newer or the check failed. A
-/// picked release: an .msi install downloads and verifies the .msi (#124), and the macOS app the .dmg (#450), and keeps it until the user presses "Restart and update", which hands it to
+/// picked release: an .msi install downloads and verifies the .msi (#124), and the macOS app the .dmg (#450), and keeps it until the user presses "Update and restart", which hands it to
 /// <paramref name="restart"/>; the portable app, and a macOS app that cannot replace itself, open the release's page in the
 /// browser and do not download or replace themselves (#131, #163).
 /// </summary>
@@ -23,7 +23,7 @@ namespace UsbHelper.App.ViewModels;
 /// <param name="openPage">Opens a release page in the browser (portable, or macOS when it cannot replace itself).</param>
 /// <param name="settings">Whether to check at start and to offer betas (#126, only while unlocked: #246); the defaults when null.</param>
 /// <param name="cannotInstall">Why this app cannot replace itself (macOS, #450), or null: then a choice opens the release page.</param>
-/// <param name="lastFailure">Why the last macOS install failed after the app quit (#450), or null: shown when an update is offered again.</param>
+/// <param name="lastFailure">Why the last install failed after the app quit (#450), or null: shown when an update is offered again.</param>
 public sealed class UpdateViewModel(
     HttpClient http, string current, UpdateKind kind, string folder, Action<string> restart, Action<Uri> openPage, EventLog log,
     TimeSpan timeout, SettingsViewModel? settings = null, string? cannotInstall = null,
@@ -42,7 +42,7 @@ public sealed class UpdateViewModel(
     private bool isBusy;
     private string? status;
 
-    // The downloaded and verified file, waiting for the user to press "Restart and update"; null when none waits.
+    // The downloaded and verified file, waiting for the user to press "Update and restart"; null when none waits.
     private string? readyFile;
     private Release? readyRelease;
 
@@ -72,6 +72,7 @@ public sealed class UpdateViewModel(
             {
                 OnPropertyChanged(nameof(CanChoose));
                 OnPropertyChanged(nameof(CanPick));
+                OnPropertyChanged(nameof(CanPickStable));
                 OnPropertyChanged(nameof(CanCancel));
             }
         }
@@ -79,19 +80,24 @@ public sealed class UpdateViewModel(
 
     public bool CanChoose => !IsBusy && !IsReady;
 
-    /// <summary>The release buttons work unless a download runs; once it is ready, the chosen one reads "Restart and update".</summary>
+    /// <summary>The release buttons work unless a download runs; once it is ready, the chosen one reads "Update and restart".</summary>
+    // A single choice reads "Update" until then, so the two presses can be told apart.
     public bool CanPick => !IsBusy;
 
-    /// <summary>True once the download has finished (100%): "Restart and update" is shown, and Cancel still works.</summary>
+    /// <summary>True once the download has finished (100%): "Update and restart" is shown, and Cancel still works.</summary>
     public bool IsReady => readyFile != null;
 
     /// <summary>True while a download runs or waits for the restart: Cancel is shown (#489).</summary>
     public bool CanCancel => IsBusy || IsReady;
 
+    /// <summary>Asked before an install, which closes the app; false leaves the app as it is (a test is running).</summary>
+    public Func<Task<bool>>? MayClose { get; set; }
+
     /// <summary>Installs the downloaded file and closes this app; only after the user pressed it.</summary>
-    public RelayCommand RestartNow => new(() =>
+    public RelayCommand RestartNow => new(async () =>
     {
-        if (readyFile is { } file)
+        // Asked here, where the app closes: the download before it stops nothing.
+        if (readyFile is { } file && (MayClose == null || await MayClose()) && readyFile == file)
         {
             Step?.Invoke(Strings.AlivenessUpdateInstalling);
             log.Add($"Installing {file}");
@@ -129,6 +135,7 @@ public sealed class UpdateViewModel(
         readyRelease = release;
         OnPropertyChanged(nameof(IsReady));
         OnPropertyChanged(nameof(StableText));
+        OnPropertyChanged(nameof(CanPickStable));
         OnPropertyChanged(nameof(BetaChoices));
         OnPropertyChanged(nameof(CanChoose));
         OnPropertyChanged(nameof(CanCancel));
@@ -138,6 +145,21 @@ public sealed class UpdateViewModel(
     {
         get => message;
         private set => SetField(ref message, value);
+    }
+
+    /// <summary>This app's version, on the row above the new one.</summary>
+    public string CurrentVersion => current;
+
+    /// <summary>Each offered release on its own line, a beta saying that it is a test build; null when nothing newer exists.</summary>
+    public string? NewVersions
+    {
+        get
+        {
+            var versions = (found?.Stable is { } stable ? new[] { stable.Version } : [])
+                .Concat(found?.Betas.Select(beta => string.Format(CultureInfo.CurrentCulture, Strings.UpdateTestBuild, beta.Version)) ?? [])
+                .ToList();
+            return versions.Count == 0 ? null : string.Join('\n', versions);
+        }
     }
 
     /// <summary>"Skip" while releases are offered, else "OK".</summary>
@@ -169,24 +191,69 @@ public sealed class UpdateViewModel(
     /// <summary>The last check started from the menu.</summary>
     public Task Checking { get; private set; } = Task.CompletedTask;
 
+    /// <summary>The user chose Help > Check for updates.</summary>
+    public event Action? Asked;
+
     /// <summary>Help > Check for updates.</summary>
-    public RelayCommand CheckNow => new(() => Checking = CheckAsync(fromMenu: true));
+    public RelayCommand CheckNow => new(() =>
+    {
+        Asked?.Invoke();
+        Checking = CheckAsync(fromMenu: true);
+    });
+
+    /// <summary>How long after the last check a Refresh asks again: GitHub limits the requests from one network.</summary>
+    public TimeSpan RefreshAfter { get; set; } = TimeSpan.FromMinutes(15);
+
+    /// <summary>With Refresh (owner 2026-12-27): quiet unless something is newer, and off with the setting.</summary>
+    public Task CheckOnRefreshAsync() => IsOffered || !settings.CheckForUpdatesAtStart || DateTime.UtcNow - lastCheck < RefreshAfter
+        ? Task.CompletedTask
+        : CheckAsync();
+
+    // One release to pick, installed by this app: the popup's message names it, so its button only says what it does.
+    private bool IsSingleChoice => !opensReleasePage && found != null && found.Betas.Count + (found.Stable == null ? 0 : 1) == 1;
+
+    private string Label(Release release, string format) =>
+        IsSingleChoice ? Strings.UpdateRestart : string.Format(CultureInfo.CurrentCulture, format, release.Version);
+
+    // What a button reads before its download: "Update" alone for a single choice, whose size is that of "Update and restart".
+    private string Offered(string label) => IsSingleChoice ? Strings.UpdateNow : label;
+
+    /// <summary>What sizes the stable button; it never changes, so the popup keeps its size (#1202).</summary>
+    public string? StableLabel => found?.Stable is { } stable ? Label(stable, Strings.UpdateToStable) : null;
 
     /// <summary>The stable choice's text, or null when no newer stable release exists.</summary>
-    public string? StableText => IsReady ? (readyRelease == found?.Stable ? Strings.UpdateRestart : null)
-        : found?.Stable is { } stable ? string.Format(CultureInfo.CurrentCulture, Strings.UpdateToStable, stable.Version) : null;
+    public string? StableText => IsReady && readyRelease == found?.Stable ? Strings.UpdateRestart
+        : StableLabel is { } label ? Offered(label) : null;
+
+    /// <summary>Once a download is ready, only its own button works.</summary>
+    public bool CanPickStable => !IsBusy && (!IsReady || readyRelease == found?.Stable);
 
     /// <summary>One choice per newer beta line, newest line first (#511); empty when no newer beta exists.</summary>
     public IReadOnlyList<UpdateChoice> BetaChoices => found?.Betas
-        .Where(beta => !IsReady || beta == readyRelease)
-        .Select(beta => IsReady
-            ? new UpdateChoice(Strings.UpdateRestart, RestartNow)
-            : new UpdateChoice(string.Format(CultureInfo.CurrentCulture, Strings.UpdateToBeta, beta.Version), new(() => _ = InstallAsync(beta))))
+        .Select(beta =>
+        {
+            var label = Label(beta, Strings.UpdateToBeta);
+            return IsReady && beta == readyRelease
+                ? new UpdateChoice(Strings.UpdateRestart, label, true, RestartNow)
+                : new UpdateChoice(Offered(label), label, !IsReady, new(() => _ = InstallAsync(beta)));
+        })
         .ToList() ?? [];
 
-    /// <summary>The hint that a choice opens the release page (portable, macOS that cannot replace itself); null when it installs or with nothing to choose.</summary>
+    /// <summary>The hint that a choice opens the release page (portable, Linux, macOS that cannot replace itself); null when it installs or with nothing to choose.</summary>
     public string? Note => !opensReleasePage || (found?.Stable == null && found?.Betas.Count is null or 0) ? null
-        : kind == UpdateKind.MacOs ? Strings.UpdateMacOsNote : Strings.UpdatePortableNote;
+        : kind switch { UpdateKind.MacOs => Strings.UpdateMacOsNote, UpdateKind.Linux => Strings.UpdateLinuxNote, _ => Strings.UpdatePortableNote };
+
+    /// <summary>True after a failed install: the popup links the offered release's page, to install it by hand (#1402).</summary>
+    public bool OffersInstaller => lastFailure != null && !opensReleasePage && (found?.Stable ?? found?.Betas.FirstOrDefault()) != null;
+
+    public RelayCommand OpenInstallerPage => new(() =>
+    {
+        if ((found?.Stable ?? found?.Betas.FirstOrDefault()) is { } release)
+        {
+            openPage(release.Page);
+            log.Add($"Opened the release page of {release.Version}");
+        }
+    });
 
     /// <summary>The download's progress, or why the update failed.</summary>
     public string? Status
@@ -263,14 +330,20 @@ public sealed class UpdateViewModel(
             return; // nothing to show; a popup the menu's check opened meanwhile stays
         }
         found = result;
+        OnPropertyChanged(nameof(StableLabel));
         OnPropertyChanged(nameof(StableText));
+        OnPropertyChanged(nameof(CanPickStable));
         OnPropertyChanged(nameof(BetaChoices));
         OnPropertyChanged(nameof(Note));
+        OnPropertyChanged(nameof(NewVersions));
+        OnPropertyChanged(nameof(OffersInstaller));
         Status = newer && lastFailure != null ? string.Format(CultureInfo.CurrentCulture, Strings.UpdateFailed, lastFailure) : null;
         CloseText = newer ? Strings.UpdateSkip : Strings.UpdateClose;
-        Message = newer ? string.Format(CultureInfo.CurrentCulture, Strings.UpdateAvailable, current)
+        Message = newer ? ""
             : result.SkippedBecause is { } reason ? string.Format(CultureInfo.CurrentCulture, Strings.UpdateCheckFailed, reason)
-            : string.Format(CultureInfo.CurrentCulture, Strings.UpdateUpToDate, current);
+            // A beta that is not unlocked may well have newer betas: "up to date" would be wrong.
+            : string.Format(CultureInfo.CurrentCulture, current.Contains("-beta.", StringComparison.Ordinal) && !settings.BetasUnlocked
+                ? Strings.UpdateBetaLocked : Strings.UpdateUpToDate, current);
         IsOffered = newer || fromMenu;
     }
 
@@ -358,4 +431,5 @@ public sealed class UpdateViewModel(
 }
 
 /// <summary>A button of the update popup: its text, and the command that takes that release (#511).</summary>
-public sealed record UpdateChoice(string Text, RelayCommand Choose);
+/// <param name="Label">What sizes the button, whatever <paramref name="Text"/> it shows.</param>
+public sealed record UpdateChoice(string Text, string Label, bool IsEnabled, RelayCommand Choose);

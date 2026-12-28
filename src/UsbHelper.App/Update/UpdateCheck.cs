@@ -6,10 +6,11 @@ using System.Text.Json;
 namespace UsbHelper.App.Update;
 
 /// <summary>
-/// A release the app can update to: its zip, .msi or macOS .dmg (<see cref="UpdateKind"/>), that file's SHA-256 file, and its page on
+/// A release the app can update to: its zip, .msi, macOS .dmg or Linux AppImage (<see cref="UpdateKind"/>), that file's SHA-256
+/// (a file next to it; for the AppImage, the one GitHub lists for it), and its page on
 /// GitHub, which the portable and macOS apps open instead of downloading (#131).
 /// </summary>
-public sealed record Release(string Version, Uri Download, Uri Checksum, Uri Page);
+public sealed record Release(string Version, Uri Download, Uri? Checksum, Uri Page, string? Sha256 = null);
 
 /// <summary>
 /// The newest stable release, only when newer than this version; the newest beta of each release line X.Y, newest line
@@ -37,25 +38,32 @@ public static class UpdateCheck
     // A release's page is this plus its tag.
     private const string ReleasePages = "https://github.com/klangche/USB-helper/releases/tag/";
 
+    /// <summary>
+    /// A client that asks for compressed answers: the release list is megabytes of repeating JSON, about a tenth of that
+    /// compressed (#1386).
+    /// </summary>
+    public static HttpClient Client() => new(new HttpClientHandler { AutomaticDecompression = System.Net.DecompressionMethods.All });
+
     /// <param name="kind">Which asset a release must have to count: the zip, the .msi for an .msi install, or the .dmg on macOS.</param>
     public static async Task<UpdateCheckResult> FindAsync(HttpClient http, string current, TimeSpan timeout, UpdateKind kind = UpdateKind.Portable)
     {
         using var cancel = new CancellationTokenSource(timeout);
         try
         {
-            // Both at once, within the one timeout.
-            var list = Get(http, ReleasesUrl, current, cancel.Token);
-            var latest = Get(http, LatestUrl, current, cancel.Token);
-            using var releases = await list ?? throw new HttpRequestException("GitHub has no release list");
-            using var stable = await latest;
+            using var releases = await Get(http, ReleasesUrl, current, cancel.Token) ?? throw new HttpRequestException("GitHub has no release list");
             var all = releases.RootElement.EnumerateArray().ToList();
+            // A stable release in the list is newer than any outside it, so "latest" is asked only without one: GitHub
+            // counts every request against an hourly limit. Both within the one timeout.
+            using var stable = all.Any(release => !release.GetProperty("draft").GetBoolean() && !release.GetProperty("prerelease").GetBoolean())
+                ? null
+                : await Get(http, LatestUrl, current, cancel.Token);
             var stables = stable == null ? all : [.. all, stable.RootElement];
             (ReleaseVersion, Release)? newestStable = Newest(stables, prerelease: false, kind) is [var first, ..] ? first : null;
             return Compare(newestStable, Newest(all, prerelease: true, kind), current);
         }
         catch (GitHubException e)
         {
-            return Skipped(e.Message);
+            return Skipped(e.Answer.Reason, e.Answer.Logged);
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
@@ -80,14 +88,17 @@ public static class UpdateCheck
         }
         if (!response.IsSuccessStatusCode)
         {
-            throw new GitHubException($"GitHub answered {(int)response.StatusCode} {response.StatusCode}");
+            throw new GitHubException(await GitHubAnswer.ReadAsync(response, cancel));
         }
         return await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancel), cancellationToken: cancel);
     }
 
-    private sealed class GitHubException(string message) : Exception(message);
+    private sealed class GitHubException(GitHubAnswer answer) : Exception(answer.Reason)
+    {
+        public GitHubAnswer Answer { get; } = answer;
+    }
 
-    private static UpdateCheckResult Skipped(string reason) => new(null, [], $"Update check skipped: {reason}", reason);
+    private static UpdateCheckResult Skipped(string reason, string? logged = null) => new(null, [], $"Update check skipped: {logged ?? reason}", reason);
 
     private static UpdateCheckResult Compare((ReleaseVersion Version, Release Release)? stable, List<(ReleaseVersion Version, Release Release)> betas, string current)
     {
@@ -106,8 +117,10 @@ public static class UpdateCheck
         return new UpdateCheckResult(newerStable, newerBetas, log);
     }
 
+    private static Uri Download(JsonElement asset) => new(asset.GetProperty("browser_download_url").GetString() ?? "");
+
     // The highest stable or beta version of each release line X.Y, newest line first, that is published (not a draft) and has
-    // its zip, .msi or .dmg, and that file's checksum.
+    // its zip, .msi, .dmg or AppImage, and that file's checksum.
     private static List<(ReleaseVersion Version, Release Release)> Newest(IEnumerable<JsonElement> releases, bool prerelease, UpdateKind kind)
     {
         var newest = new Dictionary<(int, int), (ReleaseVersion Version, Release Release)>();
@@ -120,13 +133,33 @@ public static class UpdateCheck
             }
             var fileName = kind.AssetName(version.ToString());
             var assets = release.GetProperty("assets").EnumerateArray()
-                .ToDictionary(asset => asset.GetProperty("name").GetString() ?? "", asset => asset.GetProperty("browser_download_url").GetString() ?? "");
-            if (assets.TryGetValue(fileName, out var file) && assets.TryGetValue(fileName + ".sha256", out var checksum)
-                && (!newest.TryGetValue(version.Line, out var known) || version.CompareTo(known.Version) > 0))
+                .ToDictionary(asset => asset.GetProperty("name").GetString() ?? "");
+            if (!assets.TryGetValue(fileName, out var asset) || (newest.TryGetValue(version.Line, out var known) && version.CompareTo(known.Version) <= 0))
             {
-                var page = new Uri($"{ReleasePages}{Uri.EscapeDataString(release.GetProperty("tag_name").GetString()!)}");
-                newest[version.Line] = (version, new Release(version.ToString(), new Uri(file), new Uri(checksum), page));
+                continue;
             }
+            // Linux has one file per processor and no .sha256 next to it: GitHub lists each file's SHA-256 (#1096).
+            string? sha256 = null;
+            Uri? checksum = null;
+            if (kind == UpdateKind.Linux)
+            {
+                if (!asset.TryGetProperty("digest", out var digest) || digest.GetString() is not { } listed
+                    || !listed.StartsWith("sha256:", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+                sha256 = listed["sha256:".Length..];
+            }
+            else if (assets.TryGetValue(fileName + ".sha256", out var sums))
+            {
+                checksum = Download(sums);
+            }
+            else
+            {
+                continue;
+            }
+            var page = new Uri($"{ReleasePages}{Uri.EscapeDataString(release.GetProperty("tag_name").GetString()!)}");
+            newest[version.Line] = (version, new Release(version.ToString(), Download(asset), checksum, page, sha256));
         }
         return [.. newest.Values.OrderByDescending(line => line.Version)];
     }

@@ -9,6 +9,7 @@ using UsbHelper.App.Licensing;
 using UsbHelper.App.Platform;
 using UsbHelper.App.Resources;
 using UsbHelper.App.Settings;
+using UsbHelper.App.Standards;
 using UsbHelper.App.Themes;
 using UsbHelper.App.Update;
 using UsbHelper.App.ViewModels;
@@ -31,14 +32,25 @@ public partial class App : Application
         {
             if (OperatingSystem.IsMacOS())
             {
-                MacNativeMenu.SetAppMenu(this, () => desktop.TryShutdown());
+                MacNativeMenu.SetAppMenu(this, async () =>
+            {
+                // Quit stops a running test, so it asks first.
+                if (desktop.MainWindow is not MainWindow main || await main.ConfirmExitTests())
+                {
+                    desktop.TryShutdown();
+                }
+            });
             }
             var screenshot = ScreenshotRequest.Parse(desktop.Args ?? []);
             if (screenshot != null)
             {
                 RequestedThemeVariant = screenshot.Theme;
+                if (screenshot.Tabs?.Any(view => view.EndsWith("Motion", StringComparison.OrdinalIgnoreCase)) == true)
+                {
+                    MotionPolicy.KeepMotionForRecording(); // before any window reads it
+                }
             }
-            var viewModel = Start(desktop);
+            var viewModel = Start(desktop, welcome: screenshot == null);
             if (screenshot is { Design: true })
             {
                 viewModel.Settings.ForceDesign();
@@ -47,13 +59,42 @@ public partial class App : Application
             if (screenshot == null)
             {
                 FollowColorMode(viewModel.Settings);
+                FollowAppIcon(viewModel.Settings);
             }
             var window = new MainWindow { DataContext = viewModel };
             desktop.MainWindow = window;
+            ShowOnNextStart(window);
+            // While closing, a new start waits and then runs, instead of being sent to this window.
+            desktop.Exit += (_, _) => Program.Instance?.StopAnswering();
+            // Windows does not ask for an app outside the Store, so the app asks (owner 2026-12-28).
+            if (OperatingSystem.IsWindows() && !Update.UpdateKinds.IsPackaged())
+            {
+                AvTest.DeviceConsent.Ask = device => Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
+                {
+                    var camera = device == AvTest.DeviceConsent.Camera;
+                    if (camera ? viewModel.Settings.CameraAllowed : viewModel.Settings.MicrophoneAllowed)
+                    {
+                        return true;
+                    }
+                    if (!await DeviceConsentDialog.Ask(window, camera))
+                    {
+                        return false;
+                    }
+                    if (camera)
+                    {
+                        viewModel.Settings.CameraAllowed = true;
+                    }
+                    else
+                    {
+                        viewModel.Settings.MicrophoneAllowed = true;
+                    }
+                    return true;
+                });
+            }
             if (screenshot != null)
             {
                 // #709: no update check, so no popup covers the window.
-                window.SaveScreenshotWhenLoaded(screenshot.File, desktop.Shutdown, screenshot.Tabs);
+                window.SaveScreenshotWhenLoaded(screenshot.File, desktop.Shutdown, screenshot.Tabs, screenshot.Example);
             }
             else if (viewModel.Update is { } update) // not on unsupported systems or in the Store app (#721)
             {
@@ -64,6 +105,9 @@ public partial class App : Application
 
         base.OnFrameworkInitializationCompleted();
     }
+
+    private static void ShowOnNextStart(MainWindow window) =>
+        Program.Instance?.OnShow(() => Dispatcher.UIThread.Post(window.BringUp));
 
     // Light, dark or the system's own (the default), live when the choice changes.
     internal void FollowColorMode(SettingsViewModel settings)
@@ -129,7 +173,7 @@ public partial class App : Application
     // Startup (#86): the window shows at once; the database, the USB tree and the displays are read after it, off the UI
     // thread, each with its stage in the window. Then the app follows changes. The only place that picks the operating
     // system's detection.
-    private static MainViewModel Start(IClassicDesktopStyleApplicationLifetime desktop)
+    private static MainViewModel Start(IClassicDesktopStyleApplicationLifetime desktop, bool welcome)
     {
         var log = new EventLog();
         // Every line also goes to the log on disk, so a crash leaves it behind.
@@ -140,6 +184,7 @@ public partial class App : Application
         log.SessionStarted(AppVersion.Current);
         var settings = SettingsViewModel.Load(SettingsFile.Default, log);
         var cache = new DatabaseCache(DatabaseCache.NextTo(SettingsFile.Default.Path));
+        StandardsContent.Current = StandardsUpdate.LoadAtStart(StandardsUpdate.NextTo(SettingsFile.Default.Path), EmbeddedDatabase.Version());
         var platform = PlatformServices.Current();
         if (!platform.IsSupported)
         {
@@ -153,30 +198,69 @@ public partial class App : Application
         // Installed by the .msi (#124) or unzipped (#123): the update takes the matching release asset.
         // The app runs from the app folder below USB-helper.exe (#130).
         // The Store's MSIX (#721): the Store updates the app, so it gets no update check, menu item or update settings.
-        var kind = OperatingSystem.IsMacOS() ? UpdateKind.MacOs : UpdateKinds.For(UpdateKinds.TopFolder(AppContext.BaseDirectory), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), UpdateKinds.IsPackaged());
+        var kind = OperatingSystem.IsMacOS() ? UpdateKind.MacOs : OperatingSystem.IsLinux() ? UpdateKind.Linux : UpdateKinds.For(UpdateKinds.TopFolder(AppContext.BaseDirectory), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), UpdateKinds.IsPackaged());
         // macOS (#450): the app replaces itself from the next .dmg, unless its bundle's folder is not writable.
         var bundle = kind == UpdateKind.MacOs ? MacOsInstall.Bundle(AppContext.BaseDirectory) : null;
-        var cannotInstall = kind == UpdateKind.MacOs ? MacOsInstall.CannotReplace(bundle) : null;
+        var cannotInstall = kind switch
+        {
+            UpdateKind.MacOs => MacOsInstall.CannotReplace(bundle),
+            // Linux (#1096): the AppImage file is replaced by the next one.
+            UpdateKind.Linux => LinuxInstall.CannotReplace(LinuxInstall.AppImage),
+            _ => null,
+        };
         log.Add(kind switch
         {
             UpdateKind.Msi => "Installed by the .msi; updates use the .msi",
             UpdateKind.MacOs when cannotInstall == null => "macOS app; updates use the .dmg",
             UpdateKind.MacOs => $"macOS app; updates open the release page: {cannotInstall}",
             UpdateKind.Store => "Microsoft Store app; the Store updates it",
+            UpdateKind.Linux when cannotInstall == null => "Linux AppImage; updates replace it",
+            UpdateKind.Linux => $"Linux app; updates open the release page: {cannotInstall}",
             _ => "Portable; updates open the release page",
         });
+        // A downloaded AppImage gets its own app menu entry and icon (#1321). A screenshot run (not welcome) writes nothing.
+        if (welcome && kind == UpdateKind.Linux && LinuxInstall.AppImage is { } image)
+        {
+            try
+            {
+                LinuxMenuEntry.Write(image, Path.Combine(Environment.GetEnvironmentVariable("APPDIR")!, "usb-helper.svg"), LinuxMenuEntry.DataHome);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                log.Add($"The app menu entry could not be written: {e.Message}");
+            }
+        }
+        // A pinned taskbar button otherwise keeps the icon of the version before. A screenshot run (not welcome) writes nothing.
+        if (welcome && kind == UpdateKind.Msi)
+        {
+            try
+            {
+                PinnedIcon.RefreshOnce(Path.Combine(Path.GetDirectoryName(SettingsFile.Default.Path)!, "icon-version.txt"), AppVersion.Current, PinnedIcon.Refresh);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                log.Add($"The taskbar icon could not be refreshed: {e.Message}");
+            }
+        }
         // The script reports a failed install, after this app had quit, through a file the next start reads.
-        var lastFailure = kind == UpdateKind.MacOs ? MacOsInstall.TakeFailure(MacOsUpdateFolder) : null;
+        var lastFailure = kind switch
+        {
+            UpdateKind.Msi => MsiInstall.TakeFailure(UpdateFolder, AppVersion.Current),
+            UpdateKind.MacOs => MacOsInstall.TakeFailure(MacOsUpdateFolder),
+            UpdateKind.Linux => MacOsInstall.TakeFailure(UpdateFolder),
+            _ => null,
+        };
         if (lastFailure != null)
         {
             log.Add($"The last update could not be installed: {lastFailure}");
         }
-        var http = new HttpClient();
+        var http = UpdateCheck.Client();
         settings.AppUpdates = kind != UpdateKind.Store;
         var viewModel = new MainViewModel(platform.ReadIdentity(), platform.ReadMonitors, log, settings)
         {
+            ReadsDisplaysInBackground = true,
             Update = kind == UpdateKind.Store ? null : new UpdateViewModel(http, AppVersion.Current, kind, kind == UpdateKind.MacOs ? MacOsUpdateFolder : UpdateFolder,
-                file => Install(file, bundle, desktop), page => OpenPage(page, desktop, log), log, UpdateCheckTimeout, settings, cannotInstall, lastFailure),
+                file => Install(kind, file, bundle, desktop), page => OpenPage(page, desktop, log), log, UpdateCheckTimeout, settings, cannotInstall, lastFailure),
         };
         if (viewModel.Update is { } update)
         {
@@ -198,8 +282,24 @@ public partial class App : Application
         }
         // #341: "Restart" starts the installed version, then this one closes.
         viewModel.RestartRequested = () => Restart(desktop, log);
+        viewModel.WelcomeAtStart = welcome && settings.Usage == null; // before the database fills in the ticks
+        var standards = new StandardsUpdate(http, AppVersion.Current, StandardsUpdate.NextTo(SettingsFile.Default.Path), log, DatabaseUpdateTimeout, settings, EmbeddedDatabase.Version());
         var databaseUpdate = new DatabaseUpdate(http, AppVersion.Current, cache, viewModel, log, DatabaseUpdateTimeout, settings, EmbeddedDatabase.Version());
-        _ = LoadInBackground(viewModel, log, desktop, platform, cache, databaseUpdate);
+        var standardsCache = StandardsUpdate.NextTo(SettingsFile.Default.Path);
+        var content = new ContentUpdate(http, AppVersion.Current, ContentUpdate.NextTo(SettingsFile.Default.Path), log, DatabaseUpdateTimeout, settings,
+            databaseUpdate, standards, () => $"{viewModel.DatabaseVersion?.Sha} {File.Exists(Path.Combine(standardsCache, "current"))}");
+        _ = LoadInBackground(viewModel, log, desktop, platform, cache, content);
+        // Owner 2026-12-27: Refresh and "Check for updates" look for new content as the start does.
+        void CheckContent() => _ = content.CheckAsync();
+        viewModel.UserRefreshed += () =>
+        {
+            CheckContent();
+            _ = viewModel.Update?.CheckOnRefreshAsync();
+        };
+        if (viewModel.Update is { } asked)
+        {
+            asked.Asked += CheckContent;
+        }
         return viewModel;
     }
 
@@ -225,8 +325,8 @@ public partial class App : Application
     // The macOS update's .dmg (#450), in the user's own temp folder; the install script deletes it when done.
     private static string MacOsUpdateFolder => Path.Combine(Path.GetTempPath(), "USB-helper-update");
 
-    // GitHub's answer within this time, or the check is skipped (#111).
-    private static readonly TimeSpan UpdateCheckTimeout = TimeSpan.FromSeconds(2);
+    // GitHub's answer within this time, or the check is skipped (#111). It runs in the background, so a slow line gets time.
+    private static readonly TimeSpan UpdateCheckTimeout = TimeSpan.FromSeconds(10);
 
     // The database check and download of about 30 small files (#290), in the background.
     private static readonly TimeSpan DatabaseUpdateTimeout = TimeSpan.FromSeconds(30);
@@ -243,9 +343,14 @@ public partial class App : Application
     // Runs the downloaded .msi, which upgrades this install in place and starts the new version when it is done (#124,
     // #147), or on macOS the script that swaps in the app from the .dmg once this one has quit (#450); then closes this
     // app so its files can be replaced.
-    private static void Install(string file, string? bundle, IClassicDesktopStyleApplicationLifetime desktop)
+    private static void Install(UpdateKind kind, string file, string? bundle, IClassicDesktopStyleApplicationLifetime desktop)
     {
-        var start = bundle != null ? MacOsInstall.StartInfo(Environment.ProcessId, file, bundle) : MsiInstall.StartInfo(file);
+        var start = kind == UpdateKind.Linux ? LinuxInstall.StartInfo(Environment.ProcessId, file, LinuxInstall.AppImage!)
+            : bundle != null ? MacOsInstall.StartInfo(Environment.ProcessId, file, bundle) : MsiInstall.StartInfo(file);
+        if (kind == UpdateKind.Msi)
+        {
+            MsiInstall.Expect(file);
+        }
         Process.Start(start)!.Dispose();
         desktop.Shutdown();
     }
@@ -256,17 +361,23 @@ public partial class App : Application
     {
         try
         {
-            if (Environment.ProcessPath is not { } path)
+            // An AppImage runs from a mount that goes away with this process: start the file itself.
+            if ((LinuxInstall.AppImage ?? Environment.ProcessPath) is not { } path)
             {
                 log.Add("The installed version could not be started: the app's own path is unknown");
                 return;
             }
+            Program.ReleaseInstance();
             Process.Start(new ProcessStartInfo(path) { UseShellExecute = false })!.Dispose();
             desktop.Shutdown();
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             log.Add($"The installed version could not be started: {e.Message}");
+            if (desktop.MainWindow is MainWindow window)
+            {
+                Program.ReclaimInstance(() => Dispatcher.UIThread.Post(window.BringUp));
+            }
         }
     }
 
@@ -302,10 +413,10 @@ public partial class App : Application
     // The database update (#290) starts once the database in use is loaded, next to the update check and the tree's read.
     private static async Task LoadInBackground(
         MainViewModel viewModel, EventLog log, IClassicDesktopStyleApplicationLifetime desktop, PlatformServices platform, DatabaseCache cache,
-        DatabaseUpdate databaseUpdate)
+        ContentUpdate content)
     {
         await LoadDatabase(viewModel, log, cache);
-        _ = databaseUpdate.CheckAtStartAsync();
+        _ = content.CheckAsync();
         IDisposable? watch = null;
         var generation = 0;
         desktop.Exit += (_, _) => watch?.Dispose();
@@ -326,7 +437,7 @@ public partial class App : Application
             {
                 if (current == generation && !viewModel.IsViewing)
                 {
-                    log.Add(answers ? "USB changes can be read again" : "USB changes cannot be read");
+                    log.Add(answers ? "USB changes can be read again" : WatcherAnswering.LastError is { } error ? $"USB changes cannot be read: {error.GetType().Name}: {error.Message}" : "USB changes cannot be read");
                     viewModel.Aliveness.Answering = answers;
                 }
             }));

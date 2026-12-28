@@ -26,7 +26,7 @@ public enum SpeedVerdict
 /// whole test never runs longer than <see cref="TotalLimit"/> and never writes more than a fixed amount, so it cannot wear
 /// a drive whatever its speed: a quick first write finds the speed, the files are sized from it, and every pass stops at
 /// its own time limit. It works in a folder of its own and removes it. The system's file cache is bypassed (Windows
-/// no-buffering, macOS F_NOCACHE) so the numbers are the drive's, not memory's.
+/// no-buffering, macOS F_NOCACHE, Linux posix_fadvise) so the numbers are the drive's, not memory's.
 /// </summary>
 public static class DiskSpeedTest
 {
@@ -53,6 +53,7 @@ public static class DiskSpeedTest
     private const int Alignment = 4096;
     private const int FNoCache = 48; // macOS fcntl F_NOCACHE
     private const int ProbeChunks = 8;
+    private const int FAdvDontNeed = 4; // Linux POSIX_FADV_DONTNEED
 
     // How long each part may run; the total is also held to TotalLimit.
     private static readonly TimeSpan ProbeLimit = TimeSpan.FromSeconds(1.5);
@@ -251,6 +252,12 @@ public static class DiskSpeedTest
         {
             _ = Fcntl((int)handle.DangerousGetHandle(), FNoCache, 1);
         }
+        else if (OperatingSystem.IsLinux() && !write)
+        {
+            // Drops the file from the page cache, so the read comes from the drive. It is all on the drive already: every
+            // write went through (O_SYNC) and was flushed.
+            _ = PosixFadvise((int)handle.DangerousGetHandle(), 0, 0, FAdvDontNeed);
+        }
         return handle;
     }
 
@@ -264,4 +271,7 @@ public static class DiskSpeedTest
 
     [DllImport("libc", EntryPoint = "fcntl")]
     private static extern int Fcntl(int fd, int command, int argument);
+
+    [DllImport("libc", EntryPoint = "posix_fadvise")]
+    private static extern int PosixFadvise(int fd, long offset, long length, int advice);
 }

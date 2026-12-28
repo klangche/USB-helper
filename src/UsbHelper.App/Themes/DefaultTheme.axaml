@@ -6,6 +6,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Styles.Resources>
     <ResourceDictionary>
+      <!-- Page margins the new design replaces (DesignShell). -->
+      <Thickness x:Key="TestsPageMargin">12,12,22,12</Thickness>
+      <Thickness x:Key="LogPageMargin">12</Thickness>
       <!-- Sizes a design may override from a nearer resource scope (V2 does in DesignShell): the kind mark in the tree and the
            overall banner in the Results panel. -->
       <CornerRadius x:Key="KindChipRadius">2</CornerRadius>
@@ -63,5 +66,18 @@
   <Style Selector="MenuFlyoutPresenter">
     <Setter Property="MaxWidth" Value="1200" />
     <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+  </Style>
+  <!-- The Tests page's pickers and switch: their colours are here, not in the page, so the V2 design can replace them. -->
+  <Style Selector="Button.pick">
+    <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="ListBox.segmented">
+    <Setter Property="Background" Value="{DynamicResource SystemControlPageBackgroundBaseLowBrush}" />
+    <Setter Property="Padding" Value="2" />
+  </Style>
+  <!-- A tree row's kind: a badge with words here; the new design swaps it for icons. -->
+  <Style Selector="StackPanel.kindicons">
+    <Setter Property="IsVisible" Value="False" />
   </Style>
 </Styles>

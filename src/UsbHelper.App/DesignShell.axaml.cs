@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -15,10 +16,34 @@ public partial class DesignShell : UserControl
     public DesignShell()
     {
         InitializeComponent();
+        RailSheet.SizeChanged += (_, _) => SoftenEdge();
+        Morph.Moved += SoftenEdge;
+        // The page card's shadow falls outside the card; the panel the template puts around the page cuts it off.
+        Tabs.TemplateApplied += (_, e) =>
+        {
+            if (e.NameScope.Find<Control>("PART_SelectedContentHost")?.Parent is Control around)
+            {
+                around.ClipToBounds = false;
+            }
+        };
+        if (!MotionPolicy.Reduced)
+        {
+            Judging.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromSeconds(0.2) }];
+            Styles.Add(MainWindow.Motion());
+        }
+        // The popups in the middle of the window get the same still, soft page behind them as a dialog.
+        foreach (var key in new[] { "GuidesFlyout", "SystemsFlyout" })
+        {
+            if (this.TryFindResource(key, out var found) && found is Avalonia.Controls.Primitives.FlyoutBase flyout)
+            {
+                flyout.Opened += (_, _) => (TopLevel.GetTopLevel(this) as MainWindow)?.ShowBackdrop(true, dim: true);
+                flyout.Closed += (_, _) => (TopLevel.GetTopLevel(this) as MainWindow)?.ShowBackdrop(false);
+            }
+        }
         // The status panel slides out over the content (Reduce Motion: it just appears).
         if (!MotionPolicy.Reduced)
         {
-            StatusRail.Transitions = new Transitions { new DoubleTransition { Property = WidthProperty, Duration = TimeSpan.FromMilliseconds(220), Easing = new Avalonia.Animation.Easings.CubicEaseInOut() } };
+            StatusRail.Transitions = new Transitions { new DoubleTransition { Property = WidthProperty, Duration = RailMotion, Easing = new SettleEasing() } };
         }
         // The rail states the overall status, so the Results panel does not repeat it as a banner.
         // After the window has shown and taken its size.
@@ -37,6 +62,7 @@ public partial class DesignShell : UserControl
         }
         blink.Tick += (_, _) => TreeDot.Opacity = TreeDot.Opacity > 0.5 ? 0.2 : 1;
         MenuBar.IsVisible = !OperatingSystem.IsMacOS();
+        Nav.SelectionChanged += NavChanged;
         Nav.AddHandler(PointerPressedEvent, NavPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         // Settings and About are the existing dialogs' content, shown in a tab instead of over the window.
         DataContextChanged += (_, _) =>
@@ -48,64 +74,102 @@ public partial class DesignShell : UserControl
                 {
                     DataContext = viewModel.Settings,
                     Unlock = viewModel.Unlock,
+                    Update = viewModel.Update,
                     TestPhilosophyFile = viewModel.TestPhilosophyFile,
                     CompareSetupFile = viewModel.CompareSetupFile,
                     Width = double.NaN,
                     MaxWidth = 1000,
                     HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
                 };
-                HideCloseButtons(settingsPage);
-                // In this design the options are highlighted buttons.
-                settingsPage.Loaded += (_, _) =>
-                {
-                    foreach (var box in settingsPage.GetVisualDescendants().OfType<CheckBox>())
-                    {
-                        box.Classes.Add("chip");
-                        box.Margin = new Thickness(0, 0, 8, 6);
-                        box.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
-                    }
-                };
+                settingsPage.FindControl<Button>("CloseButton")!.IsVisible = false; // A tab has no dialog to close.
                 SettingsHost.Content = settingsPage;
                 AboutHost.DataContext = new AboutViewModel { Database = viewModel.DatabaseVersion, DatabaseDetail = viewModel.DatabaseMarkerDetail };
             }
         };
     }
 
-    private bool railChosen;
+    private static TimeSpan RailMotion => TimeSpan.FromMilliseconds(360) * MotionPolicy.Slowdown;
 
-    // A wide window shows the status panel; a narrow one keeps the slim rail. A click on the arrow decides from then on.
-    private void SetRail(bool open)
+    // Counts the opens and closes, so a late timer from an earlier close hides nothing.
+    private int railMove;
+
+    // While the sheet moves, its content comes and goes with it, softly at the right edge: uncovered, not all at once.
+    // As long as the status word still runs in its pipe at that edge, the content below stays left of it.
+    private void SoftenEdge()
+    {
+        var width = RailSheet.Bounds.Width;
+        var open = StatusMorph.Openness(width);
+        var pipe = Morph.InPipe;
+        RailOpen.Opacity = StatusMorph.Step(0.3, 0.65, open);
+        RailTitle.Opacity = 0.6 * StatusMorph.Step(0.1, 0.4, open);
+        RailTitle.OpacityMask = open < StatusMorph.Full ? StatusMorph.SoftEdge(width - 6, open) : null;
+        RailOpen.OpacityMask = open < StatusMorph.Full || pipe > 0 ? StatusMorph.SoftEdge(width - 6 - (28 * pipe), open * (1 - pipe)) : null;
+    }
+
+    // The panel starts closed. Open, it lies over the page on every tab and never moves it (owner 2026-12-24): its slot
+    // in the layout keeps the closed width, and nothing changes that.
+    internal void SetRail(bool open)
     {
         RailToggle.IsChecked = open;
-        RailOpen.IsVisible = open;
-        RailClosed.IsVisible = !open;
-        // Open, the panel is wider than its slot and floats over the content with a soft shadow.
+        railMove++;
+        // Opening glides to a stop, so nothing is seen moving back; closing keeps its small settle (owner 2026-12-25).
+        if (StatusRail.Transitions is [DoubleTransition width, ..])
+        {
+            width.Easing = open ? new CubicEaseOut() : new SettleEasing();
+            width.Duration = RailMotion;
+            Morph.Run(open, TimeSpan.FromMilliseconds(360)); // the word runs on the same clock (it slows for recording itself)
+        }
+        // The content is part of the sheet: it is there while the sheet moves, and gone only when the sheet is in.
+        if (open || StatusRail.Transitions == null)
+        {
+            RailOpen.IsVisible = RailTitle.IsVisible = open;
+        }
+        else
+        {
+            var move = railMove;
+            DispatcherTimer.RunOnce(() =>
+            {
+                if (move == railMove)
+                {
+                    RailOpen.IsVisible = RailTitle.IsVisible = false;
+                }
+            }, RailMotion);
+        }
+        RailEdge.IsVisible = open;
+        // Open, the panel is wider than its slot and grows leftwards over the content, with a soft shadow.
         StatusRail.Width = open ? 440 : 44;
-        // In a wide window the open panel has its own room beside the tree; in a narrower one it floats over it.
-        RailSlot.Width = open && Bounds.Width >= 1500 ? 460 : 64;
-        StatusRail.BoxShadow = open ? BoxShadows.Parse("-6 10 40 0 #45000000") : default;
+        if (open)
+        {
+            StatusRail.BoxShadow = BoxShadows.Parse("-6 10 40 0 #45000000");
+        }
+        else
+        {
+            StatusRail.ClearValue(Border.BoxShadowProperty);
+        }
         // The arrow points right when the panel can be closed, left when it can be opened.
         RailArrow.Data = Geometry.Parse(open ? "M 3,2 L 7,6 L 3,10" : "M 7,2 L 3,6 L 7,10");
     }
 
+    private void SaveFramesClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => _ = (TopLevel.GetTopLevel(this) as MainWindow)?.SaveFrames();
+
     private void RailToggleClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        railChosen = true;
         SetRail(RailToggle.IsChecked == true);
     }
 
-    // Once per start, a closed rail slides out a few pixels and back, to show that it opens (owner 2026-12-23). It grows
+    // Once per start and after a welcome card (owner 2026-12-26), a closed rail slides out a few pixels and back, to show
+    // that it opens (owner 2026-12-23). It grows
     // over the content inside its slot, so nothing moves. Reduce Motion: no hint.
     internal void Peek()
     {
-        if (RailOpen.IsVisible || MotionPolicy.Reduced)
+        if (RailToggle.IsChecked == true || MotionPolicy.Reduced)
         {
             return;
         }
         StatusRail.Width = 56;
         DispatcherTimer.RunOnce(() =>
         {
-            if (!RailOpen.IsVisible)
+            if (RailToggle.IsChecked != true)
             {
                 StatusRail.Width = 44;
             }
@@ -115,22 +179,23 @@ public partial class DesignShell : UserControl
     // The closed rail is one big button; the arrow's own click never gets here.
     private void RailReleased(object? sender, PointerReleasedEventArgs e)
     {
-        if (!RailOpen.IsVisible && e.InitialPressMouseButton == MouseButton.Left)
+        if (RailToggle.IsChecked != true && e.InitialPressMouseButton == MouseButton.Left)
         {
-            railChosen = true;
             SetRail(true);
         }
     }
 
-    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    private void RailEdgeReleased(object? sender, PointerReleasedEventArgs e)
     {
-        base.OnSizeChanged(e);
-        RailSlot.Width = RailOpen.IsVisible && e.NewSize.Width >= 1500 ? 460 : 64;
-        if (!railChosen)
+        if (e.InitialPressMouseButton == MouseButton.Left)
         {
-            SetRail(e.NewSize.Width >= 1500);
+            SetRail(false);
+            e.Handled = true; // or the rail, now closed, would open again
         }
     }
+
+    /// <summary>Whether the open tab can show a camera picture.</summary>
+    internal bool ShowsCamera => Tabs.SelectedIndex == 1;
 
     private readonly DispatcherTimer blink = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private int lastRank;
@@ -190,6 +255,10 @@ public partial class DesignShell : UserControl
         {
             header = "Settings";
         }
+        else if (string.Equals(header, "Standards", StringComparison.OrdinalIgnoreCase))
+        {
+            header = "USB standards";
+        }
         var item = Tabs.Items.OfType<TabItem>().FirstOrDefault(tab => string.Equals(tab.Header?.ToString(), header, StringComparison.OrdinalIgnoreCase));
         if (item == null)
         {
@@ -215,6 +284,26 @@ public partial class DesignShell : UserControl
         }
     }
 
+    // The sidebar picks the tab. Leaving the Tests tab stops a running Duration test, so that is asked first (#1300).
+    private async void NavChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        var target = Nav.SelectedIndex;
+        if (e.Source != Nav || target < 0 || target == Tabs.SelectedIndex)
+        {
+            return;
+        }
+        if (Tabs.SelectedIndex == 1 && TopLevel.GetTopLevel(this) is MainWindow { TestRunning: true } window)
+        {
+            Nav.SelectedIndex = 1;
+            if (await window.ConfirmExitTests())
+            {
+                Nav.SelectedIndex = target;
+            }
+            return;
+        }
+        Tabs.SelectedIndex = target;
+    }
+
     // The Export tab: the export choices inline, instead of a popup. A new set of choices each time it opens.
     private void ShowExport(MainViewModel viewModel, MainWindow window)
     {
@@ -233,6 +322,8 @@ public partial class DesignShell : UserControl
             }
         };
         ExportHost.Content = form;
+        window.Frames.Changed = () => ShowFrames(window.Frames);
+        ShowFrames(window.Frames);
         form.Chosen += async action =>
         {
             if (action is { } chosen)
@@ -245,6 +336,13 @@ public partial class DesignShell : UserControl
                 Tabs.SelectedIndex = 0;
             }
         };
+    }
+
+    // Only after the hidden frame overlay has measured something, and until that is deleted.
+    private void ShowFrames(FrameMeter frames)
+    {
+        SaveFramesButton.IsVisible = FramesSummary.IsVisible = FramesRules.IsVisible = frames.HasData;
+        FramesSummary.Text = frames.Summary();
     }
 
     // The overview is drawn from the current tree each time its tab opens.
@@ -271,13 +369,17 @@ public partial class DesignShell : UserControl
         {
             return;
         }
-        // The selectors only on Tree; elsewhere the overall status bar takes their row.
-        Judging.IsVisible = Tabs.SelectedIndex == 0;
+        Nav.SelectedIndex = Tabs.SelectedIndex;
+        // The selectors only on Tree. Elsewhere they fade out but keep their room, so no page moves (owner 2026-12-25).
+        var judging = Tabs.SelectedIndex == 0;
+        Judging.Opacity = judging ? 1 : 0;
+        Judging.IsEnabled = judging;
+        Judging.IsHitTestVisible = judging;
         if (e.Source == Tabs && Tabs.SelectedIndex == 0)
         {
             StopBlinking();
         }
-        if (e.Source == Tabs && Tabs.SelectedIndex == 3 && DataContext is MainViewModel exporting && TopLevel.GetTopLevel(this) is MainWindow exportWindow)
+        if (e.Source == Tabs && Tabs.SelectedIndex == 4 && DataContext is MainViewModel exporting && TopLevel.GetTopLevel(this) is MainWindow exportWindow)
         {
             ShowExport(exporting, exportWindow);
         }
@@ -289,13 +391,41 @@ public partial class DesignShell : UserControl
     private void OpenSystems(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => OpenCentred("SystemsFlyout");
 
     // The report dialog is drawn in the main window, under any open popup: close the systems popup first so Report is not hidden behind it.
-    private void ReportMachineClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private void ReportMachineClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => CloseCentred();
+
+    /// <summary>Closes the popups in the middle of the window; they are not a button's own flyout, so a dialog asks for this.</summary>
+    internal void CloseCentred()
     {
-        if (this.TryFindResource("SystemsFlyout", out var found) && found is Avalonia.Controls.Primitives.FlyoutBase flyout)
+        foreach (var key in new[] { "GuidesFlyout", "SystemsFlyout" })
         {
-            flyout.Hide();
+            if (this.TryFindResource(key, out var found) && found is Avalonia.Controls.Primitives.FlyoutBase flyout)
+            {
+                flyout.Hide();
+            }
         }
     }
+
+    /// <summary>The Compare against menu, for the README clip.</summary>
+    internal void ShowSystems(bool open)
+    {
+        if (open)
+        {
+            OpenCentred("SystemsFlyout");
+        }
+        else
+        {
+            CloseCentred();
+        }
+    }
+
+    /// <summary>What the menus in the middle of the window are centred on.</summary>
+    internal Visual MenuArea => Tabs;
+
+    /// <summary>What the open Compare against menu draws, or null while it is closed.</summary>
+    internal Control? OpenSystemsMenu =>
+        this.TryFindResource("SystemsFlyout", out var found) && found is Flyout { IsOpen: true, Content: Control content }
+            ? content.FindAncestorOfType<FlyoutPresenter>()
+            : null;
 
     private void OpenCentred(string key)
     {

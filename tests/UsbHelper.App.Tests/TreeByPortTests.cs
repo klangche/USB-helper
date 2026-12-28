@@ -313,6 +313,171 @@ public class TreeByPortTests
         Assert.Same(dock, viewModel.Roots[0].Rows[0].Rows[0]);
     }
 
+    // Linus's Mac, 2026-12-26: unplugging the dock lists every device that was on it, on both buses.
+    [Fact]
+    public void ADroppedDockListsEverythingThatWasOnIt()
+    {
+        var tree = MacDock();
+        var viewModel = Loaded(tree);
+        var root = tree[0].Children[0];
+        static IEnumerable<NodeViewModel> Below(NodeViewModel row) => row.Rows.SelectMany(child => Below(child).Prepend(child));
+        var connected = Below(viewModel.Roots[0].Rows[0]).Where(row => row.IsDevice).Select(row => row.Id).Order().ToList();
+
+        viewModel.Apply([.. root.Children.Select(port => new UsbChange(UsbChangeKind.Removed, root.Id, port with { Children = [] }))]);
+
+        var listed = Below(viewModel.Roots[0].Rows[0]).Where(row => row.IsDisconnected).Select(row => row.Id).ToList();
+        Assert.Empty(connected.Except(listed));
+    }
+
+    // Linus's Mac, 2026-12-26: the unplugged dock has the same rows as the connected one, the USB4 router's too, on both systems.
+    [Fact]
+    public void AnUnpluggedDockHasTheSameRowsAsTheConnectedOne()
+    {
+        foreach (var tree in new[] { MacDock(), AsusDock() })
+        {
+            var viewModel = Loaded(tree);
+            var connected = RowsOfTheFirstPort(viewModel);
+
+            Unplug(viewModel, tree);
+
+            Assert.Equal(connected, RowsOfTheFirstPort(viewModel));
+            var router = Assert.Single(viewModel.Roots[0].Rows[0].Rows);
+            Assert.Equal("USB4 dock: PS9010 (router, depth 1) (disconnected)", router.Text);
+            Assert.True(router.IsDisconnected);
+
+            viewModel.Load(tree);
+            Assert.Equal("USB4 dock: PS9010 (router, depth 1)", Assert.Single(viewModel.Roots[0].Rows[0].Rows).Text);
+        }
+    }
+
+    // Something else on the port later, without a router, never gets the old dock's router row.
+    [Fact]
+    public void ADeviceAfterTheDockDoesNotBringItsRouterBack()
+    {
+        var tree = MacDock();
+        var viewModel = Loaded(tree);
+        Unplug(viewModel, tree);
+        var plain = tree.Select(controller => controller with { Usb4Routers = null, Usb4Link = null }).ToList();
+
+        viewModel.Load(plain);
+        Unplug(viewModel, plain);
+
+        Assert.DoesNotContain(viewModel.Roots[0].Rows[0].Rows, row => row.Text.StartsWith("USB4", StringComparison.Ordinal));
+    }
+
+    // The dock goes in two reads, the router last, while a phone is on another port: the router never lands on the phone.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ARouterReadAfterItsDockNeverStaysOnAnotherPort(bool swapped)
+    {
+        static UsbNode Node(string id, UsbNodeKind kind, params UsbNode[] children) => new(id, kind, id, children);
+        static IReadOnlyList<UsbNode> Read(bool router, UsbNode? one, UsbNode? two) =>
+        [
+            Node("C", UsbNodeKind.Controller, Node("ROOT", UsbNodeKind.Hub,
+                Node("P1", UsbNodeKind.Port, one == null ? [] : [one]) with { PortNumber = 1, UserConnectable = true },
+                Node("P2", UsbNodeKind.Port, two == null ? [] : [two]) with { PortNumber = 2, UserConnectable = true }))
+                with { Usb4Routers = router ? 1 : null },
+        ];
+        var dock = Node("DOCK", UsbNodeKind.Hub);
+        var phone = Node("PHONE", UsbNodeKind.Device);
+        var viewModel = Loaded(Read(true, dock, null));
+        if (swapped)
+        {
+            viewModel.Load(Read(false, phone, null)); // In one read, as after sleep.
+            viewModel.Load(Read(false, null, null));
+        }
+        else
+        {
+            viewModel.Load(Read(false, dock, phone));
+            viewModel.Load(Read(true, dock, phone)); // One router, two ports in use: not placed.
+            viewModel.Load(Read(true, null, phone));
+            viewModel.Load(Read(false, null, phone));
+            viewModel.Load(Read(false, null, null));
+        }
+
+        static IEnumerable<NodeViewModel> Below(NodeViewModel row) => row.Rows.SelectMany(child => Below(child).Prepend(child));
+        var under = viewModel.Roots[0].Rows.Where(port => Below(port).Any(row => row.Id == "PHONE"))
+            .SelectMany(Below).Select(row => row.Id);
+        Assert.DoesNotContain(under, id => id.StartsWith("usb4|", StringComparison.Ordinal));
+    }
+
+    // The dock is plugged back while a phone is on another port: unplugged again, it still has its router row.
+    [Fact]
+    public void ADockPluggedBackBesideAPhoneKeepsItsRouterRow()
+    {
+        static UsbNode Node(string id, UsbNodeKind kind, params UsbNode[] children) => new(id, kind, id, children);
+        static IReadOnlyList<UsbNode> Read(bool router, UsbNode? one, UsbNode? two) =>
+        [
+            Node("C", UsbNodeKind.Controller, Node("ROOT", UsbNodeKind.Hub,
+                Node("P1", UsbNodeKind.Port, one == null ? [] : [one]) with { PortNumber = 1, UserConnectable = true },
+                Node("P2", UsbNodeKind.Port, two == null ? [] : [two]) with { PortNumber = 2, UserConnectable = true }))
+                with { Usb4Routers = router ? 1 : null },
+        ];
+        var dock = Node("DOCK", UsbNodeKind.Hub);
+        var phone = Node("PHONE", UsbNodeKind.Device);
+        var viewModel = Loaded(Read(true, dock, null));
+        viewModel.Load(Read(true, dock, phone));
+        viewModel.Load(Read(false, null, phone));
+        viewModel.Load(Read(true, dock, phone));
+        viewModel.Load(Read(false, null, phone));
+
+        static IEnumerable<NodeViewModel> Below(NodeViewModel row) => row.Rows.SelectMany(child => Below(child).Prepend(child));
+        Assert.Contains(Below(viewModel.Roots[0].Rows[0]), row => row.Id.StartsWith("usb4|", StringComparison.Ordinal));
+    }
+
+    // A dock moved to another port without its camera: the camera stays listed, disconnected, under the hub it was on,
+    // until it is back.
+    [Fact]
+    public void ADeviceNotBackBehindAMovedHubStaysListed()
+    {
+        static UsbNode Port(string id, int number, params UsbNode[] on) =>
+            new(id, UsbNodeKind.Port, $"Port {number}", on) { PortNumber = number, UserConnectable = true };
+        static UsbNode Thing(string id, UsbNodeKind kind, ushort product, params UsbNode[] children) =>
+            new(id, kind, $"Thing {product}", children) { VendorId = 1, ProductId = product };
+        static UsbNode Dock(string at, bool camera) => Thing($"{at}hub", UsbNodeKind.Hub, 1,
+            Port($"{at}hub.1", 1, camera ? [Thing($"{at}cam", UsbNodeKind.Device, 2)] : []),
+            Port($"{at}hub.2", 2, Thing($"{at}lan", UsbNodeKind.Device, 3)));
+        static IReadOnlyList<UsbNode> Read(UsbNode? one, UsbNode? two) =>
+        [
+            new("C", UsbNodeKind.Controller, "C", [new("ROOT", UsbNodeKind.Hub, "Root hub",
+                [Port("P1", 1, one == null ? [] : [one]), Port("P2", 2, two == null ? [] : [two])])]),
+        ];
+        static IEnumerable<NodeViewModel> Below(NodeViewModel row) => row.Rows.SelectMany(child => Below(child).Prepend(child));
+        var viewModel = Loaded(Read(Dock("a", true), null));
+        List<NodeViewModel> Cameras() => [.. Below(viewModel.Roots[0]).Where(row => row.Text.StartsWith("Thing 2", StringComparison.Ordinal))];
+
+        viewModel.Load(Read(null, null));
+        viewModel.Load(Read(null, Dock("b", false)));
+
+        Assert.True(Assert.Single(Cameras()).IsDisconnected);
+        var hub = Below(viewModel.Roots[0]).Single(row => row.Id == "bhub");
+        Assert.Contains(Below(hub), row => row.IsDisconnected && row.Text.StartsWith("Thing 2", StringComparison.Ordinal));
+
+        viewModel.Load(Read(null, Dock("b", true)));
+
+        Assert.False(Assert.Single(Cameras()).IsDisconnected);
+    }
+
+    private static void Unplug(MainViewModel viewModel, IReadOnlyList<UsbNode> tree) =>
+        viewModel.Load([.. tree.Select(controller => controller with
+        {
+            Usb4Routers = null,
+            Usb4Link = null,
+            Children = [.. controller.Children.Select(rootHub => rootHub with
+            {
+                Children = [.. rootHub.Children.Select(port => port.UserConnectable == false ? port : port with { Children = [] })],
+            })],
+        })]);
+
+    // Each row below the first port: how deep it is, its number and its name without what only a connected one has.
+    private static List<string> RowsOfTheFirstPort(MainViewModel viewModel)
+    {
+        static IEnumerable<string> Below(NodeViewModel row, int depth) => row.Rows.SelectMany(child => Below(child, depth + 1)
+            .Prepend($"{depth} {child.PortNumber} {System.Text.RegularExpressions.Regex.Replace(child.Text.Replace(" (disconnected)", "", StringComparison.Ordinal), "(?<=[0-9A-F]{4}:[0-9A-F]{4}), USB [23](?=\\))", "")}"));
+        return [.. Below(viewModel.Roots[0].Rows[0], 0)];
+    }
+
     // A dropped dock stays one box: its two disconnected halves are one row at the port (#212).
     [Fact]
     public void ADroppedDockIsOneDisconnectedRow()
@@ -326,8 +491,8 @@ public class TreeByPortTests
 
         var port = viewModel.Roots[0].Rows[0];
         Assert.Equal("USB-C port 1", port.Text);
-        // With nothing connected on the port, the router is not placed on it: the dropped dock is right below the port.
-        var dropped = Assert.Single(port.Rows);
+        // With nothing connected on the port, the router last seen on it keeps its row (RouterMemory).
+        var dropped = Assert.Single(Assert.Single(port.Rows).Rows);
         Assert.Equal("USB3.2 Hub + USB2.0 Hub (1DA0:901A, USB 2 + USB 3) (disconnected)", dropped.Text);
         Assert.True(dropped.IsDisconnected);
     }

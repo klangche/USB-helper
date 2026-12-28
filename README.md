@@ -46,19 +46,21 @@ setup by that model's profile from a reviewed, cited hardware database: how
 many hubs, how deep the tiers, and how many displays.
 
 <!-- The image paths below: "dev/" on the dev branch, "main/" on main. The "readme-pictures" check fails a pull request to main that still has "dev/". -->
+<p align="center"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/macos-light-demomotion.webp" alt="USB-helper on macOS: systems unticked, this computer measured, the status panel opening and the tree folding"><br>
+<sub>macOS: <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/macos-light-demomotion.webp">Light</a> · <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/macos-dark-demomotion.webp">Dark</a> (clips)</sub></p>
+
 <table>
   <tr>
-    <td width="50%"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-dark.png" alt="USB-helper on Windows in dark mode"></td>
-    <td width="50%"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/macos-light.png" alt="USB-helper on macOS in light mode"></td>
-  </tr>
-  <tr>
-    <td align="center">Windows, dark mode</td>
-    <td align="center">macOS, light mode</td>
+    <td align="center"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-light-demomotion.webp" alt="USB-helper on Windows, going through the pages in the side menu"><br>
+      <sub>Windows: <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-light-demomotion.webp">Light</a> · <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-dark-demomotion.webp">Dark</a> (clips)</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/linux-light-demomotion.webp" alt="USB-helper on Linux (beta): the Tests page, preview and duration test"><br>
+      <sub>Linux (beta): <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/linux-light-demomotion.webp">Light</a> · <a href="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/linux-dark-demomotion.webp">Dark</a> (clips)</sub></td>
   </tr>
 </table>
 
-The app follows the system's dark or light mode. The screenshots are taken by CI
-from `main`, so they show the released app.
+The app follows the system's dark or light mode; each clip above is there in both. CI records them
+from the latest `main`, so they show the released app. The setup in them is an example, not the CI machine: the same desk on every system (a USB4 dock with a webcam, a capture card, a
+USB audio interface and a Bluetooth headset transmitter), on a MacBook Pro 16 for macOS and an ASUS ExpertBook for Windows.
 
 ## Features
 
@@ -103,7 +105,7 @@ A code from the project owner, for one email address, unlocks:
 |---|---|---|
 | **Windows x64** | [Microsoft Store](https://apps.microsoft.com/detail/9NN2Q52KGX2H), `.msi` (per user) or portable `.zip` | No administrator rights. Also runs on Windows 11 on ARM through emulation. |
 | **macOS** | Universal `.dmg` with every release and beta | Apple silicon and Intel. Signed ad hoc (no paid Apple developer account yet), so the first start needs [one Terminal command](#first-install-on-macos). |
-| Linux | | Planned. |
+| **Linux (beta)** | `.AppImage` for Intel/AMD and ARM (64-bit) | A first version, see [Linux (beta)](#linux-beta). |
 
 ## Install
 
@@ -116,6 +118,11 @@ is an estimate: GitHub does not say who downloads. Microsoft Store installs are 
 - **Windows, Microsoft Store**: [get it from the Store](https://apps.microsoft.com/detail/9NN2Q52KGX2H).
   The Store signs the app and updates it, so it also runs with Smart App
   Control on. Stable releases only; betas stay on GitHub.
+  Pictures of the Windows app for the Store listing (2560x1440): [Tree](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-light-tree.png) ·
+  [Status](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-light-status.png) ·
+  [Welcome guide](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-light-welcome.png) ·
+  [Tree, dark](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-dark-tree.png) ·
+  [Status, dark](https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/windows-dark-status.png).
 - **Windows**: `usb-helper-<version>-windows-x64.msi` (installs for the current
   user) or `usb-helper-<version>-windows-x64.zip` (portable; follow
   `READ_ME_FIRST.txt` in it).
@@ -123,9 +130,27 @@ is an estimate: GitHub does not say who downloads. Microsoft Store installs are 
   Applications. The first start needs one Terminal command (in
   `READ_ME_FIRST.txt`), see [Install](docs/install.md).
 
+- **Linux (beta)**: download `USB-helper-linux-x64.AppImage` (ARM:
+  `arm64`), allow it to run and open it, or install it with
+  `curl -fsSL https://raw.githubusercontent.com/klangche/USB-helper/main/release/linux/install.sh | bash`,
+  see [Install](docs/install.md#linux-beta).
+
+### Linux (beta)
+
+The Linux version is new. It is tested in virtual machines and in CI, and
+these have **not** been tried on real Linux hardware:
+
+- the USB tree with real hubs, USB4/Thunderbolt docks and overcurrent warnings
+- cameras, microphones, speakers and the volume slider
+- drive speed tests, connected displays and the computer's model name
+- opening the downloaded file by double-click, and updating with the app's button
+
+There is no "device not recognized" warning on Linux. Please
+[report](https://github.com/klangche/USB-helper/issues) what does not work.
+
 ### First install on macOS
 
-<img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/macos-dmg.png" alt="The opened macOS disk image: drag USB-helper to Applications, then run the Terminal command from READ_ME_FIRST.txt" width="560">
+<img src="docs/images/macos-install-3.webp" alt="The opened macOS disk image: drag USB-helper to Applications, run the Terminal command, copied from READ_ME_FIRST.txt" width="720">
 
 This step is for macOS only. USB-helper is not yet in the paid Apple Developer
 Program, so the app is signed ad hoc and not notarized by Apple. macOS
@@ -178,7 +203,7 @@ In short: you may use, copy, modify and distribute the code, also in commercial 
 
 **Copyright © 2026 Linus Klang. Licensed under MPL-2.0.**
 
-**The app icon uses the "usb" icon from [Font Awesome Free](https://fontawesome.com) by Fonticons, Inc., licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([Font Awesome Free license](https://fontawesome.com/license/free)). Modified with a square view box and white drawing. USB is a trademark of its owner. No endorsement is implied.**
+**The app icon is USB-Helper's own drawing. USB and USB-C are trademarks of USB Implementers Forum. No endorsement or certification is implied.**
 
 **Company and brand names, such as Crestron, Extron, Lightware and Ochno, belong to their owners. The manufacturer guides are USB-Helper's own summaries of the documents they link to. No endorsement or affiliation is implied.**
 

@@ -14,9 +14,6 @@ public sealed record AppSettings
     /// <summary>Newer database files are downloaded from the database branch at start (#290).</summary>
     public bool DownloadDatabaseUpdates { get; set; } = true;
 
-    /// <summary>After a run that ended abnormally, the next start offers to report it; nothing is sent without a click.</summary>
-    public bool OfferCrashReport { get; set; } = true;
-
     /// <summary>Betas are offered next to stable releases.</summary>
     public bool OfferBetas { get; set; } = true;
 
@@ -26,8 +23,14 @@ public sealed record AppSettings
     /// <summary>Light or dark: "System" follows the operating system (the default), else "Light" or "Dark".</summary>
     public string ColorMode { get; set; } = "System";
 
+    /// <summary>What closing the window does: "Ask" (the default), "Close" or "Minimize".</summary>
+    public string CloseAction { get; set; } = "Ask";
+
     /// <summary>The look (#756), an <see cref="Themes.AppTheme"/> id; the default for an unknown id.</summary>
     public string Theme { get; set; } = Themes.AppTheme.DesignId;
+
+    /// <summary>The id of the <see cref="BuiltInIcon"/> on the window and taskbar or Dock.</summary>
+    public string AppIcon { get; set; } = "Standard";
 
     /// <summary>Platform profile ids checked when the app closed; kept only while <see cref="RememberCheckedProfiles"/> is on.</summary>
     public IReadOnlyList<string> CheckedOperatingSystems { get; set; } = [];
@@ -36,6 +39,16 @@ public sealed record AppSettings
     /// Computer profile ids from versions before #286; no longer written or read: computers are never checked at start.
     /// </summary>
     public IReadOnlyList<string> CheckedComputers { get; set; } = [];
+
+    public const string PersonalUsage = "Personal";
+
+    public const string ProAvUsage = "ProAv";
+
+    /// <summary>
+    /// How the app is used, chosen in the welcome popup: <see cref="PersonalUsage"/> starts with only this computer,
+    /// measured; <see cref="ProAvUsage"/> with the Windows and Mac systems. Null until chosen.
+    /// </summary>
+    public string? Usage { get; set; }
 
     /// <summary>The picked guide's id (#286), as <see cref="CheckedOperatingSystems"/>; null for USB-Helper's.</summary>
     public string? CheckedGuide { get; set; }
@@ -57,6 +70,12 @@ public sealed record AppSettings
     /// the Store again (owner: purchased is purchased).
     /// </summary>
     public bool StoreProOwned { get; set; }
+
+    /// <summary>The person allowed the camera in the app's own question (the installed Windows app only).</summary>
+    public bool CameraAllowed { get; set; }
+
+    /// <summary>As <see cref="CameraAllowed"/>, for the microphone.</summary>
+    public bool MicrophoneAllowed { get; set; }
 }
 
 // Compiled serializer: camelCase names, indented so the file can be read by hand.

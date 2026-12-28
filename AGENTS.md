@@ -343,10 +343,14 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
   fails until each one is merged and is re-run when it merges. It is a
   required check, listed in the owner steps issue.
 - Number every pull request in merge order: with several open, each body
-  has a line `Merge order: N of M` (1 merges first) and the title starts
-  with `N/M`. Renumber all open pull requests when one is added or merges.
-  The `merge-order` check fails without the line.
-- Load the `pr-rules` skill when you open or update a pull request (CI retry, release steps, owner-only steps issue, no git), and `pr-artifacts` for test links, installers and screenshots.
+  has a line `Merge order: N of M` (1 merges first) and the title carries
+  `[N/M]` right after the release prefix, e.g. `Fixed: [1/6] ...`, so the
+  prefix stays first. A pull request that must not merge yet carries
+  `[HOLD]` instead and the line `Do not merge (on hold).` in the body.
+  Renumber all open pull requests when one is added or merges. The
+  `merge-order` check fails when the line or the title tag is missing or
+  they disagree.
+- Load the `pr-rules` skill when you open or update a pull request (CI retry, release steps, owner-only steps issue, no git), and `pr-artifacts` for test links, installers, screenshots and skipping needless runs.
 
 # Rules in skills
 
@@ -513,3 +517,6 @@ Filled in by the setup pull request. Changed only by the owner.
     latest stable release, also when taken from `dev`. The README describes
     the latest stable release: a feature only in a beta is not described as
     available.
+  - 2026-12-24: every change a user can see adds a `Store:` (or
+    `Store-security:`) line to its `changes/` fragment, one short plain line
+    for the Microsoft Store text; internal work adds none (docs/development.md).

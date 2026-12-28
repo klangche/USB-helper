@@ -22,6 +22,12 @@ public enum UpdateKind
     /// or installs an app update itself. Database updates (#290) are data and still come from the database branch.
     /// </summary>
     Store,
+
+    /// <summary>
+    /// The Linux app, an AppImage: updated by replacing that file with the next one (#1096). A copy that is not an AppImage
+    /// (<see cref="LinuxInstall.CannotReplace"/>) opens the release page instead.
+    /// </summary>
+    Linux,
 }
 
 public static class UpdateKinds
@@ -52,16 +58,18 @@ public static class UpdateKinds
             ? UpdateKind.Msi
             : UpdateKind.Portable;
 
-    /// <summary>The release asset that updates this install: usb-helper-&lt;version&gt;-windows-x64.zip or .msi, usb-helper-&lt;version&gt;-macos-universal.dmg.</summary>
+    /// <summary>The release asset that updates this install: usb-helper-&lt;version&gt;-windows-x64.zip or .msi, usb-helper-&lt;version&gt;-macos-universal.dmg, USB-helper-linux-&lt;x64 or arm64&gt;.AppImage.</summary>
     public static string AssetName(this UpdateKind kind, string version) => kind switch
     {
         UpdateKind.Msi => $"usb-helper-{version}-windows-x64.msi",
         UpdateKind.MacOs => $"usb-helper-{version}-macos-universal.dmg",
+        // No version in the name: the file keeps its name through updates.
+        UpdateKind.Linux => $"USB-helper-linux-{(RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "arm64" : "x64")}.AppImage",
         _ => $"usb-helper-{version}-windows-x64.zip",
     };
 
     /// <summary>True when an update opens the release page instead of downloading and installing it.</summary>
-    public static bool OpensReleasePage(this UpdateKind kind) => kind == UpdateKind.Portable;
+    public static bool OpensReleasePage(this UpdateKind kind) => kind is UpdateKind.Portable;
 
     /// <summary>True when this process runs inside an MSIX package (#721), which on Windows means the Store's.</summary>
     public static bool IsPackaged()

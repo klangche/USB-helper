@@ -13,7 +13,7 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <!-- The exe icon on Windows; on every system Avalonia makes it each window's icon. Assets/make-icon.sh generates it from the SVG. -->
+    <!-- The exe icon on Windows; on every system Avalonia makes it each window's icon. Assets/make-icons.sh generates it from the SVG. -->
     <ApplicationIcon>Assets\usb-helper.ico</ApplicationIcon>
     <!-- Published builds are compiled ahead of time, so the app starts without waiting for the JIT compiler. -->
     <PublishReadyToRun>true</PublishReadyToRun>
@@ -37,14 +37,20 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="12.1.4" />
-    <PackageReference Include="Avalonia.Desktop" Version="12.1.4" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.4" />
-    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.4" />
-    <!-- Draws source PDFs in the built-in viewer with PDFium (#333). 5.2.1 is the version on SkiaSharp 3.119, as Avalonia 12.1. -->
-    <PackageReference Include="PDFtoImage" Version="5.2.1" />
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+    <!-- Draws source PDFs in the built-in viewer with PDFium (#333). -->
+    <PackageReference Include="PDFtoImage" Version="6.1.0" />
     <!-- Reads company logos in SVG (#228) and draws them in the PDF report (#231). -->
-    <PackageReference Include="Svg.Skia" Version="5.1.1" />
+    <PackageReference Include="Svg.Skia" Version="6.0.0" />
+    <!-- SkiaSharp 4 for the two above; Avalonia itself still asks for 3. The managed package and every native one must be
+         the same version, or Skia does not start, so all are pinned here. -->
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="4.159.0" />
+    <PackageReference Include="SkiaSharp.NativeAssets.macOS" Version="4.159.0" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.159.0" />
     <!-- Plays and records audio for the microphone and speaker tests (#872): miniaudio, one code path on Windows and macOS (#605). -->
     <PackageReference Include="SoundFlow" Version="1.4.2" />
   </ItemGroup>
@@ -68,6 +74,9 @@
   <!-- The icon in the About window. -->
   <ItemGroup>
     <AvaloniaResource Include="Assets\usb-helper.ico" />
+    <!-- The setup of the README pictures (the example flag), shown as if the computer in it were this one. -->
+    <EmbeddedResource Include="Assets\example-mac.json" LogicalName="example-mac.json" />
+    <EmbeddedResource Include="Assets\example-asus.json" LogicalName="example-asus.json" />
   </ItemGroup>
 
   <!-- CompanyLogo.MoveFolder, replaced by a test to make the logo swap fail (#228). -->
@@ -81,6 +90,8 @@
     <ProjectReference Include="..\UsbHelper.Detection.Windows\UsbHelper.Detection.Windows.csproj" />
     <!-- Same for macOS: it uses IOKit only when the app picks it on macOS. -->
     <ProjectReference Include="..\UsbHelper.Detection.MacOS\UsbHelper.Detection.MacOS.csproj" />
+    <!-- Linux reads sysfs, only when the app picks it on Linux (#1096). -->
+    <ProjectReference Include="..\UsbHelper.Detection.Linux\UsbHelper.Detection.Linux.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -128,7 +139,10 @@
   <!-- The hardware database is built into the app (#102). Its source is the database branch (#288): release/database.sh
        puts each format this code reads in database/v<N>/ before a build (#334). -->
   <ItemGroup>
-    <EmbeddedResource Include="..\..\database\**\*.yaml" LogicalName="database/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\database\**\*.yaml" Exclude="..\..\database\standards\**" LogicalName="database/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- The USB standards page: its one file and pictures, also from the database branch. Never a copy in this repository. -->
+    <EmbeddedResource Include="..\..\database\standards\usb-standards.yaml" LogicalName="standards/usb-standards.yaml" />
+    <EmbeddedResource Include="..\..\database\standards\pictures\*.webp" LogicalName="standards/pictures/%(Filename).webp" />
     <!-- The database branch's commit these files come from (#290), written by release/database.sh. -->
     <EmbeddedResource Include="..\..\database\.source" LogicalName="database.source" Condition="Exists('$(MSBuildThisFileDirectory)..\..\database\.source')" />
   </ItemGroup>

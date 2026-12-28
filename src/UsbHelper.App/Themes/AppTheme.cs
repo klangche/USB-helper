@@ -10,6 +10,7 @@ public sealed record AppTheme(string Id, string Name, Func<Avalonia.Styling.ISty
 {
     public const string DefaultId = "v1";
 
+    /// <summary>The classic design (V1): no longer offered (owner 2026-12-25); its code stays for now.</summary>
     public static AppTheme Default { get; } = new(DefaultId, "V1", null, false);
 
     /// <summary>The new design (side track): a separate shell (<see cref="DesignShell"/>) over the same view model, in the default colours.</summary>
@@ -17,11 +18,11 @@ public sealed record AppTheme(string Id, string Name, Func<Avalonia.Styling.ISty
 
     public static AppTheme Design { get; } = new(DesignId, "V2", null, false);
 
-    public static IReadOnlyList<AppTheme> All { get; } = [Design, Default];
+    public static IReadOnlyList<AppTheme> All { get; } = [Design];
 
     /// <summary>The themes <paramref name="allowRestricted"/> may choose from, the default first.</summary>
     public static IReadOnlyList<AppTheme> Offered(bool allowRestricted) => [.. All.Where(theme => allowRestricted || !theme.Restricted)];
 
-    /// <summary>The saved theme, or V2 for an unknown id (every older settings file says "default"), so everyone gets V2 (#946); V1 stays a choice.</summary>
+    /// <summary>The saved theme, or V2 for an unknown id (older settings files say "default" or "v1"), so everyone gets V2.</summary>
     public static AppTheme Resolve(string? id, bool allowRestricted) => Offered(allowRestricted).FirstOrDefault(theme => theme.Id == id) ?? Design;
 }

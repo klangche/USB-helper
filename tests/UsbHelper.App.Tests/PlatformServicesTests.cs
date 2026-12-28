@@ -32,12 +32,12 @@ public class PlatformServicesTests
     }
 
     [Fact]
-    public void CurrentIsSupportedOnWindowsAndMacOS()
+    public void CurrentIsSupportedOnWindowsMacOSAndLinux()
     {
         var platform = PlatformServices.Current();
 
-        Assert.Equal(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS(), platform.IsSupported);
-        Assert.Equal(OperatingSystem.IsWindows() ? "Windows" : OperatingSystem.IsMacOS() ? "macOS" : "this operating system", platform.Name);
+        Assert.Equal(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() || OperatingSystem.IsLinux(), platform.IsSupported);
+        Assert.Equal(OperatingSystem.IsWindows() ? "Windows" : OperatingSystem.IsMacOS() ? "macOS" : OperatingSystem.IsLinux() ? "Linux" : "this operating system", platform.Name);
     }
 
     [Theory]

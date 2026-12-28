@@ -47,7 +47,24 @@ public partial class TestsView : UserControl
     {
         if (Section == "Switch")
         {
-            Apply(Switch.SelectedIndex == 0 ? "Preview" : "Duration");
+            var view = Switch.SelectedIndex == 0 ? "Preview" : "Duration";
+            if (view == "Preview" && TopLevel.GetTopLevel(this) is MainWindow { TestRunning: true } main)
+            {
+                _ = LeaveDuration(main);
+                return;
+            }
+            Apply(view);
+            (DataContext as TestsViewModel)?.ShowView(view);
+        }
+    }
+
+    // Preview stops a running Duration test: stay on the run until the person has said so.
+    private async Task LeaveDuration(MainWindow main)
+    {
+        Dispatcher.UIThread.Post(() => Switch.SelectedIndex = 1);
+        if (await main.ConfirmExitTests())
+        {
+            Dispatcher.UIThread.Post(() => Switch.SelectedIndex = 0);
         }
     }
 
@@ -59,6 +76,7 @@ public partial class TestsView : UserControl
         DurationCard.IsVisible = duration;
         IncludeCard.IsVisible = section == "Duration";
         SoundCard.IsVisible = section == "Duration";
+        CameraRunCard.IsVisible = section == "Duration";
         ReconnectsCard.IsVisible = duration;
         SpeedCard.IsVisible = duration;
         DriveCard.IsVisible = duration;
@@ -66,10 +84,23 @@ public partial class TestsView : UserControl
 
     private TestsViewModel? watched;
     private bool attached;
+    private TopLevel? window;
+
+    // The end time follows the clock while no test runs.
+    private readonly DispatcherTimer clockTick = new() { Interval = TimeSpan.FromSeconds(1) };
 
     public TestsView()
     {
         InitializeComponent();
+        clockTick.Tick += (_, _) =>
+        {
+            if (DataContext is TestsViewModel { IsIdle: true } model)
+            {
+                model.RefreshTarget();
+            }
+        };
+        AttachedToVisualTree += (_, _) => clockTick.Start();
+        DetachedFromVisualTree += (_, _) => clockTick.Stop();
         DataContextChanged += (_, _) =>
         {
             if (watched != null)
@@ -79,7 +110,8 @@ public partial class TestsView : UserControl
             watched = DataContext as TestsViewModel;
             if (watched != null)
             {
-                watched.AskNotes = () => TestNotesDialog.Ask(this);
+                // Over the window, which is still there when the run's time is up on another page.
+                watched.AskNotes = found => TestNotesDialog.Ask(window ?? (Visual)this, found);
                 var av = watched.Av;
                 av.RecordPopup = () => _ = RecordDialog.ShowFor(this, av);
                 watched.LiveLog.CollectionChanged += ScrollToNewest;
@@ -94,6 +126,7 @@ public partial class TestsView : UserControl
             }
         };
         AttachedToVisualTree += (_, _) => Live.ScrollToEnd();
+        AttachedToVisualTree += (_, _) => window = TopLevel.GetTopLevel(this);
         // The camera's own picture shows while this tab is (#919).
         AttachedToVisualTree += (_, _) =>
         {

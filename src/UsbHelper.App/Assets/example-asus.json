@@ -1,0 +1,541 @@
+{
+  "format_version": 1,
+  "database": "Database",
+  "philosophy": "USB-Helper",
+  "app_version": "example",
+  "date": "2026-12-14",
+  "computer": {
+    "manufacturer": "ASUSTeK COMPUTER INC.",
+    "model": "ASUS EXPERTBOOK B5402CBA_B5402CBA",
+    "chip": "12th Gen Intel(R) Core(TM) i5-1240P",
+    "platform": "windows-intel"
+  },
+  "checked_profiles": [],
+  "controllers": [
+    {
+      "id": "1",
+      "kind": "controller",
+      "name": "Intel Alder Lake PCH USB 3.2",
+      "children": [
+        {
+          "id": "1/1",
+          "kind": "hub",
+          "name": "USB Root Hub (USB 3.0)",
+          "children": [
+            {
+              "id": "1/1/1",
+              "kind": "port",
+              "name": "Port 1",
+              "children": [],
+              "port_number": 1,
+              "bus": "usb2"
+            },
+            {
+              "id": "1/1/2",
+              "kind": "port",
+              "name": "Port 2",
+              "children": [
+                {
+                  "id": "1/1/2/1",
+                  "kind": "hub",
+                  "name": "USB2.0 Hub",
+                  "children": [
+                    {
+                      "id": "1/1/2/1/1",
+                      "kind": "port",
+                      "name": "Port 1",
+                      "children": [
+                        {
+                          "id": "1/1/2/1/1/1",
+                          "kind": "device",
+                          "name": "Insta360 Link 2 Pro",
+                          "children": [],
+                          "vendor_id": "2E1A",
+                          "product_id": "4C06",
+                          "link_speed": "high",
+                          "device_kind": "camera_and_audio",
+                          "audio": "input",
+                          "in_local_machine": false,
+                          "container_id": "00000000-0000-0000-0000-000000000002"
+                        }
+                      ],
+                      "port_number": 1,
+                      "bus": "usb2"
+                    },
+                    {
+                      "id": "1/1/2/1/2",
+                      "kind": "port",
+                      "name": "Port 2",
+                      "children": [
+                        {
+                          "id": "1/1/2/1/2/1",
+                          "kind": "hub",
+                          "name": "USB2.1 Hub",
+                          "children": [
+                            {
+                              "id": "1/1/2/1/2/1/1",
+                              "kind": "port",
+                              "name": "Port 1",
+                              "children": [
+                                {
+                                  "id": "1/1/2/1/2/1/1/poly",
+                                  "kind": "device",
+                                  "name": "Poly BT700",
+                                  "link_speed": "high",
+                                  "vendor_id": "047F",
+                                  "product_id": "02E6",
+                                  "device_kind": "audio",
+                                  "audio": "input, output",
+                                  "children": []
+                                }
+                              ],
+                              "port_number": 1,
+                              "bus": "usb2"
+                            },
+                            {
+                              "id": "1/1/2/1/2/1/3",
+                              "kind": "port",
+                              "name": "Port 3",
+                              "children": [],
+                              "port_number": 3,
+                              "bus": "usb2"
+                            },
+                            {
+                              "id": "1/1/2/1/2/1/4",
+                              "kind": "port",
+                              "name": "Port 4",
+                              "children": [],
+                              "port_number": 4,
+                              "bus": "usb2"
+                            }
+                          ],
+                          "vendor_id": "05E3",
+                          "product_id": "0610",
+                          "link_speed": "high",
+                          "in_local_machine": false,
+                          "container_id": "00000000-0000-0000-0000-000000000003"
+                        }
+                      ],
+                      "port_number": 2,
+                      "bus": "usb2"
+                    },
+                    {
+                      "id": "1/1/2/1/3",
+                      "kind": "port",
+                      "name": "Port 3",
+                      "children": [
+                        {
+                          "id": "1/1/2/1/3/1",
+                          "kind": "device",
+                          "name": "Parade Tech USB2.0 HUB",
+                          "children": [],
+                          "vendor_id": "1DA0",
+                          "product_id": "5513",
+                          "link_speed": "full",
+                          "device_kind": "neither",
+                          "in_local_machine": false,
+                          "container_id": "00000000-0000-0000-0000-000000000004"
+                        }
+                      ],
+                      "port_number": 3,
+                      "bus": "usb2"
+                    },
+                    {
+                      "id": "1/1/2/1/4",
+                      "kind": "port",
+                      "name": "Port 4",
+                      "children": [
+                        {
+                          "id": "1/1/2/1/4/1",
+                          "kind": "device",
+                          "name": "Billboard Device",
+                          "children": [],
+                          "vendor_id": "1DA0",
+                          "product_id": "901C",
+                          "link_speed": "high",
+                          "device_kind": "neither",
+                          "in_local_machine": false,
+                          "container_id": "00000000-0000-0000-0000-000000000001"
+                        }
+                      ],
+                      "port_number": 4,
+                      "bus": "usb2"
+                    },
+                    {
+                      "id": "1/1/2/1/5",
+                      "kind": "port",
+                      "name": "Port 5",
+                      "children": [
+                        {
+                          "id": "1/1/2/1/5/1",
+                          "kind": "device",
+                          "name": "HID device",
+                          "children": [],
+                          "vendor_id": "1DA0",
+                          "product_id": "901D",
+                          "link_speed": "high",
+                          "device_kind": "neither",
+                          "in_local_machine": false,
+                          "container_id": "00000000-0000-0000-0000-000000000001"
+                        }
+                      ],
+                      "port_number": 5,
+                      "bus": "usb2"
+                    },
+                    {
+                      "id": "1/1/2/1/6",
+                      "kind": "port",
+                      "name": "Port 6",
+                      "children": [
+                        {
+                          "id": "1/1/2/1/6/1",
+                          "kind": "device",
+                          "name": "Shure ANIUSB-MATRIX",
+                          "link_speed": "high",
+                          "device_kind": "audio",
+                          "audio": "input, output",
+                          "children": []
+                        }
+                      ],
+                      "port_number": 6,
+                      "bus": "usb2"
+                    }
+                  ],
+                  "vendor_id": "1DA0",
+                  "product_id": "901B",
+                  "link_speed": "high",
+                  "in_local_machine": false,
+                  "container_id": "00000000-0000-0000-0000-000000000001",
+                  "physical_location": "01000000080003000104000100000000FFFFFFFF"
+                }
+              ],
+              "port_number": 2,
+              "bus": "usb2"
+            },
+            {
+              "id": "1/1/3",
+              "kind": "port",
+              "name": "Port 3",
+              "children": [],
+              "port_number": 3,
+              "bus": "usb2"
+            },
+            {
+              "id": "1/1/4",
+              "kind": "port",
+              "name": "Port 4",
+              "children": [],
+              "port_number": 4,
+              "bus": "usb2"
+            },
+            {
+              "id": "1/1/5",
+              "kind": "port",
+              "name": "Port 5",
+              "children": [],
+              "port_number": 5,
+              "bus": "usb2"
+            },
+            {
+              "id": "1/1/6",
+              "kind": "port",
+              "name": "Port 6",
+              "children": [],
+              "port_number": 6,
+              "bus": "usb2"
+            },
+            {
+              "id": "1/1/7",
+              "kind": "port",
+              "name": "Port 7",
+              "children": [
+                {
+                  "id": "1/1/7/1",
+                  "kind": "device",
+                  "name": "USB2.0 HD UVC WebCam",
+                  "children": [],
+                  "vendor_id": "13D3",
+                  "product_id": "56EB",
+                  "link_speed": "high",
+                  "device_kind": "camera",
+                  "in_local_machine": true,
+                  "container_id": "00000000-0000-0000-ffff-ffffffffffff",
+                  "physical_location": "01000000000000000000800300000000FFFFFFFF"
+                }
+              ],
+              "port_number": 7,
+              "bus": "usb2"
+            },
+            {
+              "id": "1/1/8",
+              "kind": "port",
+              "name": "Port 8",
+              "children": [],
+              "port_number": 8,
+              "bus": "usb2"
+            },
+            {
+              "id": "1/1/9",
+              "kind": "port",
+              "name": "Port 9",
+              "children": [
+                {
+                  "id": "1/1/9/1",
+                  "kind": "device",
+                  "name": "ELAN:ARM-M4",
+                  "children": [],
+                  "vendor_id": "04F3",
+                  "product_id": "0C77",
+                  "link_speed": "full",
+                  "device_kind": "neither",
+                  "in_local_machine": true,
+                  "container_id": "00000000-0000-0000-ffff-ffffffffffff",
+                  "physical_location": "01000000080003000004800400000000FFFFFFFF"
+                }
+              ],
+              "port_number": 9,
+              "bus": "usb2"
+            },
+            {
+              "id": "1/1/10",
+              "kind": "port",
+              "name": "Port 10",
+              "children": [
+                {
+                  "id": "1/1/10/1",
+                  "kind": "device",
+                  "name": "Intel AX211 Bluetooth",
+                  "children": [],
+                  "vendor_id": "8087",
+                  "product_id": "0033",
+                  "link_speed": "full",
+                  "device_kind": "neither",
+                  "in_local_machine": true,
+                  "container_id": "00000000-0000-0000-ffff-ffffffffffff",
+                  "physical_location": "01000000080003000004000500000000FFFFFFFF"
+                }
+              ],
+              "port_number": 10,
+              "bus": "usb2"
+            },
+            {
+              "id": "1/1/11",
+              "kind": "port",
+              "name": "Port 11",
+              "children": [],
+              "port_number": 11,
+              "bus": "usb2"
+            },
+            {
+              "id": "1/1/12",
+              "kind": "port",
+              "name": "Port 12",
+              "children": [],
+              "port_number": 12,
+              "bus": "usb2"
+            },
+            {
+              "id": "1/1/13",
+              "kind": "port",
+              "name": "Port 13",
+              "children": [],
+              "port_number": 13,
+              "bus": "usb3"
+            },
+            {
+              "id": "1/1/14",
+              "kind": "port",
+              "name": "Port 14",
+              "children": [],
+              "port_number": 14,
+              "bus": "usb3"
+            },
+            {
+              "id": "1/1/15",
+              "kind": "port",
+              "name": "Port 15",
+              "children": [],
+              "port_number": 15,
+              "bus": "usb3"
+            },
+            {
+              "id": "1/1/16",
+              "kind": "port",
+              "name": "Port 16",
+              "children": [],
+              "port_number": 16,
+              "bus": "usb3"
+            }
+          ],
+          "in_local_machine": true,
+          "container_id": "00000000-0000-0000-ffff-ffffffffffff"
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "kind": "controller",
+      "name": "Intel Alder Lake-P Thunderbolt 4 USB",
+      "children": [
+        {
+          "id": "2/1",
+          "kind": "hub",
+          "name": "USB Root Hub (USB 3.0)",
+          "children": [
+            {
+              "id": "2/1/1",
+              "kind": "port",
+              "name": "Port 1",
+              "children": [],
+              "port_number": 1,
+              "bus": "usb2"
+            },
+            {
+              "id": "2/1/2",
+              "kind": "port",
+              "name": "Port 2",
+              "children": [
+                {
+                  "id": "2/1/2/1",
+                  "kind": "hub",
+                  "name": "USB3.2 Hub",
+                  "children": [
+                    {
+                      "id": "2/1/2/1/1",
+                      "kind": "port",
+                      "name": "Port 1",
+                      "children": [],
+                      "port_number": 1,
+                      "bus": "usb3"
+                    },
+                    {
+                      "id": "2/1/2/1/2",
+                      "kind": "port",
+                      "name": "Port 2",
+                      "children": [
+                        {
+                          "id": "2/1/2/1/2/1",
+                          "kind": "hub",
+                          "name": "USB3.1 Hub",
+                          "children": [
+                            {
+                              "id": "2/1/2/1/2/1/1",
+                              "kind": "port",
+                              "name": "Port 1",
+                              "children": [],
+                              "port_number": 1,
+                              "bus": "usb3"
+                            },
+                            {
+                              "id": "2/1/2/1/2/1/2",
+                              "kind": "port",
+                              "name": "Port 2",
+                              "children": [],
+                              "port_number": 2,
+                              "bus": "usb3"
+                            },
+                            {
+                              "id": "2/1/2/1/2/1/3",
+                              "kind": "port",
+                              "name": "Port 3",
+                              "children": [
+                                {
+                                  "id": "2/1/2/1/2/1/3/1",
+                                  "kind": "device",
+                                  "name": "Cam Link 4K",
+                                  "children": [],
+                                  "vendor_id": "0FD9",
+                                  "product_id": "0066",
+                                  "link_speed": "super",
+                                  "device_kind": "camera_and_audio",
+                                  "audio": "input",
+                                  "in_local_machine": false,
+                                  "container_id": "00000000-0000-0000-0000-000000000005"
+                                }
+                              ],
+                              "port_number": 3,
+                              "bus": "usb3"
+                            },
+                            {
+                              "id": "2/1/2/1/2/1/4",
+                              "kind": "port",
+                              "name": "Port 4",
+                              "children": [
+                                {
+                                  "id": "2/1/2/1/2/1/4/1",
+                                  "kind": "device",
+                                  "name": "USB 10/100/1000 LAN",
+                                  "children": [],
+                                  "vendor_id": "0BDA",
+                                  "product_id": "8153",
+                                  "link_speed": "super",
+                                  "device_kind": "neither",
+                                  "in_local_machine": false,
+                                  "container_id": "00000000-0000-0000-0000-000000000006"
+                                }
+                              ],
+                              "port_number": 4,
+                              "bus": "usb3"
+                            }
+                          ],
+                          "vendor_id": "05E3",
+                          "product_id": "0626",
+                          "link_speed": "super",
+                          "in_local_machine": false,
+                          "container_id": "00000000-0000-0000-0000-000000000003"
+                        }
+                      ],
+                      "port_number": 2,
+                      "bus": "usb3"
+                    }
+                  ],
+                  "vendor_id": "1DA0",
+                  "product_id": "901A",
+                  "link_speed": "super_plus",
+                  "in_local_machine": false,
+                  "container_id": "00000000-0000-0000-0000-000000000001",
+                  "physical_location": "01000000080003000104000100000000FFFFFFFF"
+                }
+              ],
+              "port_number": 2,
+              "bus": "usb3"
+            },
+            {
+              "id": "2/1/3",
+              "kind": "port",
+              "name": "Port 3",
+              "children": [],
+              "port_number": 3,
+              "bus": "usb3"
+            },
+            {
+              "id": "2/1/4",
+              "kind": "port",
+              "name": "Port 4",
+              "children": [],
+              "port_number": 4,
+              "bus": "usb3"
+            }
+          ],
+          "in_local_machine": true,
+          "container_id": "00000000-0000-0000-ffff-ffffffffffff"
+        }
+      ],
+      "usb4_routers": 1,
+      "usb4_link": "USB4 link: USB4-router (1.0), Parade Technologies \u2013 PS9010",
+      "usb4_rate": {
+        "lane_gbps": 20,
+        "lanes": 2,
+        "asymmetric": false
+      }
+    }
+  ],
+  "marks": {},
+  "displays": [
+    {
+      "id": "1",
+      "output": "internal",
+      "name": "Monitor"
+    }
+  ]
+}

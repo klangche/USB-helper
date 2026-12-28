@@ -43,6 +43,12 @@ internal static class ConfigurationDescriptor
         return total < HeaderLength ? null : total;
     }
 
+    /// <summary>The directions of the device's audio, from the same reply as <see cref="InterfaceClasses"/>.</summary>
+    public static Core.Detection.AudioDirections? AudioDirections(byte[] buffer, int bytesReturned) =>
+        TotalLength(buffer, bytesReturned) is { } total && DataOffset + total <= bytesReturned
+            ? Core.Detection.UsbAudioDescriptors.Directions(buffer.AsSpan(DataOffset, total))
+            : null;
+
     /// <summary>
     /// The bInterfaceClass of every interface descriptor, alternate settings included. Null when the reply is not one
     /// whole, well-formed configuration descriptor: then Windows does not say what the device is.

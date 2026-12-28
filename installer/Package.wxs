@@ -1,6 +1,7 @@
 <!-- The per-user .msi (#124), built by release.yml with WiX Toolset (version pinned in .config/dotnet-tools.json):
 
-       dotnet wix extension add WixToolset.UI.wixext/6.0.2 WixToolset.Util.wixext/6.0.2
+       dotnet wix eula accept wix7
+       dotnet wix extension add WixToolset.UI.wixext/7.0.1 WixToolset.Util.wixext/7.0.1
        dotnet wix build installer/Package.wxs -arch x64 -wx -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext
          -bindpath layout=<absolute folder> -d Version=<release version> -d ProductVersion=<release/msi-version.sh output>
          -d LicenseRtf=<LICENSE as RTF> -o <name>.msi
@@ -21,6 +22,10 @@
          in %APPDATA%\USB-helper, outside the install folder, so they stay. -->
     <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of USB-helper is already installed." />
     <MediaTemplate EmbedCab="yes" />
+
+    <!-- Every file is replaced, whatever its version: all betas of one version once carried the same file version, and an
+         upgrade then kept the installed exe and dlls while reporting success (#1402). The folder is the app's own. -->
+    <Property Id="REINSTALLMODE" Value="amus" />
 
     <!-- Apps & features: icon, link, version; no "Modify" (there is nothing to choose; WixUI_Minimal below sets
          ARPNOMODIFY). -->

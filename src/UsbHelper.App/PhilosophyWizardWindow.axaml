@@ -105,7 +105,7 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:WizardSystem">
                   <StackPanel Orientation="Horizontal" Spacing="12">
-                    <Button Content="{Binding Name}" Command="{Binding ToggleAll}" Width="120" FontWeight="SemiBold" Background="Transparent"
+                    <Button Classes="plain" Content="{Binding Name}" Command="{Binding ToggleAll}" Width="120" FontWeight="SemiBold" Background="Transparent"
                             BorderThickness="0" Padding="0" VerticalAlignment="Center" Cursor="Hand" />
                     <ItemsControl ItemsSource="{Binding Chips}">
                       <ItemsControl.ItemsPanel>
@@ -336,7 +336,7 @@
             <ItemsControl ItemsSource="{Binding Problems}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:WizardProblem">
-                  <Button Command="{Binding Go}" Background="Transparent" Padding="0" HorizontalAlignment="Left">
+                  <Button Classes="plain" Command="{Binding Go}" Background="Transparent" Padding="0" HorizontalAlignment="Left">
                     <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Foreground="{DynamicResource AppDanger}" />
                   </Button>
                 </DataTemplate>

@@ -15,7 +15,8 @@ public class HeadlessCollection;
 [Collection("Headless")]
 public class ColorModeTests
 {
-    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
+    /// <summary>Real drawing (Skia), so a test can look at the pixels, as the screenshot test does.</summary>
+    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
 
     [Fact]
     public async Task ChoosingLightOrDarkChangesTheColoursOfThePageAndTheDialogs()
@@ -40,6 +41,53 @@ public class ColorModeTests
                 Assert.Equal(dark, IsDark(page, "V2Surface"));
                 Assert.Equal(dark, IsDark(dialogs, "V2Surface"));
             }
+            window.Close();
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task TheChosenIconReachesTheOpenWindowAndNewOnes()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var settings = new SettingsViewModel { Icons = [.. BuiltInIcon.All, new("Second", "Second", "usb-helper.ico", null)] };
+            var app = (App)Application.Current!;
+            var window = new Avalonia.Controls.Window();
+            window.Show();
+            app.FollowAppIcon(settings);
+            settings.IconIndex = 1;
+
+            var later = new Avalonia.Controls.Window();
+            later.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.NotNull(later.Icon);
+            later.Close();
+            window.Close();
+        }, CancellationToken.None);
+    }
+
+    // The Settings tab and the Settings popup can be open at once: both show the choice, and neither unticks the other.
+    [Fact]
+    public async Task TheSettingsPopupAndTheTabBothShowTheChosenColours()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var settings = new SettingsViewModel();
+            var tab = new SettingsWindow { DataContext = settings };
+            var popup = new SettingsWindow { DataContext = settings };
+            var window = new Avalonia.Controls.Window { Content = new Avalonia.Controls.StackPanel { Children = { tab, popup } } };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            settings.IsDarkMode = true;
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.All(new[] { tab, popup }, each =>
+                Assert.Equal([false, false, true], Avalonia.Controls.ControlExtensions.FindControl<Avalonia.Controls.StackPanel>(each, "ColorModes")!
+                    .Children.OfType<Avalonia.Controls.RadioButton>().Select(button => button.IsChecked == true)));
             window.Close();
         }, CancellationToken.None);
     }

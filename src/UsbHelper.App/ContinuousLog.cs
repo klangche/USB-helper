@@ -25,6 +25,8 @@ public sealed class ContinuousLog : TextBox
         FontFamily = new FontFamily("monospace");
         BorderThickness = new Thickness(0);
         Background = Brushes.Transparent;
+        // Following the newest line scrolls the log itself, never the page around it.
+        AddHandler(RequestBringIntoViewEvent, (_, e) => e.Handled = true);
     }
 
     public ObservableCollection<string>? Lines

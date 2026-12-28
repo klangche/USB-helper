@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="UsbHelper.App.StandardsView">
+  <!-- USB names, cable lengths, plugs, video, USB4 and cable builds (owner 2026-12-27). What it says is in standards/usb-standards.yaml on the database branch. -->
+  <UserControl.Styles>
+    <StyleInclude Source="/StandardsStyles.axaml" />
+  </UserControl.Styles>
+  <UserControl.Resources>
+    <ResourceDictionary>
+    <ResourceDictionary.ThemeDictionaries>
+      <!-- The source links stay readable on the dark cards. -->
+      <ResourceDictionary x:Key="Dark">
+        <SolidColorBrush x:Key="HyperlinkButtonForeground" Color="#6CB4FF" />
+        <SolidColorBrush x:Key="HyperlinkButtonForegroundPointerOver" Color="#9CCBFF" />
+      </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+    <!-- The sections, in a popup in the middle of the page like the header choices (owner 2026-12-27). -->
+    <Flyout x:Key="SectionsFlyout" Placement="Center">
+      <StackPanel x:Name="Groups" Spacing="10" MaxWidth="560" />
+    </Flyout>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <DockPanel>
+    <!-- Stays at the top while the page scrolls. -->
+    <Grid DockPanel.Dock="Top" ColumnSpacing="8" Margin="0,0,24,8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" MaxWidth="360" />
+      </Grid.ColumnDefinitions>
+      <!-- One width, so it stays still while its name follows the scrolling. -->
+      <Button x:Name="GoTo" Click="OpenSections" Width="150" HorizontalContentAlignment="Center" ToolTip.Tip="Go to section" />
+      <!-- A field to type straight into (owner 2026-12-28); it narrows with the window. -->
+      <TextBox x:Name="Query" Grid.Column="1" VerticalAlignment="Center" PlaceholderText="Search">
+        <TextBox.InnerRightContent>
+          <Button x:Name="Clear" Content="✕" Click="ClearSearch" IsVisible="False" Background="Transparent" BorderThickness="0" Padding="10,2" ToolTip.Tip="Clear search" />
+        </TextBox.InnerRightContent>
+      </TextBox>
+    </Grid>
+    <Panel>
+      <ScrollViewer x:Name="Scroll" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="Sections" Spacing="12" Margin="0,0,24,0" MaxWidth="1000" />
+      </ScrollViewer>
+      <!-- What the field finds, over the page, so typing goes on. -->
+      <Border x:Name="Results" Classes="standard" Padding="8" MaxWidth="520" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,0,24,8" IsVisible="False">
+        <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel x:Name="Hits" Spacing="4" />
+        </ScrollViewer>
+      </Border>
+    </Panel>
+  </DockPanel>
+</UserControl>

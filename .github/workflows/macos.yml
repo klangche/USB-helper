@@ -17,10 +17,32 @@ permissions:
   contents: read
 
 jobs:
+  # Which systems this pull request can affect (release/needs-build.sh), so no runner is spent on the others. A release
+  # pull request (to main) builds everything. If this job fails, the builds run.
+  changes:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      windows: ${{ steps.changes.outputs.windows }}
+      mac: ${{ steps.changes.outputs.mac }}
+      macshots: ${{ steps.changes.outputs.macshots }}
+      motions: ${{ steps.changes.outputs.motions }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      # The checkout is the merge commit: its first parent is the base branch.
+      - id: changes
+        if: github.event_name == 'pull_request' && github.base_ref != 'main'
+        shell: bash
+        run: git diff --no-renames --name-only HEAD^1 HEAD | release/needs-build.sh | tee -a "$GITHUB_OUTPUT"
+
   macos:
     # Pull requests only (and runs by hand): a push is a merged pull request that already ran this, and the dmg job
     # below takes the push's screenshots, so a push needs one Mac, not three.
-    if: github.event_name != 'push'
+    needs: changes
+    if: ${{ !cancelled() && github.event_name != 'push' && needs.changes.outputs.mac != 'false' }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -43,14 +65,16 @@ jobs:
       - run: dotnet test --no-build -c Release --blame-hang-timeout 5m
         timeout-minutes: 20
 
+      # Only for what shows on a Mac alone: the Windows pictures cover the shared window, and Mac time is scarce.
       - name: Screenshots
+        if: needs.changes.outputs.macshots != 'false'
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 12
         uses: ./.github/actions/screenshot
         with:
           app: dotnet src/UsbHelper.App/bin/Release/net10.0/UsbHelper.dll
-          file: macos-light.png
-          theme: light
+          system: macos
+          motions: ${{ needs.changes.outputs.motions }}
 
       - name: Publish ARM64 app
         run: >-
@@ -76,8 +100,8 @@ jobs:
             package/usb-helper-*.dmg.sha256
 
   screenshots:
-    needs: macos
-    if: ${{ !cancelled() && needs.macos.result != 'skipped' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    needs: [changes, macos]
+    if: ${{ !cancelled() && needs.macos.result != 'skipped' && needs.changes.outputs.macshots != 'false' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     uses: ./.github/workflows/screenshots-publish.yml
     permissions:
       contents: write
@@ -198,12 +222,11 @@ jobs:
       - name: Screenshots
         if: github.event_name == 'push'
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 12
         uses: ./.github/actions/screenshot
         with:
           app: publish/osx-arm64/UsbHelper
-          file: macos-light.png
-          theme: light
+          system: macos
 
       - name: Build and test the disk image
         env:

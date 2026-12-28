@@ -78,4 +78,7 @@ internal sealed record RawPort(
     /// did not return it (#274).
     /// </summary>
     public IReadOnlyList<int>? InterfaceClasses { get; init; }
+
+    /// <summary>An audio device's directions, from its configuration descriptor; null when not read.</summary>
+    public Core.Detection.AudioDirections? Audio { get; init; }
 }

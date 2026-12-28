@@ -115,6 +115,30 @@ public class ProfileMenuTests
         Assert.All(window.Guides, option => Assert.True(option.IsEnabled));
     }
 
+    // Owner 2026-12-26: the HOST line says how many tiers the ticked systems add, the same number the rows show.
+    [Theory]
+    [InlineData("windows-intel", "HOST - Raw Tree", null)]
+    [InlineData("macos-apple-silicon", "HOST - Raw Tree + OS Systems +1 Tier", "M-series +1")]
+    [InlineData("macos-apple-silicon windows-arm", "HOST - Raw Tree + OS Systems +1 Tier", "M-series +1|ARM +1")]
+    [InlineData("windows-arm linux-arm", "HOST - Raw Tree + OS Systems +1 Tier", "ARM +1")]
+    [InlineData("macos-apple-silicon macos-a-series", "HOST - Raw Tree + OS Systems +2 Tiers", "M-series +1|A-series +2")]
+    public void TheHostLineSaysWhatTheTickedSystemsAdd(string ticked, string text, string? tip)
+    {
+        var database = UsbHelper.Core.Database.DatabaseFormats.Read(6, EmbeddedDatabase.Files()[6]);
+        var window = new MainViewModel(database, [], new ComputerIdentity("", "", Platform: "windows-intel"));
+        window.Load([new UsbNode("C1", UsbNodeKind.Controller, "C1",
+            [new UsbNode("ROOT", UsbNodeKind.Hub, "Root hub",
+                [new UsbNode("P1", UsbNodeKind.Port, "Port 1", [new UsbNode("KEY", UsbNodeKind.Device, "Keyboard", [])]) { PortNumber = 1 }])])]);
+        foreach (var option in window.OperatingSystems)
+        {
+            option.IsChecked = ticked.Split(' ').Contains(option.Profile.Id);
+        }
+
+        Assert.Equal(text, window.Roots[0].RowText);
+        // The systems are listed in menu order.
+        Assert.Equal(tip?.Split('|').Order(), window.Roots[0].HostTip?.Split(Environment.NewLine).Order());
+    }
+
     // #390: the rules are the name's hover; a v3 guide has none, so no empty tooltip.
     [Fact]
     public void AV4GuideHasItsRulesAsTheHoverAndAV3GuideHasNone()
@@ -238,4 +262,48 @@ public class ProfileMenuTests
     [InlineData("ubuntu-intel", "linux-amd", false)]
     public void ARememberedTickMovesToLinux(string saved, string id, bool ticked) =>
         Assert.Equal(ticked, MainViewModel.WasChecked([saved], id));
+
+    // #1223: reading the displays runs system_profiler on macOS; a tick must not wait for it.
+    [Fact]
+    public void ATickDoesNotReadTheDisplaysAgainButADisplayChangeDoes()
+    {
+        var reads = 0;
+        var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: "windows-intel"),
+            () => { reads++; return []; });
+        window.Load([]);
+        var before = reads;
+
+        var system = window.OperatingSystems[0];
+        system.IsChecked = !system.IsChecked;
+        window.IncludeThisComputer = true;
+        Assert.Equal(before, reads);
+
+        window.DisplaysChanged();
+        Assert.Equal(before + 1, reads);
+    }
+
+
+    // #1223: a slow background read that finishes after a newer load must not bring its older displays back.
+    [Fact]
+    public async Task ASlowDisplayReadDoesNotReplaceANewerLoad()
+    {
+        using var gate = new ManualResetEventSlim(true);
+        var window = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("", "", Platform: "windows-intel"),
+            () =>
+            {
+                gate.Wait();
+                return [new DisplayMonitor("OLD", "Old screen", MonitorOutput.DisplayPort)];
+            });
+        window.Load([], []);
+        window.ReadsDisplaysInBackground = true;
+
+        gate.Reset();
+        window.DisplaysChanged();
+        window.Load([], []);
+        gate.Set();
+        await window.DisplaysReread;
+
+        Assert.DoesNotContain("Old screen", TreeText.Render(window.Roots[0]), StringComparison.Ordinal);
+    }
+
 }

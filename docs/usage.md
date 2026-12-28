@@ -187,16 +187,19 @@ the controller with the most connected hubs and devices (built-in hubs not
 counted) is selected; on a tie the first in the tree, and a controller that
 grows past it is selected. Clicking anything stops the following, and the
 ports stay as they are until you open or close them, or Refresh. The tree
-and the disconnected list always show everything. At start, the platform
-profile for the detected operating system and processor (for example
-`macos-apple-silicon` on an M-series Mac) is checked, and always Windows
-Intel and Windows AMD as well; uncheck them to judge by others. When the
-database has none of these, nothing is checked and every line is grey (not
-enough evidence). "This computer, measured", above the operating systems,
-is on at start; untick it to leave this computer out, so only the ticked
-systems are judged by the database: troubleshooting in general, not this
-computer. It is the same as "Ignore this computer" in Settings, which is
-kept between starts. Computer profiles are never checked
+and the disconnected list always show everything. At the first start only this
+computer is measured and nothing is ticked, and a welcome popup asks how you
+use the app; click a picture. **Personal troubleshooting** starts that way
+every time; closing the popup chooses it. **Pro AV** checks the same systems on every
+computer, without measuring this one: Windows Intel, Windows AMD and Mac M-series
+(`macos-apple-silicon`), and the platform profile for the detected operating
+system and processor when it is another one; uncheck them to judge by others.
+With "remember" on in Settings, the systems checked last time are used
+instead. When the database has none of these, nothing is checked and every
+line is grey (not enough evidence). "This computer, measured", above the
+operating systems, is on at start for Personal troubleshooting and off for
+Pro AV; tick it to judge this computer too.
+Computer profiles are never checked
 automatically. In the top bar, the philosophy menu (its button names the picked philosophy, for example "USB-Helper philosophy" or "PureLink philosophy") holds the philosophies (guides) on top (USB-Helper,
 then PureLink, Ochno, Unisynk and any other guide file, one at a time;
 USB-Helper is picked at start and the picked one is kept through restarts and updates, and a guide that is pending verification is not listed). USB Standard is not in the menu: USB-IF's limits are the hidden hardware base under every philosophy, not a
@@ -329,6 +332,8 @@ when none is entered). The parts:
 - `tree` (inside `setup.json`, owner 2026-12-17): the tree as text, as File > Copy tree as text gives it. With
   "Tree" unticked it is left out; "Tree" alone, without the setup, gives a `tree.txt`.
 - `screenshot.png`: the main window as shown.
+- `usb-standards.pdf`: the USB standards page. Alone, it is saved as
+  `usb-standards_<date>_<time>.pdf`.
 - `log` (inside `setup.json`): the log; "Log" alone, without the setup, gives a `log.txt`. The file still loads for Compare.
 - `diagnostics.json` (zip only): the raw data of this computer from read-only
   system commands (no administrator rights), in named `sections` (`system`,
@@ -411,6 +416,12 @@ Dell Inc. Latitude 7450 (Hubs: 3, devices: 1, deepest tier: 5)
 `-- Displays
     `-- DELL U2723QE (HDMI)
 ```
+
+Closing the window (its close button or Alt+F4) asks **Minimize** or **Close**;
+tick "Always do this" to keep the answer. Settings, "When closing the window",
+holds the same choice (Ask, Close, Minimize). Exit, Quit, an update and a
+shutdown never ask. A minimized window stops the camera picture, the microphone
+bars and a recording; a timed test goes on.
 
 Each row has its badges in brackets (what a marked cable adds, such as "+2 hubs" or "+1 tier", "USB-C",
 "Display"), the result word after " - " and its notes in parentheses.
@@ -595,7 +606,8 @@ id, come back behind another of the computer's own ports, the app sees a move,
 not a disconnect, also when the unplug and the plug-in arrive as two changes:
 the tree follows the setup, nothing turns orange for "reconnected", and the
 status field says, for example, "The setup moved from Port 1 (USB-C, USB 3) to
-Port 2 (USB 2)." What did not come back is listed as missing, as usual. Two of
+Port 2 (USB 2)." What did not come back is listed as missing, and stops being listed as soon as it
+shows up where the setup is now, one for each of identical devices. Two of
 the computer's ports with the same name are told apart by their hub, for
 example "Port 1 on Root hub 2". On Windows the USB 2 and USB 3 halves of one
 connector count as one port, named after the USB 3 half, from the first time
@@ -771,9 +783,37 @@ everyone (never a stable release); the status line of that beta then shows
 "Unlocked (free beta)". A build without codes (for example one built from
 source) says "Unlock codes are not available in this build".
 
+## USB standards
+
+The USB standards page in the left menu is a reference: old and new USB names,
+cable lengths, USB-C and USB-A plugs with their pins, DisplayPort Alt Mode,
+DisplayLink, USB4 routers compared with a regular hub and dock, and how cables
+are built, the e-marker, USB audio, USB power standards, why some products charge only from USB-A, and
+adding power in the middle. Each card links its source.
+
+**Go to section** stays at the top, names the section you are reading and opens
+every section in one popup; each card's small headline says where you are.
+The **Search** field beside it takes words with **and** (also without it) and **or**, and lists the
+places where the words stand closest together first. The text can be selected and
+copied. A click on a picture or a diagram shows its card large over the window,
+and a click or Esc closes it. **USB standards (PDF)** on the Export page saves the
+whole page, with its drawings, tables and source links.
+
+The page's text, tables, sources and pictures are one file and a picture folder,
+[standards/](https://github.com/klangche/USB-helper/tree/database/standards) on the
+database branch. A change there is built into the next version, and installed apps
+download it at start, on Refresh and on Help > Check for updates, and show it at
+once (not when **Download database updates** is off). Without a network, or when
+the newer file cannot be read, the page in use stays.
+
 ## Settings
 
-File > Settings opens the settings. Each change is saved at once:
+File > Settings opens the settings. Each change is saved at once. Under Tools, at
+the bottom, **Welcome guide** is the first button. It opens the welcome popup
+again: Personal troubleshooting (this computer only) or Pro AV (Windows and Mac
+systems). When what is ticked is neither, a third card, Your setup, lists it and
+keeps it. The card in use has a blue outline. After a card is picked, the app
+goes to Setup and the status panel bounces. The other settings:
 
 - **Test a philosophy file...** (#376) reads a philosophy file, for example one
   a manufacturer wrote, exactly as the database reads its philosophies. It says
@@ -783,24 +823,29 @@ File > Settings opens the settings. Each change is saved at once:
   goes in the file.
 
 - **Check for updates at start** (on by default; also when a window inside the app closes after 30 minutes without a check): off, the app does not ask
-  GitHub after it starts; Help > Check for updates still works.
+  GitHub after it starts or on Refresh; Help > Check for updates still works.
+  A Refresh within 15 minutes of the last check does not ask for a new app
+  version again.
 - **Download database updates** (on by default): off, the app does not ask
-  GitHub for newer database files and keeps the database it has; see
+  GitHub for newer database files or a newer USB standards page and keeps what it has; see
   [Database updates](#database-updates).
 - **Offer beta versions** (on by default, only when unlocked): off, only
   stable releases are offered, and a newer beta alone counts as up to date.
   While locked the box is greyed out and unticked and only stable releases are
   offered; "Enter a code to unlock beta updates" opens the unlock popup. The
-  choice made while unlocked is kept and comes back on unlock.
+  choice made while unlocked is kept and comes back on unlock. A beta that is
+  not unlocked says in Help > Check for updates that new betas need a code,
+  instead of that it is up to date.
 - There is no database format setting (#389): the app always uses the
   newest format that loads. The window's bottom right shows the database in
   use, for example "Database v4 · 2026-11-24 (abc1234)"; hover it for where it
   came from, the commit and the other formats built in.
 - **Remember the checked profiles between starts** (off by default): on, the
   chips ticked and the philosophy picked in the philosophy menu are ticked and picked again
-  at the next start, instead of only the detected platform profile and
-  USB-Helper's guide. Computers are never checked at start. If no chip was
-  ticked, the detected platform profile is checked, as without the setting.
+  at the next start, instead of the default systems (Windows Intel, Windows AMD,
+  Mac M-series and the detected one) and USB-Helper's guide. Computers are never
+  checked at start. If no chip was ticked, the start is as without the
+  setting.
   Turning it off forgets them.
 - **Company name** and **Company logo** (only when unlocked): shown in the top
   bar and on the PDF report; the name is also in the exports. While locked
@@ -839,13 +884,19 @@ File > Settings opens the settings. Each change is saved at once:
 
 The hardware database is built into the app, and newer files reach a running
 copy without a new app version (#290). Each start, in the background and next
-to the update check, the app asks GitHub for the newest change to the files of
-its database format on the `database` branch. When that change is newer than
+to the update check, and again on Refresh and on Help > Check for updates, the
+app asks GitHub for the newest change on the `database` branch. Only when that
+change differs from the last one it checked does it look at the files of its
+database format and at the USB standards page. When their newest change is newer than
 the database in use, the app downloads the files, loads and checks them as at
 every start, stores them in the `database-cache` folder next to
 `settings.json`, and uses them at once: the menus fill in again with the same
 ticks and the same philosophy. Custom is checked again against the new files and
 falls back to USB-Helper's guide when it no longer fits, as at start.
+
+GitHub allows 60 requests an hour from one internet address, shared by everyone
+behind it. When they are used up, the app says that there were too many checks
+from this network and when to try again.
 
 At the next start the app uses the newer of its built-in database and the
 stored one. A stored database that no longer loads (for example after an app

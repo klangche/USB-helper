@@ -1,29 +1,52 @@
 name: Screenshot
-description: One PNG per V2 tab from an app that is already built (#830), uploaded for screenshots-publish.yml.
+description: One PNG per V2 tab, popup and panel state (and motion frames), in dark and in light, from an app that is already built (#830), uploaded for screenshots-publish.yml.
 inputs:
   app:
     description: Command that starts the built app.
     required: true
-  file:
-    description: windows-dark.png or macos-light.png.
+  system:
+    description: windows, macos or linux. The files are named <system>-<dark|light>[-<tab>].png.
     required: true
-  theme:
-    description: dark or light.
-    required: true
+  prefix:
+    description: Command that wraps the app, such as "xvfb-run -a" on Linux.
+    required: false
+    default: ""
+  motions:
+    description: Which motions to record, comma-separated, or none. Empty records all (pushes, which make the pictures to compare with).
+    required: false
+    default: ""
 runs:
   using: composite
   steps:
     - shell: bash
       env:
         APP: ${{ inputs.app }}
-        FILE: ${{ inputs.file }}
-        THEME: ${{ inputs.theme }}
+        SYSTEM: ${{ inputs.system }}
+        PREFIX: ${{ inputs.prefix }}
+        MOTIONS: ${{ inputs.motions }}
       run: |
         mkdir -p shots
-        $APP --screenshot "$PWD/shots/$FILE" --theme "$THEME" --design --tab Tree,Overview,Tests,Log,Export,Settings,About
-        # The README shows the plain name, so it follows the Setup tab (the tree).
-        cp "shots/${FILE%.png}-tree.png" "shots/$FILE"
+        for theme in dark light; do
+          # Every picture is 2560x1440 whatever the screen: the app lays its content out at 1280x720 itself.
+          # Popups and the open panel are hidden states, opened for their own picture. Motion is recorded in the one theme
+          # the pull request comment shows.
+          views=Tree,Overview,Tests,Log,Standards,Export,Settings,About,Status,Welcome,Report,Refresh,Close
+          motions=${MOTIONS:-StatusMotion,PopupMotion,ScrollMotion,ThemeMotion,DemoMotion}
+          # The README clip (DemoMotion) is recorded in both themes; the others only in the one the comment shows.
+          demo=
+          if [[ ",$motions," == *,DemoMotion,* ]]; then demo=1; fi
+          motions=${motions%DemoMotion}
+          motions=${motions%,}
+          if { [ "$SYSTEM" = windows ] && [ $theme = dark ]; } || { [ "$SYSTEM" != windows ] && [ $theme = light ]; }; then
+            if [ -n "$motions" ] && [ "$motions" != none ]; then views=$views,$motions; fi
+          fi
+          $PREFIX $APP --screenshot "$PWD/shots/$SYSTEM-$theme.png" --theme "$theme" --design --example --tab "$views"
+          # A start of its own, so the clip's Log page holds nothing of the popups opened for their pictures above.
+          if [ -n "$demo" ]; then $PREFIX $APP --screenshot "$PWD/shots/$SYSTEM-$theme.png" --theme "$theme" --design --example --tab DemoMotion; fi
+          # The README shows the plain name, so it follows the Setup tab (the tree).
+          cp "shots/$SYSTEM-$theme-tree.png" "shots/$SYSTEM-$theme.png"
+        done
     - uses: actions/upload-artifact@v7
       with:
-        name: screenshot-${{ inputs.file }}
+        name: screenshot-${{ inputs.system }}
         path: shots/*.png

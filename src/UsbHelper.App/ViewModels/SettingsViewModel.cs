@@ -70,7 +70,6 @@ public sealed class SettingsViewModel : ObservableObject
             }
             OnPropertyChanged(nameof(BetasUnlocked));
             OnPropertyChanged(nameof(BetasOffered));
-            OnPropertyChanged(nameof(ThemesOffered));
             OnPropertyChanged(nameof(ThemeNames));
             OnPropertyChanged(nameof(ThemeIndex));
             OnPropertyChanged(nameof(ActiveTheme));
@@ -104,13 +103,6 @@ public sealed class SettingsViewModel : ObservableObject
     /// </summary>
     public bool AppUpdates { get; set; } = true;
 
-    /// <summary>Whether the next start offers to report a run that ended abnormally.</summary>
-    public bool OfferCrashReport
-    {
-        get => current.OfferCrashReport;
-        set => Change(current with { OfferCrashReport = value }, Strings.SettingsOfferCrashReport, OnOff(value));
-    }
-
     /// <summary>The stored choice; it is kept while locked and used again on unlock (#246).</summary>
     public bool OfferBetas
     {
@@ -137,6 +129,27 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
+    /// <summary>See <see cref="AppSettings.CameraAllowed"/>.</summary>
+    public bool CameraAllowed
+    {
+        get => current.CameraAllowed;
+        set => Change(current with { CameraAllowed = value }, "Camera allowed", value ? "yes" : "no");
+    }
+
+    /// <summary>See <see cref="AppSettings.MicrophoneAllowed"/>.</summary>
+    public bool MicrophoneAllowed
+    {
+        get => current.MicrophoneAllowed;
+        set => Change(current with { MicrophoneAllowed = value }, "Microphone allowed", value ? "yes" : "no");
+    }
+
+    /// <summary>See <see cref="AppSettings.Usage"/>.</summary>
+    public string? Usage
+    {
+        get => current.Usage;
+        set => Change(current with { Usage = value });
+    }
+
     /// <summary>Light, dark, or follow the operating system (default).</summary>
     public string ColorMode => current.ColorMode is "Light" or "Dark" ? current.ColorMode : "System";
 
@@ -151,6 +164,48 @@ public sealed class SettingsViewModel : ObservableObject
         if (chosen)
         {
             Change(current with { ColorMode = mode }, "Colour mode", mode);
+        }
+    }
+
+    /// <summary>The icons to pick from; tests add to them.</summary>
+    public IReadOnlyList<BuiltInIcon> Icons { get; init; } = BuiltInIcon.All;
+
+    /// <summary>With one icon there is nothing to pick, so the setting is hidden.</summary>
+    public bool IconsOffered => Icons.Count > 1;
+
+    /// <summary>The icon in use; the first when the saved one no longer ships.</summary>
+    public BuiltInIcon AppIcon => Icons.FirstOrDefault(icon => icon.Id == current.AppIcon) ?? Icons[0];
+
+    public int IconIndex
+    {
+        get => Math.Max(0, Icons.ToList().IndexOf(AppIcon));
+        set
+        {
+            if (value >= 0 && value < Icons.Count && Icons[value] != AppIcon)
+            {
+                Change(current with { AppIcon = Icons[value].Id }, Strings.SettingsIcon, Icons[value].Name);
+                OnPropertyChanged(nameof(AppIcon));
+                OnPropertyChanged(nameof(IconIndex));
+            }
+        }
+    }
+
+    /// <summary>Says where the icon shows. The Store app gets no promise about the taskbar, which may use the package's own.</summary>
+    public string IconNote => AppUpdates ? Strings.SettingsIconNote : Strings.SettingsIconNoteStore;
+
+    public string CloseAction => current.CloseAction is "Close" or "Minimize" ? current.CloseAction : "Ask";
+
+    public bool AsksOnClose { get => CloseAction == "Ask"; set => SetCloseAction(value, "Ask"); }
+
+    public bool ClosesOnClose { get => CloseAction == "Close"; set => SetCloseAction(value, "Close"); }
+
+    public bool MinimizesOnClose { get => CloseAction == "Minimize"; set => SetCloseAction(value, "Minimize"); }
+
+    private void SetCloseAction(bool chosen, string action)
+    {
+        if (chosen)
+        {
+            Change(current with { CloseAction = action }, "When closing the window", action);
         }
     }
 
@@ -179,9 +234,6 @@ public sealed class SettingsViewModel : ObservableObject
 
     /// <summary>The names in the settings window's theme list.</summary>
     public IReadOnlyList<string> ThemeNames => [.. OfferedThemes.Select(theme => theme.Name)];
-
-    /// <summary>More than the default to choose from: the theme list is shown only then.</summary>
-    public bool ThemesOffered => OfferedThemes.Count > 1;
 
     /// <summary><see cref="ActiveTheme"/> as its place in <see cref="ThemeNames"/>.</summary>
     public int ThemeIndex
@@ -455,6 +507,13 @@ public sealed class SettingsViewModel : ObservableObject
             OnPropertyChanged(nameof(IsLightMode));
             OnPropertyChanged(nameof(IsDarkMode));
         }
+        if (before.CloseAction != current.CloseAction)
+        {
+            OnPropertyChanged(nameof(CloseAction));
+            OnPropertyChanged(nameof(AsksOnClose));
+            OnPropertyChanged(nameof(ClosesOnClose));
+            OnPropertyChanged(nameof(MinimizesOnClose));
+        }
         if (before.CheckForUpdatesAtStart != current.CheckForUpdatesAtStart)
         {
             OnPropertyChanged(nameof(CheckForUpdatesAtStart));
@@ -467,10 +526,6 @@ public sealed class SettingsViewModel : ObservableObject
         {
             OnPropertyChanged(nameof(OfferBetas));
             OnPropertyChanged(nameof(BetasOffered));
-        }
-        if (before.OfferCrashReport != current.OfferCrashReport)
-        {
-            OnPropertyChanged(nameof(OfferCrashReport));
         }
         if (before.RememberCheckedProfiles != current.RememberCheckedProfiles)
         {
@@ -489,10 +544,12 @@ public sealed class SettingsViewModel : ObservableObject
 
     // The lists are compared by content, so an unchanged choice writes nothing.
     internal static bool Same(AppSettings a, AppSettings b) =>
-        a.CheckForUpdatesAtStart == b.CheckForUpdatesAtStart && a.DownloadDatabaseUpdates == b.DownloadDatabaseUpdates && a.OfferBetas == b.OfferBetas && a.OfferCrashReport == b.OfferCrashReport
+        a.CheckForUpdatesAtStart == b.CheckForUpdatesAtStart && a.DownloadDatabaseUpdates == b.DownloadDatabaseUpdates && a.OfferBetas == b.OfferBetas
         && a.RememberCheckedProfiles == b.RememberCheckedProfiles && a.CompanyName == b.CompanyName
         && a.LicenceEmail == b.LicenceEmail && a.LicenceCode == b.LicenceCode && a.StoreProOwned == b.StoreProOwned
         && a.CheckedOperatingSystems.SequenceEqual(b.CheckedOperatingSystems) && a.CheckedComputers.SequenceEqual(b.CheckedComputers)
         && a.CheckedGuide == b.CheckedGuide && a.CustomConversionOffered == b.CustomConversionOffered
-        && a.Theme == b.Theme && a.ColorMode == b.ColorMode;
+        && a.Theme == b.Theme && a.ColorMode == b.ColorMode
+        && a.CloseAction == b.CloseAction && a.Usage == b.Usage && a.AppIcon == b.AppIcon
+        && a.CameraAllowed == b.CameraAllowed && a.MicrophoneAllowed == b.MicrophoneAllowed;
 }

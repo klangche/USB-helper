@@ -31,6 +31,11 @@ finished without publishing one. To add the dmg
 to an existing release, run that workflow by hand with its tag (for example `v0.7.0`).
 Beta tags never count as a release (`release/last-release.sh`).
 
+No runner is spent on a change that cannot affect the app: `release/needs-build.sh` reads the changed file names. A pull
+request to `dev` runs only the Windows, Mac and Linux checks its files can affect, and a merge into `dev` makes a beta
+only when something in the downloads changed since the last one. Docs and Controlroom files start neither. A file the
+script does not know builds everything, and so does a release pull request to `main`.
+
 Unlock codes (for maintainers). The keys that check unlock codes are Actions
 secrets named `USBH_LICENCE_KEY_<id>` (a base64 32-byte key each; ids 0 to 15
 are read, the workflows pass 0 and 1). The `GenerateLicenceKeys` target in
@@ -75,12 +80,15 @@ a code, and never put one in an issue, pull request or test.
   `.msi` finds the installed one. `release.yml` installs, upgrades and
   uninstalls every `.msi` it builds as a check. `release/msi-version.sh` maps
   release versions to MSI versions, tested by `release/msi-version.test.sh`.
-- `src/UsbHelper.App/Assets`: the app icon. `usb-helper.svg` is the source;
-  `usb-helper.ico` (16 to 256 pixels) is generated from it and is the exe icon
-  (`ApplicationIcon`), which Avalonia also uses for every window. After changing
-  the SVG, run `src/UsbHelper.App/Assets/make-icon.sh` (needs `rsvg-convert` from
-  librsvg and ImageMagick's `convert`; on Windows in WSL or Git Bash) and commit
-  both files.
+- `src/UsbHelper.App/Assets`: the app icon. `usb-helper.svg` is the source
+  every icon is made from, with `usb-helper-small.svg` for 48 pixels and
+  smaller; both have named layers for drawing programs. `usb-helper-macos.svg`
+  is generated, so do not edit it. After changing a source, run `src/UsbHelper.App/Assets/make-icons.sh` (needs
+  `rsvg-convert` from librsvg, ImageMagick's `convert` and `python3`; on Windows
+  in WSL) and commit what it writes: the Mac SVG, `usb-helper.ico` (16 to 256
+  pixels; the exe icon, which Avalonia also uses for every window),
+  `usb-helper.icns` (macOS app and `.dmg`), and the `.msi` pictures and Store
+  logos in `installer/`. Linux installs `usb-helper.svg` itself.
 - `src/UsbHelper.Starter`: `USB-helper.exe` at the top of the zip and the
   install folder (#130), compiled with NativeAOT (its compiler packages are
   pinned in the project; update both pins together). It starts
@@ -113,3 +121,10 @@ The Store submission is manual (Partner Center's API setup was judged too compli
 release (a push to `main`) opens an issue "Submit vX to the Microsoft Store" for the owner, from the
 `store-reminder` job of `.github/workflows/release.yml`; it links the run whose `msix` artifact is the
 package to upload under Partner Center > USB-Helper > Update > Packages. Betas never open one.
+
+The issue also holds the text to paste under Store listings > **What's new in this version**, with a link to
+Partner Center. `release/store-changelog.sh` builds it from the fragments in `changes/` added since the
+version the Store has (the newest reminder issue closed as completed). A change the user can see adds one
+short, plain line to its fragment: `Store: Camera and microphone tests`, or `Store-security: ...` for a
+privacy point under Security and privacy. Internal work (CI, Controlroom, repository, screenshots) has none
+and stays out of the text.

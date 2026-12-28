@@ -90,6 +90,7 @@ internal static class UsbTreeBuilder
             PhysicalLocation = port.Device?.PhysicalLocation,
             InLocalMachine = port.Device?.InLocalMachine,
             DeviceKind = port.IsHub ? null : UsbDeviceKinds.FromInterfaceClasses(port.InterfaceClasses),
+            Audio = port.IsHub ? null : port.Audio,
         }, port, port.Device);
 
     // A failed enumeration leaves the descriptor empty; 0000:0000 is not a real vendor and product. A hub or device that

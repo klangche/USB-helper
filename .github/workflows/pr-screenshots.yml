@@ -1,7 +1,7 @@
 # Installed by Controlroom. One screenshot flow for every project type, set by
 # .controlroom/screenshots.json (see README): type app, web, url, cli, none or
 # custom. Without the file this does nothing and the PR body says why.
-#   app  each target's `run` on its OS writes $OUT (a .png)
+#   app  each target's `run` on its OS writes $OUT (a .png; stored as lossless .webp)
 #   web  install/build/start/url/paths, Playwright on Linux
 #   url  Playwright against a preview URL (url_template)
 #   cli  each target's `run` prints terminal output, shown as text
@@ -28,6 +28,8 @@ jobs:
       base: ${{ steps.p.outputs.base }}
       url: ${{ steps.p.outputs.url }}
       paths: ${{ steps.p.outputs.paths }}
+      motion: ${{ steps.p.outputs.motion }}
+      fps: ${{ steps.p.outputs.fps }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -69,10 +71,13 @@ jobs:
           RUN_CMD: ${{ matrix.run }}
           NAME: ${{ matrix.name }}
           TYPE: ${{ needs.plan.outputs.type }}
+          MOTION: ${{ needs.plan.outputs.motion }}
         run: |
           mkdir -p shots
           if [ "$TYPE" = app ]; then
             export OUT="$PWD/shots/$NAME.png"
+            # With motion on, the command may also write frame-0001.png, frame-0002.png ... to $MOTION_DIR.
+            if [ "$MOTION" = true ]; then export MOTION_DIR="$PWD/motion/$NAME"; mkdir -p "$MOTION_DIR"; fi
             bash -c "$RUN_CMD"
             [ -s "$OUT" ] || { echo "The command did not write $OUT"; exit 1; }
           else
@@ -102,6 +107,32 @@ jobs:
           npm init -y >/dev/null && npm i playwright >/dev/null && npx playwright install --with-deps chromium >/dev/null
           cd "$GITHUB_WORKSPACE"
           OUT_DIR="$PWD/shots" NODE_PATH="$RUNNER_TEMP/pw/node_modules" node scripts/screenshots-web.js
+      - name: Assemble motion (only when a target records frames)
+        if: needs.plan.outputs.motion == 'true'
+        env:
+          FPS: ${{ needs.plan.outputs.fps }}
+          NAME: ${{ matrix.name }}
+        run: |
+          d="motion/$NAME"; out="shots/$NAME-motion.webp"
+          ls "$d"/frame-*.png >/dev/null 2>&1 || { echo "no frames in $d: no motion picture for $NAME"; exit 0; }
+          # Frames are numbered and already slowed down by the command; they play at real speed, $FPS frames a second.
+          if command -v ffmpeg >/dev/null; then ffmpeg -loglevel error -framerate "$FPS" -i "$d/frame-%04d.png" -loop 0 -c:v libwebp -lossless 0 -q:v 80 "$out" || rm -f "$out"; fi
+          if [ ! -s "$out" ]; then
+            m=convert; command -v magick >/dev/null && m=magick
+            "$m" -delay "$((100 / FPS))" -loop 0 "$d"/frame-*.png "$out" || rm -f "$out"
+          fi
+          [ -s "$out" ] || echo "could not assemble motion for $NAME (no ffmpeg or ImageMagick WebP)"
+      - name: Convert pictures to lossless WebP
+        # Lossless WebP is pixel-identical to PNG and smaller. A runner without cwebp or ImageMagick keeps the PNG.
+        run: |
+          for f in shots/*.png; do
+            [ -e "$f" ] || continue
+            if command -v cwebp >/dev/null; then cwebp -quiet -lossless -z 9 "$f" -o "${f%.png}.webp"
+            elif command -v magick >/dev/null; then magick "$f" -define webp:lossless=true "${f%.png}.webp"
+            elif command -v convert >/dev/null; then convert "$f" -define webp:lossless=true "${f%.png}.webp"
+            else echo "no WebP tool on this runner: keeping $f"; continue; fi
+            [ -s "${f%.png}.webp" ] && rm "$f" || echo "WebP failed: keeping $f"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots-${{ matrix.name }}

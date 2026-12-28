@@ -1,9 +1,13 @@
+using Avalonia.Animation;
 using UsbHelper.App.ViewModels;
 
 namespace UsbHelper.App;
 
 public partial class UpdateWindow : InAppDialog
 {
+    /// <summary>A button's new label fades in; with Reduce Motion it just changes.</summary>
+    public static IPageTransition? LabelFade => MotionPolicy.Reduced ? null : new CrossFade(TimeSpan.FromMilliseconds(200));
+
     public UpdateWindow()
     {
         InitializeComponent();

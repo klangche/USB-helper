@@ -10,7 +10,7 @@ public sealed class LevelBar : Control
     public static readonly StyledProperty<double> ValueProperty = AvaloniaProperty.Register<LevelBar, double>(nameof(Value));
     public static readonly StyledProperty<double> PeakProperty = AvaloniaProperty.Register<LevelBar, double>(nameof(Peak));
     public static readonly StyledProperty<IBrush?> FillProperty = AvaloniaProperty.Register<LevelBar, IBrush?>(nameof(Fill), Brushes.SteelBlue);
-    public static readonly StyledProperty<IBrush?> TrackProperty = AvaloniaProperty.Register<LevelBar, IBrush?>(nameof(Track), new SolidColorBrush(Color.FromArgb(64, 128, 128, 128)));
+    public static readonly StyledProperty<IBrush?> TrackProperty = AvaloniaProperty.Register<LevelBar, IBrush?>(nameof(Track), new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.FromArgb(64, 128, 128, 128)));
     public static readonly StyledProperty<IBrush?> MarkerProperty = AvaloniaProperty.Register<LevelBar, IBrush?>(nameof(Marker), Brushes.Gray);
 
     static LevelBar() => AffectsRender<LevelBar>(ValueProperty, PeakProperty, FillProperty, TrackProperty, MarkerProperty);

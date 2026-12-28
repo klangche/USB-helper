@@ -10,7 +10,7 @@ public sealed record DumpCommand(string Section, string Name, string File, param
 
 /// <summary>
 /// diagnostics.json (#761), saved from the settings window: the raw data of this computer, grouped in named sections, so features
-/// can be built and checked from one export on Windows and macOS without running commands by hand (USB4 link speed,
+/// can be built and checked from one export on Windows, macOS and Linux without running commands by hand (USB4 link speed,
 /// fault reasons, system log events, power, drivers, displays, audio and video). Read-only commands, no administrator
 /// rights. Layout: <c>schema_version</c>, <c>os</c>, and <c>sections</c>, an object of section name to a list of
 /// <c>{name, output}</c> or <c>{name, error}</c>. A reader ignores sections it does not know and treats a missing one as
@@ -32,7 +32,7 @@ public static partial class DiagnosticsDump
 
     /// <summary>The commands of the operating system this runs on; none on an unsupported one.</summary>
     public static IReadOnlyList<DumpCommand> Commands() =>
-        OperatingSystem.IsMacOS() ? MacCommands : OperatingSystem.IsWindows() ? WindowsCommands : [];
+        OperatingSystem.IsMacOS() ? MacCommands : OperatingSystem.IsWindows() ? WindowsCommands : OperatingSystem.IsLinux() ? LinuxCommands : [];
 
     private static DumpCommand Mac(string section, string name, string file, params string[] arguments) => new(section, name, file, arguments);
 
@@ -63,6 +63,38 @@ public static partial class DiagnosticsDump
         Profiler("storage", "SPNVMeDataType"),
         Mac("events", "log show, usb and overcurrent, last 10 minutes", "/usr/bin/log", "show", "--last", "10m", "--style", "compact",
             "--predicate", "subsystem CONTAINS \"usb\" OR eventMessage CONTAINS[c] \"overcurrent\" OR eventMessage CONTAINS[c] \"enumerat\""),
+    ];
+
+    private static DumpCommand Shell(string section, string name, string script) => new(section, name, "/bin/sh", "-c", "exec 2>&1; " + script);
+
+    // The named attributes of every folder in a /sys class or bus. Only these are read, so no serial number or id comes
+    // along. A HID battery's folder is named after the device's serial number, so that name is not printed. A Thunderbolt
+    // device_name is printed only for what can be authorized: a connected computer's is its host name.
+    private static DumpCommand Attributes(string section, string name, string folder, string attributes) => Shell(section, name,
+        $"for d in {folder}/*; do [ -e \"$d\" ] || continue; n=${{d##*/}}; case $n in hid*) n=hid-device;; esac; echo \"== $n\"; for a in {attributes}; do "
+        + "[ $a = device_name ] && [ ! -e \"$d/authorized\" ] && continue; v=$(cat \"$d/$a\" 2>/dev/null) && echo \"$a=$v\"; done; done");
+
+    // All without root. The kernel log is read without its time and computer name (-o cat).
+    internal static readonly DumpCommand[] LinuxCommands =
+    [
+        Shell("system", "distribution", "cat /etc/os-release"),
+        Shell("system", "kernel", "uname -srm"),
+        Attributes("system", "firmware", "/sys/class/dmi", "sys_vendor product_name bios_version bios_date"),
+        Shell("usb", "lsusb", "lsusb"),
+        Shell("usb", "lsusb tree with drivers", "lsusb -t"),
+        Attributes("usb", "USB devices", "/sys/bus/usb/devices",
+            "idVendor idProduct manufacturer product speed version rx_lanes tx_lanes bDeviceClass bInterfaceClass bMaxPower removable authorized"),
+        Attributes("thunderbolt", "Thunderbolt and USB4 devices", "/sys/bus/thunderbolt/devices",
+            "vendor_name device_name generation rx_speed rx_lanes tx_speed tx_lanes authorized"),
+        Attributes("power", "power supplies", "/sys/class/power_supply", "type status capacity online"),
+        Attributes("displays", "display connectors", "/sys/class/drm", "status enabled"),
+        Shell("audio_video", "sound cards", "cat /proc/asound/cards"),
+        Attributes("audio_video", "cameras", "/sys/class/video4linux", "name"),
+        Attributes("storage", "drives", "/sys/class/block", "removable size"),
+        // Without the right to read the journal, journalctl says so and lists nothing: that is printed, not left silent.
+        Shell("events", "kernel log, usb and overcurrent, last 10 minutes",
+            "journalctl -k -n 1 --no-pager 2>&1 >/dev/null; journalctl -k --since=-10min -o cat --no-pager 2>/dev/null "
+            + "| grep -v '^thunderbolt ' | grep -iE 'usb|over-?current|enumerat' || true"),
     ];
 
     private static DumpCommand Windows(string section, string name, string script) =>
@@ -158,24 +190,52 @@ public static partial class DiagnosticsDump
         });
     }
 
-    /// <summary>Serial numbers, hardware ids and user names in folder paths out: a serial property's value, and the serial part of a Windows USB instance id.</summary>
-    public static string Redact(string text) =>
-        UserFolder().Replace(Ids().Replace(InstanceSerial().Replace(Serial().Replace(text, "$1\"<removed>\""), "$1<removed>"), "$1\"<removed>\""), "$1<user>");
+    /// <summary>
+    /// Serial numbers, hardware ids and user names in folder paths out: the value of a property that names a serial or an
+    /// id, and the last part of a Windows instance id, which holds the serial. The outputs are JSON as well as plain text,
+    /// so a backslash may be doubled and &amp; written as \u0026 (#1181).
+    /// </summary>
+    public static string Redact(string text)
+    {
+        text = InstanceSerial().Replace(Serial().Replace(text, "$1\"<removed>\""), "$1<removed>");
+        text = NamedProperty().Replace(IdProperty().Replace(text, "$1\"<removed>\""), "$1\"<removed>\"");
+        text = KernelSerial().Replace(UserFolder().Replace(Ids().Replace(text, "$1\"<removed>\""), "$1<user>"), "$1<removed>");
+        return HardwareAddress().Replace(text, "<mac>");
+    }
+
+    // system_profiler's and ioreg's other names: "serial_num", "device_serial", "..._display-serial-number",
+    // "spcamera_unique-id", "switch_uid_key", "volume_uuid", "kUSBContainerID", "IOPlatformUUID", Thunderbolt's "UID" and
+    // "DROM", and the properties that carry a serial or an address inside them. "iSerialNumber" is only an index.
+    [GeneratedRegex(@"((?!""iSerialNumber"")""(?:[^""\n]*(?:serial|uuid|udid|uid_key|containerid)[^""\n]*|[^""\n]*unique-?id|UID|UsbDeviceSignature|IOCalloutDevice|IODialinDevice|IOTTYDevice|IOTTYSuffix|IOMACAddress|DROM)""\s*[=:]\s*)(?:""[^""\n]*""|0x[0-9a-f]+|<[0-9a-f]+>|\d+)", RegexOptions.IgnoreCase)]
+    private static partial Regex IdProperty();
+
+    // A Windows device property as ConvertTo-Json writes it: the name is in "KeyName", the value in "Data".
+    [GeneratedRegex(@"(""KeyName"":\s*""[^""\n]*(?:serial|containerid|uniqueid|uuid)[^""\n]*"",\s*""Data"":\s*)""[^""\n]*""", RegexOptions.IgnoreCase)]
+    private static partial Regex NamedProperty();
 
     // Hardware and provisioning ids ("platform_UUID", "Hardware UUID", "provisioning_UDID").
     [GeneratedRegex(@"((?:platform_UUID|hardware[ _]UUID|provisioning_UDID|Provisioning UDID)[^=:\n]*[""']?\s*[=:]\s*)""[^""\n]*""", RegexOptions.IgnoreCase)]
     private static partial Regex Ids();
 
-    // The user's name in a folder path: C:\Users\name, /Users/name, JSON-escaped or not.
-    [GeneratedRegex(@"((?:[A-Za-z]:\\{1,2}Users\\{1,2}|/Users/))[^\s""\\/]+", RegexOptions.IgnoreCase)]
+    // The Linux kernel log's "usb 1-2: SerialNumber: ABC123".
+    [GeneratedRegex(@"(SerialNumber: )[^\r\n]+?(?=\\[rnt]|"",?\r?$|\r?$)", RegexOptions.Multiline)]
+    private static partial Regex KernelSerial();
+
+    // A network adapter's hardware address, as the kernel log writes it, also inside an interface name (enx...).
+    [GeneratedRegex(@"\b(?:(?:[0-9a-f]{2}:){5}[0-9a-f]{2}|enx[0-9a-f]{12})\b", RegexOptions.IgnoreCase)]
+    private static partial Regex HardwareAddress();
+
+    // The user's name in a folder path: C:\Users\name, /Users/name, /home/name, JSON-escaped or not.
+    [GeneratedRegex(@"((?:[A-Za-z]:\\{1,2}Users\\{1,2}|/Users/|/home/|/media/))[^\s""\\/]+", RegexOptions.IgnoreCase)]
     private static partial Regex UserFolder();
 
     // "Serial Number" = "..."  /  "kUSBSerialNumberString" = "..."  /  "USB Serial Number": "..."
     [GeneratedRegex(@"((?:serial[ _]?number|kUSBSerialNumberString)[^=:\n]*[""']?\s*[=:]\s*)""[^""\n]*""", RegexOptions.IgnoreCase)]
     private static partial Regex Serial();
 
-    // USB\VID_046D&PID_C077\<serial or port id>: the last segment of a device (not interface) instance id.
-    [GeneratedRegex(@"(USB\\VID_[0-9A-F]{4}&PID_[0-9A-F]{4}\\)[^\s""\\]+", RegexOptions.IgnoreCase)]
+    // USB\VID_046D&PID_C077\<serial or port id>, and USBSTOR, USBPRINT and USB4 ids: the last part of the instance id.
+    // In a device path the parts are divided by '#', not '\'.
+    [GeneratedRegex(@"((?:USB(?<divider>\\{1,4}|#)VID_[0-9a-f]{4}(?:&|\\u0026)PID_[0-9a-f]{4}(?:(?:&|\\u0026)(?:(?!\\u0026)[^\\#&\s"",])+)*|(?:USBSTOR|USBPRINT|USB4)(?<divider>\\{1,4}|#)(?:\\u0026|[^\\#\s"",])+)\k<divider>)(?:\\u0026|[^\\#\s"",)])+", RegexOptions.IgnoreCase)]
     private static partial Regex InstanceSerial();
 
     private static string Run(DumpCommand command)

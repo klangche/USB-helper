@@ -101,18 +101,134 @@ public class PortTestingTests
         Assert.Null(testing.Note(withoutCamera3, Computer(3)));
     }
 
-    // What a move left behind is not claimed once something else arrived in between (#358 review).
+    // What a move left behind and that shows up later where the setup now is has moved too: it is not listed as missing.
     [Fact]
-    public void WhatAMoveLeftBehindIsForgottenWhenSomethingElseArrives()
+    public void WhatAMoveLeftBehindIsClaimedWhenItShowsUpLater()
     {
-        var testing = new PortTesting();
-        var withoutCamera3 = Computer(3, Dock("P3", withCamera: false));
-        var renumbered = Computer(3, Dock("P3B", withCamera: false)); // The hub and speaker enumerated again.
-        testing.Note(Computer(1), Empty);
-        Assert.Single(testing.Note(Empty, withoutCamera3)!.NotBack); // The camera stayed behind.
-        testing.Note(withoutCamera3, renumbered);
+        var session = new Session(Computer(1));
+        session.Change(Empty);
+        session.Change(Computer(3, Dock("P3", withCamera: false)));
+        Assert.Single(session.History.Missing(Computer(3, Dock("P3", withCamera: false))));
+        session.Change(Computer(3));
 
-        Assert.Null(testing.Note(renumbered, Computer(3, Dock("P3B")))); // The camera plugged in later is not a move from port 1.
+        Assert.Empty(session.History.Missing(Computer(3)));
+    }
+
+    // Linus's Mac, 2026-12-25: on the new port a dock enumerates in steps, and one device drops and returns meanwhile.
+    [Fact]
+    public void ADeviceThatFlapsDuringAMoveDoesNotLeaveTheRestMissing()
+    {
+        var session = new Session(Computer(1));
+        var speakerOnly = Computer(3, Dock("P3", withCamera: false));
+        session.Change(Empty);
+        session.Change(speakerOnly);
+        session.Change(Computer(3, Hub("DOCKP3", (UsbNode?)null, null)));
+        session.Change(Computer(3));
+
+        Assert.Empty(session.History.Missing(Computer(3)));
+    }
+
+    // Something that was never on the old port arrives together with the rest of the setup.
+    [Fact]
+    public void AnExtraDeviceArrivingWithTheRestDoesNotLeaveItMissing()
+    {
+        var session = new Session(Computer(1));
+        var extra = Computer(3, Ids(Hub("DOCKP3", Ids(Device("CAMERAP3"), 0x046D, 0x0893), Ids(Device("AUDIOP3"), 0x0B0E, 0x0420),
+            Ids(Device("BILLBOARD"), 0x1DA0, 0x901C)), 0x2109, 0x2817));
+        session.Change(Empty);
+        session.Change(extra);
+
+        Assert.Empty(session.History.Missing(extra));
+    }
+
+    // Two of the same camera, one brought to the new port: exactly one stays missing.
+    [Fact]
+    public void OfTwoIdenticalDevicesOnlyAsManyAsCameBackStopBeingMissing()
+    {
+        UsbNode Cameras(string at, int count) => Ids(Hub($"DOCK{at}", Ids(Device($"ONE{at}"), 0x046D, 0x0893),
+            count == 2 ? Ids(Device($"TWO{at}"), 0x046D, 0x0893) : null), 0x2109, 0x2817);
+        var session = new Session(Computer(1, Cameras("P1", 2)));
+        session.Change(Empty);
+        session.Change(Computer(3, Cameras("P3", 1)));
+        session.Change(Computer(3, Hub("DOCKP3", (UsbNode?)null, null)));
+        session.Change(Computer(3, Cameras("P3", 1)));
+
+        Assert.Single(session.History.Missing(Computer(3, Cameras("P3", 1))));
+    }
+
+    // The setup moves on again before everything has been claimed: what is left follows it.
+    [Fact]
+    public void WhatIsLeftFollowsTheSetupToAThirdPort()
+    {
+        var session = new Session(Computer(1));
+        session.Change(Empty);
+        session.Change(Computer(3, Dock("P3", withCamera: false)));
+        session.Change(Empty);
+        session.Change(Computer(2, Dock("P2", withCamera: false)));
+        session.Change(Computer(2));
+
+        Assert.Empty(session.History.Missing(Computer(2)));
+    }
+
+    // A lone mouse unplugged earlier must not take over the move of a dock that has the same mouse model.
+    [Fact]
+    public void ADeviceUnpluggedEarlierDoesNotTakeOverAMove()
+    {
+        UsbNode Mouse(string at) => Ids(Device($"MOUSE{at}"), 0x046D, 0xC077);
+        UsbNode WithMouse(string at) => Ids(Hub($"DOCK{at}", Mouse($"D{at}")), 0x2109, 0x2817);
+        IReadOnlyList<UsbNode> Both(UsbNode? one, UsbNode? two, UsbNode? three)
+        {
+            var root = Hub("ROOT", one, two, three);
+            return [Controller("C1", root.Connectable(true, true, true))];
+        }
+        var session = new Session(Both(Mouse("1"), WithMouse("2"), null));
+        session.Change(Both(null, WithMouse("2"), null));
+        session.Change(Both(null, null, null));
+        session.Change(Both(null, null, WithMouse("3")));
+
+        Assert.Equal(["MOUSE1"], session.History.Missing(Both(null, null, WithMouse("3"))).Select(device => device.Node.Id));
+    }
+
+    // A camera that left a port before the port emptied counts again when it is back there later.
+    [Fact]
+    public void ADeviceThatLeftBeforeThePortEmptiedCanBeClaimedAgain()
+    {
+        var session = new Session(Computer(1));
+        session.Change(Empty);
+        session.Change(Computer(3));
+        session.Change(Computer(3, Dock("P3", withCamera: false)));
+        session.Change(Empty);
+        session.Change(Computer(2, Dock("P2", withCamera: false)));
+        session.Change(Computer(2));
+        session.Change(Empty);
+        session.Change(Computer(3));
+
+        Assert.Empty(session.History.Missing(Computer(3)));
+    }
+
+    // Records, notes and applies each change as the app does.
+    private sealed class Session
+    {
+        private readonly PortTesting testing = new();
+        private IReadOnlyList<UsbNode> tree;
+
+        public Session(IReadOnlyList<UsbNode> start)
+        {
+            tree = start;
+            History.Record(start);
+        }
+
+        public SessionHistory History { get; } = new();
+
+        public void Change(IReadOnlyList<UsbNode> next)
+        {
+            History.Record(next);
+            if (testing.Note(tree, next) is { } move)
+            {
+                History.ApplyMove(move);
+            }
+            tree = next;
+        }
     }
 
     // A quiet change between the two halves of a move keeps the USB 3 half waiting, so no ghost hub is left.
