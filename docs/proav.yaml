@@ -90,15 +90,19 @@ chapters:
 - title: "Example: Unisynk Pro AV Dock"
   blocks:
   - text: "A one-cable dock for the table. Unisynk lists two HDMI outputs, three USB-A and three USB-C ports at 5 Gbps, a 3.5 mm audio jack, 1 Gbps network and USB-C power pass-through up to 140 W."
+  - text: "Inside are two hubs, one behind the other. The three USB-A ports have one hub in front of the device; the three USB-C ports and the network port have two. On the USB 2.0 tree there is also a third, small hub behind the second one, with none of the six USB ports on it."
   - table:
-      caption: Lowest possible tiers behind the dock
+      caption: Tiers behind the Unisynk Pro AV Dock
       rows:
       - [On the way, Windows laptop with no built-in hub, M-series Mac]
       - [Computer, "1", "1"]
       - [Built-in hub, "-", "2"]
-      - [Hub in the dock, "2", "3"]
-      - [Camera with no hub inside, "3", "4"]
-  - text: "Unisynk does not publish how many hubs the dock has in a row, so these are the lowest figures a dock can give. With two hubs in a row, as Ochno describes for docks, each figure behind the dock is one higher. Measure the dock in the room with USB-Helper."
+      - [First hub in the dock, "2", "3"]
+      - [Camera on a USB-A port, "3", "4"]
+      - [Second hub in the dock, "3", "4"]
+      - [Camera on a USB-C port, "4", "5"]
+  - text: "Put the camera or videobar on a USB-A port. A videobar with one hub inside then lands on tier 4 on the Windows laptop and tier 5 on the Mac; on a USB-C port it is 5 and 6."
+  - text: "Measured with USB-Helper on a MacBook Air with M4 on 18 December 2026, with a device on all three USB-A ports and the middle USB-C port; the other two USB-C ports follow from the number of ports on the hub. The Windows column is worked out from the same layout, not measured."
   - link: {"Unisynk: Pro AV Dock": "https://unisynk.se/en-se/pro-av-dock/"}
 
 - title: Live sound and picture
