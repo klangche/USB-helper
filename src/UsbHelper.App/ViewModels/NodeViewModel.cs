@@ -508,6 +508,14 @@ public sealed class NodeViewModel : ObservableObject
     public string RowText => Id == HostId ? (string.IsNullOrEmpty(hostMode) ? Strings.HostRow : hostMode) : Text;
 
     /// <summary>
+    /// The name in the PDF and the copied tree: <see cref="Text"/>, but the host line as the window shows it while this
+    /// computer is not one of the compared systems, so they do not name it as if it had been judged.
+    /// </summary>
+    public string WrittenText => IsHost && !hostNamed ? RowText : Text;
+
+    private bool hostNamed = true;
+
+    /// <summary>
     /// The host line's hover: what the colour means while a simulated computer is part of the result, else what each ticked
     /// system adds on the raw tree; null when neither.
     /// </summary>
@@ -532,8 +540,9 @@ public sealed class NodeViewModel : ObservableObject
     }
 
     /// <summary>What the host line stands for: the raw tree, this computer, simulated computers, or this and simulated computers.</summary>
-    public void SetHostMode(string text, bool simulated, string? adds)
+    public void SetHostMode(string text, bool simulated, string? adds, bool named)
     {
+        hostNamed = named;
         SetField(ref hostAdds, adds, nameof(HostTip));
         if (SetField(ref hostMode, text, nameof(RowText)))
         {
