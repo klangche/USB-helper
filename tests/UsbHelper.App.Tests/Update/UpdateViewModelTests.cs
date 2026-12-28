@@ -327,13 +327,13 @@ public sealed class UpdateViewModelTests : IDisposable
     [Fact]
     public async Task ALateStartUpCheckWithNothingNewerKeepsTheMenusNotice()
     {
-        // The start-up check's two requests wait at the gate; the menu's check, started meanwhile, answers at once.
+        // The start-up check's first request waits at the gate; the menu's check, started meanwhile, answers at once.
         var gate = new TaskCompletionSource();
         var github = GitHub();
         var requests = 0;
         var http = new FakeHttp(async (request, cancel) =>
         {
-            if (Interlocked.Increment(ref requests) <= 2)
+            if (Interlocked.Increment(ref requests) <= 1)
             {
                 await gate.Task.WaitAsync(cancel);
             }

@@ -201,8 +201,13 @@ public sealed class UpdateViewModel(
         Checking = CheckAsync(fromMenu: true);
     });
 
+    /// <summary>How long after the last check a Refresh asks again: GitHub limits the requests from one network.</summary>
+    public TimeSpan RefreshAfter { get; set; } = TimeSpan.FromMinutes(15);
+
     /// <summary>With Refresh (owner 2026-12-27): quiet unless something is newer, and off with the setting.</summary>
-    public Task CheckOnRefreshAsync() => IsOffered || !settings.CheckForUpdatesAtStart ? Task.CompletedTask : CheckAsync();
+    public Task CheckOnRefreshAsync() => IsOffered || !settings.CheckForUpdatesAtStart || DateTime.UtcNow - lastCheck < RefreshAfter
+        ? Task.CompletedTask
+        : CheckAsync();
 
     // One release to pick, installed by this app: the popup's message names it, so its button only says what it does.
     private bool IsSingleChoice => !opensReleasePage && found != null && found.Betas.Count + (found.Stable == null ? 0 : 1) == 1;

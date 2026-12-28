@@ -284,14 +284,12 @@ public partial class App : Application
         viewModel.WelcomeAtStart = welcome && settings.Usage == null; // before the database fills in the ticks
         var standards = new StandardsUpdate(http, AppVersion.Current, StandardsUpdate.NextTo(SettingsFile.Default.Path), log, DatabaseUpdateTimeout, settings, EmbeddedDatabase.Version());
         var databaseUpdate = new DatabaseUpdate(http, AppVersion.Current, cache, viewModel, log, DatabaseUpdateTimeout, settings, EmbeddedDatabase.Version());
-        _ = LoadInBackground(viewModel, log, desktop, platform, cache, databaseUpdate);
-        _ = standards.CheckAsync();
+        var standardsCache = StandardsUpdate.NextTo(SettingsFile.Default.Path);
+        var content = new ContentUpdate(http, AppVersion.Current, ContentUpdate.NextTo(SettingsFile.Default.Path), log, DatabaseUpdateTimeout, settings,
+            databaseUpdate, standards, () => $"{viewModel.DatabaseVersion?.Sha} {File.Exists(Path.Combine(standardsCache, "current"))}");
+        _ = LoadInBackground(viewModel, log, desktop, platform, cache, content);
         // Owner 2026-12-27: Refresh and "Check for updates" look for new content as the start does.
-        void CheckContent()
-        {
-            _ = databaseUpdate.CheckAtStartAsync();
-            _ = standards.CheckAsync();
-        }
+        void CheckContent() => _ = content.CheckAsync();
         viewModel.UserRefreshed += () =>
         {
             CheckContent();
@@ -410,10 +408,10 @@ public partial class App : Application
     // The database update (#290) starts once the database in use is loaded, next to the update check and the tree's read.
     private static async Task LoadInBackground(
         MainViewModel viewModel, EventLog log, IClassicDesktopStyleApplicationLifetime desktop, PlatformServices platform, DatabaseCache cache,
-        DatabaseUpdate databaseUpdate)
+        ContentUpdate content)
     {
         await LoadDatabase(viewModel, log, cache);
-        _ = databaseUpdate.CheckAtStartAsync();
+        _ = content.CheckAsync();
         IDisposable? watch = null;
         var generation = 0;
         desktop.Exit += (_, _) => watch?.Dispose();
