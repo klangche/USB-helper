@@ -245,6 +245,7 @@ public partial class App : Application
         // The script reports a failed install, after this app had quit, through a file the next start reads.
         var lastFailure = kind switch
         {
+            UpdateKind.Msi => MsiInstall.TakeFailure(UpdateFolder, AppVersion.Current),
             UpdateKind.MacOs => MacOsInstall.TakeFailure(MacOsUpdateFolder),
             UpdateKind.Linux => MacOsInstall.TakeFailure(UpdateFolder),
             _ => null,
@@ -346,6 +347,10 @@ public partial class App : Application
     {
         var start = kind == UpdateKind.Linux ? LinuxInstall.StartInfo(Environment.ProcessId, file, LinuxInstall.AppImage!)
             : bundle != null ? MacOsInstall.StartInfo(Environment.ProcessId, file, bundle) : MsiInstall.StartInfo(file);
+        if (kind == UpdateKind.Msi)
+        {
+            MsiInstall.Expect(file);
+        }
         Process.Start(start)!.Dispose();
         desktop.Shutdown();
     }

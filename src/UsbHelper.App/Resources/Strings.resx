@@ -598,6 +598,27 @@ Keep USB-helper.exe together with the "app" folder next to it, or download USB-h
     <value>Downloading {0}... {1}%
 The app does not restart until you press the button again.</value>
   </data>
+  <data name="UpdateInstallCancelled" xml:space="preserve">
+    <value>The installation was cancelled.</value>
+  </data>
+  <data name="UpdateInstallBusy" xml:space="preserve">
+    <value>Another installation was running.</value>
+  </data>
+  <data name="UpdateInstallRestart" xml:space="preserve">
+    <value>Files were in use. Restart the computer to finish.</value>
+  </data>
+  <data name="UpdateInstallUnfinished" xml:space="preserve">
+    <value>Windows Installer did not finish the installation.</value>
+  </data>
+  <data name="UpdateInstallOldFiles" xml:space="preserve">
+    <value>Windows Installer reported success, but the old files are still there.</value>
+  </data>
+  <data name="UpdateInstallCode" xml:space="preserve">
+    <value>(Windows Installer code {0})</value>
+  </data>
+  <data name="UpdateGetInstaller" xml:space="preserve">
+    <value>Download the installer</value>
+  </data>
   <data name="UpdateFailed" xml:space="preserve">
     <value>The update could not be installed: {0}
 This version keeps running.</value>

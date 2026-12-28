@@ -23,7 +23,7 @@ namespace UsbHelper.App.ViewModels;
 /// <param name="openPage">Opens a release page in the browser (portable, or macOS when it cannot replace itself).</param>
 /// <param name="settings">Whether to check at start and to offer betas (#126, only while unlocked: #246); the defaults when null.</param>
 /// <param name="cannotInstall">Why this app cannot replace itself (macOS, #450), or null: then a choice opens the release page.</param>
-/// <param name="lastFailure">Why the last macOS install failed after the app quit (#450), or null: shown when an update is offered again.</param>
+/// <param name="lastFailure">Why the last install failed after the app quit (#450), or null: shown when an update is offered again.</param>
 public sealed class UpdateViewModel(
     HttpClient http, string current, UpdateKind kind, string folder, Action<string> restart, Action<Uri> openPage, EventLog log,
     TimeSpan timeout, SettingsViewModel? settings = null, string? cannotInstall = null,
@@ -243,6 +243,18 @@ public sealed class UpdateViewModel(
     public string? Note => !opensReleasePage || (found?.Stable == null && found?.Betas.Count is null or 0) ? null
         : kind switch { UpdateKind.MacOs => Strings.UpdateMacOsNote, UpdateKind.Linux => Strings.UpdateLinuxNote, _ => Strings.UpdatePortableNote };
 
+    /// <summary>True after a failed install: the popup links the offered release's page, to install it by hand (#1402).</summary>
+    public bool OffersInstaller => lastFailure != null && !opensReleasePage && (found?.Stable ?? found?.Betas.FirstOrDefault()) != null;
+
+    public RelayCommand OpenInstallerPage => new(() =>
+    {
+        if ((found?.Stable ?? found?.Betas.FirstOrDefault()) is { } release)
+        {
+            openPage(release.Page);
+            log.Add($"Opened the release page of {release.Version}");
+        }
+    });
+
     /// <summary>The download's progress, or why the update failed.</summary>
     public string? Status
     {
@@ -324,6 +336,7 @@ public sealed class UpdateViewModel(
         OnPropertyChanged(nameof(BetaChoices));
         OnPropertyChanged(nameof(Note));
         OnPropertyChanged(nameof(NewVersions));
+        OnPropertyChanged(nameof(OffersInstaller));
         Status = newer && lastFailure != null ? string.Format(CultureInfo.CurrentCulture, Strings.UpdateFailed, lastFailure) : null;
         CloseText = newer ? Strings.UpdateSkip : Strings.UpdateClose;
         Message = newer ? ""
