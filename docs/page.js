@@ -13,6 +13,9 @@ const el = (tag, attrs = {}, ...kids) => {
   node.append(...kids.filter(kid => kid != null));
   return node;
 };
+const USB_IF = { typec: 'USB Type-C Cable and Connector 2.5', usb20: 'USB 2.0', usb32: 'USB 3.2', legacy: 'USB 3.1 Legacy Cable and Connector',
+  usb4: 'USB4 2.0', pd: 'USB Power Delivery', charging: 'Battery Charging 1.2', 'audio-class': 'USB Audio 2.0', 'naming-2024': 'USB naming guidelines, 2024',
+  'naming-32': 'USB 3.2 naming guidelines', 'naming-31': 'USB 3.1 naming guidelines' };
 const picture = name => DATA ? DATA.pictures[name] : `${RAW}standards/pictures/${name}.webp`;
 const safe = url => /^https:/.test(url) ? url : '#';
 
@@ -106,10 +109,13 @@ function paper(text, standards, guide, source, path) {
         for (let n = 0; n <= limits.max - 2; n++) rows.push([`${n} ${n === 1 ? 'hub' : 'hubs'}`, grade(n + 2), grade(n + 3)]);
         return table(rows, value.caption);
       }
+      case 'link': { const [[name, href]] = Object.entries(value); return el('p', {}, el('a', { href: safe(href) }, name)); }
       case 'rules': return el('div', {},
-        el('pre', {}, [excerpt(source, 'cameras', 4), excerpt(source, 'audio', 4)].filter(Boolean).join('\n')),
+        el('pre', {}, ['counts', 'computer_hubs', 'limits'].map(key => excerpt(source, key, 0)).filter(Boolean).join('\n\n')),
         el('p', {}, el('a', { href: `https://github.com/${REPO}/blob/database/${path}` },
-          `${guide.name} philosophy, signed off ${new Date(guide['signed off'].date).toISOString().slice(0, 10)}`)));
+          `The whole file: ${guide.name} philosophy, signed off ${new Date(guide['signed off'].date).toISOString().slice(0, 10)}`)),
+        el('p', {}, el('a', { href: `https://github.com/${REPO}/blob/database/${path.replace(/guides\/.*/, 'base.yaml')}` },
+          'The facts from the USB specification: base.yaml')));
       default: return null;
     }
   }
@@ -121,8 +127,11 @@ function paper(text, standards, guide, source, path) {
     el('header', {}, el('p', { class: 'kicker' }, text.publisher), el('h1', {}, text.title), el('p', { class: 'sub' }, text.subtitle)),
     el('nav', { 'aria-label': 'Contents' }, el('ol', {}, ...text.chapters.map(c => el('li', {}, el('a', { href: '#' + slug(c.title) }, c.title))))),
     ...chapters,
+    el('section', { class: 'refs' }, el('h2', {}, 'USB-IF documents'),
+      el('ul', {}, ...Object.entries(standards.links).filter(([, href]) => href.startsWith('https://www.usb.org/')).map(([key, href]) =>
+        el('li', {}, el('a', { href }, USB_IF[key] || key))))),
     el('section', { class: 'refs' }, el('h2', {}, 'References'),
-      el('ol', {}, ...[...used].map(([name, href]) => el('li', {}, el('a', { href: safe(href) }, name))))),
+      el('ol', {}, ...[...Object.entries(text.refs), ...used].map(([name, href]) => el('li', {}, el('a', { href: safe(href) }, name))))),
   ];
 }
 
