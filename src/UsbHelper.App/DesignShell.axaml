@@ -271,6 +271,7 @@
             <TextBlock x:Name="ExportResultLine" TextWrapping="Wrap" Margin="12,0" />
             <!-- Only after the hidden frame overlay has measured something (#1209). -->
             <TextBlock x:Name="FramesSummary" TextWrapping="Wrap" Margin="12,0" IsVisible="False" />
+            <TextBlock x:Name="FramesRules" Text="{x:Static res:Strings.FrameRunRules}" TextWrapping="Wrap" Opacity="0.7" Margin="12,0" IsVisible="False" />
             <Button x:Name="SaveFramesButton" Content="{x:Static res:Strings.SaveFrameData}" Click="SaveFramesClick" IsVisible="False" Margin="12,0" />
           </StackPanel>
         </Grid>

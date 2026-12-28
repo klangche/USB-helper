@@ -475,6 +475,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     /// <summary>Saves the frame overlay's kept rows (#1209).</summary>
     internal async Task SaveFrames()
     {
+        // Taken before the dialog opens: a countdown may delete the data while it is open.
+        var csv = Frames.Csv();
         try
         {
             var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
@@ -488,7 +490,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
             }
             await using var stream = await file.OpenWriteAsync();
             stream.SetLength(0);
-            await stream.WriteAsync(Encoding.UTF8.GetBytes(Frames.Csv()));
+            await stream.WriteAsync(Encoding.UTF8.GetBytes(csv));
+            Frames.Saved();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
