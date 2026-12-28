@@ -1,0 +1,151 @@
+title: "USB in pro AV rooms"
+subtitle: "Hub tiers, plugs, cables and video in BYOD and BYOM installations"
+publisher: "USB-Helper discussion paper"
+
+chapters:
+- title: The point
+  blocks:
+  - text: "A meeting room is built once, but the laptops plugged into it change every day. Many products have USB hubs inside that nobody sees. This paper sets limits to design to, and says what comes from a specification, a manufacturer or experience."
+  - table:
+      caption: Design limits
+      rows:
+      - [Device, Highest tier, "Most hubs on the way, the computer's own included"]
+      - [Cameras and audio, "{av}", "{avHubs}"]
+      - [Other USB devices, "{other}", "{otherHubs}"]
+      - [USB specification limit, "{max}", "{maxHubs}"]
+  - text: "{av} and {other} are USB-Helper's own numbers. {max} is the limit of USB 2.0, section 4.1.1."
+
+- title: How tiers are counted
+  blocks:
+  - text: "The computer's root hub is tier 1. After that every device, hub, camera, active cable and videobar takes at least one tier. Only a passive cable adds none. A hub inside a product, the computer too, counts like a separate one."
+  - table:
+      caption: What takes a tier
+      rows:
+      - [In the chain, Tiers it takes]
+      - [Passive cable, None]
+      - [Hub, At least one]
+      - [Active cable, "Normally at least one, often two"]
+      - [Dock or extender, At least one]
+      - ["Camera, microphone, speaker or videobar", "Its own, plus one for each hub inside"]
+  - text: "One exception in USB-Helper's database: Ochno's O-EC-10 and O-EC-20 optical extensions are listed with no hubs. A well built product can also perform better than its tiers suggest."
+  - lead: ["Why live sound and picture care most.", "USB audio is sent in isochronous transfers, made for live sound and video, and a damaged packet is not sent again."]
+
+- title: Where the hubs hide
+  blocks:
+  - table:
+      caption: "Hubs inside common products, as Ochno states them"
+      rows:
+      - [Product, Hubs]
+      - [Laptop, "An extra one in MacBook Pro M-series, other ARM laptops, Chromebooks and a few Intel laptops"]
+      - [USB-C dock, At least two in a chain]
+      - [Ethernet extender, "At least one, often two"]
+      - [Active optical cable, "Almost always one, often two"]
+      - [Interactive display, Almost always at least two]
+      - ["Videobar, camera, audio device", Often some]
+  - lead: ["The laptop is not yours to choose.", "A measured M1 Max allows 6 tiers instead of 7. Design with its built-in hub counted."]
+
+- title: USB standards and plugs
+  blocks:
+  - use: {section: Names, kind: table, match: Re-Renamed}
+    caption: "Old names, new names"
+  - use: {section: USB-C, kind: legend, match: Sideband}
+  - use: {section: USB-C, kind: parts, match: power only}
+    caption: Three kinds of USB-C plug
+  - use: {section: USB-C, kind: parts, match: plug-way-up}
+    caption: A USB-C plug fits both ways up
+  - use: {section: USB-A, kind: parts, match: charging only}
+    caption: USB-A plugs
+
+- title: USB 2.0, USB 3 and USB4
+  blocks:
+  - text: "These are not one tree. A USB 3 hub is two hubs in one box, one for USB 3 and one for USB 2.0, and each device is counted in the tree it uses. A camera can run over USB 3 while the microphone beside it runs over USB 2.0. Some products have more USB 2.0 hubs than USB 3 hubs, so the camera works but the audio or touch does not."
+  - use: {section: USB4, kind: table, match: Counts as a USB tier}
+    caption: Hubs, docks and USB4
+
+- title: One cable, a whole tree
+  blocks:
+  - text: "It is more complex than most think. This is an example setup from USB-Helper's own screenshots: one USB-C cable from a MacBook Pro M1 Max to a pre-production USB4 portable docking station. The USB4 router inside it is a chip from Parade Technologies, the PS9010. That is the chip's name, not the dock's."
+  - link: {"Parade: the PS9010 USB4 dock controller": "https://www.paradetech.com/parade-introduces-usb4-dock-controller/"}
+  - tree:
+      caption: "The example tree. Tier on a laptop with no built-in hub, and on the M-series Mac. The Shure is added to the example."
+      rows:
+      - [0, "USB4 dock (USB4 router, 40 Gbps)", ""]
+      - [1, "USB 3.2 hub + USB 2.0 hub", 2]
+      - [2, "Insta360 Link 2 Pro (camera, mic)", 3, true]
+      - [2, "USB 3.1 hub + USB 2.1 hub", 3]
+      - [3, "Poly BT700 (headset adapter)", 4, true]
+      - [3, "Cam Link 4K (video capture)", 4, true]
+      - [3, "Network adapter", 4]
+      - [2, "Three internal devices of the dock", 3]
+      - [2, "Shure ANIUSB-MATRIX (audio)", 3, true]
+  - text: "On the Mac the headset adapter and the video capture land on tier 5, one over the limit, although only one cable is plugged in."
+
+- title: Two products as examples
+  blocks:
+  - text: "Ochno's O-PC-4 table switch works very well. Ochno's guide counts it as 2 hub tiers and allows 2 more inside the device behind it. From pro AV experience it performs better than that, so we count it as one, although a tool reading the USB tree shows 2."
+  - table:
+      caption: "Tiers behind an O-PC-4, counted as one hub"
+      rows:
+      - [On the way, Windows laptop with no built-in hub, M-series Mac]
+      - [Computer, "1", "1"]
+      - [Built-in hub, "-", "2"]
+      - [O-PC-4, "2", "3"]
+      - [Camera with no hub inside, "3", "4"]
+      - [Camera with two hubs inside, "5", "6"]
+  - lead: ["Daisy chains, from pro AV experience.", "macOS is still not stable with daisy-chained units and does not support 16 connection points, while Windows PCs with Intel or AMD do. Windows PCs with ARM processors will most likely behave like M-series Macs, but that is not verified."]
+  - link: {"Ochno: O-PC-4 system topologies": "https://ochno.atlassian.net/wiki/spaces/~ocs/pages/761593858/O-PC-4+System+Generic+Topologies"}
+
+  - text: "Unisynk's Pro AV Dock has two hubs in a row. Its three USB-A ports have one hub in front of the device, its USB-C and network ports two. A third small hub on the USB 2.0 side has none of the six USB ports on it."
+  - table:
+      caption: Camera tier behind the Unisynk Pro AV Dock
+      rows:
+      - [Port used, Windows laptop with no built-in hub, M-series Mac]
+      - [USB-A, "3", "4"]
+      - [USB-C, "4", "5"]
+  - text: "Put the camera or videobar on USB-A. Measured with USB-Helper on a MacBook Air M4, 18 December 2026; the Windows column is worked out from the same layout."
+  - link: {"Unisynk: Pro AV Dock": "https://unisynk.se/en-se/pro-av-dock/"}
+  - lead: ["Tip: limit the resolution when 4K is not needed.", "The Unisynk dock has a button that locks its HDMI video to 1080p. It is simpler for the people in the room and sends less over the one cable. In USB4, video and data share the link, so less video leaves more room for data. In DisplayPort Alt Mode, video that needs all four lanes leaves only USB 2.0, and a lower resolution can keep it on two. From pro AV experience it can also make a system more stable, even when every part supports full-featured USB-C."]
+
+- title: Cables
+  blocks:
+  - lead: ["The wrong cable is easy to buy, from pro AV experience.", "Many people replace a broken USB-C cable with a cheap one, without knowing or caring which kind of cable and which standard is needed. Many times the replacement is only a USB 2.0 cable, or even worse a charging cable. The USB-C specification defines no charging-only cable, but that does not tell you what is in the box."]
+  - lead: ["Data blockers have their place.", "A data blocker cable is for safety, charging from a port you do not trust. It carries no data and no video, so it never works for a dock, camera or screen."]
+  - text: "Not all full-featured cables are equal. Check the speed, the watts and the length, and buy from a maker you trust."
+  - lead: ["From pro AV experience, not a specification.", "For audio, a USB 2.0 cable often works more reliably than a full-featured USB-C cable, unless that one is very good. Otherwise use the correct cable for the job. Stick with the same cable brand as the dock, from a maker you trust and can easily get hold of."]
+  - use: {section: Cable lengths, kind: table, match: Cable}
+    caption: Practical passive cable lengths
+  - pictures:
+      caption: "3D renders, not to scale"
+      items: [[usb2, "Twisted pair, USB 2.0"], [full-featured, Shielded pairs], [full-coax, Micro coaxial], [graphene, "Graphene shielding, a construction example"]]
+  - use: {section: E-marker, kind: parts, match: '"emarker"'}
+    caption: The e-marker chip in a plug
+  - use: {section: Cable types, kind: lead, match: Longer micro coax}
+  - use: {section: Cable types, kind: link, match: purelink.com/blog}
+
+- title: Video over USB-C
+  blocks:
+  - use: {section: Display, kind: text, match: four fast lanes}
+  - use: {section: DisplayLink, kind: lead, match: Two screens}
+
+- title: PD injectors
+  blocks:
+  - lead: ["Warning, from pro AV experience.", "PD injectors do not work, and today's ones might break the IC circuit in your laptop. Be careful. USB4 may solve this later, which is our view, but it does not today. The USB specifications define no PD injector."]
+
+- title: Design practice
+  blocks:
+  - list:
+    - "Draw the whole USB path for each device, in both the USB 3 and the USB 2.0 tree."
+    - "Keep cameras and audio at tier {av} or lower, everything else at {other} or lower."
+    - "Count a built-in hub in the laptop."
+    - "Use the dock maker's cable, and no PD injector."
+    - "Measure the finished room with the computers it will be used with."
+
+- title: USB-Helper's rule file
+  blocks:
+  - text: "USB-Helper judges from a public YAML file, signed off and dated. These are its limits, as the file has them."
+  - rules: {}
+
+refs:
+  "Ochno: USB hub chains in video conference room": "https://ochno.atlassian.net/wiki/spaces/~ocs/pages/1114996744/Guide+USB+hub+chains+in+video+conference+room"
+  "Ochno: O-PC-4 system topologies": "https://ochno.atlassian.net/wiki/spaces/~ocs/pages/761593858/O-PC-4+System+Generic+Topologies"
+  "Unisynk: Pro AV Dock": "https://unisynk.se/en-se/pro-av-dock/"
