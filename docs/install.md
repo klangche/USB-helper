@@ -172,4 +172,4 @@ Download the new zip there and unzip it as under Install. The log
 (#87) lists the check's result, for example "Update check: beta
 0.7.0-beta.2 is newer than 0.6.0", "Opened the release page of
 0.7.0-beta.2",
-"Update skipped" or "Update check skipped: no answer within 2 s".
+"Update skipped" or "Update check skipped: no answer within 10 s".

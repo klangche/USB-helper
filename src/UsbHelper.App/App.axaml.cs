@@ -253,7 +253,7 @@ public partial class App : Application
         {
             log.Add($"The last update could not be installed: {lastFailure}");
         }
-        var http = new HttpClient();
+        var http = UpdateCheck.Client();
         settings.AppUpdates = kind != UpdateKind.Store;
         var viewModel = new MainViewModel(platform.ReadIdentity(), platform.ReadMonitors, log, settings)
         {
@@ -326,8 +326,8 @@ public partial class App : Application
     // The macOS update's .dmg (#450), in the user's own temp folder; the install script deletes it when done.
     private static string MacOsUpdateFolder => Path.Combine(Path.GetTempPath(), "USB-helper-update");
 
-    // GitHub's answer within this time, or the check is skipped (#111).
-    private static readonly TimeSpan UpdateCheckTimeout = TimeSpan.FromSeconds(2);
+    // GitHub's answer within this time, or the check is skipped (#111). It runs in the background, so a slow line gets time.
+    private static readonly TimeSpan UpdateCheckTimeout = TimeSpan.FromSeconds(10);
 
     // The database check and download of about 30 small files (#290), in the background.
     private static readonly TimeSpan DatabaseUpdateTimeout = TimeSpan.FromSeconds(30);
