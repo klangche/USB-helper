@@ -5,14 +5,16 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Rendering;
 using Avalonia.Threading;
+using UsbHelper.App.Resources;
 
 namespace UsbHelper.App;
 
 /// <summary>
 /// The hidden frame-time overlay (Ctrl+Shift+F, Cmd+Shift+F on macOS): frames per second and the longest gap between two
 /// frames as the UI thread sees them, which is what the animations get, plus Avalonia's own layout and render time graphs.
-/// It asks for every frame only while shown. The last five minutes of measuring are kept, one row a second, until the app
-/// closes, so they can be saved from the Export tab. A failure turns the overlay off instead of closing the app (#1209).
+/// Measuring starts the first time it is shown and goes on until the app closes: hiding it only takes it off the screen. The
+/// last five minutes are kept, one row a second, so they can be saved from the Export tab, with a summary of the whole run.
+/// A failure turns the overlay off and stops measuring instead of closing the app (#1209).
 /// </summary>
 internal sealed class FrameMeter(Window window, Panel host, Action<Exception> failed)
 {
@@ -22,6 +24,15 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
     private readonly List<double> second = [];
     private TimeSpan? secondStart;
     private string state = "active";
+    private bool measuring;
+    private TimeOnly? started;
+    private TimeSpan ran;
+
+    // Over the whole run, of the seconds with the window in front: the others only show that it was not drawn.
+    private int activeFrames;
+    private double activeSeconds;
+    private double lowest = double.MaxValue;
+    private double worst;
 
     private static readonly TimeSpan Kept = TimeSpan.FromSeconds(3);
 
@@ -55,6 +66,7 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
     internal void Fail(Exception e)
     {
         run++;
+        measuring = false;
         Dispatcher.UIThread.UnhandledException -= Unhandled;
         Remove();
         window.RendererDiagnostics.DebugOverlays = RendererDebugOverlays.None;
@@ -81,7 +93,6 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
 
     private void Switch()
     {
-        run++; // A frame asked for before this toggle is ignored.
         if (box != null)
         {
             Dispatcher.UIThread.UnhandledException -= Unhandled;
@@ -90,11 +101,14 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
             return;
         }
         Dispatcher.UIThread.UnhandledException += Unhandled;
-        second.Clear();
-        secondStart = null;
-        gaps.Clear();
-        last = null;
-        text.Text = "Measuring";
+        if (!measuring)
+        {
+            second.Clear();
+            secondStart = null;
+            gaps.Clear();
+            last = null;
+            text.Text = "Measuring";
+        }
         box = new Border
         {
             Child = text,
@@ -106,7 +120,12 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
         };
         host.Children.Add(box);
         window.RendererDiagnostics.DebugOverlays = RendererDebugOverlays.LayoutTimeGraph | RendererDebugOverlays.RenderTimeGraph;
-        Ask(run);
+        if (!measuring)
+        {
+            measuring = true;
+            started ??= TimeOnly.FromDateTime(DateTime.Now);
+            Ask(++run); // A frame asked for before a failure is ignored.
+        }
     }
 
     private void Ask(int asked) => window.RequestAnimationFrame(at =>
@@ -132,6 +151,7 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
         if (last is { } before)
         {
             var gap = (at - before).TotalMilliseconds;
+            ran += at - before;
             gaps.Enqueue((at, gap));
             Record(at, gap);
         }
@@ -175,7 +195,15 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
         {
             return;
         }
-        rows.Enqueue((TimeOnly.FromDateTime(DateTime.Now), second.Count / (at - start).TotalSeconds, second.Max(), state));
+        var fps = second.Count / (at - start).TotalSeconds;
+        if (state == "active")
+        {
+            activeFrames += second.Count;
+            activeSeconds += (at - start).TotalSeconds;
+            lowest = Math.Min(lowest, fps);
+            worst = Math.Max(worst, second.Max());
+        }
+        rows.Enqueue((TimeOnly.FromDateTime(DateTime.Now), fps, second.Max(), state));
         while (rows.Count > KeptSeconds)
         {
             rows.Dequeue();
@@ -184,9 +212,27 @@ internal sealed class FrameMeter(Window window, Panel host, Action<Exception> fa
         secondStart = null;
     }
 
+    /// <summary>When measuring started, how long it has run and, over the whole run, the frame rate. Empty before any data.</summary>
+    internal string Summary()
+    {
+        if (!HasData || started is not { } from)
+        {
+            return "";
+        }
+        var length = ran.TotalHours >= 1 ? $"{(int)ran.TotalHours} h {ran.Minutes} min"
+            : ran.TotalMinutes >= 1 ? $"{ran.Minutes} min {ran.Seconds} s"
+            : $"{ran.Seconds} s";
+        var line = string.Format(CultureInfo.InvariantCulture, Strings.FrameRunSummary, from.ToString("HH:mm:ss", CultureInfo.InvariantCulture), length);
+        return activeSeconds > 0
+            ? line + "\n" + string.Format(CultureInfo.InvariantCulture, Strings.FrameRateSummary,
+                Math.Round(activeFrames / activeSeconds), Math.Round(lowest), Math.Round(worst))
+            : line;
+    }
+
     /// <summary>The kept rows as CSV. It names the app's version and the operating system, nothing about the person or computer.</summary>
     internal string Csv() => string.Create(CultureInfo.InvariantCulture,
         $"# USB-helper {ViewModels.AppVersion.Current}, {System.Runtime.InteropServices.RuntimeInformation.OSDescription}, scaling {window.RenderScaling}\n")
+        + (HasData ? $"# {Summary().Replace("\n", ". ", StringComparison.Ordinal)}\n" : "")
         + "time,fps,worst_frame_ms,window\n"
         + string.Concat(rows.Select(row => string.Create(CultureInfo.InvariantCulture, $"{row.Time:HH\\:mm\\:ss},{row.Fps:0},{row.Worst:0},{row.State}\n")));
 }
