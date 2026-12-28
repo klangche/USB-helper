@@ -148,9 +148,6 @@
   <data name="SaveFrameData" xml:space="preserve">
     <value>Save frame data...</value>
   </data>
-  <data name="FrameGraphCaption" xml:space="preserve">
-    <value>Worst frame each second, last 5 min, newest at the right. Red: stall. Grey: minimized.</value>
-  </data>
   <data name="FrameRunSummary" xml:space="preserve">
     <value>Frame rate measurement started {0}, ran {1}</value>
   </data>

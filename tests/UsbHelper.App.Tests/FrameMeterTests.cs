@@ -1,5 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Rendering;
+using Avalonia.Threading;
 
 namespace UsbHelper.App.Tests;
 
@@ -7,6 +9,66 @@ namespace UsbHelper.App.Tests;
 [Collection("Headless")]
 public class FrameMeterTests
 {
+    // The real graphs: hidden they draw nothing and go on collecting, and shown again they are as full as before and more.
+    [Fact]
+    public async Task HidingTheGraphsNeverEmptiesThem()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var window = new MainWindow { Width = 1100, Height = 700 };
+            window.Show();
+            void Draw()
+            {
+                for (var i = 0; i < 5; i++)
+                {
+                    window.InvalidateVisual();
+                    Dispatcher.UIThread.RunJobs();
+                    window.CaptureRenderedFrame()?.Dispose();
+                }
+            }
+            List<(int Frames, double Width)> Read() => [.. OverlayGraphs.Graphs(window).Select(graph => (
+                (int)OverlayGraphs.Field(graph, "_frameCount").GetValue(graph)!,
+                ((Avalonia.Size)OverlayGraphs.Field(graph, "_size").GetValue(graph)!).Width))];
+
+            window.Frames.Toggle();
+            Draw();
+            var shown = Read();
+            Assert.Equal(4, shown.Count);
+            Assert.All(shown, graph => Assert.Equal(360, graph.Width));
+            Assert.True(shown[1].Frames > 0, "The render graph has frames.");
+
+            window.Frames.Toggle();
+            Draw();
+            var hidden = Read();
+            Assert.All(hidden, graph => Assert.Equal(0, graph.Width));
+            Assert.True(hidden[1].Frames > shown[1].Frames, "Hidden, it goes on collecting.");
+
+            window.Frames.Toggle();
+            var again = Read();
+            Assert.All(again, graph => Assert.Equal(360, graph.Width));
+            Assert.Equal(hidden.Select(graph => graph.Frames), again.Select(graph => graph.Frames));
+
+            // Clear log and Refresh delete what was measured: a shown display starts over, with empty graphs.
+            window.Frames.Clear();
+            Assert.True(window.Frames.Measuring);
+            Assert.False(window.Frames.HasData);
+            Assert.All(Read(), graph => Assert.Equal(0, graph.Frames));
+            window.Frames.Toggle();
+            window.Frames.Clear();
+            Assert.False(window.Frames.Measuring);
+            Assert.Null(window.Frames.Countdown);
+            window.Frames.Toggle();
+
+            // A stopped run is over: its graphs are emptied, and the next one starts whole.
+            window.Frames.Saved();
+            Draw();
+            Assert.Equal(RendererDebugOverlays.None, window.RendererDiagnostics.DebugOverlays);
+            Assert.All(Read(), graph => Assert.Equal(0, graph.Frames));
+            window.Close();
+        }, CancellationToken.None);
+    }
+
     [Fact]
     public async Task TheOverlayShowsTheFrameRateAndTheWorstFrameAndGoesAwayAgain()
     {
@@ -30,6 +92,7 @@ public class FrameMeterTests
 
             window.Frames.Toggle();
             Assert.Equal(before + 1, host.Children.Count);
+            Assert.Equal(RendererDebugOverlays.LayoutTimeGraph | RendererDebugOverlays.RenderTimeGraph, window.RendererDiagnostics.DebugOverlays);
 
             // 30 frames 10 ms apart, then one that took 100 ms, shown once a quarter second has passed.
             var at = TimeSpan.FromSeconds(1);
@@ -76,22 +139,6 @@ public class FrameMeterTests
             var last = window.Frames.Csv().TrimEnd().Split('\n')[^2..];
             Assert.Equal("100", last[0].Split(',')[2]);
             Assert.Equal("5100", last[1].Split(',')[2]);
-            window.Frames.Toggle();
-
-            // A hang while the display is hidden is in the graph the moment it is shown again, after what was there before.
-            var before5 = window.Frames.Graphed.ToList();
-            window.Frames.Frame(at += TimeSpan.FromSeconds(3));
-            for (var i = 0; i < 20; i++)
-            {
-                window.Frames.Frame(at += TimeSpan.FromMilliseconds(100));
-            }
-            window.Frames.Toggle();
-            window.UpdateLayout();
-            var shown = window.Frames.Graphed.ToList();
-            Assert.Equal(300, shown.Count);
-            Assert.Contains(3000, shown);
-            Assert.Contains(5100, shown);
-            Assert.NotEqual(before5, shown);
             window.Frames.Toggle();
 
             // Hidden, it stops after 15 minutes; showing it before that cancels the countdown.
