@@ -114,11 +114,13 @@ sections:
       per row: 2
       items:
       - title: Plug one way up
-        plug in socket: one way up
-        note: "Only the socket's USB 2.0 contacts are shown: the plug's pair meets A6 and A7. B7 and B6 are not used."
+        picture: plug-way-up
+        width: 512
+        note: "The plug's D+ and D− (bright) are A6 and A7. B6 and B7 are not in the plug. Here they meet the socket's A6 and A7."
       - title: Plug turned over
-        plug in socket: turned over
-        note: The same pair now meets B6 and B7. A6 and A7 are not used.
+        picture: plug-way-over
+        width: 512
+        note: "The same plug turned 180 degrees: its pair is now in the bottom row and meets the socket's B6 and B7."
   - heading: "The extra pins B6 and B7: three levels"
   - parts:
       per row: 3
