@@ -303,9 +303,9 @@ sections:
   - lead:
       "From pro AV experience, not a specification:": for audio, a USB 2.0 cable often works more reliably than a full-featured USB-C cable, unless that one is very good. Otherwise use the correct cable for the job, not just any one. Stick with the same cable brand as the dock, from a manufacturer you trust and can easily get hold of.
   - lead:
-      "Longer micro coax cables:": "one manufacturer sells passive micro coax USB-C cables up to 5 m, listed up to 20 Gbps, and says they have less interference and signal loss and more flexibility than twisted pair. These are the manufacturer's claims: the specification's practical length at 20 Gbps is 1 m, or 2 m over USB4."
+      "Longer micro coax cables:": "multiple manufacturers sell passive micro coax USB-C cables, and PureLink is one of them. PureLink lists its cables up to 5 m, at 20 or 10 Gbps depending on the length, and says they have less interference and signal loss and more flexibility than twisted pair. These are PureLink's claims: the specification's practical length at 20 Gbps is 1 m, or 2 m over USB4."
   - link:
-      "Read more: the manufacturer's page": https://www.purelink.com/blog/purelink-launches-pureinstall-micro-coax-usb-c-cable-range
+      "Read more: PureLink's page": https://www.purelink.com/blog/purelink-launches-pureinstall-micro-coax-usb-c-cable-range
   - lead:
       "Opinion, not a specification:": graphene shielding is new, and we expect it to become the common standard.
   - lead:
