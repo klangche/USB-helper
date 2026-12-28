@@ -462,7 +462,7 @@ sections:
       rows:
       - [Version, First released, What it added]
       - [PD 1.0, July 2012, "The first version, talking over the power wire"]
-      - [PD 2.0, August 2014, "Talks over the CC wire of USB-C, fixed voltage steps up to 100 W"]
+      - [PD 2.0, August 2014, "Talks over the CC wire of USB-C; a later revision brought the 5, 9, 15 and 20 V steps"]
       - [PD 3.0, December 2015, "PPS, added in a later revision of 3.0"]
       - [PD 3.1, May 2021, "Extended Power Range: 28, 36 and 48 V up to 240 W, and AVS"]
       - [PD 3.2, October 2023, "AVS also up to 100 W, from 9 V"]
@@ -491,7 +491,7 @@ sections:
   name: PD injectors
   title: "PD injectors: adding power in the middle"
   sources:
-    USB Type-C 2.5, sections 2.2 and 4.10: typec
+    USB Type-C 2.5, sections 2.2, 4.10 and 5.2.3.2: typec
     USB Power Delivery 3.3, chapter 10: pd
   blocks:
   - text: "The specification defines no PD injector. It lists the cables and adapters it allows, and a part that only pushes extra power into a USB-C connection is not one of them. Four ways to try, three of them in the specification:"
@@ -505,6 +505,6 @@ sections:
       - title: 3. Take over the talk
         note: A powered accessory for a video mode (Alt Mode) makes its own agreement with each side, and may change the voltage in between.
       - title: 4. A hub or dock that charges
-        note: "It takes power from a charger and feeds the computer. It adds at least one USB hub, so it costs at least one USB tier. Its USB-C ports pass video on only if the maker built that in: a USB4 hub or dock must, and on USB 2.0 and USB 3 ones it is very rare (pro AV experience)."
+        note: "It takes power from a charger and feeds the computer. It adds at least one USB hub, so it costs at least one USB tier. Its USB-C ports pass video on only if the maker built that in: a USB4 hub or dock must, and on USB 2.0 and USB 3 docks it is very rare (pro AV experience)."
   - lead:
       "What happens to video:": "a USB 2.0 or USB 3 hub does not pass DisplayPort Alt Mode on. A hub or dock can still give a screen: with its own output (DisplayPort Alt Mode or DisplayLink), or through a USB4 DisplayPort tunnel."
