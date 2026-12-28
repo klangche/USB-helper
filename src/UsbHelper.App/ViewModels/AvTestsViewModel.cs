@@ -666,9 +666,14 @@ public sealed class AvTestsViewModel : ObservableObject
         }
         modes[owner] = chosenMode;
         owner = view;
-        ChosenMode = modes.TryGetValue(view, out var own) && own != null && CameraModes.Contains(own) ? own : CameraModes.FirstOrDefault();
-        // A rate picked in one view is not carried unseen into the other.
-        chosenRate = null;
+        if (modes.TryGetValue(view, out var own) && own != null && CameraModes.Contains(own))
+        {
+            ChosenMode = own;
+        }
+        else
+        {
+            PickDefaultMode();
+        }
         Microphone = false;
         Speaker = false;
         Camera = false;
@@ -706,7 +711,7 @@ public sealed class AvTestsViewModel : ObservableObject
             nameof(InputChoice), nameof(OutputChoice), nameof(CameraChoice), nameof(RunInputChoice), nameof(RunOutputChoice), nameof(RunCameraChoice),
             nameof(InputQuality), nameof(OutputQuality), nameof(CameraQuality), nameof(ShowsPreviewPicture), nameof(ShowsRunPicture),
             nameof(PlaybackHint), nameof(ShowsPlaybackHint), nameof(InputLabel), nameof(OutputLabel), nameof(CameraLabel), nameof(VolumeEnabled), nameof(VolumeNote),
-            nameof(RunSpeakerPicked), nameof(RunCameraPicked), nameof(RunModeLabel), nameof(RateLabel), nameof(ChosenRate),
+            nameof(RunSpeakerPicked), nameof(RunCameraPicked), nameof(RunModeLabel),
         })
         {
             OnPropertyChanged(name);
@@ -773,6 +778,11 @@ public sealed class AvTestsViewModel : ObservableObject
         else
         {
             ChosenCamera = value;
+            // Choosing a camera starts at its biggest size and fastest rate.
+            if (!camera)
+            {
+                PickDefaultMode();
+            }
             Camera = true;
         }
         RaiseChoices();
@@ -852,6 +862,24 @@ public sealed class AvTestsViewModel : ObservableObject
         }
     }
 
+    // The first is the biggest size at its fastest rate.
+    private void PickDefaultMode() => ChosenMode = CameraModes.FirstOrDefault();
+
+    /// <summary>Says when the camera sends another size than the one chosen; empty otherwise.</summary>
+    public string SizeNote { get; private set => SetField(ref field, value); } = "";
+
+    private void CheckSize(CameraPreview picture)
+    {
+        var note = chosenMode is { } asked && picture.CameraWidth > 0 && (picture.CameraWidth, picture.CameraHeight) != (asked.Width, asked.Height)
+            ? string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraOtherSize, picture.CameraWidth, picture.CameraHeight, asked.Width, asked.Height)
+            : "";
+        if (note.Length > 0 && note != SizeNote)
+        {
+            Log?.Invoke(note);
+        }
+        SizeNote = note;
+    }
+
     private void FillModes()
     {
         CameraModes.Clear();
@@ -859,7 +887,11 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             CameraModes.Add(mode);
         }
-        ChosenMode = CameraModes.FirstOrDefault();
+        PickDefaultMode();
+        OnPropertyChanged(nameof(ModeLabel));
+        OnPropertyChanged(nameof(RunModeLabel));
+        OnPropertyChanged(nameof(NoPictureText));
+        OnPropertyChanged(nameof(ShowsRunNotice));
     }
 
     /// <summary>The microphone's loudest level in the last buffer, 0 to 1 on a scale from −60 to 0 dBFS; drawn as a bar (#885).</summary>
@@ -949,6 +981,7 @@ public sealed class AvTestsViewModel : ObservableObject
 
     public string NoPictureText => lostCamera is { } lost ? string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraLost, lost)
         : cameraDenied is { } denied ? (denied.BySystem ? Strings.TestsCameraDeniedByWindows : Strings.TestsCameraDeclined)
+        : chosenCamera is { TooLow: true } ? Strings.TestsCameraTooLow
         : Cameras.Count == 0 ? Strings.TestsNoCameraFound : Strings.TestsNoPictureAllow;
 
     private DeviceDeniedException? cameraDenied;
@@ -956,8 +989,8 @@ public sealed class AvTestsViewModel : ObservableObject
     /// <summary>Windows' own camera switch is off: its settings page is offered.</summary>
     public bool CameraBlockedByWindows => cameraDenied is { BySystem: true };
 
-    /// <summary>The timed run's picture box has something to say: the camera is lost or not allowed.</summary>
-    public bool ShowsRunNotice => CameraLost || cameraDenied != null;
+    /// <summary>The timed run's picture box has something to say: the camera is lost, not allowed or too low to test.</summary>
+    public bool ShowsRunNotice => CameraLost || cameraDenied != null || chosenCamera is { TooLow: true };
 
     private void SetCameraDenied(DeviceDeniedException? value)
     {
@@ -1260,6 +1293,7 @@ public sealed class AvTestsViewModel : ObservableObject
             FpsText = string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraLive, live.Fps, live.MinFps, live.MaxFps, live.Dropped, live.WorstGapMs);
             SetFps(live);
         }
+        CheckSize(picture);
         // A lost camera keeps its message; only the numbers go on.
         if (CameraLost)
         {
@@ -1316,41 +1350,15 @@ public sealed class AvTestsViewModel : ObservableObject
     /// <summary>The size picker works only once a camera is selected (not None): until then there is nothing to size.</summary>
     public bool ShowsModes => camera && chosenMode != null;
 
-    /// <summary>The size the picker shows, the biggest by default; empty while no camera is selected.</summary>
-    public string ModeLabel => ShowsModes ? chosenMode!.ToString() : "";
+    /// <summary>The size the picker shows, the biggest by default, or why there is none; empty while no camera is selected.</summary>
+    public string ModeLabel => ShowsModes ? chosenMode!.ToString()
+        : !camera || chosenCamera is not { } picked ? ""
+        : picked.TooLow ? Strings.TestsCameraTooLowShort
+        : picked.Modes.Count == 0 ? Strings.TestsCameraSizesUnread : "";
 
-    /// <summary>The frame rates the chosen size lists, fastest first.</summary>
-    public IReadOnlyList<double> CameraRates => chosenMode?.Rates ?? [];
-
-    private double? chosenRate;
-
-    /// <summary>The frame rate picked for the chosen size; the fastest until another is picked.</summary>
-    public double? ChosenRate
-    {
-        get => chosenRate ?? CameraRates.Cast<double?>().FirstOrDefault();
-        set
-        {
-            // The fastest is the camera's own: nothing is set on the camera for it.
-            var rate = value is { } picked && picked != CameraRates.FirstOrDefault() ? picked : (double?)null;
-            if (value != null && rate != chosenRate)
-            {
-                chosenRate = rate;
-                OnPropertyChanged(nameof(ChosenRate));
-                OnPropertyChanged(nameof(RateLabel));
-                UpdateLive();
-            }
-        }
-    }
-
-    public string RateLabel => RunCameraPicked && ChosenRate is { } rate ? string.Format(CultureInfo.CurrentCulture, Strings.TestsFps, rate) : "";
-
-    /// <summary>A camera is chosen for the timed run: its box and its selectors work.</summary>
     public bool RunCameraPicked => owner == RunView && camera && chosenCamera != null;
 
     public string RunModeLabel => RunCameraPicked ? ModeLabel : "";
-
-    // The size to open the camera at, with the picked frame rate.
-    private CameraMode? OpenMode => chosenMode == null || chosenRate == null ? chosenMode : chosenMode with { Rate = chosenRate };
 
     public CameraMode? ChosenMode
     {
@@ -1359,10 +1367,6 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             if (SetField(ref chosenMode, value))
             {
-                chosenRate = null;
-                OnPropertyChanged(nameof(CameraRates));
-                OnPropertyChanged(nameof(ChosenRate));
-                OnPropertyChanged(nameof(RateLabel));
                 OnPropertyChanged(nameof(RunModeLabel));
                 OnPropertyChanged(nameof(ShowsModes));
                 OnPropertyChanged(nameof(ModeLabel));
@@ -1813,7 +1817,8 @@ public sealed class AvTestsViewModel : ObservableObject
         UpdateListening();
         live?.Cancel();
         live = null;
-        if (!tabShown || minimized || !camera || running || CameraLost || chosenCamera is not { } device)
+        SizeNote = "";
+        if (!tabShown || minimized || !camera || running || CameraLost || chosenCamera is not { TooLow: false } device)
         {
             FpsText = "";
             if (!running)
@@ -1831,7 +1836,7 @@ public sealed class AvTestsViewModel : ObservableObject
             await previous.ConfigureAwait(false);
             while (!mine.IsCancellationRequested)
             {
-                var (result, gone, error) = await Watched(device, OpenMode, 3600, picture => { if (!mine.IsCancellationRequested) { ShowPreview(picture); } }, mine.Token).ConfigureAwait(false);
+                var (result, gone, error) = await Watched(device, chosenMode, 3600, picture => { if (!mine.IsCancellationRequested) { ShowPreview(picture); } }, mine.Token).ConfigureAwait(false);
                 if (mine.IsCancellationRequested)
                 {
                     return;
@@ -1972,13 +1977,19 @@ public sealed class AvTestsViewModel : ObservableObject
         }
         // What the camera says it can do first, then what it does at each size tested.
         CameraDescription = DescribeCamera(device);
+        if (device.TooLow)
+        {
+            CameraText = string.Join('\n', CameraDescription, Strings.TestsCameraTooLow);
+            note(CameraText);
+            return;
+        }
         var lines = new List<string> { CameraDescription };
         CameraText = lines[0];
         if (described.Add(lines[0]))
         {
             note(lines[0]);
         }
-        var modes = OpenMode is { } open ? new List<CameraMode> { open } : [];
+        var modes = chosenMode is { } open ? new List<CameraMode> { open } : [];
         if (modes.Count == 0)
         {
             modes.Add(null!);

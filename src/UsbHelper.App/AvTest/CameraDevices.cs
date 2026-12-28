@@ -97,37 +97,9 @@ internal static class WindowsCameras
         }
         foreach (var device in found)
         {
-            // Read once per camera: the watch for plugged devices lists them every few seconds, and asking the driver for
-            // its profiles that often can disturb an open camera.
-            if (Profiles.TryGetValue(device.Id, out var known))
-            {
-                cameras.Add(new CameraDevice(device.Name, known, device.Id));
-                continue;
-            }
-            var modes = new List<CameraMode>();
-            var read = true;
-            try
-            {
-                // The known profiles are read from the driver's list; the camera is not opened.
-                foreach (var profile in Windows.Media.Capture.MediaCapture.FindAllVideoProfiles(device.Id))
-                {
-                    foreach (var description in profile.SupportedRecordMediaDescription)
-                    {
-                        modes.Add(new CameraMode((int)description.Width, (int)description.Height, description.FrameRate));
-                    }
-                }
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                // No profile list for this camera: it is still listed, with no sizes, and asked again next time.
-                read = false;
-            }
-            var summary = CameraDevice.Summarize(modes);
-            if (read)
-            {
-                Profiles[device.Id] = summary;
-            }
-            cameras.Add(new CameraDevice(device.Name, summary, device.Id));
+            // The sizes come from the camera once it has been opened (Learn). The system's profile list is not used: most
+            // USB cameras have none, and it can leave out sizes the camera has.
+            cameras.Add(new CameraDevice(device.Name, Profiles.GetValueOrDefault(device.Id) ?? [], device.Id));
         }
         return cameras;
     }
@@ -139,35 +111,44 @@ internal static class WindowsCameras
             ?? throw new InvalidOperationException("the camera was not found");
         // Another window in front must not slow the camera test down.
         using var speed = new WindowsFullSpeed();
-        using var capture = new Windows.Media.Capture.MediaCapture();
-        await capture.InitializeAsync(new Windows.Media.Capture.MediaCaptureInitializationSettings
+        // Shared, so another app keeps its picture. Only a size or rate the camera does not run now needs the camera to
+        // itself, as Windows lets no one else change it; when another app holds it, it is read as it runs.
+        var capture = await OpenAsync(group, Windows.Media.Capture.MediaCaptureSharingMode.SharedReadOnly);
+        // What the camera ran before a size was set on it, to put back if it cannot run that size.
+        Windows.Media.Capture.Frames.MediaFrameFormat? before = null;
+        try
         {
-            SourceGroup = group,
-            SharingMode = Windows.Media.Capture.MediaCaptureSharingMode.SharedReadOnly,
-            StreamingCaptureMode = Windows.Media.Capture.StreamingCaptureMode.Video,
-            MemoryPreference = Windows.Media.Capture.MediaCaptureMemoryPreference.Cpu,
-        });
-        var source = capture.FrameSources.Values.FirstOrDefault(found => found.Info.SourceKind == Windows.Media.Capture.Frames.MediaFrameSourceKind.Color)
-            ?? throw new InvalidOperationException("the camera gives no colour pictures");
-        if (mode != null)
+        var source = Colour(capture);
+        var format = mode == null ? null : Pick(source, mode);
+        if (format != null && !Same(format, source.CurrentFormat))
         {
-            var format = source.SupportedFormats
-                .Where(found => found.VideoFormat.Width == mode.Width && found.VideoFormat.Height == mode.Height)
-                // The chosen rate's nearest format; with none chosen, the fastest.
-                .OrderBy(found => mode.Rate is { } rate ? Math.Abs(((double)found.FrameRate.Numerator / Math.Max(1, found.FrameRate.Denominator)) - rate) : 0)
-                .ThenByDescending(found => (double)found.FrameRate.Numerator / Math.Max(1, found.FrameRate.Denominator)).FirstOrDefault();
-            if (format != null)
+            capture.Dispose();
+            try
             {
-                await source.SetFormatAsync(format);
+                capture = await OpenAsync(group, Windows.Media.Capture.MediaCaptureSharingMode.ExclusiveControl);
+                source = Colour(capture);
+                if (Pick(source, mode!) is { } wanted)
+                {
+                    var running = source.CurrentFormat;
+                    await source.SetFormatAsync(wanted);
+                    before = running;
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                capture.Dispose();
+                capture = await OpenAsync(group, Windows.Media.Capture.MediaCaptureSharingMode.SharedReadOnly);
+                source = Colour(capture);
             }
         }
+        Learn(camera.Id!, source);
         // The format on the wire (NV12, YUY2, MJPG...), as the camera is set now (#922).
         var wireFormat = source.CurrentFormat?.Subtype ?? "";
         var times = new List<double>();
         var width = 0;
         var height = 0;
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        using var reader = await capture.CreateFrameReaderAsync(source);
+        using var reader = await ReaderAsync(capture, source, wireFormat);
         var lastPreview = TimeSpan.Zero;
         var previewBusy = 0;
         // One buffer for the full picture, used again for every frame: only one picture is converted at a time.
@@ -235,7 +216,8 @@ internal static class WindowsCameras
                                     latest = live = CameraFrameAnalysis.Live(copy);
                                     latestAt = clock.Elapsed;
                                 }
-                                preview(CameraPreview.Shrink(pixels, converted.PixelWidth, converted.PixelHeight, converted.PixelWidth * 4) with { Live = live });
+                                preview(CameraPreview.Shrink(pixels, converted.PixelWidth, converted.PixelHeight, converted.PixelWidth * 4)
+                                    with { Live = live, CameraWidth = converted.PixelWidth, CameraHeight = converted.PixelHeight });
                             }
                             finally
                             {
@@ -258,6 +240,24 @@ internal static class WindowsCameras
         };
         if (await reader.StartAsync() != Windows.Media.Capture.Frames.MediaFrameReaderStartStatus.Success)
         {
+            if (mode != null)
+            {
+                // The camera took the size but cannot run it: it is read as it runs by itself, and the window says so.
+                reader.Dispose();
+                if (before != null)
+                {
+                    try
+                    {
+                        await source.SetFormatAsync(before);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        // It stays as it is; the reading below says what it gives.
+                    }
+                }
+                capture.Dispose();
+                return await MeasureAsync(camera, null, seconds, preview, cancel);
+            }
             throw new InvalidOperationException("the camera is in use or not allowed (Windows Settings, Privacy and security, Camera)");
         }
         try
@@ -275,6 +275,86 @@ internal static class WindowsCameras
         lock (times)
         {
             return CameraFrameAnalysis.Analyze(times, width, height) with { Format = wireFormat };
+        }
+        }
+        finally
+        {
+            capture.Dispose();
+        }
+    }
+
+    // A compressed format is decoded by Windows, or there is no picture to show; where it cannot, the frames are still counted.
+    private static async Task<Windows.Media.Capture.Frames.MediaFrameReader> ReaderAsync(
+        Windows.Media.Capture.MediaCapture capture, Windows.Media.Capture.Frames.MediaFrameSource source, string wireFormat)
+    {
+        if (wireFormat.ToUpperInvariant() is "MJPG" or "H264")
+        {
+            try
+            {
+                return await capture.CreateFrameReaderAsync(source, Windows.Media.MediaProperties.MediaEncodingSubtypes.Bgra8);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // No decoder for it: the plain reader below.
+            }
+        }
+        return await capture.CreateFrameReaderAsync(source);
+    }
+
+    private static async Task<Windows.Media.Capture.MediaCapture> OpenAsync(
+        Windows.Media.Capture.Frames.MediaFrameSourceGroup group, Windows.Media.Capture.MediaCaptureSharingMode sharing)
+    {
+        var capture = new Windows.Media.Capture.MediaCapture();
+        try
+        {
+            await capture.InitializeAsync(new Windows.Media.Capture.MediaCaptureInitializationSettings
+            {
+                SourceGroup = group,
+                SharingMode = sharing,
+                StreamingCaptureMode = Windows.Media.Capture.StreamingCaptureMode.Video,
+                MemoryPreference = Windows.Media.Capture.MediaCaptureMemoryPreference.Cpu,
+            });
+            return capture;
+        }
+        catch
+        {
+            capture.Dispose();
+            throw;
+        }
+    }
+
+    // A camera can give several colour streams (preview, record): the one with the biggest size has its full list.
+    private static Windows.Media.Capture.Frames.MediaFrameSource Colour(Windows.Media.Capture.MediaCapture capture) =>
+        capture.FrameSources.Values
+            .Where(found => found.Info.SourceKind == Windows.Media.Capture.Frames.MediaFrameSourceKind.Color)
+            .OrderByDescending(found => found.SupportedFormats.Select(format => (long)format.VideoFormat.Width * format.VideoFormat.Height).DefaultIfEmpty().Max())
+            .FirstOrDefault()
+            ?? throw new InvalidOperationException("the camera gives no colour pictures");
+
+    private static double Rate(Windows.Media.Capture.Frames.MediaFrameFormat format) =>
+        Math.Round((double)format.FrameRate.Numerator / Math.Max(1, format.FrameRate.Denominator), 2);
+
+    // The chosen size at the chosen rate's nearest format, or the fastest; the running kind first when several fit.
+    private static Windows.Media.Capture.Frames.MediaFrameFormat? Pick(Windows.Media.Capture.Frames.MediaFrameSource source, CameraMode mode) =>
+        source.SupportedFormats
+            .Where(found => found.VideoFormat.Width == mode.Width && found.VideoFormat.Height == mode.Height)
+            .OrderBy(found => mode.Rate is { } rate ? Math.Abs(Rate(found) - rate) : 0)
+            .ThenByDescending(Rate)
+            .ThenByDescending(found => found.Subtype == source.CurrentFormat?.Subtype)
+            .FirstOrDefault();
+
+    private static bool Same(Windows.Media.Capture.Frames.MediaFrameFormat one, Windows.Media.Capture.Frames.MediaFrameFormat? other) =>
+        other != null && one.Subtype == other.Subtype && one.VideoFormat.Width == other.VideoFormat.Width
+            && one.VideoFormat.Height == other.VideoFormat.Height && Rate(one) == Rate(other);
+
+    // The open camera's own formats are its sizes; the device watch then shows them.
+    private static void Learn(string id, Windows.Media.Capture.Frames.MediaFrameSource source)
+    {
+        var modes = CameraDevice.Summarize(source.SupportedFormats.Select(
+            found => new CameraMode((int)found.VideoFormat.Width, (int)found.VideoFormat.Height, Rate(found))));
+        if (modes.Count > 0)
+        {
+            Profiles[id] = modes;
         }
     }
 }

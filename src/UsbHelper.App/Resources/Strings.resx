@@ -2474,12 +2474,6 @@ This version keeps running.</value>
   <data name="TestsResolution" xml:space="preserve">
     <value>Resolution</value>
   </data>
-  <data name="TestsFrameRate" xml:space="preserve">
-    <value>Frame rate</value>
-  </data>
-  <data name="TestsFps" xml:space="preserve">
-    <value>{0:0.##} fps</value>
-  </data>
   <data name="TestsAudioDevices" xml:space="preserve">
     <value>Audio devices</value>
   </data>
@@ -2788,6 +2782,18 @@ This version keeps running.</value>
   </data>
   <data name="TestsCameraDeniedByWindows" xml:space="preserve">
     <value>The camera is switched off for apps in Windows. Turn it on under Privacy and security, Camera.</value>
+  </data>
+  <data name="TestsCameraTooLow" xml:space="preserve">
+    <value>This camera's resolution is too low to test. It needs 720p or more.</value>
+  </data>
+  <data name="TestsCameraTooLowShort" xml:space="preserve">
+    <value>Too low to test</value>
+  </data>
+  <data name="TestsCameraSizesUnread" xml:space="preserve">
+    <value>Sizes not read yet</value>
+  </data>
+  <data name="TestsCameraOtherSize" xml:space="preserve">
+    <value>The camera sends {0}×{1}, not the {2}×{3} you chose.</value>
   </data>
   <data name="TestsCameraLostLog" xml:space="preserve">
     <value>{0}: camera lost. It stopped sending pictures.</value>
