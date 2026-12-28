@@ -56,9 +56,18 @@ public class FrameMeterTests
             }
             window.Frames.Toggle();
             var lines = window.Frames.Csv().TrimEnd().Split('\n');
-            Assert.Equal("time,fps,worst_frame_ms,window", lines[1]);
-            Assert.Equal(300 + 2, lines.Length);
+            Assert.Equal("time,fps,worst_frame_ms,window", lines[2]);
+            Assert.Equal(300 + 3, lines.Length);
             Assert.EndsWith(",10,100," + lines[^1].Split(',')[3], lines[^1], StringComparison.Ordinal);
+
+            // Hiding and showing does not start over: the time and the rows go on, and the summary covers the whole run.
+            var summary = window.Frames.Summary();
+            Assert.Contains("ran 6 min 40 s", summary, StringComparison.Ordinal);
+            Assert.StartsWith("# USB-helper", lines[0], StringComparison.Ordinal);
+            window.Frames.Toggle();
+            Assert.DoesNotContain("Measuring", window.Frames.Text, StringComparison.Ordinal);
+            window.Frames.Toggle();
+            Assert.Equal(summary, window.Frames.Summary());
 
             // A long pause in the middle of a second gets its own row.
             window.Frames.Toggle();

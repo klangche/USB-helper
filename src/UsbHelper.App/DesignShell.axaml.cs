@@ -322,7 +322,8 @@ public partial class DesignShell : UserControl
             }
         };
         ExportHost.Content = form;
-        SaveFramesButton.IsVisible = window.Frames.HasData;
+        SaveFramesButton.IsVisible = FramesSummary.IsVisible = window.Frames.HasData;
+        FramesSummary.Text = window.Frames.Summary();
         form.Chosen += async action =>
         {
             if (action is { } chosen)

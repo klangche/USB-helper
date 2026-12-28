@@ -148,6 +148,12 @@
   <data name="SaveFrameData" xml:space="preserve">
     <value>Save frame data...</value>
   </data>
+  <data name="FrameRunSummary" xml:space="preserve">
+    <value>Frame rate measurement started {0}, ran {1}</value>
+  </data>
+  <data name="FrameRateSummary" xml:space="preserve">
+    <value>Average {0} fps, lowest {1} fps, worst frame {2} ms (window in front, pauses of 1 s or more left out)</value>
+  </data>
   <data name="DetectedComputer" xml:space="preserve">
     <value>Detected: {0}</value>
   </data>
