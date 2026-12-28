@@ -23,6 +23,7 @@ Created and developed by Linus Klang.
 [Download](https://github.com/klangche/USB-helper/releases) ·
 [Documentation](docs/usage.md) ·
 [Hardware database](docs/database.md) ·
+[Discussion paper](https://klangche.github.io/USB-helper/) ·
 [Report an issue](https://github.com/klangche/USB-helper/issues/new/choose)
 
 </div>
@@ -134,6 +135,7 @@ files, and sends no personal data. Camera and microphone are used only for the t
 - [Install and update](docs/install.md)
 - [Hardware database](docs/database.md): the limits, their sources and how hubs and tiers are counted
 - [Development](docs/development.md): build, test and release
+- [USB in pro AV rooms](https://klangche.github.io/USB-helper/): a discussion paper on hub tiers, cables, video over USB-C and power
 
 ## Support
 
