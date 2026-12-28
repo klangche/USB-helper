@@ -113,6 +113,44 @@ public class StandardsViewTests
         }, CancellationToken.None);
     }
 
+    // The search field (owner 2026-12-28): typed into directly; a choice and the clear button put the results away.
+    [Fact]
+    public async Task TypingInTheSearchFieldListsWhatItFinds()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var view = new StandardsView();
+            var window = new Window { Content = view, Width = 640, Height = 500 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var box = view.FindControl<TextBox>("Query")!;
+            var results = view.FindControl<Border>("Results")!;
+            var hits = view.FindControl<StackPanel>("Hits")!;
+            box.Focus();
+            window.KeyTextInput("usb");
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(results.IsVisible);
+            Assert.NotEmpty(hits.Children);
+            Assert.True(box.IsFocused);
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            Assert.False(results.IsVisible);
+            var centre = box.TranslatePoint(new Point(20, box.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(centre, MouseButton.Left);
+            window.MouseUp(centre, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(results.IsVisible);
+            // At the narrowest window the field stays inside the page.
+            Assert.True(box.Bounds.Right <= view.Bounds.Width);
+            window.Width = 360;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(box.Bounds.Right <= view.Bounds.Width);
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Assert.Equal("", box.Text);
+            window.Close();
+        }, CancellationToken.None);
+    }
+
     // Search (owner 2026-12-27): "and" and "or", and words side by side come first.
     [Fact]
     public void SearchTakesAndOrAndRanksNearWordsFirst()

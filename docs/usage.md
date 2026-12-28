@@ -793,7 +793,7 @@ adding power in the middle. Each card links its source.
 
 **Go to section** stays at the top, names the section you are reading and opens
 every section in one popup; each card's small headline says where you are.
-**Search** takes words with **and** (also without it) and **or**, and lists the
+The **Search** field beside it takes words with **and** (also without it) and **or**, and lists the
 places where the words stand closest together first. The text can be selected and
 copied. A click on a picture or a diagram shows its card large over the window,
 and a click or Esc closes it. **USB standards (PDF)** on the Export page saves the
