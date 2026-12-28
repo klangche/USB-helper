@@ -4,7 +4,7 @@ The page shows its number and this history in its last section, "Versions". Open
 
 | Version | Date | What changed | Open |
 | --- | --- | --- | --- |
-| 1.8 | 2026-12-28 | The graphene cable is named as a micro coaxial cable | [current](https://github.com/klangche/USB-helper/tree/database/standards) |
+| 1.8 | 2026-12-28 | The graphene cable is a micro coaxial cable: new picture with thinner graphene shields | [current](https://github.com/klangche/USB-helper/tree/database/standards) |
 | 1.7 | 2026-12-28 | New title on the graphene cable picture | [afe9fadf](https://github.com/klangche/USB-helper/tree/afe9fadf/standards) |
 | 1.6 | 2026-12-28 | USB PD table: what the cable has to support at each level | [cb116e98](https://github.com/klangche/USB-helper/tree/cb116e98/standards) |
 | 1.5 | 2026-12-28 | Names table: the year each speed came, under the speed; years otherwise only for the renamings | [f03be11e](https://github.com/klangche/USB-helper/tree/f03be11e/standards) |

@@ -350,6 +350,8 @@ sections:
   - lead:
       "Opinion, not a specification:": graphene shielding is new, and we expect it to become the common standard.
   - lead:
+      "From pro AV experience, not a specification:": a graphene shield can be thinner than a metal one, which helps make the cable more flexible.
+  - lead:
       "Graphene shielding:": one manufacturer lists graphene nano shielding on its 20 Gbps USB-C cables, as double shielded with graphene and aluminium foil. This is the manufacturer's claim; that cable keeps a metal foil, graphene is not a USB requirement, and no all-graphene cable is claimed here.
   - link:
       "Read more: the graphene-shielded cable": https://www.purelink.com/en/connection-cables/usb/20839/usb4-gen2-usb-c-to-usb-c-cable-black-1.50m-single-cable?c=2285
@@ -560,7 +562,7 @@ sections:
       columns: "*,5*"
       rows:
       - [Version, What changed]
-      - [1.8, "The graphene cable is named as a micro coaxial cable"]
+      - [1.8, "The graphene cable is a micro coaxial cable: new picture with thinner graphene shields"]
       - [1.7, "New title on the graphene cable picture"]
       - [1.6, "USB PD table: what the cable has to support at each level"]
       - [1.5, "Names table: the year each speed came, under the speed; years otherwise only for the renamings"]
