@@ -63,6 +63,9 @@ public partial class App : Application
             }
             var window = new MainWindow { DataContext = viewModel };
             desktop.MainWindow = window;
+            ShowOnNextStart(window);
+            // While closing, a new start waits and then runs, instead of being sent to this window.
+            desktop.Exit += (_, _) => Program.Instance?.StopAnswering();
             if (screenshot != null)
             {
                 // #709: no update check, so no popup covers the window.
@@ -77,6 +80,9 @@ public partial class App : Application
 
         base.OnFrameworkInitializationCompleted();
     }
+
+    private static void ShowOnNextStart(MainWindow window) =>
+        Program.Instance?.OnShow(() => Dispatcher.UIThread.Post(window.BringUp));
 
     // Light, dark or the system's own (the default), live when the choice changes.
     internal void FollowColorMode(SettingsViewModel settings)
@@ -333,12 +339,17 @@ public partial class App : Application
                 log.Add("The installed version could not be started: the app's own path is unknown");
                 return;
             }
+            Program.ReleaseInstance();
             Process.Start(new ProcessStartInfo(path) { UseShellExecute = false })!.Dispose();
             desktop.Shutdown();
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             log.Add($"The installed version could not be started: {e.Message}");
+            if (desktop.MainWindow is MainWindow window)
+            {
+                Program.ReclaimInstance(() => Dispatcher.UIThread.Post(window.BringUp));
+            }
         }
     }
 

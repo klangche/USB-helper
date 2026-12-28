@@ -11,7 +11,7 @@ public sealed class SettingsFile(string path)
 {
     /// <summary><c>%APPDATA%\USB-helper\settings.json</c> on Windows.</summary>
     public static SettingsFile Default { get; } =
-        new(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "USB-helper", "settings.json"));
+        new(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify), "USB-helper", "settings.json"));
 
     public string Path { get; } = path;
 

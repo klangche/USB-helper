@@ -259,7 +259,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         return exit || !tests.IsRunning; // A run that ended by itself leaves nothing to stop.
     }
 
-    private void BringUp()
+    internal void BringUp()
     {
         if (WindowState == WindowState.Minimized)
         {
