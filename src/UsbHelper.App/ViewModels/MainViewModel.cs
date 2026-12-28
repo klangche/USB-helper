@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
+using UsbHelper.App.AvTest;
 using UsbHelper.App.Licensing;
 using UsbHelper.App.Report;
 using UsbHelper.App.Resources;
@@ -830,6 +831,7 @@ public sealed class MainViewModel : ObservableObject
                 [.. group.OrderBy(option => loaded!.Platforms.Keys.ToList().IndexOf(option.Profile.Id))], Batch));
         }
         database = loaded;
+        DeviceQuality.Levels = loaded?.Quality ?? QualityLevels.None;
         // Custom (#300) only while unlocked and its file is valid; else USB-Helper's, with the choice still kept.
         var custom = loaded != null && CustomUnlocked ? ReadCustomGuide() : null;
         // The picked guide is always kept, through restarts and updates; USB-Helper's until the user picks another.
