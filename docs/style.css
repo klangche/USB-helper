@@ -1,0 +1,62 @@
+:root { --bg:#f4f5f7; --card:#fff; --ink:#15181d; --dim:#5c636e; --line:#dfe2e7; --link:#0062cc; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg:#101216; --card:#1a1d23; --ink:#eceef2; --dim:#a2a9b5; --line:#2e333c; --link:#6cb0ff; } }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; overflow-wrap:break-word; }
+header, main { max-width:860px; margin:0 auto; padding:0 16px; }
+header { padding-top:24px; }
+h1 { font-size:28px; margin:0; }
+header p { margin:4px 0 0; }
+a { color:var(--link); }
+select { position:sticky; top:8px; width:100%; margin-top:12px; padding:10px 12px; font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:10px; }
+header { display:contents; }
+h1, header p { max-width:860px; margin-left:auto; margin-right:auto; padding:0 16px; }
+h1 { padding-top:24px; }
+select { display:block; z-index:2; max-width:828px; width:calc(100% - 32px); margin:12px auto; box-shadow:0 4px 14px #0002; }
+section { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; margin:0 0 16px; scroll-margin-top:64px; }
+section.proav { border:2px solid var(--link); }
+.where { font-size:12px; color:var(--dim); margin:0; }
+h2 { font-size:22px; margin:2px 0 12px; line-height:1.25; }
+h3 { font-size:17px; margin:20px 0 8px; }
+.table { margin:12px 0; }
+.tr { display:grid; gap:12px; padding:8px 0; border-bottom:1px solid var(--line); }
+.tr.head { font-weight:600; font-size:14px; }
+.parts { display:grid; gap:12px; margin:12px 0; grid-template-columns:repeat(var(--n),minmax(0,1fr)); }
+.part { border:1px solid var(--line); border-radius:12px; padding:12px; min-width:0; }
+.part h4 { margin:0 0 8px; font-size:15px; }
+.part p { margin:8px 0 0; font-size:14px; }
+img, svg { display:block; max-width:100%; height:auto; margin:0 auto; }
+img { cursor:zoom-in; }
+.legend { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:14px; }
+.legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; }
+.lane { display:flex; gap:10px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); font-size:14px; }
+.lane i { width:4px; height:18px; border-radius:2px; flex:none; }
+.cable { display:grid; grid-template-columns:52px 1fr 52px; gap:8px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); font-size:13px; }
+.cable i { height:6px; border-radius:3px; }
+.cable small { color:var(--dim); }
+.tree { text-align:center; }
+.node { display:inline-block; border:2px solid; border-radius:12px; padding:8px 12px; min-width:0; }
+.node small { display:block; color:var(--dim); }
+.down { width:2px; height:16px; background:var(--dim); margin:8px auto; }
+.fork { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.fork > div { position:relative; padding:0 4px; }
+.fork > div::before { content:""; position:absolute; top:0; left:0; right:0; border-top:2px solid var(--dim); }
+.fork > div:first-child::before { left:50%; }
+.fork > div:last-child::before { right:50%; }
+.fork > div > div > .down { margin-top:0; }
+.fork .node { display:block; font-size:14px; padding:8px 4px; }
+.source { font-size:12px; color:var(--dim); margin:16px 0 0; }
+.source a { margin-right:12px; }
+dialog { border:0; border-radius:16px; padding:12px; width:min(96vw,1000px); background:var(--card); color:var(--ink); cursor:zoom-out; }
+dialog::backdrop { background:#000a; }
+dialog img { cursor:zoom-out; width:100%; }
+@media (max-width:620px) {
+  section { padding:16px; }
+  .parts { grid-template-columns:1fr; }
+  /* Wide tables become one block per row, so nothing ever scrolls sideways. */
+  .table.wide .tr.head { display:none; }
+  .table.wide .tr { grid-template-columns:1fr !important; gap:2px; padding:10px 0; }
+  .table.wide .tr > div:not(:first-child)[data-label]:not(:empty)::before { content:attr(data-label) ": "; color:var(--dim); font-size:13px; }
+  .table.wide .tr > div:first-child { font-weight:600; }
+}
