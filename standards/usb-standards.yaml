@@ -16,10 +16,17 @@ links:
   naming-2024: https://www.usb.org/sites/default/files/usb_data_performance_language_usage_guidelines_jan_2024_0.pdf
   naming-32: https://www.usb.org/sites/default/files/usb_3_2_language_product_and_packaging_guidelines_final.pdf
   naming-31: https://www.usb.org/sites/default/files/usb_3_1_language_product_and_packaging_guidelines_final_0.pdf
+  naming-usb4: https://www.usb.org/sites/default/files/usb4_language_product_and_packaging_guidelines_final__0.pdf
+  naming-list: https://www.usb.org/sites/default/files/usb-if_integrators_list_marketing_name_guidance_january_2023.pdf
+  news-80: https://www.usb.org/sites/default/files/2022-10/USB-IF%20USB%2080Gbps%20Announcement_FINAL_v2.pdf
+  logo-speed: https://www.usb.org/sites/default/files/usb-if_usb_performance_logo_usage_guidelines_final_20230818.pdf
   database: https://github.com/klangche/USB-helper/tree/database
   displaylink: https://support.displaylink.com/knowledgebase/articles/1932214-displaylink-manager-app-for-macos-introduction-in
   air-m1: https://support.apple.com/en-us/111883
   air-m2: https://support.apple.com/en-us/111867
+  pd-history: https://en.wikipedia.org/wiki/USB_hardware#USB_Power_Delivery
+  fast-charger: https://www.usb.org/node/585
+  galaxy-s21: https://en.wikipedia.org/wiki/Samsung_Galaxy_S21
 
 sections:
 - group: Standards and plugs
@@ -29,22 +36,54 @@ sections:
     USB-IF naming guidelines, 2024: naming-2024
     USB 3.2 guidelines: naming-32
     USB 3.1 guidelines: naming-31
+    USB4 naming guidelines: naming-usb4
+    USB-IF product list naming, 2023: naming-list
+    USB-IF 80Gbps announcement, 2022: news-80
+    USB-IF speed logo guidelines, 2022: logo-speed
+    "USB 3.2 specification, revision history": usb32
     USB 2.0: usb20
     USB4: usb4
     USB Type-C 2.5: typec
   blocks:
   - table:
-      columns: "*,2*,*,*,2*,*"
+      columns: "1*,1.9*,2*,2*,1.3*,0.6*,1.1*"
       rows:
-      - [Speed, First called, Renamed, Renamed again, Name today, Connector]
-      - [1.5 Mbps, "Low speed (USB 1.0, 1.1)", "", "", Low speed, A]
-      - [12 Mbps, "Full speed (USB 1.0, 1.1)", "", "", Full speed, A]
-      - [480 Mbps, High speed (USB 2.0), "", "", High speed (USB 2.0), A + C]
-      - [5 Gbps, USB 3.0 SuperSpeed, USB 3.1 Gen 1, USB 3.2 Gen 1, USB 5Gbps, A + C]
-      - [10 Gbps, USB 3.1 Gen 2, USB 3.2 Gen 2, "", USB 10Gbps, A + C]
-      - [20 Gbps, USB 3.2 Gen 2×2, "", "", USB 20Gbps, C]
-      - [40 Gbps, USB4, "", "", USB 40Gbps, C]
-      - [80 Gbps, USB4 Version 2.0, "", "", USB 80Gbps, C]
+      - [Speed, Named, Renamed, Re-Renamed, Name today, Lanes, Connector]
+      - ["1.5 Mbps\n1996", "Low speed (USB 1.0)", "", "", "Low speed", "–", A]
+      - ["12 Mbps\n1996", "Full speed (USB 1.0)", "", "", "Full speed", "–", A]
+      - ["480 Mbps\n2000", "High speed (USB 2.0)", "", "", "Hi-Speed USB", "–", A + C]
+      - ["5 Gbps\n2008", "USB 3.0 SuperSpeed", "USB 3.1 Gen 1\n2013", "USB 3.2 Gen 1 (Gen 1×1)\n2017", "USB 5Gbps", "1", A + C]
+      - ["10 Gbps\n2013", "USB 3.1 Gen 2", "USB 3.2 Gen 2 (Gen 2×1)\n2017", "", "USB 10Gbps", "1", A + C]
+      - ["10 Gbps\n2017", "USB 3.2 Gen 1×2", "", "", "USB 10Gbps", "2", C]
+      - ["20 Gbps\n2017", "USB 3.2 Gen 2×2", "", "", "USB 20Gbps", "2", C]
+      - ["20 Gbps\n2019", "USB4", "", "", "USB 20Gbps", "2", C]
+      - ["40 Gbps\n2019", "USB4", "", "", "USB 40Gbps", "2", C]
+      - ["80 Gbps\n2022", "USB4 Version 2.0", "", "", "USB 80Gbps", "2", C]
+  - lead:
+      "From 5 Gbps up, today:": "the name simply says the speed."
+  - lead:
+      "Speed only:": "the name says nothing about video (DisplayPort Alt Mode). The port, the device and the cable all have to support it, so check their specifications."
+  - lead:
+      "From pro AV experience, not a specification:": "professional manufacturers often print the details on the cable's plug, as text or icons."
+  - heading: Names for the box, before the speed names
+  - table:
+      columns: "0.9*,2*,3*"
+      rows:
+      - [Speed, USB-IF's name for buyers, Came with]
+      - [480 Mbps, Hi-Speed USB, "USB 2.0, 2000 (still in use)"]
+      - [5 Gbps, SuperSpeed USB, "USB 3.0, 2008"]
+      - [10 Gbps, SuperSpeed USB 10Gbps, "USB 3.1, 2013"]
+      - [20 Gbps, SuperSpeed USB 20Gbps, "USB 3.2, 2017"]
+      - [20 Gbps, USB4 20Gbps, "USB4, 2019"]
+      - [40 Gbps, USB4 40Gbps, "USB4, 2019"]
+  - lead:
+      "Never meant for the box:": "SuperSpeedPlus (or SuperSpeed+) and Enhanced SuperSpeed are specification words. The 2024 naming rules say the same of USB 3.2 and USB4 Version 2.0."
+  - lead:
+      "What a lane is:": "one pair of wires for sending and one for receiving. A full-featured USB-C cable has two lanes (four fast pairs; DisplayPort counts each pair as a lane of its own and says four). A USB 3 USB-A port or cable has one. Gen 2×2 means speed class 2 (10 Gbps a lane) on 2 lanes. USB 2.0 and slower use a single pair of their own, not a lane."
+  - lead:
+      "Not PCI Express lanes:": "USB lanes are wires in the cable. PCI Express lanes are inside the computer, and their number says nothing about a USB port's name."
+  - lead:
+      "USB4 carries both:": "USB 3, DisplayPort and PCI Express can travel as tunnels over the same USB4 lanes. USB 2.0 stays on its own pair."
   - text: "Connector: USB-A, USB-C or both. The older standards also have B plugs for the device end. A device running at 1.5 or 12 Mbps can have a USB-C plug today; it then follows USB 2.0."
 
 - group: Standards and plugs
@@ -111,11 +150,13 @@ sections:
       per row: 2
       items:
       - title: Plug one way up
-        plug in socket: one way up
-        note: "Only the socket's USB 2.0 contacts are shown: the plug's pair meets A6 and A7. B7 and B6 are not used."
+        picture: plug-way-up
+        width: 512
+        note: "The plug's D+ and D− (bright) are A6 and A7, and here they meet the socket's A6 and A7. B6 and B7 are not in the plug."
       - title: Plug turned over
-        plug in socket: turned over
-        note: The same pair now meets B6 and B7. A6 and A7 are not used.
+        picture: plug-way-over
+        width: 512
+        note: "The same plug turned 180 degrees: its pair is now in the bottom row and meets the socket's B6 and B7."
   - heading: "The extra pins B6 and B7: three levels"
   - parts:
       per row: 3
@@ -286,9 +327,9 @@ sections:
   - parts:
       per row: 1
       items:
-      - {title: Triple-shielded graphene, picture: graphene, width: 720}
+      - {title: "Micro coaxial, triple graphene shielding", picture: graphene, width: 720}
   - text: Power only is allowed only on a cable fixed to a device that is not a charger. Twisted pair is a USB 2.0 cable.
-  - text: "The last three are ways to build a full-featured cable. The graphene one is a construction example: each coax has a graphene shield, each pair a second one and the whole cable a third, with no metal shield drawn."
+  - text: "The last three are ways to build a full-featured cable. The graphene one is a construction example: a micro coaxial cable whose shields are graphene instead of metal, on each coax, each pair and the whole cable."
   - heading: How a pair of wires is built
   - parts:
       per row: 3
@@ -301,13 +342,15 @@ sections:
   - lead:
       "Interference:": in a full-featured cable the fast wires can disturb the USB 2.0 pair (crosstalk), and the specification limits how much. A USB 2.0 cable has no fast wires, so it has none of that crosstalk.
   - lead:
-      "From pro AV experience, not a specification:": a USB 2.0 cable often works more reliably than a full-featured USB-C cable, unless that one is very good.
+      "From pro AV experience, not a specification:": for audio, a USB 2.0 cable often works more reliably than a full-featured USB-C cable, unless that one is very good. Otherwise use the correct cable for the job, not just any one. Stick with the same cable brand as the dock, from a manufacturer you trust and can easily get hold of.
   - lead:
-      "Longer micro coax cables:": "one manufacturer sells passive micro coax USB-C cables up to 5 m, listed up to 20 Gbps, and says they have less interference and signal loss and more flexibility than twisted pair. These are the manufacturer's claims: the specification's practical length at 20 Gbps is 1 m, or 2 m over USB4."
+      "Longer micro coax cables:": "several manufacturers make micro coax USB-C cables, PureLink among them. PureLink sells passive ones up to 5 m, listed at 20 Gbps up to 3 m and 10 Gbps at 4 and 5 m, and says they have less interference and signal loss and more flexibility than twisted pair. These are the manufacturer's claims: the specification's practical length at 20 Gbps is 1 m, or 2 m over USB4."
   - link:
-      "Read more: the manufacturer's page": https://www.purelink.com/blog/purelink-launches-pureinstall-micro-coax-usb-c-cable-range
+      "Read more: PureLink's page": https://www.purelink.com/blog/purelink-launches-pureinstall-micro-coax-usb-c-cable-range
   - lead:
       "Opinion, not a specification:": graphene shielding is new, and we expect it to become the common standard.
+  - lead:
+      "From pro AV experience, not a specification:": a graphene shield can be thinner than a metal one, which helps make the cable more flexible.
   - lead:
       "Graphene shielding:": one manufacturer lists graphene nano shielding on its 20 Gbps USB-C cables, as double shielded with graphene and aluminium foil. This is the manufacturer's claim; that cable keeps a metal foil, graphene is not a USB requirement, and no all-graphene cable is claimed here.
   - link:
@@ -320,7 +363,7 @@ sections:
   name: E-marker
   title: "The e-marker: the chip in the cable"
   sources:
-    USB Type-C 2.5, sections 3.4, 4.5.2.4 and 4.9: typec
+    USB Type-C 2.5, sections 3.4, 3.11.2, 4.5.2.4 and 4.9: typec
     USB Power Delivery 3.3, section 3.2 and table 6.47: pd
   blocks:
   - text: A small chip in the cable that answers when a charger or computer asks what the cable can carry and how fast it is.
@@ -372,6 +415,8 @@ sections:
   - text: SOP′ and SOP″ are the two addresses a charger or computer can use to talk to the cable. USB Power Delivery does not call them master and slave.
   - lead:
       "Which to choose:": "the marked cable is the better one and the one to buy when in doubt: it is required above 60 W and for fast data. For USB 2.0 and charging up to 60 W, a cable without the chip is within the specification."
+  - lead:
+      "240 W needs a 240 W chip:": "the chip states the highest current and voltage the cable is made for. Above 100 W the cable must be an Extended Power Range cable, whose chip says 5 A and 50 V. A 5 A chip without that rating stops at 100 W."
   - text: USB-Helper does not read the e-marker.
 
 - group: Audio
@@ -412,8 +457,11 @@ sections:
   name: Power
   title: USB power standards
   sources:
-    USB Type-C 2.5, table 4-19: typec
-    USB Power Delivery 3.3, tables 3.1, 3.6 and A.1: pd
+    "USB Type-C 2.5, section 3.11 and table 4-19": typec
+    USB Power Delivery 3.3, section 3.2.5.2, tables 3.1, 3.6 and A.1: pd
+    PD versions, Wikipedia: pd-history
+    USB-IF Certified USB Fast Charger: fast-charger
+    Samsung Galaxy S21, Wikipedia: galaxy-s21
     Battery Charging 1.2: charging
     USB 2.0: usb20
     USB 3.2: usb32
@@ -437,24 +485,30 @@ sections:
       - [27 W, "5, 9 V", "9 V × 3 A", Any USB-C]
       - [45 W, "5, 9, 15 V", "15 V × 3 A", Any USB-C]
       - [60 W, "5, 9, 15, 20 V", "20 V × 3 A", Any USB-C]
-      - [100 W, "5, 9, 15, 20 V", "20 V × 5 A", E-marker 5 A]
-      - [140 W, "5, 9, 15, 20, 28 V", "28 V × 5 A", "E-marker 5 A, Extended Power Range"]
-      - [180 W, "5, 9, 15, 20, 28, 36 V", "36 V × 5 A", "E-marker 5 A, Extended Power Range"]
-      - [240 W, "5, 9, 15, 20, 28, 36, 48 V", "48 V × 5 A", "E-marker 5 A, Extended Power Range"]
+      - [100 W, "5, 9, 15, 20 V", "20 V × 5 A", "E-marker 100W - 5A, 20V, Standard Power Range"]
+      - [140 W, "5, 9, 15, 20, 28 V", "28 V × 5 A", "E-marker 140W - 5A, 28V, Extended Power Range"]
+      - [180 W, "5, 9, 15, 20, 28, 36 V", "36 V × 5 A", "E-marker 180W - 5A, 36V, Extended Power Range"]
+      - [240 W, "5, 9, 15, 20, 28, 36, 48 V", "48 V × 5 A", "E-marker 240W - 5A, 48V, Extended Power Range"]
   - text: The fixed 5, 9 and 15 V steps never give more than 3 A. 5 A needs an e-marked 5 A cable.
   - lead:
-      "Adjustable voltage:": "besides the fixed steps a charger can offer a voltage the device tunes: PPS (Programmable Power Supply) and AVS (Adjustable Voltage Supply)."
+      "What the cable itself says:": "the volts in the cable column are what that level uses. There is no 28 V or 36 V cable: an e-marker states 20 V or 50 V, so 140, 180 and 240 W all take an Extended Power Range cable marked 5 A and 50 V."
+  - lead:
+      "PPS and AVS:": "the fixed steps are set voltages. With PPS (Programmable Power Supply) the device instead asks for the voltage it wants, in 20 mV steps, and sets a current limit. AVS (Adjustable Voltage Supply) is also adjustable, in 100 mV steps, and reaches the higher levels. A charger does not have to offer PPS."
+  - lead:
+      "PPS and phones:": "USB-IF's Certified USB Fast Charger program builds on PPS, and phone and charger must both support it. Samsung's Galaxy S21, for one, charges at up to 25 W with PPS and 15 W without."
+  - link:
+      "Read more: USB-IF on fast charging": https://www.usb.org/node/585
   - heading: USB PD versions
   - table:
-      columns: "*,3*"
+      columns: "*,*,3*"
       rows:
-      - [Version, First released]
-      - [PD 1.0, July 2012]
-      - [PD 2.0, August 2014]
-      - [PD 3.0, December 2015]
-      - [PD 3.1, May 2021]
-      - [PD 3.2, October 2023]
-      - [PD 3.3, October 2026]
+      - [Version, First released, What it added]
+      - [PD 1.0, July 2012, "The first version, talking over the power wire"]
+      - [PD 2.0, August 2014, "Talks over the CC wire of USB-C; a later revision brought the 5, 9, 15 and 20 V steps"]
+      - [PD 3.0, December 2015, "PPS, added in a later revision of 3.0"]
+      - [PD 3.1, May 2021, "Extended Power Range: 28, 36 and 48 V up to 240 W, and AVS"]
+      - [PD 3.2, October 2023, "AVS also up to 100 W, from 9 V"]
+      - [PD 3.3, October 2026, The current version]
 
 - group: Power
   name: Charging
@@ -479,7 +533,7 @@ sections:
   name: PD injectors
   title: "PD injectors: adding power in the middle"
   sources:
-    USB Type-C 2.5, sections 2.2 and 4.10: typec
+    USB Type-C 2.5, sections 2.2, 4.10 and 5.2.3.2: typec
     USB Power Delivery 3.3, chapter 10: pd
   blocks:
   - text: "The specification defines no PD injector. It lists the cables and adapters it allows, and a part that only pushes extra power into a USB-C connection is not one of them. Four ways to try, three of them in the specification:"
@@ -493,6 +547,29 @@ sections:
       - title: 3. Take over the talk
         note: A powered accessory for a video mode (Alt Mode) makes its own agreement with each side, and may change the voltage in between.
       - title: 4. A hub or dock that charges
-        note: It takes power from a charger and feeds the computer. It adds at least one USB hub, so it costs at least one USB tier.
+        note: "It takes power from a charger and feeds the computer. It adds at least one USB hub, so it costs at least one USB tier. Its USB-C ports pass video on only if the maker built that in: a USB4 hub or dock must, and on USB 2.0 and USB 3 docks it is very rare (pro AV experience)."
   - lead:
       "What happens to video:": "a USB 2.0 or USB 3 hub does not pass DisplayPort Alt Mode on. A hub or dock can still give a screen: with its own output (DisplayPort Alt Mode or DisplayLink), or through a USB4 DisplayPort tunnel."
+
+- group: About this page
+  name: Versions
+  title: Page version 1.8, 28 December 2026
+  sources:
+    The page history: database
+  blocks:
+  - text: What changed in the page's text, tables and pictures, newest first.
+  - table:
+      columns: "*,5*"
+      rows:
+      - [Version, What changed]
+      - [1.8, "The graphene cable is a micro coaxial cable: new picture with thinner graphene shields"]
+      - [1.7, "New title on the graphene cable picture"]
+      - [1.6, "USB PD table: what the cable has to support at each level"]
+      - [1.5, "Names table: the year each speed came, under the speed; years otherwise only for the renamings"]
+      - [1.4, "Each name with its year, the names for the box, narrower Lanes column"]
+      - [1.3, "The version and this list moved to the bottom of the page"]
+      - [1.2, "Plug-way diagrams: only D+ and D- stand out"]
+      - [1.1, "Lanes and the USB 3 names; e-marker rating, PPS and PD versions; cable, micro coax and hub video wording; new plug-way diagrams"]
+      - [1.0, "First numbered version"]
+  - link:
+      "Open an earlier version": https://github.com/klangche/USB-helper/blob/database/standards/VERSIONS.md

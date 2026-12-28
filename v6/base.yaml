@@ -1,5 +1,5 @@
 schema_version: 6
-schema_minor: 0
+schema_minor: 1
 
 # Facts from the USB specification. They hold for every computer.
 usb:
@@ -12,6 +12,24 @@ usb4:
   # Routers in a row below the host router (USB4 connection manager). Loaded, not judged yet: USB4 links are not
   # detected yet (#267).
   max_router_depth: 5
+
+# What the Tests tab says about the format a camera, microphone or speaker reports. Best level first: a device gets the
+# first level it meets. A camera level takes width, height and fps, an audio level hz; a number left out asks for
+# nothing. These are USB-Helper's own recommendations, not a standard's limits.
+quality:
+  # Shown after the camera level: the app sees the picture sent over USB, not the sensor.
+  camera_note: "Rated on the picture sent over USB. A camera that crops or zooms by itself can have a better sensor than this shows."
+  camera:
+    - { width: 3840, height: 2160, fps: 60, text: "USB-Helper rates it broadcast and streaming quality conferencing." }
+    - { width: 3840, height: 2160, fps: 30, text: "USB-Helper recommends it for conference rooms." }
+    - { width: 1920, height: 1080, fps: 30, text: "USB-Helper recommends it for smaller conference rooms." }
+    - { width: 1280, height: 720, fps: 30, text: "USB-Helper rates it lower end laptop camera level." }
+    - { text: "USB-Helper rates it below usable level." }
+  audio:
+    - { hz: 96000, text: "Its format is enough for video conferencing, broadcast and studio recording. It says nothing about how good the sound is." }
+    - { hz: 48000, text: "Its format is enough for video conferencing and broadcast. Studio recording often uses 96 kHz." }
+    - { hz: 16000, text: "Its format is enough for video conferencing: speech comes through clearly. Broadcast usually uses 48 kHz." }
+    - { text: "Too low for video conferencing: clear speech needs at least 16 kHz." }
 
 # The parts a path is counted from (#326, #327). Guides add them up in their measures.
 path_elements:
