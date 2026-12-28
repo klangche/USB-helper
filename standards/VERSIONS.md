@@ -4,7 +4,8 @@ The page shows its number and this history in its last section, "Versions". Open
 
 | Version | Date | What changed | Open |
 | --- | --- | --- | --- |
-| 1.6 | 2026-12-28 | USB PD table: what the cable has to support at each level | [current](https://github.com/klangche/USB-helper/tree/database/standards) |
+| 1.7 | 2026-12-28 | New title on the graphene cable picture | [current](https://github.com/klangche/USB-helper/tree/database/standards) |
+| 1.6 | 2026-12-28 | USB PD table: what the cable has to support at each level | [cb116e98](https://github.com/klangche/USB-helper/tree/cb116e98/standards) |
 | 1.5 | 2026-12-28 | Names table: the year each speed came, under the speed; years otherwise only for the renamings | [f03be11e](https://github.com/klangche/USB-helper/tree/f03be11e/standards) |
 | 1.4 | 2026-12-28 | Each name with its year, the names for the box, narrower Lanes column | [1a541802](https://github.com/klangche/USB-helper/tree/1a541802/standards) |
 | 1.3 | 2026-12-28 | The version and the history moved to the bottom of the page | [8de76702](https://github.com/klangche/USB-helper/tree/8de76702/standards) |
