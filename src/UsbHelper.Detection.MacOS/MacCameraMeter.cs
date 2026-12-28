@@ -356,7 +356,7 @@ public static partial class MacCameraMeter
                     latest = live = CameraFrameAnalysis.Live(copy);
                     latestAt = Clock.ElapsedMilliseconds;
                 }
-                sink(CameraPreview.Shrink(new ReadOnlySpan<byte>((void*)baseAddress, rowBytes * pixelsHigh), pixelsWide, pixelsHigh, rowBytes) with { Live = live });
+                sink(CameraPreview.Shrink(new ReadOnlySpan<byte>((void*)baseAddress, rowBytes * pixelsHigh), pixelsWide, pixelsHigh, rowBytes) with { Live = live, CameraWidth = cameraSizeWidth, CameraHeight = cameraSizeHeight });
             }
         }
         finally

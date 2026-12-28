@@ -76,6 +76,38 @@ public class AvTestsViewModelTests
         Assert.True(done());
     }
 
+    // #1381: a camera that only goes below 720p is not opened, and the window says why.
+    [Fact]
+    public async Task A_camera_below_720p_is_not_tested()
+    {
+        var low = new CameraDevice("Low", [new CameraMode(640, 480, 30)], "low");
+        var opened = 0;
+        var vm = CameraMake(() => Task.FromResult<IReadOnlyList<CameraDevice>>([low]), (_, _) =>
+        {
+            Interlocked.Increment(ref opened);
+            return Task.CompletedTask;
+        });
+        await vm.RefreshCamerasAsync();
+        vm.Camera = true;
+        vm.TabShown(true);
+        await Task.Delay(300);
+        Assert.Equal(0, opened);
+        Assert.Contains("too low to test", vm.NoPictureText);
+        Assert.Equal("Too low to test", vm.ModeLabel);
+        Assert.False(vm.ShowsModes);
+        vm.TabShown(false);
+    }
+
+    // #1381: before the camera's sizes are read, the picker says so instead of standing empty.
+    [Fact]
+    public async Task A_camera_with_no_sizes_read_says_so()
+    {
+        var vm = CameraMake(() => Task.FromResult<IReadOnlyList<CameraDevice>>([new CameraDevice("New", [], "new")]), (_, _) => Task.CompletedTask);
+        await vm.RefreshCamerasAsync();
+        vm.Camera = true;
+        Assert.Equal("Sizes not read yet", vm.ModeLabel);
+    }
+
     // #1190: pictures stop because the camera was unplugged: it is said so, and the message stays until the camera is
     // chosen again (owner 2026-12-28).
     [Fact]
@@ -375,19 +407,22 @@ public class AvTestsViewModelTests
         vm.TabShown(false);
     }
 
-    // Sizes read from the open camera: what it runs stays picked, so learning them does not change how it is opened.
+    // A camera that sends another size than the chosen one is said so.
     [Fact]
-    public async Task A_camera_with_learned_sizes_keeps_the_one_it_runs()
+    public async Task Another_size_than_chosen_is_said()
     {
-        var camera = Cam with
-        {
-            Modes = CameraDevice.Summarize([new CameraMode(1920, 1080, 30), new CameraMode(1280, 720, 60), new CameraMode(1280, 720, 30)]),
-            Running = new CameraMode(1280, 720, 30),
-        };
-        var vm = CameraMake(() => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]), (_, _) => Task.CompletedTask);
+        var vm = CameraMake(
+            () => Task.FromResult<IReadOnlyList<CameraDevice>>([Cam]),
+            async (preview, cancel) =>
+            {
+                preview!(new CameraPreview(2, 2, new byte[16]) { CameraWidth = 640, CameraHeight = 480 });
+                await Task.Delay(Timeout.Infinite, cancel);
+            });
         await vm.RefreshCamerasAsync();
-        Assert.Equal((1280, 720), (vm.ChosenMode!.Width, vm.ChosenMode.Height));
-        Assert.Equal(30, vm.ChosenRate);
+        vm.Camera = true;
+        vm.TabShown(true);
+        await Until(() => vm.SizeNote.Contains("640×480", StringComparison.Ordinal));
+        vm.TabShown(false);
     }
 
     // A slow camera stays listed: its silence is not a loss until the long wait is over.
@@ -560,7 +595,7 @@ public class AvTestsViewModelTests
         var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
             (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]));
         await vm.RefreshCamerasAsync();
-        Assert.Equal([(1920, 1080), (1280, 720)], vm.CameraModes.Select(mode => (mode.Width, mode.Height)));
+        Assert.Equal([(1920, 1080), (1600, 896), (1280, 720)], vm.CameraModes.Select(mode => (mode.Width, mode.Height)));
         Assert.Equal(1920, vm.ChosenMode!.Width);
         Assert.True(vm.ChosenMode.IsNative);
     }

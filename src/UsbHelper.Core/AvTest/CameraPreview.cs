@@ -6,6 +6,11 @@ public sealed record CameraPreview(int Width, int Height, byte[] Bgra)
     /// <summary>The camera's rate and dropped frames just now (#922); null before there are enough frames.</summary>
     public CameraLive? Live { get; init; }
 
+    /// <summary>The size the camera really sends, before shrinking; 0 when not told.</summary>
+    public int CameraWidth { get; init; }
+
+    public int CameraHeight { get; init; }
+
     /// <summary>The widest picture kept: a preview is for looking at, not for measuring.</summary>
     public const int MaxWidth = 480;
 

@@ -9,7 +9,7 @@ public class PreviewSeparationTests
 {
     private static readonly AudioDevice Speaker = new("Speakers", true, default);
     private static readonly AudioDevice Mic = new("Mic", false, default);
-    private static readonly CameraDevice Cam = new("Cam", [new CameraMode(1280, 720, 30), new CameraMode(640, 480, 30)]) { Id = "c" };
+    private static readonly CameraDevice Cam = new("Cam", [new CameraMode(1920, 1080, 30), new CameraMode(1280, 720, 30)]) { Id = "c" };
 
     private Action<double, double>? level;
 

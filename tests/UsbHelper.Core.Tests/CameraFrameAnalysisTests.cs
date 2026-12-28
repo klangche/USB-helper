@@ -83,17 +83,44 @@ public class CameraPreviewTests
         Assert.Equal((320, 2), (preview.Width, preview.Height));
     }
 
-    // #922: native first and marked, then the standard 16:9 and 4:3 sizes the camera lists, biggest first.
+    // #1381: only the sizes the camera itself reports, from 720p up, biggest first, the biggest marked native.
     [Fact]
-    public void Offered_sizes_are_native_then_the_standard_ones_the_camera_has()
+    public void Offered_sizes_are_the_cameras_own_from_720p_up()
     {
-        var camera = new CameraDevice("cam", [new CameraMode(1552, 1552, 30), new CameraMode(1920, 1080, 30), new CameraMode(1760, 1328, 30),
-            new CameraMode(1280, 720, 30), new CameraMode(640, 480, 30)]);
-        Assert.Equal([(1552, 1552), (1920, 1080), (1280, 720), (640, 480)], camera.CommonModes.Select(mode => (mode.Width, mode.Height)));
+        var camera = new CameraDevice("cam", [new CameraMode(640, 480, 30), new CameraMode(1552, 1552, 30), new CameraMode(1920, 1080, 30),
+            new CameraMode(1760, 1328, 30), new CameraMode(1280, 720, 30), new CameraMode(848, 480, 30)]);
+        Assert.Equal([(1552, 1552), (1760, 1328), (1920, 1080), (1280, 720)], camera.CommonModes.Select(mode => (mode.Width, mode.Height)));
         Assert.True(camera.CommonModes[0].IsNative);
         Assert.False(camera.CommonModes[1].IsNative);
-        Assert.Single(new CameraDevice("odd", [new CameraMode(800, 600, 30)]).CommonModes);
-        Assert.Empty(new CameraDevice("none", []).CommonModes);
+        Assert.False(camera.TooLow);
+    }
+
+    // 60 with 30, or 50 with 25, by the camera's fastest rate; never both families.
+    [Theory]
+    [InlineData(new[] { 60.0, 50, 30, 25 }, new[] { 60.0, 30 })]
+    [InlineData(new[] { 59.94, 29.97, 25 }, new[] { 59.94, 29.97 })]
+    [InlineData(new[] { 50.0, 25, 15 }, new[] { 50.0, 25 })]
+    [InlineData(new[] { 24.0, 15 }, new[] { 24.0 })]
+    public void Rates_offered_are_one_family(double[] listed, double[] offered)
+    {
+        var camera = new CameraDevice("cam", CameraDevice.Summarize(listed.Select(rate => new CameraMode(1920, 1080, rate))));
+        Assert.Equal(offered, camera.CommonModes.Select(mode => mode.Rate!.Value));
+    }
+
+    [Fact]
+    public void A_size_with_only_the_other_familys_rates_is_still_offered()
+    {
+        var camera = new CameraDevice("cam", CameraDevice.Summarize([new CameraMode(1920, 1080, 60), new CameraMode(1280, 720, 50), new CameraMode(1280, 720, 25)]));
+        Assert.Equal([(1080, 60.0), (720, 50.0)], camera.CommonModes.Select(mode => (mode.Height, mode.Rate!.Value)));
+    }
+
+    [Fact]
+    public void A_camera_below_720p_is_too_low_only_when_its_sizes_are_known()
+    {
+        var low = new CameraDevice("low", [new CameraMode(640, 480, 30), new CameraMode(800, 600, 30)]);
+        Assert.Empty(low.CommonModes);
+        Assert.True(low.TooLow);
+        Assert.False(new CameraDevice("unread", []).TooLow);
     }
 
     [Fact]

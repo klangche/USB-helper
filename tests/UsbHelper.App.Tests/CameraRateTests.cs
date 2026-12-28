@@ -16,21 +16,24 @@ public class CameraRateTests
         Assert.Equal("1280×720 at 15 fps (native)", (Cam.Modes[0] with { Rate = 15 }).ToString());
     }
 
+    private static readonly CameraDevice Fast = new("Cam", CameraDevice.Summarize(
+        [new CameraMode(1920, 1080, 60), new CameraMode(1920, 1080, 50), new CameraMode(1920, 1080, 30), new CameraMode(1280, 720, 15)]), "id");
+
     [Fact]
-    public async Task The_timed_runs_camera_box_works_once_a_camera_is_chosen_and_offers_its_rates()
+    public async Task The_list_holds_sizes_with_their_rates_and_choosing_a_camera_picks_the_first()
     {
         var vm = new AvTestsViewModel(() => ([], []), (_, _, _, _) => throw new NotSupportedException(),
-            (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([Cam]));
+            (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([Fast]));
         await vm.RefreshCamerasAsync();
         Assert.False(vm.RunCameraPicked);
-        Assert.Equal("", vm.RateLabel);
         vm.RunCameraChoice = vm.CameraChoices.Single(choice => choice.Name == "Cam");
         Assert.True(vm.RunCameraPicked);
-        Assert.Equal(30, vm.ChosenRate);
-        vm.ChosenRate = 15;
-        Assert.Equal(15, vm.ChosenRate);
+        Assert.Equal(["1920×1080 at 60 fps (native)", "1920×1080 at 30 fps (native)", "1280×720 at 15 fps"], vm.CameraModes.Select(mode => mode.ToString()));
+        Assert.Equal(vm.CameraModes[0], vm.ChosenMode);
         vm.ChosenMode = vm.CameraModes[1];
-        Assert.Equal(60, vm.ChosenRate);
+        vm.RunCameraChoice = vm.CameraChoices.Single(choice => choice.Name == "None");
+        vm.RunCameraChoice = vm.CameraChoices.Single(choice => choice.Name == "Cam");
+        Assert.Equal(vm.CameraModes[0], vm.ChosenMode);
     }
 
     [Fact]
@@ -38,17 +41,17 @@ public class CameraRateTests
     {
         var opened = new List<CameraMode?>();
         var vm = new AvTestsViewModel(() => ([], []), (_, _, _, _) => throw new NotSupportedException(),
-            (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([Cam]),
+            (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([Fast]),
             (_, mode, _, _, _) =>
             {
                 opened.Add(mode);
-                return Task.FromResult(new CameraMeasurement(1280, 720, 150, 10, 15, 0, 70));
+                return Task.FromResult(new CameraMeasurement(1920, 1080, 300, 10, 30, 0, 40));
             });
         await vm.RefreshCamerasAsync();
         vm.RunCameraChoice = vm.CameraChoices.Single(choice => choice.Name == "Cam");
-        vm.ChosenRate = 15;
+        vm.ChosenMode = vm.CameraModes[1];
         await vm.RunAsync(_ => { }, CancellationToken.None);
-        Assert.Equal((1280, 720, 15.0), (opened[^1]!.Width, opened[^1]!.Height, opened[^1]!.Rate!.Value));
+        Assert.Equal((1920, 1080, 30.0), (opened[^1]!.Width, opened[^1]!.Height, opened[^1]!.Rate!.Value));
     }
 
     [Fact]

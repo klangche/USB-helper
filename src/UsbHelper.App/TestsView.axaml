@@ -186,17 +186,7 @@
               </Flyout>
             </Button.Flyout>
           </Button>
-          <TextBlock Text="{x:Static res:Strings.TestsFrameRate}" Opacity="0.7" />
-          <Button Classes="pick" Content="{Binding RateLabel}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
-            <Button.Flyout>
-              <Flyout Placement="BottomEdgeAlignedLeft">
-                <ListBox Classes="chips" Width="360" ItemsSource="{Binding CameraRates}" SelectedItem="{Binding ChosenRate}" Tapped="PickChosen">
-                  <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
-                  <ListBox.ItemTemplate><DataTemplate x:DataType="x:Double"><TextBlock Text="{Binding StringFormat='{}{0:0.##} fps'}" /></DataTemplate></ListBox.ItemTemplate>
-                </ListBox>
-              </Flyout>
-            </Button.Flyout>
-          </Button>
+          <TextBlock Text="{Binding SizeNote}" IsVisible="{Binding SizeNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Foreground="{DynamicResource AppWarning}" TextWrapping="Wrap" FontSize="12" />
           </StackPanel>
           <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="10" MaxWidth="440" Margin="0,14,0,0" HorizontalAlignment="Stretch">
             <StackPanel Grid.Column="0"><TextBlock Text="{Binding FpsAverage}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" /><TextBlock Text="{x:Static res:Strings.TestsFpsAverage}" FontSize="11" Opacity="0.7" HorizontalAlignment="Center" /></StackPanel>
@@ -406,6 +396,7 @@
                 </Button>
               </Panel>
               <Panel Classes="v1only"><ComboBox ItemsSource="{Binding CameraModes}" SelectedItem="{Binding ChosenMode}" IsVisible="{Binding ShowsModes}" HorizontalAlignment="Stretch" /></Panel>
+              <TextBlock Text="{Binding SizeNote}" IsVisible="{Binding SizeNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Foreground="{DynamicResource AppWarning}" TextWrapping="Wrap" FontSize="12" />
               <!-- A fixed 16:9 box that never changes size, with or without a picture; the picture is fitted inside, never stretched.
                    The live numbers sit beside it. -->
               <!-- The box scales down to fit a narrow window, always 16:9 and rounded, never cut off. The live numbers sit beside it, centred with it. -->

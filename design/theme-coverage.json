@@ -114,7 +114,7 @@
   },
   "TestsView.axaml": {
     "kind": "view",
-    "popups": 20,
+    "popups": 19,
     "how": "Shared view inside the shell or a dialog; inherits V2Theme.axaml from where it is drawn."
   },
   "TestsWindow.axaml": {
