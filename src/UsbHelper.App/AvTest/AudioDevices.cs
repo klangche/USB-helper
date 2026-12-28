@@ -36,7 +36,62 @@ public static class AudioDevices
     /// an empty list means the system really lists none. Read on a thread-pool thread, which on Windows is not tied to the
     /// window's own COM apartment.
     /// </summary>
-    public static (IReadOnlyList<AudioDevice> Inputs, IReadOnlyList<AudioDevice> Outputs) List() => Task.Run(Read).GetAwaiter().GetResult();
+    public static (IReadOnlyList<AudioDevice> Inputs, IReadOnlyList<AudioDevice> Outputs) List() => Task.Run(ReadWhenChanged).GetAwaiter().GetResult();
+
+#if WINDOWS
+    private static readonly Lock ListGate = new();
+    private static string? listedFor;
+    private static (IReadOnlyList<AudioDevice>, IReadOnlyList<AudioDevice>) listed;
+#endif
+
+    // The lists are asked for every few seconds. On Windows a new audio engine each time can disturb a running camera, so
+    // one is made only when the system's own list of audio devices, or its default, has changed.
+    private static async Task<(IReadOnlyList<AudioDevice>, IReadOnlyList<AudioDevice>)> ReadWhenChanged()
+    {
+#if WINDOWS
+        if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763))
+        {
+            var now = await WindowsAudioList();
+            lock (ListGate)
+            {
+                if (now == null || now != listedFor)
+                {
+                    listed = Read();
+                    listedFor = now;
+                }
+                return listed;
+            }
+        }
+#endif
+        await Task.CompletedTask;
+        return Read();
+    }
+
+#if WINDOWS
+    // Null when Windows cannot be asked: then the devices are read every time.
+    [System.Runtime.Versioning.SupportedOSPlatform("windows10.0.17763.0")]
+    private static async Task<string?> WindowsAudioList()
+    {
+        try
+        {
+            var parts = new List<string>
+            {
+                Windows.Media.Devices.MediaDevice.GetDefaultAudioCaptureId(Windows.Media.Devices.AudioDeviceRole.Default),
+                Windows.Media.Devices.MediaDevice.GetDefaultAudioRenderId(Windows.Media.Devices.AudioDeviceRole.Default),
+            };
+            foreach (var kind in new[] { Windows.Devices.Enumeration.DeviceClass.AudioCapture, Windows.Devices.Enumeration.DeviceClass.AudioRender })
+            {
+                var found = await Windows.Devices.Enumeration.DeviceInformation.FindAllAsync(kind);
+                parts.AddRange(found.Select(device => $"{device.Id}|{device.Name}|{device.IsEnabled}"));
+            }
+            return string.Join('\n', parts);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return null;
+        }
+    }
+#endif
 
     private static (IReadOnlyList<AudioDevice>, IReadOnlyList<AudioDevice>) Read()
     {

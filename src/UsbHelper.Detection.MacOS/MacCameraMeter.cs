@@ -38,6 +38,8 @@ public static partial class MacCameraMeter
     public static async Task<CameraMeasurement> MeasureAsync(
         string id, (int Width, int Height)? size, double? rate, double seconds, Action<CameraPreview>? preview, CancellationToken cancel)
     {
+        // Another window in front must not nap the app while the camera is read: late frames would look like dropped ones.
+        using var awake = MacAppActivity.Begin("Testing the camera");
         NativeLibrary.Load(AvFoundation);
         // macOS's own prompt, once; a refusal is a plain message, not a crash.
         if (!await MacPermissions.RequestAsync(MacPermissions.Camera))

@@ -76,9 +76,10 @@ public class AvTestsViewModelTests
         Assert.True(done());
     }
 
-    // #1190: pictures stop because the camera was unplugged: it is said so, and plugging it in again opens it again.
+    // #1190: pictures stop because the camera was unplugged: it is said so, and the message stays until the camera is
+    // chosen again (owner 2026-12-28).
     [Fact]
-    public async Task An_unplugged_camera_says_it_is_lost_and_opens_again_when_it_is_back()
+    public async Task An_unplugged_camera_stays_lost_until_the_camera_is_chosen_again()
     {
         var plugged = true;
         var opened = 0;
@@ -91,16 +92,26 @@ public class AvTestsViewModelTests
                 await Task.Delay(Timeout.Infinite, cancel);
             });
         await vm.RefreshCamerasAsync();
+        var log = new List<string>();
+        vm.Log = log.Add;
         vm.Camera = true;
         plugged = false;
         vm.TabShown(true);
         await Until(() => vm.CameraLost);
         Assert.Contains("Camera lost", vm.NoPictureText);
         Assert.Null(vm.Preview);
+        Assert.Single(log, line => line.Contains("camera lost", StringComparison.Ordinal));
         plugged = true;
+        vm.TabShown(false);
+        vm.TabShown(true);
+        await Task.Delay(300);
+        Assert.True(vm.CameraLost);
+        Assert.Equal(1, opened);
+        vm.Camera = false;
+        Assert.False(vm.CameraLost);
+        vm.Camera = true;
         await Until(() => opened == 2);
         vm.TabShown(false);
-        Assert.False(vm.CameraLost);
     }
 
     // #1190: on Linux the session just ends when the camera is pulled.
@@ -230,7 +241,8 @@ public class AvTestsViewModelTests
         await Until(() => vm.CameraLost);
         var before = opened;
         listed = [Cam, twin];
-        await Until(() => opened > before);
+        await Task.Delay(300);
+        Assert.Equal(before, opened);
         Assert.Equal("id-1", vm.ChosenCamera!.Id);
         vm.TabShown(false);
     }
@@ -335,6 +347,31 @@ public class AvTestsViewModelTests
         vm.TabShown(true);
         await Until(() => vm.CameraLost);
         Assert.False(vm.ShowsLostWarning);
+        vm.TabShown(false);
+    }
+
+    // A dropout that comes and goes leaves a line in the live log.
+    [Fact]
+    public async Task A_stall_in_the_pictures_is_written_in_the_log()
+    {
+        var vm = CameraMake(
+            () => Task.FromResult<IReadOnlyList<CameraDevice>>([Cam]),
+            async (preview, cancel) =>
+            {
+                preview!(new CameraPreview(2, 2, new byte[16]));
+                await Task.Delay(200, cancel);
+                preview(new CameraPreview(2, 2, new byte[16]));
+                await Task.Delay(Timeout.Infinite, cancel);
+            });
+        vm.LostAfter = TimeSpan.FromMinutes(5);
+        vm.StallAfter = TimeSpan.FromMilliseconds(100);
+        var log = new List<string>();
+        vm.Log = log.Add;
+        await vm.RefreshCamerasAsync();
+        vm.Camera = true;
+        vm.TabShown(true);
+        await Until(() => log.Any(line => line.Contains("no picture for", StringComparison.Ordinal)));
+        Assert.False(vm.CameraLost);
         vm.TabShown(false);
     }
 

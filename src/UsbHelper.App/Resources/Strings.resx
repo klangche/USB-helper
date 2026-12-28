@@ -2754,7 +2754,13 @@ This version keeps running.</value>
     <value>{0} dropped frames</value>
   </data>
   <data name="TestsCameraLost" xml:space="preserve">
-    <value>Camera lost. No picture is coming from {0}. Check that it is plugged in.</value>
+    <value>Camera lost. The picture from {0} stopped. Check that it is plugged in, then choose None and the camera again.</value>
+  </data>
+  <data name="TestsCameraLostLog" xml:space="preserve">
+    <value>{0}: camera lost. It stopped sending pictures.</value>
+  </data>
+  <data name="TestsCameraStalled" xml:space="preserve">
+    <value>{0}: no picture for {1:0.0} seconds.</value>
   </data>
   <data name="TestsCameraLostInRun" xml:space="preserve">
     <value>{0}: camera lost during the test. It stopped sending pictures.</value>
