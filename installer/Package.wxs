@@ -23,6 +23,10 @@
     <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of USB-helper is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
+    <!-- Every file is replaced, whatever its version: all betas of one version once carried the same file version, and an
+         upgrade then kept the installed exe and dlls while reporting success (#1402). The folder is the app's own. -->
+    <Property Id="REINSTALLMODE" Value="amus" />
+
     <!-- Apps & features: icon, link, version; no "Modify" (there is nothing to choose; WixUI_Minimal below sets
          ARPNOMODIFY). -->
     <Icon Id="UsbHelper.ico" SourceFile="$(sys.SOURCEFILEDIR)..\src\UsbHelper.App\Assets\usb-helper.ico" />

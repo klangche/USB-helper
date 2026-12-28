@@ -121,6 +121,13 @@ jobs:
       - run: dotnet test --no-restore -c Release --blame-hang-timeout 5m
         timeout-minutes: 20
 
+      # MSI versions have no pre-release part: release/msi-version.sh maps X.Y.Z-beta.N to X.Y.(Z*1000+N) and X.Y.Z to
+      # X.Y.(Z*1000+999), so betas and releases upgrade each other in order. The same number is the file version of what we
+      # build: betas of one version must not look alike to Windows Installer (#1402).
+      - name: MSI version
+        shell: bash
+        run: echo "MSI_VERSION=$(release/msi-version.sh '${{ needs.version.outputs.version }}')" >> "$GITHUB_ENV"
+
       # Loose files (#123): the exe, its DLLs and the .NET runtime in one folder, ReadyToRun, not trimmed. No single file:
       # nothing is extracted or unpacked at start.
       # Unlock code secrets (#234): only this step gets them, and only on a push (a beta from dev, a release from main),
@@ -133,7 +140,7 @@ jobs:
         run: >-
           dotnet publish src/UsbHelper.App --no-restore -c Release -f net10.0-windows10.0.19041.0 -r win-x64 --self-contained
           -p:DebugType=none
-          -p:Version=${{ needs.version.outputs.version }} -o publish
+          -p:Version=${{ needs.version.outputs.version }} -p:FileVersion=${{ env.MSI_VERSION }}.0 -o publish
         env:
           USBH_LICENCE_KEY_0: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev' && secrets.USBH_LICENCE_KEY_0 || '' }}
           USBH_LICENCE_KEY_1: ${{ github.event_name == 'push' && secrets.USBH_LICENCE_KEY_1 || '' }}
@@ -144,7 +151,7 @@ jobs:
         run: >-
           dotnet publish src/UsbHelper.Starter --no-restore -c Release -r win-x64
           -p:DebugType=none
-          -p:Version=${{ needs.version.outputs.version }} -o starter
+          -p:Version=${{ needs.version.outputs.version }} -p:FileVersion=${{ env.MSI_VERSION }}.0 -o starter
 
       - name: Screenshots
         if: github.event_name == 'push'
@@ -210,12 +217,6 @@ jobs:
           . release/start-test.ps1
           Expand-Archive "$env:NAME.zip" start-test
           Test-Start "$PWD\start-test\USB-helper\USB-helper.exe"
-
-      # MSI versions have no pre-release part: release/msi-version.sh maps X.Y.Z-beta.N to X.Y.(Z*1000+N) and X.Y.Z to
-      # X.Y.(Z*1000+999), so betas and releases upgrade each other in order.
-      - name: MSI version
-        shell: bash
-        run: echo "MSI_VERSION=$(release/msi-version.sh '${{ needs.version.outputs.version }}')" >> "$GITHUB_ENV"
 
       # WiX Toolset, pinned in .config/dotnet-tools.json.
       - name: MSI
