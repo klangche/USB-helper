@@ -6,7 +6,7 @@ using System.Text;
 namespace UsbHelper.App;
 
 /// <summary>
-/// One running app per install (#1366). The first start holds a lock file, which the system releases when the process ends
+/// One running app per install (#1369). The first start holds a lock file, which the system releases when the process ends
 /// in any way, so a crash never blocks the next start. A later start of the same install asks the first one, over a named
 /// pipe, to show its window, and ends. Another install (the Store app beside a beta) has its own lock.
 /// </summary>

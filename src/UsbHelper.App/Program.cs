@@ -18,7 +18,7 @@ class Program
         {
             MacAudioDescriptors.HelperPath = Environment.ProcessPath;
         }
-        // One running app per install (#1366): a second start shows the first one's window and ends here, before it would
+        // One running app per install (#1369): a second start shows the first one's window and ends here, before it would
         // touch the running one's crash log. A screenshot run is a tool, so it starts beside the app.
         using var instance = ScreenshotRequest.Parse(args) == null ? SingleInstance.Start(SettingsFolder, Install) : null;
         if (instance == null && ScreenshotRequest.Parse(args) == null)
