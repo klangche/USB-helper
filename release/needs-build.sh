@@ -6,7 +6,7 @@
 #   linux=true|false    run the Linux checks of a pull request, and the Linux screenshots
 #   app=true|false      the downloads change, so a push to dev makes a beta (it always holds every system)
 #   shots=true|false    the change can show in a pull request's pictures (they use the example setup, not this computer's devices)
-#   macshots=true|false it can show on a Mac only, so the Mac takes pictures too; otherwise the Windows ones are enough
+#   macshots=true|false it can show on a Mac only (the Mac also takes pictures for shots=true, when its checks run anyway)
 #   affects=...         the systems whose app code changed (Windows, Mac, Linux), for the beta's notes; empty when none
 #   motions=...         which motions a pull request records (the screenshot action's names, or none)
 # A file that no line below knows builds everything.
@@ -48,7 +48,7 @@ while IFS= read -r file || [[ -n $file ]]; do
     *.md | docs/* | changes/* | .claude/* | .controlroom/* | .controlroom.lock | .repo-starter.lock.migrated | .gitignore | design/palette.py | scripts/*) ;;
     # CI: a changed build job is tried; only release.yml changes what a beta holds.
     .github/workflows/release.yml) windows=true mac=true linux=true app=true forwin=1 formac=1 forlinux=1 ;;
-    .github/workflows/ci.yml) windows=true shots=true ;;
+    .github/workflows/ci.yml) windows=true linux=true shots=true ;;
     .github/workflows/macos.yml) mac=true macshots=true ;;
     .github/workflows/linux.yml | .github/workflows/linux-screenshots.yml) linux=true ;;
     .github/workflows/screenshots-publish.yml | .github/actions/*) windows=true mac=true linux=true shots=true macshots=true ;;

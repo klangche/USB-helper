@@ -25,7 +25,7 @@ check "true true true true" .github/workflows/release.yml
 check "true true true false" tests/UsbHelper.App.Tests/SubmissionsTests.cs
 check "true true true false" design/THEME.md
 check "false true false false" docs/install.md
-check "true false false false" .github/workflows/ci.yml
+check "true false true false" .github/workflows/ci.yml
 check "false true false false" .github/workflows/macos.yml
 check "false false true false" .github/workflows/linux.yml
 check "false true false true" release/macos/Info.plist
