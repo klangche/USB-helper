@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Interactivity;
@@ -86,6 +87,33 @@ public class WelcomeTests
         // Closed from Settings: nothing changes.
         next.ChooseUsage(null);
         Assert.Equal(AppSettings.PersonalUsage, settings.Usage);
+    }
+
+    [Fact]
+    public async Task TheButtonPicturesLineUpAcrossTheCards()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(async () =>
+        {
+            var window = new MainWindow { DataContext = Loaded(new SettingsViewModel(), firstStart: false), Width = 1280, Height = 800 };
+            window.Show();
+            var shown = window.ShowWelcome();
+            Dispatcher.UIThread.RunJobs();
+            var dialog = window.Dialogs.GetVisualDescendants().OfType<WelcomeWindow>().Last();
+            window.UpdateLayout();
+
+            // Each kind of button picture stands at one height, also next to a card with a longer text.
+            var tops = dialog.GetVisualDescendants().OfType<Border>().Where(border => border.Classes.Contains("preview"))
+                .GroupBy(Grid.GetRow, border => Math.Round(border.TranslatePoint(default, dialog)!.Value.Y)).ToList();
+            Assert.Equal(2, tops.Count);
+            Assert.All(tops, row => Assert.Single(row.Distinct()));
+
+            dialog.Close();
+            Dispatcher.UIThread.RunJobs();
+            await shown;
+            window.Close();
+            return true;
+        }, CancellationToken.None);
     }
 
     [Fact]

@@ -17,6 +17,10 @@
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Top" />
       </Style>
+      <!-- The thicker outline takes its pixel from the padding, so the chosen card's content does not move. -->
+      <Style Selector="Button.way.chosen">
+        <Setter Property="Padding" Value="13" />
+      </Style>
       <Style Selector="Button.way.chosen /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="BorderBrush" Value="#007AFF" />
         <Setter Property="BorderThickness" Value="2" />
@@ -86,9 +90,17 @@
       </Style>
     </StackPanel.Styles>
     <TextBlock Text="{x:Static res:Strings.WelcomeText}" TextWrapping="Wrap" />
-    <UniformGrid Columns="3" ColumnSpacing="12">
+    <!-- The cards share their row heights, so the buttons' pictures line up whatever the texts' lengths (owner 2026-12-29). -->
+    <UniformGrid Columns="3" ColumnSpacing="12" Grid.IsSharedSizeScope="True">
       <Button x:Name="PersonalButton" Classes="way" Click="PersonalClick">
-        <StackPanel Spacing="8">
+        <Grid RowSpacing="8">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" SharedSizeGroup="Picture" />
+            <RowDefinition Height="Auto" SharedSizeGroup="Name" />
+            <RowDefinition Height="Auto" SharedSizeGroup="Words" />
+            <RowDefinition Height="Auto" SharedSizeGroup="ThisComputer" />
+            <RowDefinition Height="Auto" SharedSizeGroup="CompareAgainst" />
+          </Grid.RowDefinitions>
           <!-- One laptop and what is plugged into it, joined as the tree joins them. -->
           <Canvas Width="160" Height="100" HorizontalAlignment="Center">
             <Path Classes="link" Data="M 80,46 V 70 M 80,58 H 29 V 70 M 80,58 H 131 V 70" />
@@ -106,18 +118,25 @@
               <app:KindIconRow Tag="Speaker" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
           </Canvas>
-          <TextBlock Text="{x:Static res:Strings.WelcomePersonal}" FontWeight="SemiBold" FontSize="15" />
-          <TextBlock Text="{x:Static res:Strings.WelcomePersonalText}" Opacity="0.8" FontSize="12" MinHeight="68" />
-          <Border Classes="preview">
+          <TextBlock Grid.Row="1" Text="{x:Static res:Strings.WelcomePersonal}" FontWeight="SemiBold" FontSize="15" />
+          <TextBlock Grid.Row="2" Text="{x:Static res:Strings.WelcomePersonalText}" Opacity="0.8" FontSize="12" />
+          <Border Grid.Row="3" Classes="preview">
             <StackPanel VerticalAlignment="Center">
               <TextBlock Text="This computer" FontSize="11" Opacity="0.6" />
               <TextBlock Text="Measured" FontWeight="Medium" />
             </StackPanel>
           </Border>
-        </StackPanel>
+        </Grid>
       </Button>
       <Button x:Name="ProAvButton" Classes="way" Click="ProAvClick">
-        <StackPanel Spacing="8">
+        <Grid RowSpacing="8">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" SharedSizeGroup="Picture" />
+            <RowDefinition Height="Auto" SharedSizeGroup="Name" />
+            <RowDefinition Height="Auto" SharedSizeGroup="Words" />
+            <RowDefinition Height="Auto" SharedSizeGroup="ThisComputer" />
+            <RowDefinition Height="Auto" SharedSizeGroup="CompareAgainst" />
+          </Grid.RowDefinitions>
           <!-- A meeting room: the screen with its camera, one guest's laptop on the table, seats, microphone and speaker. -->
           <Canvas Width="160" Height="100" HorizontalAlignment="Center">
             <Path Classes="link" Data="M 34,23 H 38 M 122,23 H 126" />
@@ -140,18 +159,25 @@
               <app:KindIconRow Tag="Speaker" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
           </Canvas>
-          <TextBlock Text="{x:Static res:Strings.WelcomeProAv}" FontWeight="SemiBold" FontSize="15" />
-          <TextBlock Text="{x:Static res:Strings.WelcomeProAvText}" Opacity="0.8" FontSize="12" MinHeight="68" />
-          <Border Classes="preview">
+          <TextBlock Grid.Row="1" Text="{x:Static res:Strings.WelcomeProAv}" FontWeight="SemiBold" FontSize="15" />
+          <TextBlock Grid.Row="2" Text="{x:Static res:Strings.WelcomeProAvText}" Opacity="0.8" FontSize="12" />
+          <Border Grid.Row="4" Classes="preview">
             <StackPanel VerticalAlignment="Center">
               <TextBlock Text="Compare against" FontSize="11" Opacity="0.6" />
               <TextBlock Text="{x:Static res:Strings.SystemsAndComputers}" FontWeight="Medium" />
             </StackPanel>
           </Border>
-        </StackPanel>
+        </Grid>
       </Button>
       <Button x:Name="MixedButton" Classes="way" Click="MixedClick">
-        <StackPanel Spacing="8">
+        <Grid RowSpacing="8">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" SharedSizeGroup="Picture" />
+            <RowDefinition Height="Auto" SharedSizeGroup="Name" />
+            <RowDefinition Height="Auto" SharedSizeGroup="Words" />
+            <RowDefinition Height="Auto" SharedSizeGroup="ThisComputer" />
+            <RowDefinition Height="Auto" SharedSizeGroup="CompareAgainst" />
+          </Grid.RowDefinitions>
           <!-- Every Mac and Windows chip, joined down to the room's devices. -->
           <Canvas Width="200" Height="100" HorizontalAlignment="Center">
             <Path Classes="link" Data="M 20,34 V 46 M 60,34 V 46 M 100,34 V 46 M 140,34 V 46 M 180,34 V 46 M 20,46 H 180 M 100,46 V 70 M 49,70 V 58 H 151 V 70" />
@@ -180,21 +206,21 @@
               <app:KindIconRow Tag="Speaker" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
           </Canvas>
-          <TextBlock Text="{x:Static res:Strings.WelcomeMixed}" FontWeight="SemiBold" FontSize="15" />
-          <TextBlock Text="{x:Static res:Strings.WelcomeMixedText}" Opacity="0.8" FontSize="12" MinHeight="68" />
-          <Border Classes="preview">
+          <TextBlock Grid.Row="1" Text="{x:Static res:Strings.WelcomeMixed}" FontWeight="SemiBold" FontSize="15" />
+          <TextBlock Grid.Row="2" Text="{x:Static res:Strings.WelcomeMixedText}" Opacity="0.8" FontSize="12" />
+          <Border Grid.Row="3" Classes="preview">
             <StackPanel VerticalAlignment="Center">
               <TextBlock Text="This computer" FontSize="11" Opacity="0.6" />
               <TextBlock Text="Measured" FontWeight="Medium" />
             </StackPanel>
           </Border>
-          <Border Classes="preview">
+          <Border Grid.Row="4" Classes="preview">
             <StackPanel VerticalAlignment="Center">
               <TextBlock Text="Compare against" FontSize="11" Opacity="0.6" />
               <TextBlock Text="{x:Static res:Strings.SystemsAndComputers}" FontWeight="Medium" />
             </StackPanel>
           </Border>
-        </StackPanel>
+        </Grid>
       </Button>
     </UniformGrid>
   </StackPanel>
