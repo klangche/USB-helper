@@ -1,12 +1,14 @@
+<!-- The Store description is docs/store-description.txt. Change one, update the other. -->
 <div align="center">
 
 <img src="src/UsbHelper.App/Assets/usb-helper-macos.svg" alt="USB-helper" width="112" height="112">
 
 # USB-helper
 
-**See what is really between a computer and its USB devices.**<br>
+**USB tree viewer and USB topology checker.**<br>
+See what is really between a computer and its USB devices.<br>
 For Windows, macOS and Linux (beta).<br>
-Created and developed by Linus Klang.
+Created and developed by Klangche.
 
 [![Latest release](https://img.shields.io/github/v/release/klangche/USB-helper?sort=semver&display_name=tag&label=release&color=2ea44f)](https://github.com/klangche/USB-helper/releases/latest)
 [![Latest beta](https://img.shields.io/github/v/release/klangche/USB-helper?include_prereleases&sort=semver&display_name=tag&label=beta&color=8957e5)](https://github.com/klangche/USB-helper/releases)
@@ -35,7 +37,9 @@ matter of how many USB hubs sit in the way. Some are hidden inside docks, video 
 
 USB-helper draws the whole chain as a tree, counts the hubs in front of every device and compares that with
 the limits for the operating system and processor, and with the guide you pick (USB-Helper, Ochno or
-Lightware). It is made for AV work with USB-C docks, extenders, active cables, cameras and audio devices.
+Lightware). It is made for troubleshooting USB-C docks, hubs,
+extenders, active cables, cameras, audio and displays in meeting rooms and BYOD/BYOM setups (bring your own
+device / bring your own meeting).
 
 <!-- The image paths below: "dev/" on the dev branch, "main/" on main. The "readme-pictures" check fails a pull request to main that still has "dev/". -->
 <p align="center"><img src="https://raw.githubusercontent.com/klangche/USB-helper/screenshots/main/macos-light-demomotion.webp" alt="USB-helper on macOS: the USB tree, the status panel and the tree folding"><br>
@@ -57,7 +61,8 @@ card, a USB audio interface and a Bluetooth headset transmitter. Light and dark 
 
 - **Shows the USB tree**, with hubs, ports, devices and connected displays, and updates it as you plug and unplug.
 - **Marks what is over a limit**, and the path from that device back to the computer.
-- **Judges for other computers**: check the same setup against systems you do not have in front of you.
+- **Simulates other computers**, to see how the same setup would do on another laptop.
+- **Can leave this computer out** and judge by operating system and chip only.
 - **Tests cameras, microphones and speakers**, with a live preview and a longer duration test.
 - **Explains the standards** on a USB standards page: old and new names, plugs, cable lengths, USB4 and power, with sources.
 - **Exports** the result as text, JSON or a screenshot, and keeps a timed log. You can open an exported setup on another computer.
@@ -66,7 +71,7 @@ Active cables that the system cannot see can be marked by hand, so they count to
 orange is above a recommendation or reconnected, purple is above a maximum or a reported fault, red is a
 device that has gone missing, and grey means there is not enough information to judge.
 
-A PDF report for the room, your company name and logo, and beta updates are Pro features that need unlocking.
+The tree, the checks and the tests are free. A PDF report for the room, your company name and logo, and beta updates are Pro features that need unlocking.
 
 ## Different guides, different philosophies
 
