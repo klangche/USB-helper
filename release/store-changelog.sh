@@ -25,9 +25,39 @@ if grep -qE '^\+.*<Package(Reference|Version) ' <<< "$packages"; then
   security+="Updated third-party components"$'\n'
 fi
 
-out=''
-if [ -n "$new" ]; then out+="NEW FEATURES"$'\n'"$new"$'\n'; fi
-if [ -n "$changed" ]; then out+="CHANGES"$'\n'"$changed"$'\n'; fi
-if [ -n "$security" ]; then out+="SECURITY AND PRIVACY"$'\n'"$security"; fi
-[ -n "$out" ] || out="Small fixes and improvements."
-printf '%s\n' "${out%$'\n'}"
+# Partner Center takes at most 1500 characters, and a pasted line break counts as two. If the lines do not all fit,
+# they are taken in turn from each section (security first) and the text says that there is more.
+more="And more small fixes and improvements."
+declare -A all=([new]=${new%$'\n'} [changed]=${changed%$'\n'} [security]=${security%$'\n'}) kept=([new]='' [changed]='' [security]='')
+
+render() {
+  local out='' key title
+  for key in new changed security; do
+    case $key in new) title="NEW FEATURES" ;; changed) title="CHANGES" ;; *) title="SECURITY AND PRIVACY" ;; esac
+    [ -z "${kept[$key]}" ] || out+="$title"$'\n'"${kept[$key]}"$'\n'
+  done
+  printf '%s' "${out%$'\n\n'}"
+}
+
+fits() {
+  local LC_ALL=C.UTF-8 text=$1 breaks
+  breaks=${text//[!$'\n']/}
+  [ $(( ${#text} + ${#breaks} )) -le 1500 ]
+}
+
+dropped=''
+for ((i = 1; ; i++)); do
+  any=''
+  for key in security new changed; do
+    line=$(sed -n "${i}p" <<< "${all[$key]}")
+    [ -n "$line" ] || continue
+    any=1 before=${kept[$key]}
+    kept[$key]+=$line$'\n'
+    fits "$(render)"$'\n\n'"$more" || { kept[$key]=$before; dropped=1; }
+  done
+  [ -n "$any" ] || break
+done
+
+out=$(render)
+[ -z "$dropped" ] || out+=$'\n\n'$more
+printf '%s\n' "${out:-Small fixes and improvements.}"

@@ -34,4 +34,12 @@ SECURITY AND PRIVACY
 Reports hide serial numbers
 Fixed a vulnerability
 Updated third-party components" "all sections"
+for i in $(seq 20 59); do printf 'Type: Fixed\nStore: A fairly long line about one more small fix, number %s\n' "$i" > changes/$i-long.md; done
+commit long
+long=$("$script" v1.0.0)
+[ $(( $(LC_ALL=C.UTF-8 wc -m <<< "$long") + $(wc -l <<< "$long") - 2 )) -le 1500 ] || { echo "FAIL: longer than 1500"; exit 1; }
+check "$(tail -n 1 <<< "$long")" "And more small fixes and improvements." "says there is more"
+for title in "NEW FEATURES" CHANGES "SECURITY AND PRIVACY"; do
+  grep -qx "$title" <<< "$long" || { echo "FAIL: section $title dropped"; exit 1; }
+done
 echo "store-changelog: ok"

@@ -133,3 +133,5 @@ short, plain line to its fragment: `Store: Camera and microphone tests`, or `Sto
 privacy point under Security and privacy. Internal work (CI, Controlroom, repository, screenshots) has none
 and stays out of the text.
 The text is plain lines with no bullet characters, under the three section headings.
+It is kept within Partner Center's 1500 characters: lines that do not fit are left out, and it then ends with
+"And more small fixes and improvements."
