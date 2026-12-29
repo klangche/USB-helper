@@ -205,7 +205,7 @@ jobs:
       # Shared code is tested on the Mac here, once, not on every pull request (release/needs-build.sh). A failure leaves
       # the beta without a dmg. A release was already tested by its pull request to main, which builds everything.
       - name: Test on the Mac
-        if: github.event_name == 'push' && github.ref_name == 'dev'
+        if: contains(needs.find-release.outputs.tag, '-beta.')
         run: |
           dotnet test --no-restore -c Release --blame-hang-timeout 5m
 
