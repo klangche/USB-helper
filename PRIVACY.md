@@ -14,7 +14,7 @@ The tests on the Tests tab use the camera or microphone only while a test is tic
 
 ## What is stored on your computer
 
-- **Settings** (`settings.json`): your choices, your company logo if you add one, and, if you unlock extra features with a code, the email address and code you typed.
+- **Settings** (`settings.json`): your choices, your company logo if you add one, and, that you took free Pro with the button, or, if you unlock with a code, the email address and code you typed. The free button sends nothing and needs no email.
 - **Your own files**: custom guides and the cache of source PDFs you opened.
 - **Log**: kept in memory, and copied to a `log` folder next to the settings while the app runs. It can contain device names, the company name and the licensed email. The copy is deleted when the app closes normally. After a crash, at most three copies are kept so the app can offer to include one in a report, until you answer that prompt.
 

@@ -21,7 +21,9 @@ public sealed class SettingsGroupsTests
     public void TheTabHasNoUpdateOrLicenseControlsOfItsOwn()
     {
         var text = Xaml("DesignShell.axaml").ToString();
-        Assert.DoesNotContain("Unlock", text, StringComparison.Ordinal);
+        // The one exception is the Export tab's free button while Export is locked.
+        Assert.DoesNotContain("UnlockCommand", text, StringComparison.Ordinal);
+        Assert.Single(Xaml("DesignShell.axaml").Descendants(), element => (string?)element.Attribute("Command") == "{Binding Unlock.GetProCommand}");
         Assert.DoesNotContain("MenuCheckForUpdates", text, StringComparison.Ordinal);
     }
 

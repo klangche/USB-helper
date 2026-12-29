@@ -30,6 +30,7 @@ public sealed class CodeEntitlements : IEntitlements
         this.settings = settings;
         FreeUnlock = freeUnlock;
         StorePro = settings.StoreProOwned;
+        FreePro = settings.FreeProOwned;
         if (settings.LicenceEmail is { } email && settings.LicenceCode is { } code)
         {
             features = UnlockCode.Verify(keys, email, code) ?? 0;
@@ -52,8 +53,11 @@ public sealed class CodeEntitlements : IEntitlements
     /// <summary>True once the Store said this user owns the add-on "USB-Helper Pro" (#724); saved, never locked again.</summary>
     public bool StorePro { get; private set; }
 
+    /// <summary>True once the free button gave Pro outside the Store; saved, never locked again.</summary>
+    public bool FreePro { get; private set; }
+
     public bool IsUnlocked(Feature feature) =>
-        FreeUnlock || (StorePro && feature == Feature.Pro) || (features & (int)feature) == (int)feature;
+        FreeUnlock || ((StorePro || FreePro) && feature == Feature.Pro) || (features & (int)feature) == (int)feature;
 
     /// <summary>The Store says the add-on is owned (#724): Pro unlocks and stays unlocked at every later start.</summary>
     public void StoreOwned()
@@ -62,6 +66,17 @@ public sealed class CodeEntitlements : IEntitlements
         {
             StorePro = true;
             settings.StoreProBought();
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>The free button outside the Store: Pro with no code, account or server.</summary>
+    public void TakeFreePro()
+    {
+        if (!FreePro)
+        {
+            FreePro = true;
+            settings.FreeProTaken();
             Changed?.Invoke(this, EventArgs.Empty);
         }
     }

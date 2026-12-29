@@ -365,7 +365,7 @@ name the computer by its network name instead. The developers can load
 `setup.json` in the tests as if the app had detected it, so a reported setup
 becomes a test case.
 
-The PDF report ("USB setup report") needs the unlock, a room name and a read
+The PDF report ("USB setup report") needs Pro, a room name and a read
 USB tree; the export popup says which is missing ("Enter a code to unlock PDF
 reports", "Enter a room name to export a PDF", "Wait until the USB tree is
 read"). The report covers all controllers, in this order:
@@ -770,8 +770,15 @@ one, "Later" keeps this window.
 
 ## Unlock
 
-An unlock code adds company branding, the PDF report and beta updates. Codes
-are given out by the project owner, each for one email address.
+Pro adds Export (PDF report, text, JSON and screenshots), company branding and
+beta updates. It is free for now. Click **Get USB-Helper Pro (free)** on the
+Export page or in the Unlock popup: no account, email or code. The Store version
+gets it from the Microsoft Store. Pro may cost money later; a computer that
+already has it keeps it (the choice is saved in the settings file). The button
+does not switch on beta updates; tick **Offer beta versions** for that.
+
+An unlock code from the project owner, each for one email address, also gives
+Pro, and puts the email on the PDF report.
 
 Click "Unlock..." in the top bar, or Help > Unlock..., enter the email and the
 code and click "Unlock". A code for another email is refused ("This code does

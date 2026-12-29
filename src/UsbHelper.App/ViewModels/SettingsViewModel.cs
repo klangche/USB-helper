@@ -468,6 +468,11 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>Saves that the Store add-on is owned (#724), for good; only <see cref="Licensing.CodeEntitlements"/> calls this.</summary>
     public void StoreProBought() => Change(current with { StoreProOwned = true });
 
+    public bool FreeProOwned => current.FreeProOwned;
+
+    /// <summary>Saves the free Pro, for good. Betas are not switched on by it: they stay a choice in the settings.</summary>
+    public void FreeProTaken() => Change(current with { FreeProOwned = true, OfferBetas = false });
+
     /// <summary>Called with each setting the user changes here, for the log and the aliveness strip (#714); set by the main view model.</summary>
     public Action<string>? Did { get; set; }
 
@@ -546,7 +551,7 @@ public sealed class SettingsViewModel : ObservableObject
     internal static bool Same(AppSettings a, AppSettings b) =>
         a.CheckForUpdatesAtStart == b.CheckForUpdatesAtStart && a.DownloadDatabaseUpdates == b.DownloadDatabaseUpdates && a.OfferBetas == b.OfferBetas
         && a.RememberCheckedProfiles == b.RememberCheckedProfiles && a.CompanyName == b.CompanyName
-        && a.LicenceEmail == b.LicenceEmail && a.LicenceCode == b.LicenceCode && a.StoreProOwned == b.StoreProOwned
+        && a.LicenceEmail == b.LicenceEmail && a.LicenceCode == b.LicenceCode && a.StoreProOwned == b.StoreProOwned && a.FreeProOwned == b.FreeProOwned
         && a.CheckedOperatingSystems.SequenceEqual(b.CheckedOperatingSystems) && a.CheckedComputers.SequenceEqual(b.CheckedComputers)
         && a.CheckedGuide == b.CheckedGuide && a.CustomConversionOffered == b.CustomConversionOffered
         && a.Theme == b.Theme && a.ColorMode == b.ColorMode

@@ -20,28 +20,43 @@ public sealed class UnlockViewModel : ObservableObject
         this.entitlements = entitlements;
         UnlockCommand = new RelayCommand(Unlock);
         RemoveCommand = new RelayCommand(Remove);
-        GetStoreProCommand = new RelayCommand(() => _ = GetStoreProAsync());
+        GetProCommand = new RelayCommand(GetPro);
         message = ShownMessage();
     }
 
-    /// <summary>The Store's add-on "USB-Helper Pro" (#724): set in the Store app only, so only there the popup offers it.</summary>
+    /// <summary>The Store's add-on "USB-Helper Pro" (#724): set in the Store app only, so there the free button asks the Store.</summary>
     public IStorePro? Store
     {
         get => store;
         set
         {
             store = value;
-            OnPropertyChanged(nameof(CanGetStorePro));
+            OnPropertyChanged(nameof(CanGetPro));
         }
     }
 
     /// <summary>The main window's native handle, for the Store's dialog.</summary>
     public Func<nint> Window { get; set; } = () => 0;
 
-    /// <summary>True in the Store app while Pro is locked: the popup shows "Get USB-Helper Pro (free)".</summary>
-    public bool CanGetStorePro => store != null && !FeaturesUnlocked;
+    /// <summary>True while Pro is locked: "Get USB-Helper Pro (free)" is shown.</summary>
+    public bool CanGetPro => !FeaturesUnlocked;
 
-    public RelayCommand GetStoreProCommand { get; }
+    /// <summary>The one free button: the Store's add-on in the Store app, else Pro at once.</summary>
+    public RelayCommand GetProCommand { get; }
+
+    private void GetPro()
+    {
+        if (store != null)
+        {
+            _ = GetStoreProAsync();
+            return;
+        }
+        entitlements.TakeFreePro();
+        Message = ShownMessage();
+        StateChanged();
+        Did?.Invoke(Strings.DidGotFreePro);
+        Unlocked?.Invoke(this, EventArgs.Empty);
+    }
 
     /// <summary>
     /// At start, in the background: unlocks Pro when the Store says the add-on is owned. Once owned it is saved and the
@@ -109,6 +124,7 @@ public sealed class UnlockViewModel : ObservableObject
     public string? UnlockedText =>
         entitlements.LicensedTo is { } licensedTo ? string.Format(CultureInfo.CurrentCulture, Strings.UnlockedFor, LicenceName.From(licensedTo))
         : entitlements.StorePro ? Strings.UnlockedByStore
+        : entitlements.FreePro ? Strings.UnlockedFree
         : FeaturesUnlocked ? Strings.UnlockFreeBeta
         : null;
 
@@ -172,13 +188,14 @@ public sealed class UnlockViewModel : ObservableObject
         OnPropertyChanged(nameof(FeaturesUnlocked));
         OnPropertyChanged(nameof(UnlockedText));
         OnPropertyChanged(nameof(MenuText));
-        OnPropertyChanged(nameof(CanGetStorePro));
+        OnPropertyChanged(nameof(CanGetPro));
     }
 
     // The popup names the full email (the status line shows the name only).
     private string? ShownMessage() =>
         entitlements.LicensedTo is { } licensedTo ? string.Format(CultureInfo.CurrentCulture, Strings.UnlockedFor, licensedTo)
         : entitlements.StorePro ? Strings.UnlockedByStore
+        : entitlements.FreePro ? Strings.UnlockedFree
         : entitlements.FreeUnlock ? Strings.UnlockFreeBeta
         : store != null || entitlements.CodesAvailable ? null
         : Strings.UnlockNotAvailable;

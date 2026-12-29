@@ -75,6 +75,9 @@ public sealed record AppSettings
     /// </summary>
     public bool StoreProOwned { get; set; }
 
+    /// <summary>Pro was taken with the free button outside the Store: kept for good, also once Pro has a price.</summary>
+    public bool FreeProOwned { get; set; }
+
     /// <summary>The person allowed the camera in the app's own question (the installed Windows app only).</summary>
     public bool CameraAllowed { get; set; }
 

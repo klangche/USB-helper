@@ -442,7 +442,18 @@ public sealed class MainViewModel : ObservableObject
             UserDid(Strings.DidCopyTree);
             Window?.CopyText(TreeWithHeader());
         }, () => Roots.Count > 0);
-        ExportSetupCommand = new RelayCommand(() => Window?.ExportSetup(), () => Roots.Count > 0);
+        // Export is Pro: while locked the command offers Pro instead.
+        ExportSetupCommand = new RelayCommand(() =>
+        {
+            if (Entitlements.IsUnlocked(Feature.Pro))
+            {
+                Window?.ExportSetup();
+            }
+            else
+            {
+                Window?.ShowUnlock();
+            }
+        }, () => Roots.Count > 0);
         ShowLogCommand = new RelayCommand(() => Window?.ShowLog());
         ShowTestsCommand = new RelayCommand(() => Window?.ShowTests());
         RefreshCommand = new RelayCommand(() => Window?.ConfirmRefresh(), () => !IsLoading && !IsViewing);

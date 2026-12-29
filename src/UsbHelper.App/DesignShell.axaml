@@ -267,7 +267,12 @@
           </Grid.ColumnDefinitions>
           <StackPanel Spacing="8">
             <!-- The form has its own 16 px inside; pages have 12. -->
-            <ContentControl x:Name="ExportHost" HorizontalContentAlignment="Stretch" Margin="-4,-4,0,0" />
+            <!-- Export is Pro: while locked, only the free button. -->
+            <StackPanel x:Name="ExportLocked" Spacing="10" Margin="12" IsVisible="{Binding !Unlock.FeaturesUnlocked}">
+              <TextBlock Text="{x:Static res:Strings.ExportLockedText}" TextWrapping="Wrap" />
+              <Button Content="{x:Static res:Strings.UnlockGetStorePro}" Command="{Binding Unlock.GetProCommand}" />
+            </StackPanel>
+            <ContentControl x:Name="ExportHost" HorizontalContentAlignment="Stretch" Margin="-4,-4,0,0" IsVisible="{Binding Unlock.FeaturesUnlocked}" />
             <TextBlock x:Name="ExportResultLine" TextWrapping="Wrap" Margin="12,0" />
             <!-- Only after the hidden frame overlay has measured something (#1209). -->
             <TextBlock x:Name="FramesSummary" TextWrapping="Wrap" Margin="12,0" IsVisible="False" />

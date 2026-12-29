@@ -320,7 +320,7 @@ public sealed class UpdateViewModel(
         if (!settings.BetasOffered && result.Betas.Count > 0)
         {
             result = result with { Betas = [] };
-            log.Add(settings.BetasUnlocked ? "Betas are off in the settings: the beta is not offered" : "Beta updates need an unlock code: the beta is not offered");
+            log.Add(settings.BetasUnlocked ? "Betas are off in the settings: the beta is not offered" : "Beta updates need Pro: the beta is not offered");
         }
         var newer = result.Stable != null || result.Betas.Count > 0;
         // The strip always says how the check ended, also at start and when nothing is shown.
