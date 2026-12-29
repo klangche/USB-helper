@@ -1,0 +1,35 @@
+USB tree viewer and USB topology checker for meeting rooms, docks and desks.
+
+A camera that drops out, or a dock that works on one laptop and not on the next, is often a matter of how many USB hubs sit in the way. Some are hidden inside docks, video bars and displays.
+
+USB-Helper shows every USB hub, dock, device and display as a live USB tree, with the USB tiers and the number of hubs in front of each device. It checks the setup against the limits of the operating system, the processor and the guide you choose, and shows what is within limits and what is not.
+
+WHAT IT DOES
+• Live USB tree that follows what you plug in and out
+• Marks what is over a limit, and the path back to the computer
+• Simulates other computers, to see how the same setup would do on another laptop
+• Can leave this computer out and judge by operating system and chip only
+• Tests cameras, microphones and speakers, with live preview and a longer duration test
+• Explains USB names, plugs, cables, USB4 and power on a USB standards page, with sources
+• Exports as text, JSON or a screenshot, and opens an exported setup on another computer
+
+MADE FOR
+Troubleshooting USB-C docks, hubs, active cables, cameras, audio and displays in meeting rooms and BYOD/BYOM setups (bring your own device / bring your own meeting).
+
+DIFFERENT GUIDES, SAME SETUP
+Manufacturers build different products and give different advice. Compare your setup with USB-Helper's own guide or with public guides from Ochno and Lightware. Every manufacturer guide links to its source.
+
+PRIVATE BY DESIGN
+No account, no advertising and no telemetry. The app goes online to check for updates and to fetch database files, and sends no personal data. Camera and microphone are used only for the tests.
+
+FREE TO USE
+The tree, the checks and the tests are free. A PDF report for the room and your own company name and logo are Pro features that need unlocking.
+
+GOOD TO KNOW
+USB-Helper shows what Windows reports. Cables that Windows cannot see can be marked by hand. The app does not change your drivers. The one setting it can change is the speaker volume, when you move the slider on the Tests page.
+
+Also available for macOS, and for Linux as a beta, on the project's GitHub page.
+
+Created and developed by Klangche.
+
+Company and product names belong to their owners. No endorsement or affiliation is implied.
