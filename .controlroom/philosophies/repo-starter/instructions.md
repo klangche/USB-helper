@@ -36,8 +36,8 @@ Controlroom README):
    pull request description.
 2. New repository: write `README.md` about the project (section 10).
    Existing repository: leave its README and code as they are.
-3. After the merge, create `dev` if it is missing, and make it the default
-   branch (owner action). All section 6 labels must exist; skip ones
+3. After the merge, create `dev` from `main` if it is missing. `main` stays
+   the default branch (never switch it to `dev`). All section 6 labels must exist; skip ones
    that do. The agent creates the missing ones if its tools can, and
    the labels workflow (`.github/workflows/labels.yml`) creates them on
    every push to `main`/`dev`. Neither worked: tell the owner to run the
@@ -145,21 +145,26 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
   `Blocked by #<issue>` stands (remove it when that issue closes). A
   label is missing: create the item anyway, tell the owner which label
   is missing, and apply it once it exists.
-- Branches: `main` holds only tested releases. `dev` is the beta channel
-  and the default branch. Branch from latest `dev`: `feat/`, `fix/`,
+- Branches: `main` holds only tested releases and is the default branch.
+  `dev` is the beta channel. Branch from latest `dev`: `feat/`, `fix/`,
   `docs/` or `debug/`, then issue number and slug (`feat/12-login`).
-  Pull requests target `dev`. The owner squash merges.
+  Pull requests target `dev`. The owner squash merges. `dev` is protected
+  and never deleted. If it is missing (for example after a release), create
+  it again from `main`, but only in a repository whose Project section names
+  `dev` as the integration branch.
 - `dev` to `main`: one pull request, merge commit (not squash).
 - Hotfix: branch from `main`, pull request to `main`; the owner closes
   the issue and merges `main` into `dev` after.
 - Several agents: take only an open step with no claim, no linked pull
   request and no open `Blocked by #<issue>`. Claim it with a comment, then
   re-read the issue: the earliest claim wins, the other agent picks another
-  step. Push the branch, open a draft pull request. Draft means in
-  progress; ready for review means built and checked.
+  step. The claim comment is what marks the step as taken. Push the
+  branch and open the pull request ready, never draft; many checks only
+  start once it is open. Tell the owner to merge only when the mandatory
+  checks are green.
 - Keep the branch up to date by merging its target into it. No rebase: that
-  needs a force push. Free of conflicts, and CI green if the project has CI,
-  before review.
+  needs a force push. Free of conflicts before handoff, and CI green before
+  the owner merges.
 - Roles: Planner (plan issue), Builder (one step), Reviewer (a different
   agent instance; see `.claude/agents/code-reviewer.md`). A rejected review
   is normal: push the fixes as new commits to the same branch.
@@ -180,7 +185,7 @@ Plan, then steps. Everything in GitHub, nothing in extra files.
 - No access to issues: put the plan and its checklist in the pull request
   description instead.
 - Never merge. Never approve your own pull request. Never push to `main`
-  or `dev` (except creating `dev` in Setup). Never change repository
+  or `dev` (except creating or re-creating `dev` from `main`). Never change repository
   settings, rulesets, label definitions or secrets (except creating
   missing labels in Setup or Update); applying labels is required. If you pushed to
   `main`/`dev` by mistake, stop and tell the owner. No force push.
