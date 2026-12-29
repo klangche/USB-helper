@@ -8,7 +8,7 @@
 **USB tree viewer and USB topology checker.**<br>
 See what is really between a computer and its USB devices.<br>
 For Windows, macOS and Linux (beta).<br>
-Created and developed by Linus Klang.
+Created and developed by Klangche.
 
 [![Latest release](https://img.shields.io/github/v/release/klangche/USB-helper?sort=semver&display_name=tag&label=release&color=2ea44f)](https://github.com/klangche/USB-helper/releases/latest)
 [![Latest beta](https://img.shields.io/github/v/release/klangche/USB-helper?include_prereleases&sort=semver&display_name=tag&label=beta&color=8957e5)](https://github.com/klangche/USB-helper/releases)
