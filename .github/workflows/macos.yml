@@ -249,6 +249,14 @@ jobs:
           TAG: ${{ needs.find-release.outputs.tag }}
         run: gh release upload "$TAG" package/usb-helper-*-macos-universal.dmg package/usb-helper-*-macos-universal.dmg.sha256 --clobber
 
+      # The app reads the releases from a file, not GitHub's API (#1404). Hourly downloads.yml catches a miss.
+      - name: Update the version list
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: release/version-list.sh
+
   dmg-screenshots:
     needs: dmg
     if: ${{ !cancelled() && github.event_name == 'push' && needs.dmg.result != 'skipped' }}

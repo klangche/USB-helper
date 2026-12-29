@@ -28,3 +28,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: release/downloads-update.sh
+
+      # The app reads the releases from a file, not GitHub's API (#1404). This hourly run catches a miss.
+      - name: Update the version list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: release/version-list.sh

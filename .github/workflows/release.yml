@@ -505,6 +505,14 @@ jobs:
           { cat release/linux/beta-notes.md; gh release view "$TAG" --json body --jq .body; } > notes.md
           gh release edit "$TAG" --notes-file notes.md
 
+      # The app reads the releases from a file, not GitHub's API (#1404). Hourly downloads.yml catches a miss.
+      - name: Update the version list
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: release/version-list.sh
+
 
   # A stable release replaces its betas: delete every beta release at or below this version (release/old-betas.sh),
   # with its files. The git tags stay, so history and changelog links still work. Stable releases and betas of a later
@@ -546,6 +554,14 @@ jobs:
             gh api -X DELETE "repos/$GH_REPO/releases/$id"
             echo "Deleted release $tag (tag kept)"
           done <<< "$betas"
+
+      # The app reads the releases from a file, not GitHub's API (#1404). Hourly downloads.yml catches a miss.
+      - name: Update the version list
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: release/version-list.sh
 
   # Reminds the owner to submit the stable release's MSIX to the Microsoft Store by hand (#536): opens an issue assigned to
   # the owner (GitHub mails them) with the link to this run, where the `msix` artifact is. Only a push to main (a stable

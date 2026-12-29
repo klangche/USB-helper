@@ -44,6 +44,10 @@ public sealed class GitHubLimitTests : IDisposable
 
         http.Requests.Clear();
         await Content(http).CheckAsync();
+        Assert.Empty(http.Requests); // within the hour an automatic check asks nothing
+
+        AnHourPasses("checked.txt");
+        await Content(http).CheckAsync();
 
         Assert.Equal([DatabaseCheck.HeadUrl], http.Requests.Select(uri => uri.ToString()));
     }
@@ -58,7 +62,7 @@ public sealed class GitHubLimitTests : IDisposable
         http.Requests.Clear();
 
         head = newCommit ? new string('b', 40) : head;
-        await Content(http, newCommit ? "x" : "lost").CheckAsync();
+        await Content(http, newCommit ? "x" : "lost").CheckAsync(asked: newCommit); // a lost cache does not wait
 
         Assert.Equal(3, http.Requests.Count);
     }
@@ -105,16 +109,53 @@ public sealed class GitHubLimitTests : IDisposable
     {
         var stable = """{"tag_name":"v1.0.0","draft":false,"prerelease":false,"assets":[]}""";
         var listed = stable;
-        var http = new FakeHttp((request, _) => Task.FromResult(Json(request.RequestUri!.ToString() == UpdateCheck.LatestUrl ? stable : $"[{listed}]")));
+        // No version file, so the API is asked.
+        var http = new FakeHttp((request, _) => Task.FromResult(request.RequestUri!.ToString() == UpdateCheck.VersionsUrl
+            ? new HttpResponseMessage(HttpStatusCode.NotFound)
+            : Json(request.RequestUri!.ToString() == UpdateCheck.LatestUrl ? stable : $"[{listed}]")));
 
         await UpdateCheck.FindAsync(http.Client(), "1.0.0", TimeSpan.FromSeconds(60));
-        Assert.Equal([UpdateCheck.ReleasesUrl], http.Requests.Select(uri => uri.ToString()));
+        Assert.Equal([UpdateCheck.VersionsUrl, UpdateCheck.ReleasesUrl], http.Requests.Select(uri => uri.ToString()));
 
         listed = """{"tag_name":"v1.1.0-beta.1","draft":false,"prerelease":true,"assets":[]}""";
         http.Requests.Clear();
         await UpdateCheck.FindAsync(http.Client(), "1.0.0", TimeSpan.FromSeconds(60));
-        Assert.Equal([UpdateCheck.ReleasesUrl, UpdateCheck.LatestUrl], http.Requests.Select(uri => uri.ToString()));
+        Assert.Equal([UpdateCheck.VersionsUrl, UpdateCheck.ReleasesUrl, UpdateCheck.LatestUrl], http.Requests.Select(uri => uri.ToString()));
     }
+
+    [Fact]
+    public async Task TheVersionFileNeedsNoApiAndIsReusedForAnHour()
+    {
+        var release = """{"tag_name":"v1.1.0","draft":false,"prerelease":false,"assets":[{"name":"usb-helper-1.1.0-windows-x64.zip","browser_download_url":"https://github.com/klangche/USB-helper/releases/download/v1.1.0/a.zip"},{"name":"usb-helper-1.1.0-windows-x64.zip.sha256","browser_download_url":"https://github.com/klangche/USB-helper/releases/download/v1.1.0/a.zip.sha256"}]}""";
+        var http = new FakeHttp((_, _) => Task.FromResult(Json($"[{release}]")));
+        var saved = Path.Combine(folder, "releases-checked.json");
+        Task<UpdateCheckResult> Find(bool useSaved) =>
+            UpdateCheck.FindAsync(http.Client(), "1.0.0", TimeSpan.FromSeconds(60), saved: saved, useSaved: useSaved);
+
+        Assert.Equal("1.1.0", (await Find(useSaved: true)).Stable?.Version);
+        Assert.Equal("1.1.0", (await Find(useSaved: true)).Stable?.Version); // the saved answer
+        Assert.Equal([UpdateCheck.VersionsUrl], http.Requests.Select(uri => uri.ToString()));
+
+        await Find(useSaved: false); // "Check for updates"
+        AnHourPasses("releases-checked.json");
+        await Find(useSaved: true);
+        Assert.Equal(3, http.Requests.Count);
+    }
+
+    [Fact]
+    public async Task AVersionFileNamingAnotherAddressIsNotUsed()
+    {
+        var http = new FakeHttp((request, _) => Task.FromResult(Json(request.RequestUri!.ToString() == UpdateCheck.VersionsUrl
+            ? """[{"tag_name":"v9.0.0","draft":false,"prerelease":false,"assets":[{"name":"a","browser_download_url":"https://example.invalid/a"}]}]"""
+            : """[{"tag_name":"v1.0.0","draft":false,"prerelease":false,"assets":[]}]""")));
+
+        await UpdateCheck.FindAsync(http.Client(), "1.0.0", TimeSpan.FromSeconds(60));
+
+        Assert.Equal([UpdateCheck.VersionsUrl, UpdateCheck.ReleasesUrl], http.Requests.Select(uri => uri.ToString()));
+    }
+
+    private void AnHourPasses(string file) =>
+        File.SetLastWriteTimeUtc(Path.Combine(folder, file), DateTime.UtcNow - UpdateCheck.CheckInterval - TimeSpan.FromMinutes(1));
 
     [Fact]
     public async Task RefreshDoesNotAskForANewAppAgainWithin15Minutes()

@@ -44,9 +44,13 @@ public sealed record AppSettings
 
     public const string ProAvUsage = "ProAv";
 
+    public const string MixedUsage = "Mixed";
+
     /// <summary>
     /// How the app is used, chosen in the welcome popup: <see cref="PersonalUsage"/> starts with only this computer,
-    /// measured; <see cref="ProAvUsage"/> with the Windows and Mac systems. Null until chosen.
+    /// measured; <see cref="ProAvUsage"/> with the Windows and Mac systems a guest usually brings;
+    /// <see cref="MixedUsage"/> with this computer measured and every
+    /// Windows Intel, Windows AMD and Mac system. Null until chosen.
     /// </summary>
     public string? Usage { get; set; }
 

@@ -15,7 +15,7 @@ Closes #
 Target: the integration branch from `## Project`. First line `Merge order: N of M` (1 merges first; required when other PRs are open). Write `after #N` for every PR that must merge first (checked by `merge-order`): 
 
 ## Checklist
-- [ ] Targets the integration branch, rebased, no conflicts
+- [ ] Targets the integration branch, target merged in (no rebase), no conflicts
 - [ ] Mandatory checks green
 - [ ] `changes/` fragment added (declares the bump; the version is set after merge, never edited here)
 - [ ] One change only

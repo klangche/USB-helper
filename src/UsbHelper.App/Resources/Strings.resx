@@ -2987,17 +2987,11 @@ This version keeps running.</value>
   <data name="SettingsWelcome" xml:space="preserve">
     <value>Welcome guide</value>
   </data>
-  <data name="WelcomeOwn" xml:space="preserve">
-    <value>Your setup</value>
+  <data name="WelcomeMixed" xml:space="preserve">
+    <value>Mixed Personal &amp; Pro AV</value>
   </data>
-  <data name="WelcomeOwnText" xml:space="preserve">
-    <value>Chosen now. Click to keep it as it is.</value>
-  </data>
-  <data name="WelcomeOwnNothing" xml:space="preserve">
-    <value>Nothing is ticked.</value>
-  </data>
-  <data name="WelcomeOwnMore" xml:space="preserve">
-    <value> and {0} more</value>
+  <data name="WelcomeMixedText" xml:space="preserve">
+    <value>Measures this computer and also judges against Mac M-series, Mac Intel, Windows Intel and Windows AMD. ARM and Linux stay off; tick them if you need them.</value>
   </data>
   <data name="ExitTestsTitle" xml:space="preserve">
     <value>Exit tests?</value>
