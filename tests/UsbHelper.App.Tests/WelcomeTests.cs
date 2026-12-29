@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Interactivity;
@@ -26,6 +27,8 @@ public class WelcomeTests
         [.. viewModel.OperatingSystems.Concat(viewModel.Computers).Where(option => option.IsChecked).Select(option => option.Profile.Id).Order()];
 
     private static readonly string[] ProAvSystems = ["macos-apple-silicon", "windows-amd", "windows-intel"];
+
+    private static readonly string[] MixedSystems = ["macos-apple-silicon", "macos-intel", "windows-amd", "windows-intel"];
 
     [Fact]
     public void TheFirstStartMeasuresThisComputerOnlyAndClosingThePopupKeepsIt()
@@ -66,28 +69,51 @@ public class WelcomeTests
         Assert.True(next.IncludeThisComputer);
         Assert.Empty(Ticked(next));
 
-        // The third card shows only for a setup that is neither starting point.
-        Assert.Null(next.OwnSetup);
-        next.ChooseUsage(AppSettings.ProAvUsage);
-        Assert.Null(next.OwnSetup);
-        next.IncludeThisComputer = true;
-        Assert.StartsWith("This computer, ", next.OwnSetup, StringComparison.Ordinal);
-
-        // Its card, like closing the popup, gives no answer: nothing changes.
-        var own = Ticked(next);
-        next.ChooseUsage(null);
+        // Mixed: this computer measured and every Windows and Mac system, also at the next start.
+        next.ChooseUsage(AppSettings.MixedUsage);
         Assert.True(next.IncludeThisComputer);
-        Assert.Equal(own, Ticked(next));
+        Assert.Equal(MixedSystems, Ticked(next));
+        Assert.Equal(AppSettings.MixedUsage, next.StartingPoint);
+        next = Loaded(settings, firstStart: false);
+        Assert.True(next.IncludeThisComputer);
+        Assert.Equal(MixedSystems, Ticked(next));
 
-        // Either picture leads out of it, also from a simulated computer.
+        // A choice also unticks a simulated computer.
         next.Computers[0].IsChecked = true;
-        next.ChooseUsage(AppSettings.ProAvUsage);
-        Assert.Null(next.OwnSetup);
+        Assert.Null(next.StartingPoint);
         next.ChooseUsage(AppSettings.PersonalUsage);
+        Assert.Empty(Ticked(next));
 
         // Closed from Settings: nothing changes.
         next.ChooseUsage(null);
         Assert.Equal(AppSettings.PersonalUsage, settings.Usage);
+    }
+
+    [Fact]
+    public async Task TheButtonPicturesLineUpAcrossTheCards()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(async () =>
+        {
+            var window = new MainWindow { DataContext = Loaded(new SettingsViewModel(), firstStart: false), Width = 1280, Height = 800 };
+            window.Show();
+            var shown = window.ShowWelcome();
+            Dispatcher.UIThread.RunJobs();
+            var dialog = window.Dialogs.GetVisualDescendants().OfType<WelcomeWindow>().Last();
+            window.UpdateLayout();
+
+            // Each kind of button picture stands at one height, also next to a card with a longer text.
+            var tops = dialog.GetVisualDescendants().OfType<Border>().Where(border => border.Classes.Contains("preview"))
+                .GroupBy(Grid.GetRow, border => Math.Round(border.TranslatePoint(default, dialog)!.Value.Y)).ToList();
+            Assert.Equal(2, tops.Count);
+            Assert.All(tops, row => Assert.Single(row.Distinct()));
+
+            dialog.Close();
+            Dispatcher.UIThread.RunJobs();
+            await shown;
+            window.Close();
+            return true;
+        }, CancellationToken.None);
     }
 
     [Fact]
@@ -132,15 +158,12 @@ public class WelcomeTests
             viewModel.ChooseUsage(AppSettings.ProAvUsage);
             Assert.Equal(["ProAvButton"], await Outlined());
 
-            // Any change of the user's own moves the outline to Your setup.
-            viewModel.IncludeThisComputer = true;
-            Assert.Equal(["OwnButton"], await Outlined());
-            viewModel.ChooseUsage(AppSettings.PersonalUsage);
-            viewModel.OperatingSystems[0].IsChecked = true;
-            Assert.Equal(["OwnButton"], await Outlined());
-            viewModel.ChooseUsage(AppSettings.PersonalUsage);
-            viewModel.Computers[0].IsChecked = true;
-            Assert.Equal(["OwnButton"], await Outlined());
+            viewModel.ChooseUsage(AppSettings.MixedUsage);
+            Assert.Equal(["MixedButton"], await Outlined());
+
+            // Ticks of the user's own match no card.
+            viewModel.IncludeThisComputer = false;
+            Assert.Empty(await Outlined());
             window.Close();
             return true;
         }, CancellationToken.None);
@@ -167,7 +190,7 @@ public class WelcomeTests
                 await shown;
                 Assert.Equal(usage, settings.Usage);
             }
-            // A card, also the one that changes nothing, goes back to Setup and bounces the status panel; closing does not.
+            // A card goes back to Setup and bounces the status panel; closing does not.
             var shell = window.GetVisualDescendants().OfType<DesignShell>().Single();
             var tabs = shell.FindControl<TabControl>("Tabs")!;
             var rail = shell.FindControl<Border>("StatusRail")!;
@@ -175,7 +198,7 @@ public class WelcomeTests
             await Task.Delay(1500); // The bounce at the start is over.
             var widest = 0d;
             rail.PropertyChanged += (_, e) => widest = e.Property == Layoutable.WidthProperty ? Math.Max(widest, rail.Width) : widest;
-            foreach (var (button, goesToSetup) in new (string?, bool)[] { (null, false), ("OwnButton", true), ("ProAvButton", true) })
+            foreach (var (button, goesToSetup) in new (string?, bool)[] { (null, false), ("MixedButton", true), ("ProAvButton", true) })
             {
                 Assert.True(shell.ShowTab("Settings"));
                 Thread.Sleep(500); // Any earlier bounce is over.
