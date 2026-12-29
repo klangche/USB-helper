@@ -40,6 +40,13 @@ the one before, so you know where to test. A newer push to a pull request stops
 the older one's runs. When GitHub has no free Mac or other runner it gives up after about 15 minutes, and
 `retry-no-runner.yml` queues the job again after one minute (it works from `main` only).
 
+Report files (for maintainers). The Actions secret `USBH_REPORT_KEY` (a base64
+32-byte key, made by "Report key: New" in the private keygen repository) is
+built into beta and release builds, which then encrypt report and export files
+(`ReportSeal.cs`). Builds without it write readable files and cannot open
+encrypted ones. To read a report somebody sent:
+`python3 tools/open-report.py <file> <report-key.txt>`. Never commit the key here.
+
 Unlock codes (for maintainers). The keys that check unlock codes are Actions
 secrets named `USBH_LICENCE_KEY_<id>` (a base64 32-byte key each; ids 0 to 15
 are read, the workflows pass 0 and 1). The `GenerateLicenceKeys` target in

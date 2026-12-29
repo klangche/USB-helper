@@ -20,7 +20,7 @@
       <CheckBox Content="{Binding PdfLabel}" IsChecked="{Binding IncludePdf}" IsEnabled="{Binding PdfAvailable}"
                 ToolTip.Tip="{Binding PdfTip}" ToolTip.ShowOnDisabled="True" />
       <CheckBox Content="{x:Static res:Strings.ExportPartTree}" IsChecked="{Binding IncludeTree}" />
-      <CheckBox Content="{x:Static res:Strings.ExportPartSetup}" IsChecked="{Binding IncludeSetup}" />
+      <CheckBox Content="{Binding SetupLabel}" IsChecked="{Binding IncludeSetup}" ToolTip.Tip="{Binding SetupTip}" />
       <CheckBox Content="{x:Static res:Strings.ExportPartScreenshot}" IsChecked="{Binding IncludeScreenshot}" />
       <CheckBox Content="{x:Static res:Strings.ExportPartStandards}" IsChecked="{Binding IncludeStandards}" />
     </StackPanel>

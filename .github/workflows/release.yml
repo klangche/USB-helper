@@ -140,6 +140,15 @@ jobs:
       # keyId 0 codes. Key 1 goes to betas and releases.
       # The free-unlock switch (#238, #254) follows the key 0 guard: the Actions variable USBH_FREE_UNLOCK=true unlocks
       # the extra features for everyone in a beta only; stable releases from main and pull request builds never get it.
+      # Without the report key the app still works, but writes report and export files readable.
+      - name: Check the report key
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          HAS_KEY: ${{ secrets.USBH_REPORT_KEY != '' }}
+        run: |
+          [ "$HAS_KEY" = "true" ] || echo "::warning::The secret USBH_REPORT_KEY is missing, so this build writes report and export files unencrypted."
+
       - name: Publish app
         run: >-
           dotnet publish src/UsbHelper.App --no-restore -c Release -f net10.0-windows10.0.19041.0 -r win-x64 --self-contained
@@ -148,6 +157,7 @@ jobs:
         env:
           USBH_LICENCE_KEY_0: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev' && secrets.USBH_LICENCE_KEY_0 || '' }}
           USBH_LICENCE_KEY_1: ${{ github.event_name == 'push' && secrets.USBH_LICENCE_KEY_1 || '' }}
+          USBH_REPORT_KEY: ${{ github.event_name == 'push' && secrets.USBH_REPORT_KEY || '' }}
           USBH_FREE_UNLOCK: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev' && vars.USBH_FREE_UNLOCK || '' }}
 
       # USB-helper.exe (#130): NativeAOT, so it starts app\UsbHelper.exe within milliseconds and needs no .NET runtime.

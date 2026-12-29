@@ -42,6 +42,9 @@ public sealed class ReportOptions : ObservableObject
     /// <summary>The notes box's hint: for a machine, what it does that the standard limits do not allow (a problem machine is the main reason to report one).</summary>
     public string NotesHint => Kind == ReportKind.NewMachine ? Strings.ReportNotesHintMachine : Strings.ReportNotesHint;
 
+    /// <summary>What the saved file holds, and that it is encrypted when this build has the key.</summary>
+    public string Includes => ReportKey.Value == null ? Strings.ReportIncludes : Strings.ReportIncludesEncrypted;
+
     public ReportKind Kind => (ReportKind)kindIndex;
 
     public string Title

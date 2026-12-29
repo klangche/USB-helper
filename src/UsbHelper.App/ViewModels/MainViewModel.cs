@@ -1029,6 +1029,7 @@ public sealed class MainViewModel : ObservableObject
         SetupFile setup;
         try
         {
+            json = ReportSeal.Open(json, ReportFileKey);
             setup = SetupFile.FromJson(json);
         }
         catch (Exception e) when (e is System.Text.Json.JsonException or NotSupportedException or ArgumentException or InvalidOperationException or KeyNotFoundException or FormatException)
@@ -1158,14 +1159,14 @@ public sealed class MainViewModel : ObservableObject
         }
         try
         {
-            var other = SetupFile.FromJson(json);
+            var other = SetupFile.FromJson(ReportSeal.Open(json, ReportFileKey));
             var differences = SetupComparison.Differences(database, Setup(DateOnly.FromDateTime(DateTime.Now), AppVersion.Current), Strings.CompareSetupThis, other, fileName);
             log.Add($"Setup compared with {fileName}: {(differences.Count == 0 ? "identical" : $"{differences.Count} difference(s)")}");
             return differences.Count == 0
                 ? string.Format(CultureInfo.CurrentCulture, Strings.CompareSetupIdentical, fileName)
                 : string.Format(CultureInfo.CurrentCulture, Strings.CompareSetupDiffers, fileName, differences.Count, string.Join('\n', differences));
         }
-        catch (Exception e) when (e is System.Text.Json.JsonException or NotSupportedException or ArgumentException or InvalidOperationException or KeyNotFoundException)
+        catch (Exception e) when (e is System.Text.Json.JsonException or NotSupportedException or ArgumentException or InvalidOperationException or KeyNotFoundException or FormatException)
         {
             return e.Message;
         }
@@ -1808,6 +1809,9 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>File > Submit bug or request: the report popup with the type "A bug".</summary>
     public RelayCommand SubmitBugCommand { get; }
 
+    /// <summary>The key report and export files are encrypted with; null writes them readable. Tests set it.</summary>
+    internal byte[]? ReportFileKey { get; set; } = ReportKey.Value;
+
     /// <summary>
     /// The report: one JSON file (owner 2026-12-17) with the type, title and notes, versions, this computer's model and chip,
     /// its profile, the proof, the setup, the tree and the log. Personal data is left out, because a report goes public on
@@ -1852,7 +1856,8 @@ public sealed class MainViewModel : ObservableObject
             // (DiagnosticsDump: serial numbers and user names are already out); null when it could not be read.
             ["diagnostics"] = (diagnostics ?? viewedDiagnostics) is { } dump ? System.Text.Json.Nodes.JsonNode.Parse(dump) : null,
         };
-        output.Write(Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(report, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })));
+        var json = Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(report, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+        output.Write(ReportFileKey == null ? json : ReportSeal.Seal(json, ReportFileKey));
     }
 
     // The licence email is in the PDF only (owner 2026-12-17): an exported log leaves it out.
@@ -2078,7 +2083,9 @@ public sealed class MainViewModel : ObservableObject
             WriteReportJson(json, "export", "", "", created, appVersion: version, diagnostics: diagnostics);
             files.Add(("setup.json", json.ToArray()));
         }
-        if (parts.HasFlag(ExportParts.Tree) && !inSetup)
+        // Encrypted, the tree and log inside cannot be read, so a ticked one is also written on its own.
+        var inside = inSetup && ReportFileKey == null;
+        if (parts.HasFlag(ExportParts.Tree) && !inside)
         {
             files.Add(("tree.txt", Encoding.UTF8.GetBytes(TreeWithHeader())));
         }
@@ -2086,7 +2093,7 @@ public sealed class MainViewModel : ObservableObject
         {
             files.Add(("screenshot.png", screenshot));
         }
-        if (parts.HasFlag(ExportParts.Log) && !inSetup)
+        if (parts.HasFlag(ExportParts.Log) && !inside)
         {
             files.Add(("log.txt", Encoding.UTF8.GetBytes(WithoutEmail(viewedLog ?? log.Export()))));
         }
