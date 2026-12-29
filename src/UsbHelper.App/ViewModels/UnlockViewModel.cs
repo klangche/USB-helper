@@ -28,7 +28,7 @@ public sealed class UnlockViewModel : ObservableObject
         message = ShownMessage();
     }
 
-    /// <summary>The Store's add-on "USB-Helper Pro" (#724): set in the Store app only, so only there the popup offers it.</summary>
+    /// <summary>The Store's add-on "USB-Helper Pro" (#724): set in the Store app only, so only there is it offered.</summary>
     public IStorePro? Store
     {
         get => store;
@@ -108,9 +108,6 @@ public sealed class UnlockViewModel : ObservableObject
             // The popup was closed or opened again.
         }
     }
-
-    /// <summary>Stops a sign-in that is waiting; called when the popup closes.</summary>
-    public void CancelSignIn() => signingIn?.Cancel();
 
     /// <summary>At start, in the background: locks a code the maintainer has retired. Offline, the saved list holds.</summary>
     public async Task CheckRetiredAsync()
@@ -212,7 +209,6 @@ public sealed class UnlockViewModel : ObservableObject
     /// <summary>Empties the fields and forgets an earlier refusal; called each time the popup opens.</summary>
     public void Reset()
     {
-        CancelSignIn();
         Email = "";
         Code = "";
         Message = ShownMessage();

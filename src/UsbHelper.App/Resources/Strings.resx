@@ -3008,9 +3008,6 @@ This version keeps running.</value>
   <data name="ExitTestsExit" xml:space="preserve">
     <value>Exit tests</value>
   </data>
-  <data name="ExportLockedText" xml:space="preserve">
-    <value>Export is part of USB-Helper Pro. It is free for now.</value>
-  </data>
   <data name="UnlockWhyGitHub" xml:space="preserve">
     <value>Pro is free with a GitHub account, so each Pro belongs to a real person. Your username and verified email are saved; the privacy policy says how to have them removed.</value>
   </data>
@@ -3025,5 +3022,11 @@ This version keeps running.</value>
   </data>
   <data name="UnlockSignInFailed" xml:space="preserve">
     <value>The sign-in did not finish. Check the connection and that your GitHub account has a verified email, then try again.</value>
+  </data>
+  <data name="ProBadge" xml:space="preserve">
+    <value>Pro</value>
+  </data>
+  <data name="UnlockHaveCode" xml:space="preserve">
+    <value>I have a code...</value>
   </data>
 </root>

@@ -45,7 +45,7 @@ see where a number comes from.
 ## Two ways to write it
 
 - **The wizard (easiest).** It needs Pro, which is free for now: get it
-  in Help > Unlock... Then pick **Custom** in "USB
+  in Settings Then pick **Custom** in "USB
   philosophy", click **Wizard...**, and choose **A manufacturer's philosophy**.
   It asks one question at a time, lists what is still missing, checks the file
   as the database will, and **Export...** saves it.

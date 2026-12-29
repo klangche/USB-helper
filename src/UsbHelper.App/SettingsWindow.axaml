@@ -109,13 +109,23 @@
         <CheckBox Classes="chip" Content="{x:Static res:Strings.SettingsRememberProfiles}" IsChecked="{Binding RememberCheckedProfiles}" />
       </WrapPanel>
     </StackPanel>
-    <StackPanel Spacing="10">
+    <StackPanel x:Name="ProGroup" Spacing="10">
       <TextBlock Classes="group" Text="{x:Static res:Strings.SettingsLockedTitle}" />
       <!-- Pro features (#234): shown but disabled while locked; the one licence button (#238) unlocks them. Stored choices are kept. -->
       <StackPanel x:Name="LockedFeatures" Spacing="6" IsVisible="{Binding !BrandingUnlocked}">
         <TextBlock Text="{x:Static res:Strings.SettingsLockedText}" TextWrapping="Wrap" Opacity="0.8" />
       </StackPanel>
-      <!-- The one place for the licence: "Unlock..." while locked, "License..." and who it is unlocked to once unlocked. -->
+      <!-- The one place to get Pro: the Store's purchase window in the Store app, else GitHub sign-in (bound to the UnlockViewModel). -->
+      <StackPanel x:Name="ProPanel" x:DataType="vm:UnlockViewModel" Spacing="8" IsVisible="False">
+        <Button Content="{x:Static res:Strings.UnlockGetStorePro}" Command="{Binding GetStoreProCommand}" IsVisible="{Binding CanGetStorePro}" />
+        <StackPanel Spacing="6" IsVisible="{Binding CanSignIn}">
+          <TextBlock Text="{x:Static res:Strings.UnlockWhyGitHub}" TextWrapping="Wrap" />
+          <HyperlinkButton Content="{x:Static res:Strings.UnlockCreateAccount}" Command="{Binding CreateAccountCommand}" Padding="0" />
+          <Button Content="{x:Static res:Strings.UnlockSignIn}" Command="{Binding SignInCommand}" />
+        </StackPanel>
+        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+      <!-- Codes and the licence: "I have a code..." while locked, "License..." and who it is unlocked to once unlocked. -->
       <StackPanel Orientation="Horizontal" Spacing="10">
         <Button x:Name="LicenceButton" Click="OpenUnlock" />
         <TextBlock x:Name="LicenceText" VerticalAlignment="Center" Opacity="0.8" />

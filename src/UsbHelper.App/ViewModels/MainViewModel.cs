@@ -442,7 +442,7 @@ public sealed class MainViewModel : ObservableObject
             UserDid(Strings.DidCopyTree);
             Window?.CopyText(TreeWithHeader());
         }, () => Roots.Count > 0);
-        // Export is Pro: while locked the command offers Pro instead.
+        // Export is Pro: while locked the command leads to the Pro section of Settings.
         ExportSetupCommand = new RelayCommand(() =>
         {
             if (Entitlements.IsUnlocked(Feature.Pro))
@@ -451,7 +451,7 @@ public sealed class MainViewModel : ObservableObject
             }
             else
             {
-                Window?.ShowUnlock();
+                Window?.ShowPro();
             }
         }, () => Roots.Count > 0);
         ShowLogCommand = new RelayCommand(() => Window?.ShowLog());

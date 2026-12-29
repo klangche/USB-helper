@@ -21,8 +21,8 @@ public sealed class SettingsGroupsTests
     public void TheTabHasNoUpdateOrLicenseControlsOfItsOwn()
     {
         var text = Xaml("DesignShell.axaml").ToString();
-        // The one exception is the Export tab's free button while Export is locked.
-        Assert.Single(Xaml("DesignShell.axaml").Descendants(), element => (string?)element.Attribute("Command") == "{Binding UnlockCommand}");
+        // Pro is got in Settings only; the Export item's small Pro button leads there.
+        Assert.Single(Xaml("DesignShell.axaml").Descendants(), element => (string?)element.Attribute("Click") == "ProBadgeClick");
         Assert.DoesNotContain("MenuCheckForUpdates", text, StringComparison.Ordinal);
     }
 

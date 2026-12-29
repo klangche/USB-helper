@@ -64,7 +64,7 @@ public class MenuTests
         viewModel.ShowLogCommand.Execute(null);
         viewModel.UnlockCommand.Execute(null);
 
-        Assert.Equal(["ExportLog", "ShowSettings", "ShowAbout", "Exit", "CopyText", "ShowUnlock", "ShowLog", "ShowUnlock"], window.Calls); // Export offers Pro while locked.
+        Assert.Equal(["ExportLog", "ShowSettings", "ShowAbout", "Exit", "CopyText", "ShowSettings", "ShowLog", "ShowUnlock"], window.Calls); // Locked Export leads to Settings.
 
         viewModel.Unlock.Store = new OwnedStore();
         await viewModel.Unlock.CheckStoreAsync();

@@ -53,6 +53,8 @@ public partial class SettingsWindow : InAppDialog
             unlock = value;
             if (value != null)
             {
+                ProPanel.DataContext = value;
+                value.OpenLink = page => _ = TopLevel.GetTopLevel(this)?.Launcher.LaunchUriAsync(page);
                 value.PropertyChanged += (_, _) => ShowLicence();
             }
             ShowLicence();
@@ -71,10 +73,11 @@ public partial class SettingsWindow : InAppDialog
         }
     }
 
-    // The button says Unlock or License, and the text beside it who it is unlocked to.
+    // The button says I have a code or License, and the text beside it who it is unlocked to.
     private void ShowLicence()
     {
-        LicenceButton.Content = unlock?.FeaturesUnlocked == true ? Strings.LicenceOpen : Strings.UnlockOpen;
+        ProPanel.IsVisible = unlock?.FeaturesUnlocked == false;
+        LicenceButton.Content = unlock?.FeaturesUnlocked == true ? Strings.LicenceOpen : Strings.UnlockHaveCode;
         LicenceText.Text = unlock?.UnlockedText;
         LicenceButton.IsEnabled = unlock != null;
         LicenceButton.IsVisible = unlock?.StoreOwned != true; // Bought in the Store: nothing to open.

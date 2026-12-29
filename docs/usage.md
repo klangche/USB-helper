@@ -312,7 +312,7 @@ starts.
 
 To explain a setup to someone, or to report one to the developers, click
 "Export" (the side menu, or File > Export). Export needs Pro: while locked
-it offers **Get USB-Helper Pro (free)**, which opens the Unlock popup. Once unlocked, it asks for the room or system
+it leads to the Pro part of Settings. Once unlocked, it asks for the room or system
 name (not saved between runs) and what to include. Only the PDF report is
 ticked at first; when the PDF is not available (the tree is not read
 yet) it is greyed out, its tooltip says why, and nothing is ticked. A PDF needs
@@ -771,11 +771,13 @@ one, "Later" keeps this window.
 ## Unlock
 
 Pro adds Export (PDF report, text, JSON and screenshots), company branding,
-the Custom guide and beta updates. It is free for now. Click **Get USB-Helper
-Pro (free)** on the Export page, or open the Unlock popup.
+the Custom guide and beta updates. It is free for now. It is unlocked in
+Settings, under License and Pro features. Until then Export in the side menu is
+greyed out with a small **Pro** button, which leads there.
 
-- **Store version:** the button gets Pro from the Microsoft Store.
-- **Other versions:** **Sign in with GitHub**. The popup shows a code to type at
+- **Store version:** **Get USB-Helper Pro (free)** opens Microsoft's own purchase
+  window.
+- **Other versions:** **Sign in with GitHub**. Settings shows a code to type at
   github.com/login/device; after you approve, Pro unlocks and keeps working
   offline. It does not switch on beta updates; tick **Offer beta versions** for
   that. The [privacy policy](../PRIVACY.md) says what is saved and how to have

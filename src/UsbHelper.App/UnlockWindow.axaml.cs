@@ -1,5 +1,4 @@
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Interactivity;
 using UsbHelper.App.ViewModels;
 
@@ -20,12 +19,7 @@ public partial class UnlockWindow : InAppDialog
         var window = new UnlockWindow { DataContext = unlock };
         EventHandler close = (_, _) => window.Close();
         unlock.Unlocked += close;
-        unlock.OpenLink = page => _ = TopLevel.GetTopLevel(owner)?.Launcher.LaunchUriAsync(page);
-        window.Closed += (_, _) =>
-        {
-            unlock.Unlocked -= close;
-            unlock.CancelSignIn();
-        };
+        window.Closed += (_, _) => unlock.Unlocked -= close;
         _ = window.ShowDialog(owner);
     }
 

@@ -8,6 +8,9 @@ public interface IMainWindowActions
 
     void ShowSettings();
 
+    /// <summary>Opens Settings at the Pro section; a locked feature leads here.</summary>
+    void ShowPro() => ShowSettings();
+
     /// <summary>Opens the unlock popup (#238).</summary>
     void ShowUnlock();
 

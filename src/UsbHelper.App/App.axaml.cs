@@ -273,7 +273,7 @@ public partial class App : Application
             viewModel.Unlock.Window = () => desktop.MainWindow?.TryGetPlatformHandle()?.Handle ?? 0;
             _ = viewModel.Unlock.CheckStoreAsync();
         }
-        // GitHub sign-in outside the Store (the popup hides it there), and retired codes. Null until the server is set up.
+        // GitHub sign-in outside the Store (Settings hides it there), and retired codes. Null until the server is set up.
         viewModel.Unlock.Server = ProServer.Create();
         _ = viewModel.Unlock.CheckRetiredAsync();
         // #587: the Speed test reads counters only while a test runs, once a second, on a timer of the UI thread.
