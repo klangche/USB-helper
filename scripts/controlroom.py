@@ -525,17 +525,55 @@ def sections(text):
     return out
 
 
+# Deliberate differences from repo-starter (owner decision 2026-12-26): Controlroom owns the branch and
+# pull request rules. Exact (old, new) pairs applied to the repo-starter text before comparing, so every
+# other difference still fails. Remove a pair once repo-starter carries the new text.
+DELIBERATE_AGENTS = [
+("""3. After the merge, create `dev` if it is missing, and make it the default
+   branch (owner action). All section 6 labels""",
+"""3. After the merge, create `dev` from `main` if it is missing. `main` stays
+   the default branch (never switch it to `dev`). All section 6 labels"""),
+("""- Branches: `main` holds only tested releases. `dev` is the beta channel
+  and the default branch. Branch from latest `dev`""",
+"""- Branches: `main` holds only tested releases and is the default branch.
+  `dev` is the beta channel. Branch from latest `dev`"""),
+("""  Pull requests target `dev`. The owner squash merges.
+""","""  Pull requests target `dev`. The owner squash merges. `dev` is protected
+  and never deleted. If it is missing (for example after a release), create
+  it again from `main`, but only in a repository whose Project section names
+  `dev` as the integration branch.
+"""),
+("""  step. Push the branch, open a draft pull request. Draft means in
+  progress; ready for review means built and checked.""",
+"""  step. The claim comment is what marks the step as taken. Push the
+  branch and open the pull request ready, never draft; many checks only
+  start once it is open. Tell the owner to merge only when the mandatory
+  checks are green."""),
+("""  needs a force push. Free of conflicts, and CI green if the project has CI,
+  before review.""",
+"""  needs a force push. Free of conflicts before handoff, and CI green before
+  the owner merges."""),
+("(except creating `dev` in Setup)", "(except creating or re-creating `dev` from `main`)"),
+]
+DELIBERATE_FILES = {".claude/skills/planning/SKILL.md": [("(branch, draft pull request)", "(branch, ready pull request)")]}
+
+
+def deliberate(text, pairs):
+    for old, new in pairs: text = text.replace(old, new)
+    return text
+
+
 def parity(rs):
     """Gate for the repo-starter -> Controlroom transfer. rs = path to a repo-starter checkout."""
     rs = Path(rs).resolve(); errors = []
     _, rs_files = manifest(rs)
     for rel in rs_files:
         if rel not in MANIFEST: errors.append(f"repo-starter file not in Controlroom MANIFEST: {rel}")
-        elif rel.startswith((".claude/", ".github/workflows/")) and (ROOT / rel).read_bytes() != (rs / rel).read_bytes():
+        elif rel.startswith((".claude/", ".github/workflows/")) and (ROOT / rel).read_bytes() != deliberate((rs / rel).read_text(encoding="utf-8"), DELIBERATE_FILES.get(rel, [])).encode("utf-8"):
             if rel != ".github/workflows/labels.yml" or (ROOT / rel).read_text().splitlines()[1:] != (rs / rel).read_text().splitlines()[1:]:
                 errors.append(f"Differs from repo-starter: {rel}")
     base = sections((ROOT / "philosophies/repo-starter/instructions.md").read_text(encoding="utf-8"))
-    for head, body in sections((rs / "AGENTS.md").read_text(encoding="utf-8")).items():
+    for head, body in sections(deliberate((rs / "AGENTS.md").read_text(encoding="utf-8"), DELIBERATE_AGENTS)).items():
         if base.get(head) != body: errors.append(f"AGENTS.md section missing or changed in base philosophy: {head}")
     version = (rs / "MANIFEST.txt").read_text().splitlines()[0].removeprefix("# version").strip()
     cfg = {"schema_version": 1, "profile": "parity", "philosophies": ["engineering"], "language": "en"}

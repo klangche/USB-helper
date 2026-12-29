@@ -37,7 +37,7 @@ live in GitHub issues, never in local files.
   the sub-issue, with the diagnosis written in the issue before code.
 - No issue access? Put the plan and checklist in the pull request
   description instead.
-- Open the first step for work (branch, draft pull request) only per
+- Open the first step for work (branch, ready pull request) only per
   AGENTS.md section 6. Never start steps silently.
 
 ## 4. Hand over

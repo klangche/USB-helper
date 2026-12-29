@@ -18,7 +18,7 @@ The always-loaded core is in AGENTS.md. Also load `pr-artifacts` when the change
 - Head branches are deleted automatically after merge: a repository setting
   (`https://github.com/OWNER/REPO/settings`, Pull Requests, "Automatically
   delete head branches"). The owner steps issue lists it as a checkbox with
-  this link. Never delete `main`, `dev` or the release branch.
+  this link. Never delete `main`, `dev` or the release branch. Protect `dev` (the ruleset covers it) so auto-delete spares it; if it is gone after a release, create it again from `main`.
 - Without git (AI chat): keep numbered versions with a changelog line and
   never overwrite the previous one, so a rollback is always possible. Show
   the test link or file first, together with the version.
@@ -26,9 +26,7 @@ The always-loaded core is in AGENTS.md. Also load `pr-artifacts` when the change
   target the integration branch, protection on integration and release branch
   requiring CI); the owner only approves. If impossible, guide and verify
   through the API.
-- Setup step 3 above is amended: create the integration branch if it is
-  missing, but the default branch stays the release branch (`main`). The
-  default branch is what visitors, clones and the README reach; the
+- The default branch is what visitors, clones and the README reach; the
   integration branch is where work and betas happen.
 - GitHub closes "Closes #N" issues only on a merge to the default branch. The
   `close-issues` workflow closes them on a merge to the integration branch.
