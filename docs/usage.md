@@ -193,7 +193,8 @@ use the app; click a picture. **Personal troubleshooting** starts that way
 every time; closing the popup chooses it. **Pro AV** checks the same systems on every
 computer, without measuring this one: Windows Intel, Windows AMD and Mac M-series
 (`macos-apple-silicon`), and the platform profile for the detected operating
-system and processor when it is another one; uncheck them to judge by others.
+system and processor when it is another one; uncheck them to judge by others. **Mixed Personal & Pro AV** measures this computer and ticks
+Windows Intel, Windows AMD, Mac M-series and Mac Intel.
 With "remember" on in Settings, the systems checked last time are used
 instead. When the database has none of these, nothing is checked and every
 line is grey (not enough evidence). "This computer, measured", above the
@@ -810,9 +811,11 @@ the newer file cannot be read, the page in use stays.
 
 File > Settings opens the settings. Each change is saved at once. Under Tools, at
 the bottom, **Welcome guide** is the first button. It opens the welcome popup
-again: Personal troubleshooting (this computer only) or Pro AV (Windows and Mac
-systems). When what is ticked is neither, a third card, Your setup, lists it and
-keeps it. The card in use has a blue outline. After a card is picked, the app
+again: Personal troubleshooting (this computer only), Pro AV (Windows Intel and
+AMD, Mac M-series) or Mixed Personal & Pro AV (this computer, those and
+Mac Intel; ARM and Linux stay unticked). A card replaces what
+is ticked; closing the popup keeps it. The card that matches the ticks has a
+blue outline. After a card is picked, the app
 goes to Setup and the status panel bounces. The other settings:
 
 - **Test a philosophy file...** (#376) reads a philosophy file, for example one

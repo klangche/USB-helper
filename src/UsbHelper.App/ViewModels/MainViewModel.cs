@@ -632,11 +632,12 @@ public sealed class MainViewModel : ObservableObject
         var remembered = Settings.RememberCheckedProfiles && Settings.CheckedOperatingSystems.Count > 0;
         // Personal use, and a first start before the welcome popup is answered: only this computer, measured.
         var personal = WelcomeAtStart || Settings.Usage == AppSettings.PersonalUsage;
-        if (personal)
+        if (personal || Settings.Usage == AppSettings.MixedUsage)
         {
             IncludeThisComputer = true;
         }
-        Fill(loaded, id => remembered ? WasChecked(Settings.CheckedOperatingSystems, id) : !personal && ProAvSystem(id),
+        Fill(loaded, id => remembered ? WasChecked(Settings.CheckedOperatingSystems, id)
+                : !personal && (Settings.Usage == AppSettings.MixedUsage ? MixedSystem.Contains(id) : ProAvSystem(id)),
             _ => false);
         LoadingStage = Strings.ReadingDevices;
     }
@@ -676,9 +677,12 @@ public sealed class MainViewModel : ObservableObject
 
     private bool ProAvSystem(string id) => id == identity.Platform || AlwaysChecked.Contains(id);
 
+    // The welcome popup's "Mixed Personal & Pro AV", besides this computer (owner 2026-12-29). ARM and Linux stay off.
+    private static readonly string[] MixedSystem = [.. AlwaysChecked, "macos-intel"];
+
     /// <summary>
-    /// The one of the welcome popup's two starting points that the ticks match, as an <see cref="AppSettings.Usage"/>
-    /// value; null when they match neither, and while the database is not read yet.
+    /// The welcome popup's choice that the ticks match, as an <see cref="AppSettings.Usage"/> value; null when they match
+    /// none, and while the database is not read yet.
     /// </summary>
     public string? StartingPoint
     {
@@ -688,32 +692,12 @@ public sealed class MainViewModel : ObservableObject
             {
                 return null;
             }
+            bool Ticked(Func<string, bool> system) => OperatingSystems.All(option => option.IsChecked == system(option.Profile.Id));
             if (IncludeThisComputer)
             {
-                return OperatingSystems.Any(option => option.IsChecked) ? null : AppSettings.PersonalUsage;
+                return Ticked(_ => false) ? AppSettings.PersonalUsage : Ticked(MixedSystem.Contains) ? AppSettings.MixedUsage : null;
             }
-            return OperatingSystems.All(option => option.IsChecked == ProAvSystem(option.Profile.Id)) ? AppSettings.ProAvUsage : null;
-        }
-    }
-
-    /// <summary>
-    /// What is ticked, when it is neither starting point, for the welcome popup's third card; else null, also while the
-    /// database is not read yet. A long list of computers is cut short.
-    /// </summary>
-    public string? OwnSetup
-    {
-        get
-        {
-            var computers = Computers.Where(option => option.IsChecked).ToList();
-            var systems = OperatingSystems.Where(option => option.IsChecked).ToList();
-            if (OperatingSystems.Count == 0 || StartingPoint != null)
-            {
-                return null;
-            }
-            const int Shown = 5;
-            List<string> names = [.. IncludeThisComputer ? [Strings.ThisComputer] : Array.Empty<string>(), .. systems.Concat(computers).Select(option => option.ShortLabel)];
-            return names.Count == 0 ? Strings.WelcomeOwnNothing
-                : string.Join(", ", names.Take(Shown)) + (names.Count > Shown ? string.Format(CultureInfo.CurrentCulture, Strings.WelcomeOwnMore, names.Count - Shown) : "");
+            return Ticked(ProAvSystem) ? AppSettings.ProAvUsage : null;
         }
     }
 
@@ -734,13 +718,18 @@ public sealed class MainViewModel : ObservableObject
             return;
         }
         Settings.Usage = usage;
-        var proAv = usage == AppSettings.ProAvUsage;
+        Func<string, bool> system = usage switch
+        {
+            AppSettings.ProAvUsage => ProAvSystem,
+            AppSettings.MixedUsage => MixedSystem.Contains,
+            _ => _ => false,
+        };
         Batch(() =>
         {
-            IncludeThisComputer = !proAv;
+            IncludeThisComputer = usage != AppSettings.ProAvUsage;
             foreach (var option in OperatingSystems)
             {
-                option.IsChecked = proAv && ProAvSystem(option.Profile.Id);
+                option.IsChecked = system(option.Profile.Id);
             }
             foreach (var option in Computers)
             {

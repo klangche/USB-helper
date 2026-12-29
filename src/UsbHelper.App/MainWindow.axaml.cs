@@ -1025,7 +1025,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
         InAppDialog? dialog = view switch
         {
-            "welcome" => new WelcomeWindow(null, (DataContext as MainViewModel)?.StartingPoint),
+            "welcome" => new WelcomeWindow((DataContext as MainViewModel)?.StartingPoint),
             "report" => new ReportWindow { DataContext = new ReportOptions(ReportKind.Bug, "") },
             "refresh" => new RefreshWindow(),
             "close" => new CloseChoiceWindow(),
@@ -1213,8 +1213,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     {
         if (DataContext is MainViewModel viewModel)
         {
-            var choice = await new WelcomeWindow(viewModel.OwnSetup, viewModel.WelcomeAtStart ? null : viewModel.StartingPoint).ShowDialog<string?>(this);
-            viewModel.ChooseUsage(choice == WelcomeWindow.Own ? null : choice);
+            var choice = await new WelcomeWindow(viewModel.WelcomeAtStart ? null : viewModel.StartingPoint).ShowDialog<string?>(this);
+            viewModel.ChooseUsage(choice);
             // A card was clicked, not just closed: back to Setup, where the choice shows, and the status panel bounces
             // again (owner 2026-12-26). After the popup has faded, so the bounce is seen.
             if (choice != null && this.GetVisualDescendants().OfType<DesignShell>().FirstOrDefault() is { } shell)
