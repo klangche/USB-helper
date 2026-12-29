@@ -132,3 +132,7 @@ version the Store has (the newest reminder issue closed as completed). A change 
 short, plain line to its fragment: `Store: Camera and microphone tests`, or `Store-security: ...` for a
 privacy point under Security and privacy. Internal work (CI, Controlroom, repository, screenshots) has none
 and stays out of the text.
+The text is plain lines with no bullet characters, under the three section headings. Each line ends with a full stop,
+because the Store page drops blank lines and wraps long ones.
+It is kept within Partner Center's 1500 characters: lines that do not fit are left out, and it then ends with
+"And more small fixes and improvements."
