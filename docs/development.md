@@ -36,8 +36,7 @@ request to `dev` runs only the Windows, Mac and Linux checks its files can affec
 only when something in the downloads changed since the last one. Docs and Controlroom files start neither. A file the
 script does not know builds everything, and so does a release pull request to `main`.
 Every beta holds all three systems; its notes start with "Affects (app code):" and the systems whose code changed since
-the one before, so you know where to test. For a beta on demand, the last test before a release, open the newest Release
-run of `dev` and choose "Re-run all jobs": it also starts the Mac and Linux builds. A newer push to a pull request stops
+the one before, so you know where to test. A newer push to a pull request stops
 the older one's runs. When GitHub has no free Mac or other runner it gives up after about 15 minutes, and
 `retry-no-runner.yml` queues the job again after one minute (it works from `main` only).
 
