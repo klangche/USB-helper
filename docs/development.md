@@ -41,6 +41,9 @@ No runner is spent on a change that cannot affect the app: `release/needs-build.
 request to `dev` runs only the Windows, Mac and Linux checks its files can affect, and a merge into `dev` makes a beta
 only when something in the downloads changed since the last one. Docs and Controlroom files start neither. A file the
 script does not know builds everything, and so does a release pull request to `main`.
+Shared app code gets no Mac check on its pull request: it is tested on the Mac once, after the merge, by the job that
+builds the beta's dmg (`macos.yml`), and a failure there leaves that beta without a dmg. A pull request uses a Mac for the
+Mac's own files, packages, CI files that build on it, and tests that no beta would run.
 Every beta holds all three systems; its notes start with "Affects (app code):" and the systems whose code changed since
 the one before, so you know where to test. A newer push to a pull request stops
 the older one's runs. When GitHub has no free Mac or other runner it gives up after about 15 minutes, and

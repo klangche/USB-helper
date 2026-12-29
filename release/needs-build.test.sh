@@ -17,10 +17,10 @@ check() {
 
 check "false false false false" README.md docs/usage.md changes/1-x.md AGENTS.md .controlroom/config.json scripts/controlroom.py
 check "false false false false" .github/workflows/version.yml release/downloads.sh release/store-changelog.sh
-check "true true true true" README.md src/UsbHelper.App/Program.cs
+check "true false true true" README.md src/UsbHelper.App/Program.cs
 check "true true true true" global.json
 check "true true true true" something/new
-check "true true true true" src/UsbHelper.App/Resources/notes.md
+check "true false true true" src/UsbHelper.App/Resources/notes.md
 check "true true true true" .github/workflows/release.yml
 check "true true true false" tests/UsbHelper.App.Tests/SubmissionsTests.cs
 check "true true true false" design/THEME.md
@@ -85,6 +85,12 @@ affects() {
 }
 
 check "true true true true" src/UsbHelper.Detection.MacOS/IoKit.cs
+check "true false true true" src/UsbHelper.Detection.Windows/HubName.cs
+check "true false true true" src/UsbHelper.Core/Diagnostics/Judge.cs tests/UsbHelper.App.Tests/SubmissionsTests.cs
+check "true true true true" src/UsbHelper.App/MacNativeMenu.cs
+check "true true true true" src/UsbHelper.App/UsbHelper.App.csproj
+check "true true true true" src/UsbHelper.Core/packages.lock.json
+check "true true true false" tests/UsbHelper.Detection.MacOS.Tests/AnyTest.cs
 affects "" README.md tests/UsbHelper.App.Tests/SubmissionsTests.cs .github/workflows/ci.yml
 affects "Windows" src/UsbHelper.Detection.Windows/HubName.cs README.md
 affects "Mac" src/UsbHelper.Detection.MacOS/IoKit.cs
