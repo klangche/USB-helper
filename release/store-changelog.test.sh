@@ -25,15 +25,15 @@ printf '<PackageReference Include="A" Version="2" />\n' > src/app.csproj
 printf 'Type: Fixed\nStore: none\nStore-security: none\n' > changes/11-none.md
 commit new
 check "$("$script" v1.0.0)" "NEW FEATURES
-Camera test
+Camera test.
 
 CHANGES
-Steadier tree
+Steadier tree.
 
 SECURITY AND PRIVACY
-Reports hide serial numbers
-Fixed a vulnerability
-Updated third-party components" "all sections"
+Reports hide serial numbers.
+Fixed a vulnerability.
+Updated third-party components." "all sections"
 for i in $(seq 20 59); do printf 'Type: Fixed\nStore: A fairly long line about one more small fix, number %s\n' "$i" > changes/$i-long.md; done
 commit long
 long=$("$script" v1.0.0)

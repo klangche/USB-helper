@@ -30,6 +30,9 @@ fi
 more="And more small fixes and improvements."
 declare -A all=([new]=${new%$'\n'} [changed]=${changed%$'\n'} [security]=${security%$'\n'}) kept=([new]='' [changed]='' [security]='')
 
+# The Store page drops blank lines and wraps long ones, so every item ends with a full stop to show where it ends.
+for key in new changed security; do all[$key]=$(sed '/./{/[.!?]$/!s/$/./}' <<< "${all[$key]}"); done
+
 render() {
   local out='' key title
   for key in new changed security; do
