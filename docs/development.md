@@ -22,7 +22,7 @@ the pull request titles since the last release. Every merge into `dev`
 publishes a pre-release (beta) the same way: `vX.Y.Z-beta.N`, where `X.Y.Z` is
 the version the next release would get and `N` counts up from 1 for each beta
 of it (`release/beta-version.sh`).
-Each release and each beta also gets the macOS dmg as an extra asset. A separate job in
+Each release, and each beta that affects the Mac, also gets the macOS dmg as an extra asset. A separate job in
 `.github/workflows/macos.yml` waits for the release (on `main`) or beta (on `dev`) of the same commit,
 builds the dmg with that version and attaches it, so a slow macOS runner never
 delays or fails the Windows release; if that job fails, re-run it. A merge that

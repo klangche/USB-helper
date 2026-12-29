@@ -56,9 +56,10 @@ while IFS= read -r file || [[ -n $file ]]; do
     .github/workflows/macos.yml) mac=true macshots=true ;;
     .github/workflows/linux.yml | .github/workflows/linux-screenshots.yml) linux=true ;;
     .github/workflows/screenshots-publish.yml | .github/actions/*) windows=true mac=true linux=true shots=true macshots=true ;;
+    release/beta-systems*) ;;
     release/needs-build*) windows=true mac=true linux=true ;;
     .github/*) ;;
-    release/beta-systems* | release/screenshots-* | release/downloads* | release/old-betas* | release/store-changelog* | release/check-shadow.py) ;;
+    release/screenshots-* | release/downloads* | release/old-betas* | release/store-changelog* | release/check-shadow.py) ;;
     # One system only.
     release/linux/*) linux=true app=true forlinux=1 ;;
     release/macos/* | release/build-macos-package.sh | release/macos-package.test.sh | release/dmg-screenshot.sh) mac=true app=true formac=1 ;;

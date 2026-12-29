@@ -8,7 +8,8 @@ Windows x64: each [release](https://github.com/klangche/USB-helper/releases)
 has two downloads with the same app: an installer,
 `usb-helper-<version>-windows-x64.msi`, and a portable zip,
 `usb-helper-<version>-windows-x64.zip`. Neither needs administrator rights.
-Releases marked pre-release are test builds of the next version.
+Releases marked pre-release are test builds of the next version. A test build has files only for the systems it
+changes, named on its "Affects" line.
 
 ### Installer (.msi)
 
@@ -61,7 +62,7 @@ unpacked elsewhere. To remove USB-helper, delete its folder, and
 
 ### macOS universal disk image
 
-Every release and every beta (pre-release `vX.Y.Z-beta.N`, see Releases) also carries
+Every release, and every beta (pre-release `vX.Y.Z-beta.N`, see Releases) that affects the Mac, carries
 `usb-helper-<version>-macos-universal.dmg` and its `.sha256`, built from the
 same commit and version as the Windows files. Download the dmg from the release's
 page (not a zip), open it, and drag `USB-helper.app` to the Applications
