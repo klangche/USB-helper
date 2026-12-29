@@ -132,3 +132,4 @@ version the Store has (the newest reminder issue closed as completed). A change 
 short, plain line to its fragment: `Store: Camera and microphone tests`, or `Store-security: ...` for a
 privacy point under Security and privacy. Internal work (CI, Controlroom, repository, screenshots) has none
 and stays out of the text.
+The text is plain lines with no bullet characters, under the three section headings.

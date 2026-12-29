@@ -22,15 +22,16 @@ printf 'Type: Added\nStore: Camera test\n' > changes/3-camera.md
 printf 'Type: Fixed\nStore: Steadier tree\nStore-security: Reports hide serial numbers\n' > changes/4-tree.md
 printf 'Type: Security\nStore: Fixed a vulnerability\n' > changes/10-yaml.md
 printf '<PackageReference Include="A" Version="2" />\n' > src/app.csproj
+printf 'Type: Fixed\nStore: none\nStore-security: none\n' > changes/11-none.md
 commit new
 check "$("$script" v1.0.0)" "NEW FEATURES
-• Camera test
+Camera test
 
 CHANGES
-• Steadier tree
+Steadier tree
 
 SECURITY AND PRIVACY
-• Reports hide serial numbers
-• Fixed a vulnerability
-• Updated third-party components" "all sections"
+Reports hide serial numbers
+Fixed a vulnerability
+Updated third-party components" "all sections"
 echo "store-changelog: ok"
