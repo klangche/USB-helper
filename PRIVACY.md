@@ -1,8 +1,8 @@
 # Privacy policy
 
-_Last updated: 2026-12-27. Applies to USB-helper (Windows, macOS and the Microsoft Store version)._
+_Last updated: 2026-12-29. Applies to USB-helper (Windows, macOS and the Microsoft Store version)._
 
-USB-helper runs on your computer. It has no account, no advertising and no analytics or telemetry. The developer runs no server and receives nothing from the app.
+USB-helper runs on your computer. It has no advertising and no analytics or telemetry. It needs no account to use; only free Pro outside the Store version asks you to sign in with GitHub, and only then does the developer receive anything from the app (see below).
 
 ## What the app reads
 
@@ -22,9 +22,10 @@ You can delete all of this by removing the app's settings folder. Opening an exp
 
 ## What the app sends
 
-Only these web requests, all to public servers, with no personal data. Each one shows your IP address to that server; the update and database checks also send the app name and version (`USB-helper/<version>`):
+Only these web requests. Apart from the GitHub sign-in you start yourself, they hold no personal data. Each one shows your IP address to that server; the update and database checks also send the app name and version (`USB-helper/<version>`):
 
 - **Update check** at start and on Refresh (can be switched off in Settings), and database and USB standards updates at start, on Refresh and on Check for updates: to GitHub (`api.github.com`, `raw.githubusercontent.com`, `github.com`). GitHub's privacy statement applies.
+- **Free Pro** (not in the Store version): the GitHub sign-in when you start it, to `github.com` and the developer's Pro server; and, in an app unlocked with a code, a request at start for the list of retired codes.
 - **A source PDF**, only when you click it, from the manufacturer's website.
 - **Microsoft Store**: in the Store version, the app asks Windows whether you own the "USB-Helper Pro" add-on, and buying it is handled by Microsoft. The developer gets no purchase data from the app. Microsoft's privacy statement applies.
 
@@ -46,9 +47,9 @@ Exports (PDF, text, JSON, PNG, zip, log) are saved only where you choose and sen
 
 ## Licence emails
 
-This is the only personal data the developer (Linus Klang, who is responsible for it) keeps. When you get a personal unlock code, by GitHub sign-in or from the developer, your email address, the date and the code (a hand-made code sealed) are stored in a private repository on GitHub (GitHub, Inc., United States; see GitHub's privacy statement). The address may also be in that repository's records of the runs that made the code. The address is used only to make, deliver and look up your code, because you asked for it (GDPR Article 6(1)(b)). It is not shared or used for anything else.
+This is the only personal data the developer (Linus Klang, who is responsible for it) keeps. For a code made by hand: your email address, the date and the code (sealed), stored in a private repository on GitHub (GitHub, Inc., United States; see GitHub's privacy statement). For a GitHub sign-in: your GitHub username and account number, email address, the date and the code, stored with Cloudflare, Inc. (United States), and a copy with a fingerprint of the code instead of the code in that private repository. The address may also be in that repository's records of the runs that made the code. The address is used only to make, deliver and look up your code, because you asked for it (GDPR Article 6(1)(b)). It is not shared or used for anything else.
 
-It is kept while your code is in use. You can ask to see it, correct it or have it deleted: reply to the message that gave you the code. You can also open an issue (issues are public, so leave your email address out). Deleting removes you from the list and from those run records; older versions of the list remain in that private repository's history, which only the developer can read. You can complain to your data protection authority; in Sweden that is IMY (<https://www.imy.se>).
+It is kept while your code is in use. You can ask to see it, correct it or have it deleted: reply to the message that gave you the code, or open an issue (issues are public, so leave your email address out; after a GitHub sign-in your username is enough). Deleting removes you from the list and from those run records; older versions of the list remain in that private repository's history, which only the developer can read. You can complain to your data protection authority; in Sweden that is IMY (<https://www.imy.se>).
 
 ## Children
 

@@ -87,6 +87,7 @@ public sealed class GitHubProTests
 
         Assert.False(entitlements.IsUnlocked(Feature.Pro));
         Assert.False(Entitlements(settings).IsUnlocked(Feature.Pro));
+        Assert.Equal(UnlockResult.NoMatch, entitlements.Unlock(email, typed.Insert(10, " "))); // retyped differently
     }
 
     [Fact]

@@ -96,7 +96,7 @@ public sealed class CodeEntitlements : IEntitlements
         {
             return null;
         }
-        var canonical = signed ? code.Trim() : UnlockCode.Canonical(code)!;
+        var canonical = (signed ? SignedCode.Canonical(code) : UnlockCode.Canonical(code))!;
         var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
         return settings.RetiredCodes.Contains(hash) ? null : found;
     }
