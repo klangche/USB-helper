@@ -4,10 +4,10 @@
 #   windows=true|false  run the Windows checks of a pull request
 #   mac=true|false      run the Mac checks of a pull request
 #   linux=true|false    run the Linux checks of a pull request, and the Linux screenshots
-#   app=true|false      the downloads change, so a push to dev makes a beta (only for the systems beta-systems.sh picks)
+#   app=true|false      the downloads change, so a push to dev makes a beta (it always holds every system)
 #   shots=true|false    the change can show in a pull request's pictures (they use the example setup, not this computer's devices)
 #   macshots=true|false it can show on a Mac only, so the Mac takes pictures too; otherwise the Windows ones are enough
-#   affects=...         the systems whose download changes (Windows, Mac, Linux), for the beta's notes; empty when none
+#   affects=...         the systems whose app code changed (Windows, Mac, Linux), for the beta's notes; empty when none
 #   motions=...         which motions a pull request records (the screenshot action's names, or none)
 # A file that no line below knows builds everything.
 set -euo pipefail
@@ -30,14 +30,10 @@ while IFS= read -r file || [[ -n $file ]]; do
   esac
   case $file in
     "") ;;
-    # One system's own projects: only its download changes. The Windows and Linux runners build and test the whole
-    # solution after a merge, so they check these too; only the scarce Mac is left out. Shipped, but in no picture.
-    src/UsbHelper.Detection.Windows/* | src/UsbHelper.Starter/*) windows=true linux=true app=true forwin=1 ;;
+    # One system's own projects: built and checked like all app code; only the "Affects" line names one system.
+    src/UsbHelper.Detection.Windows/* | src/UsbHelper.Starter/*) windows=true mac=true linux=true app=true forwin=1 ;;
     src/UsbHelper.Detection.MacOS/*) windows=true mac=true linux=true app=true formac=1 ;;
-    src/UsbHelper.Detection.Linux/*) windows=true linux=true app=true forlinux=1 ;;
-    tests/UsbHelper.Detection.Windows.Tests/* | tests/UsbHelper.Starter.Tests/*) windows=true linux=true ;;
-    tests/UsbHelper.Detection.MacOS.Tests/*) windows=true mac=true linux=true ;;
-    tests/UsbHelper.Detection.Linux.Tests/*) windows=true linux=true ;;
+    src/UsbHelper.Detection.Linux/*) windows=true mac=true linux=true app=true forlinux=1 ;;
     # Shipped, but in no picture: the command line and the licence texts.
     src/UsbHelper.Cli/* | LICENSE | THIRD-PARTY-NOTICES.txt) windows=true mac=true linux=true app=true forwin=1 formac=1 forlinux=1 ;;
     # The Mac's own parts of the window.
@@ -56,7 +52,6 @@ while IFS= read -r file || [[ -n $file ]]; do
     .github/workflows/macos.yml) mac=true macshots=true ;;
     .github/workflows/linux.yml | .github/workflows/linux-screenshots.yml) linux=true ;;
     .github/workflows/screenshots-publish.yml | .github/actions/*) windows=true mac=true linux=true shots=true macshots=true ;;
-    release/beta-systems*) ;;
     release/needs-build*) windows=true mac=true linux=true ;;
     .github/*) ;;
     release/screenshots-* | release/downloads* | release/old-betas* | release/store-changelog* | release/check-shadow.py) ;;

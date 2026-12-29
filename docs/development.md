@@ -22,7 +22,7 @@ the pull request titles since the last release. Every merge into `dev`
 publishes a pre-release (beta) the same way: `vX.Y.Z-beta.N`, where `X.Y.Z` is
 the version the next release would get and `N` counts up from 1 for each beta
 of it (`release/beta-version.sh`).
-Each release, and each beta that affects the Mac, also gets the macOS dmg as an extra asset. A separate job in
+Each release and each beta also gets the macOS dmg as an extra asset. A separate job in
 `.github/workflows/macos.yml` waits for the release (on `main`) or beta (on `dev`) of the same commit,
 builds the dmg with that version and attaches it, so a slow macOS runner never
 delays or fails the Windows release; if that job fails, re-run it. A merge that
@@ -35,13 +35,11 @@ No runner is spent on a change that cannot affect the app: `release/needs-build.
 request to `dev` runs only the Windows, Mac and Linux checks its files can affect, and a merge into `dev` makes a beta
 only when something in the downloads changed since the last one. Docs and Controlroom files start neither. A file the
 script does not know builds everything, and so does a release pull request to `main`.
-A beta is built only for the systems whose app code changed since the last file for them (`release/beta-systems.sh`);
-shared code means all three. Its notes start with "Affects (app code):" and those systems, so you know where to test.
-The app on another system is not offered that beta and stays on its last one (a newer hardware database from the
-`database` branch is not counted). Releases from `main` always hold every system.
-For a full beta of all systems from one commit, the last test before a release, open the newest Release run of `dev` and
-choose "Re-run all jobs": it makes the next beta and starts the Mac and Linux builds for it. A newer push to a pull request stops the older one's runs. When GitHub has no free Mac or other runner it gives up
-after about 15 minutes, and `retry-no-runner.yml` queues the job again after one minute (it works from `main` only).
+Every beta holds all three systems; its notes start with "Affects (app code):" and the systems whose code changed since
+the one before, so you know where to test. For a beta on demand, the last test before a release, open the newest Release
+run of `dev` and choose "Re-run all jobs": it also starts the Mac and Linux builds. A newer push to a pull request stops
+the older one's runs. When GitHub has no free Mac or other runner it gives up after about 15 minutes, and
+`retry-no-runner.yml` queues the job again after one minute (it works from `main` only).
 
 Unlock codes (for maintainers). The keys that check unlock codes are Actions
 secrets named `USBH_LICENCE_KEY_<id>` (a base64 32-byte key each; ids 0 to 15

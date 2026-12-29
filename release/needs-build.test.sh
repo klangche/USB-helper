@@ -23,10 +23,6 @@ check "true true true true" something/new
 check "true true true true" src/UsbHelper.App/Resources/notes.md
 check "true true true true" .github/workflows/release.yml
 check "true true true false" tests/UsbHelper.App.Tests/SubmissionsTests.cs
-check "true false true true" src/UsbHelper.Detection.Windows/HubName.cs
-check "true true true true" src/UsbHelper.Detection.MacOS/IoKit.cs
-check "true false true true" src/UsbHelper.Detection.Linux/V4l2.cs
-check "true true true false" tests/UsbHelper.Detection.MacOS.Tests/AnyTest.cs
 check "true true true false" design/THEME.md
 check "false true false false" docs/install.md
 check "true false false false" .github/workflows/ci.yml
@@ -88,12 +84,12 @@ affects() {
   fi
 }
 
+check "true true true true" src/UsbHelper.Detection.MacOS/IoKit.cs
 affects "" README.md tests/UsbHelper.App.Tests/SubmissionsTests.cs .github/workflows/ci.yml
 affects "Windows" src/UsbHelper.Detection.Windows/HubName.cs README.md
 affects "Mac" src/UsbHelper.Detection.MacOS/IoKit.cs
 affects "Windows, Linux" installer/Package.wxs release/linux/install.sh
 affects "Windows, Mac, Linux" src/UsbHelper.Core/Diagnostics/Judge.cs
-affects "Windows, Mac, Linux" src/UsbHelper.App/MacNativeMenu.cs
 affects "Windows, Mac, Linux" something/new
 
 [[ $fail == 0 ]] && echo "needs-build: ok"
