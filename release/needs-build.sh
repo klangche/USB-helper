@@ -4,7 +4,7 @@
 #   windows=true|false  run the Windows checks of a pull request
 #   mac=true|false      run the Mac checks of a pull request
 #   linux=true|false    run the Linux checks of a pull request, and the Linux screenshots
-#   app=true|false      the downloads change, so a push to dev makes a beta (it always holds every system)
+#   app=true|false      the downloads change, so a push to dev makes a beta (only for the systems beta-systems.sh picks)
 #   shots=true|false    the change can show in a pull request's pictures (they use the example setup, not this computer's devices)
 #   macshots=true|false it can show on a Mac only, so the Mac takes pictures too; otherwise the Windows ones are enough
 #   affects=...         the systems whose download changes (Windows, Mac, Linux), for the beta's notes; empty when none
@@ -58,7 +58,7 @@ while IFS= read -r file || [[ -n $file ]]; do
     .github/workflows/screenshots-publish.yml | .github/actions/*) windows=true mac=true linux=true shots=true macshots=true ;;
     release/needs-build*) windows=true mac=true linux=true ;;
     .github/*) ;;
-    release/screenshots-* | release/downloads* | release/old-betas* | release/store-changelog* | release/check-shadow.py) ;;
+    release/beta-systems* | release/screenshots-* | release/downloads* | release/old-betas* | release/store-changelog* | release/check-shadow.py) ;;
     # One system only.
     release/linux/*) linux=true app=true forlinux=1 ;;
     release/macos/* | release/build-macos-package.sh | release/macos-package.test.sh | release/dmg-screenshot.sh) mac=true app=true formac=1 ;;
