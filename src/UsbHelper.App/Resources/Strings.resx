@@ -761,6 +761,9 @@ This version keeps running.</value>
   <data name="CrashText" xml:space="preserve">
     <value>The last run did not end normally. You can report it with its log. Nothing is sent: you save a file and attach it to a GitHub issue yourself. Home folder and user name are removed from the log; look through it before you attach it.</value>
   </data>
+  <data name="CrashTextEncrypted" xml:space="preserve">
+    <value>The last run did not end normally. You can report it with its log. Nothing is sent: you save a file and attach it to a GitHub issue yourself. The file is encrypted and holds the crash log, with home folder and user name removed.</value>
+  </data>
   <data name="CrashReport" xml:space="preserve">
     <value>Report...</value>
   </data>
@@ -2481,7 +2484,7 @@ This version keeps running.</value>
     <value>The report is one JSON file: the type, your text, versions, this computer\'s model and chip, its profile, the proof, the setup, the tree and the log. No license email, company, room or machine name, and no serial numbers. Look through it before you attach it. It is sent nowhere by the app.</value>
   </data>
   <data name="ReportIncludesEncrypted" xml:space="preserve">
-    <value>The report is one encrypted JSON file: the type, your text, versions, this computer's model and chip, its profile, the proof, the setup, the tree, the log and the system's USB and driver data. No license email, company, room or machine name, and no serial numbers. Open it with File &gt; Open file to look through the tree and log. It is sent nowhere by the app.</value>
+    <value>The report is one encrypted JSON file: the type, your text, versions, this computer's model and chip, its profile, the proof, the setup, the tree, the log, a crash log if you report a crash, and system data (firmware, drivers, power, displays, audio and camera devices, storage and recent system events). No license email, company, room or machine name, and no serial numbers. Open it with File &gt; Open file to look through the tree and log. It is sent nowhere by the app.</value>
   </data>
   <data name="ExportEncryptedNote" xml:space="preserve">
     <value>Full data (JSON) is encrypted: computer model, USB tree, displays, results, log and system data. USB-Helper opens it.</value>
