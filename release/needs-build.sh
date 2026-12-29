@@ -7,12 +7,14 @@
 #   app=true|false      the downloads change, so a push to dev makes a beta (it always holds every system)
 #   shots=true|false    the change can show in a pull request's pictures (they use the example setup, not this computer's devices)
 #   macshots=true|false it can show on a Mac only, so the Mac takes pictures too; otherwise the Windows ones are enough
+#   affects=...         the systems whose download changes (Windows, Mac, Linux), for the beta's notes; empty when none
 #   motions=...         which motions a pull request records (the screenshot action's names, or none)
 # A file that no line below knows builds everything.
 set -euo pipefail
 
 windows=false mac=false linux=false app=false shots=false macshots=false
 status='' popup='' scroll='' theme='' demo=''
+forwin='' formac='' forlinux=''
 while IFS= read -r file || [[ -n $file ]]; do
   # The motions this file can change.
   case $file in
@@ -28,12 +30,19 @@ while IFS= read -r file || [[ -n $file ]]; do
   esac
   case $file in
     "") ;;
-    # Shipped, but in no picture: device reading, the command line, the starter and the licence texts.
-    src/UsbHelper.Detection.* | src/UsbHelper.Cli/* | src/UsbHelper.Starter/* | LICENSE | THIRD-PARTY-NOTICES.txt) windows=true mac=true linux=true app=true ;;
+    # One system's own projects: only that system reads its devices. Shipped, but in no picture.
+    src/UsbHelper.Detection.Windows/* | src/UsbHelper.Starter/*) windows=true app=true forwin=1 ;;
+    src/UsbHelper.Detection.MacOS/*) mac=true app=true formac=1 ;;
+    src/UsbHelper.Detection.Linux/*) linux=true app=true forlinux=1 ;;
+    tests/UsbHelper.Detection.Windows.Tests/* | tests/UsbHelper.Starter.Tests/*) windows=true ;;
+    tests/UsbHelper.Detection.MacOS.Tests/*) mac=true ;;
+    tests/UsbHelper.Detection.Linux.Tests/*) linux=true ;;
+    # Shipped, but in no picture: the command line and the licence texts.
+    src/UsbHelper.Cli/* | LICENSE | THIRD-PARTY-NOTICES.txt) windows=true mac=true linux=true app=true forwin=1 formac=1 forlinux=1 ;;
     # The Mac's own parts of the window.
-    src/UsbHelper.App/MacNativeMenu.cs | src/UsbHelper.App/Update/MacOs* | src/UsbHelper.App/Assets/example-mac.json) windows=true mac=true linux=true app=true shots=true macshots=true ;;
+    src/UsbHelper.App/MacNativeMenu.cs | src/UsbHelper.App/Update/MacOs* | src/UsbHelper.App/Assets/example-mac.json) windows=true mac=true linux=true app=true shots=true macshots=true forwin=1 formac=1 forlinux=1 ;;
     # Shipped or built into the app, whatever the file type.
-    src/*) windows=true mac=true linux=true app=true shots=true ;;
+    src/*) windows=true mac=true linux=true app=true shots=true forwin=1 formac=1 forlinux=1 ;;
     # Checked by tests, but not part of a download.
     tests/* | design/THEME.md | design/theme-coverage.json | .github/ISSUE_TEMPLATE/*) windows=true mac=true linux=true ;;
     # The Mac package test reads it.
@@ -41,7 +50,7 @@ while IFS= read -r file || [[ -n $file ]]; do
     # Docs and Controlroom.
     *.md | docs/* | changes/* | .claude/* | .controlroom/* | .controlroom.lock | .repo-starter.lock.migrated | .gitignore | design/palette.py | scripts/*) ;;
     # CI: a changed build job is tried; only release.yml changes what a beta holds.
-    .github/workflows/release.yml) windows=true mac=true linux=true app=true ;;
+    .github/workflows/release.yml) windows=true mac=true linux=true app=true forwin=1 formac=1 forlinux=1 ;;
     .github/workflows/ci.yml) windows=true shots=true ;;
     .github/workflows/macos.yml) mac=true macshots=true ;;
     .github/workflows/linux.yml | .github/workflows/linux-screenshots.yml) linux=true ;;
@@ -50,13 +59,15 @@ while IFS= read -r file || [[ -n $file ]]; do
     .github/*) ;;
     release/screenshots-* | release/downloads* | release/old-betas* | release/store-changelog* | release/check-shadow.py) ;;
     # One system only.
-    release/linux/*) linux=true app=true ;;
-    release/macos/* | release/build-macos-package.sh | release/macos-package.test.sh | release/dmg-screenshot.sh) mac=true app=true ;;
-    installer/* | release/*.ps1 | release/READ_ME_FIRST.txt | release/msi-version*) windows=true app=true ;;
-    *) windows=true mac=true linux=true app=true shots=true macshots=true ;;
+    release/linux/*) linux=true app=true forlinux=1 ;;
+    release/macos/* | release/build-macos-package.sh | release/macos-package.test.sh | release/dmg-screenshot.sh) mac=true app=true formac=1 ;;
+    installer/* | release/*.ps1 | release/READ_ME_FIRST.txt | release/msi-version*) windows=true app=true forwin=1 ;;
+    *) windows=true mac=true linux=true app=true shots=true macshots=true forwin=1 formac=1 forlinux=1 ;;
   esac
 done
 
 motions=${status:+StatusMotion,}${popup:+PopupMotion,}${scroll:+ScrollMotion,}${theme:+ThemeMotion,}${demo:+DemoMotion,}
 motions=${motions%,}
-printf 'windows=%s\nmac=%s\nlinux=%s\napp=%s\nshots=%s\nmacshots=%s\nmotions=%s\n' "$windows" "$mac" "$linux" "$app" "$shots" "$macshots" "${motions:-none}"
+affects=${forwin:+Windows, }${formac:+Mac, }${forlinux:+Linux, }
+affects=${affects%, }
+printf 'windows=%s\nmac=%s\nlinux=%s\napp=%s\nshots=%s\nmacshots=%s\nmotions=%s\naffects=%s\n' "$windows" "$mac" "$linux" "$app" "$shots" "$macshots" "${motions:-none}" "$affects"

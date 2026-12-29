@@ -39,6 +39,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       last: ${{ steps.version.outputs.last }}
+      affects: ${{ steps.version.outputs.affects }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -86,6 +87,7 @@ jobs:
               since=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD 2>/dev/null || true)
               if [ -n "$since" ]; then
                 needs=$(git diff --no-renames --name-only "$since" HEAD | release/needs-build.sh)
+                affects=$(sed -n 's/^affects=//p' <<<"$needs")
                 if grep -qx app=false <<<"$needs"; then
                   echo "Nothing in the app changed since $since: no beta."
                   version=""
@@ -99,6 +101,7 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "last=$last" >> "$GITHUB_OUTPUT"
+          echo "affects=${affects:-}" >> "$GITHUB_OUTPUT"
 
   windows:
     needs: version
@@ -460,6 +463,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: v${{ needs.version.outputs.version }}
           LAST: ${{ needs.version.outputs.last }}
+          AFFECTS: ${{ needs.version.outputs.affects }}
         shell: bash
         run: |
           args=()
@@ -468,6 +472,8 @@ jobs:
           fi
           if [ "$GITHUB_REF_NAME" = dev ]; then
             args+=(--prerelease)
+            # Where to test this beta: the systems changed since the one before (release/needs-build.sh).
+            if [ -n "$AFFECTS" ]; then args+=(--notes "**Affects: $AFFECTS**"); fi
           fi
           gh release create "$TAG" usb-helper-*-windows-x64.zip usb-helper-*-windows-x64.zip.sha256 usb-helper-*-windows-x64.msi usb-helper-*-windows-x64.msi.sha256 --target "$GITHUB_SHA" --title "$TAG" --generate-notes "${args[@]}"
 

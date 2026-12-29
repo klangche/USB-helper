@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request stops the runs of the older one, so they hold no runner.
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   # Which systems this pull request can affect (release/needs-build.sh), so no runner is spent on the others. A release
   # pull request (to main) builds everything. If this job fails, the builds run.
