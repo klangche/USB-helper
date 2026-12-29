@@ -23,10 +23,10 @@ check "true true true true" something/new
 check "true true true true" src/UsbHelper.App/Resources/notes.md
 check "true true true true" .github/workflows/release.yml
 check "true true true false" tests/UsbHelper.App.Tests/SubmissionsTests.cs
-check "true false false true" src/UsbHelper.Detection.Windows/HubName.cs
-check "false true false true" src/UsbHelper.Detection.MacOS/IoKit.cs
-check "false false true true" src/UsbHelper.Detection.Linux/V4l2.cs
-check "false true false false" tests/UsbHelper.Detection.MacOS.Tests/AnyTest.cs
+check "true false true true" src/UsbHelper.Detection.Windows/HubName.cs
+check "true true true true" src/UsbHelper.Detection.MacOS/IoKit.cs
+check "true false true true" src/UsbHelper.Detection.Linux/V4l2.cs
+check "true true true false" tests/UsbHelper.Detection.MacOS.Tests/AnyTest.cs
 check "true true true false" design/THEME.md
 check "false true false false" docs/install.md
 check "true false false false" .github/workflows/ci.yml

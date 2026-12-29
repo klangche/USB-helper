@@ -30,13 +30,14 @@ while IFS= read -r file || [[ -n $file ]]; do
   esac
   case $file in
     "") ;;
-    # One system's own projects: only that system reads its devices. Shipped, but in no picture.
-    src/UsbHelper.Detection.Windows/* | src/UsbHelper.Starter/*) windows=true app=true forwin=1 ;;
-    src/UsbHelper.Detection.MacOS/*) mac=true app=true formac=1 ;;
-    src/UsbHelper.Detection.Linux/*) linux=true app=true forlinux=1 ;;
-    tests/UsbHelper.Detection.Windows.Tests/* | tests/UsbHelper.Starter.Tests/*) windows=true ;;
-    tests/UsbHelper.Detection.MacOS.Tests/*) mac=true ;;
-    tests/UsbHelper.Detection.Linux.Tests/*) linux=true ;;
+    # One system's own projects: only its download changes. The Windows and Linux runners build and test the whole
+    # solution after a merge, so they check these too; only the scarce Mac is left out. Shipped, but in no picture.
+    src/UsbHelper.Detection.Windows/* | src/UsbHelper.Starter/*) windows=true linux=true app=true forwin=1 ;;
+    src/UsbHelper.Detection.MacOS/*) windows=true mac=true linux=true app=true formac=1 ;;
+    src/UsbHelper.Detection.Linux/*) windows=true linux=true app=true forlinux=1 ;;
+    tests/UsbHelper.Detection.Windows.Tests/* | tests/UsbHelper.Starter.Tests/*) windows=true linux=true ;;
+    tests/UsbHelper.Detection.MacOS.Tests/*) windows=true mac=true linux=true ;;
+    tests/UsbHelper.Detection.Linux.Tests/*) windows=true linux=true ;;
     # Shipped, but in no picture: the command line and the licence texts.
     src/UsbHelper.Cli/* | LICENSE | THIRD-PARTY-NOTICES.txt) windows=true mac=true linux=true app=true forwin=1 formac=1 forlinux=1 ;;
     # The Mac's own parts of the window.

@@ -35,8 +35,8 @@ No runner is spent on a change that cannot affect the app: `release/needs-build.
 request to `dev` runs only the Windows, Mac and Linux checks its files can affect, and a merge into `dev` makes a beta
 only when something in the downloads changed since the last one. Docs and Controlroom files start neither. A file the
 script does not know builds everything, and so does a release pull request to `main`.
-A beta's notes start with "Affects:" and the systems whose download changed since the one before, so you know where to
-test. A newer push to a pull request stops the older one's runs. When GitHub has no free Mac or other runner it gives up
+A beta's notes start with "Affects (app code):" and the systems whose download changed since the one before, so you
+know where to test (a newer hardware database from the `database` branch is not counted). A newer push to a pull request stops the older one's runs. When GitHub has no free Mac or other runner it gives up
 after about 15 minutes, and `retry-no-runner.yml` queues the job again after one minute (it works from `main` only).
 
 Unlock codes (for maintainers). The keys that check unlock codes are Actions
