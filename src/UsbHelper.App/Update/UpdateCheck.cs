@@ -35,6 +35,23 @@ public static class UpdateCheck
     /// <summary>The newest stable release, however many betas came after it; 404 while there is none.</summary>
     public const string LatestUrl = "https://api.github.com/repos/klangche/USB-helper/releases/latest";
 
+    /// <summary>
+    /// The release list as a file, written by the workflows that publish (release/version-list.sh): raw.githubusercontent.com
+    /// does not count against the API's 60 requests an hour from one internet address (#1404). The API is the fallback.
+    /// </summary>
+    public const string VersionsUrl = "https://raw.githubusercontent.com/klangche/USB-helper/versions/releases.json";
+
+    /// <summary>How long an automatic check uses the saved answer of the last one instead of asking again (#1404).</summary>
+    public static readonly TimeSpan CheckInterval = TimeSpan.FromHours(1);
+
+    public static string NextTo(string settingsPath) => Path.Combine(Path.GetDirectoryName(settingsPath)!, "releases-checked.json");
+
+    // Every file of a release is under this: a version file naming any other address is not used.
+    private const string Downloads = "https://github.com/klangche/USB-helper/releases/download/";
+
+    // The version file gets this long, so that a network that drops it still leaves time to ask the API.
+    private static readonly TimeSpan FileTimeout = TimeSpan.FromSeconds(4);
+
     // A release's page is this plus its tag.
     private const string ReleasePages = "https://github.com/klangche/USB-helper/releases/tag/";
 
@@ -45,11 +62,30 @@ public static class UpdateCheck
     public static HttpClient Client() => new(new HttpClientHandler { AutomaticDecompression = System.Net.DecompressionMethods.All });
 
     /// <param name="kind">Which asset a release must have to count: the zip, the .msi for an .msi install, or the .dmg on macOS.</param>
-    public static async Task<UpdateCheckResult> FindAsync(HttpClient http, string current, TimeSpan timeout, UpdateKind kind = UpdateKind.Portable)
+    /// <param name="saved">The file that keeps the last answer (#1404), or null to keep none.</param>
+    /// <param name="useSaved">An automatic check: an answer saved less than <see cref="CheckInterval"/> ago is used as it is.</param>
+    public static async Task<UpdateCheckResult> FindAsync(HttpClient http, string current, TimeSpan timeout, UpdateKind kind = UpdateKind.Portable,
+        string? saved = null, bool useSaved = false)
     {
         using var cancel = new CancellationTokenSource(timeout);
         try
         {
+            if (useSaved && saved != null && Saved(saved) is var (when, list))
+            {
+                using (list)
+                {
+                    var result = Answer([.. list.RootElement.EnumerateArray()], current, kind);
+                    return result with { Log = $"{result.Log}, as checked at {when:HH:mm}" };
+                }
+            }
+            using var file = await FromFile(http, current, cancel.Token);
+            if (file != null)
+            {
+                var listed = file.RootElement.EnumerateArray().ToList();
+                var result = Answer(listed, current, kind);
+                Save(saved, listed);
+                return result;
+            }
             using var releases = await Get(http, ReleasesUrl, current, cancel.Token) ?? throw new HttpRequestException("GitHub has no release list");
             var all = releases.RootElement.EnumerateArray().ToList();
             // A stable release in the list is newer than any outside it, so "latest" is asked only without one: GitHub
@@ -57,9 +93,10 @@ public static class UpdateCheck
             using var stable = all.Any(release => !release.GetProperty("draft").GetBoolean() && !release.GetProperty("prerelease").GetBoolean())
                 ? null
                 : await Get(http, LatestUrl, current, cancel.Token);
-            var stables = stable == null ? all : [.. all, stable.RootElement];
-            (ReleaseVersion, Release)? newestStable = Newest(stables, prerelease: false, kind) is [var first, ..] ? first : null;
-            return Compare(newestStable, Newest(all, prerelease: true, kind), current);
+            List<JsonElement> answered = stable == null ? all : [.. all, stable.RootElement];
+            var answer = Answer(answered, current, kind);
+            Save(saved, answered);
+            return answer;
         }
         catch (GitHubException e)
         {
@@ -72,6 +109,72 @@ public static class UpdateCheck
         catch (Exception e) when (e is HttpRequestException or JsonException or InvalidOperationException or KeyNotFoundException or FormatException)
         {
             return Skipped(e.Message);
+        }
+    }
+
+    private static UpdateCheckResult Answer(List<JsonElement> releases, string current, UpdateKind kind)
+    {
+        (ReleaseVersion, Release)? stable = Newest(releases, prerelease: false, kind) is [var first, ..] ? first : null;
+        return Compare(stable, Newest(releases, prerelease: true, kind), current);
+    }
+
+    // The version file, or null when it cannot be had (not there yet, not reachable in time, not a list of releases with
+    // their files at GitHub): the API is asked then.
+    private static async Task<JsonDocument?> FromFile(HttpClient http, string current, CancellationToken cancel)
+    {
+        using var own = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        own.CancelAfter(FileTimeout);
+        JsonDocument? list = null;
+        try
+        {
+            list = await Get(http, VersionsUrl, current, own.Token);
+            if (list != null && list.RootElement.GetArrayLength() > 0
+                && list.RootElement.EnumerateArray().SelectMany(release => release.GetProperty("assets").EnumerateArray())
+                    .All(asset => Download(asset).AbsoluteUri.StartsWith(Downloads, StringComparison.Ordinal)))
+            {
+                return list;
+            }
+        }
+        catch (Exception e) when (e is GitHubException or HttpRequestException or IOException or JsonException
+            or InvalidOperationException or KeyNotFoundException or FormatException
+            || (e is OperationCanceledException && !cancel.IsCancellationRequested))
+        {
+            // The API is asked.
+        }
+        list?.Dispose();
+        return null;
+    }
+
+    // The saved answer and when it was saved, while younger than CheckInterval; null when there is none to use.
+    private static (DateTime When, JsonDocument List)? Saved(string path)
+    {
+        try
+        {
+            var written = File.GetLastWriteTimeUtc(path); // 1601 for a missing file
+            var age = DateTime.UtcNow - written;
+            return age >= TimeSpan.Zero && age < CheckInterval
+                ? (written.ToLocalTime(), JsonDocument.Parse(File.ReadAllText(path)))
+                : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static void Save(string? path, List<JsonElement> releases)
+    {
+        if (path == null)
+        {
+            return;
+        }
+        try
+        {
+            File.WriteAllText(path, $"[{string.Join(',', releases.Select(release => release.GetRawText()))}]");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // The next check asks again.
         }
     }
 
