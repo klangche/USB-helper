@@ -37,6 +37,7 @@ public class UpdateCheckTests
         {
             UpdateCheck.ReleasesUrl => $"[{string.Join(',', releases)}]",
             UpdateCheck.LatestUrl => latest,
+            UpdateCheck.VersionsUrl => null, // no version file yet: the API is asked
             var other => throw new InvalidOperationException(other),
         };
         return Task.FromResult(body == null
