@@ -132,9 +132,28 @@ jobs:
           name: linux-x64
           path: package
 
+      # Linux pictures for the pull request's comment, on a virtual screen. They never fail the check.
+      - name: Install a virtual screen
+        if: needs.changes.outputs.shots != 'false'
+        continue-on-error: true
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libfontconfig1
+          dotnet build src/UsbHelper.App --no-restore -c Release -f net10.0
+
+      - name: Screenshots
+        if: needs.changes.outputs.shots != 'false'
+        continue-on-error: true
+        timeout-minutes: 12
+        uses: ./.github/actions/screenshot
+        with:
+          app: dotnet src/UsbHelper.App/bin/Release/net10.0/UsbHelper.dll
+          system: linux
+          prefix: xvfb-run -a
+          motions: ${{ needs.changes.outputs.motions }}
+
   screenshots:
-    needs: [changes, build]
-    if: ${{ !cancelled() && needs.build.result != 'skipped' && needs.changes.outputs.shots != 'false' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    needs: [changes, build, linux]
+    if: ${{ !cancelled() && (needs.build.result != 'skipped' || needs.linux.result != 'skipped') && needs.changes.outputs.shots != 'false' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     uses: ./.github/workflows/screenshots-publish.yml
     permissions:
       contents: write

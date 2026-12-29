@@ -1,23 +1,29 @@
 #!/usr/bin/env python3
 """The pull request screenshots show the change: each view that differs from the base branch, cropped to what differs.
+Windows is shown open and the other systems folded under it. A motion is shown only when the animation code changed.
 
   animate <shots>                         makes <name>.webp from the frames <name>-<milliseconds>.png and removes them
-  section <shots> <base> <files> <url>    writes section-<system>.md (and the cropped pictures) for Windows and macOS;
-                                          <files> lists the pull request's files, <url> is the folder the pictures get
+  section <shots> <base> <files> <url>    writes section-<system>.md (and the cropped pictures) for each system;
+                                          <files> holds one {"filename", "patch"} per line for the pull request's files,
+                                          <url> is the folder the pictures get
   merge <old-comment> <section>...        prints the comment with these systems' sections replaced
 """
+import json
 import os
 import re
 import sys
 from pathlib import Path
 
 # The pictures the comment shows: one theme per system.
-SHOWN = {"windows": ("Windows", "dark"), "macos": ("macOS", "light")}
+SHOWN = {"windows": ("Windows", "dark"), "macos": ("macOS", "light"), "linux": ("Linux", "light")}
 MARKER = "<!-- branch-screenshots -->"
 # The status line's "last event hh:mm:ss" differs on every run; at 2560x1440.
 CLOCK = (2150, 1360, 2560, 1440)
 # Views whose text is different on every run: compared only when the pull request touches them.
 NOISY = {"log": r"log", "export": r"export|report|pdf"}
+# The animation code: these files, or a changed line in the app that names an animation.
+MOTION_FILES = r"^src/UsbHelper\.App/.*(Motion|V2Theme|StatusMorph|GlideSlider|InAppDialog|Backdrop|ScrollBarFade|DemoClips)"
+MOTION_LINES = r"^[+-].*(Transition|Animation|Easing|CrossFade|MotionPolicy|FadeThrough)"
 # The recorded motions. A pull request records only those its files can change (release/needs-build.sh).
 MOTIONS = {"statusmotion": "status panel", "popupmotion": "popup", "scrollmotion": "scroll bar", "thememotion": "light and dark", "demomotion": "README clip"}
 
@@ -63,10 +69,15 @@ def changed_box(before, after):
 def section(shots, base, files, url):
     from PIL import Image
 
-    touched = files.read_text().splitlines()
+    changes = [json.loads(line) for line in files.read_text().splitlines() if line]
+    touched = [c["filename"] for c in changes]
 
     def touches(pattern):
         return any(re.search(pattern, f, re.IGNORECASE) for f in touched)
+
+    animated = touches(MOTION_FILES) or any(
+        re.search(MOTION_LINES, c.get("patch") or "", re.MULTILINE)
+        for c in changes if c["filename"].startswith("src/UsbHelper.App/"))
 
     def image(name, alt, stamp=True):
         version = f"?v={os.environ.get('STAMP', '0')}" if stamp else ""
@@ -77,7 +88,7 @@ def section(shots, base, files, url):
         pictures = sorted(shots.glob(f"{prefix}*.png"))
         if not pictures:
             continue
-        rows, same = [], []
+        rows, changed = [], []
         for after in pictures:
             view = after.stem[len(prefix):]
             before = base / after.name
@@ -85,22 +96,24 @@ def section(shots, base, files, url):
             if view == "overview" or view in NOISY and not touches(NOISY[view]):
                 continue
             if not before.exists():
+                changed.append(view)
                 rows.append(f"| {view} | new view | {image(after.name, view)} |")
                 continue
             box = changed_box(before, after)
             if box is None:
-                same.append(view)
                 continue
+            changed.append(view)
             for side, source in (("before", before), ("after", after)):
                 Image.open(source).crop(box).save(shots / f"diff-{system}-{view}-{side}.png")
             rows.append(f"| {view} | {image(f'diff-{system}-{view}-before.png', view + ' before')} "
                         f"| {image(f'diff-{system}-{view}-after.png', view + ' after')} |")
-        # Frame timing differs on every run, so motion is not compared: what was recorded is shown.
-        changed = bool(rows)
+        # Frame timing differs on every run, so motion is not compared: it is shown when the animation code changed.
+        clips = []
         for kind, title in MOTIONS.items():
             motion = shots / f"{prefix}{kind}.webp"
-            if not motion.exists():
+            if not animated or not motion.exists():
                 continue
+            clips.append(f"{title} in motion")
             old = base / motion.name
             if old.exists():
                 (shots / f"diff-{system}-{kind}-before.webp").write_bytes(old.read_bytes())
@@ -109,15 +122,12 @@ def section(shots, base, files, url):
                 before_cell = "new"
             rows.append(f"| {title} in motion (not compared) | {before_cell} | {image(motion.name, f'{title} after')} |")
         sha = os.environ.get("SHA", "")[:7]
-        out = [f"<!-- shots:{system} -->", f"#### {label} ({sha})", ""]
-        if not changed and touches(r"^src/UsbHelper\.App/"):
-            out += ["**No captured view changed.** If this change should be visible, the pull request body says how to see it.", ""]
-        elif not changed:
-            out += ["No captured view changed.", ""]
+        out = [f"<!-- shots:{system} -->", f"<!-- {system} at {sha} -->",
+               f"<!-- changed: {', '.join(changed)} -->", f"<!-- clips: {', '.join(clips)} -->"]
+        if touches(r"^src/UsbHelper\.App/"):
+            out.append("<!-- app -->")
         if rows:
-            out += ["| View | Before | After |", "|---|---|---|", *rows]
-        if same:
-            out += ["", f"Unchanged: {', '.join(same)}."]
+            out += ["", "| View | Before | After |", "|---|---|---|", *rows, ""]
         out.append(f"<!-- /shots:{system} -->")
         Path(f"section-{system}.md").write_text("\n".join(out) + "\n")
 
@@ -126,9 +136,39 @@ def merge(old, sections):
     kept = {m[2]: m[1] for m in re.finditer(r"(<!-- shots:(\w+) -->.*?<!-- /shots:\2 -->)", old, re.DOTALL)}
     for text in sections:
         kept[re.match(r"<!-- shots:(\w+) -->", text)[1]] = text.strip()
-    head = [MARKER, "### Screenshots of the change", "",
-            "Only what differs from the base branch, cropped to it (V2, example setup). Popups and the status panel are opened for their picture."]
-    return "\n".join(head) + "\n\n" + "\n\n".join(kept[s] for s in SHOWN if s in kept) + "\n"
+    parts = []
+    for system, (label, _) in SHOWN.items():
+        # A part without these lines is from the earlier format: this run's own part replaces it soon.
+        head = re.search(rf"<!-- {system} at (\w*) -->\n<!-- changed: (.*?) ?-->\n<!-- clips: (.*?) ?-->", kept.get(system, ""))
+        if head:
+            sha, changed, clips = head.groups()
+            names = ", ".join(n for n in (changed, clips) if n)
+            parts.append((label, sha, changed, names, kept[system]))
+
+    out = [MARKER, "### Screenshots of the change", ""]
+    if parts and not any(names for *_, names, _ in parts):
+        systems = ", ".join(f"{label} {sha}" for label, sha, *_ in parts)
+        out += [f"**No visible change** in the captured views ({systems}).", ""]
+        if any("<!-- app -->" in block for *_, block in parts):
+            out += ["If this change should be visible, the pull request body says how to see it.", ""]
+        out += [block for *_, block in parts]
+        return "\n".join(out) + "\n"
+
+    out += ["Only the views that differ from the base branch, cropped, before and after (V2, example setup).", ""]
+    # Only pictures of the same commit can be held against each other.
+    newest = {sha: {changed for _, s, changed, _, _ in parts if s == sha} for _, sha, *_ in parts}
+    if any(len(views) > 1 for views in newest.values()):
+        out += ["**Warning:** the systems changed different views.", ""]
+    opened = False
+    for label, sha, _, names, block in parts:
+        if not names:
+            out += [f"{label} ({sha}): no visible change.", block, ""]
+        elif not opened:
+            opened = True
+            out += [f"#### {label} ({sha})", "", block, ""]
+        else:
+            out += ["<details>", f"<summary>{label} ({sha}): {names}</summary>", "", block, "", "</details>", ""]
+    return "\n".join(out).rstrip() + "\n"
 
 
 if __name__ == "__main__":

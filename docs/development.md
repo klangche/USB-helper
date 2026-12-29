@@ -31,6 +31,12 @@ finished without publishing one. To add the dmg
 to an existing release, run that workflow by hand with its tag (for example `v0.7.0`).
 Beta tags never count as a release (`release/last-release.sh`).
 
+A pull request's screenshot comment shows only the views that differ from the base branch, before and after, or
+"No visible change". Windows is shown open, macOS and Linux folded under it, and a motion clip only when the
+animation code changed. Windows and Linux take pictures for every change that can show; the Mac does when its checks
+run anyway. A pull request that changes a window or dropdown the pictures do not capture adds it to the capture list
+(`.github/actions/screenshot`, `ScreenshotRequest.cs`). `release/screenshots-compare.test.py` checks these rules.
+
 No runner is spent on a change that cannot affect the app: `release/needs-build.sh` reads the changed file names. A pull
 request to `dev` runs only the Windows, Mac and Linux checks its files can affect, and a merge into `dev` makes a beta
 only when something in the downloads changed since the last one. Docs and Controlroom files start neither. A file the

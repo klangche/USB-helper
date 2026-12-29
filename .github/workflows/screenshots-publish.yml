@@ -41,6 +41,7 @@ jobs:
         run: |
           python3 -m pip install -q pillow
           python3 release/screenshots-compare.py animate shots
+          python3 release/screenshots-compare.test.py
 
       # What differs from the base branch, cropped to it: the pictures go to the branch with the rest.
       - name: Compare with the base branch
@@ -57,9 +58,9 @@ jobs:
             git archive FETCH_HEAD "$BASE" 2>/dev/null | tar -x -C before || echo "No pictures of $BASE yet."
           fi
           mkdir -p "before/$BASE"
-          gh api "repos/$GH_REPO/pulls/$PR/files?per_page=100" --paginate --jq '.[].filename' > files.txt
+          gh api "repos/$GH_REPO/pulls/$PR/files?per_page=100" --paginate --jq '.[] | {filename, patch}' > files.jsonl
           # The time makes the images reload.
-          STAMP="${SHA:0:7}-$(date +%s)" python3 release/screenshots-compare.py section shots "before/$BASE" files.txt \
+          STAMP="${SHA:0:7}-$(date +%s)" python3 release/screenshots-compare.py section shots "before/$BASE" files.jsonl \
             "https://raw.githubusercontent.com/$GH_REPO/screenshots/pr/$PR"
 
       - name: Push to the screenshots branch
@@ -82,8 +83,8 @@ jobs:
         run: |
           shopt -s nullglob
           sections=(section-*.md)
-          [ ${#sections[@]} -gt 0 ] || { echo "No Windows or macOS pictures."; exit 0; }
-          # Windows and macOS each replace their own part of one comment. Should both write at once, the loser writes again.
+          [ ${#sections[@]} -gt 0 ] || { echo "No pictures to compare."; exit 0; }
+          # Each system replaces its own part of one comment. Should two write at once, the loser writes again.
           first() { gh api "repos/$GH_REPO/issues/$PR/comments" --paginate --jq '.[] | select(.body | startswith("<!-- branch-screenshots -->")) | .id' | head -n 1; }
           for attempt in 1 2 3; do
             id=$(first)

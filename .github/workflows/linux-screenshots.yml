@@ -3,7 +3,7 @@
 name: Linux screenshots
 
 on:
-  # A pull request's comment shows no Linux pictures, so one runs this only to try a change of this file.
+  # A pull request's Linux pictures come from ci.yml, so one runs this only to try a change of this file.
   pull_request:
     branches-ignore: [database]
     paths: [".github/workflows/linux-screenshots.yml"]
