@@ -22,8 +22,7 @@ public sealed class SettingsGroupsTests
     {
         var text = Xaml("DesignShell.axaml").ToString();
         // The one exception is the Export tab's free button while Export is locked.
-        Assert.DoesNotContain("UnlockCommand", text, StringComparison.Ordinal);
-        Assert.Single(Xaml("DesignShell.axaml").Descendants(), element => (string?)element.Attribute("Command") == "{Binding Unlock.GetProCommand}");
+        Assert.Single(Xaml("DesignShell.axaml").Descendants(), element => (string?)element.Attribute("Command") == "{Binding UnlockCommand}");
         Assert.DoesNotContain("MenuCheckForUpdates", text, StringComparison.Ordinal);
     }
 

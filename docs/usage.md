@@ -312,7 +312,7 @@ starts.
 
 To explain a setup to someone, or to report one to the developers, click
 "Export" (the side menu, or File > Export). Export needs Pro: while locked
-it offers **Get USB-Helper Pro (free)** instead. Once unlocked, it asks for the room or system
+it offers **Get USB-Helper Pro (free)**, which opens the Unlock popup. Once unlocked, it asks for the room or system
 name (not saved between runs) and what to include. Only the PDF report is
 ticked at first; when the PDF is not available (the tree is not read
 yet) it is greyed out, its tooltip says why, and nothing is ticked. A PDF needs
@@ -771,11 +771,17 @@ one, "Later" keeps this window.
 ## Unlock
 
 Pro adds Export (PDF report, text, JSON and screenshots), company branding,
-the Custom guide and beta updates. It is free for now. Click **Get USB-Helper Pro (free)** on the
-Export page or in the Unlock popup: no account, email or code. The Store version
-gets it from the Microsoft Store. Pro may cost money later; a computer that
-already has it keeps it (the choice is saved in the settings file). The button
-does not switch on beta updates; tick **Offer beta versions** for that.
+the Custom guide and beta updates. It is free for now. Click **Get USB-Helper
+Pro (free)** on the Export page, or open the Unlock popup.
+
+- **Store version:** the button gets Pro from the Microsoft Store.
+- **Other versions:** **Sign in with GitHub**. The popup shows a code to type at
+  github.com/login/device; after you approve, Pro unlocks and keeps working
+  offline. It does not switch on beta updates; tick **Offer beta versions** for
+  that. The [privacy policy](../PRIVACY.md) says what is saved and how to have
+  it removed.
+
+Pro may cost money later; if you already have it, you keep it.
 
 An unlock code from the project owner, each for one email address, also gives
 Pro, and puts the email on the PDF report.

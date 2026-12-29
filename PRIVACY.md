@@ -14,7 +14,7 @@ The tests on the Tests tab use the camera or microphone only while a test is tic
 
 ## What is stored on your computer
 
-- **Settings** (`settings.json`): your choices, your company logo if you add one, that you have Pro from the free button or the Microsoft Store, and, if you unlock with a code, the email address and code you typed. Outside the Store version the free button sends nothing and needs no email.
+- **Settings** (`settings.json`): your choices, your company logo if you add one, that you have Pro from the Microsoft Store, and, if you unlock by GitHub sign-in or with a code, the email address and code.
 - **Your own files**: custom guides and the cache of source PDFs you opened.
 - **Log**: kept in memory, and copied to a `log` folder next to the settings while the app runs. It can contain device names, the company name and the licensed email. The copy is deleted when the app closes normally. After a crash, at most three copies are kept so the app can offer to include one in a report, until you answer that prompt.
 
@@ -28,7 +28,17 @@ Only these web requests, all to public servers, with no personal data. Each one 
 - **A source PDF**, only when you click it, from the manufacturer's website.
 - **Microsoft Store**: in the Store version, the app asks Windows whether you own the "USB-Helper Pro" add-on, and buying it is handled by Microsoft. The developer gets no purchase data from the app. Microsoft's privacy statement applies.
 
-Unlock codes are checked offline. Your email is never sent anywhere by the app.
+Unlock codes are checked offline. The app does not send your email anywhere.
+
+## Free Pro by GitHub sign-in (not in the Store version)
+
+You approve the sign-in on github.com. The app asks only to read your email addresses. It sends the sign-in token once to
+the developer's Pro server (Cloudflare, Inc.), which asks GitHub for your username and verified email, gives back a code
+and does not keep the token. Saved: the date, your GitHub username, your email and the code, to give you Pro, give the
+same code again and be able to retire it (GDPR Article 6(1)(b)). A copy of the list, without the codes, is kept in the
+developer's private repository on GitHub. An app with a code asks the server for the list of retired codes when it
+starts; that request holds nothing about you. You can also withdraw the app's access at
+github.com/settings/applications. To have your data removed, see "Licence emails" below.
 
 ## What you choose to share
 
@@ -36,7 +46,7 @@ Exports (PDF, text, JSON, PNG, zip, log) are saved only where you choose and sen
 
 ## Licence emails
 
-This is the only personal data the developer (Linus Klang, who is responsible for it) keeps. When you get a personal unlock code, your email address, the date and the code (the code sealed) are stored in a private repository on GitHub (GitHub, Inc., United States; see GitHub's privacy statement). The address may also be in that repository's records of the runs that made the code. The address is used only to make, deliver and look up your code, because you asked for it (GDPR Article 6(1)(b)). It is not shared or used for anything else.
+This is the only personal data the developer (Linus Klang, who is responsible for it) keeps. When you get a personal unlock code, by GitHub sign-in or from the developer, your email address, the date and the code (a hand-made code sealed) are stored in a private repository on GitHub (GitHub, Inc., United States; see GitHub's privacy statement). The address may also be in that repository's records of the runs that made the code. The address is used only to make, deliver and look up your code, because you asked for it (GDPR Article 6(1)(b)). It is not shared or used for anything else.
 
 It is kept while your code is in use. You can ask to see it, correct it or have it deleted: reply to the message that gave you the code. You can also open an issue (issues are public, so leave your email address out). Deleting removes you from the list and from those run records; older versions of the list remain in that private repository's history, which only the developer can read. You can complain to your data protection authority; in Sweden that is IMY (<https://www.imy.se>).
 

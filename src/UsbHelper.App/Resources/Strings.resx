@@ -967,7 +967,7 @@ This version keeps running.</value>
     <value>Unlock extra features</value>
   </data>
   <data name="SupportNote" xml:space="preserve">
-    <value>Pro is free for now. An unlock code from the project owner also works.</value>
+    <value>Pro is free for now. A code from the project owner also works.</value>
   </data>
   <data name="UnlockEmail" xml:space="preserve">
     <value>Email</value>
@@ -3008,13 +3008,22 @@ This version keeps running.</value>
   <data name="ExitTestsExit" xml:space="preserve">
     <value>Exit tests</value>
   </data>
-  <data name="UnlockedFree" xml:space="preserve">
-    <value>USB-Helper Pro (free)</value>
-  </data>
-  <data name="DidGotFreePro" xml:space="preserve">
-    <value>Got USB-Helper Pro for free</value>
-  </data>
   <data name="ExportLockedText" xml:space="preserve">
     <value>Export is part of USB-Helper Pro. It is free for now.</value>
+  </data>
+  <data name="UnlockWhyGitHub" xml:space="preserve">
+    <value>Pro is free with a GitHub account, so each Pro belongs to a real person. Your username and verified email are saved; the privacy policy says how to have them removed.</value>
+  </data>
+  <data name="UnlockCreateAccount" xml:space="preserve">
+    <value>Create a GitHub account</value>
+  </data>
+  <data name="UnlockSignIn" xml:space="preserve">
+    <value>Sign in with GitHub</value>
+  </data>
+  <data name="UnlockTypeAtGitHub" xml:space="preserve">
+    <value>Type {0} at {1}. This window waits for you.</value>
+  </data>
+  <data name="UnlockSignInFailed" xml:space="preserve">
+    <value>The sign-in did not finish. Check the connection and that your GitHub account has a verified email, then try again.</value>
   </data>
 </root>

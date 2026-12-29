@@ -37,7 +37,7 @@ public sealed class StoreProTests
 
         Assert.True(entitlements.IsUnlocked(Feature.Pro));
         Assert.True(model.FeaturesUnlocked);
-        Assert.False(model.CanGetPro);
+        Assert.False(model.CanGetStorePro);
         Assert.Equal(Strings.UnlockedByStore, model.UnlockedText);
         Assert.Equal(Strings.UnlockedByStore, model.Message);
         Assert.Null(entitlements.LicensedTo); // the Store gives no email
@@ -57,27 +57,15 @@ public sealed class StoreProTests
         await model.CheckStoreAsync();
 
         Assert.False(entitlements.IsUnlocked(Feature.Pro));
-        Assert.True(model.CanGetPro);
+        Assert.True(model.CanGetStorePro);
     }
 
     [Fact]
-    public void OutsideTheStoreAppTheButtonGivesProForGood()
+    public void OutsideTheStoreAppThereIsNoStoreButton()
     {
-        var settings = new SettingsViewModel();
-        var entitlements = new CodeEntitlements(TestKeys, settings, new EventLog());
-        var model = new UnlockViewModel(entitlements);
-        var unlocked = false;
-        model.Unlocked += (_, _) => unlocked = true;
-        Assert.True(model.CanGetPro);
+        var (_, model) = Unlock(store: null);
 
-        model.GetProCommand.Execute(null);
-
-        Assert.True(unlocked);
-        Assert.False(model.CanGetPro);
-        Assert.Null(entitlements.LicensedTo); // no email, no account
-        Assert.Equal(Strings.UnlockedFree, model.UnlockedText);
-        Assert.False(settings.OfferBetas); // betas stay a choice, never switched on by the button
-        Assert.True(new CodeEntitlements(TestKeys, settings, new EventLog()).IsUnlocked(Feature.Pro));
+        Assert.False(model.CanGetStorePro);
     }
 
     [Fact]
@@ -140,7 +128,7 @@ public sealed class StoreProTests
         await model.CheckStoreAsync();
 
         Assert.True(entitlements.IsUnlocked(Feature.Pro));
-        Assert.False(model.CanGetPro);
+        Assert.False(model.CanGetStorePro);
         Assert.Equal(Strings.UnlockedByStore, model.UnlockedText);
     }
 

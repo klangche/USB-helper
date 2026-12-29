@@ -50,7 +50,7 @@ public class MenuTests
     private static readonly ComputerIdentity Known = new("LENOVO", "21K5");
 
     [Fact]
-    public void EachMenuCommandAsksTheWindowForItsAction()
+    public async Task EachMenuCommandAsksTheWindowForItsAction()
     {
         var window = new FakeWindow();
         var viewModel = Loaded(Known, window);
@@ -66,7 +66,8 @@ public class MenuTests
 
         Assert.Equal(["ExportLog", "ShowSettings", "ShowAbout", "Exit", "CopyText", "ShowUnlock", "ShowLog", "ShowUnlock"], window.Calls); // Export offers Pro while locked.
 
-        viewModel.Unlock.GetProCommand.Execute(null);
+        viewModel.Unlock.Store = new OwnedStore();
+        await viewModel.Unlock.CheckStoreAsync();
         viewModel.ExportSetupCommand.Execute(null);
         Assert.Equal("ExportSetup", window.Calls[^1]);
     }
@@ -413,5 +414,12 @@ public class MenuTests
             }
         }
         throw new FileNotFoundException(name);
+    }
+
+    private sealed class OwnedStore : UsbHelper.App.Licensing.IStorePro
+    {
+        public Task<bool?> OwnedAsync() => Task.FromResult<bool?>(true);
+
+        public Task<bool?> GetAsync(nint window) => Task.FromResult<bool?>(true);
     }
 }
