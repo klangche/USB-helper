@@ -72,7 +72,7 @@ orange is above a recommendation or reconnected, purple is above a maximum or a 
 device that has gone missing, and grey means there is not enough information to judge.
 
 The tree, the checks, the tests and Report machine are free. Export (PDF report, text, JSON and screenshots), your company
-name and logo, and beta updates are Pro. Pro is free for now: press **Get USB-Helper Pro (free)** in the app. It may cost money
+name and logo, your own custom guide and beta updates are Pro. Pro is free for now: press **Get USB-Helper Pro (free)** in the app. It may cost money
 later; a computer that already has it keeps it.
 
 ## Different guides, different philosophies

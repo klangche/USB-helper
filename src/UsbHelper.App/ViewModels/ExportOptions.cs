@@ -57,6 +57,10 @@ public sealed class ExportOptions : ObservableObject
         {
             IncludePdf = false;
         }
+        else if (parts == ExportParts.None)
+        {
+            IncludePdf = true; // Unlocked while the Export tab is open.
+        }
     }
 
     /// <summary>The room or system name (#186), shared with the main window for the tree text and the report.</summary>

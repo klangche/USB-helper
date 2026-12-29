@@ -44,8 +44,8 @@ see where a number comes from.
 
 ## Two ways to write it
 
-- **The wizard (easiest).** It needs an unlocked USB-Helper: ask the
-  USB-Helper owner for an unlock code. Then pick **Custom** in "USB
+- **The wizard (easiest).** It needs Pro, which is free for now: get it
+  with **Get USB-Helper Pro (free)** in Help > Unlock... Then pick **Custom** in "USB
   philosophy", click **Wizard...**, and choose **A manufacturer's philosophy**.
   It asks one question at a time, lists what is still missing, checks the file
   as the database will, and **Export...** saves it.

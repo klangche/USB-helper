@@ -1024,7 +1024,7 @@ This version keeps running.</value>
     <value>License and Pro features</value>
   </data>
   <data name="SettingsLockedText" xml:space="preserve">
-    <value>Locked: Export with PDF reports, company branding and beta updates. Pro unlocks them and is free for now.</value>
+    <value>Locked: Export with PDF reports, company branding, a custom guide and beta updates. Pro unlocks them and is free for now.</value>
   </data>
   <data name="ExportPdfUnlock" xml:space="preserve">
     <value>Unlock for PDF report</value>

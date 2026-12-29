@@ -311,9 +311,10 @@ main window. The log is kept in memory only and starts empty each time the app
 starts.
 
 To explain a setup to someone, or to report one to the developers, click
-"Export" in the top bar (or File > Export). A popup asks for the room or system
+"Export" (the side menu, or File > Export). Export needs Pro: while locked
+it offers **Get USB-Helper Pro (free)** instead. Once unlocked, it asks for the room or system
 name (not saved between runs) and what to include. Only the PDF report is
-ticked at first; when the PDF is not available (locked, or the tree is not read
+ticked at first; when the PDF is not available (the tree is not read
 yet) it is greyed out, its tooltip says why, and nothing is ticked. A PDF needs
 a room name. One ticked part is saved as that file alone
 (`usb-helper_<room>_<date>_<time>.pdf`, `.txt`, `.json` or `.png`); several
@@ -366,9 +367,8 @@ name the computer by its network name instead. The developers can load
 becomes a test case.
 
 The PDF report ("USB setup report") needs Pro, a room name and a read
-USB tree; the export popup says which is missing ("Enter a code to unlock PDF
-reports", "Enter a room name to export a PDF", "Wait until the USB tree is
-read"). The report covers all controllers, in this order:
+USB tree; the export page says when the tree is missing ("Wait until the USB tree
+is read"). The report covers all controllers, in this order:
 
 - **Summary**: the computer, the checked profiles, the overall result and the
   hub, USB device, tier and display counts; below the hub count, the hubs per bus, for
@@ -770,8 +770,8 @@ one, "Later" keeps this window.
 
 ## Unlock
 
-Pro adds Export (PDF report, text, JSON and screenshots), company branding and
-beta updates. It is free for now. Click **Get USB-Helper Pro (free)** on the
+Pro adds Export (PDF report, text, JSON and screenshots), company branding,
+the Custom guide and beta updates. It is free for now. Click **Get USB-Helper Pro (free)** on the
 Export page or in the Unlock popup: no account, email or code. The Store version
 gets it from the Microsoft Store. Pro may cost money later; a computer that
 already has it keeps it (the choice is saved in the settings file). The button
@@ -842,9 +842,9 @@ goes to Setup and the status panel bounces. The other settings:
 - **Offer beta versions** (on by default, only when unlocked): off, only
   stable releases are offered, and a newer beta alone counts as up to date.
   While locked the box is greyed out and unticked and only stable releases are
-  offered; "Enter a code to unlock beta updates" opens the unlock popup. The
+  offered. The
   choice made while unlocked is kept and comes back on unlock. A beta that is
-  not unlocked says in Help > Check for updates that new betas need a code,
+  not unlocked says in Help > Check for updates that new betas need Pro,
   instead of that it is up to date.
 - There is no database format setting (#389): the app always uses the
   newest format that loads. The window's bottom right shows the database in
@@ -859,7 +859,7 @@ goes to Setup and the status panel bounces. The other settings:
   Turning it off forgets them.
 - **Company name** and **Company logo** (only when unlocked): shown in the top
   bar and on the PDF report; the name is also in the exports. While locked
-  they are greyed out ("Enter a code to unlock" opens the unlock popup), and
+  they are greyed out ("Unlock..." opens the unlock popup), and
   what was set before is kept. The name is saved when you leave the box.
   "Choose image..." takes an SVG, PNG or WebP image; transparency is kept, and
   an SVG stays vector on the PDF. The crop tool then opens with a fixed frame,
