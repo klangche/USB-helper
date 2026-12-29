@@ -38,7 +38,9 @@ script does not know builds everything, and so does a release pull request to `m
 A beta is built only for the systems whose app code changed since the last file for them (`release/beta-systems.sh`);
 shared code means all three. Its notes start with "Affects (app code):" and those systems, so you know where to test.
 The app on another system is not offered that beta and stays on its last one (a newer hardware database from the
-`database` branch is not counted). Releases from `main` always hold every system. A newer push to a pull request stops the older one's runs. When GitHub has no free Mac or other runner it gives up
+`database` branch is not counted). Releases from `main` always hold every system.
+For a full beta of all systems from one commit, the last test before a release, open the newest Release run of `dev` and
+choose "Re-run all jobs": it makes the next beta and starts the Mac and Linux builds for it. A newer push to a pull request stops the older one's runs. When GitHub has no free Mac or other runner it gives up
 after about 15 minutes, and `retry-no-runner.yml` queues the job again after one minute (it works from `main` only).
 
 Unlock codes (for maintainers). The keys that check unlock codes are Actions

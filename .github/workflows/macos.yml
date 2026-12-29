@@ -46,9 +46,9 @@ jobs:
 
   macos:
     # Pull requests only (and runs by hand): a push is a merged pull request that already ran this, and the dmg job
-    # below takes the push's screenshots, so a push needs one Mac, not three.
+    # below takes the push's screenshots, so a push needs one Mac, not three. A run by hand with a tag builds only the dmg.
     needs: changes
-    if: ${{ !cancelled() && github.event_name != 'push' && needs.changes.outputs.mac != 'false' }}
+    if: ${{ !cancelled() && github.event_name != 'push' && !inputs.tag && needs.changes.outputs.mac != 'false' }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7

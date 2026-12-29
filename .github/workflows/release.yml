@@ -40,6 +40,7 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       last: ${{ steps.version.outputs.last }}
       systems: ${{ steps.version.outputs.systems }}
+      full: ${{ steps.version.outputs.full }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -66,6 +67,11 @@ jobs:
         run: |
           # Releases and pull requests build every system; a beta only those it must (release/beta-systems.sh).
           systems="Windows, Mac, Linux"
+          # "Re-run all jobs" on dev's newest run: a full beta of all systems, the last test before a release.
+          full=false
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF_NAME" = dev ] && [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then
+            full=true
+          fi
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             # A version below every release, so a pull request build offers the newest stable and beta as updates.
             version="0.0.0-pr.$PR_NUMBER.$GITHUB_RUN_NUMBER"
@@ -109,6 +115,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "last=$last" >> "$GITHUB_OUTPUT"
           echo "systems=$systems" >> "$GITHUB_OUTPUT"
+          echo "full=$full" >> "$GITHUB_OUTPUT"
 
   windows:
     needs: version
@@ -456,6 +463,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write # starts the Mac and Linux builds of a full beta
     steps:
       - uses: actions/checkout@v7
         with:
@@ -489,6 +497,17 @@ jobs:
           shopt -s nullglob
           files=(usb-helper-*-windows-x64.zip usb-helper-*-windows-x64.zip.sha256 usb-helper-*-windows-x64.msi usb-helper-*-windows-x64.msi.sha256)
           gh release create "$TAG" "${files[@]}" --target "$GITHUB_SHA" --title "$TAG" --generate-notes "${args[@]}"
+
+      # A re-run starts no push workflows, so a full beta asks for its Mac and Linux files here.
+      - name: Start the Mac and Linux builds of a full beta
+        if: needs.version.outputs.full == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.version.outputs.version }}
+        run: |
+          gh workflow run macos.yml --ref "$GITHUB_REF_NAME" -f tag="$TAG"
+          gh workflow run linux.yml --ref "$GITHUB_REF_NAME" -f tag="$TAG"
 
       # Linux ships from main only once the owner sets the Actions variable USBH_LINUX_SHIPS to true (#1096). Until
       # then the notes of a stable release do not name it either. A failure here never undoes the release.
