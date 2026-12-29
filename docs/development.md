@@ -117,6 +117,10 @@ is read again two seconds later, with the events of the failed read.
 
 ## Publishing to the Microsoft Store
 
+The Store description is [store-description.txt](store-description.txt), pasted by hand under Store listings >
+**Description**. It and the [README](../README.md) say the same: a change to one updates the other in the same
+pull request.
+
 The Store submission is manual (Partner Center's API setup was judged too complicated). Every stable
 release (a push to `main`) opens an issue "Submit vX to the Microsoft Store" for the owner, from the
 `store-reminder` job of `.github/workflows/release.yml`; it links the run whose `msix` artifact is the
