@@ -119,6 +119,7 @@ jobs:
         env:
           USBH_LICENCE_KEY_0: ${{ contains(needs.find-release.outputs.tag, '-beta.') && secrets.USBH_LICENCE_KEY_0 || '' }}
           USBH_LICENCE_KEY_1: ${{ secrets.USBH_LICENCE_KEY_1 }}
+          USBH_REPORT_KEY: ${{ secrets.USBH_REPORT_KEY }}
           USBH_FREE_UNLOCK: ${{ contains(needs.find-release.outputs.tag, '-beta.') && vars.USBH_FREE_UNLOCK || '' }}
 
       - name: Build the AppImage and test the install script

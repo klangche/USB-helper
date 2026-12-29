@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2026-12-27. Applies to USB-helper (Windows, macOS and the Microsoft Store version)._
+_Last updated: 2026-12-29. Applies to USB-helper (Windows, macOS and the Microsoft Store version)._
 
 USB-helper runs on your computer. It has no account, no advertising and no analytics or telemetry. The developer runs no server and receives nothing from the app.
 
@@ -32,7 +32,9 @@ Unlock codes are checked offline. Your email is never sent anywhere by the app.
 
 ## What you choose to share
 
-Exports (PDF, text, JSON, PNG, zip, log) are saved only where you choose and sent nowhere by the app. They can contain device and monitor names, the computer's manufacturer and model, the room or company name and licensed email you entered, and system log messages. Serial numbers, the computer's name and user names in folder paths are left out, and the log messages are kept as they are, so look through an export before you share it. File > Report this machine and File > Submit bug or request save a zip you choose the place for (report.json, setup.json, tree, screenshot, log) and open a GitHub issue form that only has the type, title, model, platform and version filled in. The app uploads nothing: you attach the zip yourself, after looking through it.
+Exports (PDF, text, JSON, PNG, zip, log) are saved only where you choose and sent nowhere by the app. They can contain device and monitor names, the computer's manufacturer and model, the room or company name and licensed email you entered, and system log messages. Serial numbers, the computer's name and user names in folder paths are left out, and the log messages are kept as they are, so look through an export before you share it. File > Report this machine and File > Submit bug or request save one JSON file where you choose (your text, the computer's make, model and chip, the USB tree, displays, results, log and the system's USB and driver data) and open a GitHub issue form that only has the type, title, model, platform and version filled in, plus the measured USB facts for a machine report. The app uploads nothing: you attach the file yourself.
+
+From version 0.20.1, official builds encrypt that JSON file, both as a report and as an export. You can look through its tree and log by opening it in USB-Helper; the other data in it is not shown. The developer can decrypt a file you attach. The encryption is not a security measure: the key is inside the app, so a skilled person can get it. Treat a shared file as readable by others.
 
 ## Licence emails
 

@@ -129,6 +129,24 @@
     </ItemGroup>
   </Target>
 
+  <!-- The report file key: CI sets USBH_REPORT_KEY (base64, 32 bytes) from its Actions secrets, and this writes it to
+       ReportKey.g.cs in obj/, like the unlock code secrets above. Never upload a binlog of a build with the key. -->
+  <Target Name="GenerateReportKey" BeforeTargets="BeforeCompile">
+    <PropertyGroup>
+      <ReportKeyFile>$(IntermediateOutputPath)ReportKey.g.cs</ReportKeyFile>
+      <_ReportKey>$([System.String]::Concat('$(USBH_REPORT_KEY)', '').Trim())</_ReportKey>
+    </PropertyGroup>
+    <Error Condition="'$(_ReportKey)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(_ReportKey)', '^[A-Za-z0-9+/]{43}=$'))"
+           Text="USBH_REPORT_KEY is not a base64 32-byte key." />
+    <WriteLinesToFile Condition="'$(_ReportKey)' != ''" File="$(ReportKeyFile)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="// &lt;auto-generated/&gt; by the GenerateReportKey target. Never commit this file.;#nullable enable;namespace UsbHelper.App%3B;internal static partial class ReportKey;{;    static partial void Add(ref byte[]? key) => key = Convert.FromBase64String(&quot;$(_ReportKey)&quot;)%3B;}" />
+    <Delete Condition="'$(_ReportKey)' == ''" Files="$(ReportKeyFile)" />
+    <ItemGroup Condition="'$(_ReportKey)' != ''">
+      <Compile Include="$(ReportKeyFile)" />
+      <FileWrites Include="$(ReportKeyFile)" />
+    </ItemGroup>
+  </Target>
+
   <!-- Free-unlock switch (#238): CI sets USBH_FREE_UNLOCK=true from its Actions variable, in the same publish steps that get
        the keys, while the extra features are free for everyone. It defines USBH_FREE_UNLOCK, which makes
        BuildInfo.FreeUnlock true. Without it (local, fork and pull request builds) nothing changes. -->

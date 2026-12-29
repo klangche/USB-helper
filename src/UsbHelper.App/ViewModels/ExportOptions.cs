@@ -84,6 +84,11 @@ public sealed class ExportOptions : ObservableObject
 
     public bool IncludeLog { get => Has(ExportParts.Log); set => Set(ExportParts.Log, value); }
 
+    /// <summary>The full data part's name and tip: they say the file is encrypted when this build has the key.</summary>
+    public string SetupLabel => ReportKey.Value == null ? Strings.ExportPartSetup : Strings.ExportPartSetupEncrypted;
+
+    public string? SetupTip => ReportKey.Value == null ? null : Strings.ExportEncryptedNote;
+
     public bool IncludeSetup { get => Has(ExportParts.Setup); set => Set(ExportParts.Setup, value); }
 
     public bool IncludeTree { get => Has(ExportParts.Tree); set => Set(ExportParts.Tree, value); }
