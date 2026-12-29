@@ -30,6 +30,6 @@ USB-Helper shows what Windows reports. Cables that Windows cannot see can be mar
 
 Also available for macOS, and for Linux as a beta, on the project's GitHub page.
 
-Created and developed by Linus Klang.
+Created and developed by Klangche.
 
 Company and product names belong to their owners. No endorsement or affiliation is implied.
