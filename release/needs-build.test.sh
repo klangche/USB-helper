@@ -73,5 +73,24 @@ motions PopupMotion,ScrollMotion src/UsbHelper.App/Backdrop.cs src/UsbHelper.App
 motions StatusMotion,PopupMotion,ScrollMotion,ThemeMotion src/UsbHelper.App/V2Motion.axaml
 motions DemoMotion src/UsbHelper.App/DemoClips.cs
 
+# affects "<systems>" file...
+affects() {
+  local want=$1 got
+  shift
+  got=$(printf '%s\n' "$@" | ./needs-build.sh | sed -n 's/^affects=//p')
+  if [[ $got != "$want" ]]; then
+    echo "FAIL: affects of $*: got '$got', want '$want'"
+    fail=1
+  fi
+}
+
+check "true true true true" src/UsbHelper.Detection.MacOS/IoKit.cs
+affects "" README.md tests/UsbHelper.App.Tests/SubmissionsTests.cs .github/workflows/ci.yml
+affects "Windows" src/UsbHelper.Detection.Windows/HubName.cs README.md
+affects "Mac" src/UsbHelper.Detection.MacOS/IoKit.cs
+affects "Windows, Linux" installer/Package.wxs release/linux/install.sh
+affects "Windows, Mac, Linux" src/UsbHelper.Core/Diagnostics/Judge.cs
+affects "Windows, Mac, Linux" something/new
+
 [[ $fail == 0 ]] && echo "needs-build: ok"
 exit $fail
