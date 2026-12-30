@@ -3113,4 +3113,13 @@ This version keeps running.</value>
   <data name="ProblemDeviceOnPort" xml:space="preserve">
     <value>{0} ({1})</value>
   </data>
+  <data name="ProblemOrTier" xml:space="preserve">
+    <value>or {0} on {1}</value>
+  </data>
+  <data name="ProblemTiers" xml:space="preserve">
+    <value>Tier {0}, {1} ({2})</value>
+  </data>
+  <data name="ProblemNumbered" xml:space="preserve">
+    <value>{0} #{1}</value>
+  </data>
 </root>

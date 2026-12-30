@@ -298,6 +298,21 @@ public class CalmerWindowTests
         Assert.Single(problem.Lines);
     }
 
+    // One line per device and limit, the higher tier named for who has it; hubs with one name are numbered.
+    [Fact]
+    public void ADevicesTiersAreOneLineAndSameNamesAreNumbered()
+    {
+        var keyboard = new UsbNode("KEYBOARD", UsbNodeKind.Device, "KEYBOARD", []) { InLocalMachine = false };
+        UsbNode Deep(string id) => Hub($"{id}1", Hub($"{id}2", Hub($"{id}3", Hub($"{id}4", Hub($"{id}5", keyboard with { Id = id, Name = "PAD" })))));
+        var window = Window([Controller("C1", Hub("ROOT", Deep("A"), local: null)), Controller("C2", Hub("ROOT2", Deep("B"), local: null))]);
+        window.ToggleProblems.Execute(null);
+
+        var lines = window.Problems.SelectMany(problem => problem.Lines.Select(line => $"{problem.Title} | {line.Shown}")).ToList();
+        Assert.Contains(lines, line => line.Contains("PAD #1", StringComparison.Ordinal));
+        Assert.Contains(lines, line => line.Contains("PAD #2", StringComparison.Ordinal));
+        Assert.Contains(lines, line => line.Contains(", or ", StringComparison.Ordinal) && line.Contains("(recommended limit ", StringComparison.Ordinal));
+    }
+
     // Five hubs: Apple silicon is on tier 8, over USB-Helper's max 7; this computer on tier 7, over its recommended 5.
     // Each in its group with its own reason, and the status box counts them.
     [Fact]

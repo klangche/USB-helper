@@ -1565,20 +1565,41 @@ public sealed class MainViewModel : ObservableObject
         var said = panelRows.SelectMany(row => row.Issues.Select(issue => (Row: row, Issue: issue))).ToList();
         foreach (var subject in said.GroupBy(each => each.Issue.Subject.Length > 0 ? each.Issue.SubjectId : each.Issue.Why))
         {
-            var lines = subject.GroupBy(each => each.Issue.Why).Select(reason =>
+            // One line per reason; the tiers of one limit are one line, "Tier 6, or 7 on macOS M-series (recommended limit 5)".
+            var lines = subject.GroupBy(each => TierReason(each.Issue.Why) is { } tier ? tier.Limit : each.Issue.Why).Select(reason =>
             {
                 var issue = reason.First().Issue;
                 var counted = reason.Where(each => each.Issue.Counted != null).GroupBy(each => each.Issue.Counted!).ToList();
                 // Everyone whose result says it, also a quiet row that shows no reason of its own (the MST chain warning).
-                var who = panelRows.Where(row => reason.Key == Strings.OutcomeNoMstWhy
-                        ? row.Item.Report.NoMstMonitors.Contains(issue.SubjectId)
-                        : row.Item.Report.Findings.Any(finding => finding.SubjectId == issue.SubjectId && finding.Brief == issue.Text))
-                    .Select(row => row.Item).ToList();
-                return new OutcomeIssue(reason.Key, issue.SubjectId, counted.Count == 0 ? null
+                List<PanelItem> Who(OutcomeIssue one) => [.. panelRows.Where(row => one.Why == Strings.OutcomeNoMstWhy
+                        ? row.Item.Report.NoMstMonitors.Contains(one.SubjectId)
+                        : row.Item.Report.Findings.Any(finding => finding.SubjectId == one.SubjectId && finding.Brief == one.Text))
+                    .Select(row => row.Item)];
+                var who = reason.Select(each => each.Issue).DistinctBy(each => each.Text).SelectMany(Who).Distinct().ToList();
+                var tiers = reason.Select(each => (Tier: TierReason(each.Issue.Why)?.Tier, each.Issue))
+                    .Where(each => each.Tier != null).GroupBy(each => each.Tier!.Value, each => each.Issue).OrderBy(same => same.Key).ToList();
+                string shown;
+                if (tiers.Count > 1)
+                {
+                    var higher = tiers.Skip(1).Select(same => string.Format(CultureInfo.CurrentCulture, Strings.ProblemOrTier, same.Key,
+                        Affected([.. same.DistinctBy(each => each.Text).SelectMany(Who).Distinct()])));
+                    shown = string.Format(CultureInfo.CurrentCulture, Strings.ProblemTiers, tiers[0].Key, string.Join(", ", higher), reason.Key);
+                    // Whom the line is about, when that is not everyone.
+                    if (Affected(who) is var names && names != Strings.ProblemAll)
+                    {
+                        shown = string.Format(CultureInfo.CurrentCulture, Strings.ProblemLine, shown, names);
+                    }
+                }
+                else
+                {
+                    shown = string.Format(CultureInfo.CurrentCulture, Strings.ProblemLine, issue.Why.TrimEnd('.'), Affected(who));
+                }
+                // The first reason's words name the line, so it stays open when the results are built again.
+                return new OutcomeIssue(issue.Why, issue.SubjectId, counted.Count == 0 ? null
                     : counted.Count == 1 ? counted[0].Key
                     : string.Join("\n", counted.Select(same => $"{Affected([.. same.Select(each => each.Row.Item)])}: {same.Key}")))
                 {
-                    Shown = string.Format(CultureInfo.CurrentCulture, Strings.ProblemLine, reason.Key.TrimEnd('.'), Affected(who)),
+                    Shown = shown,
                 };
             }).ToList();
             // A recommendation says so in its words, and the MST warnings are no limit; anything else passed is a maximum.
@@ -1615,6 +1636,12 @@ public sealed class MainViewModel : ObservableObject
         faults.AddRange(Disconnected.Select(item => new Fault(item.Missing ? Strings.CauseMissing : Strings.CauseReconnected, "",
             StatusColors.Hex(item.Missing ? ConnectionStatus.Red : ConnectionStatus.Orange), item.Missing ? 0 : 3,
             [new OutcomeIssue(item.Text, item.SubjectId) { Clear = item.Clear }])));
+        // Two different things with one name are told apart by a number.
+        var named = faults.Where(fault => fault.Subject.Length > 0).GroupBy(fault => fault.Subject)
+            .Where(same => same.Select(fault => fault.Lines[0].SubjectId).Distinct().Count() > 1)
+            .ToDictionary(same => same.Key, same => same.Select(fault => fault.Lines[0].SubjectId).Distinct().ToList());
+        faults = [.. faults.Select(fault => !named.TryGetValue(fault.Subject, out var ids) ? fault
+            : fault with { Subject = string.Format(CultureInfo.CurrentCulture, Strings.ProblemNumbered, fault.Subject, ids.IndexOf(fault.Lines[0].SubjectId) + 1) })];
         problems = [.. faults.GroupBy(fault => (fault.Cause, fault.Rank)).Select(Entry).OrderBy(problem => problem.Rank)];
         OnProblemsChanged();
     }
@@ -1638,6 +1665,12 @@ public sealed class MainViewModel : ObservableObject
         return new Problem(string.Format(CultureInfo.CurrentCulture, Strings.ProblemGroup, same.Key.Cause.TrimEnd('.'), same.Count()),
             first.Color, first.Rank, lines);
     }
+
+    // A tier reason's parts: the tier, and its limit as the panel names it ("limit 7", "recommended limit 5").
+    private static (int Tier, string Limit)? TierReason(string why) =>
+        Regex.Match(why, @"^Tier (\d+), ((?:recommended )?limit \d+)\.") is { Success: true } match
+            ? (int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture), match.Groups[2].Value)
+            : null;
 
     // Who a reason is true for: "All", "All but macOS M-series" or the names.
     private string Affected(IReadOnlyList<PanelItem> items)

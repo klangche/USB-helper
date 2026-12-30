@@ -85,7 +85,7 @@
                           <DataTemplate x:DataType="vm:OutcomeIssue">
                             <DockPanel>
                               <Button DockPanel.Dock="Right" Classes="small" Content="{x:Static res:Strings.Clear}" Command="{Binding Clear}" IsVisible="{Binding CanClear}"
-                                      VerticalAlignment="Top" Margin="8,0,0,0" />
+                                      VerticalAlignment="Center" Margin="8,4,0,4" />
                               <StackPanel VerticalAlignment="Center">
                                 <TextBlock Classes="reason" Text="{Binding Shown}" TextWrapping="Wrap" FontSize="12" Cursor="Hand"
                                            PointerPressed="SelectOutcomeIssue" />

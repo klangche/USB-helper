@@ -219,7 +219,8 @@ right; a click on a row that is not fully known says why. What is wrong is under
 above the groups, worst first and each thing once: a missing device (with its Clear), a
 fault the system reports, a passed limit with the computers it is true for ("Tier 8, limit 7
 · macOS M-series"). Devices with the same cause share an entry, such as "Too deep: 4
-devices", each still named. The first three entries, four lines each, show until
+devices", each still named. One device has one line per limit ("Tier 6, or 7 on macOS M-series
+(recommended limit 5)"), and two with the same name are numbered. The first three entries, four lines each, show until
 "Show all". Clicking a line selects its device in the tree, as a click in the tree does,
 and opens what was counted, part by part with its origin (#326); what you opened stays open
 when the results are built again (#406). The status box says "Over limit on 2 of 7" when
