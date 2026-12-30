@@ -85,7 +85,7 @@ public sealed class StoreProTests
 
     [Theory]
     [InlineData(false)] // closed the Store's dialog
-    [InlineData(null)] // the Store could not be reached: its page is offered
+    [InlineData(null)] // the Store could not be reached
     public async Task NotGettingTheAddOnKeepsProLockedAndSaysWhy(bool? got)
     {
         var (entitlements, model) = Unlock(new FakeStore(owned: false, got));
@@ -94,13 +94,7 @@ public sealed class StoreProTests
 
         Assert.False(entitlements.IsUnlocked(Feature.Pro));
         Assert.Equal(got == false ? Strings.UnlockStoreCancelled : Strings.UnlockStoreFailed, model.Message);
-        Assert.Equal(got == null, model.StoreFailed);
         Assert.False(model.IsBuying);
-
-        Uri? opened = null;
-        model.OpenLink = page => opened = page;
-        model.OpenStorePageCommand.Execute(null);
-        Assert.Equal("ms-windows-store://pdp/?ProductId=9N90V0QZ5Z9H", opened!.OriginalString);
     }
 
     [Fact]

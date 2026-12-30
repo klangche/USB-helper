@@ -782,8 +782,7 @@ Settings, under License and Pro features. Until then Export in the side menu is
 muted and says **Pro**; clicking it leads there.
 
 - **Store version:** **Get USB-Helper Pro (free)** opens a popup with the steps;
-  **Get Pro (free)** there opens Microsoft's own purchase window. If it cannot
-  open, the popup offers the add-on's Store page.
+  **Get Pro (free)** there opens Microsoft's own purchase window.
 - **Other versions:** **Sign in with GitHub**. A popup shows the steps and a one-time code; **Copy
   code and open GitHub** takes you to github.com/login/device, where you paste
   it and approve USB-Helper. Pro then unlocks and keeps working offline. It does not switch on beta updates; tick **Offer beta versions** for

@@ -12,7 +12,6 @@ public sealed class UnlockViewModel : ObservableObject
     private readonly CodeEntitlements entitlements;
     private IStorePro? store;
     private bool buying;
-    private bool storeFailed;
     private IProServer? server;
     private CancellationTokenSource? signingIn;
     private DeviceSignIn? waiting;
@@ -26,7 +25,6 @@ public sealed class UnlockViewModel : ObservableObject
         UnlockCommand = new RelayCommand(Unlock);
         RemoveCommand = new RelayCommand(Remove);
         GetStoreProCommand = new RelayCommand(() => _ = GetStoreProAsync());
-        OpenStorePageCommand = new RelayCommand(OpenStorePage);
         OpenGitHubCommand = new RelayCommand(() =>
         {
             if (waiting != null)
@@ -74,9 +72,6 @@ public sealed class UnlockViewModel : ObservableObject
 
     public RelayCommand GetStoreProCommand { get; }
 
-    /// <summary>The add-on's page in the Store app, for when the purchase window cannot open.</summary>
-    public RelayCommand OpenStorePageCommand { get; }
-
     /// <summary>True while Microsoft's purchase window is asked for, so it is not asked for twice.</summary>
     public bool IsBuying
     {
@@ -84,24 +79,10 @@ public sealed class UnlockViewModel : ObservableObject
         private set => SetField(ref buying, value);
     }
 
-    /// <summary>True after the Store could not be reached: the Store page is then offered.</summary>
-    public bool StoreFailed
-    {
-        get => storeFailed;
-        private set => SetField(ref storeFailed, value);
-    }
-
     /// <summary>Clears what an earlier try left, before the popup opens.</summary>
     public void ResetStore()
     {
         Message = null;
-        StoreFailed = false;
-    }
-
-    private void OpenStorePage()
-    {
-        OpenLink(new Uri("ms-windows-store://pdp/?ProductId=" + StorePro.StoreId));
-        Message = Strings.UnlockStorePageOpened;
     }
 
     /// <summary>"Create a GitHub account".</summary>
@@ -220,7 +201,6 @@ public sealed class UnlockViewModel : ObservableObject
         {
             IsBuying = false;
         }
-        StoreFailed = got == null;
         if (got == true)
         {
             entitlements.StoreOwned();

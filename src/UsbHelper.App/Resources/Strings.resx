@@ -1019,12 +1019,6 @@ This version keeps running.</value>
   <data name="UnlockStoreGet" xml:space="preserve">
     <value>Get Pro (free)</value>
   </data>
-  <data name="UnlockStorePage" xml:space="preserve">
-    <value>Open the Store page</value>
-  </data>
-  <data name="UnlockStorePageOpened" xml:space="preserve">
-    <value>Get it on the Store page, then press Get Pro (free) here again.</value>
-  </data>
   <data name="UnlockStoreCancelled" xml:space="preserve">
     <value>Cancelled. Pro is still locked.</value>
   </data>
