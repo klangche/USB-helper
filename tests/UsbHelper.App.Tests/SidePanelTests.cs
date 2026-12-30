@@ -9,7 +9,7 @@ public sealed class SidePanelTests
 
     [Theory]
     [InlineData("{Binding Disconnected}", "{x:Static res:Strings.Disconnected}")]
-    [InlineData("{Binding Findings}", "{x:Static res:Strings.Findings}")]
+    [InlineData("{Binding SetupFindings}", "{x:Static res:Strings.Findings}")]
     public void EachListHasItsHeadingRightAboveIt(string list, string heading)
     {
         var items = Xaml("ResultsArea.axaml").Descendants(Avalonia + "ItemsControl").Single(element => (string?)element.Attribute("ItemsSource") == list);

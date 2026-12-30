@@ -210,24 +210,21 @@ ARM). "Simulate computer" is one list of computers, mostly laptops (judged as if
 and computers can be checked. Each line then shows the worst result over the
 checked profiles, judged by the picked philosophy; the status field says
 "Judged by the PureLink philosophy". The
-status field groups the results by outcome (#369): every system, this
-computer and each checked profile, is in exactly one group, by its whole set of
-findings. Each group is one line, worst first, and each system is on one line
-only, the worst that applies (#397, #399): "Not within limits on:" (a maximum or a
-recommendation is exceeded), "No MST on:" (a display would be duplicated for
-lack of MST; the display has a ⚠ in the tree, and the warning is never one of
-the other lines' issues), "Within limits on:", and last one quiet line with a hollow
-mark, such as "○ 2 systems not fully known". Click a line (›) to open it: the
-issues its systems share, each once ("Cam Link 4K: tiers 5 exceeds the
-recommended 3"). Clicking an issue selects its device in the tree, as a click
-in the tree does, and opens what was counted, part by part with its origin
-(#326); the lines and issues you opened stay open when the results are built
-again (#406). The quiet line's ⓘ hover says, one line per system, why it is
-not fully known, for example a count that is only "at least" because the
-computer's own hubs are unknown. What is not known about one hub or device
+status panel has one row per judged system, in up to three groups: "This computer"
+(while it is measured), "Systems" and "Simulated computers". A group shows only when
+something in it is judged. A row is a dot and a name, with nothing more when it is within
+limits; chips of one operating system with the same result share a row ("Windows Intel,
+AMD"). Otherwise the row says "Over limit", "Fault", "No MST" or "Not fully known" at the
+right, with the reasons under it ("Cam Link 4K: Tier 5, recommended limit 4."); a click on
+a row that is not fully known says why. Clicking a reason selects its device in the tree,
+as a click in the tree does, and opens what was counted, part by part with its origin
+(#326); what you opened stays open when the results are built again (#406). The status box
+says "Over limit on 2 of 7" when limits are passed and nothing worse is seen. Below the
+groups are the counts, the connection changes and the findings no row already says
+(errors, disconnections). What is not known about one hub or device
 (for example whether its port is built in) is in that row's hover in the tree
 ("Not known: …"), what is not known about the computer itself in the
-computer's row, and both in the log, never a line of their own. The exported log ends
+computer's row, and both in the log, never a row of their own. The exported log ends
 with every group in full under "Results by outcome" ("Same issue on:",
 "Not enough evidence on:", "Within limits on:"), and the PDF report lists them too. This
 computer is one of the systems unless "This computer, measured" is unticked, for example "MacBook Pro (16-inch, 2021), measured" (#368):
