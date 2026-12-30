@@ -516,6 +516,18 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         }
     }
 
+    void IMainWindowActions.ShowPro()
+    {
+        if (this.GetVisualDescendants().OfType<DesignShell>().FirstOrDefault() is { IsEffectivelyVisible: true } shell)
+        {
+            shell.ShowPro();
+        }
+        else
+        {
+            ((IMainWindowActions)this).ShowSettings();
+        }
+    }
+
     void IMainWindowActions.ShowUnlock()
     {
         if (DataContext is MainViewModel viewModel)

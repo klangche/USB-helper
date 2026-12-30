@@ -11,6 +11,8 @@ public sealed class UnlockViewModel : ObservableObject
 {
     private readonly CodeEntitlements entitlements;
     private IStorePro? store;
+    private IProServer? server;
+    private CancellationTokenSource? signingIn;
     private string email = "";
     private string code = "";
     private string? message;
@@ -21,10 +23,12 @@ public sealed class UnlockViewModel : ObservableObject
         UnlockCommand = new RelayCommand(Unlock);
         RemoveCommand = new RelayCommand(Remove);
         GetStoreProCommand = new RelayCommand(() => _ = GetStoreProAsync());
+        SignInCommand = new RelayCommand(() => _ = SignInAsync());
+        CreateAccountCommand = new RelayCommand(() => OpenLink(new Uri("https://github.com/signup")));
         message = ShownMessage();
     }
 
-    /// <summary>The Store's add-on "USB-Helper Pro" (#724): set in the Store app only, so only there the popup offers it.</summary>
+    /// <summary>The Store's add-on "USB-Helper Pro" (#724): set in the Store app only, so only there is it offered.</summary>
     public IStorePro? Store
     {
         get => store;
@@ -32,16 +36,96 @@ public sealed class UnlockViewModel : ObservableObject
         {
             store = value;
             OnPropertyChanged(nameof(CanGetStorePro));
+            OnPropertyChanged(nameof(CanSignIn));
         }
     }
 
     /// <summary>The main window's native handle, for the Store's dialog.</summary>
     public Func<nint> Window { get; set; } = () => 0;
 
-    /// <summary>True in the Store app while Pro is locked: the popup shows "Get USB-Helper Pro (free)".</summary>
+    /// <summary>The Pro server for "Sign in with GitHub" outside the Store; null until it is set up.</summary>
+    public IProServer? Server
+    {
+        get => server;
+        set
+        {
+            server = value;
+            OnPropertyChanged(nameof(CanGetStorePro));
+            OnPropertyChanged(nameof(CanSignIn));
+        }
+    }
+
+    /// <summary>True in the Store app while Pro is locked: Settings shows "Get USB-Helper Pro (free)".</summary>
     public bool CanGetStorePro => store != null && !FeaturesUnlocked;
 
+    /// <summary>True outside the Store while Pro is locked. The Store app gets Pro only from the Store.</summary>
+    public bool CanSignIn => store == null && server != null && !FeaturesUnlocked;
+
     public RelayCommand GetStoreProCommand { get; }
+
+    public RelayCommand SignInCommand { get; }
+
+    /// <summary>"Create a GitHub account".</summary>
+    public RelayCommand CreateAccountCommand { get; }
+
+    /// <summary>Opens a web page; set at start.</summary>
+    public Action<Uri> OpenLink { get; set; } = _ => { };
+
+    /// <summary>Signs in with GitHub: shows the code to type, opens the page and unlocks with the code the server signs.</summary>
+    public async Task SignInAsync()
+    {
+        if (!CanSignIn)
+        {
+            return;
+        }
+        signingIn?.Cancel();
+        var cancel = signingIn = new CancellationTokenSource();
+        try
+        {
+            var signIn = await server!.StartAsync(cancel.Token);
+            if (signIn == null)
+            {
+                Message = Strings.UnlockSignInFailed;
+                return;
+            }
+            Message = string.Format(CultureInfo.CurrentCulture, Strings.UnlockTypeAtGitHub, signIn.UserCode, signIn.Page);
+            OpenLink(signIn.Page);
+            var grant = await server.FinishAsync(signIn, cancel.Token);
+            if (grant == null || entitlements.Unlock(grant.Email, grant.Code) != UnlockResult.Unlocked)
+            {
+                Message = Strings.UnlockSignInFailed;
+                Did?.Invoke(Strings.DidUnlockRefused);
+                return;
+            }
+            entitlements.SignedIn();
+            Message = ShownMessage();
+            StateChanged();
+            Did?.Invoke(Strings.DidUnlocked);
+            Unlocked?.Invoke(this, EventArgs.Empty);
+        }
+        catch (OperationCanceledException)
+        {
+            // Signed in again, or unlocked or removed another way meanwhile.
+        }
+        finally
+        {
+            if (signingIn == cancel)
+            {
+                signingIn = null;
+            }
+        }
+    }
+
+    /// <summary>At start, in the background: locks a code the maintainer has retired. Offline, the saved list holds.</summary>
+    public async Task CheckRetiredAsync()
+    {
+        if (server != null && entitlements.LicensedTo != null && await server.RetiredAsync(CancellationToken.None) is { } retired)
+        {
+            entitlements.Retire(retired);
+            Message = ShownMessage();
+            StateChanged();
+        }
+    }
 
     /// <summary>
     /// At start, in the background: unlocks Pro when the Store says the add-on is owned. Once owned it is saved and the
@@ -57,7 +141,7 @@ public sealed class UnlockViewModel : ObservableObject
         }
     }
 
-    /// <summary>Opens the Store's dialog for the add-on; once owned, Pro unlocks and the popup closes.</summary>
+    /// <summary>Opens the Store's dialog for the add-on; once owned, Pro unlocks.</summary>
     public async Task GetStoreProAsync()
     {
         if (store == null)
@@ -134,12 +218,25 @@ public sealed class UnlockViewModel : ObservableObject
     {
         Email = "";
         Code = "";
-        Message = ShownMessage();
+        if (signingIn == null) // a waiting sign-in keeps its code to type in view
+        {
+            Message = ShownMessage();
+        }
+    }
+
+    private void CancelSignIn()
+    {
+        signingIn?.Cancel();
+        signingIn = null;
     }
 
     private void Unlock()
     {
         var result = entitlements.Unlock(Email, Code);
+        if (result == UnlockResult.Unlocked)
+        {
+            CancelSignIn(); // or it would replace this code later
+        }
         Message = result switch
         {
             UnlockResult.Unlocked => ShownMessage(),
@@ -156,6 +253,7 @@ public sealed class UnlockViewModel : ObservableObject
 
     private void Remove()
     {
+        CancelSignIn();
         entitlements.Remove();
         Email = "";
         Code = "";
@@ -173,6 +271,7 @@ public sealed class UnlockViewModel : ObservableObject
         OnPropertyChanged(nameof(UnlockedText));
         OnPropertyChanged(nameof(MenuText));
         OnPropertyChanged(nameof(CanGetStorePro));
+        OnPropertyChanged(nameof(CanSignIn));
     }
 
     // The popup names the full email (the status line shows the name only).

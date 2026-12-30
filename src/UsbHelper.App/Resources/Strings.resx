@@ -234,6 +234,9 @@
   <data name="ViewingFile" xml:space="preserve">
     <value>Viewing file from {0}, {1}</value>
   </data>
+  <data name="ViewingFileUnnamed" xml:space="preserve">
+    <value>Viewing file, {0}</value>
+  </data>
   <data name="ViewFileFailed" xml:space="preserve">
     <value>{0} could not be opened: {1}</value>
   </data>
@@ -574,7 +577,7 @@ Keep USB-helper.exe together with the "app" folder next to it, or download USB-h
     <value>USB-helper {0} is up to date.</value>
   </data>
   <data name="UpdateBetaLocked" xml:space="preserve">
-    <value>USB-helper {0} is a beta. New betas are offered only when USB-helper is unlocked with a code. Full releases are offered without one.</value>
+    <value>USB-helper {0} is a beta. New betas are offered only when USB-helper has Pro. Full releases are offered without one.</value>
   </data>
   <data name="UpdateCheckFailed" xml:space="preserve">
     <value>The update check failed: {0}</value>
@@ -738,7 +741,7 @@ This version keeps running.</value>
     <value>Quirk: the tree shows the names devices give themselves. A USB 3 hub is two hubs, one on each bus, and many hub chips call their USB 2 half "USB2.1 Hub" and their USB 3 half "USB3.1 Hub" or "USB3.2 Hub". There is no USB 2.1: the "2.1" means a USB 2.0 hub with extra power saving.</value>
   </data>
   <data name="AboutSupportNote" xml:space="preserve">
-    <value>Supporting the project: coming soon. USB-helper is free and open source and not a way to make money. If support opens, it will only cover real costs such as platform and Store fees and the extra maintenance each platform brings. It will always be optional.</value>
+    <value>Supporting the project: coming soon. USB-helper is open source and Pro is free for now; it may cost money later. Support, if it opens, will go to real costs such as platform and Store fees and the extra maintenance each platform brings. It will always be optional.</value>
   </data>
   <data name="AboutClose" xml:space="preserve">
     <value>Close</value>
@@ -970,7 +973,7 @@ This version keeps running.</value>
     <value>Unlock extra features</value>
   </data>
   <data name="SupportNote" xml:space="preserve">
-    <value>Unlock codes for the extra features are given out by the project owner.</value>
+    <value>Pro is free for now. A code from the project owner also works.</value>
   </data>
   <data name="UnlockEmail" xml:space="preserve">
     <value>Email</value>
@@ -1027,7 +1030,7 @@ This version keeps running.</value>
     <value>License and Pro features</value>
   </data>
   <data name="SettingsLockedText" xml:space="preserve">
-    <value>Locked: beta updates and company branding. Unlocking also unlocks PDF reports.</value>
+    <value>Locked: Export with PDF reports, company branding, a custom guide and beta updates. Pro unlocks them and is free for now.</value>
   </data>
   <data name="ExportPdfUnlock" xml:space="preserve">
     <value>Unlock for PDF report</value>
@@ -3019,5 +3022,29 @@ This version keeps running.</value>
   </data>
   <data name="ExitTestsExit" xml:space="preserve">
     <value>Exit tests</value>
+  </data>
+  <data name="UnlockWhyGitHub" xml:space="preserve">
+    <value>Pro is free with a GitHub account, so each Pro belongs to a real person. Your username and verified email are saved; the privacy policy says how to have them removed.</value>
+  </data>
+  <data name="UnlockCreateAccount" xml:space="preserve">
+    <value>Create a GitHub account</value>
+  </data>
+  <data name="UnlockSignIn" xml:space="preserve">
+    <value>Sign in with GitHub</value>
+  </data>
+  <data name="UnlockTypeAtGitHub" xml:space="preserve">
+    <value>Type {0} at {1}. This window waits for you.</value>
+  </data>
+  <data name="UnlockSignInFailed" xml:space="preserve">
+    <value>The sign-in did not finish. Check the connection and that your GitHub account has a verified email, then try again.</value>
+  </data>
+  <data name="ProBadge" xml:space="preserve">
+    <value>Pro</value>
+  </data>
+  <data name="UnlockHaveCode" xml:space="preserve">
+    <value>I have a code...</value>
+  </data>
+  <data name="UnlockGetInSettings" xml:space="preserve">
+    <value>No code? Get Pro in Settings.</value>
   </data>
 </root>

@@ -426,7 +426,7 @@ public sealed class MainViewModel : ObservableObject
         };
         LogCompanyAndLicence();
         Unlock = new UnlockViewModel(entitlements) { Did = UserDid };
-        Log = new LogViewModel(this.log) { Did = UserDid };
+        Log = new LogViewModel(this.log) { Did = UserDid, Clean = LogForFile };
         this.readMonitors = readMonitors ?? (() => null);
         this.identity = identity;
         SetIdentity(identity);
@@ -442,7 +442,18 @@ public sealed class MainViewModel : ObservableObject
             UserDid(Strings.DidCopyTree);
             Window?.CopyText(TreeWithHeader());
         }, () => Roots.Count > 0);
-        ExportSetupCommand = new RelayCommand(() => Window?.ExportSetup(), () => Roots.Count > 0);
+        // Export is Pro: while locked the command leads to the Pro section of Settings.
+        ExportSetupCommand = new RelayCommand(() =>
+        {
+            if (Entitlements.IsUnlocked(Feature.Pro))
+            {
+                Window?.ExportSetup();
+            }
+            else
+            {
+                Window?.ShowPro();
+            }
+        }, () => Roots.Count > 0);
         ShowLogCommand = new RelayCommand(() => Window?.ShowLog());
         ShowTestsCommand = new RelayCommand(() => Window?.ShowTests());
         RefreshCommand = new RelayCommand(() => Window?.ConfirmRefresh(), () => !IsLoading && !IsViewing);
@@ -748,7 +759,13 @@ public sealed class MainViewModel : ObservableObject
         get;
         set
         {
-            if (SetField(ref field, value) && Roots.Count > 0)
+            if (!SetField(ref field, value))
+            {
+                return;
+            }
+            SetViewingText();
+            OnPropertyChanged(nameof(StatusScope));
+            if (Roots.Count > 0)
             {
                 Refresh();
             }
@@ -994,6 +1011,13 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>True while a report JSON is open (owner 2026-12-22): the tree is the file's, and everything connected is ignored. Tests are off.</summary>
     public bool IsViewing => live != null;
 
+    private DateOnly? viewedDate;
+
+    // The file's computer is named only while "This computer" is on, as this one is.
+    private void SetViewingText() => ViewingText = viewedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) is not { } date ? null
+        : IncludeThisComputer ? string.Format(CultureInfo.CurrentCulture, Strings.ViewingFile, HostName, date)
+        : string.Format(CultureInfo.CurrentCulture, Strings.ViewingFileUnnamed, date);
+
     /// <summary>The banner: "Viewing file from ASUS ROG Strix G713RW, 2026-12-22"; null when no file is open.</summary>
     public string? ViewingText
     {
@@ -1059,7 +1083,8 @@ public sealed class MainViewModel : ObservableObject
         var displays = setup.Displays;
         readMonitors = () => displays;
         SetIdentity(setup.Computer);
-        ViewingText = string.Format(CultureInfo.CurrentCulture, Strings.ViewingFile, HostName, setup.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        viewedDate = setup.Date;
+        SetViewingText();
         controllerSizes = [];
         selectedControllerId = null;
         following = true;
@@ -1110,7 +1135,8 @@ public sealed class MainViewModel : ObservableObject
         viewedLog = null;
         viewedOs = null;
         viewedDiagnostics = null;
-        ViewingText = null;
+        viewedDate = null;
+        SetViewingText();
         history = saved.History;
         ports = saved.Ports;
         marks.Clear();
@@ -1856,25 +1882,41 @@ public sealed class MainViewModel : ObservableObject
             // (DiagnosticsDump: serial numbers and user names are already out); null when it could not be read.
             ["diagnostics"] = (diagnostics ?? viewedDiagnostics) is { } dump ? System.Text.Json.Nodes.JsonNode.Parse(dump) : null,
         };
-        var json = Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(report, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+        // Apple devices' names last, over every text in the file, so one phone has one number throughout.
+        var file = System.Text.Json.JsonSerializer.SerializeToNode(report)!;
+        WithoutNames(file, new Dictionary<string, int>(StringComparer.Ordinal));
+        var json = Encoding.UTF8.GetBytes(file.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
         output.Write(ReportFileKey == null ? json : ReportSeal.Seal(json, ReportFileKey));
     }
 
-    // The licence email is in the PDF only (owner 2026-12-17): an exported log leaves it out.
-    private string WithoutEmail(string text) =>
-        Entitlements.LicensedTo is { Length: > 0 } email ? text.Replace(email.Trim(), "(left out)", StringComparison.OrdinalIgnoreCase) : text;
+    // A log saved as text, from the log page or the export.
+    private string LogForFile(string text) => PersonalData.AppleNames(WithoutPersonalData(text), new Dictionary<string, int>());
+
+    private static void WithoutNames(System.Text.Json.Nodes.JsonNode node, Dictionary<string, int> people)
+    {
+        IEnumerable<(Action<string> Set, System.Text.Json.Nodes.JsonNode? Value)> children = node switch
+        {
+            System.Text.Json.Nodes.JsonObject map => map.ToList().Select(pair => ((Action<string>)(text => map[pair.Key] = text), pair.Value)),
+            System.Text.Json.Nodes.JsonArray list => list.ToList().Select((value, i) => ((Action<string>)(text => list[i] = text), value)),
+            _ => [],
+        };
+        foreach (var (set, value) in children)
+        {
+            if (value is System.Text.Json.Nodes.JsonValue leaf && leaf.TryGetValue<string>(out var text))
+            {
+                set(PersonalData.AppleNames(text, people));
+            }
+            else if (value != null)
+            {
+                WithoutNames(value, people);
+            }
+        }
+    }
 
     // The log names the company, licence email, room and machine name; a report leaves them out.
     private string WithoutPersonalData(string text)
     {
-        foreach (var value in new[] { CompanyName, Entitlements.LicensedTo, Room, identity.MachineName })
-        {
-            if (!string.IsNullOrWhiteSpace(value))
-            {
-                text = text.Replace(value.Trim(), "(left out)", StringComparison.OrdinalIgnoreCase);
-            }
-        }
-        return text;
+        return PersonalData.Log(text, [CompanyName, Entitlements.LicensedTo, identity.MachineName, Room]);
     }
 
     /// <summary>The measured facts of this computer, in plain lines (see <see cref="ReportProof"/>).</summary>
@@ -2095,7 +2137,7 @@ public sealed class MainViewModel : ObservableObject
         }
         if (parts.HasFlag(ExportParts.Log) && !inside)
         {
-            files.Add(("log.txt", Encoding.UTF8.GetBytes(WithoutEmail(viewedLog ?? log.Export()))));
+            files.Add(("log.txt", Encoding.UTF8.GetBytes(LogForFile(viewedLog ?? log.Export()))));
         }
         if (report != null)
         {
@@ -2512,9 +2554,10 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>
     /// What the status field covers (#399): the whole computer, by its name, the same as the tree's header and its count;
-    /// never a controller's own name (Windows gives it in the system's language, such as "USB-styrenhet").
+    /// never a controller's own name (Windows gives it in the system's language, such as "USB-styrenhet"). Null while this
+    /// computer is not measured: the result is then for the ticked systems, which the lines below name.
     /// </summary>
-    public string StatusScope => string.Format(CultureInfo.CurrentCulture, Strings.StatusFor, ShortHostName);
+    public string? StatusScope => IncludeThisComputer ? string.Format(CultureInfo.CurrentCulture, Strings.StatusFor, ShortHostName) : null;
 
     // The device kinds selected by hand, per device id (#276): camera, audio, both or neither. Like the cable marks they
     // last until the app closes.

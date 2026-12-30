@@ -211,7 +211,7 @@
           </Flyout>
         </DropDownButton.Flyout>
       </DropDownButton>
-      <TextBlock Text="{Binding DetectedComputer}" VerticalAlignment="Center" Opacity="0.7" ToolTip.Tip="{Binding DetectedComputerDetail}" />
+      <TextBlock Text="{Binding DetectedComputer}" IsVisible="{Binding IncludeThisComputer}" VerticalAlignment="Center" Opacity="0.7" ToolTip.Tip="{Binding DetectedComputerDetail}" />
       <!-- Right-hand group, docked from the right edge inwards, so it follows the window's right side when it grows. -->
       <!-- Unlock is in the settings (and the Help menu); the status line at the bottom says who it is unlocked to. -->
       <!-- The room name, PDF and log are in the export popup; the log window is in the File menu; Refresh is in the File menu and on F5. -->

@@ -113,7 +113,18 @@
           <ListBoxItem Content="Tests" IsEnabled="{Binding !IsViewing}" ToolTip.Tip="{Binding TestsTip}" />
           <ListBoxItem Content="Log" />
           <ListBoxItem Content="USB standards" />
-          <ListBoxItem Content="Export" />
+          <!-- Export is Pro: greyed with a small Pro button until unlocked; either one leads to the Pro part of Settings. -->
+          <ListBoxItem>
+            <DockPanel>
+              <Button x:Name="ProBadge" DockPanel.Dock="Right" Content="{x:Static res:Strings.ProBadge}" Click="ProBadgeClick"
+                      Classes="small" VerticalAlignment="Center"
+                      IsVisible="{Binding !Unlock.FeaturesUnlocked}" />
+              <TextBlock Text="Export" Classes.locked="{Binding !Unlock.FeaturesUnlocked}" VerticalAlignment="Center">
+                <TextBlock.Styles><Style Selector="TextBlock.locked"><Setter Property="Opacity" Value="0.45" /></Style></TextBlock.Styles>
+                <TextBlock.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.2" /></Transitions></TextBlock.Transitions>
+              </TextBlock>
+            </DockPanel>
+          </ListBoxItem>
           <ListBoxItem Content="Settings" />
         </ListBox>
       </StackPanel>
@@ -193,7 +204,24 @@
         </StackPanel>
       </ToggleButton>
       </StackPanel>
-      <TextBlock Text="{Binding DetectedComputer}" FontSize="13" Opacity="0.8" VerticalAlignment="Center" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" />
+      <!-- The computer is named only while "This computer" is on; the name fades in and out. -->
+      <TextBlock Classes="detected" Classes.on="{Binding IncludeThisComputer}" Text="{Binding DetectedComputer}" FontSize="13" VerticalAlignment="Center" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis">
+        <TextBlock.Styles>
+          <Style Selector="TextBlock.detected">
+            <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="Transitions">
+              <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+              </Transitions>
+            </Setter>
+          </Style>
+          <Style Selector="TextBlock.detected.on">
+            <Setter Property="AutomationProperties.AccessibilityView" Value="Content" />
+            <Setter Property="Opacity" Value="0.8" />
+          </Style>
+        </TextBlock.Styles>
+      </TextBlock>
     </DockPanel>
     </DockPanel>
 
@@ -226,8 +254,8 @@
              It starts at the panel's moving edge, so it is pushed out and in with it, like a drawer. -->
         <DockPanel x:Name="RailOpen" IsVisible="False" Width="400" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Stretch">
           <TextBlock DockPanel.Dock="Top" Text="{Binding ProfileMenuText}" Opacity="0.8" TextWrapping="Wrap" />
-          <TextBlock DockPanel.Dock="Top" Text="{Binding DetectedComputer}" Opacity="0.8" TextWrapping="Wrap" Margin="0,0,0,8" />
-          <app:ResultsArea x:Name="Results" />
+          <TextBlock DockPanel.Dock="Top" Text="{Binding DetectedComputer}" IsVisible="{Binding IncludeThisComputer}" Opacity="0.8" TextWrapping="Wrap" />
+          <app:ResultsArea x:Name="Results" Margin="0,8,0,0" />
         </DockPanel>
       </DockPanel></Border>
       </Panel>
@@ -267,7 +295,7 @@
           </Grid.ColumnDefinitions>
           <StackPanel Spacing="8">
             <!-- The form has its own 16 px inside; pages have 12. -->
-            <ContentControl x:Name="ExportHost" HorizontalContentAlignment="Stretch" Margin="-4,-4,0,0" />
+            <ContentControl x:Name="ExportHost" HorizontalContentAlignment="Stretch" Margin="-4,-4,0,0" IsVisible="{Binding Unlock.FeaturesUnlocked}" />
             <TextBlock x:Name="ExportResultLine" TextWrapping="Wrap" Margin="12,0" />
             <!-- Only after the hidden frame overlay has measured something (#1209). -->
             <TextBlock x:Name="FramesSummary" TextWrapping="Wrap" Margin="12,0" IsVisible="False" />

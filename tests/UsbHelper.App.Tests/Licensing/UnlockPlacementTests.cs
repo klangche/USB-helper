@@ -60,18 +60,22 @@ public sealed class UnlockPlacementTests
     {
         var settings = Xaml("SettingsWindow.axaml");
         var text = settings.ToString();
-        Assert.DoesNotContain("UnlockViewModel", text, StringComparison.Ordinal);
         Assert.DoesNotContain("Strings.UnlockEmail", text, StringComparison.Ordinal);
         Assert.DoesNotContain("Strings.UnlockCode", text, StringComparison.Ordinal);
         Assert.DoesNotContain("Strings.SupportTitle", text, StringComparison.Ordinal);
 
         // One locked-features text, which says it also unlocks PDF reports, and the one licence button (Unlock or License), always there.
-        Assert.Empty(settings.Descendants(Avalonia + "HyperlinkButton"));
+        // The only link is the one to make a GitHub account.
+        Assert.Equal("{Binding CreateAccountCommand}", (string?)Assert.Single(settings.Descendants(Avalonia + "HyperlinkButton")).Attribute("Command"));
         var locked = Named(settings, "LockedFeatures");
         Assert.Equal("{Binding !BrandingUnlocked}", (string?)locked.Attribute("IsVisible"));
         var button = Assert.Single(settings.Descendants(Avalonia + "Button"), element => (string?)element.Attribute("Click") == "OpenUnlock");
         Assert.Equal("LicenceButton", (string?)button.Attribute(Name));
         Assert.Null(button.Attribute("IsVisible"));
+        // Pro is got here: the Store's window or GitHub sign-in.
+        var pro = Named(settings, "ProPanel");
+        Assert.Contains(pro.Descendants(Avalonia + "Button"), element => (string?)element.Attribute("Command") == "{Binding GetStoreProCommand}");
+        Assert.Contains(pro.Descendants(Avalonia + "Button"), element => (string?)element.Attribute("Command") == "{Binding SignInCommand}");
         Assert.Contains("PDF reports", Resources.Strings.SettingsLockedText, StringComparison.Ordinal);
     }
 

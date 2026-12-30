@@ -327,7 +327,7 @@ public sealed class UpdateViewModelTests : IDisposable
     }
 
     [Theory]
-    [InlineData("0.7.0-beta.1", "USB-helper 0.7.0-beta.1 is a beta. New betas are offered only when USB-helper is unlocked with a code. Full releases are offered without one.")]
+    [InlineData("0.7.0-beta.1", "USB-helper 0.7.0-beta.1 is a beta. New betas are offered only when USB-helper has Pro. Full releases are offered without one.")]
     [InlineData("9.0.0", "USB-helper 9.0.0 is up to date.")]
     public async Task ALockedBetaSaysWhyNoNewerBetaIsOffered(string current, string expected)
     {

@@ -34,6 +34,9 @@ public class ViewFileTests
         Assert.Null(live.OpenFile("other.json", json));
 
         Assert.True(live.IsViewing);
+        // The file's computer is named only while "This computer" is on.
+        Assert.DoesNotContain("Model X", live.ViewingText);
+        live.IncludeThisComputer = true;
         Assert.Contains("Model X", live.ViewingText);
         Assert.Contains("Model X", live.DetectedComputer);
         Assert.False(live.RefreshCommand.CanExecute(null));
@@ -92,6 +95,40 @@ public class ViewFileTests
 
         Assert.DoesNotContain("Model X", TreeText.Render(live.Roots[0]), StringComparison.Ordinal);
         Assert.DoesNotContain("Model X", live.Report(DateTime.Now, null, null, "0").Tree[0].Text, StringComparison.Ordinal);
+    }
+
+    // Clear then Close file crashed, and Clear wiped this computer's own log.
+    [Fact]
+    public void AnOpenedFilesLogCannotBeCleared()
+    {
+        var other = NewViewModel(new ComputerIdentity("Other Inc.", "Model X", Platform: "os-p"));
+        other.Load([Controller("FILE")]);
+        var live = NewViewModel(new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: "os-p"));
+        live.Load([Controller("LIVE")]);
+        live.OpenFile("other.json", Json(other));
+        var shown = live.Log.Lines.Count;
+
+        live.Log.Clear();
+
+        Assert.False(live.Log.CanClear);
+        Assert.Equal(shown, live.Log.Lines.Count);
+        live.CloseFile();
+        Assert.True(live.Log.CanClear);
+        Assert.Contains(live.Log.Lines, line => line.Contains("Closed the file", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TheJsonNamesNoOneInAPhonesName()
+    {
+        var viewModel = NewViewModel(new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: "os-p"));
+        viewModel.Load([Controller("LIVE")]);
+        viewModel.Note("Camera Anna – iPhone-kamera opened");
+        using var buffer = new MemoryStream();
+        viewModel.ReportFileKey = null;
+
+        viewModel.WriteReportJson(buffer, "export", "", "", Created, diagnostics: "{\"name\":\"Anna’s iPhone\"}");
+
+        Assert.DoesNotContain("Anna", Encoding.UTF8.GetString(buffer.ToArray()), StringComparison.Ordinal);
     }
 
     [Fact]

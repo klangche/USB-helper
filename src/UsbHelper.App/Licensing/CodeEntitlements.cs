@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using UsbHelper.App.ViewModels;
 using UsbHelper.Core.Diagnostics;
 
@@ -20,19 +22,21 @@ public sealed class CodeEntitlements : IEntitlements
 {
     private readonly IReadOnlyDictionary<int, byte[]> keys;
     private readonly SettingsViewModel settings;
+    private readonly byte[] publicKey;
     private int features;
 
     /// <param name="keys">The secrets by keyId: <see cref="LicenceKeys.All"/> in the app, a test secret in tests.</param>
     /// <param name="freeUnlock"><see cref="BuildInfo.FreeUnlock"/> in the app: every feature is unlocked without a code (#238).</param>
-    public CodeEntitlements(IReadOnlyDictionary<int, byte[]> keys, SettingsViewModel settings, EventLog log, bool freeUnlock = false)
+    public CodeEntitlements(IReadOnlyDictionary<int, byte[]> keys, SettingsViewModel settings, EventLog log, bool freeUnlock = false, byte[]? publicKey = null)
     {
         this.keys = keys;
+        this.publicKey = publicKey ?? ProServer.PublicKey;
         this.settings = settings;
         FreeUnlock = freeUnlock;
         StorePro = settings.StoreProOwned;
         if (settings.LicenceEmail is { } email && settings.LicenceCode is { } code)
         {
-            features = UnlockCode.Verify(keys, email, code) ?? 0;
+            features = Verify(email, code) ?? 0;
             // This start message leaves the email out; MainViewModel logs the licensed email separately (#230).
             log.Add(features != 0 ? "Extra features unlocked by the saved unlock code" : "The saved unlock code does not match its email in this build; extra features locked");
         }
@@ -41,7 +45,7 @@ public sealed class CodeEntitlements : IEntitlements
     public event EventHandler? Changed;
 
     /// <summary>False in a build without keys (local and fork builds).</summary>
-    public bool CodesAvailable => keys.Count > 0;
+    public bool CodesAvailable => keys.Count > 0 || publicKey.Length > 0;
 
     /// <summary>True in a free-unlock build (#238): every feature is unlocked, with or without a code.</summary>
     public bool FreeUnlock { get; }
@@ -66,6 +70,37 @@ public sealed class CodeEntitlements : IEntitlements
         }
     }
 
+    /// <summary>A GitHub sign-in just unlocked: betas stay off until chosen.</summary>
+    public void SignedIn() => settings.NoBetasByDefault();
+
+    /// <summary>
+    /// The server's list of retired codes: saved, so it also holds offline. A code on it locks; one no longer on it works again.
+    /// </summary>
+    public void Retire(IReadOnlyList<string> hashes)
+    {
+        settings.Retired(hashes);
+        var now = settings.LicenceEmail is { } email && settings.LicenceCode is { } code ? Verify(email, code) ?? 0 : 0;
+        if (now != features)
+        {
+            features = now;
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    // A signed code or an older one; null when it does not match its email or is retired.
+    private int? Verify(string email, string code)
+    {
+        var signed = code.Trim().StartsWith(SignedCode.Prefix, StringComparison.Ordinal);
+        var found = signed ? SignedCode.Verify(publicKey, email, code) : UnlockCode.Verify(keys, email, code);
+        if (found == null)
+        {
+            return null;
+        }
+        var canonical = (signed ? SignedCode.Canonical(code) : UnlockCode.Canonical(code))!;
+        var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
+        return settings.RetiredCodes.Contains(hash) ? null : found;
+    }
+
     /// <summary>Unlocks and saves the pair when the code matches the email; a wrong pair changes and saves nothing.</summary>
     public UnlockResult Unlock(string email, string code)
     {
@@ -73,7 +108,7 @@ public sealed class CodeEntitlements : IEntitlements
         {
             return UnlockResult.NotAvailable;
         }
-        if (UnlockCode.Verify(keys, email, code) is not { } unlocked)
+        if (Verify(email, code) is not { } unlocked)
         {
             return UnlockResult.NoMatch;
         }
