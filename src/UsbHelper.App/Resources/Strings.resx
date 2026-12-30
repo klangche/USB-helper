@@ -234,6 +234,9 @@
   <data name="ViewingFile" xml:space="preserve">
     <value>Viewing file from {0}, {1}</value>
   </data>
+  <data name="ViewingFileUnnamed" xml:space="preserve">
+    <value>Viewing file, {0}</value>
+  </data>
   <data name="ViewFileFailed" xml:space="preserve">
     <value>{0} could not be opened: {1}</value>
   </data>
