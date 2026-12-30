@@ -458,7 +458,6 @@ public sealed class MainViewModel : ObservableObject
         {
             OnPropertyChanged(nameof(HasFindings));
             OnPropertyChanged(nameof(SetupFindings));
-            OnPropertyChanged(nameof(HasSetupFindings));
         };
         Settings = settings ?? new SettingsViewModel();
         Settings.Did = UserDid;
@@ -1509,8 +1508,6 @@ public sealed class MainViewModel : ObservableObject
     public IEnumerable<FindingItem> SetupFindings => Findings.Where(finding => !finding.UnderRow
         && !(finding.Detected && changedConnections.Contains(finding.SubjectId) && finding.Message.StartsWith("Disconnected", StringComparison.Ordinal)));
 
-    public bool HasSetupFindings => SetupFindings.Any();
-
     // How many of the judged systems are over a limit, and how many there are.
     private (int Over, int All) overLimit;
 
@@ -1603,8 +1600,10 @@ public sealed class MainViewModel : ObservableObject
                 };
             }).ToList();
             // A recommendation says so in its words, and the MST warnings are no limit; anything else passed is a maximum.
+            // The DisplayLink adapter is a risk, not a passed maximum, as its row says.
             static bool IsMst(string why) => why == Strings.OutcomeNoMstWhy || why.StartsWith("⚠ MST", StringComparison.Ordinal);
-            var overMax = subject.Any(each => !IsMst(each.Issue.Why) && !each.Issue.Why.Contains("recommended", StringComparison.Ordinal));
+            static bool IsRisk(string why) => IsMst(why) || why.StartsWith("A DisplayLink adapter", StringComparison.Ordinal);
+            var overMax = subject.Any(each => !IsRisk(each.Issue.Why) && !each.Issue.Why.Contains("recommended", StringComparison.Ordinal));
             var name = subject.First().Issue.Subject;
             // Only causes with a name of their own are put together, and only for devices: never the computer itself.
             var cause = name.Length == 0 ? null
@@ -1630,8 +1629,10 @@ public sealed class MainViewModel : ObservableObject
             var subjectName = !finding.Detected ? finding.Header
                 : port == null ? finding.SubjectName
                 : string.Format(CultureInfo.CurrentCulture, Strings.ProblemDeviceOnPort, finding.SubjectName, port.SubjectName);
-            faults.Add(new Fault(finding.Message, subjectName, StatusColors.Hex(finding.Detected ? ConnectionStatus.Purple : ConnectionStatus.Orange),
-                finding.Detected ? 1 : 2, [new OutcomeIssue(finding.Message, finding.SubjectId)]));
+            // How tried ports differ is information: a measured speed never gives a status colour.
+            var (color, rank) = finding.SubjectId == "ports-tested" ? (ConnectionStatus.Grey, 4)
+                : finding.Detected ? (ConnectionStatus.Purple, 1) : (ConnectionStatus.Orange, 2);
+            faults.Add(new Fault(finding.Message, subjectName, StatusColors.Hex(color), rank, [new OutcomeIssue(finding.Message, finding.SubjectId)]));
         }
         faults.AddRange(Disconnected.Select(item => new Fault(item.Missing ? Strings.CauseMissing : Strings.CauseReconnected, "",
             StatusColors.Hex(item.Missing ? ConnectionStatus.Red : ConnectionStatus.Orange), item.Missing ? 0 : 3,
@@ -1652,7 +1653,9 @@ public sealed class MainViewModel : ObservableObject
         var first = same.First();
         if (same.Count() == 1)
         {
-            return new Problem(first.Subject, first.Color, first.Rank, [.. first.Lines.Select(Opened)]);
+            // A lone missing device still says it is missing; its line only names it and where it was.
+            return new Problem(first.Subject.Length == 0 && first.Cause == Strings.CauseMissing ? Strings.CauseMissing : first.Subject,
+                first.Color, first.Rank, [.. first.Lines.Select(Opened)]);
         }
         var lines = same.SelectMany(fault => fault.Lines.Select(line => Opened(new OutcomeIssue(line.Text, line.SubjectId, line.Counted)
         {
@@ -1766,7 +1769,7 @@ public sealed class MainViewModel : ObservableObject
                 Why = Strings.OutcomeNoMstWhy,
             }));
         var risks = group.Findings.Where(finding => finding.Kind != FactKind.Unknown).Select(Issue).ToList();
-        // A reconnect alone is orange too, but it is no fault: it is under "Connection changes" and the row keeps its result.
+        // A reconnect alone is orange too, but it is no fault: it is under "Problems" and the row keeps its result.
         if (group.Kind is OutcomeKind.Unstable or OutcomeKind.PotentiallyUnstable && (risks.Count > 0 || report.Faults.Count > 0))
         {
             return new PanelRow(item, 0, risks.Count > 0 ? Strings.OutcomeOverLimit : Strings.OutcomeFault, OutcomeColor(group.Kind),

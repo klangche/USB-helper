@@ -244,6 +244,19 @@ public class CalmerWindowTests
         Assert.Equal(before, window.OutcomeRows.Select(row => row.Word));
     }
 
+    // One missing device alone still says it is missing.
+    [Fact]
+    public void ALoneMissingDeviceIsCalledMissing()
+    {
+        var mouse = new UsbNode("MOUSE", UsbNodeKind.Device, "MOUSE", []);
+        var other = new UsbNode("OTHER", UsbNodeKind.Device, "OTHER", []);
+        var window = Window([Controller("C1", Hub("ROOT", other, local: null)), Controller("C2", Hub("ROOT2", mouse, local: null))]);
+
+        window.Load([Controller("C1", Hub("ROOT", other, local: null)), Controller("C2", Hub("ROOT2", other with { Id = "OTHER2" }, local: null))]);
+
+        Assert.Contains(window.Problems, problem => problem.Title == UsbHelper.App.Resources.Strings.CauseMissing);
+    }
+
     // #1477: each problem once, the worst first, naming who each reason is true for; a gone device keeps its Clear.
     [Fact]
     public void ProblemsAreSaidOnceWorstFirstWithWhoTheyAreTrueFor()

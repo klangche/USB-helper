@@ -249,7 +249,7 @@ no accepted value, or one whose operating
 system or chip the philosophy does not cover, is grey with the note "OS and/or
 chip is not defined in the X philosophy. Stability is not judged on this
 philosophy.", it gets no limit marks in the tree, its findings are not listed
-under "Findings", and the "Overall" line says "Not enough evidence: OS and/or chip not
+under "Problems", and the "Overall" line says "Not enough evidence: OS and/or chip not
 defined in the philosophy". When a checked system is grey although the
 philosophy has a limit for it, the "Overall" line says "Not enough evidence: a
 count is incomplete" (also when another grey system has no limit);
