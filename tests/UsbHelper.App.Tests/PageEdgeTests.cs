@@ -6,7 +6,7 @@ using Avalonia.VisualTree;
 
 namespace UsbHelper.App.Tests;
 
-/// <summary>On every page the card starts where the header row does and keeps the same right edge, and the status panel ends where that row does.</summary>
+/// <summary>On every page the card starts where the header row does, rises into that row's room everywhere but Setup, and keeps the same right edge, and the status panel ends where that row does.</summary>
 [Collection("Headless")]
 public class PageEdgeTests
 {
@@ -25,6 +25,9 @@ public class PageEdgeTests
             var judging = shell.FindControl<StackPanel>("Judging")!;
             var rail = shell.FindControl<Border>("StatusRail")!;
             var row = (Control)judging.Parent!;
+            // Measured after the page has moved, not during it.
+            shell.FindControl<HeaderFold>("Header")!.Transitions = null;
+            tabs.PageTransition = null;
             double Left(Control control) => control.TranslatePoint(default, window)!.Value.X;
             var rights = new List<double>();
             var tops = new List<double>();
@@ -40,7 +43,11 @@ public class PageEdgeTests
                 Assert.Equal(Left(row) + row.Bounds.Width, Left(rail) + rail.Bounds.Width);
             }
             Assert.Single(rights.Distinct());
-            Assert.Single(tops.Distinct()); // No page hops when the tab changes.
+            // Setup keeps the header row; every other page starts higher, all at the same place.
+            var header = shell.FindControl<HeaderFold>("Header")!;
+            Assert.Single(tops.Skip(1).Distinct());
+            Assert.True(tops[1] < tops[0]);
+            Assert.Equal(HeaderFold.FoldedHeight, header.Bounds.Height);
             window.Close();
         }, CancellationToken.None);
     }

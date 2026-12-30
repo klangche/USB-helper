@@ -30,6 +30,8 @@ public class StatusRailOverlayTests
                 var rail = shell.FindControl<Border>("StatusRail")!;
                 Assert.False(open.IsVisible); // closed at start, in a wide window too
                 rail.Transitions = null;
+                shell.FindControl<HeaderFold>("Header")!.Transitions = null; // only what the panel moves counts
+                tabs.PageTransition = null;
 
                 Rect[] Look()
                 {

@@ -160,10 +160,11 @@
       </DockPanel>
     </Border>
 
-    <!-- The header: what the result is judged by, always in view. -->
-    <!-- ZIndex: the status bar rises across the tabs, so the header is drawn above them. -->
-    <DockPanel DockPanel.Dock="Top" Margin="16,12,16,8" ZIndex="10">
-    <DockPanel>
+    <!-- The header: what the result is judged by. -->
+    <!-- ZIndex: the status bar rises across the tabs, so the header is drawn above them. Only Setup shows it; on other pages it
+         folds away and the page rises into its room. -->
+    <app:HeaderFold x:Name="Header" DockPanel.Dock="Top" ZIndex="10">
+    <DockPanel Margin="16,12,16,8">
       <!-- The philosophy, systems and "judge this computer" only matter for the Tree and Overview tabs. -->
       <StackPanel x:Name="Judging" DockPanel.Dock="Left" Orientation="Horizontal" Spacing="12" Margin="0,0,12,0">
       <!-- A fixed width: changing the philosophy (or the ticked systems) never changes the size of the buttons in the top row. -->
@@ -222,7 +223,7 @@
         </TextBlock.Styles>
       </TextBlock>
     </DockPanel>
-    </DockPanel>
+    </app:HeaderFold>
 
     <!-- The overall status, always in view and full height (owner 2026-12-21): a slim rail that opens to a panel. Closed, it shows only the arrow and a click
          anywhere on it opens it; open, the arrow or anywhere along the right edge closes it (owner 2026-12-25).

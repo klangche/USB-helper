@@ -1076,6 +1076,12 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         await Task.Delay(TimeSpan.FromSeconds(1));
         switch (view)
         {
+            case "pagemotion":
+                // Down the sidebar and back to Setup, to show the pages and the header row moving.
+                shell.Refold();
+                await Record(name, 3600, (200, () => shell.ShowTab("Log")), (900, () => shell.ShowTab("USB standards")),
+                    (1600, () => shell.ShowTab("Settings")), (2300, () => shell.ShowTab("Log")), (2900, () => shell.ShowTab("Setup")));
+                break;
             case "demomotion":
                 await RecordDemo(shell, name);
                 break;
@@ -1147,10 +1153,17 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                     skipped += Math.Max(0, (next < events.Length ? events[next].At : length) - At());
                 }
                 var due = At() + 33; // 30 frames a second at the real speed
+                var fired = false;
                 while (next < events.Length && At() >= events[next].At)
                 {
                     events[next++].Do();
                     last = At();
+                    fired = true;
+                }
+                if (fired)
+                {
+                    // What was started takes its first step on the next tick: drawn now, a new page would flash by whole.
+                    await Task.Delay(50);
                 }
                 var picture = new RenderTargetBitmap(new PixelSize((int)ScreenshotLayout.Width, (int)ScreenshotLayout.Height));
                 using (var context = picture.CreateDrawingContext(true))
