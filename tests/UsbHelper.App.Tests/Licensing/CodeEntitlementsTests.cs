@@ -59,7 +59,7 @@ public sealed class CodeEntitlementsTests : IDisposable
     [Fact]
     public void ABuildWithoutKeysRefusesAndSaysSo()
     {
-        var entitlements = new CodeEntitlements(new Dictionary<int, byte[]>(), new SettingsViewModel(), log);
+        var entitlements = new CodeEntitlements(new Dictionary<int, byte[]>(), new SettingsViewModel(), log, publicKey: []);
 
         Assert.False(entitlements.CodesAvailable);
         Assert.Equal(UnlockResult.NotAvailable, entitlements.Unlock(TestEmail, TestCode));

@@ -21,6 +21,13 @@ public class DiagnosticsDumpTests
     }
 
     [Theory]
+    [InlineData(@"""FriendlyName"":  ""Headset (Anna\u0027s Buds)""")]
+    [InlineData(@"""KeyName"":  ""DEVPKEY_Device_FriendlyName"",  ""Data"":  ""Anna's Speaker""")]
+    [InlineData("product=Anna's Mouse")]
+    public void APersonsNameIsTakenOutOfADevicesName(string output) =>
+        Assert.DoesNotContain("Anna", DiagnosticsDump.Redact(output), StringComparison.Ordinal);
+
+    [Theory]
     [InlineData("\"USB Serial Number\" = \"ABC123\"", "ABC123")]
     [InlineData("\"kUSBSerialNumberString\" = \"XYZ987\"", "XYZ987")]
     [InlineData("\"platform_UUID\" : \"AAAA-BBBB\"", "AAAA-BBBB")]

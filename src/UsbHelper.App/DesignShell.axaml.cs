@@ -264,12 +264,32 @@ public partial class DesignShell : UserControl
         {
             return false;
         }
+        if (Tabs.Items.IndexOf(item) == 4)
+        {
+            ExportHost.IsVisible = true; // the pictures show the page itself, also in a locked build
+        }
         Tabs.SelectedItem = item;
         if (about)
         {
             AboutHeading.BringIntoView();
         }
         return true;
+    }
+
+    // Pro removed while Export is open: its page would be empty, so go to where Pro is got.
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (DataContext is MainViewModel viewModel)
+        {
+            viewModel.Unlock.PropertyChanged += (_, _) =>
+            {
+                if (Tabs.SelectedIndex == 4 && !viewModel.Unlock.FeaturesUnlocked)
+                {
+                    ShowPro();
+                }
+            };
+        }
     }
 
     private byte[]? treeShot;
@@ -301,7 +321,22 @@ public partial class DesignShell : UserControl
             }
             return;
         }
+        if (target == 4 && DataContext is MainViewModel { Unlock.FeaturesUnlocked: false })
+        {
+            ShowPro();
+            return;
+        }
         Tabs.SelectedIndex = target;
+    }
+
+    private void ProBadgeClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => ShowPro();
+
+    /// <summary>The Pro part of Settings.</summary>
+    internal void ShowPro()
+    {
+        Nav.SelectedIndex = 5;
+        Dispatcher.UIThread.Post(() => (SettingsHost.Content as SettingsWindow)?.FindControl<Control>("ProGroup")?.BringIntoView(),
+            DispatcherPriority.Background);
     }
 
     // The Export tab: the export choices inline, instead of a popup. A new set of choices each time it opens.

@@ -21,7 +21,7 @@
     <TextBlock Text="{x:Static res:Strings.SupportNote}" TextWrapping="Wrap" Opacity="0.7" IsVisible="{Binding !StoreOwned}" />
     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,6,0,0">
       <!-- #724: the Store app's free add-on, while Pro is locked; codes still work next to it. -->
-      <Button Content="{x:Static res:Strings.UnlockGetStorePro}" Command="{Binding GetStoreProCommand}" IsVisible="{Binding CanGetStorePro}" />
+    <TextBlock Text="{x:Static res:Strings.UnlockGetInSettings}" TextWrapping="Wrap" IsVisible="{Binding !FeaturesUnlocked}" />
       <Button Content="{x:Static res:Strings.UnlockButton}" Command="{Binding UnlockCommand}" IsDefault="True" IsVisible="{Binding ShowsCodeEntry}" />
       <Button Content="{x:Static res:Strings.UnlockRemove}" Command="{Binding RemoveCommand}" IsVisible="{Binding IsUnlocked}" />
       <Button Content="{x:Static res:Strings.UnlockCancel}" IsCancel="True" Click="CancelClick" />
