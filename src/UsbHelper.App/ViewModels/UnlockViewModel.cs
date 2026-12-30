@@ -11,6 +11,8 @@ public sealed class UnlockViewModel : ObservableObject
 {
     private readonly CodeEntitlements entitlements;
     private IStorePro? store;
+    private bool buying;
+    private bool storeFailed;
     private IProServer? server;
     private CancellationTokenSource? signingIn;
     private DeviceSignIn? waiting;
@@ -24,6 +26,7 @@ public sealed class UnlockViewModel : ObservableObject
         UnlockCommand = new RelayCommand(Unlock);
         RemoveCommand = new RelayCommand(Remove);
         GetStoreProCommand = new RelayCommand(() => _ = GetStoreProAsync());
+        OpenStorePageCommand = new RelayCommand(OpenStorePage);
         OpenGitHubCommand = new RelayCommand(() =>
         {
             if (waiting != null)
@@ -70,6 +73,36 @@ public sealed class UnlockViewModel : ObservableObject
     public bool CanSignIn => store == null && server != null && !FeaturesUnlocked;
 
     public RelayCommand GetStoreProCommand { get; }
+
+    /// <summary>The add-on's page in the Store app, for when the purchase window cannot open.</summary>
+    public RelayCommand OpenStorePageCommand { get; }
+
+    /// <summary>True while Microsoft's purchase window is asked for, so it is not asked for twice.</summary>
+    public bool IsBuying
+    {
+        get => buying;
+        private set => SetField(ref buying, value);
+    }
+
+    /// <summary>True after the Store could not be reached: the Store page is then offered.</summary>
+    public bool StoreFailed
+    {
+        get => storeFailed;
+        private set => SetField(ref storeFailed, value);
+    }
+
+    /// <summary>Clears what an earlier try left, before the popup opens.</summary>
+    public void ResetStore()
+    {
+        Message = null;
+        StoreFailed = false;
+    }
+
+    private void OpenStorePage()
+    {
+        OpenLink(new Uri("ms-windows-store://pdp/?ProductId=" + StorePro.StoreId));
+        Message = Strings.UnlockStorePageOpened;
+    }
 
     /// <summary>"Create a GitHub account".</summary>
     public RelayCommand CreateAccountCommand { get; }
@@ -172,16 +205,32 @@ public sealed class UnlockViewModel : ObservableObject
     /// <summary>Opens the Store's dialog for the add-on; once owned, Pro unlocks.</summary>
     public async Task GetStoreProAsync()
     {
-        if (store == null)
+        if (store == null || IsBuying)
         {
             return;
         }
-        var got = await store.GetAsync(Window());
+        IsBuying = true;
+        Message = null;
+        bool? got;
+        try
+        {
+            got = await store.GetAsync(Window());
+        }
+        finally
+        {
+            IsBuying = false;
+        }
+        StoreFailed = got == null;
         if (got == true)
         {
             entitlements.StoreOwned();
         }
-        Message = got == null ? Strings.UnlockStoreFailed : ShownMessage();
+        Message = got switch
+        {
+            true => ShownMessage(),
+            false => Strings.UnlockStoreCancelled,
+            null => Strings.UnlockStoreFailed,
+        };
         StateChanged();
         Did?.Invoke(got == true ? Strings.DidGotStorePro : Strings.DidStoreProNotGot);
         if (got == true)

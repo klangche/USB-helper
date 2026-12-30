@@ -74,7 +74,7 @@ public sealed class UnlockPlacementTests
         Assert.Null(button.Attribute("IsVisible"));
         // Pro is got here: the Store's window or GitHub sign-in.
         var pro = Named(settings, "ProPanel");
-        Assert.Contains(pro.Descendants(Avalonia + "Button"), element => (string?)element.Attribute("Command") == "{Binding GetStoreProCommand}");
+        Assert.Contains(pro.Descendants(Avalonia + "Button"), element => (string?)element.Attribute("Click") == "GetStorePro");
         Assert.Contains(pro.Descendants(Avalonia + "Button"), element => (string?)element.Attribute("Click") == "SignInWithGitHub");
         Assert.Contains("PDF reports", Resources.Strings.SettingsLockedText, StringComparison.Ordinal);
     }
