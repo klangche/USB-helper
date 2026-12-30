@@ -54,7 +54,6 @@ public partial class SettingsWindow : InAppDialog
             if (value != null)
             {
                 ProPanel.DataContext = value;
-                value.OpenLink = page => _ = TopLevel.GetTopLevel(this)?.Launcher.LaunchUriAsync(page);
                 value.PropertyChanged += (_, _) => ShowLicence();
             }
             ShowLicence();

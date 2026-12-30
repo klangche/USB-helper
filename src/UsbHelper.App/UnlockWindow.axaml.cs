@@ -4,7 +4,7 @@ using UsbHelper.App.ViewModels;
 
 namespace UsbHelper.App;
 
-/// <summary>The unlock popup (#238): opened from the top bar, Help > Unlock... and the locked branding in Settings.</summary>
+/// <summary>The unlock popup (#238), for codes and the licence: opened from Settings, Help and the status line.</summary>
 public partial class UnlockWindow : InAppDialog
 {
     public UnlockWindow()

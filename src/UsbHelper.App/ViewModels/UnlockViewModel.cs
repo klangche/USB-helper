@@ -55,7 +55,7 @@ public sealed class UnlockViewModel : ObservableObject
         }
     }
 
-    /// <summary>True in the Store app while Pro is locked: the popup shows "Get USB-Helper Pro (free)".</summary>
+    /// <summary>True in the Store app while Pro is locked: Settings shows "Get USB-Helper Pro (free)".</summary>
     public bool CanGetStorePro => store != null && !FeaturesUnlocked;
 
     /// <summary>True outside the Store while Pro is locked. The Store app gets Pro only from the Store.</summary>
@@ -68,7 +68,7 @@ public sealed class UnlockViewModel : ObservableObject
     /// <summary>"Create a GitHub account".</summary>
     public RelayCommand CreateAccountCommand { get; }
 
-    /// <summary>Opens a web page; set by the window.</summary>
+    /// <summary>Opens a web page; set at start.</summary>
     public Action<Uri> OpenLink { get; set; } = _ => { };
 
     /// <summary>Signs in with GitHub: shows the code to type, opens the page and unlocks with the code the server signs.</summary>
@@ -105,7 +105,14 @@ public sealed class UnlockViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
-            // The popup was closed or opened again.
+            // Signed in again, or unlocked or removed another way meanwhile.
+        }
+        finally
+        {
+            if (signingIn == cancel)
+            {
+                signingIn = null;
+            }
         }
     }
 
@@ -134,7 +141,7 @@ public sealed class UnlockViewModel : ObservableObject
         }
     }
 
-    /// <summary>Opens the Store's dialog for the add-on; once owned, Pro unlocks and the popup closes.</summary>
+    /// <summary>Opens the Store's dialog for the add-on; once owned, Pro unlocks.</summary>
     public async Task GetStoreProAsync()
     {
         if (store == null)
@@ -211,12 +218,25 @@ public sealed class UnlockViewModel : ObservableObject
     {
         Email = "";
         Code = "";
-        Message = ShownMessage();
+        if (signingIn == null) // a waiting sign-in keeps its code to type in view
+        {
+            Message = ShownMessage();
+        }
+    }
+
+    private void CancelSignIn()
+    {
+        signingIn?.Cancel();
+        signingIn = null;
     }
 
     private void Unlock()
     {
         var result = entitlements.Unlock(Email, Code);
+        if (result == UnlockResult.Unlocked)
+        {
+            CancelSignIn(); // or it would replace this code later
+        }
         Message = result switch
         {
             UnlockResult.Unlocked => ShownMessage(),
@@ -233,6 +253,7 @@ public sealed class UnlockViewModel : ObservableObject
 
     private void Remove()
     {
+        CancelSignIn();
         entitlements.Remove();
         Email = "";
         Code = "";

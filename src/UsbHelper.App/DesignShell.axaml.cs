@@ -264,10 +264,9 @@ public partial class DesignShell : UserControl
         {
             return false;
         }
-        if (Tabs.Items.IndexOf(item) == 4 && DataContext is MainViewModel { Unlock.FeaturesUnlocked: false })
+        if (Tabs.Items.IndexOf(item) == 4)
         {
-            ShowPro();
-            return true;
+            ExportHost.IsVisible = true; // the pictures show the page itself, also in a locked build
         }
         Tabs.SelectedItem = item;
         if (about)

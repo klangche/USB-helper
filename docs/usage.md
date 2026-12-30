@@ -788,9 +788,9 @@ Pro may cost money later; if you already have it, you keep it.
 An unlock code from the project owner, each for one email address, also gives
 Pro, and puts the email on the PDF report.
 
-Click "Unlock..." in the top bar, or Help > Unlock..., enter the email and the
+Click "I have a code..." in Settings, or Help > Unlock..., enter the email and the
 code and click "Unlock". A code for another email is refused ("This code does
-not match this email"). Once unlocked, the "Unlock..." button is gone and the
+not match this email"). Once unlocked, the
 status line at the bottom of the window shows "Unlocked to <email>"; click it
 to open the popup again, where "Remove code" locks the app again (not in a
 free-unlock build, below). The email and code are kept in the settings file
@@ -868,7 +868,7 @@ goes to Setup and the status panel bounces. The other settings:
   Turning it off forgets them.
 - **Company name** and **Company logo** (only when unlocked): shown in the top
   bar and on the PDF report; the name is also in the exports. While locked
-  they are greyed out ("Unlock..." opens the unlock popup), and
+  they are greyed out (get Pro just above, under License and Pro features), and
   what was set before is kept. The name is saved when you leave the box.
   "Choose image..." takes an SVG, PNG or WebP image; transparency is kept, and
   an SVG stays vector on the PDF. The crop tool then opens with a fixed frame,

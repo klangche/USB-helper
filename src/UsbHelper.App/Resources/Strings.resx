@@ -3029,4 +3029,7 @@ This version keeps running.</value>
   <data name="UnlockHaveCode" xml:space="preserve">
     <value>I have a code...</value>
   </data>
+  <data name="UnlockGetInSettings" xml:space="preserve">
+    <value>No code? Get Pro in Settings.</value>
+  </data>
 </root>
