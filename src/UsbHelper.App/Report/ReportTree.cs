@@ -11,9 +11,9 @@ namespace UsbHelper.App.Report;
 /// <see cref="TreeText"/> writes, and at the right the kind badge and the tier as in the window. Notes that do not fit
 /// after the name and the limit markings go on lines of their own under the row, wrapped, never cut; a name too long for
 /// its row wraps onto the lines under it too, and the status word's column is as wide as the widest word. The tree
-/// starts on a new page when it does not fit the rest of the current one (#247); a tree taller than a page is scaled
-/// down to fit one page, to 70% at the least. Only a tree that does not fit at 70% continues on the next pages, after a
-/// small "USB tree (continued)" heading; a row is never split.
+/// starts under the section before it, a little smaller (85% at the least) when that fits it on the rest of the page,
+/// else it carries on over the next pages after a small "USB tree (continued)" heading; a row is never split. A tree
+/// longer than a page even at 70% is written at 70%.
 /// </summary>
 internal static class ReportTree
 {
@@ -23,6 +23,7 @@ internal static class ReportTree
     private const float Mark = 2.6f;
     private static float? statusWidth;
     private const float MinScale = 0.7f;
+    private const float FitScale = 0.85f;
 
     // The tier ruler (the window's bar), seven columns, in the Tiers section under the tree: its numbers and the lines' icons above, a bar and dot per
     // row, and the philosophy's limit lines straight down the section under their numbers. The tree itself keeps its rows.
@@ -50,10 +51,18 @@ internal static class ReportTree
     {
         // The height a page holds below the heading, a little less, so rounding never pushes the last row over.
         var room = ReportLayout.Bottom - ReportLayout.Top - ReportPdf.HeadingHeight - 0.5f;
-        var scale = Math.Clamp(room / Height(rows, 1), MinScale, 1);
+        // The space left on this page under the heading and the gap above it.
+        var rest = ReportLayout.Bottom - layout.Y - 18 - ReportPdf.HeadingHeight - 0.5f;
+        // Owner 2026-12-30: less gaps. The tree starts right here: whole, a little smaller when that is all it takes to
+        // fit, else it carries on over the page. Only a tree longer than a page at 70% is written at 70%.
+        var scale = Height(rows, 1) <= rest ? 1
+            : Height(rows, FitScale) <= rest ? Math.Max(FitScale, rest / Height(rows, 1))
+            : Height(rows, MinScale) > room ? MinScale
+            : 1;
         // Drawn scaled about the left margin over a wider page, so the scaled tree still spans the text width.
         var right = Right(scale);
-        ReportPdf.Heading(layout, Strings.ReportTree, Math.Min(Height(rows, scale), room));
+        // The heading keeps the first rows with it.
+        ReportPdf.Heading(layout, Strings.ReportTree, Math.Min(Height(rows, scale), 8 * Row));
         for (var i = 0; i < rows.Count; i++)
         {
             var row = rows[i];
@@ -236,8 +245,8 @@ internal static class ReportTree
             .GroupBy(icon => icon.Tier)
             .Select(column => column.DistinctBy(icon => icon.Glyph).OrderBy(icon => icon.Glyph == KindGlyph.Stop).ToList()).ToList();
         var head = RulerNumbers + (RulerIcon * Math.Max(1, icons.Select(column => column.Count).DefaultIfEmpty(0).Max()));
-        ReportPdf.Heading(layout, Strings.ReportTiers, head + TierRow * Math.Min(bars.Count, 8));
-        layout.Place(head, (canvas, top) =>
+        ReportPdf.Heading(layout, Strings.ReportTiers, head + TierRow * Math.Min(bars.Count, 4));
+        Action<SKCanvas, float> ruler = (canvas, top) =>
         {
             for (var tier = 1; tier <= 7; tier++)
             {
@@ -255,21 +264,32 @@ internal static class ReportTree
                     DrawLimit(canvas, line, x, top + RulerNumbers - 3 + (column.Count * RulerIcon), top + head);
                 }
             }
-        });
+        };
+        layout.Place(head, ruler);
+        var tierRoom = bars.Max(row => Note.Measure(row.Tier!));
+        var nameRoom = left - ReportLayout.Left - tierRoom - 16;
         foreach (var row in bars)
         {
-            layout.Place(TierRow, (canvas, top) =>
+            var name = ReportPdf.Table.Wrap(row.Text, nameRoom);
+            var height = TierRow + ((name.Count - 1) * NoteLine);
+            layout.Place(height, (canvas, top) =>
             {
                 var middle = top + TierRow / 2;
                 var baseline = middle + ReportPdf.Table.CapHalf;
                 using var rule = ReportPdf.Line(ReportPdf.Rule, 0.4f);
                 canvas.DrawLine(ReportLayout.Left, top, ReportLayout.Right, top, rule);
-                var nameRoom = left - ReportLayout.Left - 150;
-                ReportPdf.Table.Draw(canvas, ReportPdf.Table.Fit(row.Text, nameRoom), ReportLayout.Left, baseline);
+                for (var i = 0; i < name.Count; i++)
+                {
+                    ReportPdf.Table.Draw(canvas, ReportPdf.Table.Fit(name[i], nameRoom), ReportLayout.Left, baseline + (i * NoteLine));
+                }
                 Note.Draw(canvas, row.Tier ?? "", ReportLayout.Left + nameRoom + 8, baseline);
-                DrawRuler(canvas, row, top, top + TierRow, middle, left);
-            }, () => layout.Place(24,
-                (canvas, top) => ReportPdf.Strong.With(ReportPdf.Muted).Draw(canvas, Strings.ReportTiers, ReportLayout.Left, top + 10)));
+                DrawRuler(canvas, row, top, top + height, middle, left);
+            }, () =>
+            {
+                layout.Place(14,
+                    (canvas, top) => ReportPdf.Strong.With(ReportPdf.Muted).Draw(canvas, Strings.ReportTiers, ReportLayout.Left, top + 10));
+                layout.Place(head, ruler);
+            });
         }
     }
 

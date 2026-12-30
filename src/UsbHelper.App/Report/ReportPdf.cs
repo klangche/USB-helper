@@ -52,12 +52,12 @@ public static class ReportPdf
         var layout = new ReportLayout();
         // Drawn after the layout, so it lives until the document is written.
         using var logo = model.LogoPath == null ? null : Logo.Load(model.LogoPath);
-        // Owner 2026-12-10: the summary and tree first; the results on a page of their own. The tier ruler stands in a Tiers section under the tree, where the overview page was.
+        // Owner 2026-12-10: the summary and tree first; the tier ruler stands in a Tiers section under the tree. Owner
+        // 2026-12-30: neater with less gaps, so every section follows the one before it instead of starting a new page.
         Header(layout, model, logo);
         Summary(layout, model);
         ReportTree.Place(layout, model.Tree);
         ReportTree.PlaceTiers(layout, model.Tree);
-        layout.NewPage();
         Results(layout, model);
         Displays(layout, model);
         Outcomes(layout, model);
@@ -116,7 +116,7 @@ public static class ReportPdf
     internal static void Heading(ReportLayout layout, string text, float next)
     {
         // The space first: it is dropped at the top of a page, and counts when the heading stays on this one.
-        layout.Space(22);
+        layout.Space(18);
         if (!layout.Fits(HeadingHeight + Math.Min(next, ReportLayout.Bottom - ReportLayout.Top - HeadingHeight)))
         {
             layout.NewPage();
@@ -147,7 +147,12 @@ public static class ReportPdf
             lines.Add((Caption, string.Format(CultureInfo.InvariantCulture, Strings.ReportLicensedTo, email), captionLine));
         }
         // Which database and philosophy judged it, with its file and sign-off (#389).
-        foreach (var line in new[] { model.Database, model.Philosophy }.OfType<string>())
+        var sources = new[] { model.Database, model.Philosophy }.OfType<string>().ToList();
+        if (sources.Count == 2 && Caption.Measure(string.Join(" · ", sources)) <= textWidth)
+        {
+            sources = [string.Join(" · ", sources)];
+        }
+        foreach (var line in sources)
         {
             lines.Add((Caption, line, captionLine));
         }
@@ -173,14 +178,14 @@ public static class ReportPdf
 
     private static void Summary(ReportLayout layout, ReportModel model)
     {
-        Heading(layout, Strings.ReportSummary, 150);
+        Heading(layout, Strings.ReportSummary, 120);
         var profiles = model.Profiles.Select(profile => profile.Label).ToList();
         var left = ReportLayout.X(1);
         var right = ReportLayout.X(8);
         var details = model.ComputerDetails.Count * BodyLine;
         // The computer's name and details only when it is compared; else the checked profiles start at the top.
         var block = model.ThisComputerCompared ? 38 + details : 0;
-        var height = Math.Max(26 + block + profiles.Count * BodyLine, 76);
+        var height = Math.Max(22 + block + profiles.Count * BodyLine, 56);
         layout.Place(height, (canvas, top) =>
         {
             if (model.ThisComputerCompared)
@@ -235,17 +240,17 @@ public static class ReportPdf
             (Strings.LimitTiers, Number(counts.DeepestTier), null),
             (Strings.LimitDisplays, counts.ExternalDisplays?.ToString(CultureInfo.InvariantCulture) ?? Strings.WordUnknown, null),
         };
-        layout.Space(4);
-        layout.Place(60, (canvas, top) =>
+        var noted = figures.Any(figure => figure.Note != null);
+        layout.Place(noted ? 48 : 38, (canvas, top) =>
         {
             for (var i = 0; i < figures.Length; i++)
             {
                 var x = ReportLayout.X(1 + i * 3);
-                Caption.Draw(canvas, figures[i].Label, x, top + 16);
-                Figure.Draw(canvas, figures[i].Value, x, top + 38);
+                Caption.Draw(canvas, figures[i].Label, x, top + 12);
+                Figure.Draw(canvas, figures[i].Value, x, top + 31);
                 if (figures[i].Note is { } note)
                 {
-                    Caption.Draw(canvas, note, x, top + 52);
+                    Caption.Draw(canvas, note, x, top + 43);
                 }
             }
         });
@@ -418,10 +423,15 @@ public static class ReportPdf
         {
             return;
         }
-        Heading(layout, Strings.ReportOutcomes, BodyLine);
-        foreach (var line in model.Outcomes.SelectMany(text => Body.Wrap(text, ReportLayout.Width)))
+        Heading(layout, Strings.ReportOutcomes, 2 * BodyLine);
+        foreach (var text in model.Outcomes)
         {
-            layout.Place(BodyLine, (canvas, top) => Body.Draw(canvas, line, ReportLayout.Left, top + 9));
+            var indent = text.StartsWith(' ') ? 11 : 0;
+            var style = indent > 0 ? Body : Strong;
+            foreach (var line in style.Wrap(text.Trim(), ReportLayout.Width - indent))
+            {
+                layout.Place(BodyLine, (canvas, top) => style.Draw(canvas, line, ReportLayout.Left + indent, top + 9));
+            }
         }
     }
 
