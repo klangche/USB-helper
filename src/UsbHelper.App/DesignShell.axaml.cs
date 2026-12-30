@@ -329,8 +329,6 @@ public partial class DesignShell : UserControl
         Tabs.SelectedIndex = target;
     }
 
-    private void ProBadgeClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => ShowPro();
-
     /// <summary>The Pro part of Settings.</summary>
     internal void ShowPro()
     {

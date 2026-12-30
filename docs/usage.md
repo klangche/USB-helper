@@ -777,7 +777,7 @@ one, "Later" keeps this window.
 Pro adds Export (PDF report, text, JSON and screenshots), company branding,
 the Custom guide and beta updates. It is free for now. It is unlocked in
 Settings, under License and Pro features. Until then Export in the side menu is
-greyed out with a small **Pro** button, which leads there.
+muted and says **Pro**; clicking it leads there.
 
 - **Store version:** **Get USB-Helper Pro (free)** opens Microsoft's own purchase
   window.
