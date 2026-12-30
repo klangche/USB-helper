@@ -78,7 +78,8 @@ public sealed partial class PhilosophyDraft
             Basis = basis == null ? null : new DraftBasis(basis.Find("source")?.Scalar as string, basis.Find("quote")?.Scalar as string),
             Link = root.Find("link")?.Scalar as string,
             OperatingSystems = guide.OperatingSystems?.ToList(),
-            Requires = [.. root.Find("requires")?.Items.Select(item => item.Scalar).OfType<string>() ?? []],
+            // microphone and speaker are written from the rules, so they are not the author's to keep.
+            Requires = [.. (root.Find("requires")?.Items.Select(item => item.Scalar).OfType<string>() ?? []).Except(GuideReaderV4.AudioDirectionKinds)],
             Sources = [.. guide.SourceDefinitions.Values],
             Measures = [.. guide.MeasureDefinitions.Values],
             Rules = [.. guide.Rules],

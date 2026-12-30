@@ -863,6 +863,12 @@ This version keeps running.</value>
   <data name="GuideLineAudio" xml:space="preserve">
     <value>audio</value>
   </data>
+  <data name="GuideLineMicrophone" xml:space="preserve">
+    <value>microphone</value>
+  </data>
+  <data name="GuideLineSpeaker" xml:space="preserve">
+    <value>speaker</value>
+  </data>
   <data name="GuideLineHid" xml:space="preserve">
     <value>keyboards and mice</value>
   </data>
@@ -1861,7 +1867,7 @@ This version keeps running.</value>
     <value>Special cases</value>
   </data>
   <data name="WizardQuestionSpecial" xml:space="preserve">
-    <value>Limits for cameras, audio, one bus or one system</value>
+    <value>Limits for cameras, microphones, speakers, HID, one bus or one system</value>
   </data>
   <data name="WizardAddSpecial" xml:space="preserve">
     <value>Add a special case</value>
@@ -2218,6 +2224,12 @@ This version keeps running.</value>
   </data>
   <data name="WizardChoiceCamerasAndAudio" xml:space="preserve">
     <value>Cameras and audio</value>
+  </data>
+  <data name="WizardChoiceMicrophones" xml:space="preserve">
+    <value>Microphones</value>
+  </data>
+  <data name="WizardChoiceSpeakers" xml:space="preserve">
+    <value>Speakers</value>
   </data>
   <data name="WizardChoiceHid" xml:space="preserve">
     <value>Keyboards and mice (HID)</value>

@@ -90,6 +90,7 @@ internal static class UsbTreeBuilder
             PhysicalLocation = port.Device?.PhysicalLocation,
             InLocalMachine = port.Device?.InLocalMachine,
             DeviceKind = port.IsHub ? null : UsbDeviceKinds.FromInterfaceClasses(port.InterfaceClasses),
+            HidOnly = port.IsHub ? null : UsbDeviceKinds.HidOnly(port.InterfaceClasses),
             Audio = port.IsHub ? null : port.Audio,
         }, port, port.Device);
 

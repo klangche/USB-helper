@@ -1954,7 +1954,7 @@ public sealed class MainViewModel : ObservableObject
     /// the rules that count tiers and apply to everything or to that kind (audio, camera), on this computer's platform (else
     /// the first ticked system's). Null when the philosophy states none.
     /// </summary>
-    internal (long? Recommended, long? Max) TierLimitsFor(UsbDeviceKind? kind)
+    internal (long? Recommended, long? Max) TierLimitsFor(KindGlyph? kind)
     {
         var profile = ThisComputerProfile ?? Checked.Select(option => option.Profile).FirstOrDefault();
         if (Guide is not { Format: >= 4 } guide)
@@ -1963,9 +1963,9 @@ public sealed class MainViewModel : ObservableObject
         }
         IReadOnlyList<string> kinds = kind switch
         {
-            UsbDeviceKind.Camera => ["camera"],
-            UsbDeviceKind.Audio => ["audio"],
-            UsbDeviceKind.CameraAndAudio => ["camera", "audio"],
+            KindGlyph.Camera => ["camera"],
+            KindGlyph.Microphone => ["audio", "microphone"],
+            KindGlyph.Speaker => ["audio", "speaker"],
             _ => [],
         };
         var rules = guide.Rules
@@ -2564,11 +2564,11 @@ public sealed class MainViewModel : ObservableObject
     private readonly Dictionary<string, UsbDeviceKind> kinds = [];
 
     // The guide's rules for a camera or audio device (#276), with their numbers and source, for the symbol's hover.
-    private string KindLimits(UsbDeviceKind? kind)
+    private string KindLimits(UsbDeviceKind? kind, AudioDirections? audio)
     {
-        string[] names = kind switch { UsbDeviceKind.Camera => ["camera"], UsbDeviceKind.Audio => ["audio"], UsbDeviceKind.CameraAndAudio => ["camera", "audio"], _ => [] };
+        var names = UsbDeviceKinds.Names(kind, audio, null);
         var lines = Guide is null ? [] : GuideLine.Lines(Guide, database?.Platforms)
-            .Where(line => line.Rules[0].Devices.Intersect(names).Any()).Select(line => line.Text).ToList();
+            .Where(line => line.Rules.Any(rule => rule.Devices.Intersect(names).Any())).Select(line => line.Text).ToList();
         return lines.Count == 0 ? Strings.KindLimitsNone : string.Join(Environment.NewLine, lines.Prepend(Strings.KindLimitsTitle));
     }
 
@@ -2960,7 +2960,7 @@ public sealed class MainViewModel : ObservableObject
             MeasuringComputer ? null : mode);
         foreach (var row in Flat(Roots[0]).Where(row => row.KindSymbol != null && row.DeviceKind != UsbDeviceKind.Neither))
         {
-            row.KindLimits = KindLimits(row.DeviceKind);
+            row.KindLimits = KindLimits(row.DeviceKind, row.Audio);
         }
         // Owner decisions in #142 and #208: while following, only the selected controller is open, and only when it has
         // devices, connected or disconnected. Once the user opens or closes a controller, their choices are kept.

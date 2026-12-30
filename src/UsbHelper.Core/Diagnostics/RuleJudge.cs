@@ -12,14 +12,8 @@ namespace UsbHelper.Core.Diagnostics;
 /// </summary>
 internal static class RuleJudge
 {
-    /// <summary>The device kinds of a node as base.yaml names them (#274): camera, audio or both. Never guessed.</summary>
-    public static IReadOnlyList<string> KindsOf(UsbNode node) => node.DeviceKind switch
-    {
-        UsbDeviceKind.Camera => ["camera"],
-        UsbDeviceKind.Audio => ["audio"],
-        UsbDeviceKind.CameraAndAudio => ["camera", "audio"],
-        _ => [],
-    };
+    /// <summary>The device kinds of a node as a philosophy names them (#274). Never guessed.</summary>
+    public static IReadOnlyList<string> KindsOf(UsbNode node) => UsbDeviceKinds.Names(node.DeviceKind, node.Audio, node.HidOnly);
 
     /// <summary>The rules of <paramref name="guide"/> that apply to <paramref name="node"/> on <paramref name="bus"/>.</summary>
     public static IEnumerable<GuideRule> Matching(Guide guide, ResolvedProfile profile, UsbNode node, UsbBus? bus) =>

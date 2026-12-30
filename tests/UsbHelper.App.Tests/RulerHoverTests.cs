@@ -11,6 +11,24 @@ namespace UsbHelper.App.Tests;
 public class RulerHoverTests
 {
     [Fact]
+    public async Task AnIconOnASharedLineNamesOnlyItself()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var head = new TierBar { IsHeader = true, Lines = [new RulerLine(4, false, "M")] };
+            var hints = head.GetVisualChildren().OfType<Border>().Select(spot => (string)ToolTip.GetTip(spot)!).ToList();
+            var words = new[] { KindGlyph.Camera, KindGlyph.Microphone, KindGlyph.Speaker }.Select(glyph => KindGlyphs.Words([glyph])).ToList();
+            Assert.Equal(4, hints.Count);
+            Assert.All(words, word => Assert.Contains(word, hints[0])); // The number names all of them.
+            for (var i = 0; i < 3; i++)
+            {
+                Assert.Equal(words[i], hints[i + 1].Split(':')[0]);
+            }
+        }, CancellationToken.None);
+    }
+
+    [Fact]
     public async Task TheHintFollowsThePointerAndLetsGo()
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));

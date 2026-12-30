@@ -27,12 +27,12 @@ public static class GuideLine
             rules.RemoveAt(0);
             List<GuideRule> said = [rule];
             var devices = rule.Devices.ToList();
-            // A camera rule and an audio rule with the same numbers are one line.
-            if (devices is ["camera"] or ["audio"] && rules.FirstOrDefault(other => SameExceptKind(rule, other)) is { } twin)
+            // Camera, audio, microphone and speaker rules with the same numbers are one line.
+            while (devices.Count > 0 && rules.FirstOrDefault(other => SameExceptKind(rule, other, devices)) is { } twin)
             {
                 rules.Remove(twin);
                 said.Add(twin);
-                devices = ["camera", "audio"];
+                devices.Add(twin.Devices[0]);
             }
             List<string> label = [.. rule.On.Select(on => PlaceName(on, platforms))];
             if (rule.Bus != null)
@@ -88,8 +88,8 @@ public static class GuideLine
         _ => element,
     };
 
-    private static bool SameExceptKind(GuideRule rule, GuideRule other) =>
-        other.Devices.Count == 1 && other.Devices[0] != rule.Devices[0] && other.Devices[0] is "camera" or "audio"
+    private static bool SameExceptKind(GuideRule rule, GuideRule other, List<string> said) =>
+        rule.Devices is [not "hid"] && other.Devices.Count == 1 && other.Devices[0] != "hid" && !said.Contains(other.Devices[0])
         && other.Measure == rule.Measure && other.Bus == rule.Bus && other.On.SequenceEqual(rule.On)
         && other.Recommended == rule.Recommended && other.Max == rule.Max
         && other.RecommendedNone == rule.RecommendedNone && other.MaxNone == rule.MaxNone;
@@ -106,6 +106,8 @@ public static class GuideLine
     {
         "camera" => Strings.GuideLineCameras,
         "audio" => Strings.GuideLineAudio,
+        "microphone" => Strings.GuideLineMicrophone,
+        "speaker" => Strings.GuideLineSpeaker,
         "hid" => Strings.GuideLineHid,
         _ => kind, // Not reached: the loader accepts only the kinds above.
     };

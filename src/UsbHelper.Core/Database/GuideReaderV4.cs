@@ -14,7 +14,10 @@ internal static class GuideReaderV4
             PathElements.Usb4Router, PathElements.Device];
 
     /// <summary>The device kinds this app tells apart, by USB class (#274).</summary>
-    public static readonly IReadOnlyList<string> KnownDeviceKinds = ["camera", "audio", "hid"];
+    public static readonly IReadOnlyList<string> KnownDeviceKinds = ["camera", "audio", "microphone", "speaker", "hid"];
+
+    /// <summary>The two directions of audio (#1466): base.yaml lists only the class, <c>audio</c>.</summary>
+    public static readonly IReadOnlyList<string> AudioDirectionKinds = ["microphone", "speaker"];
 
     /// <summary>Evidence a measure may accept for <c>computer_hub</c>.</summary>
     public static readonly IReadOnlyList<string> ComputerHubEvidence = ["detected", "computer", "chip"];
@@ -592,7 +595,7 @@ internal static class GuideReaderV4
                 error(rule.Find("bus")!, "Rule: 'bus' must be usb2 or usb3.");
             }
             var devices = Texts(rule.Find("devices"), "devices", error).ToList();
-            foreach (var kind in devices.Where(kind => !KnownDeviceKinds.Contains(kind) || !baseKinds.Contains(kind)))
+            foreach (var kind in devices.Where(kind => !KnownDeviceKinds.Contains(kind) || !baseKinds.Contains(AudioDirectionKinds.Contains(kind) ? "audio" : kind)))
             {
                 error(rule.Find("devices")!, $"Rule: unknown device kind '{kind}'.");
             }

@@ -921,6 +921,9 @@ public sealed class NodeViewModel : ObservableObject
 
     private AudioDirections? audio;
 
+    /// <summary>The directions of an audio device's sound, as the system says.</summary>
+    public AudioDirections? Audio => audio;
+
     /// <summary>The row's tooltip: the status and, below it, the depth.</summary>
     public string? RowTip => string.Join("\n", new[] { StatusText, DepthText, note, SystemNameTip }.OfType<string>()
         .Concat(unknowns.Select(unknown => string.Format(CultureInfo.CurrentCulture, Strings.NodeUnknownTip, unknown)))) is { Length: > 0 } tip ? tip : null;
@@ -981,7 +984,7 @@ public sealed class NodeViewModel : ObservableObject
     public static NodeViewModel Host(
         string name, IReadOnlyList<UsbNode> controllers, PortTree layout, DiagnosticReport report, IReadOnlyDictionary<string, CableMark> marks,
         Action<string, CableMark?> mark, Action resetAll, MonitorPlacement monitors, IReadOnlyDictionary<string, IReadOnlyList<LimitMark>>? limits = null,
-        Guide? guide = null, Func<UsbDeviceKind?, (long? Recommended, long? Max)>? tierLimits = null, Func<string, int>? computerHubs = null)
+        Guide? guide = null, Func<KindGlyph?, (long? Recommended, long? Max)>? tierLimits = null, Func<string, int>? computerHubs = null)
     {
         var host = new NodeViewModel(HostId, portId: null, isDisconnected: false, hasLine: false, mark, resetAll);
         host.UpdateHost(name, controllers, layout, report, marks, monitors, limits, guide, tierLimits, computerHubs);
@@ -995,7 +998,7 @@ public sealed class NodeViewModel : ObservableObject
     public void UpdateHost(
         string name, IReadOnlyList<UsbNode> controllers, PortTree layout, DiagnosticReport report, IReadOnlyDictionary<string, CableMark> marks,
         MonitorPlacement monitors, IReadOnlyDictionary<string, IReadOnlyList<LimitMark>>? limits = null, Guide? guide = null,
-        Func<UsbDeviceKind?, (long? Recommended, long? Max)>? tierLimits = null, Func<string, int>? computerHubs = null)
+        Func<KindGlyph?, (long? Recommended, long? Max)>? tierLimits = null, Func<string, int>? computerHubs = null)
     {
         Text = name;
         IsLast = true;
@@ -1039,7 +1042,7 @@ public sealed class NodeViewModel : ObservableObject
     // by port (#370), for the hubs shown with their other half and the bus of each port.
     private sealed record Context(IReadOnlyDictionary<string, IReadOnlyList<DisplayMonitor>> Linked, PortTree Layout,
         IReadOnlyDictionary<string, IReadOnlyList<LimitMark>> Limits, Guide? Guide, IReadOnlyList<UsbNode> Controllers,
-        Func<UsbDeviceKind?, (long? Recommended, long? Max)>? TierLimits = null, Func<string, int>? ComputerHubs = null);
+        Func<KindGlyph?, (long? Recommended, long? Max)>? TierLimits = null, Func<string, int>? ComputerHubs = null);
 
     // A port is shown when something is on it, it has a problem, or a disconnected device is kept at it.
     private static bool Shown(UsbNode port, DiagnosticReport report, PortTree layout) =>
@@ -1300,11 +1303,11 @@ public sealed class NodeViewModel : ObservableObject
     };
 
     /// <summary>The ruler's limit lines for a philosophy's limits per kind of device (null: every device).</summary>
-    internal static IReadOnlyList<RulerLine> RulerLines(Func<UsbDeviceKind?, (long? Recommended, long? Max)> limits)
+    internal static IReadOnlyList<RulerLine> RulerLines(Func<KindGlyph?, (long? Recommended, long? Max)> limits)
     {
         var lines = new List<RulerLine>();
         // One line per kind, at the philosophy's lowest limit: where the warning starts. Tier 7 is USB's own max and gets no line.
-        (long Tier, bool IsMax)? Limit(UsbDeviceKind? of)
+        (long Tier, bool IsMax)? Limit(KindGlyph? of)
         {
             var (recommended, max) = limits(of);
             static bool Shown(long? tier) => tier is >= 1 and < TierBar.Tiers;
@@ -1319,28 +1322,20 @@ public sealed class NodeViewModel : ObservableObject
         {
             lines.Add(new RulerLine(every.Tier, every.IsMax, null));
         }
-        // A tag is one letter: C (camera) and A (audio) each get their own line where their limits differ; when both share the
-        // limit it is one line for the two together, M (multimedia). A limit equal to the general one needs no line of its own.
-        var camera = Limit(UsbDeviceKind.Camera);
-        var audio = Limit(UsbDeviceKind.Audio);
-        void Add((long Tier, bool IsMax)? limit, string tag)
+        // Camera, microphone and speaker each get their own line where their limits differ; those with the same limit share
+        // one. A limit at the general one's tier needs no line of its own.
+        foreach (var same in new[] { KindGlyph.Camera, KindGlyph.Microphone, KindGlyph.Speaker }
+            .Select(glyph => (Glyph: glyph, Limit: Limit(glyph)))
+            .Where(each => each.Limit is { } own && own.Tier != general?.Tier)
+            .GroupBy(each => each.Limit!.Value, each => each.Glyph))
         {
-            if (limit is { } own && own.Tier != general?.Tier)
-            {
-                lines.Add(new RulerLine(own.Tier, own.IsMax, tag));
-            }
-        }
-        if (camera?.Tier == audio?.Tier)
-        {
-            Add(camera, "M");
-        }
-        else
-        {
-            Add(camera, "C");
-            Add(audio, "A");
+            lines.Add(new RulerLine(same.Key.Tier, same.Key.IsMax, Tag([.. same])));
         }
         return lines;
     }
+
+    private static string Tag(IReadOnlyList<KindGlyph> glyphs) =>
+        new[] { "C", "A", "M", "I", "O", "CI", "CO" }.First(tag => KindGlyphs.ForTag(tag).SequenceEqual(glyphs));
 
     // The tier bar: this row's tier on a 1 to 7 ruler with the philosophy's limit lines. Every row
     // gets the lines, so they run straight down the tree.
