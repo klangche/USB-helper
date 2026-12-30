@@ -244,6 +244,88 @@ public class CalmerWindowTests
         Assert.Equal(before, window.OutcomeRows.Select(row => row.Word));
     }
 
+    // One missing device alone still says it is missing.
+    [Fact]
+    public void ALoneMissingDeviceIsCalledMissing()
+    {
+        var mouse = new UsbNode("MOUSE", UsbNodeKind.Device, "MOUSE", []);
+        var other = new UsbNode("OTHER", UsbNodeKind.Device, "OTHER", []);
+        var window = Window([Controller("C1", Hub("ROOT", other, local: null)), Controller("C2", Hub("ROOT2", mouse, local: null))]);
+
+        window.Load([Controller("C1", Hub("ROOT", other, local: null)), Controller("C2", Hub("ROOT2", other with { Id = "OTHER2" }, local: null))]);
+
+        Assert.Contains(window.Problems, problem => problem.Title == UsbHelper.App.Resources.Strings.CauseMissing);
+    }
+
+    // #1477: each problem once, the worst first, naming who each reason is true for; a gone device keeps its Clear.
+    [Fact]
+    public void ProblemsAreSaidOnceWorstFirstWithWhoTheyAreTrueFor()
+    {
+        var keyboard = new UsbNode("KEYBOARD", UsbNodeKind.Device, "KEYBOARD", []) { InLocalMachine = false };
+        var mouse = new UsbNode("MOUSE", UsbNodeKind.Device, "MOUSE", []);
+        IReadOnlyList<UsbNode> With(params UsbNode[] extra) =>
+            [Controller("C1", Hub("ROOT", Hub("HUB1", Hub("HUB2", Hub("HUB3", Hub("HUB4", Hub("HUB5", keyboard))))), local: null)), .. extra];
+        var window = Window(With(Controller("C2", Hub("ROOT2", mouse, local: null))));
+
+        window.Load(With(Controller("C2", Hub("ROOT2", new UsbNode("OTHER", UsbNodeKind.Device, "OTHER", []), local: null))));
+        window.ToggleProblems.Execute(null);
+
+        Assert.Equal(0, window.Problems[0].Rank);
+        Assert.True(window.Problems[0].Lines[0].CanClear);
+        Assert.Equal(window.Problems.Select(problem => problem.Rank).Order(), window.Problems.Select(problem => problem.Rank));
+        var deep = Assert.Single(window.Problems, problem => problem.Title == "KEYBOARD" || problem.Lines.Any(line => line.Shown.StartsWith("KEYBOARD: ", StringComparison.Ordinal)));
+        Assert.All(deep.Lines, line => Assert.Contains(" · ", line.Shown, StringComparison.Ordinal));
+        // Over the recommendation on 7 tiers holds for this computer and both Windows chips, not for macOS.
+        Assert.Contains(deep.Lines, line => line.Shown.Contains("recommended", StringComparison.Ordinal) && line.Shown.Contains(" · All but ", StringComparison.Ordinal));
+        // The gone mouse is one line with its Clear, not a finding as well.
+        Assert.Single(window.Problems.SelectMany(problem => problem.Lines), line => line.Text.Contains("MOUSE", StringComparison.Ordinal));
+    }
+
+    // Devices with the same cause share an entry, each still named; only the first show until "Show all".
+    [Fact]
+    public void DevicesWithOneCauseShareAnEntryAndShowAllListsThemAll()
+    {
+        var devices = Enumerable.Range(1, 6).Select(i => new UsbNode($"D{i}", UsbNodeKind.Device, $"D{i}", []) { InLocalMachine = false }).ToArray();
+        var hubs = devices.Select(device => Hub($"HUB-{device.Id}", Hub($"A-{device.Id}", Hub($"B-{device.Id}", Hub($"C-{device.Id}", Hub($"E-{device.Id}", device))))));
+        var window = Window([.. hubs.Select((hub, i) => Controller($"C{i}", Hub($"ROOT{i}", hub, local: null)))]);
+
+        Assert.True(window.HasMoreProblems);
+        Assert.All(window.Problems, problem => Assert.True(problem.Lines.Count <= 4));
+        window.ToggleProblems.Execute(null);
+
+        var all = window.Problems.SelectMany(problem => problem.Lines).Select(line => line.Shown).ToList();
+        Assert.All(devices, device => Assert.Contains(all, line => line.StartsWith($"{device.Name}: ", StringComparison.Ordinal)));
+        Assert.Contains(window.Problems, problem => problem.Title.EndsWith(" devices", StringComparison.Ordinal));
+    }
+
+    // A device that failed on its port is one thing, not two devices.
+    [Fact]
+    public void AFaultOnADeviceAndItsPortIsSaidOnce()
+    {
+        var failed = new UsbNode("FAILED", UsbNodeKind.Device, "Unknown USB device", []) { Problem = "Not recognised." };
+        var port = new UsbNode("P1", UsbNodeKind.Port, "Port 1", [failed]) { PortNumber = 1, Problem = "Not recognised." };
+        var window = Window([Controller("C1", new UsbNode("ROOT", UsbNodeKind.Hub, "ROOT", [port]))]);
+
+        var problem = Assert.Single(window.Problems, each => each.Rank == 1);
+        Assert.Equal("Unknown USB device (Port 1 of ROOT)", problem.Title);
+        Assert.Single(problem.Lines);
+    }
+
+    // One line per device and limit, the higher tier named for who has it; hubs with one name are numbered.
+    [Fact]
+    public void ADevicesTiersAreOneLineAndSameNamesAreNumbered()
+    {
+        var keyboard = new UsbNode("KEYBOARD", UsbNodeKind.Device, "KEYBOARD", []) { InLocalMachine = false };
+        UsbNode Deep(string id) => Hub($"{id}1", Hub($"{id}2", Hub($"{id}3", Hub($"{id}4", Hub($"{id}5", keyboard with { Id = id, Name = "PAD" })))));
+        var window = Window([Controller("C1", Hub("ROOT", Deep("A"), local: null)), Controller("C2", Hub("ROOT2", Deep("B"), local: null))]);
+        window.ToggleProblems.Execute(null);
+
+        var lines = window.Problems.SelectMany(problem => problem.Lines.Select(line => $"{problem.Title} | {line.Shown}")).ToList();
+        Assert.Contains(lines, line => line.Contains("PAD #1", StringComparison.Ordinal));
+        Assert.Contains(lines, line => line.Contains("PAD #2", StringComparison.Ordinal));
+        Assert.Contains(lines, line => line.Contains(", or ", StringComparison.Ordinal) && line.Contains("(recommended limit ", StringComparison.Ordinal));
+    }
+
     // Five hubs: Apple silicon is on tier 8, over USB-Helper's max 7; this computer on tier 7, over its recommended 5.
     // Each in its group with its own reason, and the status box counts them.
     [Fact]

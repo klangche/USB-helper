@@ -215,13 +215,18 @@ status panel has one row per judged system, in up to three groups: "This compute
 something in it is judged. A row is a dot and a name, with nothing more when it is within
 limits; chips of one operating system with the same result share a row ("Windows Intel,
 AMD"). Otherwise the row says "Over limit", "Fault", "No MST" or "Not fully known" at the
-right, with the reasons under it ("Cam Link 4K: Tier 5, recommended limit 4."); a click on
-a row that is not fully known says why. Clicking a reason selects its device in the tree,
-as a click in the tree does, and opens what was counted, part by part with its origin
-(#326); what you opened stays open when the results are built again (#406). The status box
-says "Over limit on 2 of 7" when limits are passed and nothing worse is seen. Below the
-groups are the counts, the connection changes and the findings no row already says
-(errors, disconnections). What is not known about one hub or device
+right; a click on a row that is not fully known says why. What is wrong is under "Problems",
+above the groups, worst first and each thing once: a missing device (with its Clear), a
+fault the system reports, a passed limit with the computers it is true for ("Tier 8, limit 7
+· macOS M-series"). Devices with the same cause share an entry, such as "Too deep: 4
+devices", each still named. One device has one line per limit ("Tier 6, or 7 on macOS M-series
+(recommended limit 5)"), and two with the same name are numbered. The first three entries, four lines each, show until
+"Show all". Clicking a line selects its device in the tree, as a click in the tree does,
+and opens what was counted, part by part with its origin (#326); what you opened stays open
+when the results are built again (#406). The status box says "Over limit on 2 of 7" when
+limits are passed and nothing worse is seen. Below the groups are the counts. The result and the line naming
+the guide stay at the top of the open panel while the rest scrolls.
+What is not known about one hub or device
 (for example whether its port is built in) is in that row's hover in the tree
 ("Not known: …"), what is not known about the computer itself in the
 computer's row, and both in the log, never a row of their own. The exported log ends
@@ -244,7 +249,7 @@ no accepted value, or one whose operating
 system or chip the philosophy does not cover, is grey with the note "OS and/or
 chip is not defined in the X philosophy. Stability is not judged on this
 philosophy.", it gets no limit marks in the tree, its findings are not listed
-under "Findings", and the "Overall" line says "Not enough evidence: OS and/or chip not
+under "Problems", and the "Overall" line says "Not enough evidence: OS and/or chip not
 defined in the philosophy". When a checked system is grey although the
 philosophy has a limit for it, the "Overall" line says "Not enough evidence: a
 count is incomplete" (also when another grey system has no limit);
