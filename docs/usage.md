@@ -224,7 +224,8 @@ devices", each still named. One device has one line per limit ("Tier 6, or 7 on 
 "Show all". Clicking a line selects its device in the tree, as a click in the tree does,
 and opens what was counted, part by part with its origin (#326); what you opened stays open
 when the results are built again (#406). The status box says "Over limit on 2 of 7" when
-limits are passed and nothing worse is seen. Below the groups are the counts.
+limits are passed and nothing worse is seen. Below the groups are the counts. The result and the line naming
+the guide stay at the top of the open panel while the rest scrolls.
 What is not known about one hub or device
 (for example whether its port is built in) is in that row's hover in the tree
 ("Not known: …"), what is not known about the computer itself in the

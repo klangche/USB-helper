@@ -29,4 +29,15 @@ public sealed class SidePanelTests
         }
         throw new FileNotFoundException(file);
     }
+
+    // The result and the guide it is judged by stay at the top; only what is under them scrolls.
+    [Fact]
+    public void TheGuideLineStaysPutWhileTheRestScrolls()
+    {
+        var scroller = Xaml("ResultsArea.axaml").Descendants(Avalonia + "ScrollViewer").Single().ToString();
+
+        Assert.DoesNotContain("GuideTextBefore", scroller, StringComparison.Ordinal);
+        Assert.DoesNotContain("OverallBanner", scroller, StringComparison.Ordinal);
+        Assert.Contains("{Binding Problems}", scroller, StringComparison.Ordinal);
+    }
 }
