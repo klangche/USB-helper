@@ -28,6 +28,11 @@ public static class WizardChoices
         new("camera", Strings.WizardChoiceCameras),
         new("audio", Strings.WizardChoiceAudio),
         new("camera, audio", Strings.WizardChoiceCamerasAndAudio),
-        new("hid", Strings.WizardChoiceHid),
     ];
+
+    /// <summary>
+    /// <see cref="Devices"/> and HID, only for a case that already says HID: the app detects no HID device yet, so such a
+    /// limit matches nothing and is not offered for new cases (#1456).
+    /// </summary>
+    public static IReadOnlyList<WizardChoice> DevicesWithHid { get; } = [.. Devices, new("hid", Strings.WizardChoiceHid)];
 }
