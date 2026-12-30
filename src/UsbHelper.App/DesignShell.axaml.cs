@@ -28,7 +28,7 @@ public partial class DesignShell : UserControl
         };
         if (!MotionPolicy.Reduced)
         {
-            Judging.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromSeconds(0.2) }];
+            Header.Animate();
             Styles.Add(MainWindow.Motion());
         }
         // The popups in the middle of the window get the same still, soft page behind them as a dialog.
@@ -268,6 +268,7 @@ public partial class DesignShell : UserControl
         {
             ExportHost.IsVisible = true; // the pictures show the page itself, also in a locked build
         }
+        SetWay(Tabs.Items.IndexOf(item));
         Tabs.SelectedItem = item;
         if (about)
         {
@@ -304,6 +305,24 @@ public partial class DesignShell : UserControl
         }
     }
 
+    // For the recorded page motion: the header takes the slowed clock the recording runs on.
+    internal void Refold()
+    {
+        if (!MotionPolicy.Reduced)
+        {
+            Header.Animate();
+        }
+    }
+
+    // Which way the pages move on the next change.
+    private void SetWay(int target)
+    {
+        if (Tabs.PageTransition is PageMove move)
+        {
+            move.Down = target > Tabs.SelectedIndex;
+        }
+    }
+
     // The sidebar picks the tab. Leaving the Tests tab stops a running Duration test, so that is asked first (#1300).
     private async void NavChanged(object? sender, SelectionChangedEventArgs e)
     {
@@ -326,6 +345,7 @@ public partial class DesignShell : UserControl
             ShowPro();
             return;
         }
+        SetWay(target);
         Tabs.SelectedIndex = target;
     }
 
@@ -403,9 +423,9 @@ public partial class DesignShell : UserControl
             return;
         }
         Nav.SelectedIndex = Tabs.SelectedIndex;
-        // The selectors only on Tree. Elsewhere they fade out but keep their room, so no page moves (owner 2026-12-25).
+        // The selectors only on Setup. Elsewhere they fold away and the page takes their room (owner 2026-12-30).
         var judging = Tabs.SelectedIndex == 0;
-        Judging.Opacity = judging ? 1 : 0;
+        Header.Openness = judging ? 1 : 0;
         Judging.IsEnabled = judging;
         Judging.IsHitTestVisible = judging;
         if (e.Source == Tabs && Tabs.SelectedIndex == 0)

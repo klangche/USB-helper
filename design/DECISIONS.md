@@ -4,3 +4,4 @@
 - 2026-12-25: chosen V2 buttons stay raised; every button and choice sinks briefly while pressed (owner).
 - 2026-12-26: "This computer" never turns blue, in the header and in the welcome popup; "Measured" or "Not measured" and the tree show the state (owner).
 - 2026-12-30: the USB standards page is built into the card: no section frames, only lines; text to the bottom edge and fading under the field and button (owner).
+- 2026-12-30: the header row folds away on every page but Setup, and pages change with a short fade and move up or down (owner). This replaces keeping its room (2026-12-25).
