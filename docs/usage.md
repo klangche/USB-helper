@@ -311,9 +311,10 @@ main window. The log is kept in memory only and starts empty each time the app
 starts.
 
 To explain a setup to someone, or to report one to the developers, click
-"Export" in the top bar (or File > Export). A popup asks for the room or system
+"Export" (the side menu, or File > Export). Export needs Pro: while locked
+it leads to the Pro part of Settings. Once unlocked, it asks for the room or system
 name (not saved between runs) and what to include. Only the PDF report is
-ticked at first; when the PDF is not available (locked, or the tree is not read
+ticked at first; when the PDF is not available (the tree is not read
 yet) it is greyed out, its tooltip says why, and nothing is ticked. A PDF needs
 a room name. One ticked part is saved as that file alone
 (`usb-helper_<room>_<date>_<time>.pdf`, `.txt`, `.json` or `.png`); several
@@ -369,10 +370,9 @@ name the computer by its network name instead. The developers can load
 `setup.json` in the tests as if the app had detected it, so a reported setup
 becomes a test case.
 
-The PDF report ("USB setup report") needs the unlock, a room name and a read
-USB tree; the export popup says which is missing ("Enter a code to unlock PDF
-reports", "Enter a room name to export a PDF", "Wait until the USB tree is
-read"). The report covers all controllers, in this order:
+The PDF report ("USB setup report") needs Pro, a room name and a read
+USB tree; the export page says when the tree is missing ("Wait until the USB tree
+is read"). The report covers all controllers, in this order:
 
 - **Summary**: the computer, the checked profiles, the overall result and the
   hub, USB device, tier and display counts; below the hub count, the hubs per bus, for
@@ -774,19 +774,35 @@ one, "Later" keeps this window.
 
 ## Unlock
 
-An unlock code adds company branding, the PDF report and beta updates. Codes
-are given out by the project owner, each for one email address.
+Pro adds Export (PDF report, text, JSON and screenshots), company branding,
+the Custom guide and beta updates. It is free for now. It is unlocked in
+Settings, under License and Pro features. Until then Export in the side menu is
+greyed out with a small **Pro** button, which leads there.
 
-Click "Unlock..." in the top bar, or Help > Unlock..., enter the email and the
+- **Store version:** **Get USB-Helper Pro (free)** opens Microsoft's own purchase
+  window.
+- **Other versions:** **Sign in with GitHub**. Settings shows a code to type at
+  github.com/login/device; after you approve, Pro unlocks and keeps working
+  offline. It does not switch on beta updates; tick **Offer beta versions** for
+  that. The [privacy policy](../PRIVACY.md) says what is saved and how to have
+  it removed.
+
+Pro may cost money later; if you already have it, you keep it.
+
+An unlock code from the project owner, each for one email address, also gives
+Pro, and puts the email on the PDF report.
+
+Click "I have a code..." in Settings, or Help > Unlock..., enter the email and the
 code and click "Unlock". A code for another email is refused ("This code does
-not match this email"). Once unlocked, the "Unlock..." button is gone and the
+not match this email"). Once unlocked, the
 status line at the bottom of the window shows "Unlocked to <email>"; click it
 to open the popup again, where "Remove code" locks the app again (not in a
 free-unlock build, below). The email and code are kept in the settings file
 (see below) and checked at every start. A beta can also be unlocked for
 everyone (never a stable release); the status line of that beta then shows
-"Unlocked (free beta)". A build without codes (for example one built from
-source) says "Unlock codes are not available in this build".
+"Unlocked (free beta)". A build without the unlock secrets (for example one
+built from source) refuses hand-made codes; **Sign in with GitHub** works there
+too.
 
 ## USB standards
 
@@ -839,9 +855,9 @@ goes to Setup and the status panel bounces. The other settings:
 - **Offer beta versions** (on by default, only when unlocked): off, only
   stable releases are offered, and a newer beta alone counts as up to date.
   While locked the box is greyed out and unticked and only stable releases are
-  offered; "Enter a code to unlock beta updates" opens the unlock popup. The
+  offered. The
   choice made while unlocked is kept and comes back on unlock. A beta that is
-  not unlocked says in Help > Check for updates that new betas need a code,
+  not unlocked says in Help > Check for updates that new betas need Pro,
   instead of that it is up to date.
 - There is no database format setting (#389): the app always uses the
   newest format that loads. The window's bottom right shows the database in
@@ -856,7 +872,7 @@ goes to Setup and the status panel bounces. The other settings:
   Turning it off forgets them.
 - **Company name** and **Company logo** (only when unlocked): shown in the top
   bar and on the PDF report; the name is also in the exports. While locked
-  they are greyed out ("Enter a code to unlock" opens the unlock popup), and
+  they are greyed out (get Pro just above, under License and Pro features), and
   what was set before is kept. The name is saved when you leave the box.
   "Choose image..." takes an SVG, PNG or WebP image; transparency is kept, and
   an SVG stays vector on the PDF. The crop tool then opens with a fixed frame,

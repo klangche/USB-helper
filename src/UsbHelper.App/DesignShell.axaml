@@ -113,7 +113,18 @@
           <ListBoxItem Content="Tests" IsEnabled="{Binding !IsViewing}" ToolTip.Tip="{Binding TestsTip}" />
           <ListBoxItem Content="Log" />
           <ListBoxItem Content="USB standards" />
-          <ListBoxItem Content="Export" />
+          <!-- Export is Pro: greyed with a small Pro button until unlocked; either one leads to the Pro part of Settings. -->
+          <ListBoxItem>
+            <DockPanel>
+              <Button x:Name="ProBadge" DockPanel.Dock="Right" Content="{x:Static res:Strings.ProBadge}" Click="ProBadgeClick"
+                      Classes="small" VerticalAlignment="Center"
+                      IsVisible="{Binding !Unlock.FeaturesUnlocked}" />
+              <TextBlock Text="Export" Classes.locked="{Binding !Unlock.FeaturesUnlocked}" VerticalAlignment="Center">
+                <TextBlock.Styles><Style Selector="TextBlock.locked"><Setter Property="Opacity" Value="0.45" /></Style></TextBlock.Styles>
+                <TextBlock.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.2" /></Transitions></TextBlock.Transitions>
+              </TextBlock>
+            </DockPanel>
+          </ListBoxItem>
           <ListBoxItem Content="Settings" />
         </ListBox>
       </StackPanel>
@@ -267,7 +278,7 @@
           </Grid.ColumnDefinitions>
           <StackPanel Spacing="8">
             <!-- The form has its own 16 px inside; pages have 12. -->
-            <ContentControl x:Name="ExportHost" HorizontalContentAlignment="Stretch" Margin="-4,-4,0,0" />
+            <ContentControl x:Name="ExportHost" HorizontalContentAlignment="Stretch" Margin="-4,-4,0,0" IsVisible="{Binding Unlock.FeaturesUnlocked}" />
             <TextBlock x:Name="ExportResultLine" TextWrapping="Wrap" Margin="12,0" />
             <!-- Only after the hidden frame overlay has measured something (#1209). -->
             <TextBlock x:Name="FramesSummary" TextWrapping="Wrap" Margin="12,0" IsVisible="False" />

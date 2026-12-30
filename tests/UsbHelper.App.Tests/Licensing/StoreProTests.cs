@@ -61,7 +61,7 @@ public sealed class StoreProTests
     }
 
     [Fact]
-    public void OutsideTheStoreAppThereIsNoButton()
+    public void OutsideTheStoreAppThereIsNoStoreButton()
     {
         var (_, model) = Unlock(store: null);
 

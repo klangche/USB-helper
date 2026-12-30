@@ -24,9 +24,13 @@ public static class UnlockCode
         var bytes = new byte[Bytes];
         bytes[0] = (byte)(keyId << 4 | features);
         Tag(secret, keyId, features, email).CopyTo(bytes, 1);
-        var text = Encode(bytes);
-        return "UH-" + string.Join('-', text.Chunk(5).Select(group => new string(group)));
+        return Written(bytes);
     }
+
+    /// <summary>The code as <see cref="Make"/> writes it, however it was typed; null when it is not a code.</summary>
+    public static string? Canonical(string code) => Decode(code) is { } bytes ? Written(bytes) : null;
+
+    private static string Written(byte[] bytes) => "UH-" + string.Join('-', Encode(bytes).Chunk(5).Select(group => new string(group)));
 
     /// <summary>The features the code unlocks for <paramref name="email"/>, or null when it does not match.</summary>
     /// <param name="keys">The secrets of this build by keyId; a code made with any other key is refused.</param>

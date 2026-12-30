@@ -54,7 +54,7 @@ public sealed class BetaUpdatesTests
 
         Assert.Equal("Update to stable 0.6.0", update.StableText);
         Assert.Empty(update.BetaChoices);
-        Assert.Contains(log.Entries, entry => entry.Text == "Beta updates need an unlock code: the beta is not offered");
+        Assert.Contains(log.Entries, entry => entry.Text == "Beta updates need Pro: the beta is not offered");
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public sealed class BetaUpdatesTests
 
         Assert.Null(update.StableText); // 0.6.0 is older than the beta it runs: no downgrade
         Assert.Empty(update.BetaChoices);
-        Assert.Equal("USB-helper 0.7.0-beta.1 is a beta. New betas are offered only when USB-helper is unlocked with a code. Full releases are offered without one.", update.Message);
+        Assert.Equal("USB-helper 0.7.0-beta.1 is a beta. New betas are offered only when USB-helper has Pro. Full releases are offered without one.", update.Message);
     }
 
     [Fact]

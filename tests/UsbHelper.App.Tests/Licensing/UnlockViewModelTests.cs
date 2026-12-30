@@ -10,7 +10,7 @@ namespace UsbHelper.App.Tests.Licensing;
 public sealed class UnlockViewModelTests
 {
     private static UnlockViewModel Model(IReadOnlyDictionary<int, byte[]> keys, bool freeUnlock = false) =>
-        new(new CodeEntitlements(keys, new SettingsViewModel(), new EventLog(), freeUnlock));
+        new(new CodeEntitlements(keys, new SettingsViewModel(), new EventLog(), freeUnlock, keys.Count == 0 ? [] : null));
 
     [Fact]
     public void AWrongPairSaysSo()

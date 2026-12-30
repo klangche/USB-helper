@@ -65,13 +65,15 @@ card, a USB audio interface and a Bluetooth headset transmitter. Light and dark 
 - **Can leave this computer out** and judge by operating system and chip only.
 - **Tests cameras, microphones and speakers**, with a live preview and a longer duration test.
 - **Explains the standards** on a USB standards page: old and new names, plugs, cable lengths, USB4 and power, with sources.
-- **Exports** the result as text, JSON or a screenshot, and keeps a timed log. You can open an exported setup on another computer.
+- **Exports** (Pro) the result as text, JSON or a screenshot, and keeps a timed log. You can open an exported setup on another computer.
 
 Active cables that the system cannot see can be marked by hand, so they count too. Green is within limits,
 orange is above a recommendation or reconnected, purple is above a maximum or a reported fault, red is a
 device that has gone missing, and grey means there is not enough information to judge.
 
-The tree, the checks and the tests are free. A PDF report for the room, your company name and logo, and beta updates are Pro features that need unlocking.
+The tree, the checks, the tests and Report machine are free. Export (PDF report, text, JSON and screenshots), your company
+name and logo, your own custom guide and beta updates are Pro. Pro is free for now: sign in with a GitHub account in the app, or in the Store version press
+**Get USB-Helper Pro (free)**. It may cost money later; if you already have it, you keep it.
 
 ## Different guides, different philosophies
 
@@ -145,8 +147,7 @@ files, and sends no personal data. Camera and microphone are used only for the t
 ## Support
 
 USB-helper is free to use today. Sponsoring through GitHub Sponsors is coming soon. It will be optional and
-does not unlock Pro. It is not there to make money, only to cover real costs such as platform and Store fees
-and upkeep.
+does not unlock Pro. It will go to real costs such as platform and Store fees and upkeep.
 
 ## License
 
