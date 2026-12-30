@@ -285,6 +285,19 @@ public class CalmerWindowTests
         Assert.Contains(window.Problems, problem => problem.Title.EndsWith(" devices", StringComparison.Ordinal));
     }
 
+    // A device that failed on its port is one thing, not two devices.
+    [Fact]
+    public void AFaultOnADeviceAndItsPortIsSaidOnce()
+    {
+        var failed = new UsbNode("FAILED", UsbNodeKind.Device, "Unknown USB device", []) { Problem = "Not recognised." };
+        var port = new UsbNode("P1", UsbNodeKind.Port, "Port 1", [failed]) { PortNumber = 1, Problem = "Not recognised." };
+        var window = Window([Controller("C1", new UsbNode("ROOT", UsbNodeKind.Hub, "ROOT", [port]))]);
+
+        var problem = Assert.Single(window.Problems, each => each.Rank == 1);
+        Assert.Equal("Unknown USB device (Port 1 of ROOT)", problem.Title);
+        Assert.Single(problem.Lines);
+    }
+
     // Five hubs: Apple silicon is on tier 8, over USB-Helper's max 7; this computer on tier 7, over its recommended 5.
     // Each in its group with its own reason, and the status box counts them.
     [Fact]

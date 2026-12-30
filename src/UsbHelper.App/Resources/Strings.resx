@@ -3110,4 +3110,7 @@ This version keeps running.</value>
   <data name="ProblemDeviceLine" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>
+  <data name="ProblemDeviceOnPort" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
 </root>

@@ -1567,29 +1567,49 @@ public sealed class MainViewModel : ObservableObject
         {
             var lines = subject.GroupBy(each => each.Issue.Why).Select(reason =>
             {
+                var issue = reason.First().Issue;
                 var counted = reason.Where(each => each.Issue.Counted != null).GroupBy(each => each.Issue.Counted!).ToList();
-                return new OutcomeIssue(reason.Key, reason.First().Issue.SubjectId, counted.Count == 0 ? null
+                // Everyone whose result says it, also a quiet row that shows no reason of its own (the MST chain warning).
+                var who = panelRows.Where(row => reason.Key == Strings.OutcomeNoMstWhy
+                        ? row.Item.Report.NoMstMonitors.Contains(issue.SubjectId)
+                        : row.Item.Report.Findings.Any(finding => finding.SubjectId == issue.SubjectId && finding.Brief == issue.Text))
+                    .Select(row => row.Item).ToList();
+                return new OutcomeIssue(reason.Key, issue.SubjectId, counted.Count == 0 ? null
                     : counted.Count == 1 ? counted[0].Key
                     : string.Join("\n", counted.Select(same => $"{Affected([.. same.Select(each => each.Row.Item)])}: {same.Key}")))
                 {
-                    Shown = string.Format(CultureInfo.CurrentCulture, Strings.ProblemLine, reason.Key.TrimEnd('.'), Affected([.. reason.Select(each => each.Row.Item)])),
+                    Shown = string.Format(CultureInfo.CurrentCulture, Strings.ProblemLine, reason.Key.TrimEnd('.'), Affected(who)),
                 };
             }).ToList();
-            // A recommendation says so in its words; anything else passed is a maximum. The worst reason decides.
-            var mst = subject.All(each => each.Issue.Why == Strings.OutcomeNoMstWhy);
-            var overMax = !mst && subject.Any(each => each.Issue.Why != Strings.OutcomeNoMstWhy && !each.Issue.Why.Contains("recommended", StringComparison.Ordinal));
+            // A recommendation says so in its words, and the MST warnings are no limit; anything else passed is a maximum.
+            static bool IsMst(string why) => why == Strings.OutcomeNoMstWhy || why.StartsWith("⚠ MST", StringComparison.Ordinal);
+            var overMax = subject.Any(each => !IsMst(each.Issue.Why) && !each.Issue.Why.Contains("recommended", StringComparison.Ordinal));
             var name = subject.First().Issue.Subject;
-            var tiers = subject.All(each => each.Issue.Why.StartsWith("Tier ", StringComparison.Ordinal));
-            var cause = mst ? Strings.CauseNoMst
-                : tiers ? (overMax ? Strings.CauseTooDeep : Strings.CauseDeeperThanRecommended)
-                // Any other cause is told apart by its words without their numbers, so different causes never merge.
-                : Regex.Replace(subject.First().Issue.Why.Split(". ")[0], "[0-9]+", "n").TrimEnd('.');
-            faults.Add(new Fault(cause, name, StatusColors.Hex(overMax ? ConnectionStatus.Purple : ConnectionStatus.Orange), overMax ? 1 : 2, lines));
+            // Only causes with a name of their own are put together, and only for devices: never the computer itself.
+            var cause = name.Length == 0 ? null
+                : subject.All(each => each.Issue.Why == Strings.OutcomeNoMstWhy) ? Strings.CauseNoMst
+                : subject.All(each => each.Issue.Why.StartsWith("Tier ", StringComparison.Ordinal))
+                    ? (overMax ? Strings.CauseTooDeep : Strings.CauseDeeperThanRecommended)
+                    : null;
+            faults.Add(new Fault(cause ?? subject.Key, name,
+                StatusColors.Hex(overMax ? ConnectionStatus.Purple : ConnectionStatus.Orange), overMax ? 1 : 2, lines));
         }
         // Errors the system reports, and whatever no row already says.
-        foreach (var finding in SetupFindings)
+        var found = SetupFindings.ToList();
+        foreach (var finding in found)
         {
-            faults.Add(new Fault(finding.Message, finding.Detected ? finding.SubjectName : finding.Header, StatusColors.Hex(finding.Detected ? ConnectionStatus.Purple : ConnectionStatus.Orange),
+            // A device that failed to start is reported on its port too, in the same words: one thing, said once.
+            var node = finding.Detected ? UsbTree.Find(tree, finding.SubjectId) : null;
+            if (node is { Kind: UsbNodeKind.Port } && node.Children.Any(child => found.Any(other => other.SubjectId == child.Id && other.Message == finding.Message)))
+            {
+                continue;
+            }
+            var port = found.FirstOrDefault(other => other.Message == finding.Message && other.SubjectId != finding.SubjectId
+                && UsbTree.Find(tree, other.SubjectId) is { Kind: UsbNodeKind.Port } on && on.Children.Any(child => child.Id == finding.SubjectId));
+            var subjectName = !finding.Detected ? finding.Header
+                : port == null ? finding.SubjectName
+                : string.Format(CultureInfo.CurrentCulture, Strings.ProblemDeviceOnPort, finding.SubjectName, port.SubjectName);
+            faults.Add(new Fault(finding.Message, subjectName, StatusColors.Hex(finding.Detected ? ConnectionStatus.Purple : ConnectionStatus.Orange),
                 finding.Detected ? 1 : 2, [new OutcomeIssue(finding.Message, finding.SubjectId)]));
         }
         faults.AddRange(Disconnected.Select(item => new Fault(item.Missing ? Strings.CauseMissing : Strings.CauseReconnected, "",
