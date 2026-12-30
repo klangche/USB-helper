@@ -160,7 +160,7 @@
       </DockPanel>
     </Border>
 
-    <!-- The header: what the result is judged by, always in view. -->
+    <!-- The header: what the result is judged by. -->
     <!-- ZIndex: the status bar rises across the tabs, so the header is drawn above them. Only Setup shows it; on other pages it
          folds away and the page rises into its room. -->
     <app:HeaderFold x:Name="Header" DockPanel.Dock="Top" ZIndex="10">

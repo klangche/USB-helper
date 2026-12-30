@@ -386,6 +386,7 @@ public partial class DesignShell : UserControl
             }
             else
             {
+                SetWay(0);
                 Tabs.SelectedIndex = 0;
             }
         };
