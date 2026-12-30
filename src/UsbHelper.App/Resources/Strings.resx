@@ -3029,9 +3029,6 @@ This version keeps running.</value>
   <data name="UnlockSignIn" xml:space="preserve">
     <value>Sign in with GitHub</value>
   </data>
-  <data name="UnlockTypeAtGitHub" xml:space="preserve">
-    <value>Type {0} at {1}. This window waits for you.</value>
-  </data>
   <data name="UnlockSignInFailed" xml:space="preserve">
     <value>The sign-in did not finish. Check the connection and that your GitHub account has a verified email, then try again.</value>
   </data>
@@ -3121,5 +3118,17 @@ This version keeps running.</value>
   </data>
   <data name="ProblemNumbered" xml:space="preserve">
     <value>{0} #{1}</value>
+  </data>
+  <data name="UnlockStepTitle" xml:space="preserve">
+    <value>Your code for USB-Helper</value>
+  </data>
+  <data name="UnlockStepHow" xml:space="preserve">
+    <value>Open GitHub, paste this code and approve USB-Helper. GitHub's code page does not name the app; the next page does. Pro unlocks here by itself.</value>
+  </data>
+  <data name="UnlockStepOpen" xml:space="preserve">
+    <value>Copy code and open GitHub</value>
+  </data>
+  <data name="UnlockStepWaiting" xml:space="preserve">
+    <value>Waiting for you to approve at GitHub...</value>
   </data>
 </root>

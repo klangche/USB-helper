@@ -118,11 +118,24 @@
       <!-- The one place to get Pro: the Store's purchase window in the Store app, else GitHub sign-in (bound to the UnlockViewModel). -->
       <StackPanel x:Name="ProPanel" x:DataType="vm:UnlockViewModel" Spacing="8" IsVisible="False">
         <Button Content="{x:Static res:Strings.UnlockGetStorePro}" Command="{Binding GetStoreProCommand}" IsVisible="{Binding CanGetStorePro}" />
-        <StackPanel Spacing="6" IsVisible="{Binding CanSignIn}">
+        <StackPanel Spacing="6" IsVisible="{Binding ShowsSignIn}">
           <TextBlock Text="{x:Static res:Strings.UnlockWhyGitHub}" TextWrapping="Wrap" />
           <HyperlinkButton Content="{x:Static res:Strings.UnlockCreateAccount}" Command="{Binding CreateAccountCommand}" Padding="0" />
           <Button Content="{x:Static res:Strings.UnlockSignIn}" Command="{Binding SignInCommand}" />
         </StackPanel>
+        <!-- The code first, with what it is for; GitHub's own page does not name USB-Helper. -->
+        <Border Classes="group" IsVisible="{Binding IsWaiting}" HorizontalAlignment="Left" SizeChanged="ShowWholeCode">
+          <StackPanel Spacing="10" MaxWidth="420">
+            <TextBlock Text="{x:Static res:Strings.UnlockStepTitle}" FontWeight="SemiBold" />
+            <SelectableTextBlock Text="{Binding UserCode}" FontSize="28" FontWeight="Bold" LetterSpacing="3" />
+            <TextBlock Text="{x:Static res:Strings.UnlockStepHow}" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button Content="{x:Static res:Strings.UnlockStepOpen}" Click="CopyCodeAndOpenGitHub" />
+              <Button Content="{x:Static res:Strings.UnlockCancel}" Command="{Binding CancelSignInCommand}" />
+            </StackPanel>
+            <TextBlock Text="{x:Static res:Strings.UnlockStepWaiting}" Opacity="0.7" />
+          </StackPanel>
+        </Border>
         <TextBlock Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
       </StackPanel>
       <!-- Codes and the licence: "I have a code..." while locked, "License..." and who it is unlocked to once unlocked. -->

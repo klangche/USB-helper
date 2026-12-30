@@ -294,7 +294,7 @@
           </Grid.ColumnDefinitions>
           <StackPanel Spacing="8">
             <!-- The form has its own 16 px inside; pages have 12. -->
-            <ContentControl x:Name="ExportHost" HorizontalContentAlignment="Stretch" Margin="-4,-4,0,0" IsVisible="{Binding Unlock.FeaturesUnlocked}" />
+            <ContentControl x:Name="ExportHost" HorizontalContentAlignment="Stretch" Margin="-4,-4,0,0" />
             <TextBlock x:Name="ExportResultLine" TextWrapping="Wrap" Margin="12,0" />
             <!-- Only after the hidden frame overlay has measured something (#1209). -->
             <TextBlock x:Name="FramesSummary" TextWrapping="Wrap" Margin="12,0" IsVisible="False" />

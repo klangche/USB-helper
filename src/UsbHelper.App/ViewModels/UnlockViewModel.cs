@@ -13,6 +13,7 @@ public sealed class UnlockViewModel : ObservableObject
     private IStorePro? store;
     private IProServer? server;
     private CancellationTokenSource? signingIn;
+    private DeviceSignIn? waiting;
     private string email = "";
     private string code = "";
     private string? message;
@@ -24,6 +25,14 @@ public sealed class UnlockViewModel : ObservableObject
         RemoveCommand = new RelayCommand(Remove);
         GetStoreProCommand = new RelayCommand(() => _ = GetStoreProAsync());
         SignInCommand = new RelayCommand(() => _ = SignInAsync());
+        OpenGitHubCommand = new RelayCommand(() =>
+        {
+            if (waiting != null)
+            {
+                OpenLink(waiting.Page);
+            }
+        });
+        CancelSignInCommand = new RelayCommand(CancelSignIn);
         CreateAccountCommand = new RelayCommand(() => OpenLink(new Uri("https://github.com/signup")));
         message = ShownMessage();
     }
@@ -37,6 +46,7 @@ public sealed class UnlockViewModel : ObservableObject
             store = value;
             OnPropertyChanged(nameof(CanGetStorePro));
             OnPropertyChanged(nameof(CanSignIn));
+            OnPropertyChanged(nameof(ShowsSignIn));
         }
     }
 
@@ -52,6 +62,7 @@ public sealed class UnlockViewModel : ObservableObject
             server = value;
             OnPropertyChanged(nameof(CanGetStorePro));
             OnPropertyChanged(nameof(CanSignIn));
+            OnPropertyChanged(nameof(ShowsSignIn));
         }
     }
 
@@ -68,17 +79,38 @@ public sealed class UnlockViewModel : ObservableObject
     /// <summary>"Create a GitHub account".</summary>
     public RelayCommand CreateAccountCommand { get; }
 
+    /// <summary>The code to type at GitHub while a sign-in waits for it; null otherwise.</summary>
+    public string? UserCode => waiting?.UserCode;
+
+    public bool IsWaiting => waiting != null;
+
+    /// <summary>The sign-in button: outside the Store while locked, and not while a code is shown.</summary>
+    public bool ShowsSignIn => CanSignIn && !IsWaiting;
+
+    /// <summary>Opens GitHub's code page; the person chooses when, after seeing the code.</summary>
+    public RelayCommand OpenGitHubCommand { get; }
+
+    public RelayCommand CancelSignInCommand { get; }
+
+    private void Waiting(DeviceSignIn? signIn)
+    {
+        waiting = signIn;
+        OnPropertyChanged(nameof(UserCode));
+        OnPropertyChanged(nameof(IsWaiting));
+        OnPropertyChanged(nameof(ShowsSignIn));
+    }
+
     /// <summary>Opens a web page; set at start.</summary>
     public Action<Uri> OpenLink { get; set; } = _ => { };
 
-    /// <summary>Signs in with GitHub: shows the code to type, opens the page and unlocks with the code the server signs.</summary>
+    /// <summary>Signs in with GitHub: shows the code to type and unlocks with the code the server signs.</summary>
     public async Task SignInAsync()
     {
         if (!CanSignIn)
         {
             return;
         }
-        signingIn?.Cancel();
+        CancelSignIn();
         var cancel = signingIn = new CancellationTokenSource();
         try
         {
@@ -88,8 +120,12 @@ public sealed class UnlockViewModel : ObservableObject
                 Message = Strings.UnlockSignInFailed;
                 return;
             }
-            Message = string.Format(CultureInfo.CurrentCulture, Strings.UnlockTypeAtGitHub, signIn.UserCode, signIn.Page);
-            OpenLink(signIn.Page);
+            if (signingIn != cancel)
+            {
+                return;
+            }
+            Message = null;
+            Waiting(signIn);
             var grant = await server.FinishAsync(signIn, cancel.Token);
             if (grant == null || entitlements.Unlock(grant.Email, grant.Code) != UnlockResult.Unlocked)
             {
@@ -112,6 +148,7 @@ public sealed class UnlockViewModel : ObservableObject
             if (signingIn == cancel)
             {
                 signingIn = null;
+                Waiting(null);
             }
         }
     }
@@ -228,6 +265,7 @@ public sealed class UnlockViewModel : ObservableObject
     {
         signingIn?.Cancel();
         signingIn = null;
+        Waiting(null);
     }
 
     private void Unlock()
@@ -272,6 +310,7 @@ public sealed class UnlockViewModel : ObservableObject
         OnPropertyChanged(nameof(MenuText));
         OnPropertyChanged(nameof(CanGetStorePro));
         OnPropertyChanged(nameof(CanSignIn));
+        OnPropertyChanged(nameof(ShowsSignIn));
     }
 
     // The popup names the full email (the status line shows the name only).

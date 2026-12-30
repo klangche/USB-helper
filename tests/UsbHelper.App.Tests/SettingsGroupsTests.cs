@@ -9,7 +9,7 @@ public sealed class SettingsGroupsTests
     public void TheGroupsAreTitledInOrder()
     {
         var titles = Xaml("SettingsWindow.axaml").Descendants()
-            .Where(element => (string?)element.Attribute("Classes") == "group")
+            .Where(element => element.Name.LocalName == "TextBlock" && (string?)element.Attribute("Classes") == "group")
             .Select(element => (string?)element.Attribute("Text"));
         Assert.Equal(
             new[] { "SettingsUpdates", "SettingsAppearance", "SettingsStartAndClose", "SettingsLockedTitle", "SettingsTools" }

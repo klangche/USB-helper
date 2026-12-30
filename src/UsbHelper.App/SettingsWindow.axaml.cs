@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
@@ -188,6 +189,20 @@ public partial class SettingsWindow : InAppDialog
     }
 
     private Task<bool> Crop(LogoCropViewModel crop) => new LogoCropWindow { DataContext = crop }.ShowDialog<bool>(this);
+
+    // The code is on the clipboard before GitHub opens, so it only has to be pasted there.
+    private void CopyCodeAndOpenGitHub(object? sender, RoutedEventArgs e)
+    {
+        if (ProPanel.DataContext is UnlockViewModel { UserCode: { } code } unlock)
+        {
+            _ = TopLevel.GetTopLevel(this)?.Clipboard?.SetTextAsync(code);
+            unlock.OpenGitHubCommand.Execute(null);
+        }
+    }
+
+    // The code card grows below the button, so it is scrolled into view.
+    private void ShowWholeCode(object? sender, SizeChangedEventArgs e) =>
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => (sender as Control)?.BringIntoView(), Avalonia.Threading.DispatcherPriority.Background);
 
     private void RemoveLogo(object? sender, RoutedEventArgs e) => Settings.RemoveLogo();
 
