@@ -2894,10 +2894,11 @@ public class LogViewModelTests
         viewModel.Apply([new UsbChange(UsbChangeKind.Removed, "ROOT", Port("ROOT", 2, null))]);
         viewModel.OperatingSystems.Platform().IsChecked = true;
 
-        Assert.Equal(log.Entries.Select(entry => entry.ToString()), viewModel.Log.Lines);
+        var page = new LogPage();
+        Assert.Equal(log.Entries.SelectMany(entry => page.Add(entry.ToString())), viewModel.Log.Lines);
         Assert.Equal("Started", log.Entries[0].Text);
         Assert.Contains(log.Entries, entry => entry.Text.StartsWith("Database loaded: 2 platform profiles, 1 computer profiles, 1 guides", StringComparison.Ordinal));
-        Assert.Contains(log.Entries, entry => entry.Text == "USB devices read: 1 controllers");
+        Assert.Contains(log.Entries, entry => entry.Text == "USB devices read: 1 controllers, 2 devices");
         Assert.Contains(log.Entries, entry => entry.Text == "Disconnected: MOUSE from Port 2 of ROOT");
         Assert.Contains(log.Entries, entry => entry.Text == "Profile checked: os-p");
         // Findings and the grouped results (#369) follow from the check.
@@ -3071,7 +3072,8 @@ public class LogViewModelTests
         log.Clear();
         log.Add("Refresh");
 
-        Assert.Equal([log.Entries[0].ToString()], window.Lines);
+        Assert.EndsWith("  Refresh", window.Lines[^1], StringComparison.Ordinal);
+        Assert.Equal(2, window.Lines.Count); // the date and the one line
     }
 
     // #206: a second refresh while the first one is still reading does nothing, so two reads never overlap.

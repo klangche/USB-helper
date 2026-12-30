@@ -14,12 +14,27 @@ public sealed class LogViewModel : ObservableObject
     public LogViewModel(EventLog log)
     {
         this.log = log;
-        Lines = [.. log.Entries.Select(entry => entry.ToString())];
-        log.Added += entry => Lines.Add(entry.ToString());
-        log.Cleared += Lines.Clear;
+        Lines = [.. log.Entries.SelectMany(entry => page.Add(entry.ToString()))];
+        log.Added += entry => Append(entry.ToString());
+        log.Cleared += () =>
+        {
+            page.Clear();
+            Lines.Clear();
+        };
     }
 
+    private readonly LogPage page = new();
+
+    /// <summary>The page's lines (see <see cref="LogPage"/>); <see cref="Export"/> has the log as written.</summary>
     public ObservableCollection<string> Lines { get; }
+
+    private void Append(string entry)
+    {
+        foreach (var line in page.Add(entry))
+        {
+            Lines.Add(line);
+        }
+    }
 
     /// <summary>Called with each user action here, for the log and the aliveness strip (#714); set by the main view model.</summary>
     public Action<string>? Did { get; set; }
@@ -60,10 +75,11 @@ public sealed class LogViewModel : ObservableObject
     {
         shown = fileLog;
         OnPropertyChanged(nameof(CanClear));
+        page.Clear();
         Lines.Clear();
-        foreach (var line in fileLog == null ? log.Entries.Select(entry => entry.ToString()) : fileLog.Split('\n', StringSplitOptions.TrimEntries))
+        foreach (var entry in fileLog == null ? log.Entries.Select(entry => entry.ToString()) : fileLog.Split('\n'))
         {
-            Lines.Add(line);
+            Append(entry);
         }
     }
 }

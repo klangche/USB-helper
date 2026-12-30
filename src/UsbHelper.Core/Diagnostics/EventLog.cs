@@ -157,7 +157,7 @@ public sealed class EventLog(TimeProvider? clock = null)
     /// </summary>
     public void TreeRead(IReadOnlyList<UsbNode> tree)
     {
-        Add($"USB devices read: {tree.Count} controllers");
+        Add($"USB devices read: {tree.Count} controllers, {tree.Sum(controller => Below(controller, location: null).Count(item => item.Node.Kind == UsbNodeKind.Device))} devices");
         foreach (var controller in tree)
         {
             // #298: so a log shows how the operating system splits the hubs over the buses, without the user's marks.
