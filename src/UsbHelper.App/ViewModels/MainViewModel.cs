@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using UsbHelper.App.AvTest;
 using UsbHelper.App.Licensing;
 using UsbHelper.App.Report;
@@ -196,6 +197,24 @@ public sealed record FindingItem(string Header, string Message)
 {
     /// <summary>Already said as the reason under a system in the panel, so not said again below (the report and the log keep it).</summary>
     public bool UnderRow { get; init; }
+
+    /// <summary>What the finding is about, to select it in the tree.</summary>
+    public string SubjectId { get; init; } = "";
+
+    /// <summary>Reported by the operating system (an error, a disconnection), not judged by a limit.</summary>
+    public bool Detected { get; init; }
+
+    public string SubjectName { get; init; } = "";
+}
+
+/// <summary>
+/// One entry in the panel's problems group (#1477): one device or thing with its reasons, or several that share a cause,
+/// each still named on its own line.
+/// </summary>
+/// <param name="Rank">The worst first: 0 missing, 1 a fault or over a maximum, 2 over a recommendation or no MST, 3 reconnected.</param>
+public sealed record Problem(string Title, string Color, int Rank, IReadOnlyList<OutcomeIssue> Lines)
+{
+    public bool HasTitle => Title.Length > 0;
 }
 
 /// <summary>
@@ -211,6 +230,17 @@ public sealed class OutcomeIssue(string text, string subjectId, string? counted 
 
     /// <summary>The line in the panel: what it is about, then why. The philosophy is named above, so not on every line.</summary>
     public string Shown { get; init; } = text;
+
+    /// <summary>What it is about, the heading in the problems group.</summary>
+    public string Subject { get; init; } = "";
+
+    /// <summary>Clears a gone or reconnected device; null for the others.</summary>
+    public RelayCommand? Clear { get; init; }
+
+    public bool CanClear => Clear != null;
+
+    /// <summary>The reason without its subject.</summary>
+    public string Why { get; init; } = text;
 
     public string SubjectId { get; } = subjectId;
 
@@ -318,7 +348,13 @@ public sealed class ResultSection(string title) : ObservableObject
 /// <param name="Restart">True for the restart question ("Restart" or "Later"), false for "New session" or "Keep this session".</param>
 public sealed record SessionOffer(SessionBreak Break, string Text, bool Restart);
 
-public sealed record DisconnectedItem(string Text, RelayCommand Clear);
+public sealed record DisconnectedItem(string Text, RelayCommand Clear)
+{
+    public string SubjectId { get; init; } = "";
+
+    /// <summary>Still gone, not one that came back.</summary>
+    public bool Missing { get; init; }
+}
 
 /// <summary>
 /// The main window's state. Uses only Core types, so it is the same on every operating system.
@@ -1470,12 +1506,135 @@ public sealed class MainViewModel : ObservableObject
     public IEnumerable<OutcomeRow> OutcomeRows => Sections.SelectMany(section => section.Rows);
 
     /// <summary>The findings that are about the setup: those not already said under a system.</summary>
-    public IEnumerable<FindingItem> SetupFindings => Findings.Where(finding => !finding.UnderRow);
+    public IEnumerable<FindingItem> SetupFindings => Findings.Where(finding => !finding.UnderRow
+        && !(finding.Detected && changedConnections.Contains(finding.SubjectId) && finding.Message.StartsWith("Disconnected", StringComparison.Ordinal)));
 
     public bool HasSetupFindings => SetupFindings.Any();
 
     // How many of the judged systems are over a limit, and how many there are.
     private (int Over, int All) overLimit;
+
+    private List<PanelRow> panelRows = [];
+
+    // The devices with a Disconnected or Reconnected line of their own, so their findings are not listed twice.
+    private readonly HashSet<string> changedConnections = [];
+
+    // How many problems show before "Show all".
+    private const int FirstProblems = 3;
+
+    private const int FirstLines = 4;
+
+    private IReadOnlyList<Problem> problems = [];
+
+    private bool showsAllProblems;
+
+    /// <summary>The panel's top group (#1477): every problem once, the worst first.</summary>
+    public IReadOnlyList<Problem> Problems => showsAllProblems ? problems
+        : [.. problems.Take(FirstProblems).Select(problem => problem with { Lines = [.. problem.Lines.Take(FirstLines)] })];
+
+    public bool HasProblems => problems.Count > 0;
+
+    public bool HasMoreProblems => problems.Count > FirstProblems || problems.Any(problem => problem.Lines.Count > FirstLines);
+
+    public string MoreProblemsText => showsAllProblems ? Strings.ProblemsShowFewer
+        : string.Format(CultureInfo.CurrentCulture, Strings.ProblemsShowAll, problems.Sum(problem => problem.Lines.Count));
+
+    public RelayCommand ToggleProblems => toggleProblems ??= new RelayCommand(() =>
+    {
+        showsAllProblems = !showsAllProblems;
+        OnProblemsChanged();
+    });
+
+    private RelayCommand? toggleProblems;
+
+    private void OnProblemsChanged()
+    {
+        OnPropertyChanged(nameof(Problems));
+        OnPropertyChanged(nameof(HasProblems));
+        OnPropertyChanged(nameof(HasMoreProblems));
+        OnPropertyChanged(nameof(MoreProblemsText));
+    }
+
+    // One thing that is wrong, before things with the same cause are put together.
+    private sealed record Fault(string Cause, string Subject, string Color, int Rank, IReadOnlyList<OutcomeIssue> Lines);
+
+    private void BuildProblems()
+    {
+        var faults = new List<Fault>();
+        // Limits and no MST: per thing, one line per different reason, naming who it is true for.
+        var said = panelRows.SelectMany(row => row.Issues.Select(issue => (Row: row, Issue: issue))).ToList();
+        foreach (var subject in said.GroupBy(each => each.Issue.Subject.Length > 0 ? each.Issue.SubjectId : each.Issue.Why))
+        {
+            var lines = subject.GroupBy(each => each.Issue.Why).Select(reason =>
+            {
+                var counted = reason.Where(each => each.Issue.Counted != null).GroupBy(each => each.Issue.Counted!).ToList();
+                return new OutcomeIssue(reason.Key, reason.First().Issue.SubjectId, counted.Count == 0 ? null
+                    : counted.Count == 1 ? counted[0].Key
+                    : string.Join("\n", counted.Select(same => $"{Affected([.. same.Select(each => each.Row.Item)])}: {same.Key}")))
+                {
+                    Shown = string.Format(CultureInfo.CurrentCulture, Strings.ProblemLine, reason.Key.TrimEnd('.'), Affected([.. reason.Select(each => each.Row.Item)])),
+                };
+            }).ToList();
+            // A recommendation says so in its words; anything else passed is a maximum. The worst reason decides.
+            var mst = subject.All(each => each.Issue.Why == Strings.OutcomeNoMstWhy);
+            var overMax = !mst && subject.Any(each => each.Issue.Why != Strings.OutcomeNoMstWhy && !each.Issue.Why.Contains("recommended", StringComparison.Ordinal));
+            var name = subject.First().Issue.Subject;
+            var tiers = subject.All(each => each.Issue.Why.StartsWith("Tier ", StringComparison.Ordinal));
+            var cause = mst ? Strings.CauseNoMst
+                : tiers ? (overMax ? Strings.CauseTooDeep : Strings.CauseDeeperThanRecommended)
+                // Any other cause is told apart by its words without their numbers, so different causes never merge.
+                : Regex.Replace(subject.First().Issue.Why.Split(". ")[0], "[0-9]+", "n").TrimEnd('.');
+            faults.Add(new Fault(cause, name, StatusColors.Hex(overMax ? ConnectionStatus.Purple : ConnectionStatus.Orange), overMax ? 1 : 2, lines));
+        }
+        // Errors the system reports, and whatever no row already says.
+        foreach (var finding in SetupFindings)
+        {
+            faults.Add(new Fault(finding.Message, finding.Detected ? finding.SubjectName : finding.Header, StatusColors.Hex(finding.Detected ? ConnectionStatus.Purple : ConnectionStatus.Orange),
+                finding.Detected ? 1 : 2, [new OutcomeIssue(finding.Message, finding.SubjectId)]));
+        }
+        faults.AddRange(Disconnected.Select(item => new Fault(item.Missing ? Strings.CauseMissing : Strings.CauseReconnected, "",
+            StatusColors.Hex(item.Missing ? ConnectionStatus.Red : ConnectionStatus.Orange), item.Missing ? 0 : 3,
+            [new OutcomeIssue(item.Text, item.SubjectId) { Clear = item.Clear }])));
+        problems = [.. faults.GroupBy(fault => (fault.Cause, fault.Rank)).Select(Entry).OrderBy(problem => problem.Rank)];
+        OnProblemsChanged();
+    }
+
+    // One thing alone keeps its own name as the heading; several of one cause share the cause, each named on its line.
+    private Problem Entry(IGrouping<(string Cause, int Rank), Fault> same)
+    {
+        var first = same.First();
+        if (same.Count() == 1)
+        {
+            return new Problem(first.Subject, first.Color, first.Rank, [.. first.Lines.Select(Opened)]);
+        }
+        var lines = same.SelectMany(fault => fault.Lines.Select(line => Opened(new OutcomeIssue(line.Text, line.SubjectId, line.Counted)
+        {
+            Clear = line.Clear,
+            // An error's cause is its whole message, so only the device is left to say.
+            Shown = fault.Subject.Length == 0 ? line.Shown
+                : line.Text == same.Key.Cause ? fault.Subject
+                : string.Format(CultureInfo.CurrentCulture, Strings.ProblemDeviceLine, fault.Subject, line.Shown),
+        }))).ToList();
+        return new Problem(string.Format(CultureInfo.CurrentCulture, Strings.ProblemGroup, same.Key.Cause.TrimEnd('.'), same.Count()),
+            first.Color, first.Rank, lines);
+    }
+
+    // Who a reason is true for: "All", "All but macOS M-series" or the names.
+    private string Affected(IReadOnlyList<PanelItem> items)
+    {
+        static string NameOf(PanelItem item) => item.Section switch
+        {
+            0 => Strings.SectionThisComputer,
+            2 => item.Name,
+            _ => item.System,
+        };
+        var named = items.Select(NameOf).Distinct().ToList();
+        var others = panelRows.Select(row => NameOf(row.Item)).Distinct().Except(named).ToList();
+        return others.Count == 0 && named.Count > 1 ? Strings.ProblemAll
+            : others.Count is 1 or 2 && named.Count > others.Count + 1
+                ? string.Format(CultureInfo.CurrentCulture, Strings.ProblemAllBut, string.Join(", ", others))
+            : string.Join(", ", named);
+    }
 
     // The reasons said under a row, so the findings below do not repeat them.
     private readonly HashSet<(string Subject, string Text)> underRows = [];
@@ -1497,7 +1656,7 @@ public sealed class MainViewModel : ObservableObject
     private sealed record PanelRow(PanelItem Item, int Rank, string Word, string Color, IReadOnlyList<OutcomeIssue> Issues, string? Hint)
     {
         public string Same => Item.Section == 1
-            ? string.Join("\n", Issues.Select(issue => issue.Key).Prepend($"{Item.Name}|{Word}|{Color}"))
+            ? $"{Item.Name}|{Word}|{Color}"
             : Item.System;
     }
 
@@ -1530,6 +1689,7 @@ public sealed class MainViewModel : ObservableObject
             .. lastReport.Profiles.Select((profile, i) => Panel(options[i], profile.Report)),
         ];
         var rows = items.Select(RowOf).ToList();
+        panelRows = rows;
         overLimit = (rows.Count(row => row.Word == Strings.OutcomeOverLimit), rows.Count);
         underRows.Clear();
         underRows.UnionWith(rows.SelectMany(row => row.Issues).Select(issue => (issue.SubjectId, issue.Text)));
@@ -1547,7 +1707,11 @@ public sealed class MainViewModel : ObservableObject
         bool IsMst(Finding finding) => finding.Kind == FactKind.PredictedRisk && report.NoMstMonitors.Contains(finding.SubjectId);
         var group = OutcomeGroups.Group([new SystemOutcome(item.System, report.Judged, [.. report.Findings.Where(finding => !IsMst(finding))])])[0];
         var mst = report.Findings.Where(IsMst).DistinctBy(finding => finding.SubjectId)
-            .Select(finding => Opened(new OutcomeIssue(string.Format(CultureInfo.CurrentCulture, Strings.OutcomeNoMstIssue, finding.SubjectName), finding.SubjectId)));
+            .Select(finding => Opened(new OutcomeIssue(string.Format(CultureInfo.CurrentCulture, Strings.OutcomeNoMstIssue, finding.SubjectName), finding.SubjectId)
+            {
+                Subject = finding.SubjectName,
+                Why = Strings.OutcomeNoMstWhy,
+            }));
         var risks = group.Findings.Where(finding => finding.Kind != FactKind.Unknown).Select(Issue).ToList();
         // A reconnect alone is orange too, but it is no fault: it is under "Connection changes" and the row keeps its result.
         if (group.Kind is OutcomeKind.Unstable or OutcomeKind.PotentiallyUnstable && (risks.Count > 0 || report.Faults.Count > 0))
@@ -1576,7 +1740,8 @@ public sealed class MainViewModel : ObservableObject
     {
         var first = same[0];
         var row = new OutcomeRow(first.Item.Name, string.Join(", ", same.Select(each => each.Item.Detail).Where(detail => detail.Length > 0)),
-            first.Word, first.Color, [.. same.Select(each => each.Item.System)], first.Issues,
+            first.Word, first.Color, [.. same.Select(each => each.Item.System)],
+            [.. same.SelectMany(each => each.Issues).DistinctBy(issue => issue.Key)],
             first.Hint == null ? null : string.Join("\n", same.Select(each => each.Hint)));
         row.IsExpanded = openRows.Contains(row.Key);
         row.PropertyChanged += (_, e) =>
@@ -1595,8 +1760,9 @@ public sealed class MainViewModel : ObservableObject
         return Opened(new OutcomeIssue(finding.Brief, finding.SubjectId, finding.CountParts.Count == 0 ? null
             : string.Format(CultureInfo.CurrentCulture, Strings.OutcomeCounted, string.Join(" + ", finding.CountParts)))
         {
-            Shown = finding.SubjectName.Length == 0 || finding.SubjectId == DiagnosticEvaluator.ComputerId ? why
-                : string.Format(CultureInfo.CurrentCulture, Strings.OutcomeReason, finding.SubjectName, why),
+            // A finding about the computer itself names each judged computer as its subject, so it has no subject here.
+            Subject = finding.SubjectId == DiagnosticEvaluator.ComputerId ? "" : finding.SubjectName,
+            Why = why,
         });
     }
 
@@ -3116,19 +3282,22 @@ public sealed class MainViewModel : ObservableObject
         Disconnected.Clear();
         foreach (var device in all.Counts.Missing)
         {
-            Disconnected.Add(DisconnectedItem(Strings.DisconnectedFrom, device));
+            Disconnected.Add(DisconnectedItem(Strings.DisconnectedFrom, device) with { Missing = true });
         }
         foreach (var device in reconnected)
         {
             Disconnected.Add(DisconnectedItem(Strings.ReconnectedOn, device));
         }
+        changedConnections.Clear();
+        changedConnections.UnionWith(Disconnected.Select(item => item.SubjectId));
         Findings.Clear();
         if (options.Count == 0)
         {
             foreach (var finding in lastReport.Counts.Findings.Where(finding => finding.IsReal).Concat(portFindings))
             {
-                Findings.Add(new FindingItem(FindingHeader(finding), finding.Brief));
+                Findings.Add(Item(FindingHeader(finding), finding));
             }
+            BuildProblems();
             return;
         }
         // Owner decision in #68 (rule in #72): only the strictest checked profile's findings are listed, named after it
@@ -3151,16 +3320,24 @@ public sealed class MainViewModel : ObservableObject
             string.Format(CultureInfo.CurrentCulture, Strings.FindingHeaderForProfile, system, KindText(finding.Kind), finding.SubjectName);
         foreach (var finding in findings)
         {
-            Findings.Add(new FindingItem(finding.Kind == FactKind.DetectedFact || (options.Count == 1 && mine.Count == 0)
+            Findings.Add(Item(finding.Kind == FactKind.DetectedFact || (options.Count == 1 && mine.Count == 0)
                 ? FindingHeader(finding)
-                : Named(options[strictest].ShortLabel, finding), finding.Brief)
-            { UnderRow = UnderRow(finding) });
+                : Named(options[strictest].ShortLabel, finding), finding));
         }
         foreach (var finding in mine)
         {
-            Findings.Add(new FindingItem(Named(ShortThisComputerLabel, finding), finding.Brief) { UnderRow = UnderRow(finding) });
+            Findings.Add(Item(Named(ShortThisComputerLabel, finding), finding));
         }
+        BuildProblems();
     }
+
+    private FindingItem Item(string header, Finding finding) => new(header, finding.Brief)
+    {
+        UnderRow = UnderRow(finding),
+        SubjectId = finding.SubjectId,
+        Detected = finding.Kind == FactKind.DetectedFact,
+        SubjectName = finding.SubjectName,
+    };
 
     // A display without MST is said under its row in other words, so it is matched by its display alone.
     private bool UnderRow(Finding finding) => finding.Kind == FactKind.PredictedRisk
@@ -3179,7 +3356,10 @@ public sealed class MainViewModel : ObservableObject
                 history.Clear(id);
                 Refresh();
                 Tests.Av.DisconnectedCleared(text, Disconnected.Count);
-            }));
+            }))
+        {
+            SubjectId = id,
+        };
     }
 
     // Every report behind the one verdict: the ticked systems' and, when measured, this computer's.

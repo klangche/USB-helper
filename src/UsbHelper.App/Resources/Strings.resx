@@ -3068,7 +3068,46 @@ This version keeps running.</value>
   <data name="StatusOverLimitOn" xml:space="preserve">
     <value>Over limit on {0} of {1}</value>
   </data>
-  <data name="OutcomeReason" xml:space="preserve">
+  <data name="SectionProblems" xml:space="preserve">
+    <value>Problems</value>
+  </data>
+  <data name="ProblemsShowAll" xml:space="preserve">
+    <value>Show all ({0})</value>
+  </data>
+  <data name="ProblemsShowFewer" xml:space="preserve">
+    <value>Show fewer</value>
+  </data>
+  <data name="ProblemLine" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="ProblemAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="ProblemAllBut" xml:space="preserve">
+    <value>All but {0}</value>
+  </data>
+  <data name="OutcomeNoMstWhy" xml:space="preserve">
+    <value>Duplicated (no MST): use a second USB-C port or DisplayLink to extend it.</value>
+  </data>
+  <data name="CauseTooDeep" xml:space="preserve">
+    <value>Too deep</value>
+  </data>
+  <data name="CauseDeeperThanRecommended" xml:space="preserve">
+    <value>Deeper than recommended</value>
+  </data>
+  <data name="CauseNoMst" xml:space="preserve">
+    <value>Display duplicated</value>
+  </data>
+  <data name="CauseMissing" xml:space="preserve">
+    <value>Missing</value>
+  </data>
+  <data name="CauseReconnected" xml:space="preserve">
+    <value>Reconnected</value>
+  </data>
+  <data name="ProblemGroup" xml:space="preserve">
+    <value>{0}: {1} devices</value>
+  </data>
+  <data name="ProblemDeviceLine" xml:space="preserve">
     <value>{0}: {1}</value>
   </data>
 </root>

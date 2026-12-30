@@ -25,7 +25,7 @@
           </Style>
           <Style Selector="StackPanel.section.shown"><Setter Property="Opacity" Value="1" /></Style>
         </ScrollViewer.Styles>
-        <StackPanel Spacing="10" Margin="8,0,18,0">
+        <StackPanel Spacing="6" Margin="8,0,18,0">
 
           <StackPanel IsVisible="{Binding HasDatabaseErrors}" Spacing="4">
             <TextBlock Classes="head" Text="{x:Static res:Strings.DatabaseErrors}" TextWrapping="Wrap" Foreground="{DynamicResource AppDanger}" />
@@ -66,6 +66,45 @@
           <TextBlock Text="{Binding NothingCheckedText}" IsVisible="{Binding NothingChecked}" TextWrapping="Wrap" />
           <!-- #453: the ticked systems the philosophy has no data for, left out of the results below. -->
           <TextBlock Text="{Binding UncoveredText}" IsVisible="{Binding HasUncovered}" TextWrapping="Wrap" Opacity="0.7" />
+          <!-- #1477: every problem once, the worst first, with who it is true for. Missing devices keep their Clear. -->
+          <StackPanel Classes="section" Classes.shown="{Binding HasProblems}" IsVisible="{Binding HasProblems}" Spacing="6" Margin="0,0,0,6">
+            <Border Height="1" Background="{DynamicResource V2Line}" />
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Classes="small" Content="{x:Static res:Strings.ComputersClearAll}" Command="{Binding ClearAllDisconnected}" IsVisible="{Binding HasDisconnected}" Margin="8,0,0,0" />
+              <TextBlock Classes="head" Text="{x:Static res:Strings.SectionProblems}" VerticalAlignment="Center" />
+            </DockPanel>
+            <ItemsControl ItemsSource="{Binding Problems}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:Problem">
+                  <Grid ColumnDefinitions="18,*" Margin="0,0,0,4">
+                    <TextBlock Text="●" Foreground="{Binding Color, Converter={x:Static app:HexBrushConverter.Instance}}" VerticalAlignment="Top" />
+                    <StackPanel Grid.Column="1" Spacing="1">
+                      <TextBlock Classes="headsemi" Text="{Binding Title}" IsVisible="{Binding HasTitle}" TextWrapping="Wrap" />
+                      <ItemsControl ItemsSource="{Binding Lines}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:OutcomeIssue">
+                            <DockPanel>
+                              <Button DockPanel.Dock="Right" Classes="small" Content="{x:Static res:Strings.Clear}" Command="{Binding Clear}" IsVisible="{Binding CanClear}"
+                                      VerticalAlignment="Top" Margin="8,0,0,0" />
+                              <StackPanel VerticalAlignment="Center">
+                                <TextBlock Classes="reason" Text="{Binding Shown}" TextWrapping="Wrap" FontSize="12" Cursor="Hand"
+                                           PointerPressed="SelectOutcomeIssue" />
+                                <!-- What was counted, part by part with its origin (#326): once the reason is opened. -->
+                                <TextBlock Text="{Binding Counted}" TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="12,0,0,0"
+                                           IsVisible="{Binding ShowsCounted}" />
+                              </StackPanel>
+                            </DockPanel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Classes="small" Content="{Binding MoreProblemsText}" Command="{Binding ToggleProblems}" IsVisible="{Binding HasMoreProblems}" />
+          </StackPanel>
+
           <!-- #1475: the results in three groups, each shown only when something in it is judged. One row per system or
                computer: a dot, the name, and only when something is wrong the word at the right and the reasons under it.
                Clicking a reason selects its device in the tree and opens what was counted. -->
@@ -78,9 +117,9 @@
                   <ItemsControl ItemsSource="{Binding Rows}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="vm:OutcomeRow">
-                        <StackPanel Spacing="2" Margin="0,0,0,4">
+                        <StackPanel Spacing="1">
                           <Button Classes="plain" Command="{Binding Toggle}" IsHitTestVisible="{Binding IsQuiet}" Focusable="{Binding IsQuiet}" Background="Transparent" BorderThickness="0"
-                                  Padding="0,3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                  Padding="0,1" MinHeight="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                   ToolTip.Tip="{Binding Hint}" AutomationProperties.HelpText="{Binding Hint}">
                             <Grid ColumnDefinitions="18,*,Auto">
                               <TextBlock Text="{Binding Mark}" Foreground="{Binding Color, Converter={x:Static app:HexBrushConverter.Instance}}" VerticalAlignment="Top" />
@@ -93,19 +132,6 @@
                             </Grid>
                           </Button>
                           <TextBlock Text="{Binding Hint}" IsVisible="{Binding ShowsHint}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" Margin="18,0,0,0" />
-                          <ItemsControl ItemsSource="{Binding Issues}" Margin="18,0,0,0">
-                            <ItemsControl.ItemTemplate>
-                              <DataTemplate x:DataType="vm:OutcomeIssue">
-                                <StackPanel>
-                                  <TextBlock Classes="reason" Text="{Binding Shown}" TextWrapping="Wrap" FontSize="12" Cursor="Hand"
-                                             PointerPressed="SelectOutcomeIssue" />
-                                  <!-- What was counted, part by part with its origin (#326): once the reason is opened. -->
-                                  <TextBlock Text="{Binding Counted}" TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="12,0,0,0"
-                                             IsVisible="{Binding ShowsCounted}" />
-                                </StackPanel>
-                              </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                          </ItemsControl>
                         </StackPanel>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -138,37 +164,6 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </StackPanel>
-
-          <!-- #399: a heading shows only when something is under it. -->
-          <!-- Clear all sits on the heading's row and does what pressing every row's Clear does. -->
-          <Border Height="1" Background="{DynamicResource V2Line}" Margin="0,4,0,0" IsVisible="{Binding HasDisconnected}" />
-          <DockPanel IsVisible="{Binding HasDisconnected}">
-            <Button DockPanel.Dock="Right" Classes="small" Content="{x:Static res:Strings.ComputersClearAll}" Command="{Binding ClearAllDisconnected}" Margin="8,0,0,0" />
-            <TextBlock Classes="head" Text="{x:Static res:Strings.Disconnected}" TextWrapping="Wrap" VerticalAlignment="Center" />
-          </DockPanel>
-          <ItemsControl ItemsSource="{Binding Disconnected}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:DisconnectedItem">
-                <DockPanel Margin="0,2">
-                  <Button DockPanel.Dock="Right" Classes="small" Content="{x:Static res:Strings.Clear}" Command="{Binding Clear}" Margin="8,0,0,0" />
-                  <TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                </DockPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-
-          <Border Height="1" Background="{DynamicResource V2Line}" Margin="0,4,0,0" IsVisible="{Binding HasSetupFindings}" />
-          <TextBlock Classes="head" Text="{x:Static res:Strings.Findings}" IsVisible="{Binding HasSetupFindings}" />
-          <ItemsControl ItemsSource="{Binding SetupFindings}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:FindingItem">
-                <StackPanel Margin="0,0,0,6">
-                  <TextBlock Classes="headsemi" Text="{Binding Header}" TextWrapping="Wrap" />
-                  <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
-                </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
 
         </StackPanel>
       </ScrollViewer>

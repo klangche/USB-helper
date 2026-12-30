@@ -244,6 +244,47 @@ public class CalmerWindowTests
         Assert.Equal(before, window.OutcomeRows.Select(row => row.Word));
     }
 
+    // #1477: each problem once, the worst first, naming who each reason is true for; a gone device keeps its Clear.
+    [Fact]
+    public void ProblemsAreSaidOnceWorstFirstWithWhoTheyAreTrueFor()
+    {
+        var keyboard = new UsbNode("KEYBOARD", UsbNodeKind.Device, "KEYBOARD", []) { InLocalMachine = false };
+        var mouse = new UsbNode("MOUSE", UsbNodeKind.Device, "MOUSE", []);
+        IReadOnlyList<UsbNode> With(params UsbNode[] extra) =>
+            [Controller("C1", Hub("ROOT", Hub("HUB1", Hub("HUB2", Hub("HUB3", Hub("HUB4", Hub("HUB5", keyboard))))), local: null)), .. extra];
+        var window = Window(With(Controller("C2", Hub("ROOT2", mouse, local: null))));
+
+        window.Load(With(Controller("C2", Hub("ROOT2", new UsbNode("OTHER", UsbNodeKind.Device, "OTHER", []), local: null))));
+        window.ToggleProblems.Execute(null);
+
+        Assert.Equal(0, window.Problems[0].Rank);
+        Assert.True(window.Problems[0].Lines[0].CanClear);
+        Assert.Equal(window.Problems.Select(problem => problem.Rank).Order(), window.Problems.Select(problem => problem.Rank));
+        var deep = Assert.Single(window.Problems, problem => problem.Title == "KEYBOARD" || problem.Lines.Any(line => line.Shown.StartsWith("KEYBOARD: ", StringComparison.Ordinal)));
+        Assert.All(deep.Lines, line => Assert.Contains(" · ", line.Shown, StringComparison.Ordinal));
+        // Over the recommendation on 7 tiers holds for this computer and both Windows chips, not for macOS.
+        Assert.Contains(deep.Lines, line => line.Shown.Contains("recommended", StringComparison.Ordinal) && line.Shown.Contains(" · All but ", StringComparison.Ordinal));
+        // The gone mouse is one line with its Clear, not a finding as well.
+        Assert.Single(window.Problems.SelectMany(problem => problem.Lines), line => line.Text.Contains("MOUSE", StringComparison.Ordinal));
+    }
+
+    // Devices with the same cause share an entry, each still named; only the first show until "Show all".
+    [Fact]
+    public void DevicesWithOneCauseShareAnEntryAndShowAllListsThemAll()
+    {
+        var devices = Enumerable.Range(1, 6).Select(i => new UsbNode($"D{i}", UsbNodeKind.Device, $"D{i}", []) { InLocalMachine = false }).ToArray();
+        var hubs = devices.Select(device => Hub($"HUB-{device.Id}", Hub($"A-{device.Id}", Hub($"B-{device.Id}", Hub($"C-{device.Id}", Hub($"E-{device.Id}", device))))));
+        var window = Window([.. hubs.Select((hub, i) => Controller($"C{i}", Hub($"ROOT{i}", hub, local: null)))]);
+
+        Assert.True(window.HasMoreProblems);
+        Assert.All(window.Problems, problem => Assert.True(problem.Lines.Count <= 4));
+        window.ToggleProblems.Execute(null);
+
+        var all = window.Problems.SelectMany(problem => problem.Lines).Select(line => line.Shown).ToList();
+        Assert.All(devices, device => Assert.Contains(all, line => line.StartsWith($"{device.Name}: ", StringComparison.Ordinal)));
+        Assert.Contains(window.Problems, problem => problem.Title.EndsWith(" devices", StringComparison.Ordinal));
+    }
+
     // Five hubs: Apple silicon is on tier 8, over USB-Helper's max 7; this computer on tier 7, over its recommended 5.
     // Each in its group with its own reason, and the status box counts them.
     [Fact]
