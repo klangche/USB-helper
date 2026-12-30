@@ -15,6 +15,7 @@ public sealed class UnlockViewModel : ObservableObject
     private IProServer? server;
     private CancellationTokenSource? signingIn;
     private DeviceSignIn? waiting;
+    private SignInProblem? problem;
     private string email = "";
     private string code = "";
     private string? message;
@@ -64,7 +65,7 @@ public sealed class UnlockViewModel : ObservableObject
         }
     }
 
-    /// <summary>True in the Store app while Pro is locked: Settings shows "Get USB-Helper Pro (free)".</summary>
+    /// <summary>True in the Store app while Pro is locked: Settings shows "Get USB-Helper Pro".</summary>
     public bool CanGetStorePro => store != null && !FeaturesUnlocked;
 
     /// <summary>True outside the Store while Pro is locked. The Store app gets Pro only from the Store.</summary>
@@ -93,6 +94,51 @@ public sealed class UnlockViewModel : ObservableObject
 
     public bool IsWaiting => waiting != null;
 
+    /// <summary>Between pressing sign in and the code arriving.</summary>
+    public bool IsStarting => waiting == null && problem == null;
+
+    /// <summary>Why the last sign-in gave nothing; null while one runs.</summary>
+    public SignInProblem? Problem
+    {
+        get => problem;
+        private set
+        {
+            problem = value;
+            OnPropertyChanged(nameof(Problem));
+            OnPropertyChanged(nameof(ProblemText));
+            OnPropertyChanged(nameof(CanRetry));
+            OnPropertyChanged(nameof(HasNoProblem));
+            OnPropertyChanged(nameof(RetryText));
+            OnPropertyChanged(nameof(IsStarting));
+        }
+    }
+
+    public bool HasNoProblem => problem == null;
+
+    /// <summary>Every problem but a block can be tried again.</summary>
+    public bool CanRetry => problem is not (null or SignInProblem.Blocked);
+
+    public string RetryText => problem == SignInProblem.Expired ? Strings.UnlockNewCode : Strings.UnlockRetry;
+
+    public string? ProblemText => problem switch
+    {
+        null => null,
+        SignInProblem.Expired => Strings.UnlockCodeExpired,
+        SignInProblem.Declined => Strings.UnlockDeclined,
+        SignInProblem.Offline => Strings.UnlockOffline,
+        SignInProblem.NoEmail => Strings.UnlockNoEmail,
+        SignInProblem.Blocked => Strings.UnlockBlocked,
+        SignInProblem.ServerDown => Strings.UnlockServerDown,
+        _ => Strings.UnlockSignInFailed,
+    };
+
+    private void Refuse(SignInProblem why)
+    {
+        Problem = why;
+        Message = ProblemText;
+        Did?.Invoke(Strings.DidUnlockRefused);
+    }
+
     /// <summary>Opens GitHub's code page; the person chooses when, after seeing the code.</summary>
     public RelayCommand OpenGitHubCommand { get; }
 
@@ -103,6 +149,7 @@ public sealed class UnlockViewModel : ObservableObject
         waiting = signIn;
         OnPropertyChanged(nameof(UserCode));
         OnPropertyChanged(nameof(IsWaiting));
+        OnPropertyChanged(nameof(IsStarting));
     }
 
     /// <summary>Opens a web page; set at start.</summary>
@@ -116,13 +163,14 @@ public sealed class UnlockViewModel : ObservableObject
             return;
         }
         CancelSignIn();
+        Problem = null;
         var cancel = signingIn = new CancellationTokenSource();
         try
         {
             var signIn = await server!.StartAsync(cancel.Token);
             if (signIn == null)
             {
-                Message = Strings.UnlockSignInFailed;
+                Refuse(SignInProblem.Offline);
                 return;
             }
             if (signingIn != cancel)
@@ -131,11 +179,10 @@ public sealed class UnlockViewModel : ObservableObject
             }
             Message = null;
             Waiting(signIn);
-            var grant = await server.FinishAsync(signIn, cancel.Token);
+            var (grant, why) = await server.FinishAsync(signIn, cancel.Token);
             if (grant == null || entitlements.Unlock(grant.Email, grant.Code) != UnlockResult.Unlocked)
             {
-                Message = Strings.UnlockSignInFailed;
-                Did?.Invoke(Strings.DidUnlockRefused);
+                Refuse(grant == null ? why : SignInProblem.Failed);
                 return;
             }
             entitlements.SignedIn();

@@ -781,11 +781,12 @@ the Custom guide and beta updates. It is free for now. It is unlocked in
 Settings, under License and Pro features. Until then Export in the side menu is
 muted and says **Pro**; clicking it leads there.
 
-- **Store version:** **Get USB-Helper Pro (free)** opens a popup with the steps;
-  **Get Pro (free)** there opens Microsoft's own purchase window.
-- **Other versions:** **Sign in with GitHub**. A popup shows the steps and a one-time code; **Copy
-  code and open GitHub** takes you to github.com/login/device, where you paste
-  it and approve USB-Helper. Pro then unlocks and keeps working offline. It does not switch on beta updates; tick **Offer beta versions** for
+- **Store version:** **Get USB-Helper Pro** opens a popup with the steps;
+  **Get Pro** there opens Microsoft's own purchase window.
+- **Other versions:** **Sign in with GitHub**. A popup shows the steps and a one-time code; **Get
+  Pro** copies the code and opens github.com/login/device, where you paste it and
+  approve USB-Helper. If the code expires or something fails, the popup says why
+  and offers a new code. Pro then unlocks and keeps working offline. It does not switch on beta updates; tick **Offer beta versions** for
   that. The [privacy policy](../PRIVACY.md) says what is saved and how to have
   it removed.
 

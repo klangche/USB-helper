@@ -1,4 +1,5 @@
 using System.Buffers.Text;
+using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
@@ -29,7 +30,10 @@ public sealed class GitHubProTests
         /// <summary>Set to hold the sign-in open, as while the person is at GitHub.</summary>
         public TaskCompletionSource<ProGrant?>? Approval { get; init; }
 
-        public Task<ProGrant?> FinishAsync(DeviceSignIn signIn, CancellationToken cancel) => Approval?.Task ?? Task.FromResult(grant);
+        public SignInProblem Problem { get; set; } = SignInProblem.Failed;
+
+        public async Task<SignInResult> FinishAsync(DeviceSignIn signIn, CancellationToken cancel) =>
+            new(Approval != null ? await Approval.Task : grant, Problem);
 
         public Task<IReadOnlyList<string>?> RetiredAsync(CancellationToken cancel) => Task.FromResult(retired);
     }
@@ -123,6 +127,71 @@ public sealed class GitHubProTests
         Assert.True(entitlements.IsUnlocked(Feature.Pro));
     }
 
+    [Theory]
+    [InlineData(SignInProblem.Expired, true)]
+    [InlineData(SignInProblem.Declined, true)]
+    [InlineData(SignInProblem.ServerDown, true)]
+    [InlineData(SignInProblem.Blocked, false)]
+    public async Task AFailedSignInSaysWhyAndWhetherToTryAgain(SignInProblem why, bool again)
+    {
+        var model = new UnlockViewModel(Entitlements(new SettingsViewModel())) { Server = new FakeServer(grant: null) { Problem = why } };
+
+        await model.SignInAsync();
+
+        Assert.Equal(why, model.Problem);
+        Assert.Equal(again, model.CanRetry);
+        Assert.Equal(model.ProblemText, model.Message);
+        Assert.False(model.IsWaiting);
+        Assert.False(model.IsStarting);
+        Assert.Equal(why == SignInProblem.Expired ? Resources.Strings.UnlockNewCode : Resources.Strings.UnlockRetry, model.RetryText);
+    }
+
+    [Theory]
+    [InlineData("""{"error":"expired_token"}""", null, SignInProblem.Expired)]
+    [InlineData("""{"error":"access_denied"}""", null, SignInProblem.Declined)]
+    [InlineData("""{"access_token":"t"}""", "403 this user is retired", SignInProblem.Blocked)]
+    [InlineData("""{"access_token":"t"}""", "403 no verified email on the GitHub account", SignInProblem.NoEmail)]
+    [InlineData("""{"access_token":"t"}""", "500 broken", SignInProblem.ServerDown)]
+    public async Task EachAnswerGivesItsOwnProblem(string github, string? pro, SignInProblem expected)
+    {
+        var replies = new Queue<(int, string)>([(200, github)]);
+        if (pro != null)
+        {
+            var reply = (int.Parse(pro[..3], CultureInfo.InvariantCulture), $$"""{"error":"{{pro[4..]}}"}""");
+            replies.Enqueue(reply);
+            replies.Enqueue(reply);
+            replies.Enqueue(reply);
+        }
+        var server = new ProServer("id", new Uri("https://pro.example"), new Answers(replies)) { RetryWait = TimeSpan.Zero };
+
+        var result = await server.FinishAsync(
+            new DeviceSignIn("u", new Uri("https://github.com/login/device"), "d", TimeSpan.FromMilliseconds(1), TimeSpan.FromMinutes(1)), CancellationToken.None);
+
+        Assert.Null(result.Grant);
+        Assert.Equal(expected, result.Problem);
+    }
+
+    [Fact]
+    public async Task AServerThatFailsForAMomentIsAskedAgain()
+    {
+        var replies = new Queue<(int, string)>([(200, """{"access_token":"t"}"""), (500, "oops"), (200, $$"""{"email":"{{Email}}","code":"c"}""")]);
+        var server = new ProServer("id", new Uri("https://pro.example"), new Answers(replies)) { RetryWait = TimeSpan.Zero };
+
+        var result = await server.FinishAsync(
+            new DeviceSignIn("u", new Uri("https://github.com/login/device"), "d", TimeSpan.FromMilliseconds(1), TimeSpan.FromMinutes(1)), CancellationToken.None);
+
+        Assert.Equal(new ProGrant(Email, "c"), result.Grant);
+    }
+
+    private sealed class Answers(Queue<(int Status, string Body)> replies) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var (status, body) = replies.Dequeue();
+            return Task.FromResult(new HttpResponseMessage((System.Net.HttpStatusCode)status) { Content = new StringContent(body) });
+        }
+    }
+
     [Fact]
     public async Task GitHubsDeviceFlowSendsTheTokenToTheServerOnce()
     {
@@ -139,7 +208,7 @@ public sealed class GitHubProTests
         // An interval of 0 would never expire.
         var grant = await server.FinishAsync(signIn! with { Interval = TimeSpan.FromMilliseconds(1) }, CancellationToken.None);
 
-        Assert.Equal(new ProGrant(Email, "c"), grant);
+        Assert.Equal(new ProGrant(Email, "c"), grant.Grant);
         Assert.Equal("https://pro.example/pro", asked[^1]);
     }
 

@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -10,14 +11,33 @@ public sealed record DeviceSignIn(string UserCode, Uri Page, string DeviceCode, 
 /// <summary>What a sign-in gives: the GitHub account's verified email and the code signed for it.</summary>
 public sealed record ProGrant(string Email, string Code);
 
+/// <summary>Why a sign-in gave nothing, so the popup can say it.</summary>
+public enum SignInProblem
+{
+    /// <summary>Something else; the general text.</summary>
+    Failed,
+    Expired,
+    Declined,
+    Offline,
+    NoEmail,
+    Blocked,
+    ServerDown,
+}
+
+/// <summary>The grant, or why there is none.</summary>
+public sealed record SignInResult(ProGrant? Grant, SignInProblem Problem = SignInProblem.Failed)
+{
+    public static SignInResult No(SignInProblem problem) => new(null, problem);
+}
+
 /// <summary>"Sign in with GitHub" for free Pro outside the Store, and the list of retired codes.</summary>
 public interface IProServer
 {
     /// <summary>Starts a sign-in; null when GitHub could not be reached.</summary>
     Task<DeviceSignIn?> StartAsync(CancellationToken cancel);
 
-    /// <summary>Waits for the person to approve at GitHub; null when refused, expired or unreachable.</summary>
-    Task<ProGrant?> FinishAsync(DeviceSignIn signIn, CancellationToken cancel);
+    /// <summary>Waits for the person to approve at GitHub.</summary>
+    Task<SignInResult> FinishAsync(DeviceSignIn signIn, CancellationToken cancel);
 
     /// <summary>The SHA-256 of every retired code; null when the server could not be reached.</summary>
     Task<IReadOnlyList<string>?> RetiredAsync(CancellationToken cancel);
@@ -55,14 +75,19 @@ public sealed class ProServer(string clientId, Uri server, HttpMessageHandler? h
             TimeSpan.FromSeconds(json.GetProperty("interval").GetInt32()), TimeSpan.FromSeconds(json.GetProperty("expires_in").GetInt32()));
     }
 
-    public async Task<ProGrant?> FinishAsync(DeviceSignIn signIn, CancellationToken cancel)
+    /// <summary>The wait between tries when the Pro server does not answer after GitHub approved.</summary>
+    public TimeSpan RetryWait { get; init; } = TimeSpan.FromSeconds(3);
+
+    public async Task<SignInResult> FinishAsync(DeviceSignIn signIn, CancellationToken cancel)
     {
         var wait = signIn.Interval;
+        var reached = true;
         for (var waited = TimeSpan.Zero; waited < signIn.Expires; waited += wait)
         {
             await Task.Delay(wait, cancel);
             using var reply = await PostFormAsync("https://github.com/login/oauth/access_token", cancel,
                 ("client_id", clientId), ("device_code", signIn.DeviceCode), ("grant_type", "urn:ietf:params:oauth:grant-type:device_code"));
+            reached = reply != null;
             if (reply == null)
             {
                 continue; // a dropped connection: ask again
@@ -78,10 +103,15 @@ public sealed class ProServer(string clientId, Uri server, HttpMessageHandler? h
             }
             else if (error != "authorization_pending")
             {
-                return null;
+                return SignInResult.No(error switch
+                {
+                    "expired_token" => SignInProblem.Expired,
+                    "access_denied" => SignInProblem.Declined,
+                    _ => SignInProblem.Failed,
+                });
             }
         }
-        return null;
+        return SignInResult.No(reached ? SignInProblem.Expired : SignInProblem.Offline);
     }
 
     public async Task<IReadOnlyList<string>?> RetiredAsync(CancellationToken cancel)
@@ -92,16 +122,41 @@ public sealed class ProServer(string clientId, Uri server, HttpMessageHandler? h
             : null;
     }
 
-    private async Task<ProGrant?> GrantAsync(string token, CancellationToken cancel)
+    // The token stays good, so a server that fails for a moment is asked again instead of making the person start over.
+    private async Task<SignInResult> GrantAsync(string token, CancellationToken cancel)
     {
         var body = $"{{\"token\":\"{JsonEncodedText.Encode(token)}\"}}";
-        using var reply = await SendAsync(new HttpRequestMessage(HttpMethod.Post, new Uri(server, "/pro"))
+        for (var tries = 1; ; tries++)
         {
-            Content = new StringContent(body, Encoding.UTF8, "application/json"),
-        }, cancel);
-        return reply?.RootElement is { } json && json.TryGetProperty("email", out var email) && json.TryGetProperty("code", out var code)
-            ? new ProGrant(email.GetString()!, code.GetString()!)
-            : null;
+            var (status, reply) = await AskAsync(new HttpRequestMessage(HttpMethod.Post, new Uri(server, "/pro"))
+            {
+                Content = new StringContent(body, Encoding.UTF8, "application/json"),
+            }, cancel);
+            using (reply)
+            {
+                if (reply?.RootElement is { } json)
+                {
+                    if (status == HttpStatusCode.OK && json.TryGetProperty("email", out var email) && json.TryGetProperty("code", out var code))
+                    {
+                        return new SignInResult(new ProGrant(email.GetString()!, code.GetString()!));
+                    }
+                    var error = json.TryGetProperty("error", out var e) ? e.GetString() : null;
+                    if (status == HttpStatusCode.Forbidden && error == "this user is retired")
+                    {
+                        return SignInResult.No(SignInProblem.Blocked);
+                    }
+                    if (error is "no verified email on the GitHub account" or "GitHub gave no email")
+                    {
+                        return SignInResult.No(SignInProblem.NoEmail);
+                    }
+                }
+            }
+            if (tries == 3)
+            {
+                return SignInResult.No(SignInProblem.ServerDown);
+            }
+            await Task.Delay(RetryWait, cancel);
+        }
     }
 
     private Task<JsonDocument?> PostFormAsync(string address, CancellationToken cancel, params (string Name, string Value)[] fields) =>
@@ -112,6 +167,18 @@ public sealed class ProServer(string clientId, Uri server, HttpMessageHandler? h
 
     private async Task<JsonDocument?> SendAsync(HttpRequestMessage request, CancellationToken cancel)
     {
+        var (status, reply) = await AskAsync(request, cancel);
+        if ((int)status is >= 200 and < 300)
+        {
+            return reply;
+        }
+        reply?.Dispose();
+        return null;
+    }
+
+    // Status 0 and no reply when nothing answered.
+    private async Task<(HttpStatusCode Status, JsonDocument? Reply)> AskAsync(HttpRequestMessage request, CancellationToken cancel)
+    {
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         request.Headers.UserAgent.ParseAdd("usb-helper");
         try
@@ -119,12 +186,12 @@ public sealed class ProServer(string clientId, Uri server, HttpMessageHandler? h
             using (request)
             using (var response = await http.SendAsync(request, cancel))
             {
-                return response.IsSuccessStatusCode ? JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancel)) : null;
+                return (response.StatusCode, JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancel)));
             }
         }
         catch (Exception e) when (e is HttpRequestException or JsonException || (e is OperationCanceledException && !cancel.IsCancellationRequested))
         {
-            return null;
+            return (0, null);
         }
     }
 }
