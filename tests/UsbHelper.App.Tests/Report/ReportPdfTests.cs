@@ -283,17 +283,15 @@ public class ReportPdfTests
         Assert.True(all.IndexOf("\nUSB tree\n", StringComparison.Ordinal) < all.IndexOf("\nResults\n", StringComparison.Ordinal));
     }
 
-    // Owner 2026-12-10: page 1 has the summary and the tree, the results start a new page. Owner 2026-12-21: the tier ruler on
-    // the tree replaces the overview page, so there is no page for it.
+    // Owner 2026-12-30: the results follow the tree with no forced new page. Owner 2026-12-21: no overview page.
     [Fact]
-    public void The_results_start_a_new_page_and_there_is_no_overview_page()
+    public void The_results_follow_the_tree_and_there_is_no_overview_page()
     {
         var pages = PageTexts(Pdf(ReportSamples.Full(null)));
 
         Assert.Contains("\nSummary\n", pages[0]);
         Assert.Contains("\nUSB tree\n", pages[0]);
-        Assert.DoesNotContain("\nResults\n", pages[0]);
-        Assert.StartsWith("Results\n", pages[1]);
+        Assert.Contains("\nResults\n", pages[0]);
         Assert.All(pages, page => Assert.DoesNotContain("Visual overview\n", page));
     }
 
@@ -353,31 +351,46 @@ public class ReportPdfTests
         return Assert.Single(sizes);
     }
 
-    // #247: the tree never breaks across pages by accident: it starts on a new page when the rest of a page is too short.
+    // Owner 2026-12-30: less gaps. The tree starts under the summary and carries on over the page, at full size.
     [Fact]
-    public void A_tree_that_fits_one_page_is_not_split()
+    public void A_tree_longer_than_the_rest_of_the_page_starts_under_the_summary()
     {
         var model = ReportSamples.Sized(40);
         var pages = PageTexts(Pdf(model));
+        var all = string.Join("\n", pages);
 
-        var page = Assert.Single(pages, text => text.Contains("Test device 1 "));
-        Assert.All(Enumerable.Range(1, 40), d => Assert.Contains($"\nTest device {d} Within limits\n", page));
-        Assert.StartsWith("USB tree\n", page); // A page of its own: the rest of the first page is too short.
-        Assert.DoesNotContain("USB tree (continued)", string.Join("\n", pages));
+        Assert.Contains("\nUSB tree\n", pages[0]);
+        Assert.Contains("Test device 1 ", pages[0]);
+        Assert.StartsWith("USB tree (continued)\n", pages[1]);
+        Assert.All(Enumerable.Range(1, 40), d => Assert.Contains($"\nTest device {d} Within limits\n", all));
         Assert.Equal(8.5, TreeTextSize(model), 1);
     }
 
-    // #247: a tree taller than a page is scaled down to fit it, its text still real text.
+    // A tree a little longer than the rest of the page is written a little smaller, never below 85%, and stays whole.
     [Fact]
-    public void A_tree_that_needs_80_percent_fits_one_page_as_text()
+    public void A_tree_a_little_longer_than_the_rest_of_the_page_is_scaled_to_fit_it()
     {
-        var model = ReportSamples.Sized(60);
+        var model = Enumerable.Range(20, 30).Select(ReportSamples.Sized).First(model => TreeTextSize(model) < 8.49);
         var pages = PageTexts(Pdf(model));
 
-        var page = Assert.Single(pages, text => text.Contains("Test device 1 "));
-        Assert.All(Enumerable.Range(1, 60), d => Assert.Contains($"\nTest device {d} Within limits\n", page));
         Assert.DoesNotContain("USB tree (continued)", string.Join("\n", pages));
-        Assert.InRange(TreeTextSize(model) / 8.5, 0.75, 0.85);
+        Assert.All(model.Tree.Where(row => row.Status != null), row => Assert.Contains($"\n{row.Text} Within limits\n", pages[0]));
+        Assert.InRange(TreeTextSize(model) / 8.5, 0.85, 0.999);
+    }
+
+    // Owner 2026-12-30: no clipping. A long name in the Tiers section wraps instead of being cut.
+    [Fact]
+    public void The_tiers_section_wraps_a_long_name()
+    {
+        const string name = "USB3.2 Hub + USB2.0 Hub (1DA0:901A, USB 2 + USB 3, 5 Gbps) behind a very long active cable";
+        var model = ReportSamples.Full(null);
+        var tree = model.Tree.Select(row => row.Text == "Jabra Speak2 75"
+            ? row with { Text = name, Tier = "Tier 4, 2 hubs in front", BarTier = 4 }
+            : row).ToList();
+        var all = string.Join(" ", string.Join("\n", PageTexts(Pdf(model with { Tree = tree }))).Split((char[])['\n', ' '], StringSplitOptions.RemoveEmptyEntries));
+
+        Assert.Contains("active cable", all[all.IndexOf("Tiers 1 2", StringComparison.Ordinal)..]);
+        Assert.DoesNotContain("…", all);
     }
 
     // #247: a finding's long profile list and an over-long word wrap within the right margin, and nothing is lost.
