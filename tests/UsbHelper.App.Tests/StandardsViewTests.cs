@@ -38,6 +38,27 @@ public class StandardsViewTests
         }, CancellationToken.None);
     }
 
+    // Built into the page (owner 2026-12-30): the text runs under the field and button, and starts below them.
+    [Fact]
+    public async Task TheTextRunsUnderTheFieldAndStartsBelowIt()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var view = new StandardsView();
+            var window = new Window { Content = view, Width = 640, Height = 500 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var scroll = view.FindControl<ScrollViewer>("Scroll")!;
+            var button = view.FindControl<Button>("GoTo")!;
+            var first = view.FindControl<StackPanel>("Sections")!.Children[0];
+            Assert.Equal(view.Bounds.Height, scroll.Bounds.Height);
+            Assert.True(first.TranslatePoint(default, view)!.Value.Y >= button.TranslatePoint(new Point(0, button.Bounds.Height), view)!.Value.Y);
+            window.Close();
+        }, CancellationToken.None);
+    }
+
     // A click on a picture or a diagram opens its card (owner 2026-12-27); Esc or a click closes it.
     [Fact]
     public async Task AClickedPictureOpensItsCardLargeAndNothingScrollsBehind()
