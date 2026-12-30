@@ -48,6 +48,8 @@ public partial class StandardsView : UserControl
         InitializeComponent();
         Build();
         Scroll.ScrollChanged += (_, _) => ShowCurrent();
+        // What the keyboard reaches is scrolled in below the field, not into the fade.
+        Sections.AddHandler(RequestBringIntoViewEvent, (_, e) => e.TargetRect = e.TargetRect.Inflate(new Thickness(0, 76, 0, 0)));
         ShowCurrent();
         Query.TextChanged += (_, _) =>
         {

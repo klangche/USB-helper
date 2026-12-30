@@ -55,6 +55,18 @@ public class StandardsViewTests
             var first = view.FindControl<StackPanel>("Sections")!.Children[0];
             Assert.Equal(view.Bounds.Height, scroll.Bounds.Height);
             Assert.True(first.TranslatePoint(default, view)!.Value.Y >= button.TranslatePoint(new Point(0, button.Bounds.Height), view)!.Value.Y);
+            // Tab goes button, field, page; a link reached going back up lands below the field.
+            button.Focus(NavigationMethod.Tab);
+            window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+            Assert.True(view.FindControl<TextBox>("Query")!.IsFocused);
+            scroll.ScrollToEnd();
+            window.UpdateLayout();
+            foreach (var link in view.GetVisualDescendants().OfType<HyperlinkButton>().Reverse())
+            {
+                link.Focus(NavigationMethod.Tab);
+                window.UpdateLayout();
+                Assert.True(link.TranslatePoint(default, view)!.Value.Y >= 70);
+            }
             window.Close();
         }, CancellationToken.None);
     }

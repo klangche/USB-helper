@@ -46,12 +46,9 @@
     </ResourceDictionary>
   </UserControl.Resources>
   <Panel>
-    <ScrollViewer x:Name="Scroll" HorizontalScrollBarVisibility="Disabled">
-      <!-- Top: room for the field and the button. Text is as wide as the page, from the button's left edge (owner 2026-12-30). -->
-      <StackPanel x:Name="Sections" Margin="0,60,24,24" />
-    </ScrollViewer>
+    <!-- The field and button come first so Tab reaches them first; ZIndex draws them over the page. -->
     <!-- Stays at the top, over the page, while it scrolls. -->
-    <Grid ColumnSpacing="8" Margin="0,24,24,0" VerticalAlignment="Top">
+    <Grid ZIndex="1" ColumnSpacing="8" Margin="0,24,24,0" VerticalAlignment="Top">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" MaxWidth="360" />
@@ -66,10 +63,14 @@
       </TextBox>
     </Grid>
     <!-- What the field finds, over the page, so typing goes on. -->
-    <Border x:Name="Results" Classes="standard" Padding="8" MaxWidth="520" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,64,24,8" IsVisible="False">
+    <Border x:Name="Results" ZIndex="1" Classes="standard" Padding="8" MaxWidth="520" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,64,24,8" IsVisible="False">
       <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Disabled">
         <StackPanel x:Name="Hits" Spacing="4" />
       </ScrollViewer>
     </Border>
+    <ScrollViewer x:Name="Scroll" HorizontalScrollBarVisibility="Disabled">
+      <!-- Top: room for the field and the button. Text is as wide as the page, from the button's left edge (owner 2026-12-30). -->
+      <StackPanel x:Name="Sections" Margin="0,60,24,24" />
+    </ScrollViewer>
   </Panel>
 </UserControl>
