@@ -3120,10 +3120,18 @@ This version keeps running.</value>
     <value>{0} #{1}</value>
   </data>
   <data name="UnlockStepTitle" xml:space="preserve">
-    <value>Your code for USB-Helper</value>
+    <value>Get USB-Helper Pro with GitHub</value>
   </data>
   <data name="UnlockStepHow" xml:space="preserve">
-    <value>Open GitHub, paste this code and approve USB-Helper. GitHub's code page does not name the app; the next page does. Pro unlocks here by itself.</value>
+    <value>1. Press Copy code and open GitHub.
+2. Paste the code and approve USB-Helper. GitHub's code page does not name the app; the next page does.
+3. Come back here. Pro unlocks by itself.</value>
+  </data>
+  <data name="UnlockStepYourCode" xml:space="preserve">
+    <value>Your one-time code</value>
+  </data>
+  <data name="UnlockStepGetting" xml:space="preserve">
+    <value>Getting your code...</value>
   </data>
   <data name="UnlockStepOpen" xml:space="preserve">
     <value>Copy code and open GitHub</value>

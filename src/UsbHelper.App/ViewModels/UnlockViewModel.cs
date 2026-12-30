@@ -24,7 +24,6 @@ public sealed class UnlockViewModel : ObservableObject
         UnlockCommand = new RelayCommand(Unlock);
         RemoveCommand = new RelayCommand(Remove);
         GetStoreProCommand = new RelayCommand(() => _ = GetStoreProAsync());
-        SignInCommand = new RelayCommand(() => _ = SignInAsync());
         OpenGitHubCommand = new RelayCommand(() =>
         {
             if (waiting != null)
@@ -46,7 +45,6 @@ public sealed class UnlockViewModel : ObservableObject
             store = value;
             OnPropertyChanged(nameof(CanGetStorePro));
             OnPropertyChanged(nameof(CanSignIn));
-            OnPropertyChanged(nameof(ShowsSignIn));
         }
     }
 
@@ -62,7 +60,6 @@ public sealed class UnlockViewModel : ObservableObject
             server = value;
             OnPropertyChanged(nameof(CanGetStorePro));
             OnPropertyChanged(nameof(CanSignIn));
-            OnPropertyChanged(nameof(ShowsSignIn));
         }
     }
 
@@ -74,8 +71,6 @@ public sealed class UnlockViewModel : ObservableObject
 
     public RelayCommand GetStoreProCommand { get; }
 
-    public RelayCommand SignInCommand { get; }
-
     /// <summary>"Create a GitHub account".</summary>
     public RelayCommand CreateAccountCommand { get; }
 
@@ -83,9 +78,6 @@ public sealed class UnlockViewModel : ObservableObject
     public string? UserCode => waiting?.UserCode;
 
     public bool IsWaiting => waiting != null;
-
-    /// <summary>The sign-in button: outside the Store while locked, and not while a code is shown.</summary>
-    public bool ShowsSignIn => CanSignIn && !IsWaiting;
 
     /// <summary>Opens GitHub's code page; the person chooses when, after seeing the code.</summary>
     public RelayCommand OpenGitHubCommand { get; }
@@ -97,7 +89,6 @@ public sealed class UnlockViewModel : ObservableObject
         waiting = signIn;
         OnPropertyChanged(nameof(UserCode));
         OnPropertyChanged(nameof(IsWaiting));
-        OnPropertyChanged(nameof(ShowsSignIn));
     }
 
     /// <summary>Opens a web page; set at start.</summary>
@@ -261,7 +252,7 @@ public sealed class UnlockViewModel : ObservableObject
         }
     }
 
-    private void CancelSignIn()
+    internal void CancelSignIn()
     {
         signingIn?.Cancel();
         signingIn = null;
@@ -310,7 +301,6 @@ public sealed class UnlockViewModel : ObservableObject
         OnPropertyChanged(nameof(MenuText));
         OnPropertyChanged(nameof(CanGetStorePro));
         OnPropertyChanged(nameof(CanSignIn));
-        OnPropertyChanged(nameof(ShowsSignIn));
     }
 
     // The popup names the full email (the status line shows the name only).

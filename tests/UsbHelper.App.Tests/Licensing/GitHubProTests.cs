@@ -75,14 +75,14 @@ public sealed class GitHubProTests
 
         Assert.True(model.IsWaiting);
         Assert.NotNull(model.UserCode);
-        Assert.False(model.ShowsSignIn);
+        Assert.True(model.IsWaiting);
         Assert.Null(opened);
         model.OpenGitHubCommand.Execute(null);
         Assert.Equal("https://github.com/login/device", opened?.ToString());
 
         model.CancelSignInCommand.Execute(null);
         Assert.False(model.IsWaiting);
-        Assert.True(model.ShowsSignIn);
+        Assert.False(model.IsWaiting);
         server.Approval.SetCanceled();
         await signingIn;
         Assert.Null(model.Message);
