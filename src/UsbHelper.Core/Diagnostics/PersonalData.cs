@@ -13,6 +13,8 @@ public static partial class PersonalData
     /// </summary>
     public static string Log(string text, IEnumerable<string?> known)
     {
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        text = home.Length > 1 ? text.Replace(home, "~", StringComparison.OrdinalIgnoreCase) : text;
         var values = ValueLine().Matches(text).Select(match => match.Groups[2].Value.Trim()).Where(value => value != "none")
             .Concat(known.Select(value => value?.Trim() ?? "")).ToList();
         text = ValueLine().Replace(text, match => match.Groups[2].Value.Trim() == "none" ? match.Value : match.Groups[1].Value + LeftOut);
@@ -52,13 +54,15 @@ public static partial class PersonalData
     [GeneratedRegex(@"[\w.+-]+@[\w-]+(\.[\w-]+)+")]
     private static partial Regex Email();
 
-    // "Anna's iPhone", "Anna Berg – iPad", "iPhone de Anna". A model such as iPhone19,2 has no person and stays.
-    [GeneratedRegex(@"(?:\p{Lu}[\p{L}]+ )?(?:(?<person>[\p{L}\p{N}]+)(?:(?:['’]|\\u0027|\\u2019)s|\s+[–-])\s+)(?<device>iPhone|iPad|AirPods|Apple Watch)|(?<device>iPhone|iPad|AirPods|Apple Watch) (?:de|von|van) (?<other>\p{Lu}[\p{L}]+)")]
+    // "Anna's iPhone", "James' iPad", "Anna Berg – iPad", "iPhone de Anna", and other things a person puts their name on.
+    // Only an en dash divides a name from a device: "Hub - iPhone" names nobody. A model such as iPhone19,2 has no person
+    // and stays. A name written without an apostrophe ("Annas iPhone") cannot be told from a word.
+    [GeneratedRegex(@"(?:\p{Lu}[\p{L}-]+ ){0,2}(?:(?<person>[\p{L}\p{N}-]+)(?:(?:['’]|\\u0027|\\u2019)s|(?<=s)(?:['’]|\\u0027|\\u2019)|\s+–)\s+)(?<device>iPhone|iPad|AirPods|Apple Watch|Headset|Headphones|Buds)|(?<device>iPhone|iPad|AirPods|Apple Watch) (?:de|von|van) (?<other>\p{Lu}[\p{L}-]+)")]
     private static partial Regex Person();
 
     [GeneratedRegex(@"iPhone|iPad|AirPods|Apple Watch")]
     private static partial Regex Apple();
 
-    [GeneratedRegex(@"[\p{L}\p{N}]+(?:(?:['’]|\\u0027|\\u2019)s|s(?:['’]|\\u0027|\\u2019))\s+")]
+    [GeneratedRegex(@"(?:\p{Lu}[\p{L}-]+ )*[\p{L}\p{N}-]+(?:(?:['’]|\\u0027|\\u2019)s|s(?:['’]|\\u0027|\\u2019))\s+")]
     private static partial Regex Possessive();
 }

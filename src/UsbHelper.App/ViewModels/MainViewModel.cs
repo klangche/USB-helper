@@ -426,7 +426,7 @@ public sealed class MainViewModel : ObservableObject
         };
         LogCompanyAndLicence();
         Unlock = new UnlockViewModel(entitlements) { Did = UserDid };
-        Log = new LogViewModel(this.log) { Did = UserDid };
+        Log = new LogViewModel(this.log) { Did = UserDid, Clean = LogForFile };
         this.readMonitors = readMonitors ?? (() => null);
         this.identity = identity;
         SetIdentity(identity);
@@ -1863,6 +1863,9 @@ public sealed class MainViewModel : ObservableObject
         output.Write(ReportFileKey == null ? json : ReportSeal.Seal(json, ReportFileKey));
     }
 
+    // A log saved as text, from the log page or the export.
+    private string LogForFile(string text) => PersonalData.AppleNames(WithoutPersonalData(text), new Dictionary<string, int>());
+
     private static void WithoutNames(System.Text.Json.Nodes.JsonNode node, Dictionary<string, int> people)
     {
         IEnumerable<(Action<string> Set, System.Text.Json.Nodes.JsonNode? Value)> children = node switch
@@ -1887,8 +1890,6 @@ public sealed class MainViewModel : ObservableObject
     // The log names the company, licence email, room and machine name; a report leaves them out.
     private string WithoutPersonalData(string text)
     {
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        text = home.Length > 1 ? text.Replace(home, "~", StringComparison.OrdinalIgnoreCase) : text;
         return PersonalData.Log(text, [CompanyName, Entitlements.LicensedTo, identity.MachineName, Room]);
     }
 
@@ -2110,7 +2111,7 @@ public sealed class MainViewModel : ObservableObject
         }
         if (parts.HasFlag(ExportParts.Log) && !inside)
         {
-            files.Add(("log.txt", Encoding.UTF8.GetBytes(PersonalData.AppleNames(WithoutPersonalData(viewedLog ?? log.Export()), new Dictionary<string, int>()))));
+            files.Add(("log.txt", Encoding.UTF8.GetBytes(LogForFile(viewedLog ?? log.Export()))));
         }
         if (report != null)
         {

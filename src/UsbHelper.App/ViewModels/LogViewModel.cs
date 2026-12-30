@@ -44,7 +44,10 @@ public sealed class LogViewModel : ObservableObject
     public string ExportFileName => $"usb-helper-log-{DateTime.Now.ToString("yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture)}.txt";
 
     /// <summary>The whole log as plain text, unknown findings included.</summary>
-    public string Export() => PersonalData.AppleNames(PersonalData.Log(shown ?? log.Export(), []), new Dictionary<string, int>());
+    public string Export() => Clean(shown ?? log.Export());
+
+    /// <summary>Takes personal data out of the saved log; the main view model adds what only it knows.</summary>
+    public Func<string, string> Clean { get; set; } = text => PersonalData.AppleNames(PersonalData.Log(text, []), new Dictionary<string, int>());
 
     // A report file's log, while one is open: shown and saved in place of this computer's.
     private string? shown;

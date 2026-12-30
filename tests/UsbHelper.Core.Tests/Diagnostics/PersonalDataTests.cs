@@ -23,6 +23,12 @@ public class PersonalDataTests
     [InlineData("iPhone de Anna", "iPhone")]
     [InlineData(@"Anna\u0027s iPad", "iPad")]
     [InlineData("iPhone19,2", "iPhone19,2")]
+    [InlineData("James’ iPhone", "iPhone")]
+    [InlineData("Anna Maria Berg's iPhone", "iPhone")]
+    [InlineData("Anna-Karin's iPhone", "iPhone")]
+    [InlineData("iPhone de José-Luis", "iPhone")]
+    [InlineData("Anna's Headset", "Headset")]
+    [InlineData("USB 3.0 - iPhone", "USB 3.0 - iPhone")]
     public void AnAppleNameLosesThePerson(string name, string expected) =>
         Assert.Equal(expected, PersonalData.AppleNames(name, new Dictionary<string, int>()));
 
@@ -37,5 +43,6 @@ public class PersonalDataTests
     [Theory]
     [InlineData("Anna’s Headset", "Headset")]
     [InlineData("MacBook Pro", "MacBook Pro")]
+    [InlineData("Anna Berg's Speaker", "Speaker")]
     public void ADeviceNameLosesThePerson(string name, string expected) => Assert.Equal(expected, PersonalData.DeviceName(name));
 }
