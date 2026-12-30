@@ -117,7 +117,7 @@
       </StackPanel>
       <!-- The one place to get Pro: the Store's purchase window in the Store app, else GitHub sign-in (bound to the UnlockViewModel). -->
       <StackPanel x:Name="ProPanel" x:DataType="vm:UnlockViewModel" Spacing="8" IsVisible="False">
-        <Button Content="{x:Static res:Strings.UnlockGetStorePro}" Command="{Binding GetStoreProCommand}" IsVisible="{Binding CanGetStorePro}" />
+        <Button Content="{x:Static res:Strings.UnlockGetStorePro}" Click="GetStorePro" IsVisible="{Binding CanGetStorePro}" />
         <StackPanel Spacing="6" IsVisible="{Binding CanSignIn}">
           <TextBlock Text="{x:Static res:Strings.UnlockWhyGitHub}" TextWrapping="Wrap" />
           <HyperlinkButton Content="{x:Static res:Strings.UnlockCreateAccount}" Command="{Binding CreateAccountCommand}" Padding="0" />

@@ -189,6 +189,14 @@ public partial class SettingsWindow : InAppDialog
 
     private Task<bool> Crop(LogoCropViewModel crop) => new LogoCropWindow { DataContext = crop }.ShowDialog<bool>(this);
 
+    private void GetStorePro(object? sender, RoutedEventArgs e)
+    {
+        if (ProPanel.DataContext is UnlockViewModel unlock)
+        {
+            ProStoreWindow.Open(this, unlock);
+        }
+    }
+
     private void SignInWithGitHub(object? sender, RoutedEventArgs e)
     {
         if (ProPanel.DataContext is UnlockViewModel unlock)

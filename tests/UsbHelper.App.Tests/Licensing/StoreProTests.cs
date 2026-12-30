@@ -84,16 +84,17 @@ public sealed class StoreProTests
     }
 
     [Theory]
-    [InlineData(false, null)] // closed the Store's dialog: nothing to say
-    [InlineData(null, "store")] // the Store could not be reached
-    public async Task NotGettingTheAddOnKeepsProLocked(bool? got, string? message)
+    [InlineData(false)] // closed the Store's dialog
+    [InlineData(null)] // the Store could not be reached
+    public async Task NotGettingTheAddOnKeepsProLockedAndSaysWhy(bool? got)
     {
         var (entitlements, model) = Unlock(new FakeStore(owned: false, got));
 
         await model.GetStoreProAsync();
 
         Assert.False(entitlements.IsUnlocked(Feature.Pro));
-        Assert.Equal(message == null ? null : Strings.UnlockStoreFailed, model.Message);
+        Assert.Equal(got == false ? Strings.UnlockStoreCancelled : Strings.UnlockStoreFailed, model.Message);
+        Assert.False(model.IsBuying);
     }
 
     [Fact]

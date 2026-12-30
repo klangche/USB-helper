@@ -976,7 +976,7 @@ This version keeps running.</value>
     <value>Unlock extra features</value>
   </data>
   <data name="SupportNote" xml:space="preserve">
-    <value>Pro is free for now. A code from the project owner also works.</value>
+    <value>A code from the project owner also works.</value>
   </data>
   <data name="UnlockEmail" xml:space="preserve">
     <value>Email</value>
@@ -1006,7 +1006,24 @@ This version keeps running.</value>
     <value>Purchased from the Microsoft Store</value>
   </data>
   <data name="UnlockGetStorePro" xml:space="preserve">
-    <value>Get USB-Helper Pro (free)</value>
+    <value>Get USB-Helper Pro</value>
+  </data>
+  <data name="UnlockStoreTitle" xml:space="preserve">
+    <value>Get USB-Helper Pro from the Microsoft Store</value>
+  </data>
+  <data name="UnlockStoreHow" xml:space="preserve">
+    <value>1. Press Get Pro.
+2. Confirm in Microsoft's purchase window. No GitHub account or code is needed.
+3. Come back here. Pro unlocks by itself.</value>
+  </data>
+  <data name="UnlockStoreGet" xml:space="preserve">
+    <value>Get Pro</value>
+  </data>
+  <data name="UnlockStoreCancelled" xml:space="preserve">
+    <value>Cancelled. Pro is still locked.</value>
+  </data>
+  <data name="UnlockStoreDone" xml:space="preserve">
+    <value>Close</value>
   </data>
   <data name="UnlockStoreFailed" xml:space="preserve">
     <value>The Microsoft Store could not be reached. Try again later.</value>
@@ -1033,7 +1050,7 @@ This version keeps running.</value>
     <value>License and Pro features</value>
   </data>
   <data name="SettingsLockedText" xml:space="preserve">
-    <value>Locked: Export with PDF reports, company branding, a custom guide and beta updates. Pro unlocks them and is free for now.</value>
+    <value>Locked: Export with PDF reports, company branding, a custom guide and beta updates. Pro unlocks them.</value>
   </data>
   <data name="ExportPdfUnlock" xml:space="preserve">
     <value>Unlock for PDF report</value>
@@ -3021,7 +3038,7 @@ This version keeps running.</value>
     <value>Exit tests</value>
   </data>
   <data name="UnlockWhyGitHub" xml:space="preserve">
-    <value>Pro is free with a GitHub account, so each Pro belongs to a real person. Your username and verified email are saved; the privacy policy says how to have them removed.</value>
+    <value>Pro needs a GitHub account, so each Pro belongs to a real person. Your username and verified email are saved; the privacy policy says how to have them removed.</value>
   </data>
   <data name="UnlockCreateAccount" xml:space="preserve">
     <value>Create a GitHub account</value>
@@ -3123,8 +3140,8 @@ This version keeps running.</value>
     <value>Get USB-Helper Pro with GitHub</value>
   </data>
   <data name="UnlockStepHow" xml:space="preserve">
-    <value>1. Press Copy code and open GitHub.
-2. Paste the code and approve USB-Helper. GitHub's code page does not name the app; the next page does.
+    <value>1. Press Get Pro. The code is copied to your clipboard.
+2. Log in to GitHub if asked, paste the code there and approve USB-Helper. GitHub's code page does not name the app; the next page does.
 3. Come back here. Pro unlocks by itself.</value>
   </data>
   <data name="UnlockStepYourCode" xml:space="preserve">
@@ -3133,8 +3150,32 @@ This version keeps running.</value>
   <data name="UnlockStepGetting" xml:space="preserve">
     <value>Getting your code...</value>
   </data>
+  <data name="UnlockCodeExpired" xml:space="preserve">
+    <value>The code has expired.</value>
+  </data>
+  <data name="UnlockDeclined" xml:space="preserve">
+    <value>The sign-in was declined at GitHub.</value>
+  </data>
+  <data name="UnlockOffline" xml:space="preserve">
+    <value>GitHub could not be reached. Check the internet connection.</value>
+  </data>
+  <data name="UnlockNoEmail" xml:space="preserve">
+    <value>Your GitHub account has no verified email. Verify one at GitHub, then try again.</value>
+  </data>
+  <data name="UnlockBlocked" xml:space="preserve">
+    <value>This account cannot get Pro.</value>
+  </data>
+  <data name="UnlockServerDown" xml:space="preserve">
+    <value>The Pro server is not answering. Try again in a moment.</value>
+  </data>
+  <data name="UnlockNewCode" xml:space="preserve">
+    <value>Get a new code</value>
+  </data>
+  <data name="UnlockRetry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
   <data name="UnlockStepOpen" xml:space="preserve">
-    <value>Copy code and open GitHub</value>
+    <value>Get Pro</value>
   </data>
   <data name="UnlockStepWaiting" xml:space="preserve">
     <value>Waiting for you to approve at GitHub...</value>

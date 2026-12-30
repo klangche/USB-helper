@@ -11,12 +11,15 @@
   <!-- How sign-in goes, with the code, before the browser opens: GitHub's code page does not name USB-Helper. -->
   <StackPanel Margin="16" Spacing="10">
     <TextBlock Text="{x:Static res:Strings.UnlockStepHow}" TextWrapping="Wrap" />
-    <TextBlock Text="{x:Static res:Strings.UnlockStepYourCode}" Opacity="0.7" />
+    <TextBlock Text="{x:Static res:Strings.UnlockStepYourCode}" Opacity="0.7" IsVisible="{Binding IsWaiting}" />
     <SelectableTextBlock Text="{Binding UserCode}" FontSize="28" FontWeight="Bold" LetterSpacing="3" IsVisible="{Binding IsWaiting}" />
-    <TextBlock Text="{x:Static res:Strings.UnlockStepGetting}" IsVisible="{Binding !IsWaiting}" />
+    <TextBlock Text="{x:Static res:Strings.UnlockStepGetting}" IsVisible="{Binding IsStarting}" />
     <TextBlock Text="{x:Static res:Strings.UnlockStepWaiting}" Opacity="0.7" IsVisible="{Binding IsWaiting}" />
+    <TextBlock Text="{Binding ProblemText}" TextWrapping="Wrap" FontWeight="SemiBold" IsVisible="{Binding !HasNoProblem}" />
     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,6,0,0">
-      <Button Content="{x:Static res:Strings.UnlockStepOpen}" Click="CopyCodeAndOpenGitHub" IsDefault="True" IsEnabled="{Binding IsWaiting}" />
+      <Button Content="{x:Static res:Strings.UnlockStepOpen}" Click="GetProClick" IsDefault="True"
+              IsVisible="{Binding HasNoProblem}" IsEnabled="{Binding IsWaiting}" />
+      <Button Content="{Binding RetryText}" Click="RetryClick" IsDefault="True" IsVisible="{Binding CanRetry}" />
       <Button Content="{x:Static res:Strings.UnlockCancel}" IsCancel="True" Click="CancelClick" />
     </StackPanel>
   </StackPanel>
