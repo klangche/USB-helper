@@ -748,7 +748,13 @@ public sealed class MainViewModel : ObservableObject
         get;
         set
         {
-            if (SetField(ref field, value) && Roots.Count > 0)
+            if (!SetField(ref field, value))
+            {
+                return;
+            }
+            SetViewingText();
+            OnPropertyChanged(nameof(StatusScope));
+            if (Roots.Count > 0)
             {
                 Refresh();
             }
@@ -994,6 +1000,13 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>True while a report JSON is open (owner 2026-12-22): the tree is the file's, and everything connected is ignored. Tests are off.</summary>
     public bool IsViewing => live != null;
 
+    private DateOnly? viewedDate;
+
+    // The file's computer is named only while "This computer" is on, as this one is.
+    private void SetViewingText() => ViewingText = viewedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) is not { } date ? null
+        : IncludeThisComputer ? string.Format(CultureInfo.CurrentCulture, Strings.ViewingFile, HostName, date)
+        : string.Format(CultureInfo.CurrentCulture, Strings.ViewingFileUnnamed, date);
+
     /// <summary>The banner: "Viewing file from ASUS ROG Strix G713RW, 2026-12-22"; null when no file is open.</summary>
     public string? ViewingText
     {
@@ -1059,7 +1072,8 @@ public sealed class MainViewModel : ObservableObject
         var displays = setup.Displays;
         readMonitors = () => displays;
         SetIdentity(setup.Computer);
-        ViewingText = string.Format(CultureInfo.CurrentCulture, Strings.ViewingFile, HostName, setup.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        viewedDate = setup.Date;
+        SetViewingText();
         controllerSizes = [];
         selectedControllerId = null;
         following = true;
@@ -1110,7 +1124,8 @@ public sealed class MainViewModel : ObservableObject
         viewedLog = null;
         viewedOs = null;
         viewedDiagnostics = null;
-        ViewingText = null;
+        viewedDate = null;
+        SetViewingText();
         history = saved.History;
         ports = saved.Ports;
         marks.Clear();
@@ -2512,9 +2527,10 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>
     /// What the status field covers (#399): the whole computer, by its name, the same as the tree's header and its count;
-    /// never a controller's own name (Windows gives it in the system's language, such as "USB-styrenhet").
+    /// never a controller's own name (Windows gives it in the system's language, such as "USB-styrenhet"). Null while this
+    /// computer is not measured: the result is then for the ticked systems, which the lines below name.
     /// </summary>
-    public string StatusScope => string.Format(CultureInfo.CurrentCulture, Strings.StatusFor, ShortHostName);
+    public string? StatusScope => IncludeThisComputer ? string.Format(CultureInfo.CurrentCulture, Strings.StatusFor, ShortHostName) : null;
 
     // The device kinds selected by hand, per device id (#276): camera, audio, both or neither. Like the cable marks they
     // last until the app closes.

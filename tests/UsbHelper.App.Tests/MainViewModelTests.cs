@@ -1960,6 +1960,7 @@ public class MainViewModelTests
     {
         var other = new UsbNode("C2", UsbNodeKind.Controller, "Second controller", [Hub("ROOT2", Device("A"))]);
         var viewModel = new MainViewModel(null, [], new ComputerIdentity(null, null), () => [Panel, Dell]);
+        viewModel.IncludeThisComputer = true;
         viewModel.Load([.. Desk, other]);
 
         viewModel.SelectedNode = Group(viewModel, "C2")!;
@@ -2269,6 +2270,7 @@ public class MainViewModelTests
     public void TheStatusFieldNamesWhatItCovers()
     {
         var viewModel = TwoControllers();
+        viewModel.IncludeThisComputer = true;
 
         // #399: the computer by its name, never a controller's own name, whatever is selected.
         Assert.Equal($"For: {viewModel.ShortHostName}", viewModel.StatusScope);
@@ -2276,6 +2278,23 @@ public class MainViewModelTests
         viewModel.SelectedNode = Item(viewModel, NodeViewModel.HostId);
 
         Assert.Equal($"For: {viewModel.ShortHostName}", viewModel.StatusScope);
+    }
+
+    // Not measured: only the ticked systems are judged, so the status never says it is for this computer.
+    [Fact]
+    public void TheStatusFieldNamesNoComputerWhenItIsNotMeasured()
+    {
+        var viewModel = TwoControllers();
+        Assert.Null(viewModel.StatusScope);
+        var raised = new List<string?>();
+        viewModel.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        viewModel.IncludeThisComputer = true;
+        Assert.NotNull(viewModel.StatusScope);
+        viewModel.IncludeThisComputer = false;
+
+        Assert.Null(viewModel.StatusScope);
+        Assert.Contains(nameof(MainViewModel.StatusScope), raised);
     }
 
     // #298: one USB 3 hub is a hub on USB 2 and a hub on USB 3.

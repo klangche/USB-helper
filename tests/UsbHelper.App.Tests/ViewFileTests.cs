@@ -34,6 +34,9 @@ public class ViewFileTests
         Assert.Null(live.OpenFile("other.json", json));
 
         Assert.True(live.IsViewing);
+        // The file's computer is named only while "This computer" is on.
+        Assert.DoesNotContain("Model X", live.ViewingText);
+        live.IncludeThisComputer = true;
         Assert.Contains("Model X", live.ViewingText);
         Assert.Contains("Model X", live.DetectedComputer);
         Assert.False(live.RefreshCommand.CanExecute(null));
