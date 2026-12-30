@@ -229,6 +229,21 @@ public class CalmerWindowTests
         Assert.DoesNotContain(window.SetupFindings, finding => finding.Message.Contains("MST", StringComparison.Ordinal));
     }
 
+    // A device unplugged and back is a connection change, not a fault on any system.
+    [Fact]
+    public void AReconnectIsNoFaultOnAnyRow()
+    {
+        var window = Window();
+        var before = window.OutcomeRows.Select(row => row.Word).ToList();
+        IReadOnlyList<UsbNode> without = [Controller("C1", Hub("ROOT", new UsbNode("OTHER", UsbNodeKind.Device, "OTHER", []), local: null))];
+
+        window.Load(without);
+        window.Load(Desk);
+
+        Assert.NotEmpty(window.Disconnected);
+        Assert.Equal(before, window.OutcomeRows.Select(row => row.Word));
+    }
+
     // Five hubs: Apple silicon is on tier 8, over USB-Helper's max 7; this computer on tier 7, over its recommended 5.
     // Each in its group with its own reason, and the status box counts them.
     [Fact]

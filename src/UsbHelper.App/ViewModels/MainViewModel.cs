@@ -1548,9 +1548,10 @@ public sealed class MainViewModel : ObservableObject
         var group = OutcomeGroups.Group([new SystemOutcome(item.System, report.Judged, [.. report.Findings.Where(finding => !IsMst(finding))])])[0];
         var mst = report.Findings.Where(IsMst).DistinctBy(finding => finding.SubjectId)
             .Select(finding => Opened(new OutcomeIssue(string.Format(CultureInfo.CurrentCulture, Strings.OutcomeNoMstIssue, finding.SubjectName), finding.SubjectId)));
-        if (group.Kind is OutcomeKind.Unstable or OutcomeKind.PotentiallyUnstable)
+        var risks = group.Findings.Where(finding => finding.Kind != FactKind.Unknown).Select(Issue).ToList();
+        // A reconnect alone is orange too, but it is no fault: it is under "Connection changes" and the row keeps its result.
+        if (group.Kind is OutcomeKind.Unstable or OutcomeKind.PotentiallyUnstable && (risks.Count > 0 || report.Faults.Count > 0))
         {
-            var risks = group.Findings.Where(finding => finding.Kind != FactKind.Unknown).Select(Issue).ToList();
             return new PanelRow(item, 0, risks.Count > 0 ? Strings.OutcomeOverLimit : Strings.OutcomeFault, OutcomeColor(group.Kind),
                 [.. risks.Concat(mst).DistinctBy(issue => issue.Key)], null);
         }
@@ -1558,7 +1559,7 @@ public sealed class MainViewModel : ObservableObject
         {
             return new PanelRow(item, 1, Strings.OutcomeNoMstWord, OutcomeColor(OutcomeKind.PotentiallyUnstable), [.. mst], null);
         }
-        if (group.Kind != OutcomeKind.Unknown)
+        if (group.Kind != OutcomeKind.Unknown && group.Findings.Count == 0)
         {
             return new PanelRow(item, 2, "", OutcomeColor(OutcomeKind.Good), [], null);
         }
@@ -3164,7 +3165,7 @@ public sealed class MainViewModel : ObservableObject
     // A display without MST is said under its row in other words, so it is matched by its display alone.
     private bool UnderRow(Finding finding) => finding.Kind == FactKind.PredictedRisk
         && (underRows.Contains((finding.SubjectId, finding.Brief))
-            || underRows.Contains((finding.SubjectId, string.Format(CultureInfo.CurrentCulture, Strings.OutcomeNoMstIssue, finding.SubjectName))));
+            || finding.Brief.StartsWith("⚠ No MST", StringComparison.Ordinal) && underRows.Contains((finding.SubjectId, string.Format(CultureInfo.CurrentCulture, Strings.OutcomeNoMstIssue, finding.SubjectName))));
 
     private DisconnectedItem DisconnectedItem(string format, MissingDevice device)
     {
