@@ -263,7 +263,7 @@
     <!-- Tabs, not windows or popups; the results always sit beside the tree. -->
     <TabControl x:Name="Tabs" Margin="16,0,8,16" Padding="0" SelectionChanged="TabChanged">
       <TabControl.PageTransition>
-        <app:PageMove />
+        <CrossFade Duration="0:0:0.2" />
       </TabControl.PageTransition>
       <TabItem Header="Setup" FontSize="14">
         <DockPanel>

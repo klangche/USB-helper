@@ -268,7 +268,6 @@ public partial class DesignShell : UserControl
         {
             ExportHost.IsVisible = true; // the pictures show the page itself, also in a locked build
         }
-        SetWay(Tabs.Items.IndexOf(item));
         Tabs.SelectedItem = item;
         if (about)
         {
@@ -311,15 +310,7 @@ public partial class DesignShell : UserControl
         if (!MotionPolicy.Reduced)
         {
             Header.Animate();
-        }
-    }
-
-    // Which way the pages move on the next change.
-    private void SetWay(int target)
-    {
-        if (Tabs.PageTransition is PageMove move)
-        {
-            move.Down = target > Tabs.SelectedIndex;
+            Tabs.PageTransition = new CrossFade(TimeSpan.FromSeconds(0.2) * MotionPolicy.Slowdown);
         }
     }
 
@@ -345,7 +336,6 @@ public partial class DesignShell : UserControl
             ShowPro();
             return;
         }
-        SetWay(target);
         Tabs.SelectedIndex = target;
     }
 
@@ -386,7 +376,6 @@ public partial class DesignShell : UserControl
             }
             else
             {
-                SetWay(0);
                 Tabs.SelectedIndex = 0;
             }
         };
