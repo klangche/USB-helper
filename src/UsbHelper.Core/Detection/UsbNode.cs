@@ -81,6 +81,9 @@ public sealed record UsbNode(string Id, UsbNodeKind Kind, string Name, IReadOnly
     /// <summary>Which way an audio device's sound goes; null for other devices and when its descriptors could not be read.</summary>
     public AudioDirections? Audio { get; init; }
 
+    /// <summary>True for a device whose interfaces are all HID (<see cref="UsbDeviceKinds.HidOnly"/>); null otherwise.</summary>
+    public bool? HidOnly { get; init; }
+
     /// <summary>
     /// True when the user selected <see cref="DeviceKind"/> by hand (#276), so the operating system did not report it; it is
     /// judged the same way and lasts until the app closes.

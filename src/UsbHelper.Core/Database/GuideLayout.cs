@@ -29,6 +29,8 @@ internal static class GuideLayout
         ["usb3"] = ("bus", "usb3"),
         ["cameras"] = ("devices", "camera"),
         ["audio"] = ("devices", "audio"),
+        ["microphone"] = ("devices", "microphone"),
+        ["speaker"] = ("devices", "speaker"),
     };
 
     /// <summary>True when the file uses the readable layout: it states <c>limits</c> or <c>counts</c>.</summary>
@@ -182,7 +184,7 @@ internal static class GuideLayout
                 }
                 else
                 {
-                    error(value, $"{where}: unknown field '{key}'. A limit has recommended, max, quote and source, and the scopes usb2, usb3, cameras, audio and 'on <os>' or 'on <os>/<chip>'.");
+                    error(value, $"{where}: unknown field '{key}'. A limit has recommended, max, quote and source, and the scopes usb2, usb3, cameras, audio, microphone, speaker and 'on <os>' or 'on <os>/<chip>'.");
                 }
             }
             if (rule.ContainsKey("recommended") || rule.ContainsKey("max"))

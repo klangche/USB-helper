@@ -15,7 +15,7 @@ namespace UsbHelper.App;
 /// for this kind of device and the philosophy's general one, under the tier they allow. With
 /// <see cref="Tier"/> unset it draws only the ruler's numbers and the lines' icons, over the tree's first lines.
 /// </summary>
-/// <summary>One limit line on the ruler: the tier it allows, whether that is a max rather than a recommendation (said on hover), and its tag (C camera, A audio, M both) or null for every device.</summary>
+/// <summary>One limit line on the ruler: the tier it allows, whether that is a max rather than a recommendation (said on hover), and its tag (<see cref="KindGlyphs.ForTag"/>) or null for every device.</summary>
 public sealed record RulerLine(long Tier, bool IsMax, string? Tag);
 
 public sealed class TierBar : Control
@@ -133,8 +133,8 @@ public sealed class TierBar : Control
             .Select(column => (Tier: column.Key, Icons: (IReadOnlyList<(KindGlyph, RulerLine)>)[.. column.DistinctBy(icon => icon.Glyph).OrderBy(icon => icon.Glyph == KindGlyph.Stop)]))
             .Select(column => (column.Tier, column.Icons, column.Icons.Count))];
 
-    // One hover spot per icon and per number with a line (owner 2026-12-25): each says only its own line, and the hint goes
-    // away as soon as the pointer is on something else. The rest of the header says nothing.
+    // One hover spot per icon and per number with a line (owner 2026-12-25): an icon names only itself, also on a line it
+    // shares (owner 2026-12-30), the number all the lines under it. The hint goes away as soon as the pointer is on something else. The rest of the header says nothing.
     private readonly List<(Border Spot, long Tier, int Row)> spots = [];
 
     private void PlaceSpots()
@@ -148,19 +148,19 @@ public sealed class TierBar : Control
         spots.Clear();
         foreach (var column in Columns())
         {
-            Spot(column.Tier, -1, column.Icons.Select(icon => icon.Line).Distinct());
+            Spot(column.Tier, -1, column.Icons.Select(icon => icon.Line).Distinct().Select(line => Describe(line)));
             for (var i = 0; i < column.Count; i++)
             {
-                Spot(column.Tier, i, [column.Icons[i].Line]);
+                Spot(column.Tier, i, [Describe(column.Icons[i].Line, column.Icons[i].Glyph)]);
             }
         }
         InvalidateArrange();
     }
 
-    private void Spot(long tier, int row, IEnumerable<RulerLine> lines)
+    private void Spot(long tier, int row, IEnumerable<string> hints)
     {
         var spot = new Border { Background = Brushes.Transparent };
-        ToolTip.SetTip(spot, string.Join(Environment.NewLine, lines.Select(Describe)));
+        ToolTip.SetTip(spot, string.Join(Environment.NewLine, hints));
         // Beside the ruler, so the hint never lies on the next icon or the rows under it.
         ToolTip.SetPlacement(spot, PlacementMode.Left);
         VisualChildren.Add(spot);
@@ -185,14 +185,15 @@ public sealed class TierBar : Control
         {
             return;
         }
-        Avalonia.Automation.AutomationProperties.SetName(this, string.Join(Environment.NewLine, (Lines ?? []).Select(Describe)));
+        Avalonia.Automation.AutomationProperties.SetName(this, string.Join(Environment.NewLine, (Lines ?? []).Select(line => Describe(line))));
         PlaceSpots();
     }
 
-    private static string Describe(RulerLine line) => line.Tag == null
+    // The line in words, for all its devices or for the one icon hovered.
+    private static string Describe(RulerLine line, KindGlyph? only = null) => line.Tag == null
         ? string.Format(System.Globalization.CultureInfo.CurrentCulture, line.IsMax ? Strings.RulerGeneralMax : Strings.RulerGeneralRecommended, line.Tier)
         : string.Format(System.Globalization.CultureInfo.CurrentCulture, line.IsMax ? Strings.RulerMaxLine : Strings.RulerRecommendedLine,
-            KindGlyphs.Words(KindGlyphs.ForTag(line.Tag)), line.Tier);
+            KindGlyphs.Words(only is { } glyph ? [glyph] : KindGlyphs.ForTag(line.Tag)), line.Tier);
 
     // Orange is a camera's or audio's line; the general one is dark grey, on a dark card light grey.
     private IBrush Ink(RulerLine line) => new SolidColorBrush(Color.Parse(

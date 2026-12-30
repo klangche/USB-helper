@@ -22,8 +22,18 @@ public class RulerLinesTests
         [new RulerLine(5, false, null), new RulerLine(3, false, "C"), new RulerLine(4, true, "A")],
         NodeViewModel.RulerLines(kind => kind switch
         {
-            UsbDeviceKind.Camera => (3, 4),
-            UsbDeviceKind.Audio => (null, 4),
+            KindGlyph.Camera => (3, 4),
+            KindGlyph.Microphone or KindGlyph.Speaker => (null, 4),
             _ => (5, 6),
+        }));
+
+    [Fact]
+    public void MicrophoneAndSpeakerCanHaveTheirOwnLines() => Assert.Equal(
+        [new RulerLine(3, true, "CI"), new RulerLine(4, true, "O")],
+        NodeViewModel.RulerLines(kind => kind switch
+        {
+            KindGlyph.Camera or KindGlyph.Microphone => (null, 3),
+            KindGlyph.Speaker => (null, 4),
+            _ => (null, null),
         }));
 }

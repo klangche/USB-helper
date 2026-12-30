@@ -225,7 +225,7 @@
                       <TextBlock Text="{x:Static res:Strings.WizardMeasure}" />
                       <ComboBox ItemsSource="{Binding $parent[app:PhilosophyWizardWindow].((vm:PhilosophyWizardViewModel)DataContext).AllCounts}" SelectedItem="{Binding Measure}" />
                       <TextBlock Text="{x:Static res:Strings.WizardDevices}" />
-                      <ComboBox ItemsSource="{Binding DeviceChoices}" SelectedValueBinding="{Binding Value, x:DataType=vm:WizardChoice}"
+                      <ComboBox ItemsSource="{x:Static vm:WizardChoices.Devices}" SelectedValueBinding="{Binding Value, x:DataType=vm:WizardChoice}"
                                 DisplayMemberBinding="{Binding Label, x:DataType=vm:WizardChoice}" SelectedValue="{Binding Devices}" />
                       <TextBlock Text="{x:Static res:Strings.WizardBus}" />
                       <ComboBox ItemsSource="{x:Static vm:WizardChoices.Buses}" SelectedValueBinding="{Binding Value, x:DataType=vm:WizardChoice}"

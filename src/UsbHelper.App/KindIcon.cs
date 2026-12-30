@@ -73,12 +73,19 @@ public static class KindGlyphs
         return glyphs;
     }
 
-    /// <summary>The icons over a limit line tagged C (camera), A (audio) or M (both); none for other tags.</summary>
+    /// <summary>
+    /// The icons over a limit line tagged C (camera), A (audio), M (camera and audio), I (microphone), O (speaker), CI or CO;
+    /// none for other tags.
+    /// </summary>
     public static IReadOnlyList<KindGlyph> ForTag(string? tag) => tag switch
     {
         "C" => [KindGlyph.Camera],
         "A" => [KindGlyph.Microphone, KindGlyph.Speaker],
         "M" => [KindGlyph.Camera, KindGlyph.Microphone, KindGlyph.Speaker],
+        "I" => [KindGlyph.Microphone],
+        "O" => [KindGlyph.Speaker],
+        "CI" => [KindGlyph.Camera, KindGlyph.Microphone],
+        "CO" => [KindGlyph.Camera, KindGlyph.Speaker],
         _ => [],
     };
 

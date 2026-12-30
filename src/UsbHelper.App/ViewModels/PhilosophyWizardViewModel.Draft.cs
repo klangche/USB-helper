@@ -525,8 +525,7 @@ public sealed partial class PhilosophyWizardViewModel
         foreach (var limit in (draft.Limits ?? []).OfType<WizardDraftLimit>().Where(limit => !string.IsNullOrWhiteSpace(limit.Measure)))
         {
             var answer = limit.Special ? wizard.Ordered(new WizardLimit(limit.Measure!.Trim())) : wizard.Limit(limit.Measure!.Trim());
-            (answer.Bus, answer.On) = (limit.Bus ?? "", limit.On ?? "");
-            answer.Load(limit.Devices ?? "");
+            (answer.Bus, answer.Devices, answer.On) = (limit.Bus ?? "", limit.Devices ?? "", limit.On ?? "");
             (answer.Recommended, answer.Max, answer.Quote, answer.Source) = (limit.Recommended ?? "", limit.Max ?? "", limit.Quote ?? "", limit.Source ?? "");
             if (limit.Special)
             {

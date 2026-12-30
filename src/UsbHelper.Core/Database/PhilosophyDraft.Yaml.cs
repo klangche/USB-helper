@@ -28,7 +28,7 @@ public sealed partial class PhilosophyDraft
     private const int Width = 100;
 
     // A scope key inside a limit, by rule field (#386): the readable layout's names.
-    private static readonly Dictionary<string, string> DeviceScopes = new() { ["camera"] = "cameras", ["audio"] = "audio" };
+    private static readonly Dictionary<string, string> DeviceScopes = new() { ["camera"] = "cameras", ["audio"] = "audio", ["microphone"] = "microphone", ["speaker"] = "speaker" };
 
     /// <param name="standard">base.yaml's standard counts (<see cref="HardwareDatabase.StandardCounts"/>): a count that is
     /// one of them is written as <c>counts: chain</c>, any other as an own count under <c>measures</c>.</param>
@@ -51,10 +51,13 @@ public sealed partial class PhilosophyDraft
         {
             w.Key(0, "operating systems", string.Join(", ", OperatingSystems), "what it covers: a platform or platform/chip; left out = all");
         }
-        if (Requires.Count > 0)
+        // A microphone or speaker limit is new: saying so makes an older app list the philosophy as needing a newer one.
+        var directions = GuideReaderV4.AudioDirectionKinds.Where(kind => Rules.Any(rule => rule.Devices.Contains(kind)));
+        string[] requires = [.. Requires.Except(GuideReaderV4.AudioDirectionKinds), .. directions];
+        if (requires.Length > 0)
         {
             w.Key(0, "requires", null, "what this philosophy needs from the app");
-            foreach (var each in Requires)
+            foreach (var each in requires)
             {
                 w.Item(2, each);
             }
@@ -303,6 +306,8 @@ public sealed partial class PhilosophyDraft
                 "usb3" => "only on USB 3",
                 "cameras" => "for cameras",
                 "audio" => "for audio",
+                "microphone" => "for microphones",
+                "speaker" => "for speakers",
                 _ => $"{next[3..]} only",
             };
             w.Key(indent, next, null, comment);

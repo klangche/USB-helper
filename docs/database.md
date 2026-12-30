@@ -138,7 +138,7 @@ limits:  # the numbers, for every device unless a scope below says otherwise
   `cable_length`.
 - `limits`: per count, `recommended` and/or `max` (empty = not stated, a number = the limit, `none` = deliberately no
   limit), `source` and `quote`. Inside a count, a scope gives the limits for part of the paths: `usb2:`, `usb3:`,
-  `cameras:`, `audio:`, `on <os>:` or `on <os>/<chip>:`, each with its own `recommended`, `max`, `source` and `quote`.
+  `cameras:`, `audio:`, `microphone:`, `speaker:`, `on <os>:` or `on <os>/<chip>:`, each with its own `recommended`, `max`, `source` and `quote`.
   A scope narrows the one it sits in, so `cameras:` inside `on windows/arm:` is cameras on Windows on ARM; a scope
   inside one of the same kind (a bus in a bus, a device in a device, a platform in a platform) is an error. A limit's
   own numbers become its first rule, then each scope in the order written. A limit or scope with neither
@@ -156,7 +156,9 @@ limits:  # the numbers, for every device unless a scope below says otherwise
 
 - `base.yaml` lists the **path elements** once, each with `found_by` (how the app finds it): `root_hub`,
   `computer_hub`, `hub`, `marked_hub`, `cable_length`, `usb4_router` (read on macOS, #332) and `device`. It also lists the
-  **device kinds** by USB class: `camera` (14, 0x0E), `audio` (1) and `hid` (3).
+  **device kinds** by USB class: `camera` (14, 0x0E), `audio` (1) and `hid` (3). A philosophy can also name `microphone` and
+  `speaker`, the two directions of an audio device as its descriptors say (`audio` covers both, and is all that applies
+  when the direction is not said); it then lists them under `requires`. `hid` is a device with only HID interfaces.
 - Platform chips and computer files have `computer_hubs` instead of `built_in_hub_levels`: the computer's own hubs
   that the operating system does not show. It is a number, `null` (unknown) or one per bus, `{ usb2: 1, usb3: 1 }`.
 - A guide has:

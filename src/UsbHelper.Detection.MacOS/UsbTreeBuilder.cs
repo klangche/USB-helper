@@ -268,6 +268,7 @@ internal static class UsbTreeBuilder
             LinkSpeed = LinkSpeed(entry.GetNumber("Device Speed")),
             Problem = entry.Error == null ? null : $"Could not read the device: {entry.Error}",
             DeviceKind = isHub ? null : UsbDeviceKinds.FromInterfaceClasses(InterfaceClasses(entry)),
+            HidOnly = isHub ? null : UsbDeviceKinds.HidOnly(InterfaceClasses(entry)),
             Audio = !isHub && entry.Properties.GetValueOrDefault(RegistryEntry.ConfigurationKey) is byte[] configuration
                 ? UsbAudioDescriptors.Directions(configuration) : null,
         };

@@ -174,6 +174,7 @@ internal static class UsbTreeBuilder
             ProductId = (ushort?)Hex(path, "idProduct"),
             LinkSpeed = Speed(path),
             DeviceKind = isHub ? null : UsbDeviceKinds.FromInterfaceClasses(InterfaceClasses(path)),
+            HidOnly = isHub ? null : UsbDeviceKinds.HidOnly(InterfaceClasses(path)),
             Audio = isHub ? null : Audio(path),
         };
         return reported == null ? DeviceNames.FromList(node) : node;

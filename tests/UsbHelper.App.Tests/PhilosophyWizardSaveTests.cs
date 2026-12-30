@@ -147,15 +147,23 @@ public class PhilosophyWizardSaveTests
     }
 
     [Fact]
-    public void HidIsOnlyOfferedWhereACaseAlreadyHasIt()
+    public void MicrophoneAndSpeakerLimitsSayTheyNeedANewerApp()
     {
-        var wizard = new PhilosophyWizardViewModel(Database);
+        var wizard = new PhilosophyWizardViewModel(Database) { IsManufacturer = false, Name = "Split", Tiers = true };
+        wizard.Limit("tiers").Max = "6";
         wizard.AddSpecialCommand.Execute(null);
-        Assert.DoesNotContain(wizard.SpecialCases[0].DeviceChoices, choice => choice.Value == "hid");
+        (wizard.SpecialCases[0].Measure, wizard.SpecialCases[0].Devices, wizard.SpecialCases[0].Max) = ("tiers", "microphone", "4");
+        wizard.AddSpecialCommand.Execute(null);
+        (wizard.SpecialCases[1].Measure, wizard.SpecialCases[1].Devices, wizard.SpecialCases[1].Max) = ("tiers", "speaker", "5");
+        (wizard.SignBy, wizard.SignDate) = ("Me", "2026-12-30");
 
-        wizard.SpecialCases[0].Load("hid");
-        Assert.Equal("hid", wizard.SpecialCases[0].Devices);
-        Assert.Contains(wizard.SpecialCases[0].DeviceChoices, choice => choice.Value == "hid");
+        wizard.GoTo("review");
+        Assert.Empty(wizard.Problems.Select(problem => problem.Text));
+        var loaded = CustomGuide.LoadV4(Database, new Dictionary<string, string> { [wizard.FileName!] = wizard.Yaml });
+        Assert.Empty(loaded.Unsupported);
+        Assert.Contains(loaded.Rules, rule => rule.Max == 4 && rule.Devices.SequenceEqual(["microphone"]));
+        Assert.Contains(loaded.Rules, rule => rule.Max == 5 && rule.Devices.SequenceEqual(["speaker"]));
+        Assert.Equal(["microphone", "speaker"], PhilosophyDraft.From(loaded).Requires);
     }
 
     [Fact]
