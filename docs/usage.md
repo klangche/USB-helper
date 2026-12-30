@@ -522,8 +522,8 @@ current question, under a bar that counts only the required questions.
    to accept, and what to assume when they are unknown. **Active cables**,
    asked only when a count converts a cable's length: the metres per tier on
    USB 2 and USB 3.
-6. **Special cases:** the same limit and quote questions for cameras, audio or
-   HID, one bus, or one system or chip.
+6. **Special cases:** the same limit and quote questions for cameras or audio,
+   one bus, or one system or chip.
 7. **Cables:** notes per cable type and bus, and approved cable models. They
    are notes only and never change a result.
 8. **Needs a newer app:** shown only when the file you opened lists it.

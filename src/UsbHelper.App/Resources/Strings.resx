@@ -1858,7 +1858,7 @@ This version keeps running.</value>
     <value>Special cases</value>
   </data>
   <data name="WizardQuestionSpecial" xml:space="preserve">
-    <value>Limits for cameras, audio, HID, one bus or one system</value>
+    <value>Limits for cameras, audio, one bus or one system</value>
   </data>
   <data name="WizardAddSpecial" xml:space="preserve">
     <value>Add a special case</value>

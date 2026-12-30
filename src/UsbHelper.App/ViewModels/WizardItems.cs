@@ -185,6 +185,16 @@ public sealed class WizardLimit(string measure) : WizardItem
     /// <summary>The short name of the source the quote is from.</summary>
     public string Source { get => source; set => Set(ref source, value); }
 
+    /// <summary>The device kinds offered for this case; set once, so a choice never changes the list under the drop-down.</summary>
+    public IReadOnlyList<WizardChoice> DeviceChoices { get; private set; } = WizardChoices.Devices;
+
+    /// <summary>Takes the device kinds of a loaded file or draft, keeping HID selectable where it already stands.</summary>
+    public void Load(string kinds)
+    {
+        DeviceChoices = kinds.Trim() == "hid" ? WizardChoices.DevicesWithHid : WizardChoices.Devices;
+        Devices = kinds;
+    }
+
     /// <summary>The count's own numbers: no bus, device kinds or systems.</summary>
     public bool IsPlain => Bus.Trim().Length == 0 && Devices.Trim().Length == 0 && On.Trim().Length == 0;
 
@@ -197,16 +207,20 @@ public sealed class WizardLimit(string measure) : WizardItem
     private static bool Valid(string value) => value.Trim() == "none" || Whole(value) != null;
 
     /// <summary>A loaded rule's answers.</summary>
-    public static WizardLimit From(GuideRule rule) => new(rule.Measure)
+    public static WizardLimit From(GuideRule rule)
     {
-        Bus = rule.Bus ?? "",
-        Devices = string.Join(", ", rule.Devices),
-        On = string.Join(", ", rule.On),
-        Recommended = rule.RecommendedNone ? "none" : rule.Recommended?.ToString(CultureInfo.InvariantCulture) ?? "",
-        Max = rule.MaxNone ? "none" : rule.Max?.ToString(CultureInfo.InvariantCulture) ?? "",
-        Quote = rule.Quote ?? "",
-        Source = rule.Source ?? "",
-    };
+        var limit = new WizardLimit(rule.Measure)
+        {
+            Bus = rule.Bus ?? "",
+            On = string.Join(", ", rule.On),
+            Recommended = rule.RecommendedNone ? "none" : rule.Recommended?.ToString(CultureInfo.InvariantCulture) ?? "",
+            Max = rule.MaxNone ? "none" : rule.Max?.ToString(CultureInfo.InvariantCulture) ?? "",
+            Quote = rule.Quote ?? "",
+            Source = rule.Source ?? "",
+        };
+        limit.Load(string.Join(", ", rule.Devices));
+        return limit;
+    }
 
     /// <summary>As a rule of the file; a number that is not one is left out, and the review says so.</summary>
     public GuideRule ToRule() => new(Measure.Trim(), WizardSource.Text(Bus), Split(Devices), Split(On),
