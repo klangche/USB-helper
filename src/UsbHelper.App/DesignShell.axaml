@@ -284,7 +284,8 @@
         <app:LogView DataContext="{Binding Log}" />
       </TabItem>
       <TabItem Header="USB standards" FontSize="14">
-        <app:StandardsView />
+        <!-- The page runs to the card's top and bottom edges; it keeps its own room there. -->
+        <app:StandardsView Margin="0,-24" />
       </TabItem>
       <TabItem Header="Export" FontSize="14">
         <!-- Starts at the left like every other page; at most 800 wide. It scrolls when the window is low. -->
