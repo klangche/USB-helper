@@ -16,7 +16,7 @@ jobs:
     if: github.event.pull_request.merged == true && !startsWith(github.event.pull_request.title, 'Post-merge:')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.base.ref }}
       - name: Add to the rolling follow-up issue

@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     if: github.actor != 'github-actions[bot]'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: gate
@@ -33,7 +33,7 @@ jobs:
           [ "${GITHUB_REF_NAME}" = "$integration" ] || exit 0
           echo "run=true" >> "$GITHUB_OUTPUT"
       - if: steps.gate.outputs.run == 'true' && hashFiles('scripts/controlroom.py') == ''
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: klangche/Controlroom
           ref: main

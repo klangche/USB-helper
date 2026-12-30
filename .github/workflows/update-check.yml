@@ -21,7 +21,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: gate
         run: |
           [ -f .controlroom.lock ] || exit 0
@@ -31,7 +31,7 @@ jobs:
           if [ "${{ github.event_name }}" = pull_request ] && { [ "${{ github.base_ref }}" != "$release" ] || [ "$integration" = "$release" ]; }; then exit 0; fi
           echo "run=true" >> "$GITHUB_OUTPUT"
       - if: steps.gate.outputs.run == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: klangche/Control-Room
           ref: main
