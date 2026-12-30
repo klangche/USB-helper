@@ -189,6 +189,14 @@ public partial class SettingsWindow : InAppDialog
 
     private Task<bool> Crop(LogoCropViewModel crop) => new LogoCropWindow { DataContext = crop }.ShowDialog<bool>(this);
 
+    private void SignInWithGitHub(object? sender, RoutedEventArgs e)
+    {
+        if (ProPanel.DataContext is UnlockViewModel unlock)
+        {
+            _ = ProSignInWindow.Open(this, unlock);
+        }
+    }
+
     private void RemoveLogo(object? sender, RoutedEventArgs e) => Settings.RemoveLogo();
 
     // The theme logo offers (#340): each button's data context is its theme's offer.

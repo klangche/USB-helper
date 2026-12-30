@@ -26,7 +26,10 @@ public sealed class GitHubProTests
         public Task<DeviceSignIn?> StartAsync(CancellationToken cancel) => Task.FromResult<DeviceSignIn?>(
             new DeviceSignIn("AB12-CD34", new Uri("https://github.com/login/device"), "d", TimeSpan.Zero, TimeSpan.FromMinutes(1)));
 
-        public Task<ProGrant?> FinishAsync(DeviceSignIn signIn, CancellationToken cancel) => Task.FromResult(grant);
+        /// <summary>Set to hold the sign-in open, as while the person is at GitHub.</summary>
+        public TaskCompletionSource<ProGrant?>? Approval { get; init; }
+
+        public Task<ProGrant?> FinishAsync(DeviceSignIn signIn, CancellationToken cancel) => Approval?.Task ?? Task.FromResult(grant);
 
         public Task<IReadOnlyList<string>?> RetiredAsync(CancellationToken cancel) => Task.FromResult(retired);
     }
@@ -52,11 +55,37 @@ public sealed class GitHubProTests
 
         await model.SignInAsync();
 
-        Assert.Equal("https://github.com/login/device", opened?.ToString());
+        Assert.Null(opened); // the person opens GitHub, after seeing the code
+        Assert.False(model.IsWaiting);
         Assert.True(model.FeaturesUnlocked);
         Assert.False(model.CanSignIn);
         Assert.False(settings.OfferBetas);
         Assert.True(Entitlements(settings).IsUnlocked(Feature.Pro)); // offline at the next start
+    }
+
+    [Fact]
+    public async Task TheCodeShowsFirstAndGitHubOpensWhenAsked()
+    {
+        var server = new FakeServer(grant: null) { Approval = new TaskCompletionSource<ProGrant?>() };
+        var model = new UnlockViewModel(Entitlements(new SettingsViewModel())) { Server = server };
+        Uri? opened = null;
+        model.OpenLink = page => opened = page;
+
+        var signingIn = model.SignInAsync();
+
+        Assert.True(model.IsWaiting);
+        Assert.NotNull(model.UserCode);
+        Assert.True(model.IsWaiting);
+        Assert.Null(opened);
+        model.OpenGitHubCommand.Execute(null);
+        Assert.Equal("https://github.com/login/device", opened?.ToString());
+
+        model.CancelSignInCommand.Execute(null);
+        Assert.False(model.IsWaiting);
+        Assert.False(model.IsWaiting);
+        server.Approval.SetCanceled();
+        await signingIn;
+        Assert.Null(model.Message);
     }
 
     [Fact]
@@ -88,6 +117,10 @@ public sealed class GitHubProTests
         Assert.False(entitlements.IsUnlocked(Feature.Pro));
         Assert.False(Entitlements(settings).IsUnlocked(Feature.Pro));
         Assert.Equal(UnlockResult.NoMatch, entitlements.Unlock(email, typed.Insert(10, " "))); // retyped differently
+
+        // Unblocked: the next start finds the list without it, and the saved code unlocks again.
+        await new UnlockViewModel(entitlements) { Server = new FakeServer(null, []) }.CheckRetiredAsync();
+        Assert.True(entitlements.IsUnlocked(Feature.Pro));
     }
 
     [Fact]

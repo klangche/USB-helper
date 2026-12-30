@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Threading;
+using UsbHelper.App.ViewModels;
+using UsbHelper.Core.Detection;
 
 namespace UsbHelper.App.Tests;
 
@@ -26,6 +28,30 @@ public class SideMenuTests
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
             Assert.All(Enumerable.Range(0, 6), page => Assert.True(nav.ContainerFromIndex(page)!.IsEffectivelyVisible));
+            window.Close();
+        }, CancellationToken.None);
+    }
+
+    // A locked build still pictures the Export page for screenshots, while the side menu leads to Pro in Settings.
+    [Fact]
+    public async Task LockedExportIsPicturedButTheMenuLeadsToPro()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
+        await session.Dispatch(() =>
+        {
+            var viewModel = new MainViewModel(new ComputerIdentity(null, null));
+            var shell = new DesignShell { DataContext = viewModel };
+            var window = new Window { Content = shell, Width = 1200, Height = 800 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(viewModel.Unlock.FeaturesUnlocked);
+            var nav = shell.FindControl<ListBox>("Nav")!;
+            nav.SelectedIndex = 4;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(5, nav.SelectedIndex);
+            Assert.True(shell.ShowTab("Export"));
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(shell.FindControl<ContentControl>("ExportHost")!.IsEffectivelyVisible);
             window.Close();
         }, CancellationToken.None);
     }

@@ -13,6 +13,7 @@ public sealed class UnlockViewModel : ObservableObject
     private IStorePro? store;
     private IProServer? server;
     private CancellationTokenSource? signingIn;
+    private DeviceSignIn? waiting;
     private string email = "";
     private string code = "";
     private string? message;
@@ -23,7 +24,14 @@ public sealed class UnlockViewModel : ObservableObject
         UnlockCommand = new RelayCommand(Unlock);
         RemoveCommand = new RelayCommand(Remove);
         GetStoreProCommand = new RelayCommand(() => _ = GetStoreProAsync());
-        SignInCommand = new RelayCommand(() => _ = SignInAsync());
+        OpenGitHubCommand = new RelayCommand(() =>
+        {
+            if (waiting != null)
+            {
+                OpenLink(waiting.Page);
+            }
+        });
+        CancelSignInCommand = new RelayCommand(CancelSignIn);
         CreateAccountCommand = new RelayCommand(() => OpenLink(new Uri("https://github.com/signup")));
         message = ShownMessage();
     }
@@ -63,22 +71,37 @@ public sealed class UnlockViewModel : ObservableObject
 
     public RelayCommand GetStoreProCommand { get; }
 
-    public RelayCommand SignInCommand { get; }
-
     /// <summary>"Create a GitHub account".</summary>
     public RelayCommand CreateAccountCommand { get; }
+
+    /// <summary>The code to type at GitHub while a sign-in waits for it; null otherwise.</summary>
+    public string? UserCode => waiting?.UserCode;
+
+    public bool IsWaiting => waiting != null;
+
+    /// <summary>Opens GitHub's code page; the person chooses when, after seeing the code.</summary>
+    public RelayCommand OpenGitHubCommand { get; }
+
+    public RelayCommand CancelSignInCommand { get; }
+
+    private void Waiting(DeviceSignIn? signIn)
+    {
+        waiting = signIn;
+        OnPropertyChanged(nameof(UserCode));
+        OnPropertyChanged(nameof(IsWaiting));
+    }
 
     /// <summary>Opens a web page; set at start.</summary>
     public Action<Uri> OpenLink { get; set; } = _ => { };
 
-    /// <summary>Signs in with GitHub: shows the code to type, opens the page and unlocks with the code the server signs.</summary>
+    /// <summary>Signs in with GitHub: shows the code to type and unlocks with the code the server signs.</summary>
     public async Task SignInAsync()
     {
         if (!CanSignIn)
         {
             return;
         }
-        signingIn?.Cancel();
+        CancelSignIn();
         var cancel = signingIn = new CancellationTokenSource();
         try
         {
@@ -88,8 +111,12 @@ public sealed class UnlockViewModel : ObservableObject
                 Message = Strings.UnlockSignInFailed;
                 return;
             }
-            Message = string.Format(CultureInfo.CurrentCulture, Strings.UnlockTypeAtGitHub, signIn.UserCode, signIn.Page);
-            OpenLink(signIn.Page);
+            if (signingIn != cancel)
+            {
+                return;
+            }
+            Message = null;
+            Waiting(signIn);
             var grant = await server.FinishAsync(signIn, cancel.Token);
             if (grant == null || entitlements.Unlock(grant.Email, grant.Code) != UnlockResult.Unlocked)
             {
@@ -112,14 +139,15 @@ public sealed class UnlockViewModel : ObservableObject
             if (signingIn == cancel)
             {
                 signingIn = null;
+                Waiting(null);
             }
         }
     }
 
-    /// <summary>At start, in the background: locks a code the maintainer has retired. Offline, the saved list holds.</summary>
+    /// <summary>At start, in the background: locks a code the maintainer has retired, and unlocks one no longer retired. Offline, the saved list holds.</summary>
     public async Task CheckRetiredAsync()
     {
-        if (server != null && entitlements.LicensedTo != null && await server.RetiredAsync(CancellationToken.None) is { } retired)
+        if (server != null && entitlements.ChecksRetired && await server.RetiredAsync(CancellationToken.None) is { } retired)
         {
             entitlements.Retire(retired);
             Message = ShownMessage();
@@ -224,10 +252,11 @@ public sealed class UnlockViewModel : ObservableObject
         }
     }
 
-    private void CancelSignIn()
+    internal void CancelSignIn()
     {
         signingIn?.Cancel();
         signingIn = null;
+        Waiting(null);
     }
 
     private void Unlock()

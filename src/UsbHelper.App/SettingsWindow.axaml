@@ -121,7 +121,7 @@
         <StackPanel Spacing="6" IsVisible="{Binding CanSignIn}">
           <TextBlock Text="{x:Static res:Strings.UnlockWhyGitHub}" TextWrapping="Wrap" />
           <HyperlinkButton Content="{x:Static res:Strings.UnlockCreateAccount}" Command="{Binding CreateAccountCommand}" Padding="0" />
-          <Button Content="{x:Static res:Strings.UnlockSignIn}" Command="{Binding SignInCommand}" />
+          <Button Content="{x:Static res:Strings.UnlockSignIn}" Click="SignInWithGitHub" />
         </StackPanel>
         <TextBlock Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
       </StackPanel>
