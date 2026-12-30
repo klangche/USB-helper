@@ -783,7 +783,7 @@ muted and says **Pro**; clicking it leads there.
 
 - **Store version:** **Get USB-Helper Pro (free)** opens Microsoft's own purchase
   window.
-- **Other versions:** **Sign in with GitHub**. a popup shows the steps and a one-time code; **Copy
+- **Other versions:** **Sign in with GitHub**. A popup shows the steps and a one-time code; **Copy
   code and open GitHub** takes you to github.com/login/device, where you paste
   it and approve USB-Helper. Pro then unlocks and keeps working offline. It does not switch on beta updates; tick **Offer beta versions** for
   that. The [privacy policy](../PRIVACY.md) says what is saved and how to have
