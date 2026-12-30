@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using UsbHelper.Core.Diagnostics;
 
 namespace UsbHelper.App.Platform;
 
@@ -200,6 +201,7 @@ public static partial class DiagnosticsDump
         text = InstanceSerial().Replace(Serial().Replace(text, "$1\"<removed>\""), "$1<removed>");
         text = NamedProperty().Replace(IdProperty().Replace(text, "$1\"<removed>\""), "$1\"<removed>\"");
         text = KernelSerial().Replace(UserFolder().Replace(Ids().Replace(text, "$1\"<removed>\""), "$1<user>"), "$1<removed>");
+        text = NameValue().Replace(text, match => match.Groups[1].Value + PersonalData.DeviceName(match.Groups[2].Value));
         return HardwareAddress().Replace(text, "<mac>");
     }
 
@@ -212,6 +214,10 @@ public static partial class DiagnosticsDump
     // A Windows device property as ConvertTo-Json writes it: the name is in "KeyName", the value in "Data".
     [GeneratedRegex(@"(""KeyName"":\s*""[^""\n]*(?:serial|containerid|uniqueid|uuid)[^""\n]*"",\s*""Data"":\s*)""[^""\n]*""", RegexOptions.IgnoreCase)]
     private static partial Regex NamedProperty();
+
+    // Names a person can give a device: system_profiler's, Windows' (also as a property's "Data") and Linux's "product=".
+    [GeneratedRegex(@"(""(?:_name|device_name_key|coreaudio_device_name|FriendlyName|DeviceName)""\s*:\s*""|""KeyName"":\s*""[^""\n]*(?:FriendlyName|DeviceDesc)"",\s*""Data"":\s*""|^(?:product|device_name|name)=)([^""\r\n]*)", RegexOptions.Multiline)]
+    private static partial Regex NameValue();
 
     // Hardware and provisioning ids ("platform_UUID", "Hardware UUID", "provisioning_UDID").
     [GeneratedRegex(@"((?:platform_UUID|hardware[ _]UUID|provisioning_UDID|Provisioning UDID)[^=:\n]*[""']?\s*[=:]\s*)""[^""\n]*""", RegexOptions.IgnoreCase)]

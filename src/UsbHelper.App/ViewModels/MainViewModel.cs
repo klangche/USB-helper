@@ -426,7 +426,7 @@ public sealed class MainViewModel : ObservableObject
         };
         LogCompanyAndLicence();
         Unlock = new UnlockViewModel(entitlements) { Did = UserDid };
-        Log = new LogViewModel(this.log) { Did = UserDid };
+        Log = new LogViewModel(this.log) { Did = UserDid, Clean = LogForFile };
         this.readMonitors = readMonitors ?? (() => null);
         this.identity = identity;
         SetIdentity(identity);
@@ -1867,25 +1867,41 @@ public sealed class MainViewModel : ObservableObject
             // (DiagnosticsDump: serial numbers and user names are already out); null when it could not be read.
             ["diagnostics"] = (diagnostics ?? viewedDiagnostics) is { } dump ? System.Text.Json.Nodes.JsonNode.Parse(dump) : null,
         };
-        var json = Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(report, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+        // Apple devices' names last, over every text in the file, so one phone has one number throughout.
+        var file = System.Text.Json.JsonSerializer.SerializeToNode(report)!;
+        WithoutNames(file, new Dictionary<string, int>(StringComparer.Ordinal));
+        var json = Encoding.UTF8.GetBytes(file.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
         output.Write(ReportFileKey == null ? json : ReportSeal.Seal(json, ReportFileKey));
     }
 
-    // The licence email is in the PDF only (owner 2026-12-17): an exported log leaves it out.
-    private string WithoutEmail(string text) =>
-        Entitlements.LicensedTo is { Length: > 0 } email ? text.Replace(email.Trim(), "(left out)", StringComparison.OrdinalIgnoreCase) : text;
+    // A log saved as text, from the log page or the export.
+    private string LogForFile(string text) => PersonalData.AppleNames(WithoutPersonalData(text), new Dictionary<string, int>());
+
+    private static void WithoutNames(System.Text.Json.Nodes.JsonNode node, Dictionary<string, int> people)
+    {
+        IEnumerable<(Action<string> Set, System.Text.Json.Nodes.JsonNode? Value)> children = node switch
+        {
+            System.Text.Json.Nodes.JsonObject map => map.ToList().Select(pair => ((Action<string>)(text => map[pair.Key] = text), pair.Value)),
+            System.Text.Json.Nodes.JsonArray list => list.ToList().Select((value, i) => ((Action<string>)(text => list[i] = text), value)),
+            _ => [],
+        };
+        foreach (var (set, value) in children)
+        {
+            if (value is System.Text.Json.Nodes.JsonValue leaf && leaf.TryGetValue<string>(out var text))
+            {
+                set(PersonalData.AppleNames(text, people));
+            }
+            else if (value != null)
+            {
+                WithoutNames(value, people);
+            }
+        }
+    }
 
     // The log names the company, licence email, room and machine name; a report leaves them out.
     private string WithoutPersonalData(string text)
     {
-        foreach (var value in new[] { CompanyName, Entitlements.LicensedTo, Room, identity.MachineName })
-        {
-            if (!string.IsNullOrWhiteSpace(value))
-            {
-                text = text.Replace(value.Trim(), "(left out)", StringComparison.OrdinalIgnoreCase);
-            }
-        }
-        return text;
+        return PersonalData.Log(text, [CompanyName, Entitlements.LicensedTo, identity.MachineName, Room]);
     }
 
     /// <summary>The measured facts of this computer, in plain lines (see <see cref="ReportProof"/>).</summary>
@@ -2106,7 +2122,7 @@ public sealed class MainViewModel : ObservableObject
         }
         if (parts.HasFlag(ExportParts.Log) && !inside)
         {
-            files.Add(("log.txt", Encoding.UTF8.GetBytes(WithoutEmail(viewedLog ?? log.Export()))));
+            files.Add(("log.txt", Encoding.UTF8.GetBytes(LogForFile(viewedLog ?? log.Export()))));
         }
         if (report != null)
         {

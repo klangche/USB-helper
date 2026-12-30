@@ -60,6 +60,8 @@ public sealed class EventLog(TimeProvider? clock = null)
         links = [];
         loggedDifferences.Clear();
         outcomes = [];
+        // Cleared while entries are held back: everything from here on is held, so Release never cuts past the end.
+        heldAt = Math.Min(heldAt, 0);
         Cleared?.Invoke();
     }
 
@@ -125,13 +127,15 @@ public sealed class EventLog(TimeProvider? clock = null)
     public void DatabaseLoaded(HardwareDatabase database)
     {
         Add($"Database loaded: {database.Platforms.Count} platform profiles, {database.Computers.Count} computer profiles, {database.Guides.Count} guides");
+        // A guide that cannot be picked is hidden: the log does not name it, its maker or its papers.
+        var hidden = database.Guides.Values.Where(guide => !guide.Selectable && guide.Id != Guide.BaseId).Select(guide => guide.Name).ToList();
         // The hidden hardware base first (#660): USB-IF's limits and their sources.
-        foreach (var line in database.BaseLines)
+        foreach (var line in database.BaseLines.Where(line => !hidden.Any(name => line.Contains(name, StringComparison.OrdinalIgnoreCase))))
         {
             Add(line);
         }
         // Which version of each philosophy is used (#389); the base's own guide is not a philosophy (#660).
-        foreach (var guide in database.Guides.Values.Where(guide => guide.Format >= 4 && guide.Id != Guide.BaseId)
+        foreach (var guide in database.Guides.Values.Where(guide => guide.Format >= 4 && guide.Id != Guide.BaseId && guide.Selectable)
             .OrderBy(guide => guide.Id, StringComparer.Ordinal))
         {
             Add(guide.VersionLine);
