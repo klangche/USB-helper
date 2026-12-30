@@ -6,7 +6,7 @@ using UsbHelper.Core.Diagnostics;
 namespace UsbHelper.App.ViewModels;
 
 /// <summary>The log window: every logged event of this session, newest at the bottom, and its export.</summary>
-public sealed class LogViewModel
+public sealed class LogViewModel : ObservableObject
 {
     private readonly EventLog log;
 
@@ -27,6 +27,10 @@ public sealed class LogViewModel
     /// <summary>Empties the log, as a refresh that clears it does; the entries are logged again as they happen.</summary>
     public void Clear()
     {
+        if (!CanClear)
+        {
+            return;
+        }
         log.Clear();
         ClearedByUser?.Invoke();
     }
@@ -40,15 +44,19 @@ public sealed class LogViewModel
     public string ExportFileName => $"usb-helper-log-{DateTime.Now.ToString("yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture)}.txt";
 
     /// <summary>The whole log as plain text, unknown findings included.</summary>
-    public string Export() => shown ?? log.Export();
+    public string Export() => PersonalData.AppleNames(PersonalData.Log(shown ?? log.Export(), []), new Dictionary<string, int>());
 
     // A report file's log, while one is open: shown and saved in place of this computer's.
     private string? shown;
+
+    /// <summary>False while an opened file's log is shown: it cannot be cleared, so the button is hidden.</summary>
+    public bool CanClear => shown == null;
 
     /// <summary>Shows <paramref name="fileLog"/> (an opened file's log text) in place of this computer's log; null brings this computer's back.</summary>
     public void Show(string? fileLog)
     {
         shown = fileLog;
+        OnPropertyChanged(nameof(CanClear));
         Lines.Clear();
         foreach (var line in fileLog == null ? log.Entries.Select(entry => entry.ToString()) : fileLog.Split('\n', StringSplitOptions.TrimEntries))
         {
