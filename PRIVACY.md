@@ -39,9 +39,9 @@ and does not keep the token. Saved: the date, your GitHub username, your email a
 same code again and be able to retire it (GDPR Article 6(1)(b)). Also saved: how many times you have signed in and the
 date of the last time, only to spot problems with sign-in or sharing (legitimate interest, Article 6(1)(f)). The developer can stop a code, or block a person who
 misuses it (legitimate interest). A blocked person's email address and GitHub account number stay on the server's block
-list so that sign-in can refuse them. A copy of the list, without the codes, is kept in the
+list so that sign-in can refuse them. A copy of both lists, without the codes, is kept in the
 developer's private repository on GitHub. An app with a code asks the server for the list of retired codes when it
-starts; that request holds nothing about you, and the list is only fingerprints (SHA-256) of stopped codes, without
+starts and it has or had a code; that request holds nothing about you, and the list is only fingerprints (SHA-256) of stopped codes, without
 names or emails. You can also withdraw the app's access at
 github.com/settings/applications. To have your data removed, see "Licence emails" below.
 

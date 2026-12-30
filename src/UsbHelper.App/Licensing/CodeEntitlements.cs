@@ -53,6 +53,9 @@ public sealed class CodeEntitlements : IEntitlements
     /// <summary>Only a personal code licenses an email; a free-unlock build alone does not.</summary>
     public string? LicensedTo => features != 0 ? settings.LicenceEmail : null;
 
+    /// <summary>A saved or once retired code, so the retired list is worth fetching: an unblocked code unlocks again.</summary>
+    public bool ChecksRetired => settings.LicenceCode != null || settings.RetiredCodes.Count > 0;
+
     /// <summary>True once the Store said this user owns the add-on "USB-Helper Pro" (#724); saved, never locked again.</summary>
     public bool StorePro { get; private set; }
 

@@ -117,6 +117,10 @@ public sealed class GitHubProTests
         Assert.False(entitlements.IsUnlocked(Feature.Pro));
         Assert.False(Entitlements(settings).IsUnlocked(Feature.Pro));
         Assert.Equal(UnlockResult.NoMatch, entitlements.Unlock(email, typed.Insert(10, " "))); // retyped differently
+
+        // Unblocked: the next start finds the list without it, and the saved code unlocks again.
+        await new UnlockViewModel(entitlements) { Server = new FakeServer(null, []) }.CheckRetiredAsync();
+        Assert.True(entitlements.IsUnlocked(Feature.Pro));
     }
 
     [Fact]

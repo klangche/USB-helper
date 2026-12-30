@@ -144,10 +144,10 @@ public sealed class UnlockViewModel : ObservableObject
         }
     }
 
-    /// <summary>At start, in the background: locks a code the maintainer has retired. Offline, the saved list holds.</summary>
+    /// <summary>At start, in the background: locks a code the maintainer has retired, and unlocks one no longer retired. Offline, the saved list holds.</summary>
     public async Task CheckRetiredAsync()
     {
-        if (server != null && entitlements.LicensedTo != null && await server.RetiredAsync(CancellationToken.None) is { } retired)
+        if (server != null && entitlements.ChecksRetired && await server.RetiredAsync(CancellationToken.None) is { } retired)
         {
             entitlements.Retire(retired);
             Message = ShownMessage();
