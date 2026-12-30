@@ -12,8 +12,18 @@
           <!-- The headings keep their weight here; the new design lightens them from its own styles. -->
           <Style Selector="TextBlock.head"><Setter Property="FontWeight" Value="Bold" /></Style>
           <Style Selector="TextBlock.headsemi"><Setter Property="FontWeight" Value="SemiBold" /></Style>
-          <Style Selector="Path.chevron"><Setter Property="RenderTransform" Value="rotate(0deg)" /></Style>
-          <Style Selector="Path.chevron.open"><Setter Property="RenderTransform" Value="rotate(90deg)" /></Style>
+          <Style Selector="TextBlock.reason"><Setter Property="Opacity" Value="0.75" /></Style>
+          <Style Selector="TextBlock.reason:pointerover"><Setter Property="TextDecorations" Value="Underline" /></Style>
+          <!-- A group fades in when it gets something to show. -->
+          <Style Selector="StackPanel.section">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="Transitions">
+              <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+              </Transitions>
+            </Setter>
+          </Style>
+          <Style Selector="StackPanel.section.shown"><Setter Property="Opacity" Value="1" /></Style>
         </ScrollViewer.Styles>
         <StackPanel Spacing="10" Margin="8,0,18,0">
 
@@ -32,9 +42,6 @@
             <TextBlock Text="{Binding OverallText}" Foreground="White" FontWeight="Bold" FontSize="{DynamicResource BannerFontSize}" TextWrapping="Wrap" />
           </Border>
 
-          <!-- Status field: every checked profile with its result word in its colour, for the selected controller. -->
-          <TextBlock Classes="head" Text="{x:Static res:Strings.StatusField}" Margin="0,8,0,0" />
-          <TextBlock Text="{Binding StatusScope}" IsVisible="{Binding StatusScope, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" />
           <!-- The setup moved to another of the computer's ports (#342). -->
           <TextBlock Text="{Binding PortStatus}" IsVisible="{Binding HasPortStatus}" TextWrapping="Wrap" FontStyle="Italic" />
           <!-- Which guide every result is judged by (#286). -->
@@ -59,41 +66,46 @@
           <TextBlock Text="{Binding NothingCheckedText}" IsVisible="{Binding NothingChecked}" TextWrapping="Wrap" />
           <!-- #453: the ticked systems the philosophy has no data for, left out of the results below. -->
           <TextBlock Text="{Binding UncoveredText}" IsVisible="{Binding HasUncovered}" TextWrapping="Wrap" Opacity="0.7" />
-          <!-- #369, #397, #399: the results, worst first, each system on one line only: "Not within limits on:", "No MST on:",
-               "Within limits on:" (#543), then one quiet line for the systems with not enough evidence (why is in its hover). A line opens on
-               click to show its issues, each said once; clicking an issue selects its device in the tree and opens what
-               was counted. -->
-          <ItemsControl ItemsSource="{Binding OutcomeRows}">
+          <!-- #1475: the results in three groups, each shown only when something in it is judged. One row per system or
+               computer: a dot, the name, and only when something is wrong the word at the right and the reasons under it.
+               Clicking a reason selects its device in the tree and opens what was counted. -->
+          <ItemsControl ItemsSource="{Binding Sections}">
             <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:OutcomeRow">
-                <StackPanel Margin="0,0,0,6" Spacing="2">
-                  <Button Classes="plain" Command="{Binding Toggle}" IsHitTestVisible="{Binding CanExpand}" Focusable="{Binding CanExpand}" Background="Transparent" BorderThickness="0"
-                          Padding="10,5" Margin="-8,0" CornerRadius="8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                          ToolTip.Tip="{Binding Hint}" AutomationProperties.HelpText="{Binding Hint}">
-                    <DockPanel>
-                      <!-- The same drawn chevron as the panel's own arrow; it turns down when the line opens. -->
-                      <Path DockPanel.Dock="Right" Classes="chevron" Classes.open="{Binding IsExpanded}" IsVisible="{Binding CanExpand}" Width="6" Height="10"
-                            Stretch="Uniform" Stroke="{DynamicResource SystemControlForegroundBaseMediumBrush}" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round"
-                            Margin="12,0,0,0" VerticalAlignment="Center" Data="M 3,2 L 7,6 L 3,10" />
-                      <TextBlock DockPanel.Dock="Right" Text="ⓘ" IsVisible="{Binding IsQuiet}" Opacity="0.7" Margin="8,0,0,0" VerticalAlignment="Center" />
-                      <TextBlock DockPanel.Dock="Left" Text="{Binding Mark}" Foreground="{Binding Color, Converter={x:Static app:HexBrushConverter.Instance}}"
-                                 Margin="0,0,6,0" VerticalAlignment="Center" />
-                      <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Opacity="{Binding TitleOpacity}">
-                        <Run Text="{Binding Title}" FontWeight="SemiBold" />
-                        <Run Text="{Binding Systems}" />
-                      </TextBlock>
-                    </DockPanel>
-                  </Button>
-                  <TextBlock Text="{Binding Hint}" IsVisible="{Binding ShowsHint}" TextWrapping="Wrap" Opacity="0.7" Margin="16,0,0,0" />
-                  <ItemsControl ItemsSource="{Binding Issues}" IsVisible="{Binding ShowsIssues}" Margin="16,0,0,0">
+              <DataTemplate x:DataType="vm:ResultSection">
+                <StackPanel Classes="section" Classes.shown="{Binding HasRows}" IsVisible="{Binding HasRows}" Spacing="2" Margin="0,0,0,6">
+                  <Border Height="1" Background="{DynamicResource V2Line}" Margin="0,0,0,8" />
+                  <TextBlock Classes="head" Text="{Binding Title}" Margin="0,0,0,2" />
+                  <ItemsControl ItemsSource="{Binding Rows}">
                     <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="vm:OutcomeIssue">
-                        <StackPanel>
-                          <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Cursor="Hand" TextDecorations="Underline"
-                                     PointerPressed="SelectOutcomeIssue" />
-                          <!-- What was counted, part by part with its origin (#326): once the issue is opened. -->
-                          <TextBlock Text="{Binding Counted}" TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="12,0,0,0"
-                                     IsVisible="{Binding ShowsCounted}" />
+                      <DataTemplate x:DataType="vm:OutcomeRow">
+                        <StackPanel Spacing="2" Margin="0,0,0,4">
+                          <Button Classes="plain" Command="{Binding Toggle}" IsHitTestVisible="{Binding IsQuiet}" Focusable="{Binding IsQuiet}" Background="Transparent" BorderThickness="0"
+                                  Padding="0,3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                  ToolTip.Tip="{Binding Hint}" AutomationProperties.HelpText="{Binding Hint}">
+                            <Grid ColumnDefinitions="18,*,Auto">
+                              <TextBlock Text="{Binding Mark}" Foreground="{Binding Color, Converter={x:Static app:HexBrushConverter.Instance}}" VerticalAlignment="Top" />
+                              <TextBlock Grid.Column="1" TextWrapping="Wrap" Opacity="{Binding TitleOpacity}">
+                                <Run Text="{Binding Name}" FontWeight="SemiBold" />
+                                <Run Text=" " />
+                                <Run Text="{Binding Detail}" />
+                              </TextBlock>
+                              <TextBlock Grid.Column="2" Text="{Binding Word}" FontWeight="SemiBold" Margin="10,0,0,0" Opacity="{Binding TitleOpacity}" />
+                            </Grid>
+                          </Button>
+                          <TextBlock Text="{Binding Hint}" IsVisible="{Binding ShowsHint}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" Margin="18,0,0,0" />
+                          <ItemsControl ItemsSource="{Binding Issues}" Margin="18,0,0,0">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="vm:OutcomeIssue">
+                                <StackPanel>
+                                  <TextBlock Classes="reason" Text="{Binding Shown}" TextWrapping="Wrap" FontSize="12" Cursor="Hand"
+                                             PointerPressed="SelectOutcomeIssue" />
+                                  <!-- What was counted, part by part with its origin (#326): once the reason is opened. -->
+                                  <TextBlock Text="{Binding Counted}" TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="12,0,0,0"
+                                             IsVisible="{Binding ShowsCounted}" />
+                                </StackPanel>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
                         </StackPanel>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -105,7 +117,8 @@
 
           <!-- Counts table (#265), for what the status field covers: "Hubs: 3 (2+1)" (#298) and "Devices: 7" (#307), then one line per bus with
                its own hubs and deepest tier; one combined line when no bus is reported. Not shown when nothing is connected. -->
-          <StackPanel IsVisible="{Binding HasBusCounts}" Spacing="2" Margin="0,8,0,0">
+          <StackPanel IsVisible="{Binding HasBusCounts}" Spacing="2">
+            <Border Height="1" Background="{DynamicResource V2Line}" Margin="0,0,0,6" />
             <TextBlock Classes="head" Text="{x:Static res:Strings.CountsTable}" />
             <TextBlock Text="{Binding BusCountsHubs}" ToolTip.Tip="{x:Static res:Strings.CountsPerBusTip}" TextWrapping="Wrap" />
             <TextBlock Text="{Binding BusCountsDevices}" TextWrapping="Wrap" />
@@ -128,7 +141,8 @@
 
           <!-- #399: a heading shows only when something is under it. -->
           <!-- Clear all sits on the heading's row and does what pressing every row's Clear does. -->
-          <DockPanel Margin="0,8,0,0" IsVisible="{Binding HasDisconnected}">
+          <Border Height="1" Background="{DynamicResource V2Line}" Margin="0,4,0,0" IsVisible="{Binding HasDisconnected}" />
+          <DockPanel IsVisible="{Binding HasDisconnected}">
             <Button DockPanel.Dock="Right" Classes="small" Content="{x:Static res:Strings.ComputersClearAll}" Command="{Binding ClearAllDisconnected}" Margin="8,0,0,0" />
             <TextBlock Classes="head" Text="{x:Static res:Strings.Disconnected}" TextWrapping="Wrap" VerticalAlignment="Center" />
           </DockPanel>
@@ -143,8 +157,9 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
 
-          <TextBlock Classes="head" Text="{x:Static res:Strings.Findings}" Margin="0,8,0,0" IsVisible="{Binding HasFindings}" />
-          <ItemsControl ItemsSource="{Binding Findings}">
+          <Border Height="1" Background="{DynamicResource V2Line}" Margin="0,4,0,0" IsVisible="{Binding HasSetupFindings}" />
+          <TextBlock Classes="head" Text="{x:Static res:Strings.Findings}" IsVisible="{Binding HasSetupFindings}" />
+          <ItemsControl ItemsSource="{Binding SetupFindings}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:FindingItem">
                 <StackPanel Margin="0,0,0,6">

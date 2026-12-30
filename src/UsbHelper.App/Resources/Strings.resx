@@ -43,9 +43,6 @@
   <data name="Computers" xml:space="preserve">
     <value>Simulate computer</value>
   </data>
-  <data name="StatusField" xml:space="preserve">
-    <value>Status</value>
-  </data>
   <data name="StatusFor" xml:space="preserve">
     <value>For: {0}</value>
   </data>
@@ -1667,18 +1664,6 @@ This version keeps running.</value>
   <data name="LogoInvertLight" xml:space="preserve">
     <value>Invert for light mode</value>
   </data>
-  <data name="OutcomeNotStable" xml:space="preserve">
-    <value>Not within limits on:</value>
-    <comment>A results line (#399, #543): a maximum or a recommendation is exceeded on these systems.</comment>
-  </data>
-  <data name="OutcomeStable" xml:space="preserve">
-    <value>Within limits on:</value>
-    <comment>A results line (#399, #543): within every limit of the philosophy on these systems.</comment>
-  </data>
-  <data name="OutcomeNoMst" xml:space="preserve">
-    <value>No MST on:</value>
-    <comment>A results line (#399): a display would be duplicated on these systems for lack of MST.</comment>
-  </data>
   <data name="OutcomeNoMstIssue" xml:space="preserve">
     <value>⚠ {0} is duplicated: use a second USB-C port or DisplayLink to extend it.</value>
     <comment>The "No MST on:" line's issue (#399): the duplicated display's name; no system is named.</comment>
@@ -3058,5 +3043,32 @@ This version keeps running.</value>
   </data>
   <data name="UnlockGetInSettings" xml:space="preserve">
     <value>No code? Get Pro in Settings.</value>
+  </data>
+  <data name="SectionThisComputer" xml:space="preserve">
+    <value>This computer</value>
+  </data>
+  <data name="SectionSystems" xml:space="preserve">
+    <value>Systems</value>
+  </data>
+  <data name="SectionSimulated" xml:space="preserve">
+    <value>Simulated computers</value>
+  </data>
+  <data name="OutcomeOverLimit" xml:space="preserve">
+    <value>Over limit</value>
+  </data>
+  <data name="OutcomeFault" xml:space="preserve">
+    <value>Fault</value>
+  </data>
+  <data name="OutcomeNoMstWord" xml:space="preserve">
+    <value>No MST</value>
+  </data>
+  <data name="OutcomeNotFullyKnown" xml:space="preserve">
+    <value>Not fully known</value>
+  </data>
+  <data name="StatusOverLimitOn" xml:space="preserve">
+    <value>Over limit on {0} of {1}</value>
+  </data>
+  <data name="OutcomeReason" xml:space="preserve">
+    <value>{0}: {1}</value>
   </data>
 </root>

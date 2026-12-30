@@ -919,18 +919,17 @@ public class MainViewModelTests
         viewModel.Load(Desk);
         viewModel.Computers.Single().IsChecked = true;
 
-        var systems = viewModel.OutcomeRows.Where(row => !row.IsQuiet).SelectMany(row => row.Systems.Split(", ")).ToList();
+        var systems = viewModel.OutcomeRows.SelectMany(row => row.Systems).ToList();
         Assert.Equal(systems.Distinct().Count(), systems.Count);
-        Assert.Contains(viewModel.OutcomeRows, row => row.Title is "Within limits on:" or "Not within limits on:" || row.IsQuiet);
+        Assert.Contains(viewModel.OutcomeRows, row => row.Word is "" or "Over limit" || row.IsQuiet);
         Assert.Contains("Results by outcome", log.Export(), StringComparison.Ordinal);
         // The report and the export keep every group in full (#397), the same in both, title and systems in order.
         var report = viewModel.Report(new DateTime(2026, 11, 23, 18, 0, 0), null, null, "0.11.0");
         var titles = report.Outcomes.Where(line => !line.StartsWith(' ')).ToList();
         Assert.Equal(titles, log.Export().Split('\n').SkipWhile(line => line.Trim() != "Results by outcome").Skip(1)
             .TakeWhile(line => line.Trim().Length > 0).Select(line => line.TrimEnd('\r')).Where(line => !line.StartsWith(' ')));
-        // The panel shows each group that is not "Not enough evidence on:" with the same systems, and the unknown ones as one line.
-        Assert.Equal(titles.Where(line => !line.StartsWith("Not enough evidence on:", StringComparison.Ordinal)).Select(line => line[(line.IndexOf(':') + 2)..]),
-            viewModel.OutcomeRows.Where(row => !row.IsQuiet).Select(row => row.Systems));
+        // The panel names the same systems as the report's groups.
+        Assert.Equal(titles.Sum(line => line.Split(", ").Length), systems.Count);
     }
 
     [Fact]

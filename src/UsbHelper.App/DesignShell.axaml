@@ -252,8 +252,6 @@
         <!-- The whole status lives here: the overall result, then everything the Results area has (status per system, hubs, devices and tiers, findings with Clear).
              It starts at the panel's moving edge, so it is pushed out and in with it, like a drawer. -->
         <DockPanel x:Name="RailOpen" IsVisible="False" Width="400" Margin="6,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Stretch">
-          <TextBlock DockPanel.Dock="Top" Text="{Binding ProfileMenuText}" Opacity="0.8" TextWrapping="Wrap" />
-          <TextBlock DockPanel.Dock="Top" Text="{Binding DetectedComputer}" IsVisible="{Binding IncludeThisComputer}" Opacity="0.8" TextWrapping="Wrap" />
           <app:ResultsArea x:Name="Results" Margin="0,8,0,0" />
         </DockPanel>
       </DockPanel></Border>

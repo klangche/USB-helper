@@ -142,7 +142,7 @@ public class CalmerWindowTests
 
         Assert.Equal(ticked, window.OperatingSystems.Where(option => option.IsChecked));
         Assert.StartsWith("HOST - This computer + OS Systems", window.Roots[0].RowText, StringComparison.Ordinal);
-        var named = string.Join(' ', window.OutcomeRows.Select(row => row.Systems));
+        var named = string.Join(' ', window.OutcomeRows.SelectMany(row => row.Systems));
         Assert.All(ticked, option => Assert.Contains(option.ShortLabel, named, StringComparison.Ordinal));
         Assert.Contains(window.ThisComputerRow!.Label, named, StringComparison.Ordinal);
     }
@@ -165,7 +165,7 @@ public class CalmerWindowTests
         var window = Window();
 
         Assert.True(char.IsUpper(window.OverallWord[0]));
-        Assert.StartsWith(window.OverallWord + ":", window.OverallSentence, StringComparison.Ordinal);
+        Assert.StartsWith(window.OverallWord, window.OverallSentence, StringComparison.Ordinal);
     }
 
     // Without a measured tier limit nothing is named, also where the chip file has a value: files are for ticked systems.
@@ -200,49 +200,54 @@ public class CalmerWindowTests
         Assert.All(Window().Computers, option => Assert.False(option.IsChecked));
     }
 
+    // #1475: one row per system, systems of one operating system with the same result together, worst first.
     [Fact]
-    public void EachSystemIsOnOneLineWorstFirstAndTheQuietLineLast()
+    public void EachSystemIsOnOneRowWorstFirstAndSameResultsShareARow()
     {
         var window = Window();
 
-        Assert.Equal(["Not within limits on:", "No MST on:", "Within limits on:"], window.OutcomeRows.Select(row => row.Title));
-        Assert.Equal(Label(window, "macos-apple-silicon"), window.OutcomeRows[0].Systems); // Also no MST: the worse line only.
-        Assert.Equal(Label(window, LinuxIntel), window.OutcomeRows[1].Systems);
-        // An unknown display limit is not said (owner, 2026-12-15), so both Windows systems are within limits.
-        Assert.Contains(Label(window, "windows-intel"), window.OutcomeRows[2].Systems, StringComparison.Ordinal);
-        Assert.Contains(Label(window, "windows-amd"), window.OutcomeRows[2].Systems, StringComparison.Ordinal);
-        Assert.False(window.OutcomeRows[2].IsQuiet);
-        Assert.Equal("●", window.OutcomeRows[0].Mark);
+        var systems = window.Sections[1];
+        Assert.Equal("Systems", systems.Title);
+        Assert.Equal(["Over limit", "No MST", ""], systems.Rows.Select(row => row.Word));
+        Assert.Equal([Label(window, "macos-apple-silicon")], systems.Rows[0].Systems);
+        Assert.Equal([Label(window, LinuxIntel)], systems.Rows[1].Systems);
+        // An unknown display limit is not said (owner, 2026-12-15), so both Windows chips are within limits, on one row.
+        Assert.Equal(("Windows", "AMD, Intel"), (systems.Rows[2].Name, systems.Rows[2].Detail));
+        Assert.Empty(systems.Rows[2].Issues);
+        Assert.False(window.Sections[2].HasRows);
     }
 
-    // The duplicated display is said once, on its own line, never among the other issues.
+    // The duplicated display is said under each row it is true for, also one that is over a limit.
     [Fact]
-    public void NoMstIsItsOwnLineAndNotAnIssueOfTheOthers()
+    public void NoMstIsSaidUnderItsRows()
     {
         var window = Window();
+        const string Said = "⚠ Monitor 2 is duplicated: use a second USB-C port or DisplayLink to extend it.";
 
-        var noMst = Assert.Single(window.OutcomeRows, row => row.Title == "No MST on:");
-        // Named by the display, never by a system: macOS lacks MST too, but it is on "Not within limits on:" only.
-        Assert.Equal("⚠ Monitor 2 is duplicated: use a second USB-C port or DisplayLink to extend it.", Assert.Single(noMst.Issues).Text);
-        Assert.DoesNotContain(window.OutcomeRows.Where(row => row != noMst).SelectMany(row => row.Issues),
-            issue => issue.SubjectId == "M2" || issue.Text.Contains("MST", StringComparison.Ordinal));
+        Assert.Equal(Said, Assert.Single(window.Sections[1].Rows[1].Issues).Text);
+        Assert.Contains(window.Sections[1].Rows[0].Issues, issue => issue.Text == Said);
+        Assert.DoesNotContain(window.SetupFindings, finding => finding.Message.Contains("MST", StringComparison.Ordinal));
     }
 
     // Five hubs: Apple silicon is on tier 8, over USB-Helper's max 7; this computer on tier 7, over its recommended 5.
-    // Two different issues, one "Not within limits on:" line (#399), purple for the worst.
+    // Each in its group with its own reason, and the status box counts them.
     [Fact]
-    public void EverySystemThatIsNotStableIsOnOneLine()
+    public void ThisComputerAndTheSystemsHaveTheirOwnGroups()
     {
         var keyboard = new UsbNode("KEYBOARD", UsbNodeKind.Device, "KEYBOARD", []) { InLocalMachine = false };
         var window = Window([Controller("C1", Hub("ROOT", Hub("HUB1", Hub("HUB2", Hub("HUB3", Hub("HUB4", Hub("HUB5", keyboard))))), local: null))]);
 
-        var line = Assert.Single(window.OutcomeRows, row => row.Title == "Not within limits on:");
-        Assert.Contains(Label(window, "macos-apple-silicon"), line.Systems, StringComparison.Ordinal);
-        Assert.Contains("measured", line.Systems, StringComparison.Ordinal);
-        Assert.Equal(StatusColors.Hex(Core.Diagnostics.ConnectionStatus.Purple), line.Color);
-        Assert.Equal(line.Issues.Count, line.Issues.Select(issue => issue.Key).Distinct().Count());
-        Assert.Contains(line.Issues, issue => issue.Text.Contains(", limit ", StringComparison.Ordinal));
-        Assert.Contains(line.Issues, issue => issue.Text.Contains("recommended limit", StringComparison.Ordinal));
+        var here = Assert.Single(window.Sections[0].Rows);
+        Assert.Equal((window.ShortHostName, "Over limit"), (here.Name, here.Word));
+        Assert.Contains(here.Issues, issue => issue.Text.Contains("recommended limit", StringComparison.Ordinal));
+        var mac = window.Sections[1].Rows[0];
+        Assert.Equal(StatusColors.Hex(Core.Diagnostics.ConnectionStatus.Purple), mac.Color);
+        Assert.Contains(mac.Issues, issue => issue.Text.Contains(", limit ", StringComparison.Ordinal));
+        var over = window.OutcomeRows.Where(row => row.Word == "Over limit").Sum(row => row.Systems.Count);
+        Assert.Equal($"Over limit on {over} of {window.OutcomeRows.Sum(row => row.Systems.Count)}", window.OverallSentence);
+        Assert.Equal("Over limit", window.OverallWord);
+        // What a row says is not said again under Findings.
+        Assert.All(window.SetupFindings, finding => Assert.DoesNotContain(window.OutcomeRows.SelectMany(row => row.Issues), issue => issue.Text == finding.Message));
     }
 
     // The philosophy's details are built once per guide, and again when another guide is picked (#406).
@@ -259,33 +264,18 @@ public class CalmerWindowTests
         Assert.StartsWith(GuideLine.For(window.Guide!), window.GuideInfo!.Summary, StringComparison.Ordinal);
     }
 
-    // #406: clicking an issue selects its device, which builds the results again; the line stays open and the count shows.
+    // #406: clicking a reason selects its device, which builds the results again; the count stays shown.
     [Fact]
-    public void ClickingAnIssueKeepsItsLineOpenAndShowsWhatWasCounted()
+    public void ClickingAReasonKeepsWhatWasCountedShown()
     {
         var window = Window();
-        window.OutcomeRows[0].Toggle.Execute(null);
-        var issue = Assert.Single(window.OutcomeRows[0].Issues);
+        var issue = window.Sections[1].Rows[0].Issues.First(each => each.Counted != null);
         Assert.False(issue.ShowsCounted);
 
         issue.IsOpen = true;
         window.SelectDevice(issue.SubjectId);
 
-        Assert.True(window.OutcomeRows[0].IsExpanded);
-        Assert.True(window.OutcomeRows[0].ShowsIssues);
-        Assert.True(Assert.Single(window.OutcomeRows[0].Issues).ShowsCounted);
-        Assert.True(window.OutcomeRows[0].IsExpanded);
-    }
-
-    [Fact]
-    public void ARefreshKeepsTheOpenLines()
-    {
-        var window = Window();
-        window.OutcomeRows[1].Toggle.Execute(null);
-
-        window.Load(Desk);
-
-        Assert.Equal([false, true, false], window.OutcomeRows.Select(row => row.IsExpanded));
+        Assert.True(window.Sections[1].Rows[0].Issues.Single(each => each.Key == issue.Key).ShowsCounted);
     }
 
     // What is not known about one hub is in its row's hover; about the computer itself, in the computer's row (#406);

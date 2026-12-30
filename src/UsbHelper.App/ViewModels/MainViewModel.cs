@@ -192,7 +192,11 @@ public sealed record BusCountsRow(string Bus, string Hubs, string DeepestTier);
 /// Profile (the strictest, when several are checked; never for a detected fact), kind (detected, database, risk, unknown)
 /// and subject.
 /// </param>
-public sealed record FindingItem(string Header, string Message);
+public sealed record FindingItem(string Header, string Message)
+{
+    /// <summary>Already said as the reason under a system in the panel, so not said again below (the report and the log keep it).</summary>
+    public bool UnderRow { get; init; }
+}
 
 /// <summary>
 /// One issue of an outcome group (#369), said once; clicking it selects <see cref="SubjectId"/> in the tree and opens
@@ -204,6 +208,9 @@ public sealed class OutcomeIssue(string text, string subjectId, string? counted 
     private bool isOpen;
 
     public string Text { get; } = text;
+
+    /// <summary>The line in the panel: what it is about, then why. The philosophy is named above, so not on every line.</summary>
+    public string Shown { get; init; } = text;
 
     public string SubjectId { get; } = subjectId;
 
@@ -229,37 +236,43 @@ public sealed class OutcomeIssue(string text, string subjectId, string? counted 
 }
 
 /// <summary>
-/// One line of the results (#369, #397): a group's title and its systems, opened on click to show the issues they share,
-/// said once. The systems that are not fully known share one quiet line, with why in its hover.
+/// One row of the status panel (#1475): a system or a computer, its result when something is wrong and the reasons under it.
+/// Systems of one operating system with the same result share a row.
 /// </summary>
-/// <param name="Hint">For the quiet line: why each system is not fully known, one line per system; null for the others.</param>
-public sealed class OutcomeRow(string title, string systems, string color, IReadOnlyList<OutcomeIssue> issues, string? hint = null) : ObservableObject
+/// <param name="Name">"macOS", or the computer's name.</param>
+/// <param name="Detail">The chips the row covers, "M-series, Intel", or what is known about the computer; may be empty.</param>
+/// <param name="Word">"Over limit", "Fault", "No MST" or "Not fully known"; empty when within limits.</param>
+/// <param name="Systems">The short names of the systems the row covers.</param>
+/// <param name="Hint">For a row that is not fully known: why, one line per system; null for the others.</param>
+public sealed class OutcomeRow(string name, string detail, string word, string color, IReadOnlyList<string> systems,
+    IReadOnlyList<OutcomeIssue> issues, string? hint = null) : ObservableObject
 {
     private bool isExpanded;
 
-    public string Title { get; } = title;
+    public string Name { get; } = name;
 
-    public string Systems { get; } = systems;
+    public string Detail { get; } = detail;
+
+    public string Word { get; } = word;
 
     public string Color { get; } = color;
+
+    public IReadOnlyList<string> Systems { get; } = systems;
 
     public IReadOnlyList<OutcomeIssue> Issues { get; } = issues;
 
     public string? Hint { get; } = hint;
 
-    /// <summary>The line of the systems that are not fully known (#397): quiet, never listing findings.</summary>
+    /// <summary>Not fully known (#397): quiet, never listing findings; a click shows why.</summary>
     public bool IsQuiet => Hint != null;
 
     public double TitleOpacity => IsQuiet ? 0.7 : 1;
 
-    /// <summary>A filled dot in the group's colour; a hollow one for the quiet line (#397).</summary>
+    /// <summary>A filled dot in the result's colour; a hollow one when not fully known (#397).</summary>
     public string Mark => IsQuiet ? "○" : "●";
 
-    /// <summary>Which line this is, to open it again when the results are built again (#406).</summary>
-    public string Key => IsQuiet ? "quiet" : $"{Title}|{Systems}";
-
-    /// <summary>The line has something to open: its issues, or for the quiet line its reasons.</summary>
-    public bool CanExpand => Issues.Count > 0 || IsQuiet;
+    /// <summary>Which row this is, to open it again when the results are built again (#406).</summary>
+    public string Key => $"{Name}|{Detail}|{Word}";
 
     public bool IsExpanded
     {
@@ -268,20 +281,36 @@ public sealed class OutcomeRow(string title, string systems, string color, IRead
         {
             if (SetField(ref isExpanded, value))
             {
-                OnPropertyChanged(nameof(ShowsIssues));
                 OnPropertyChanged(nameof(ShowsHint));
             }
         }
     }
 
-    public bool ShowsIssues => IsExpanded && !IsQuiet;
-
     public bool ShowsHint => IsExpanded && IsQuiet;
-
 
     public RelayCommand Toggle => toggle ??= new RelayCommand(() => IsExpanded = !IsExpanded);
 
     private RelayCommand? toggle;
+}
+
+/// <summary>A group of the status panel (#1475): "This computer", "Systems" or "Simulated computers"; shown only with rows.</summary>
+public sealed class ResultSection(string title) : ObservableObject
+{
+    public string Title { get; } = title;
+
+    public ObservableCollection<OutcomeRow> Rows { get; } = [];
+
+    public bool HasRows => Rows.Count > 0;
+
+    internal void Fill(IEnumerable<OutcomeRow> rows)
+    {
+        Rows.Clear();
+        foreach (var row in rows)
+        {
+            Rows.Add(row);
+        }
+        OnPropertyChanged(nameof(HasRows));
+    }
 }
 
 /// <summary>The session popup (#341): a new session after a break, or a restart into a newer installed version.</summary>
@@ -389,7 +418,12 @@ public sealed class MainViewModel : ObservableObject
                 item.Clear.Execute(null);
             }
         });
-        Findings.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasFindings));
+        Findings.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasFindings));
+            OnPropertyChanged(nameof(SetupFindings));
+            OnPropertyChanged(nameof(HasSetupFindings));
+        };
         Settings = settings ?? new SettingsViewModel();
         Settings.Did = UserDid;
         Settings.PropertyChanged += (_, e) =>
@@ -1428,8 +1462,23 @@ public sealed class MainViewModel : ObservableObject
     /// </summary>
     public StatusRow? ThisComputerRow { get; private set; }
 
-    /// <summary>The results grouped by outcome (#369), worst first, for the right panel.</summary>
-    public ObservableCollection<OutcomeRow> OutcomeRows { get; } = [];
+    /// <summary>The status panel's groups (#1475), in their order.</summary>
+    public IReadOnlyList<ResultSection> Sections { get; } =
+        [new(Strings.SectionThisComputer), new(Strings.SectionSystems), new(Strings.SectionSimulated)];
+
+    /// <summary>Every row of <see cref="Sections"/>, top to bottom.</summary>
+    public IEnumerable<OutcomeRow> OutcomeRows => Sections.SelectMany(section => section.Rows);
+
+    /// <summary>The findings that are about the setup: those not already said under a system.</summary>
+    public IEnumerable<FindingItem> SetupFindings => Findings.Where(finding => !finding.UnderRow);
+
+    public bool HasSetupFindings => SetupFindings.Any();
+
+    // How many of the judged systems are over a limit, and how many there are.
+    private (int Over, int All) overLimit;
+
+    // The reasons said under a row, so the findings below do not repeat them.
+    private readonly HashSet<(string Subject, string Text)> underRows = [];
 
     // This computer, measured, then each ticked system: what #369 groups.
     private List<SystemOutcome> Systems(SystemsReport result, IReadOnlyList<ProfileOption> options) =>
@@ -1441,83 +1490,93 @@ public sealed class MainViewModel : ObservableObject
     private readonly HashSet<string> openRows = [];
     private readonly HashSet<string> openIssues = [];
 
+    // One judged system as the panel sees it. Section: 0 this computer, 1 systems, 2 simulated computers.
+    private sealed record PanelItem(int Section, string Name, string Detail, string System, DiagnosticReport Report);
+
+    // A row before systems with the same result are put together; Rank: the worst first.
+    private sealed record PanelRow(PanelItem Item, int Rank, string Word, string Color, IReadOnlyList<OutcomeIssue> Issues, string? Hint)
+    {
+        public string Same => Item.Section == 1
+            ? string.Join("\n", Issues.Select(issue => issue.Key).Prepend($"{Item.Name}|{Word}|{Color}"))
+            : Item.System;
+    }
+
+    private PanelItem Panel(ProfileOption option, DiagnosticReport report)
+    {
+        if (OperatingSystems.Contains(option))
+        {
+            return option.Profile is { PlatformName: { Length: > 0 } platform, ChipName: { Length: > 0 } chip }
+                ? new PanelItem(1, platform, chip, option.ShortLabel, report)
+                : new PanelItem(1, option.ShortLabel, "", option.ShortLabel, report);
+        }
+        // A laptop's label has what it is in a bracket: "(Windows, Intel, measured)".
+        var name = option.MenuLabel;
+        var detail = option.Label.StartsWith(name + " (", StringComparison.Ordinal) && option.Label.EndsWith(')')
+            ? option.Label[(name.Length + 2)..^1] : "";
+        return new PanelItem(2, name, detail, option.ShortLabel, report);
+    }
+
     /// <summary>
-    /// The results, one line per group (#397, #399), worst first: "Not stable on:" (a maximum or a recommendation is
-    /// exceeded, each issue said once), "No MST on:" (a display would be duplicated; never mixed into the others), "Stable
-    /// on:", then one quiet line for the systems not fully known, whose hover says why. A system is on one line only, the
-    /// worst that applies. Findings that are only unknown go to the tree rows' hover and the log, never to a line.
+    /// The panel's rows (#1475): one per system or computer in its group, the worst first, the reasons under it: a limit
+    /// or recommendation exceeded, and a display that would be duplicated (no MST). A system that is not fully known is
+    /// quiet, with why behind a click. Systems of one operating system with the same result share a row.
     /// </summary>
     private void BuildOutcomeRows(IReadOnlyList<ProfileOption> options)
     {
-        OutcomeRows.Clear();
-        // A duplicated display's warning (#296): a predicted risk on a display the report lists as duplicated.
-        static bool IsMst(DiagnosticReport report, Finding finding) =>
-            finding.Kind == FactKind.PredictedRisk && report.NoMstMonitors.Contains(finding.SubjectId);
-        List<(string Name, DiagnosticReport Report)> named =
+        List<PanelItem> items =
         [
-            .. lastReport.ThisComputer is { } here ? [(ShortThisComputerLabel, here.Report)] : Array.Empty<(string, DiagnosticReport)>(),
-            .. lastReport.Profiles.Select((profile, i) => (options[i].ShortLabel, profile.Report)),
+            .. lastReport.ThisComputer is { } here
+                ? [new PanelItem(0, ShortHostName, "", ShortThisComputerLabel, here.Report)] : Array.Empty<PanelItem>(),
+            .. lastReport.Profiles.Select((profile, i) => Panel(options[i], profile.Report)),
         ];
-        var grouped = OutcomeGroups.Group([.. named.Select(each => new SystemOutcome(each.Name, each.Report.Judged,
-            [.. each.Report.Findings.Where(finding => !IsMst(each.Report, finding))]))]);
-        var noMst = named.Where(each => each.Report.NoMst).Select(each => each.Name).ToHashSet();
-        var unknownReasons = new List<string>();
-        var unknownSystems = new List<string>();
-        var noMstSystems = new List<string>();
-        var stable = new List<OutcomeRow>();
-        // Every system that is not stable on one line (#399), its issues each said once, in the worst one's colour.
-        var notStable = grouped.Where(group => group.Kind is OutcomeKind.Unstable or OutcomeKind.PotentiallyUnstable).ToList();
-        if (notStable.Count > 0)
+        var rows = items.Select(RowOf).ToList();
+        overLimit = (rows.Count(row => row.Word == Strings.OutcomeOverLimit), rows.Count);
+        underRows.Clear();
+        underRows.UnionWith(rows.SelectMany(row => row.Issues).Select(issue => (issue.SubjectId, issue.Text)));
+        for (var section = 0; section < Sections.Count; section++)
         {
-            OutcomeRows.Add(Row(Strings.OutcomeNotStable, [.. notStable.SelectMany(group => group.Systems)], OutcomeColor(notStable.Min(group => group.Kind)),
-                [.. notStable.SelectMany(group => group.Findings).Where(finding => finding.Kind != FactKind.Unknown).Select(Issue).DistinctBy(issue => issue.Key)]));
-        }
-        foreach (var group in grouped.Except(notStable))
-        {
-            // A system that is not unstable but would duplicate a display is on the "No MST" line only.
-            noMstSystems.AddRange(group.Systems.Where(noMst.Contains));
-            var rest = group.Systems.Where(system => !noMst.Contains(system)).ToList();
-            if (rest.Count == 0)
-            {
-                continue;
-            }
-            if (group.Kind == OutcomeKind.Unknown)
-            {
-                // The unknown that leaves a count open says most: "the computer's own hubs are unknown" before a hub's port.
-                var reason = (group.Findings.FirstOrDefault(finding => finding.Kind == FactKind.Unknown && finding.CountParts.Count > 0)
-                    ?? group.Findings.FirstOrDefault(finding => finding.Kind == FactKind.Unknown))?.Brief ?? Strings.OutcomeNotKnownReason;
-                var more = group.Findings.Count(finding => finding.Kind == FactKind.Unknown) - 1;
-                unknownSystems.AddRange(rest);
-                unknownReasons.AddRange(rest.Select(system => string.Format(CultureInfo.CurrentCulture,
-                    more > 0 ? Strings.OutcomeNotKnownSystemMore : Strings.OutcomeNotKnownSystem, system, reason, more)));
-                continue;
-            }
-            stable.Add(Row(Strings.OutcomeStable, rest, OutcomeColor(OutcomeKind.Good), []));
-        }
-        if (noMstSystems.Count > 0)
-        {
-            // Each duplicated display once, named by the display, not by a system (#399: never repeated per system); only
-            // from the systems on this line.
-            var mst = named.Where(each => noMstSystems.Contains(each.Name))
-                .SelectMany(each => each.Report.Findings.Where(finding => IsMst(each.Report, finding)))
-                .DistinctBy(finding => finding.SubjectId)
-                .Select(finding => new OutcomeIssue(string.Format(CultureInfo.CurrentCulture, Strings.OutcomeNoMstIssue, finding.SubjectName), finding.SubjectId));
-            OutcomeRows.Add(Row(Strings.OutcomeNoMst, noMstSystems, OutcomeColor(OutcomeKind.PotentiallyUnstable), [.. mst.Select(Opened)]));
-        }
-        foreach (var row in stable)
-        {
-            OutcomeRows.Add(row);
-        }
-        if (unknownReasons.Count > 0)
-        {
-            OutcomeRows.Add(Row(Strings.OutcomeNotKnown, unknownSystems, OutcomeColor(OutcomeKind.Unknown), [], string.Join("\n", unknownReasons)));
+            Sections[section].Fill(rows.Where(row => row.Item.Section == section).GroupBy(row => row.Same)
+                .OrderBy(same => same.First().Rank).Select(same => Row([.. same])));
         }
     }
 
-    // A line, opened again when the user had it open (#406).
-    private OutcomeRow Row(string title, IReadOnlyList<string> systems, string color, IReadOnlyList<OutcomeIssue> issues, string? hint = null)
+    private PanelRow RowOf(PanelItem item)
     {
-        var row = new OutcomeRow(title, string.Join(", ", systems), color, issues, hint);
+        var report = item.Report;
+        // A duplicated display's warning (#296): a predicted risk on a display the report lists as duplicated.
+        bool IsMst(Finding finding) => finding.Kind == FactKind.PredictedRisk && report.NoMstMonitors.Contains(finding.SubjectId);
+        var group = OutcomeGroups.Group([new SystemOutcome(item.System, report.Judged, [.. report.Findings.Where(finding => !IsMst(finding))])])[0];
+        var mst = report.Findings.Where(IsMst).DistinctBy(finding => finding.SubjectId)
+            .Select(finding => Opened(new OutcomeIssue(string.Format(CultureInfo.CurrentCulture, Strings.OutcomeNoMstIssue, finding.SubjectName), finding.SubjectId)));
+        if (group.Kind is OutcomeKind.Unstable or OutcomeKind.PotentiallyUnstable)
+        {
+            var risks = group.Findings.Where(finding => finding.Kind != FactKind.Unknown).Select(Issue).ToList();
+            return new PanelRow(item, 0, risks.Count > 0 ? Strings.OutcomeOverLimit : Strings.OutcomeFault, OutcomeColor(group.Kind),
+                [.. risks.Concat(mst).DistinctBy(issue => issue.Key)], null);
+        }
+        if (report.NoMst)
+        {
+            return new PanelRow(item, 1, Strings.OutcomeNoMstWord, OutcomeColor(OutcomeKind.PotentiallyUnstable), [.. mst], null);
+        }
+        if (group.Kind != OutcomeKind.Unknown)
+        {
+            return new PanelRow(item, 2, "", OutcomeColor(OutcomeKind.Good), [], null);
+        }
+        // The unknown that leaves a count open says most: "the computer's own hubs are unknown" before a hub's port.
+        var reason = (group.Findings.FirstOrDefault(finding => finding.Kind == FactKind.Unknown && finding.CountParts.Count > 0)
+            ?? group.Findings.FirstOrDefault(finding => finding.Kind == FactKind.Unknown))?.Brief ?? Strings.OutcomeNotKnownReason;
+        var more = group.Findings.Count(finding => finding.Kind == FactKind.Unknown) - 1;
+        return new PanelRow(item, 3, Strings.OutcomeNotFullyKnown, OutcomeColor(OutcomeKind.Unknown), [], string.Format(CultureInfo.CurrentCulture,
+            more > 0 ? Strings.OutcomeNotKnownSystemMore : Strings.OutcomeNotKnownSystem, item.System, reason, more));
+    }
+
+    // A row, opened again when the user had it open (#406).
+    private OutcomeRow Row(IReadOnlyList<PanelRow> same)
+    {
+        var first = same[0];
+        var row = new OutcomeRow(first.Item.Name, string.Join(", ", same.Select(each => each.Item.Detail).Where(detail => detail.Length > 0)),
+            first.Word, first.Color, [.. same.Select(each => each.Item.System)], first.Issues,
+            first.Hint == null ? null : string.Join("\n", same.Select(each => each.Hint)));
         row.IsExpanded = openRows.Contains(row.Key);
         row.PropertyChanged += (_, e) =>
         {
@@ -1529,8 +1588,16 @@ public sealed class MainViewModel : ObservableObject
         return row;
     }
 
-    private OutcomeIssue Issue(Finding finding) => Opened(new OutcomeIssue(finding.Brief, finding.SubjectId, finding.CountParts.Count == 0 ? null
-        : string.Format(CultureInfo.CurrentCulture, Strings.OutcomeCounted, string.Join(" + ", finding.CountParts))));
+    private OutcomeIssue Issue(Finding finding)
+    {
+        var why = guide != null && finding.Brief.StartsWith($"{guide.Name}: ", StringComparison.Ordinal) ? finding.Brief[(guide.Name.Length + 2)..] : finding.Brief;
+        return Opened(new OutcomeIssue(finding.Brief, finding.SubjectId, finding.CountParts.Count == 0 ? null
+            : string.Format(CultureInfo.CurrentCulture, Strings.OutcomeCounted, string.Join(" + ", finding.CountParts)))
+        {
+            Shown = finding.SubjectName.Length == 0 || finding.SubjectId == DiagnosticEvaluator.ComputerId ? why
+                : string.Format(CultureInfo.CurrentCulture, Strings.OutcomeReason, finding.SubjectName, why),
+        });
+    }
 
     // An issue, opened again when the user had it open (#406).
     private OutcomeIssue Opened(OutcomeIssue issue)
@@ -2636,8 +2703,12 @@ public sealed class MainViewModel : ObservableObject
 
     public string OverallText => string.Format(CultureInfo.CurrentCulture, Strings.Overall, OverallSentence);
 
-    /// <summary>The overall result in words, "Exceeds limit: ...": the new design's open status bar.</summary>
-    public string OverallSentence =>
+    // A limit is passed, and nothing worse was observed: the box then says on how many of the judged systems.
+    private bool IsOverLimit => overLimit.Over > 0 && OverallLabel is StatusLabel.ExceedsLimit or StatusLabel.AboveRecommendation;
+
+    /// <summary>The overall result in words, "Over limit on 2 of 7": the new design's open status bar.</summary>
+    public string OverallSentence => IsOverLimit
+        ? string.Format(CultureInfo.CurrentCulture, Strings.StatusOverLimitOn, overLimit.Over, overLimit.All) :
         // #399: grey because a count is incomplete when any grey system has a limit to judge by.
         lastReport.Overall == ConnectionStatus.Grey && Judging(lastReport).Any(report => report.Overall == ConnectionStatus.Grey && report.HasLimit)
             ? Strings.StatusNotFullyKnown
@@ -2646,7 +2717,7 @@ public sealed class MainViewModel : ObservableObject
             : StatusColors.Text(OverallLabel);
 
     /// <summary>The same words as <see cref="OverallSentence"/> starts with, for the closed status rail (new design).</summary>
-    public string OverallWord => OverallSentence.Split(':')[0];
+    public string OverallWord => IsOverLimit ? Strings.OutcomeOverLimit : OverallSentence.Split(':')[0];
 
     /// <summary>How bad the overall result is, from 0 (green) up; a rise is a change for the worse (new design: the Tree tab blinks).</summary>
     public int OverallRank => lastReport.Overall switch
@@ -2987,12 +3058,6 @@ public sealed class MainViewModel : ObservableObject
                 }
             };
         }
-        OnPropertyChanged(nameof(OverallText));
-        OnPropertyChanged(nameof(OverallWord));
-        OnPropertyChanged(nameof(OverallSentence));
-        OnPropertyChanged(nameof(OverallRank));
-        OnPropertyChanged(nameof(OverallColor));
-
         StatusRows.Clear();
         // The profiles judge the hubs of the whole computer.
         var hubs = NodeViewModel.Count(judged, marks) is { } counted
@@ -3017,6 +3082,11 @@ public sealed class MainViewModel : ObservableObject
         // #369: every system in exactly one group, by its whole set of findings; the log and the report get the whole
         // computer's groups, and so does the panel (#399).
         BuildOutcomeRows(options);
+        OnPropertyChanged(nameof(OverallText));
+        OnPropertyChanged(nameof(OverallWord));
+        OnPropertyChanged(nameof(OverallSentence));
+        OnPropertyChanged(nameof(OverallRank));
+        OnPropertyChanged(nameof(OverallColor));
         // The strip (#473): the worst rating of the systems in the results, a reconnect as a measured problem, and what is
         // plugged into the computer's own ports.
         var rating = (lastReport.ThisComputer is { } rated ? [rated.Report] : Array.Empty<DiagnosticReport>())
@@ -3082,13 +3152,19 @@ public sealed class MainViewModel : ObservableObject
         {
             Findings.Add(new FindingItem(finding.Kind == FactKind.DetectedFact || (options.Count == 1 && mine.Count == 0)
                 ? FindingHeader(finding)
-                : Named(options[strictest].ShortLabel, finding), finding.Brief));
+                : Named(options[strictest].ShortLabel, finding), finding.Brief)
+            { UnderRow = UnderRow(finding) });
         }
         foreach (var finding in mine)
         {
-            Findings.Add(new FindingItem(Named(ShortThisComputerLabel, finding), finding.Brief));
+            Findings.Add(new FindingItem(Named(ShortThisComputerLabel, finding), finding.Brief) { UnderRow = UnderRow(finding) });
         }
     }
+
+    // A display without MST is said under its row in other words, so it is matched by its display alone.
+    private bool UnderRow(Finding finding) => finding.Kind == FactKind.PredictedRisk
+        && (underRows.Contains((finding.SubjectId, finding.Brief))
+            || underRows.Contains((finding.SubjectId, string.Format(CultureInfo.CurrentCulture, Strings.OutcomeNoMstIssue, finding.SubjectName))));
 
     private DisconnectedItem DisconnectedItem(string format, MissingDevice device)
     {
