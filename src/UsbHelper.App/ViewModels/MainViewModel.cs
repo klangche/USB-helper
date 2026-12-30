@@ -2525,7 +2525,7 @@ public sealed class MainViewModel : ObservableObject
     {
         var names = UsbDeviceKinds.Names(kind, audio, null);
         var lines = Guide is null ? [] : GuideLine.Lines(Guide, database?.Platforms)
-            .Where(line => line.Rules[0].Devices.Intersect(names).Any()).Select(line => line.Text).ToList();
+            .Where(line => line.Rules.Any(rule => rule.Devices.Intersect(names).Any())).Select(line => line.Text).ToList();
         return lines.Count == 0 ? Strings.KindLimitsNone : string.Join(Environment.NewLine, lines.Prepend(Strings.KindLimitsTitle));
     }
 

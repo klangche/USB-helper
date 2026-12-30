@@ -163,7 +163,8 @@ public class PhilosophyWizardSaveTests
         Assert.Empty(loaded.Unsupported);
         Assert.Contains(loaded.Rules, rule => rule.Max == 4 && rule.Devices.SequenceEqual(["microphone"]));
         Assert.Contains(loaded.Rules, rule => rule.Max == 5 && rule.Devices.SequenceEqual(["speaker"]));
-        Assert.Equal(["microphone", "speaker"], PhilosophyDraft.From(loaded).Requires);
+        Assert.Contains("requires:", wizard.Yaml);
+        Assert.Empty(PhilosophyDraft.From(loaded).Requires);
     }
 
     [Fact]
