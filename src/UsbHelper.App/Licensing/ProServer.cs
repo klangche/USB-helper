@@ -29,9 +29,9 @@ public interface IProServer
 /// </summary>
 public sealed class ProServer(string clientId, Uri server, HttpMessageHandler? handler = null) : IProServer
 {
-    private const string ClientId = "";
-    private const string ServerUrl = "";
-    private const string PublicKeyText = "";
+    private const string ClientId = "Ov23lie2n81PPFwcIjul";
+    private const string ServerUrl = "https://usbhelper-pro.usb-helper.workers.dev";
+    private const string PublicKeyText = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEoHRGgdDMtx/x57OUq5GppYMrBE8vUJnB6fDw6rWsDWsr47qe0CuvxeXJcFna6rW/tde4o1LOmPtS2bUTdl/fMA==";
 
     private readonly HttpClient http = new(handler ?? new HttpClientHandler()) { Timeout = TimeSpan.FromSeconds(20) };
 

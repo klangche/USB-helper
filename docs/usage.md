@@ -796,8 +796,9 @@ to open the popup again, where "Remove code" locks the app again (not in a
 free-unlock build, below). The email and code are kept in the settings file
 (see below) and checked at every start. A beta can also be unlocked for
 everyone (never a stable release); the status line of that beta then shows
-"Unlocked (free beta)". A build without codes (for example one built from
-source) says "Unlock codes are not available in this build".
+"Unlocked (free beta)". A build without the unlock secrets (for example one
+built from source) refuses hand-made codes; **Sign in with GitHub** works there
+too.
 
 ## USB standards
 
