@@ -11,9 +11,9 @@ namespace UsbHelper.App.Report;
 /// <see cref="TreeText"/> writes, and at the right the kind badge and the tier as in the window. Notes that do not fit
 /// after the name and the limit markings go on lines of their own under the row, wrapped, never cut; a name too long for
 /// its row wraps onto the lines under it too, and the status word's column is as wide as the widest word. The tree
-/// starts on a new page when it does not fit the rest of the current one (#247); a tree taller than a page is scaled
-/// down to fit one page, to 70% at the least. Only a tree that does not fit at 70% continues on the next pages, after a
-/// small "USB tree (continued)" heading; a row is never split.
+/// starts under the section before it, a little smaller (85% at the least) when that fits it on the rest of the page,
+/// else it carries on over the next pages after a small "USB tree (continued)" heading; a row is never split. A tree
+/// longer than a page even at 70% is written at 70%.
 /// </summary>
 internal static class ReportTree
 {
