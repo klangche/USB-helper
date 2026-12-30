@@ -147,6 +147,18 @@ public class PhilosophyWizardSaveTests
     }
 
     [Fact]
+    public void HidIsOnlyOfferedWhereACaseAlreadyHasIt()
+    {
+        var wizard = new PhilosophyWizardViewModel(Database);
+        wizard.AddSpecialCommand.Execute(null);
+        Assert.DoesNotContain(wizard.SpecialCases[0].DeviceChoices, choice => choice.Value == "hid");
+
+        wizard.SpecialCases[0].Load("hid");
+        Assert.Equal("hid", wizard.SpecialCases[0].Devices);
+        Assert.Contains(wizard.SpecialCases[0].DeviceChoices, choice => choice.Value == "hid");
+    }
+
+    [Fact]
     public void SpecialCasesCablesRequiresAndNotesAreWritten()
     {
         var wizard = new PhilosophyWizardViewModel(Database) { IsManufacturer = false, Name = "All", Chain = true, Tiers = true };

@@ -331,6 +331,10 @@ when none is entered). The parts:
   checked profile's result with every finding, the unknown ones included,
   the database in use (`database`, for example "Database v4 · 2026-11-24
   (abc1234)") and the philosophy with its file and sign-off (`philosophy`).
+  From 0.20.1 official builds write this file encrypted, with a readable note at
+  the top; File > Open file and "Compare with a setup file..." read it, and
+  older readable files. With it, a ticked Tree or Log is also written as
+  `tree.txt` or `log.txt`. A build without the key writes it readable.
 - `tree` (inside `setup.json`, owner 2026-12-17): the tree as text, as File > Copy tree as text gives it. With
   "Tree" unticked it is left out; "Tree" alone, without the setup, gives a `tree.txt`.
 - `screenshot.png`: the main window as shown.
@@ -518,8 +522,8 @@ current question, under a bar that counts only the required questions.
    to accept, and what to assume when they are unknown. **Active cables**,
    asked only when a count converts a cable's length: the metres per tier on
    USB 2 and USB 3.
-6. **Special cases:** the same limit and quote questions for cameras, audio or
-   HID, one bus, or one system or chip.
+6. **Special cases:** the same limit and quote questions for cameras or audio,
+   one bus, or one system or chip.
 7. **Cables:** notes per cable type and bus, and approved cable models. They
    are notes only and never change a result.
 8. **Needs a newer app:** shown only when the file you opened lists it.

@@ -23,11 +23,12 @@ namespace UsbHelper.App.ViewModels;
 /// <param name="openPage">Opens a release page in the browser (portable, or macOS when it cannot replace itself).</param>
 /// <param name="settings">Whether to check at start and to offer betas (#126, only while unlocked: #246); the defaults when null.</param>
 /// <param name="cannotInstall">Why this app cannot replace itself (macOS, #450), or null: then a choice opens the release page.</param>
+/// <param name="saved">The file that keeps the last check's answer, so automatic checks ask at most hourly (#1404); null keeps none.</param>
 /// <param name="lastFailure">Why the last install failed after the app quit (#450), or null: shown when an update is offered again.</param>
 public sealed class UpdateViewModel(
     HttpClient http, string current, UpdateKind kind, string folder, Action<string> restart, Action<Uri> openPage, EventLog log,
     TimeSpan timeout, SettingsViewModel? settings = null, string? cannotInstall = null,
-    string? lastFailure = null)
+    string? lastFailure = null, string? saved = null)
     : ObservableObject
 {
     private readonly bool opensReleasePage = kind.OpensReleasePage() || cannotInstall != null;
@@ -309,7 +310,7 @@ public sealed class UpdateViewModel(
         UpdateCheckResult result;
         try
         {
-            result = await UpdateCheck.FindAsync(http, current, timeout, kind);
+            result = await UpdateCheck.FindAsync(http, current, timeout, kind, saved, useSaved: !fromMenu);
         }
         catch (Exception e)
         {

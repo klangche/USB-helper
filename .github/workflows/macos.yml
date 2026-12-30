@@ -16,6 +16,12 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request stops the older one's run, so it leaves the queue for a Mac. Pushes to dev or main and
+# runs by hand each have a group of their own and are never stopped.
+concurrency:
+  group: macos-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   # Which systems this pull request can affect (release/needs-build.sh), so no runner is spent on the others. A release
   # pull request (to main) builds everything. If this job fails, the builds run.
@@ -25,6 +31,7 @@ jobs:
     outputs:
       windows: ${{ steps.changes.outputs.windows }}
       mac: ${{ steps.changes.outputs.mac }}
+      shots: ${{ steps.changes.outputs.shots }}
       macshots: ${{ steps.changes.outputs.macshots }}
       motions: ${{ steps.changes.outputs.motions }}
     steps:
@@ -65,9 +72,9 @@ jobs:
       - run: dotnet test --no-build -c Release --blame-hang-timeout 5m
         timeout-minutes: 20
 
-      # Only for what shows on a Mac alone: the Windows pictures cover the shared window, and Mac time is scarce.
+      # This job runs anyway, so the Mac's pictures come along for every change that can show.
       - name: Screenshots
-        if: needs.changes.outputs.macshots != 'false'
+        if: needs.changes.outputs.shots != 'false' || needs.changes.outputs.macshots != 'false'
         continue-on-error: true
         timeout-minutes: 12
         uses: ./.github/actions/screenshot
@@ -101,7 +108,7 @@ jobs:
 
   screenshots:
     needs: [changes, macos]
-    if: ${{ !cancelled() && needs.macos.result != 'skipped' && needs.changes.outputs.macshots != 'false' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    if: ${{ !cancelled() && needs.macos.result != 'skipped' && (needs.changes.outputs.shots != 'false' || needs.changes.outputs.macshots != 'false') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     uses: ./.github/workflows/screenshots-publish.yml
     permissions:
       contents: write
@@ -207,6 +214,7 @@ jobs:
           TAG: ${{ needs.find-release.outputs.tag }}
           USBH_LICENCE_KEY_0: ${{ contains(needs.find-release.outputs.tag, '-beta.') && secrets.USBH_LICENCE_KEY_0 || '' }}
           USBH_LICENCE_KEY_1: ${{ secrets.USBH_LICENCE_KEY_1 }}
+          USBH_REPORT_KEY: ${{ secrets.USBH_REPORT_KEY }}
           USBH_FREE_UNLOCK: ${{ contains(needs.find-release.outputs.tag, '-beta.') && vars.USBH_FREE_UNLOCK || '' }}
 
       - name: Publish x64 app
@@ -217,6 +225,7 @@ jobs:
           TAG: ${{ needs.find-release.outputs.tag }}
           USBH_LICENCE_KEY_0: ${{ contains(needs.find-release.outputs.tag, '-beta.') && secrets.USBH_LICENCE_KEY_0 || '' }}
           USBH_LICENCE_KEY_1: ${{ secrets.USBH_LICENCE_KEY_1 }}
+          USBH_REPORT_KEY: ${{ secrets.USBH_REPORT_KEY }}
           USBH_FREE_UNLOCK: ${{ contains(needs.find-release.outputs.tag, '-beta.') && vars.USBH_FREE_UNLOCK || '' }}
 
       - name: Screenshots
@@ -241,6 +250,14 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.find-release.outputs.tag }}
         run: gh release upload "$TAG" package/usb-helper-*-macos-universal.dmg package/usb-helper-*-macos-universal.dmg.sha256 --clobber
+
+      # The app reads the releases from a file, not GitHub's API (#1404). Hourly downloads.yml catches a miss.
+      - name: Update the version list
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: release/version-list.sh
 
   dmg-screenshots:
     needs: dmg

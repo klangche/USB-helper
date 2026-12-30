@@ -1,8 +1,8 @@
 name: Retry jobs without a runner
 
 # A job that never got a runner (macOS most often, Windows too) fails with no step started.
-# Re-run those jobs, waiting longer before each try (5, 10, 15, 20, 25, then 30 minutes), up to 12 re-runs
-# (4 hours 45 minutes of waiting), then let the run fail (#792, #1085).
+# GitHub gives up on a queued job after about 15 minutes. Re-run it after one minute, so it is nearly always in the
+# queue, up to 16 re-runs (over 4 hours of queueing), then let the run fail (#792, #1085).
 # GitHub can also report such a job as cancelled. It counts only with its "not acquired by Runner" note,
 # and a run cancelled by hand or replaced by a newer one stays cancelled.
 # A job where a step ran and failed is a real failure and is never re-run.
@@ -20,9 +20,9 @@ permissions:
 
 jobs:
   retry:
-    if: ${{ contains(fromJSON('["failure","cancelled"]'), github.event.workflow_run.conclusion) && github.event.workflow_run.run_attempt <= 12 }}
+    if: ${{ contains(fromJSON('["failure","cancelled"]'), github.event.workflow_run.conclusion) && github.event.workflow_run.run_attempt <= 16 }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 10
     steps:
       - name: Re-run when a failed job never started
         env:
@@ -53,10 +53,8 @@ jobs:
             echo "No job was left without a runner, no re-run."
             exit 0
           fi
-          echo "$never_started job(s) never got a runner. Re-run $ATTEMPT of 12."
-          wait=$((ATTEMPT < 6 ? ATTEMPT * 5 : 30))
-          echo "Waiting $wait minutes for a free runner."
-          sleep "${wait}m"
+          echo "$never_started job(s) never got a runner. Re-run $ATTEMPT of 16."
+          sleep 1m
           now=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq '"\(.run_attempt) \(.status)"')
           if [ "$now" != "$ATTEMPT completed" ]; then
             echo "The run was already started again, no re-run."

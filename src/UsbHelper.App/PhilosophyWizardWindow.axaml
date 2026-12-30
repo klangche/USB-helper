@@ -223,9 +223,9 @@
                   <Border Classes="card">
                     <StackPanel Spacing="4">
                       <TextBlock Text="{x:Static res:Strings.WizardMeasure}" />
-                      <ComboBox ItemsSource="{Binding $parent[Window].((vm:PhilosophyWizardViewModel)DataContext).AllCounts}" SelectedItem="{Binding Measure}" />
+                      <ComboBox ItemsSource="{Binding $parent[app:PhilosophyWizardWindow].((vm:PhilosophyWizardViewModel)DataContext).AllCounts}" SelectedItem="{Binding Measure}" />
                       <TextBlock Text="{x:Static res:Strings.WizardDevices}" />
-                      <ComboBox ItemsSource="{x:Static vm:WizardChoices.Devices}" SelectedValueBinding="{Binding Value, x:DataType=vm:WizardChoice}"
+                      <ComboBox ItemsSource="{Binding DeviceChoices}" SelectedValueBinding="{Binding Value, x:DataType=vm:WizardChoice}"
                                 DisplayMemberBinding="{Binding Label, x:DataType=vm:WizardChoice}" SelectedValue="{Binding Devices}" />
                       <TextBlock Text="{x:Static res:Strings.WizardBus}" />
                       <ComboBox ItemsSource="{x:Static vm:WizardChoices.Buses}" SelectedValueBinding="{Binding Value, x:DataType=vm:WizardChoice}"
@@ -242,9 +242,9 @@
                         <app:LimitSlider Classes="limit" Text="{Binding Max}" />
                       </StackPanel>
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardQuote}" Text="{Binding Quote}" TextWrapping="Wrap" AcceptsReturn="True"
-                               IsVisible="{Binding !$parent[Window].((vm:PhilosophyWizardViewModel)DataContext).IsCustomType}" />
+                               IsVisible="{Binding !$parent[app:PhilosophyWizardWindow].((vm:PhilosophyWizardViewModel)DataContext).IsCustomType}" />
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardQuoteSource}" Text="{Binding Source}"
-                               IsVisible="{Binding !$parent[Window].((vm:PhilosophyWizardViewModel)DataContext).IsCustomType}" />
+                               IsVisible="{Binding !$parent[app:PhilosophyWizardWindow].((vm:PhilosophyWizardViewModel)DataContext).IsCustomType}" />
                       <Button Content="{x:Static res:Strings.WizardRemove}" Click="RemoveClick" />
                     </StackPanel>
                   </Border>
@@ -271,7 +271,7 @@
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardCableText}" Text="{Binding Text}" TextWrapping="Wrap" AcceptsReturn="True" />
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardQuoteSource}" Text="{Binding Source}" />
                       <TextBox PlaceholderText="{x:Static res:Strings.WizardQuote}" Text="{Binding Quote}" TextWrapping="Wrap" AcceptsReturn="True"
-                               IsVisible="{Binding !$parent[Window].((vm:PhilosophyWizardViewModel)DataContext).IsCustomType}" />
+                               IsVisible="{Binding !$parent[app:PhilosophyWizardWindow].((vm:PhilosophyWizardViewModel)DataContext).IsCustomType}" />
                       <Button Content="{x:Static res:Strings.WizardRemove}" Click="RemoveClick" />
                     </StackPanel>
                   </Border>

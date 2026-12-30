@@ -119,6 +119,7 @@ jobs:
         env:
           USBH_LICENCE_KEY_0: ${{ contains(needs.find-release.outputs.tag, '-beta.') && secrets.USBH_LICENCE_KEY_0 || '' }}
           USBH_LICENCE_KEY_1: ${{ secrets.USBH_LICENCE_KEY_1 }}
+          USBH_REPORT_KEY: ${{ secrets.USBH_REPORT_KEY }}
           USBH_FREE_UNLOCK: ${{ contains(needs.find-release.outputs.tag, '-beta.') && vars.USBH_FREE_UNLOCK || '' }}
 
       - name: Build the AppImage and test the install script
@@ -133,3 +134,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: gh release upload "$TAG" package/USB-helper-linux-*.AppImage --clobber
+
+      # The app reads the releases from a file, not GitHub's API (#1404). Hourly downloads.yml catches a miss.
+      - name: Update the version list
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: release/version-list.sh

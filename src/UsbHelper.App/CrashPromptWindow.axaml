@@ -8,7 +8,7 @@
 
   <!-- Offered at the start after a run that ended abnormally. Nothing is sent: Report opens the report popup. -->
   <StackPanel Margin="16" Spacing="12">
-    <TextBlock Text="{x:Static res:Strings.CrashText}" TextWrapping="Wrap" />
+    <TextBlock x:Name="CrashTextBlock" TextWrapping="Wrap" />
     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
       <Button Content="{x:Static res:Strings.CrashReport}" IsDefault="True" Click="ReportClick" />
       <Button Content="{x:Static res:Strings.CrashNotNow}" IsCancel="True" Click="NotNowClick" />

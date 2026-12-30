@@ -19,14 +19,23 @@ public sealed class ContentUpdate(
 
     private Task running = Task.CompletedTask;
 
-    /// <summary>At start, on Refresh and on "Check for updates". Never throws. Call on the UI thread.</summary>
-    public Task CheckAsync() => running.IsCompleted ? running = RunAsync() : running;
+    /// <summary>
+    /// At start, on Refresh and on "Check for updates". Never throws. Call on the UI thread. An automatic check asks
+    /// nothing within <see cref="UpdateCheck.CheckInterval"/> of the last complete one (#1404).
+    /// </summary>
+    /// <param name="asked">The user chose "Check for updates": always asks.</param>
+    public Task CheckAsync(bool asked = false) => running.IsCompleted ? running = RunAsync(asked) : running;
 
-    private async Task RunAsync()
+    private async Task RunAsync(bool asked)
     {
         if (!settings.DownloadDatabaseUpdates)
         {
             await database.CheckAtStartAsync(); // says in the log that it is off
+            return;
+        }
+        if (!asked && CheckedRecently())
+        {
+            log.Add("Database and USB standards page update check: checked less than an hour ago");
             return;
         }
         string head;
@@ -39,6 +48,7 @@ public sealed class ContentUpdate(
             {
                 var date = newest.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 log.Add($"Database and USB standards page update check: nothing new on GitHub ({newest.ShortSha}, {date})");
+                Mark(head);
                 return;
             }
         }
@@ -58,6 +68,12 @@ public sealed class ContentUpdate(
         {
             return;
         }
+        Mark(head);
+    }
+
+    // Records a complete check: what was seen and, as the file's time, when.
+    private void Mark(string head)
+    {
         try
         {
             File.WriteAllText(marker, Key(head));
@@ -66,6 +82,18 @@ public sealed class ContentUpdate(
         {
             // The next check asks folder by folder again.
         }
+    }
+
+    // True when this version checked, with what is in use now, less than CheckInterval ago.
+    private bool CheckedRecently()
+    {
+        if (Read() is not { } key || !key.StartsWith(appVersion + " ", StringComparison.Ordinal)
+            || !key.EndsWith(" " + inUse(), StringComparison.Ordinal))
+        {
+            return false;
+        }
+        var age = DateTime.UtcNow - File.GetLastWriteTimeUtc(marker);
+        return age >= TimeSpan.Zero && age < UpdateCheck.CheckInterval;
     }
 
     private string Key(string head) => $"{appVersion} {head} {inUse()}";

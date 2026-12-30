@@ -250,7 +250,9 @@ public sealed class UpdateViewModelTests : IDisposable
             [UpdateCheck.LatestUrl] = ReleaseJson("v0.6.0", false),
         };
         var model = Model(new FakeHttp((request, _) => Task.FromResult(
-            new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json[request.RequestUri!.ToString()], Encoding.UTF8, "application/json") })),
+            json.TryGetValue(request.RequestUri!.ToString(), out var body)
+                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") }
+                : new HttpResponseMessage(HttpStatusCode.NotFound))),
             current: "0.6.0");
 
         await model.CheckAsync();

@@ -230,18 +230,6 @@ public partial class App : Application
                 log.Add($"The app menu entry could not be written: {e.Message}");
             }
         }
-        // A pinned taskbar button otherwise keeps the icon of the version before. A screenshot run (not welcome) writes nothing.
-        if (welcome && kind == UpdateKind.Msi)
-        {
-            try
-            {
-                PinnedIcon.RefreshOnce(Path.Combine(Path.GetDirectoryName(SettingsFile.Default.Path)!, "icon-version.txt"), AppVersion.Current, PinnedIcon.Refresh);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                log.Add($"The taskbar icon could not be refreshed: {e.Message}");
-            }
-        }
         // The script reports a failed install, after this app had quit, through a file the next start reads.
         var lastFailure = kind switch
         {
@@ -260,7 +248,8 @@ public partial class App : Application
         {
             ReadsDisplaysInBackground = true,
             Update = kind == UpdateKind.Store ? null : new UpdateViewModel(http, AppVersion.Current, kind, kind == UpdateKind.MacOs ? MacOsUpdateFolder : UpdateFolder,
-                file => Install(kind, file, bundle, desktop), page => OpenPage(page, desktop, log), log, UpdateCheckTimeout, settings, cannotInstall, lastFailure),
+                file => Install(kind, file, bundle, desktop), page => OpenPage(page, desktop, log), log, UpdateCheckTimeout, settings, cannotInstall, lastFailure,
+                UpdateCheck.NextTo(SettingsFile.Default.Path)),
         };
         if (viewModel.Update is { } update)
         {
@@ -294,15 +283,14 @@ public partial class App : Application
             databaseUpdate, standards, () => $"{viewModel.DatabaseVersion?.Sha} {File.Exists(Path.Combine(standardsCache, "current"))}");
         _ = LoadInBackground(viewModel, log, desktop, platform, cache, content);
         // Owner 2026-12-27: Refresh and "Check for updates" look for new content as the start does.
-        void CheckContent() => _ = content.CheckAsync();
         viewModel.UserRefreshed += () =>
         {
-            CheckContent();
+            _ = content.CheckAsync();
             _ = viewModel.Update?.CheckOnRefreshAsync();
         };
         if (viewModel.Update is { } asked)
         {
-            asked.Asked += CheckContent;
+            asked.Asked += () => _ = content.CheckAsync(asked: true); // "Check for updates" always asks (#1404)
         }
         return viewModel;
     }

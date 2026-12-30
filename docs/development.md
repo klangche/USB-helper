@@ -11,7 +11,7 @@ visible; `dev` is kept), and that merge is released automatically by
 `.github/workflows/release.yml`: `main` only holds released versions.
 `release/next-version.sh` picks the version from the titles of all pull
 requests merged since the last release (`Fixed:` and `Security:` bump the patch
-version, `Added:`, `Changed:` and `Removed:` the
+version, as do `Changed:` and `Removed:`; only `Added:` (new features) bumps the
 minor version, a `!` such as `Changed!:` the major version; titles with none of
 these prefixes make no release). Versions start at 0.1.0. While the version is
 0.x, a `!` bumps only the minor version; a pull request titled
@@ -31,10 +31,27 @@ finished without publishing one. To add the dmg
 to an existing release, run that workflow by hand with its tag (for example `v0.7.0`).
 Beta tags never count as a release (`release/last-release.sh`).
 
+A pull request's screenshot comment shows only the views that differ from the base branch, before and after, or
+"No visible change". Windows is shown open, macOS and Linux folded under it, and a motion clip only when the
+animation code changed. Windows and Linux take pictures for every change that can show; the Mac does when its checks
+run anyway. A pull request that changes a window or dropdown the pictures do not capture adds it to the capture list
+(`.github/actions/screenshot`, `ScreenshotRequest.cs`). `release/screenshots-compare.test.py` checks these rules.
+
 No runner is spent on a change that cannot affect the app: `release/needs-build.sh` reads the changed file names. A pull
 request to `dev` runs only the Windows, Mac and Linux checks its files can affect, and a merge into `dev` makes a beta
 only when something in the downloads changed since the last one. Docs and Controlroom files start neither. A file the
 script does not know builds everything, and so does a release pull request to `main`.
+Every beta holds all three systems; its notes start with "Affects (app code):" and the systems whose code changed since
+the one before, so you know where to test. A newer push to a pull request stops
+the older one's runs. When GitHub has no free Mac or other runner it gives up after about 15 minutes, and
+`retry-no-runner.yml` queues the job again after one minute (it works from `main` only).
+
+Report files (for maintainers). The Actions secret `USBH_REPORT_KEY` (a base64
+32-byte key, made by "Report key: New" in the private keygen repository) is
+built into beta and release builds, which then encrypt report and export files
+(`ReportSeal.cs`). Builds without it write readable files and cannot open
+encrypted ones. To read a report somebody sent:
+`python3 tools/open-report.py <file> <report-key.txt>`. Never commit the key here.
 
 Unlock codes (for maintainers). The keys that check unlock codes are Actions
 secrets named `USBH_LICENCE_KEY_<id>` (a base64 32-byte key each; ids 0 to 15

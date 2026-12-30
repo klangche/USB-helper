@@ -2,7 +2,7 @@
 # Prints the next release version X.Y.Z.
 # Argument: the last release tag (vX.Y.Z, never a beta tag), or empty when there is none.
 # Stdin: the titles of the pull requests merged since that tag, one per line.
-# "Fixed:" and "Security:" bump PATCH, "Added:", "Changed:" and "Removed:" bump MINOR,
+# "Fixed:", "Security:", "Changed:" and "Removed:" bump PATCH, only "Added:" (new features) bumps MINOR,
 # a "!" before the colon bumps MAJOR, but only from 1.0.0 on: in 0.x (initial development)
 # it bumps MINOR. Only a title starting with "Release 1.0.0:" leaves 0.x.
 # The first release is 0.1.0. Prints nothing when no title asks for a release.
@@ -21,9 +21,9 @@ while IFS= read -r title || [[ -n $title ]]; do
     first_major=1
   elif [[ $title =~ ^(Added|Changed|Removed|Fixed|Security)!: ]]; then
     level=3
-  elif [[ $title =~ ^(Added|Changed|Removed): ]]; then
+  elif [[ $title =~ ^Added: ]]; then
     level=2
-  elif [[ $title =~ ^(Fixed|Security): ]]; then
+  elif [[ $title =~ ^(Changed|Removed|Fixed|Security): ]]; then
     level=1
   fi
   if ((level > bump)); then

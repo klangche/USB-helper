@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: >
-        Thank you! USB-helper saved one JSON file (setup, tree, proof, log) and opened this form.
+        Thank you! USB-helper saved one JSON file (setup, tree, proof, log; encrypted from 0.20.1) and opened this form.
         Drag the file into the box below. Look through it first: it has device and monitor names and the log, and no serial numbers, licence email, company, room or machine name.
   - type: input
     id: type

@@ -111,6 +111,22 @@ public class SetupExportTests
         Assert.Contains(log.Entries, entry => entry.Text == "Exported setup.json, screenshot.png");
     }
 
+    // With the report key the JSON is encrypted, so the ticked tree and log are also written on their own.
+    [Fact]
+    public void WithTheReportKeyTheJsonIsEncryptedAndStillOpens()
+    {
+        var viewModel = KnownSetup();
+        viewModel.ReportFileKey = new byte[32];
+
+        var files = Export(viewModel);
+
+        Assert.Equal(["setup.json", "tree.txt", "screenshot.png", "log.txt"], files.Keys);
+        Assert.DoesNotContain("KEYBOARD", Text(files["setup.json"]), StringComparison.Ordinal);
+        var other = NewViewModel();
+        other.ReportFileKey = new byte[32];
+        Assert.Null(other.OpenFile("setup.json", Text(files["setup.json"])));
+    }
+
     // #232: unlocked, the zip also holds the PDF report, with or without a room name.
     private static MainViewModel Unlocked(string room)
     {

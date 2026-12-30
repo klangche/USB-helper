@@ -24,7 +24,7 @@ MST. None of that goes in your file. A file that tries (for example with
    computer's own.
 2. **Your limits.** For each count: a recommended number (a warning above it),
    a maximum (a fault above it), or both. You can be stricter for cameras,
-   audio or HID devices, on USB 2 or USB 3, or on one computer chip.
+   audio devices, on USB 2 or USB 3, or on one computer chip.
 3. **Your cables.** Notes on cable lengths, and the cable models you approve,
    with the hubs and tiers each adds. These are notes only: they never change
    a result.
