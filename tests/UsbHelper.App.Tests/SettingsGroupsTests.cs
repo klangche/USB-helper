@@ -21,8 +21,9 @@ public sealed class SettingsGroupsTests
     public void TheTabHasNoUpdateOrLicenseControlsOfItsOwn()
     {
         var text = Xaml("DesignShell.axaml").ToString();
-        // Pro is got in Settings only; the Export item's small Pro button leads there.
-        Assert.Single(Xaml("DesignShell.axaml").Descendants(), element => (string?)element.Attribute("Click") == "ProBadgeClick");
+        // Pro is got in Settings only; the locked Export item is one plain item that says "Pro", with no button of its own.
+        var pro = Assert.Single(Xaml("DesignShell.axaml").Descendants(), element => (string?)element.Attribute("Text") == "{x:Static res:Strings.ProBadge}");
+        Assert.Equal("TextBlock", pro.Name.LocalName);
         Assert.DoesNotContain("MenuCheckForUpdates", text, StringComparison.Ordinal);
     }
 

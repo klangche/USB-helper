@@ -113,17 +113,16 @@
           <ListBoxItem Content="Tests" IsEnabled="{Binding !IsViewing}" ToolTip.Tip="{Binding TestsTip}" />
           <ListBoxItem Content="Log" />
           <ListBoxItem Content="USB standards" />
-          <!-- Export is Pro: greyed with a small Pro button until unlocked; either one leads to the Pro part of Settings. -->
-          <ListBoxItem>
-            <DockPanel>
-              <Button x:Name="ProBadge" DockPanel.Dock="Right" Content="{x:Static res:Strings.ProBadge}" Click="ProBadgeClick"
-                      Classes="small" VerticalAlignment="Center"
-                      IsVisible="{Binding !Unlock.FeaturesUnlocked}" />
-              <TextBlock Text="Export" Classes.locked="{Binding !Unlock.FeaturesUnlocked}" VerticalAlignment="Center">
-                <TextBlock.Styles><Style Selector="TextBlock.locked"><Setter Property="Opacity" Value="0.45" /></Style></TextBlock.Styles>
+          <!-- Export is Pro: one ordinary item; until unlocked it is muted, says "Pro", and leads to the Pro part of Settings. -->
+          <ListBoxItem AutomationProperties.Name="Export">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <StackPanel.Styles><Style Selector="TextBlock.locked"><Setter Property="Opacity" Value="0.6" /></Style></StackPanel.Styles>
+              <TextBlock Text="Export" Classes.locked="{Binding !Unlock.FeaturesUnlocked}">
                 <TextBlock.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.2" /></Transitions></TextBlock.Transitions>
               </TextBlock>
-            </DockPanel>
+              <TextBlock x:Name="ProBadge" Text="{x:Static res:Strings.ProBadge}" FontSize="12" Opacity="0.6" VerticalAlignment="Center"
+                         IsVisible="{Binding !Unlock.FeaturesUnlocked}" />
+            </StackPanel>
           </ListBoxItem>
           <ListBoxItem Content="Settings" />
         </ListBox>
