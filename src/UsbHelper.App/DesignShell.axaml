@@ -197,6 +197,7 @@
       <TextBlock Classes="detected" Classes.on="{Binding IncludeThisComputer}" Text="{Binding DetectedComputer}" FontSize="13" VerticalAlignment="Center" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis">
         <TextBlock.Styles>
           <Style Selector="TextBlock.detected">
+            <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
             <Setter Property="Opacity" Value="0" />
             <Setter Property="Transitions">
               <Transitions>
@@ -205,6 +206,7 @@
             </Setter>
           </Style>
           <Style Selector="TextBlock.detected.on">
+            <Setter Property="AutomationProperties.AccessibilityView" Value="Content" />
             <Setter Property="Opacity" Value="0.8" />
           </Style>
         </TextBlock.Styles>
