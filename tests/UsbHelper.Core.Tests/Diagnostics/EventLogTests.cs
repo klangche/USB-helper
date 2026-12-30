@@ -74,7 +74,7 @@ public class EventLogTests
         log.TreeRead([Controller("C1", Hub("ROOT", Device("MOUSE", problem: "code 43"), null)),
             Controller("C2", Hub("ROOT2", Device("STICK")))]);
 
-        Assert.Equal(["USB devices read: 2 controllers", "Error on MOUSE: code 43"], Texts(log));
+        Assert.Equal(["USB devices read: 2 controllers, 2 devices", "Error on MOUSE: code 43"], Texts(log));
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public class EventLogTests
 
         // Ports Windows says nothing about are left out; a hub with none it says anything about has no line.
         Assert.Equal(
-            ["USB devices read: 2 controllers", "Hubs of C1: 1; 1 on ports whose bus is not reported",
+            ["USB devices read: 2 controllers, 0 devices", "Hubs of C1: 1; 1 on ports whose bus is not reported",
                 "USB-C ports of ROOT: Port 1 no, Port 2 yes", "USB-C ports of DOCK: Port 1 yes"],
             Texts(log));
     }
@@ -192,7 +192,7 @@ public class EventLogTests
             Device("KEYBOARD") with { DeviceKind = UsbDeviceKind.Neither }))]);
 
         Assert.Equal(
-            ["USB devices read: 1 controllers", "Device kind of CAMERA: camera", "Device kind of KEYBOARD: neither camera nor audio"],
+            ["USB devices read: 1 controllers, 2 devices", "Device kind of CAMERA: camera", "Device kind of KEYBOARD: neither camera nor audio"],
             Texts(log));
     }
 
@@ -389,7 +389,7 @@ public class EventLogTests
 
         log.TreeRead([Controller("C1", RootWithBuses("ROOT", Hub("HUB-USB2", Device("KEYBOARD")), Hub("HUB-USB3", Device("DISK"))))]);
 
-        Assert.Equal(["USB devices read: 1 controllers", "Hubs of C1: 2 (1+1) (USB 2+USB 3)"], Texts(log));
+        Assert.Equal(["USB devices read: 1 controllers, 2 devices", "Hubs of C1: 2 (1+1) (USB 2+USB 3)"], Texts(log));
     }
 
     // #358: a difference is logged once per session, also when it goes away and comes back; the export keeps the current ones.
