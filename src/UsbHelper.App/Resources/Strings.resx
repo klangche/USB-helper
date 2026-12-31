@@ -241,13 +241,13 @@
     <value>Close file</value>
   </data>
   <data name="MenuOpenFile" xml:space="preserve">
-    <value>_Open file...</value>
+    <value>L_oad setup...</value>
   </data>
   <data name="MenuCloseFile" xml:space="preserve">
     <value>Close _file</value>
   </data>
   <data name="OpenFileTitle" xml:space="preserve">
-    <value>Open a report JSON</value>
+    <value>Load setup</value>
   </data>
   <data name="ViewingTestsOff" xml:space="preserve">
     <value>Tests are off while a file is open</value>
@@ -1236,7 +1236,7 @@ This version keeps running.</value>
     <value>Custom guide</value>
   </data>
   <data name="CustomGuideIntro" xml:space="preserve">
-    <value>Your own guide, in the same YAML shape as the other guides. Leave a value empty to fall back to the value above it, then to USB-Helper's guide; write none for no limit. Save checks it and keeps it as custom.yaml next to settings.json.</value>
+    <value>Your own guide, in the same YAML shape as the other guides. Leave a value empty to fall back to the value above it, then to USB-Helper's guide; write none for no limit. Save checks it and keeps it as custom.yaml with your settings.</value>
   </data>
   <data name="CustomGuideDownload" xml:space="preserve">
     <value>Download blank YAML…</value>
@@ -2159,10 +2159,10 @@ This version keeps running.</value>
     <value>Log</value>
   </data>
   <data name="ExportPartSetup" xml:space="preserve">
-    <value>Full data (JSON)</value>
+    <value>Setup file</value>
   </data>
   <data name="ExportPartSetupEncrypted" xml:space="preserve">
-    <value>Full data (encrypted JSON)</value>
+    <value>Setup file (encrypted)</value>
   </data>
   <data name="ExportPartTree" xml:space="preserve">
     <value>Report as text (tree and verdict)</value>
@@ -2495,16 +2495,16 @@ This version keeps running.</value>
     <value>What this computer does that the standard limits do not allow: for example fewer tiers or displays than its platform, or a port that fails. Say which port and what you connected.</value>
   </data>
   <data name="ReportIncludes" xml:space="preserve">
-    <value>The report is one JSON file: the type, your text, versions, this computer\'s model and chip, its profile, the proof, the setup, the tree and the log. No license email, company, room or machine name, and no serial numbers. Look through it before you attach it. It is sent nowhere by the app.</value>
+    <value>The report is one file: the type, your text, versions, this computer\'s model and chip, its profile, the proof, the setup, the tree and the log. No license email, company, room or machine name, and no serial numbers. Look through it before you attach it. It is sent nowhere by the app.</value>
   </data>
   <data name="ReportIncludesEncrypted" xml:space="preserve">
-    <value>The report is one encrypted JSON file: the type, your text, versions, this computer's model and chip, its profile, the proof, the setup, the tree, the log, a crash log if you report a crash, and system data (firmware, drivers, power, displays, audio and camera devices, storage and recent system events). No license email, company, room or machine name, and no serial numbers. Open it with File &gt; Open file to look through the tree and log. It is sent nowhere by the app.</value>
+    <value>The report is one encrypted file: the type, your text, versions, this computer's model and chip, its profile, the proof, the setup, the tree, the log, a crash log if you report a crash, and system data (firmware, drivers, power, displays, audio and camera devices, storage and recent system events). No license email, company, room or machine name, and no serial numbers. Open it with File &gt; Load setup to look through the tree and log. It is sent nowhere by the app.</value>
   </data>
   <data name="ExportEncryptedNote" xml:space="preserve">
-    <value>Full data (JSON) is encrypted: computer model, USB tree, displays, results, log and system data. USB-Helper opens it.</value>
+    <value>The setup file is encrypted: computer model, USB tree, displays, results, log and system data. USB-Helper opens it.</value>
   </data>
   <data name="ReportSave" xml:space="preserve">
-    <value>Save JSON and open GitHub</value>
+    <value>Save file and open GitHub</value>
   </data>
   <data name="ReportSaveTitle" xml:space="preserve">
     <value>Save the report</value>
@@ -3181,7 +3181,7 @@ This version keeps running.</value>
     <value>Thank you, and congratulations!</value>
   </data>
   <data name="ProThanksText" xml:space="preserve">
-    <value>You now have Pro. Export is open, with reports as PDF, text, JSON and screenshots.
+    <value>You now have Pro. Export is open: save your system or scenario as a setup file and load it again, on any computer. Reports come as PDF, text and screenshots too.
 
 The PDF report can also carry your company logo and name. Set them in Settings.
 
@@ -3191,16 +3191,28 @@ The custom guide and beta updates are yours too.</value>
     <value>If USB-Helper gets its own store, we plan to move existing Pro there and will do our best, but can't guarantee it.</value>
   </data>
   <data name="ProLockedText" xml:space="preserve">
-    <value>Pro opens Export with PDF reports, company branding, a custom guide and beta updates.</value>
+    <value>Pro opens Export, where you save your system or scenario as a setup file and load it again, on any computer. It also gives PDF reports, company branding, a custom guide and beta updates.</value>
   </data>
   <data name="ProLockedTextStore" xml:space="preserve">
-    <value>Pro opens Export with PDF reports, company branding and a custom guide.</value>
+    <value>Pro opens Export, where you save your system or scenario as a setup file and load it again, on any computer. It also gives PDF reports, company branding and a custom guide.</value>
   </data>
   <data name="ProThanksTextStore" xml:space="preserve">
-    <value>You now have Pro. Export is open, with reports as PDF, text, JSON and screenshots.
+    <value>You now have Pro. Export is open: save your system or scenario as a setup file and load it again, on any computer. Reports come as PDF, text and screenshots too.
 
 The PDF report can also carry your company logo and name. Set them in Settings.
 
 The custom guide is yours too.</value>
+  </data>
+  <data name="SetupFileType" xml:space="preserve">
+    <value>USB-Helper setup</value>
+  </data>
+  <data name="LoadSetup" xml:space="preserve">
+    <value>Load setup...</value>
+  </data>
+  <data name="LoadSetupHint" xml:space="preserve">
+    <value>Save this setup and load it later, on any computer.</value>
+  </data>
+  <data name="NotASetupFile" xml:space="preserve">
+    <value>it is not a setup file, or it is damaged.</value>
   </data>
 </root>

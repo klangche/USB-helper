@@ -145,7 +145,7 @@ public partial class SettingsWindow : InAppDialog
         var files = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = Strings.CompareSetupButton,
-            FileTypeFilter = [new FilePickerFileType("JSON") { Patterns = ["*.json"] }],
+            FileTypeFilter = [new FilePickerFileType(Strings.SetupFileType) { Patterns = ["*.json"] }],
         });
         if (files.Count == 0 || CompareSetupFile == null)
         {

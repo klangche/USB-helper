@@ -14,7 +14,7 @@ The tests on the Tests tab use the camera or microphone only while a test is tic
 
 ## What is stored on your computer
 
-- **Settings** (`settings.json`): your choices, your company logo if you add one, that you have Pro from the Microsoft Store, and, if you unlock by GitHub sign-in or with a code, the email address and code.
+- **Settings** (a file in the app's settings folder): your choices, your company logo if you add one, that you have Pro from the Microsoft Store, and, if you unlock by GitHub sign-in or with a code, the email address and code.
 - **Your own files**: custom guides and the cache of source PDFs you opened.
 - **Log**: kept in memory, and copied to a `log` folder next to the settings while the app runs. It can contain device names, the company name and the licensed email. The copy is deleted when the app closes normally. After a crash, at most three copies are kept so the app can offer to include one in a report, until you answer that prompt.
 
@@ -47,9 +47,9 @@ github.com/settings/applications. To have your data removed, see "Licence emails
 
 ## What you choose to share
 
-Exports (PDF, text, JSON, PNG, zip, log) are saved only where you choose and sent nowhere by the app. They can contain device and monitor names, the computer's manufacturer and model, the room or company name and licensed email you entered, and system log messages. Serial numbers, the computer's name and user names in folder paths are left out, and the log messages are kept as they are, so look through an export before you share it. File > Report this machine and File > Submit bug or request save one JSON file where you choose (your text, the computer's make, model and chip, the USB tree, displays, results, log, a crash log if you report a crash, and system data such as firmware, drivers, power, displays, audio and camera devices, storage and recent system events) and open a GitHub issue form that only has the type, title, model, platform and version filled in, plus the measured USB facts for a machine report. The app uploads nothing: you attach the file yourself.
+Exports (PDF, text, setup file, PNG, zip, log) are saved only where you choose and sent nowhere by the app. They can contain device and monitor names, the computer's manufacturer and model, the room or company name and licensed email you entered, and system log messages. Serial numbers, the computer's name and user names in folder paths are left out, and the log messages are kept as they are, so look through an export before you share it. File > Report this machine and File > Submit bug or request save one file where you choose (your text, the computer's make, model and chip, the USB tree, displays, results, log, a crash log if you report a crash, and system data such as firmware, drivers, power, displays, audio and camera devices, storage and recent system events) and open a GitHub issue form that only has the type, title, model, platform and version filled in, plus the measured USB facts for a machine report. The app uploads nothing: you attach the file yourself.
 
-From version 0.20.1, official builds encrypt that JSON file, both as a report and as an export. You can look through its tree and log by opening it in USB-Helper; the other data in it is not shown. The developer can decrypt a file you attach. The encryption is not a security measure: the key is inside the app, so a skilled person can get it. Treat a shared file as readable by others.
+From version 0.20.1, official builds encrypt that file, both as a report and as a setup file. You can look through its tree and log by opening it in USB-Helper; the other data in it is not shown. The developer can decrypt a file you attach. The encryption is not a security measure: the key is inside the app, so a skilled person can get it. Treat a shared file as readable by others.
 
 ## Licence emails
 

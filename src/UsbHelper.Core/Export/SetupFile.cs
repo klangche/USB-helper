@@ -179,9 +179,9 @@ public sealed record SetupFile(
             && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) ? number : 0;
         if (format != CurrentFormat)
         {
-            throw new NotSupportedException($"setup.json format_version {format} is not supported; this app reads {CurrentFormat}.");
+            throw new NotSupportedException($"The setup file has format version {format}, which is not supported; this app reads {CurrentFormat}.");
         }
-        return JsonSerializer.Deserialize<SetupFile>(json, Options) ?? throw new JsonException("setup.json is empty.");
+        return JsonSerializer.Deserialize<SetupFile>(json, Options) ?? throw new JsonException("The setup file is empty.");
     }
 
     /// <summary>

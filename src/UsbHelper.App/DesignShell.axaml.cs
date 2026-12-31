@@ -351,6 +351,8 @@ public partial class DesignShell : UserControl
         var options = exportOptions = new ExportOptions(viewModel);
         var form = new ExportWindow { DataContext = options, Width = double.NaN, MaxWidth = 800, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
         HideCloseButtons(form);
+        // A loaded setup is shown in the tree, so go there.
+        form.Loading += () => Nav.SelectedIndex = 0;
         // The export parts are highlighted buttons here, like the other choices in this design.
         form.Loaded += (_, _) =>
         {

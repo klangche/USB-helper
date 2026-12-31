@@ -11,7 +11,7 @@ WHAT IT DOES
 • Can leave this computer out and judge by operating system and chip only
 • Tests cameras, microphones and speakers, with live preview and a longer duration test
 • Explains USB names, plugs, cables, USB4 and power on a USB standards page, with sources
-• Exports as PDF, text, JSON or a screenshot (Pro), and opens an exported setup on another computer
+• Saves a setup as a file, PDF, text or screenshot (Pro), and loads a saved setup on another computer
 
 MADE FOR
 Troubleshooting USB-C docks, hubs, active cables, cameras, audio and displays in meeting rooms and BYOD/BYOM setups (bring your own device / bring your own meeting).

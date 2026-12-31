@@ -334,7 +334,7 @@ when none is entered). The parts:
   the database in use (`database`, for example "Database v4 · 2026-11-24
   (abc1234)") and the philosophy with its file and sign-off (`philosophy`).
   From 0.20.1 official builds write this file encrypted, with a readable note at
-  the top; File > Open file and "Compare with a setup file..." read it, and
+  the top; File > Load setup and "Compare with a setup file..." read it, and
   older readable files. With it, a ticked Tree or Log is also written as
   `tree.txt` or `log.txt`. A build without the key writes it readable.
 - `tree` (inside `setup.json`, owner 2026-12-17): the tree as text, as File > Copy tree as text gives it. With
@@ -776,7 +776,7 @@ one, "Later" keeps this window.
 
 ## Unlock
 
-Pro adds Export (PDF report, text, JSON and screenshots), company branding,
+Pro adds Export (PDF report, text, setup file and screenshots), company branding,
 the Custom guide and beta updates. It is free for now. It is unlocked in
 Settings, under License and Pro features ([how Pro works](pro.md)). Until then Export in the side menu is
 muted and says **Pro**; clicking it opens a popup with **Get Pro** and

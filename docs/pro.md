@@ -1,6 +1,6 @@
 # How Pro works
 
-Pro adds Export (PDF report, text, JSON and screenshots), company name and logo, the Custom guide and beta updates.
+Pro adds Export (PDF report, text, setup file and screenshots), company name and logo, the Custom guide and beta updates.
 Everything else, including all tests, is free without it. Pro costs nothing today. It may cost money later.
 If USB-Helper gets its own store, we plan to move existing Pro there and will do our best, but can't guarantee it. [Using USB-helper](usage.md#unlock) shows where to get it.
 

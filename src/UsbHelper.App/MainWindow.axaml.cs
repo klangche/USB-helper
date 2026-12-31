@@ -638,7 +638,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = Strings.OpenFileTitle,
-            FileTypeFilter = [new FilePickerFileType("JSON") { Patterns = ["*.json"] }],
+            FileTypeFilter = [new FilePickerFileType(Strings.SetupFileType) { Patterns = ["*.json"] }],
         });
         if (files.Count > 0)
         {
@@ -1286,7 +1286,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 Title = Strings.ReportSaveTitle,
                 SuggestedFileName = ReportOptions.FileName(DateTime.Now),
                 DefaultExtension = "json",
-                FileTypeChoices = [new FilePickerFileType("JSON") { Patterns = ["*.json"] }],
+                FileTypeChoices = [new FilePickerFileType(Strings.SetupFileType) { Patterns = ["*.json"] }],
             });
             if (file == null)
             {

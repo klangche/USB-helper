@@ -5,7 +5,7 @@
         xmlns:vm="using:UsbHelper.App.ViewModels"
         x:Class="UsbHelper.App.ExportWindow"
         x:DataType="vm:ExportOptions"
-        Width="420" ClosesOnClickOutside="True"
+        Width="520" ClosesOnClickOutside="True"
         Title="{x:Static res:Strings.ExportSetupTitle}">
 
   <!-- The export popup: the room or system name and what to include. One part is saved alone, several as a zip. -->
@@ -24,6 +24,7 @@
       <CheckBox Content="{x:Static res:Strings.ExportPartScreenshot}" IsChecked="{Binding IncludeScreenshot}" />
       <CheckBox Content="{x:Static res:Strings.ExportPartStandards}" IsChecked="{Binding IncludeStandards}" />
     </StackPanel>
+    <TextBlock Text="{x:Static res:Strings.LoadSetupHint}" TextTrimming="CharacterEllipsis" Opacity="0.7" />
     <!-- Both lines keep one line's height whatever they say (a blank when there is no hint): on macOS a dialog that
          changes its own height while open took clicks at the wrong place, and its buttons stopped working. -->
     <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FileName}" Opacity="0.7" />
@@ -35,6 +36,8 @@
       <!-- Ticks every part and saves at once. -->
       <Button Content="{x:Static res:Strings.ExportAll}" Click="ExportAllClick" />
       <Button Content="{x:Static res:Strings.ExportSave}" IsDefault="True" IsEnabled="{Binding CanSave}" Click="SaveClick" />
+      <!-- The same as File > Load setup, which needs no Pro. -->
+      <Button Content="{x:Static res:Strings.LoadSetup}" Click="LoadClick" />
       <Button Content="{x:Static res:Strings.RefreshCancel}" IsCancel="True" Click="CancelClick" />
     </StackPanel>
   </StackPanel>
