@@ -183,7 +183,7 @@ jobs:
     needs: find-release
     if: needs.find-release.outputs.tag != ''
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: write
     steps:
@@ -201,6 +201,13 @@ jobs:
           global-json-file: global.json
 
       - run: dotnet restore --locked-mode
+
+      # Shared code is tested on the Mac here, once, not on every pull request (release/needs-build.sh). A failure leaves
+      # the beta without a dmg. A release was already tested by its pull request to main, which builds everything.
+      - name: Test on the Mac
+        if: contains(needs.find-release.outputs.tag, '-beta.')
+        run: |
+          dotnet test --no-restore -c Release --blame-hang-timeout 5m
 
       # Unlock code secrets (#234): only these two steps get them. This job runs only for a beta or release dmg (a push
       # or a run by hand), never for a pull request; the trial build above stays keyless. Key 0 is the beta key

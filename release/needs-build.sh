@@ -2,7 +2,8 @@
 # Says what a change needs built, so no runner or beta is spent on files that cannot affect the app.
 # Stdin: the changed file names, one per line. Prints:
 #   windows=true|false  run the Windows checks of a pull request
-#   mac=true|false      run the Mac checks of a pull request
+#   mac=true|false      run the Mac checks of a pull request: only for the Mac's own files. Shared app code is tested on
+#                       the Mac once, after the merge, where macos.yml builds the beta's dmg
 #   linux=true|false    run the Linux checks of a pull request, and the Linux screenshots
 #   app=true|false      the downloads change, so a push to dev makes a beta (it always holds every system)
 #   shots=true|false    the change can show in a pull request's pictures (they use the example setup, not this computer's devices)
@@ -14,7 +15,7 @@ set -euo pipefail
 
 windows=false mac=false linux=false app=false shots=false macshots=false
 status='' popup='' scroll='' theme='' demo=''
-forwin='' formac='' forlinux=''
+forwin='' formac='' forlinux='' mactests=''
 while IFS= read -r file || [[ -n $file ]]; do
   # The motions this file can change.
   case $file in
@@ -30,18 +31,21 @@ while IFS= read -r file || [[ -n $file ]]; do
   esac
   case $file in
     "") ;;
-    # One system's own projects: built and checked like all app code; only the "Affects" line names one system.
-    src/UsbHelper.Detection.Windows/* | src/UsbHelper.Starter/*) windows=true mac=true linux=true app=true forwin=1 ;;
+    # Packages and build settings can break one system alone: every system checks them before the merge.
+    src/*.csproj | src/*/packages.lock.json) windows=true mac=true linux=true app=true shots=true forwin=1 formac=1 forlinux=1 ;;
+    # One system's own projects: built like all app code; the "Affects" line names one system.
+    src/UsbHelper.Detection.Windows/* | src/UsbHelper.Starter/*) windows=true linux=true app=true forwin=1 ;;
     src/UsbHelper.Detection.MacOS/*) windows=true mac=true linux=true app=true formac=1 ;;
-    src/UsbHelper.Detection.Linux/*) windows=true mac=true linux=true app=true forlinux=1 ;;
+    src/UsbHelper.Detection.Linux/*) windows=true linux=true app=true forlinux=1 ;;
     # Shipped, but in no picture: the command line and the licence texts.
-    src/UsbHelper.Cli/* | LICENSE | THIRD-PARTY-NOTICES.txt) windows=true mac=true linux=true app=true forwin=1 formac=1 forlinux=1 ;;
+    src/UsbHelper.Cli/* | LICENSE | THIRD-PARTY-NOTICES.txt) windows=true linux=true app=true forwin=1 formac=1 forlinux=1 ;;
     # The Mac's own parts of the window.
     src/UsbHelper.App/MacNativeMenu.cs | src/UsbHelper.App/Update/MacOs* | src/UsbHelper.App/Assets/example-mac.json) windows=true mac=true linux=true app=true shots=true macshots=true forwin=1 formac=1 forlinux=1 ;;
     # Shipped or built into the app, whatever the file type.
-    src/*) windows=true mac=true linux=true app=true shots=true forwin=1 formac=1 forlinux=1 ;;
+    src/*) windows=true linux=true app=true shots=true forwin=1 formac=1 forlinux=1 ;;
+    tests/UsbHelper.Detection.MacOS.Tests/*) windows=true mac=true linux=true ;;
     # Checked by tests, but not part of a download.
-    tests/* | design/THEME.md | design/theme-coverage.json | .github/ISSUE_TEMPLATE/*) windows=true mac=true linux=true ;;
+    tests/* | design/THEME.md | design/theme-coverage.json | .github/ISSUE_TEMPLATE/*) windows=true linux=true mactests=1 ;;
     # The Mac package test reads it.
     docs/install.md) mac=true ;;
     # Docs and Controlroom.
@@ -62,6 +66,9 @@ while IFS= read -r file || [[ -n $file ]]; do
     *) windows=true mac=true linux=true app=true shots=true macshots=true forwin=1 formac=1 forlinux=1 ;;
   esac
 done
+
+# Without a beta nothing tests these on the Mac after the merge, so the pull request does.
+if [[ $mactests && $app == false ]]; then mac=true; fi
 
 motions=${status:+StatusMotion,}${popup:+PopupMotion,}${scroll:+ScrollMotion,}${theme:+ThemeMotion,}${demo:+DemoMotion,}
 motions=${motions%,}
