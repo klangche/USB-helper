@@ -132,6 +132,9 @@ public sealed class Guide(string id, string name, bool selectable, ProfileValue 
         }
     }
 
+    /// <summary>The philosophy as the PDF's header names it (owner 2026-12-31): "(USB-Helper) ProAV", without "ProAV" for a general one.</summary>
+    public string HeaderName => $"({Name})" + (ProAv ? " ProAV" : "");
+
     /// <summary>
     /// The version in use, for the log (#389), for example
     /// "Ochno: using guides/ochno-2026-11-24.yaml (signed off 2026-11-24 by Johan Niininen (Ochno)); 1 older version kept:

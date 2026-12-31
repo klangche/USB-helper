@@ -2593,7 +2593,7 @@ public sealed class MainViewModel : ObservableObject
             PortsTested = ports.Tried.Count == 0 ? null : PortTesting.LogText(ports.Summary(PortsProfile(Checked.Select(option => option.Profile))), ports.Differences()),
             DatabaseFiles = [.. Checked.SelectMany(option => option.Profile.Files).Concat(GuideFiles()).Distinct()],
             Database = setup.Database,
-            Philosophy = setup.Philosophy,
+            Philosophy = guide?.HeaderName,
             // #538: more about the computer than the window shows.
             ComputerDetails = !IncludeThisComputer ? [] : [.. new[]
             {

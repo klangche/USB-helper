@@ -2706,21 +2706,19 @@ public class MainViewModelTests
         var report = viewModel.Report(new DateTime(2026, 11, 24, 12, 0, 0), null, null, "0.11.0");
 
         Assert.Equal("Database v6", report.Database);
-        Assert.Equal(viewModel.Guide?.Name, report.Philosophy);
+        Assert.Equal(viewModel.Guide?.HeaderName, report.Philosophy);
     }
 
-    // A v4 philosophy is named by its file and signer (#389, #396, owner 2026-12-10); the report takes it from the setup export.
+    // Owner 2026-12-31: the report names the philosophy used, not its file or signer.
     [Fact]
-    public void AV4PhilosophyIsNamedWithItsFileAndSignOff()
+    public void AV4PhilosophyIsNamedByItsNameAndProAvMark()
     {
         var viewModel = new MainViewModel(DatabaseFormats.Read(4, EmbeddedDatabase.Files()[4]), [], new ComputerIdentity("Dell Inc.", "Latitude 7450", Platform: "windows-intel"));
         viewModel.Load(Desk);
 
         var report = viewModel.Report(new DateTime(2026, 11, 24, 12, 0, 0), null, null, "0.11.0");
 
-        Assert.Equal(viewModel.Guide!.ReportLine, report.Philosophy);
-        Assert.StartsWith($"{viewModel.Guide.File[(viewModel.Guide.File.LastIndexOf('/') + 1)..]} · ", report.Philosophy);
-        Assert.DoesNotContain("signed off", report.Philosophy);
+        Assert.Equal("(USB-Helper) ProAV", report.Philosophy);
     }
 
     [Fact]
