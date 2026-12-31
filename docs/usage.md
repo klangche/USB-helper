@@ -778,7 +778,7 @@ one, "Later" keeps this window.
 
 Pro adds Export (PDF report, text, JSON and screenshots), company branding,
 the Custom guide and beta updates. It is free for now. It is unlocked in
-Settings, under License and Pro features. Until then Export in the side menu is
+Settings, under License and Pro features ([how Pro works](pro.md)). Until then Export in the side menu is
 muted and says **Pro**; clicking it leads there.
 
 - **Store version:** **Get USB-Helper Pro** opens a popup with the steps;
