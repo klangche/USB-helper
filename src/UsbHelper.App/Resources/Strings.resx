@@ -2785,32 +2785,8 @@ This version keeps running.</value>
   <data name="TestsCameraLost" xml:space="preserve">
     <value>Camera lost. The picture from {0} stopped. Check that it is plugged in, then choose None and the camera again.</value>
   </data>
-  <data name="ConsentCameraTitle" xml:space="preserve">
-    <value>Use the camera?</value>
-  </data>
-  <data name="ConsentCameraText" xml:space="preserve">
-    <value>USB-Helper opens the camera you pick to show its picture and measure it. No picture is saved or sent.</value>
-  </data>
-  <data name="ConsentMicrophoneTitle" xml:space="preserve">
-    <value>Use the microphone?</value>
-  </data>
-  <data name="ConsentMicrophoneText" xml:space="preserve">
-    <value>USB-Helper listens to the microphone you pick to show its level and to record when you press Record. Nothing is sent.</value>
-  </data>
-  <data name="ConsentAllow" xml:space="preserve">
-    <value>Allow</value>
-  </data>
-  <data name="ConsentRefuse" xml:space="preserve">
-    <value>Don't allow</value>
-  </data>
-  <data name="TestsMicDeclined" xml:space="preserve">
-    <value>The microphone is not allowed. To be asked again, choose None and then the microphone.</value>
-  </data>
-  <data name="TestsCameraDeclined" xml:space="preserve">
-    <value>The camera is not allowed. To be asked again, choose None and then the camera.</value>
-  </data>
   <data name="TestsCameraDeniedByWindows" xml:space="preserve">
-    <value>The camera is switched off for apps in Windows. Turn it on under Privacy and security, Camera.</value>
+    <value>Windows does not allow the camera for this app. Allow it under Privacy and security, Camera, then choose None and the camera again.</value>
   </data>
   <data name="TestsCameraTooLow" xml:space="preserve">
     <value>This camera's resolution is too low to test. It needs 720p or more.</value>

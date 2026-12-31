@@ -83,11 +83,8 @@ public sealed class AvTestsViewModel : ObservableObject
 
     private void ReportMicError(AudioDevice device, Exception ex) => OnUi(() =>
     {
-        // The settings button is for the system's switch; a no to the app's own question is changed by choosing again.
-        var declined = ex is DeviceDeniedException { BySystem: false };
-        MicrophoneDenied = !declined && ex is InvalidOperationException && ex.Message.Contains("not allowed", StringComparison.Ordinal);
-        MicrophoneText = declined ? Strings.TestsMicDeclined
-            : MicrophoneDenied
+        MicrophoneDenied = ex is InvalidOperationException && ex.Message.Contains("not allowed", StringComparison.Ordinal);
+        MicrophoneText = MicrophoneDenied
             ? Strings.TestsMicDenied
             : string.Format(CultureInfo.CurrentCulture, Strings.TestsAudioFailed, device.Name, ex.Message);
         Log?.Invoke(MicrophoneText);
@@ -501,11 +498,10 @@ public sealed class AvTestsViewModel : ObservableObject
         var lastSound = System.Diagnostics.Stopwatch.StartNew();
         MicrophoneText = "";
         MicrophoneDenied = false;
-        DeviceConsent.AskAgain(DeviceConsent.Microphone);
         SetRecording(true);
         RecordPopup?.Invoke();
-        // Silence is counted only once the microphone may be opened: the app's own question can be on screen before.
-        var allowed = false;
+        // Silence is counted only once the microphone sends sound: the system's question can be on screen before.
+        var hearing = false;
         // Nothing but silence or a very low level for a few seconds: no voice is coming, so stop, drop it and say why.
         _ = Task.Run(async () =>
         {
@@ -514,7 +510,7 @@ public sealed class AvTestsViewModel : ObservableObject
                 while (!mine.IsCancellationRequested)
                 {
                     await Task.Delay(250, mine.Token).ConfigureAwait(false);
-                    if (Volatile.Read(ref allowed) && lastSound.Elapsed.TotalSeconds >= SilentSeconds)
+                    if (Volatile.Read(ref hearing) && lastSound.Elapsed.TotalSeconds >= SilentSeconds)
                     {
                         discard = true;
                         OnUi(() =>
@@ -538,14 +534,12 @@ public sealed class AvTestsViewModel : ObservableObject
             {
                 // The live meter has the microphone open; it is let go before the recording opens it.
                 await meter.ConfigureAwait(false);
-                await DeviceConsent.RequireAsync(DeviceConsent.Microphone).ConfigureAwait(false);
-                lastSound.Restart();
-                Volatile.Write(ref allowed, true);
                 samples = (await record(device, 600, (left, right) =>
                 {
-                    if (Math.Max(left, right) > SilentBelowDb)
+                    if (!Volatile.Read(ref hearing) || Math.Max(left, right) > SilentBelowDb)
                     {
                         lastSound.Restart();
+                        Volatile.Write(ref hearing, true);
                     }
                     ShowLevel(left, right);
                 }, mine.Token).ConfigureAwait(false)).Samples;
@@ -730,7 +724,6 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             return;
         }
-        DeviceConsent.AskAgain(DeviceConsent.Microphone);
         Claim(view);
         if (ReferenceEquals(value, NoAudio))
         {
@@ -769,7 +762,6 @@ public sealed class AvTestsViewModel : ObservableObject
         {
             return;
         }
-        DeviceConsent.AskAgain(DeviceConsent.Camera);
         Claim(view);
         if (ReferenceEquals(value, NoCamera))
         {
@@ -980,14 +972,14 @@ public sealed class AvTestsViewModel : ObservableObject
     public bool ShowsNoPicture => preview == null;
 
     public string NoPictureText => lostCamera is { } lost ? string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraLost, lost)
-        : cameraDenied is { } denied ? (denied.BySystem ? Strings.TestsCameraDeniedByWindows : Strings.TestsCameraDeclined)
+        : cameraDenied != null ? Strings.TestsCameraDeniedByWindows
         : chosenCamera is { TooLow: true } ? Strings.TestsCameraTooLow
         : Cameras.Count == 0 ? Strings.TestsNoCameraFound : Strings.TestsNoPictureAllow;
 
     private DeviceDeniedException? cameraDenied;
 
-    /// <summary>Windows' own camera switch is off: its settings page is offered.</summary>
-    public bool CameraBlockedByWindows => cameraDenied is { BySystem: true };
+    /// <summary>Windows does not allow the camera: its settings page is offered.</summary>
+    public bool CameraBlockedByWindows => cameraDenied != null;
 
     /// <summary>The timed run's picture box has something to say: the camera is lost, not allowed or too low to test.</summary>
     public bool ShowsRunNotice => CameraLost || cameraDenied != null || chosenCamera is { TooLow: true };
@@ -1959,7 +1951,6 @@ public sealed class AvTestsViewModel : ObservableObject
     public void NewTest()
     {
         // A new run starts clean; its rounds keep a loss reported.
-        DeviceConsent.AskAgain(DeviceConsent.Camera);
         ForgetLost();
         described.Clear();
     }
@@ -2066,7 +2057,8 @@ public sealed class AvTestsViewModel : ObservableObject
                     Say(string.Format(CultureInfo.CurrentCulture, Strings.TestsCameraFailed, device.Name, ex.Message));
                 }
                 // A lost or unopenable camera is tried again for as long as the test has time left.
-                if (!ended || cancel.IsCancellationRequested || RemainingSeconds?.Invoke() is not > 1)
+                // A camera that is not allowed stays so: trying again could only bring the system's question back.
+                if (!ended || cameraDenied != null || cancel.IsCancellationRequested || RemainingSeconds?.Invoke() is not > 1)
                 {
                     break;
                 }

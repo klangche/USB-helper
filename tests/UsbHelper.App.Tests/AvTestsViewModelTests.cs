@@ -582,6 +582,26 @@ public class AvTestsViewModelTests
     }
 
     [Fact]
+    public async Task A_refused_camera_is_said_and_not_opened_again_during_the_run()
+    {
+        var camera = new CameraDevice("BRIO", [new CameraMode(1920, 1080, 60)]);
+        var opened = 0;
+        var vm = new AvTestsViewModel(() => ([], []), (_, s, _, _) => Task.FromResult(new AudioRecording(new MicrophoneResult(s, -6, -20, 0, 0), [])),
+            (_, _, _, _, _, _) => Task.CompletedTask, () => Task.FromResult<IReadOnlyList<CameraDevice>>([camera]),
+            (_, _, _, _, _) =>
+            {
+                opened++;
+                return Task.FromException<CameraMeasurement>(DeviceAccess.Denied(DeviceAccess.Camera));
+            });
+        vm.RemainingSeconds = () => 60;
+        vm.Camera = true;
+        await vm.RunAsync(_ => { }, CancellationToken.None);
+        Assert.Equal(1, opened);
+        Assert.True(vm.CameraBlockedByWindows);
+        Assert.Equal(UsbHelper.App.Resources.Strings.TestsCameraDeniedByWindows, vm.NoPictureText);
+    }
+
+    [Fact]
     public void Summarize_keeps_each_size_once_with_its_best_rate_biggest_first()
     {
         var modes = CameraDevice.Summarize([new CameraMode(640, 480, 30), new CameraMode(1920, 1080, 30), new CameraMode(1920, 1080, 60), new CameraMode(0, 0, 5)]);

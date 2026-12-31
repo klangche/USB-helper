@@ -45,7 +45,7 @@ public static class CameraDevices
 #if WINDOWS
         if (OperatingSystem.IsWindows())
         {
-            await DeviceConsent.RequireAsync(DeviceConsent.Camera);
+            DeviceAccess.Require(DeviceAccess.Camera);
             return await WindowsCameras.MeasureAsync(camera, mode, seconds, preview, cancel);
         }
 #endif
@@ -114,6 +114,12 @@ internal static class WindowsCameras
         // Shared, so another app keeps its picture. Only a size or rate the camera does not run now needs the camera to
         // itself, as Windows lets no one else change it; when another app holds it, it is read as it runs.
         var capture = await OpenAsync(group, Windows.Media.Capture.MediaCaptureSharingMode.SharedReadOnly);
+        // Windows may have asked while it opened: an answer that comes after the camera was let go starts nothing.
+        if (cancel.IsCancellationRequested)
+        {
+            capture.Dispose();
+            cancel.ThrowIfCancellationRequested();
+        }
         // What the camera ran before a size was set on it, to put back if it cannot run that size.
         Windows.Media.Capture.Frames.MediaFrameFormat? before = null;
         try
@@ -315,6 +321,11 @@ internal static class WindowsCameras
                 MemoryPreference = Windows.Media.Capture.MediaCaptureMemoryPreference.Cpu,
             });
             return capture;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            capture.Dispose();
+            throw DeviceAccess.Denied(DeviceAccess.Camera);
         }
         catch
         {
