@@ -36,6 +36,7 @@ jobs:
             [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref P p);
             [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
             [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
+            [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
             [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
             [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, IntPtr e);
             [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e);
@@ -57,23 +58,44 @@ jobs:
             [W]::MoveWindow($h, 0, 0, 1000, 700, $true) | Out-Null; [W]::SetForegroundWindow($h) | Out-Null; Start-Sleep 3
             Shot $h "$which-first"
             Esc; Esc; Start-Sleep 2; Shot $h "$which"
+            $ty = 16; if ($which -eq "before") { $ty = -16 }
+            $o = New-Object W+P; [W]::ClientToScreen($h, [ref]$o) | Out-Null
+            function Rect { $r = New-Object W+R; [W]::GetWindowRect($h, [ref]$r) | Out-Null; "$($r.L),$($r.T) $($r.Ri - $r.L)x$($r.B - $r.T)" }
+            function Dbl($x, $y) { [W]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 700; 1..2 | % { [W]::mouse_event(2,0,0,0,0); [W]::mouse_event(4,0,0,0,0); Start-Sleep -Milliseconds 80 } }
+            Write-Host "$which rect $(Rect) client at $($o.X),$($o.Y)"
+            Dbl ($o.X + 300) ($o.Y + $ty); Start-Sleep 3; Write-Host "$which double click maximised: $([W]::IsZoomed($h))"; Shot $h "$which-maximised"
+            if ([W]::IsZoomed($h)) { $o2 = New-Object W+P; [W]::ClientToScreen($h, [ref]$o2) | Out-Null; Dbl ($o2.X + 300) ($o2.Y + $ty); Start-Sleep 3; Write-Host "$which double click restored: $(-not [W]::IsZoomed($h))" }
+            [W]::MoveWindow($h, 0, 0, 1000, 700, $true) | Out-Null; Start-Sleep 2
+            [W]::SetCursorPos($o.X + 300, $o.Y + $ty) | Out-Null; Start-Sleep -Milliseconds 700; [W]::mouse_event(2,0,0,0,0); Start-Sleep -Milliseconds 300
+            1..10 | % { [W]::SetCursorPos($o.X + 300 + $_ * 3, $o.Y + $ty + $_ * 2) | Out-Null; Start-Sleep -Milliseconds 40 }
+            [W]::mouse_event(4,0,0,0,0); Start-Sleep 2; Write-Host "$which after drag $(Rect)"
+            [W]::MoveWindow($h, 0, 0, 1000, 700, $true) | Out-Null; Start-Sleep 2
             if ($which -eq "after") {
-              $c = New-Object W+R; [W]::GetClientRect($h, [ref]$c) | Out-Null
+              $c = New-Object W+R; [W]::GetClientRect($h, [ref]$c) | Out-Null; $w = $c.Ri
               $o = New-Object W+P; [W]::ClientToScreen($h, [ref]$o) | Out-Null
-              $w = $c.Ri
-              Write-Host "client $($o.X),$($o.Y) $($c.Ri)x$($c.B)"
-              foreach ($pt in @(@("empty",300,16),@("File",22,16),@("Help",62,16),@("top edge",300,1),@("body",300,200),@("min",($w-115),15),@("max",($w-68),15),@("close",($w-22),15))) {
+              foreach ($pt in @(@("empty",300,16),@("File",22,16),@("Help",62,16),@("window top edge",300,(2 - $o.Y)),@("body",300,200),@("min",($w-115),15),@("max",($w-68),15),@("close",($w-22),15))) {
                 $l = (($o.Y + $pt[2]) -shl 16) -bor (($o.X + $pt[1]) -band 0xffff)
                 Write-Host "hit $($pt[0]) = $([W]::SendMessage($h, 0x84, [IntPtr]::Zero, [IntPtr]$l))"
               }
+              Click ($o.X + $w - 68) ($o.Y + 15); Start-Sleep 3; Write-Host "max button maximised: $([W]::IsZoomed($h))"; Shot $h "after-maxbutton"
+              [W]::ShowWindow($h, 9) | Out-Null; [W]::MoveWindow($h, 0, 0, 1000, 700, $true) | Out-Null; Start-Sleep 2
               Click ($o.X + 22) ($o.Y + 16); Start-Sleep 2; Shot $h "after-file-menu"; Esc; Esc
               [W]::keybd_event(18,0,0,0); [W]::keybd_event(18,0,2,0); Start-Sleep 1; Shot $h "after-alt"; Esc
-              Click ($o.X + 300) ($o.Y + 16); Click ($o.X + 300) ($o.Y + 16); Start-Sleep 3
-              Write-Host "double click maximised: $([W]::IsZoomed($h))"; Shot $h "after-maximised"
-              Click ($o.X + 300) 10; Click ($o.X + 300) 10; Start-Sleep 2; Write-Host "double click again, still maximised: $([W]::IsZoomed($h))"
               [W]::SetCursorPos($o.X + $w - 68, $o.Y + 15) | Out-Null; Start-Sleep 3; Shot $h "after-hover-max"
+              Click ($o.X + $w - 115) ($o.Y + 15); Start-Sleep 2; Write-Host "min button minimised: $([W]::IsIconic($h))"
+              [W]::ShowWindow($h, 9) | Out-Null; Start-Sleep 2
+              Click ($o.X + $w - 22) ($o.Y + 15); Start-Sleep 5; Write-Host "close button exited: $($p.HasExited)"
             }
-            Stop-Process -Id $p.Id -Force; Start-Sleep 3
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 3
           }
-      - uses: actions/upload-artifact@v4
-        with: { name: titlebar, path: shots }
+          foreach ($f in Get-ChildItem shots\*.png) {
+            $img = [Drawing.Image]::FromFile($f.FullName)
+            $k = [Math]::Min(1, 800 / $img.Width)
+            $small = New-Object Drawing.Bitmap $img, ([int]($img.Width * $k)), ([int]($img.Height * $k))
+            $ms = New-Object IO.MemoryStream
+            $enc = [Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | ? { $_.MimeType -eq "image/jpeg" }
+            $ps = New-Object Drawing.Imaging.EncoderParameters 1
+            $ps.Param[0] = New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Encoder]::Quality), ([long]80)
+            $small.Save($ms, $enc, $ps)
+            Write-Host "IMG $($f.BaseName) $([Convert]::ToBase64String($ms.ToArray()))"
+          }
