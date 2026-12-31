@@ -372,7 +372,7 @@ name the computer by its network name instead. The developers can load
 `setup.json` in the tests as if the app had detected it, so a reported setup
 becomes a test case.
 
-The PDF report ("USB setup report") needs Pro, a room name and a read
+The PDF report ("USB Tree Report") needs Pro, a room name and a read
 USB tree; the export page says when the tree is missing ("Wait until the USB tree
 is read"). The report covers all controllers, in this order:
 
