@@ -377,6 +377,10 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     {
         var blocked = IsBlocked;
         MenuBar.IsEnabled = !blocked;
+        if (titleMenu != null)
+        {
+            titleMenu.IsEnabled = !blocked;
+        }
         // The window under a modal dialog (settings, the overview, the export) is blurred, besides the dim layer. The classic
         // design blurs the window itself; the new design shows one still, soft picture of its page.
         WindowContent.Effect = blocked ? new Avalonia.Media.BlurEffect { Radius = 6 } : null;
@@ -541,11 +545,30 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
     {
         DesignRoot.IsVisible = design;
         WindowContent.IsVisible = !design;
+        UseTitleRow(design && OperatingSystem.IsWindows());
         ThemeDialogs(design);
         // A dialog open over the switch (Settings): the picture behind it belongs to the design that is now shown.
         HideBackdrop();
         ShowBackdrop(IsBlocked);
     }, fade);
+
+    private Menu? titleMenu;
+
+    // The new design's File and Help move into the title bar, and the system's own title bar gives way to it. Only Windows:
+    // macOS has them in the system menu bar, and Linux title bars differ too much from one desktop to the next.
+    internal void UseTitleRow(bool use)
+    {
+        if (use && titleMenu == null && DesignRoot.FindControl<Menu>("MenuBar") is { } menu)
+        {
+            ((Panel)menu.Parent!).Children.Remove(menu);
+            TitleMenu.Children.Add(titleMenu = menu);
+            // The dialog layer does not reach up here, so the menu is turned off under a modal dialog as the classic one is.
+            menu.IsEnabled = !IsBlocked;
+        }
+        TitleRow.IsVisible = use;
+        ExtendClientAreaTitleBarHeightHint = use ? TitleRow.Height : -1;
+        ExtendClientAreaToDecorationsHint = use;
+    }
 
     private Avalonia.Markup.Xaml.Styling.StyleInclude? dialogTheme;
     private Avalonia.Markup.Xaml.Styling.StyleInclude? dialogMotion;

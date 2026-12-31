@@ -130,7 +130,7 @@
       </DockPanel>
     </Border>
 
-    <!-- File and Help in the window on Windows; on macOS they are in the native menu bar only (hidden here, so they do not appear twice). -->
+    <!-- File and Help in the window (on Windows MainWindow moves them into its title row); on macOS they are in the native menu bar only (hidden here, so they do not appear twice). -->
     <Menu x:Name="MenuBar" DockPanel.Dock="Top">
       <MenuItem Header="{x:Static res:Strings.MenuFile}">
         <MenuItem Header="{x:Static res:Strings.MenuRefresh}" Command="{Binding RefreshCommand}" InputGesture="F5" />
