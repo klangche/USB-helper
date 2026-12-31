@@ -28,6 +28,13 @@ public class TitleRowTests
             Assert.Equal(WindowDecorationsElementRole.TitleBar, WindowDecorationProperties.GetElementRole(row));
             Assert.Equal(WindowDecorationsElementRole.User, WindowDecorationProperties.GetElementRole(host));
 
+            // The dialog layer does not reach the title row, so the menu itself is off under a modal dialog.
+            var modal = new Panel { Classes = { InAppDialog.ModalClass } };
+            window.Dialogs.Children.Add(modal);
+            Assert.False(menu.IsEnabled);
+            window.Dialogs.Children.Remove(modal);
+            Assert.True(menu.IsEnabled);
+
             window.UseTitleRow(false);
             Assert.False(row.IsVisible);
             Assert.False(window.ExtendClientAreaToDecorationsHint);
