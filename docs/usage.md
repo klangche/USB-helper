@@ -334,7 +334,7 @@ when none is entered). The parts:
   the database in use (`database`, for example "Database v4 · 2026-11-24
   (abc1234)") and the philosophy with its file and sign-off (`philosophy`).
   From 0.20.1 official builds write this file encrypted, with a readable note at
-  the top; File > Open file and "Compare with a setup file..." read it, and
+  the top; File > Load setup and "Compare with a setup file..." read it, and
   older readable files. With it, a ticked Tree or Log is also written as
   `tree.txt` or `log.txt`. A build without the key writes it readable.
 - `tree` (inside `setup.json`, owner 2026-12-17): the tree as text, as File > Copy tree as text gives it. With
@@ -776,10 +776,11 @@ one, "Later" keeps this window.
 
 ## Unlock
 
-Pro adds Export (PDF report, text, JSON and screenshots), company branding,
+Pro adds Export (PDF report, text, setup file and screenshots), company branding,
 the Custom guide and beta updates. It is free for now. It is unlocked in
 Settings, under License and Pro features ([how Pro works](pro.md)). Until then Export in the side menu is
-muted and says **Pro**; clicking it leads there.
+muted and says **Pro**; clicking it opens a popup with **Get Pro** and
+**Close**. Right after Pro is unlocked, a popup says what it opened.
 
 - **Store version:** **Get USB-Helper Pro** opens a popup with the steps;
   **Get Pro** there opens Microsoft's own purchase window.
@@ -790,13 +791,14 @@ muted and says **Pro**; clicking it leads there.
   that. The [privacy policy](../PRIVACY.md) says what is saved and how to have
   it removed.
 
-Pro may cost money later; if you already have it, you keep it.
+Pro may cost money later. If USB-Helper gets its own store, we plan to move existing Pro there and will do our best, but can't guarantee it.
 
-An unlock code from the project owner, each for one email address, also gives
-Pro, and puts the email on the PDF report.
+A key (unlock code) from the project owner, each for one email address, also
+gives Pro, and puts the email on the PDF report. The Store version takes no new
+keys.
 
-Click "I have a code..." in Settings, or Help > Unlock..., enter the email and the
-code and click "Unlock". A code for another email is refused ("This code does
+Choose Help > Unlock Pro with key..., enter the email and the key and click
+"Unlock". A key for another email is refused ("This code does
 not match this email"). Once unlocked, the
 status line at the bottom of the window shows "Unlocked to <email>"; click it
 to open the popup again, where "Remove code" locks the app again (not in a

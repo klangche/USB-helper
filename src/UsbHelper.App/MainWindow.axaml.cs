@@ -118,6 +118,8 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                     update.MayClose = ConfirmExitTests;
                 }
                 viewModel.Log.ClearedByUser += Frames.Clear;
+                // Posted, so the popup that unlocked has closed first.
+                viewModel.Unlock.Unlocked += (_, _) => Dispatcher.UIThread.Post(() => ProThanksWindow.Open(this, viewModel.Unlock));
                 viewModel.PropertyChanged += (_, e) =>
                 {
                     if (e.PropertyName == nameof(MainViewModel.OverallText) && BackdropLayer.IsVisible)
@@ -518,13 +520,9 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
 
     void IMainWindowActions.ShowPro()
     {
-        if (this.GetVisualDescendants().OfType<DesignShell>().FirstOrDefault() is { IsEffectivelyVisible: true } shell)
+        if (DataContext is MainViewModel viewModel)
         {
-            shell.ShowPro();
-        }
-        else
-        {
-            ((IMainWindowActions)this).ShowSettings();
+            ProLockedWindow.Open(this, viewModel.Unlock);
         }
     }
 
@@ -640,7 +638,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = Strings.OpenFileTitle,
-            FileTypeFilter = [new FilePickerFileType("JSON") { Patterns = ["*.json"] }],
+            FileTypeFilter = [new FilePickerFileType(Strings.SetupFileType) { Patterns = ["*.json"] }],
         });
         if (files.Count > 0)
         {
@@ -1288,7 +1286,7 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
                 Title = Strings.ReportSaveTitle,
                 SuggestedFileName = ReportOptions.FileName(DateTime.Now),
                 DefaultExtension = "json",
-                FileTypeChoices = [new FilePickerFileType("JSON") { Patterns = ["*.json"] }],
+                FileTypeChoices = [new FilePickerFileType(Strings.SetupFileType) { Patterns = ["*.json"] }],
             });
             if (file == null)
             {

@@ -72,14 +72,13 @@ public partial class SettingsWindow : InAppDialog
         }
     }
 
-    // The button says I have a code or License, and the text beside it who it is unlocked to.
+    // Once unlocked: the License button and who it is unlocked to. A key is entered from the Help menu.
     private void ShowLicence()
     {
         ProPanel.IsVisible = unlock?.FeaturesUnlocked == false;
-        LicenceButton.Content = unlock?.FeaturesUnlocked == true ? Strings.LicenceOpen : Strings.UnlockHaveCode;
+        LicenceButton.Content = Strings.LicenceOpen;
         LicenceText.Text = unlock?.UnlockedText;
-        LicenceButton.IsEnabled = unlock != null;
-        LicenceButton.IsVisible = unlock?.StoreOwned != true; // Bought in the Store: nothing to open.
+        LicenceButton.IsVisible = unlock is { FeaturesUnlocked: true, StoreOwned: false }; // Bought in the Store: nothing to open.
     }
 
     /// <summary>Reads a philosophy file by name and text and says what it is or what is wrong (#376).</summary>
@@ -146,7 +145,7 @@ public partial class SettingsWindow : InAppDialog
         var files = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = Strings.CompareSetupButton,
-            FileTypeFilter = [new FilePickerFileType("JSON") { Patterns = ["*.json"] }],
+            FileTypeFilter = [new FilePickerFileType(Strings.SetupFileType) { Patterns = ["*.json"] }],
         });
         if (files.Count == 0 || CompareSetupFile == null)
         {

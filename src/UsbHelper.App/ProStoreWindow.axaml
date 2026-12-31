@@ -16,7 +16,6 @@
       <Button Content="{x:Static res:Strings.UnlockStoreGet}" Command="{Binding GetStoreProCommand}" IsDefault="True"
               IsVisible="{Binding !FeaturesUnlocked}" IsEnabled="{Binding !IsBuying}" />
       <Button Content="{x:Static res:Strings.UnlockCancel}" IsCancel="True" Click="CloseClick" IsVisible="{Binding !FeaturesUnlocked}" />
-      <Button Content="{x:Static res:Strings.UnlockStoreDone}" IsCancel="True" Click="CloseClick" IsVisible="{Binding FeaturesUnlocked}" />
     </StackPanel>
   </StackPanel>
 </app:InAppDialog>

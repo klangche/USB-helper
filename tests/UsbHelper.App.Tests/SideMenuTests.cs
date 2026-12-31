@@ -32,9 +32,9 @@ public class SideMenuTests
         }, CancellationToken.None);
     }
 
-    // A locked build still pictures the Export page for screenshots, while the side menu leads to Pro in Settings.
+    // A locked build still pictures the Export page for screenshots, while the side menu stays put and offers Get Pro.
     [Fact]
-    public async Task LockedExportIsPicturedButTheMenuLeadsToPro()
+    public async Task LockedExportIsPicturedButTheMenuStaysAndOffersPro()
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(ColorModeTests));
         await session.Dispatch(() =>
@@ -48,7 +48,7 @@ public class SideMenuTests
             var nav = shell.FindControl<ListBox>("Nav")!;
             nav.SelectedIndex = 4;
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(5, nav.SelectedIndex);
+            Assert.Equal(0, nav.SelectedIndex);
             Assert.True(shell.ShowTab("Export"));
             Dispatcher.UIThread.RunJobs();
             Assert.True(shell.FindControl<ContentControl>("ExportHost")!.IsEffectivelyVisible);

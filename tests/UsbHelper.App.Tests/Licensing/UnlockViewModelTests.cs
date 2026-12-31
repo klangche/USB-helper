@@ -165,7 +165,7 @@ public sealed class UnlockViewModelTests
     public void TheHelpMenuSaysLicenseOnceUnlocked()
     {
         var model = Model(TestKeys);
-        Assert.Equal("_Unlock...", model.MenuText);
+        Assert.Equal("_Unlock Pro with key...", model.MenuText);
 
         var changed = new List<string?>();
         model.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
@@ -176,7 +176,7 @@ public sealed class UnlockViewModelTests
         Assert.Contains(nameof(UnlockViewModel.MenuText), changed);
 
         model.RemoveCommand.Execute(null);
-        Assert.Equal("_Unlock...", model.MenuText);
+        Assert.Equal("_Unlock Pro with key...", model.MenuText);
 
         Assert.Equal("_License...", Model(TestKeys, freeUnlock: true).MenuText);
     }

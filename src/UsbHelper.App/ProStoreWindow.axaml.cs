@@ -4,7 +4,7 @@ using UsbHelper.App.ViewModels;
 
 namespace UsbHelper.App;
 
-/// <summary>The Store app's "Get Pro" popup. It stays open to say that Pro is unlocked, or why it is not.</summary>
+/// <summary>The Store app's "Get Pro" popup. It closes once Pro is unlocked, and says why when it is not.</summary>
 public partial class ProStoreWindow : InAppDialog
 {
     public ProStoreWindow()
@@ -15,7 +15,11 @@ public partial class ProStoreWindow : InAppDialog
     public static void Open(Visual owner, UnlockViewModel unlock)
     {
         unlock.ResetStore();
-        _ = new ProStoreWindow { DataContext = unlock }.ShowDialog(owner);
+        var window = new ProStoreWindow { DataContext = unlock };
+        EventHandler close = (_, _) => window.Close();
+        unlock.Unlocked += close;
+        window.Closed += (_, _) => unlock.Unlocked -= close;
+        _ = window.ShowDialog(owner);
     }
 
     private void CloseClick(object? sender, RoutedEventArgs e) => Close();

@@ -47,6 +47,7 @@ public sealed class UnlockViewModel : ObservableObject
             store = value;
             OnPropertyChanged(nameof(CanGetStorePro));
             OnPropertyChanged(nameof(CanSignIn));
+            OnPropertyChanged(nameof(ShowsKeyMenu));
         }
     }
 
@@ -227,6 +228,7 @@ public sealed class UnlockViewModel : ObservableObject
             entitlements.StoreOwned();
             Message = ShownMessage();
             StateChanged();
+            Unlocked?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -300,7 +302,15 @@ public sealed class UnlockViewModel : ObservableObject
         : FeaturesUnlocked ? Strings.UnlockFreeBeta
         : null;
 
-    /// <summary>The Help menu item (#688): "Unlock..." while locked, "License..." once unlocked, so it never offers to unlock what is unlocked.</summary>
+    // The Store app has no beta updates, so its popups do not promise them.
+    public string ProText => store == null ? Strings.ProLockedText : Strings.ProLockedTextStore;
+
+    public string ThanksText => store == null ? Strings.ProThanksText : Strings.ProThanksTextStore;
+
+    /// <summary>The Store app gets Pro only from the Store, so it offers no key while locked.</summary>
+    public bool ShowsKeyMenu => store == null || FeaturesUnlocked;
+
+    /// <summary>The Help menu item (#688): "Unlock Pro with key..." while locked, "License..." once unlocked, so it never offers to unlock what is unlocked.</summary>
     public string MenuText => FeaturesUnlocked ? Strings.MenuLicense : Strings.MenuUnlock;
 
     /// <summary>Who it is unlocked for, why a code was refused, or that this build takes no codes.</summary>
@@ -375,6 +385,7 @@ public sealed class UnlockViewModel : ObservableObject
         OnPropertyChanged(nameof(FeaturesUnlocked));
         OnPropertyChanged(nameof(UnlockedText));
         OnPropertyChanged(nameof(MenuText));
+        OnPropertyChanged(nameof(ShowsKeyMenu));
         OnPropertyChanged(nameof(CanGetStorePro));
         OnPropertyChanged(nameof(CanSignIn));
     }

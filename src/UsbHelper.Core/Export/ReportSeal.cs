@@ -31,7 +31,7 @@ public static class ReportSeal
         "The data below is encrypted. It holds the report type, title and notes, the computer's make, model and chip, the " +
         "USB tree, displays, results, the log, a crash log if one is reported, and system data (firmware, drivers, power, " +
         "displays, audio and camera devices, storage and recent system events). Serial numbers, the computer's name, " +
-        "company, room and licence email are left out. Open it with File > Open file in USB-Helper 0.20.1 or newer.";
+        "company, room and licence email are left out. Open it with File > Load setup (Open file in older versions) in USB-Helper 0.20.1 or newer.";
 
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 

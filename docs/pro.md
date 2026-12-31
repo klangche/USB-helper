@@ -1,8 +1,8 @@
 # How Pro works
 
-Pro adds Export (PDF report, text, JSON and screenshots), company name and logo, the Custom guide and beta updates.
-Everything else, including all tests, is free without it. Pro costs nothing today. It may cost money later, and if you
-already have it, you keep it. [Using USB-helper](usage.md#unlock) shows where to get it.
+Pro adds Export (PDF report, text, setup file and screenshots), company name and logo, the Custom guide and beta updates.
+Everything else, including all tests, is free without it. Pro costs nothing today. It may cost money later.
+If USB-Helper gets its own store, we plan to move existing Pro there and will do our best, but can't guarantee it. [Using USB-helper](usage.md#unlock) shows where to get it.
 
 ## Three ways to get it
 
@@ -10,7 +10,7 @@ already have it, you keep it. [Using USB-helper](usage.md#unlock) shows where to
 |---|---|---|
 | Microsoft Store add-on | The Store version | Microsoft handles the purchase. The app asks Windows whether you own it. No GitHub sign-in, no code |
 | Sign in with GitHub | All other versions | See below |
-| A code made by hand | Someone without GitHub, by asking the maintainer | Enter the email and the code in the app. No sign-in |
+| A key (code) made by hand | Someone without GitHub, by asking the maintainer | Help > Unlock Pro with key. No sign-in. Not offered in a locked Store version |
 
 The Store version and the other versions are separate: Pro in one does not give Pro in the other.
 

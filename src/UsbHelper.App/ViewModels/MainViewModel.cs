@@ -511,7 +511,7 @@ public sealed class MainViewModel : ObservableObject
             UserDid(Strings.DidCopyTree);
             Window?.CopyText(TreeWithHeader());
         }, () => Roots.Count > 0);
-        // Export is Pro: while locked the command leads to the Pro section of Settings.
+        // Export is Pro: while locked the command opens the Get Pro popup.
         ExportSetupCommand = new RelayCommand(() =>
         {
             if (Entitlements.IsUnlocked(Feature.Pro))
@@ -1127,7 +1127,9 @@ public sealed class MainViewModel : ObservableObject
         }
         catch (Exception e) when (e is System.Text.Json.JsonException or NotSupportedException or ArgumentException or InvalidOperationException or KeyNotFoundException or FormatException)
         {
-            return string.Format(CultureInfo.CurrentCulture, Strings.ViewFileFailed, fileName, e.Message);
+            // A parser's own message is about the file's format, which means nothing to people.
+            var why = e is System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException ? Strings.NotASetupFile : e.Message;
+            return string.Format(CultureInfo.CurrentCulture, Strings.ViewFileFailed, fileName, why);
         }
         if (live == null)
         {
@@ -1263,7 +1265,9 @@ public sealed class MainViewModel : ObservableObject
         }
         catch (Exception e) when (e is System.Text.Json.JsonException or NotSupportedException or ArgumentException or InvalidOperationException or KeyNotFoundException or FormatException)
         {
-            return e.Message;
+            return e is System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException
+                ? string.Format(CultureInfo.CurrentCulture, Strings.ViewFileFailed, fileName, Strings.NotASetupFile)
+                : e.Message;
         }
     }
 

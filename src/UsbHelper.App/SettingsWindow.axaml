@@ -125,7 +125,7 @@
         </StackPanel>
         <TextBlock Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
       </StackPanel>
-      <!-- Codes and the licence: "I have a code..." while locked, "License..." and who it is unlocked to once unlocked. -->
+      <!-- Once unlocked: "License..." and who it is unlocked to. -->
       <StackPanel Orientation="Horizontal" Spacing="10">
         <Button x:Name="LicenceButton" Click="OpenUnlock" />
         <TextBlock x:Name="LicenceText" VerticalAlignment="Center" Opacity="0.8" />
