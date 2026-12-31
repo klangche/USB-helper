@@ -5,6 +5,8 @@
         xmlns:topology="using:UsbHelper.Core.Topology"
         xmlns:sources="using:UsbHelper.App.Sources"
         xmlns:res="using:UsbHelper.App.Resources"
+        xmlns:chrome="clr-namespace:Avalonia.Controls.Chrome;assembly=Avalonia.Controls"
+        chrome:WindowDrawnDecorations.TitleBarDecorations="MinimizeButton,MaximizeButton,CloseButton"
         x:Class="UsbHelper.App.MainWindow"
         x:DataType="vm:MainViewModel"
         Width="1320" Height="700" MinWidth="640" MinHeight="400" WindowStartupLocation="CenterScreen"
@@ -54,6 +56,18 @@
   </Window.DataTemplates>
   <!-- Dialogs open on DialogLayer, inside this window (#634): a window of their own made the app lag (#632). -->
   <DockPanel>
+  <!-- Windows, V2 (owner 2026-12-31): File and Help sit in the title bar, so everything below starts where it does on a Mac.
+       The window buttons are drawn over its right end; anywhere else on it drags the window, as a title bar does. -->
+  <Border x:Name="TitleRow" DockPanel.Dock="Top" IsVisible="False" Height="32" Background="{DynamicResource V2Side}"
+          BorderBrush="{DynamicResource V2Line}" BorderThickness="0,0,0,1" chrome:WindowDecorationProperties.ElementRole="TitleBar">
+    <Border.Styles>
+      <StyleInclude Source="avares://UsbHelper/V2Theme.axaml" />
+    </Border.Styles>
+    <Panel>
+      <TextBlock Text="{x:Static res:Strings.WindowTitle}" FontSize="12" Opacity="0.8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
+      <Panel x:Name="TitleMenu" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0" chrome:WindowDecorationProperties.ElementRole="User" />
+    </Panel>
+  </Border>
   <!-- A report JSON is open (owner 2026-12-22): the banner says whose file it is and closes it. It grows and fades in, and out again; the tree below shows the file. -->
   <Border x:Name="ViewBanner" DockPanel.Dock="Top" IsVisible="False" Opacity="0" MaxHeight="0" ClipToBounds="True"
           Background="{DynamicResource AppNoticeBackground}" Padding="16,0">

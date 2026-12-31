@@ -1,0 +1,79 @@
+name: tmp title bar check
+on:
+  push:
+    branches: [claude/project-thread-azpmw4]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-dotnet@v6
+        with: { global-json-file: global.json }
+      - shell: bash
+        run: |
+          git worktree add ../before origin/dev
+          bash release/database.sh
+          (cd ../before && bash release/database.sh)
+          dotnet publish src/UsbHelper.App -c Release -f net10.0-windows10.0.19041.0 -r win-x64 --self-contained -o ../out-after
+          (cd ../before && dotnet publish src/UsbHelper.App -c Release -f net10.0-windows10.0.19041.0 -r win-x64 --self-contained -o ../out-before)
+      - shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          Add-Type @"
+          using System; using System.Runtime.InteropServices;
+          public class W {
+            [StructLayout(LayoutKind.Sequential)] public struct R { public int L, T, Ri, B; }
+            [StructLayout(LayoutKind.Sequential)] public struct P { public int X, Y; }
+            [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+            [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int he, bool r);
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
+            [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out R r);
+            [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref P p);
+            [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+            [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, IntPtr e);
+            [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e);
+          }
+          "@
+          [W]::SetProcessDPIAware() | Out-Null
+          New-Item -ItemType Directory shots | Out-Null
+          function Shot($h, $name) {
+            $r = New-Object W+R; [W]::GetWindowRect($h, [ref]$r) | Out-Null
+            $b = New-Object Drawing.Bitmap ($r.Ri - $r.L), ($r.B - $r.T)
+            $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($r.L, $r.T, 0, 0, $b.Size)
+            $b.Save("$pwd\shots\$name.png"); $g.Dispose(); $b.Dispose()
+          }
+          function Click($x, $y) { [W]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 200; [W]::mouse_event(2,0,0,0,0); [W]::mouse_event(4,0,0,0,0) }
+          function Esc { [W]::keybd_event(27,0,0,0); [W]::keybd_event(27,0,2,0); Start-Sleep -Milliseconds 700 }
+          foreach ($which in "before","after") {
+            $p = Start-Process "..\out-$which\UsbHelper.exe" -PassThru
+            Start-Sleep 25; $p.Refresh(); $h = $p.MainWindowHandle
+            [W]::MoveWindow($h, 0, 0, 1000, 700, $true) | Out-Null; [W]::SetForegroundWindow($h) | Out-Null; Start-Sleep 3
+            Shot $h "$which-first"
+            Esc; Esc; Start-Sleep 2; Shot $h "$which"
+            if ($which -eq "after") {
+              $c = New-Object W+R; [W]::GetClientRect($h, [ref]$c) | Out-Null
+              $o = New-Object W+P; [W]::ClientToScreen($h, [ref]$o) | Out-Null
+              $w = $c.Ri
+              Write-Host "client $($o.X),$($o.Y) $($c.Ri)x$($c.B)"
+              foreach ($pt in @(@("empty",300,16),@("File",22,16),@("Help",62,16),@("top edge",300,1),@("body",300,200),@("min",($w-115),15),@("max",($w-68),15),@("close",($w-22),15))) {
+                $l = (($o.Y + $pt[2]) -shl 16) -bor (($o.X + $pt[1]) -band 0xffff)
+                Write-Host "hit $($pt[0]) = $([W]::SendMessage($h, 0x84, [IntPtr]::Zero, [IntPtr]$l))"
+              }
+              Click ($o.X + 22) ($o.Y + 16); Start-Sleep 2; Shot $h "after-file-menu"; Esc; Esc
+              [W]::keybd_event(18,0,0,0); [W]::keybd_event(18,0,2,0); Start-Sleep 1; Shot $h "after-alt"; Esc
+              Click ($o.X + 300) ($o.Y + 16); Click ($o.X + 300) ($o.Y + 16); Start-Sleep 3
+              Write-Host "double click maximised: $([W]::IsZoomed($h))"; Shot $h "after-maximised"
+              Click ($o.X + 300) 10; Click ($o.X + 300) 10; Start-Sleep 2; Write-Host "double click again, still maximised: $([W]::IsZoomed($h))"
+              [W]::SetCursorPos($o.X + $w - 68, $o.Y + 15) | Out-Null; Start-Sleep 3; Shot $h "after-hover-max"
+            }
+            Stop-Process -Id $p.Id -Force; Start-Sleep 3
+          }
+      - uses: actions/upload-artifact@v4
+        with: { name: titlebar, path: shots }
