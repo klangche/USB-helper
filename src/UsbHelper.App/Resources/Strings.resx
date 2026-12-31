@@ -699,7 +699,7 @@ This version keeps running.</value>
     <value>_Check for updates</value>
   </data>
   <data name="MenuUnlock" xml:space="preserve">
-    <value>_Unlock...</value>
+    <value>_Unlock Pro with key...</value>
   </data>
   <data name="MenuLicense" xml:space="preserve">
     <value>_License...</value>
@@ -973,16 +973,13 @@ This version keeps running.</value>
     <value>The logo could not be saved: {0}</value>
   </data>
   <data name="UnlockTitle" xml:space="preserve">
-    <value>Unlock extra features</value>
-  </data>
-  <data name="SupportNote" xml:space="preserve">
-    <value>A code from the project owner also works.</value>
+    <value>Unlock Pro with key</value>
   </data>
   <data name="UnlockEmail" xml:space="preserve">
     <value>Email</value>
   </data>
   <data name="UnlockCode" xml:space="preserve">
-    <value>Code</value>
+    <value>Key (unlock code)</value>
   </data>
   <data name="UnlockButton" xml:space="preserve">
     <value>Unlock</value>
@@ -3052,11 +3049,8 @@ This version keeps running.</value>
   <data name="ProBadge" xml:space="preserve">
     <value>Pro</value>
   </data>
-  <data name="UnlockHaveCode" xml:space="preserve">
-    <value>I have a code...</value>
-  </data>
   <data name="UnlockGetInSettings" xml:space="preserve">
-    <value>No code? Get Pro in Settings.</value>
+    <value>No key? Get Pro in Settings.</value>
   </data>
   <data name="SectionThisComputer" xml:space="preserve">
     <value>This computer</value>
@@ -3179,5 +3173,34 @@ This version keeps running.</value>
   </data>
   <data name="UnlockStepWaiting" xml:space="preserve">
     <value>Waiting for you to approve at GitHub...</value>
+  </data>
+  <data name="ProLockedTitle" xml:space="preserve">
+    <value>Export is a Pro feature</value>
+  </data>
+  <data name="ProThanksTitle" xml:space="preserve">
+    <value>Thank you, and congratulations!</value>
+  </data>
+  <data name="ProThanksText" xml:space="preserve">
+    <value>You now have Pro. Export is open, with reports as PDF, text, JSON and screenshots.
+
+The PDF report can also carry your company logo and name. Set them in Settings.
+
+The custom guide and beta updates are yours too.</value>
+  </data>
+  <data name="UnlockOwnStore" xml:space="preserve">
+    <value>If USB-Helper gets its own store, we plan to move existing Pro there and will do our best, but can't guarantee it.</value>
+  </data>
+  <data name="ProLockedText" xml:space="preserve">
+    <value>Pro opens Export with PDF reports, company branding, a custom guide and beta updates.</value>
+  </data>
+  <data name="ProLockedTextStore" xml:space="preserve">
+    <value>Pro opens Export with PDF reports, company branding and a custom guide.</value>
+  </data>
+  <data name="ProThanksTextStore" xml:space="preserve">
+    <value>You now have Pro. Export is open, with reports as PDF, text, JSON and screenshots.
+
+The PDF report can also carry your company logo and name. Set them in Settings.
+
+The custom guide is yours too.</value>
   </data>
 </root>

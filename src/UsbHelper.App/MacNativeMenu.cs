@@ -66,12 +66,17 @@ public static class MacNativeMenu
 
     private static NativeMenuItem Item(string header, System.Windows.Input.ICommand command) => new(Label(header)) { Command = command };
 
-    // #688: says License... once unlocked, and follows unlocking and removing the code.
+    // #688: says License... once unlocked, and follows unlocking and removing the key. Not shown in a locked Store app.
     private static NativeMenuItem UnlockItem(MainViewModel viewModel)
     {
         var item = Item(viewModel.Unlock.MenuText, viewModel.UnlockCommand);
+        item.IsVisible = viewModel.Unlock.ShowsKeyMenu;
         viewModel.Unlock.PropertyChanged += (_, e) =>
         {
+            if (e.PropertyName == nameof(UnlockViewModel.ShowsKeyMenu))
+            {
+                item.IsVisible = viewModel.Unlock.ShowsKeyMenu;
+            }
             if (e.PropertyName == nameof(UnlockViewModel.MenuText))
             {
                 item.Header = Label(viewModel.Unlock.MenuText);

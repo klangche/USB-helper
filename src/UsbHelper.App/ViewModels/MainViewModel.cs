@@ -511,7 +511,7 @@ public sealed class MainViewModel : ObservableObject
             UserDid(Strings.DidCopyTree);
             Window?.CopyText(TreeWithHeader());
         }, () => Roots.Count > 0);
-        // Export is Pro: while locked the command leads to the Pro section of Settings.
+        // Export is Pro: while locked the command opens the Get Pro popup.
         ExportSetupCommand = new RelayCommand(() =>
         {
             if (Entitlements.IsUnlocked(Feature.Pro))

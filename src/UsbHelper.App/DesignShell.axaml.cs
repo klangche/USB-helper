@@ -327,9 +327,10 @@ public partial class DesignShell : UserControl
             }
             return;
         }
-        if (target == 4 && DataContext is MainViewModel { Unlock.FeaturesUnlocked: false })
+        if (target == 4 && DataContext is MainViewModel { Unlock.FeaturesUnlocked: false } locked)
         {
-            ShowPro();
+            Nav.SelectedIndex = Tabs.SelectedIndex;
+            ProLockedWindow.Open(this, locked.Unlock);
             return;
         }
         Tabs.SelectedIndex = target;

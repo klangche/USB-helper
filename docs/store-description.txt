@@ -23,7 +23,7 @@ PRIVATE BY DESIGN
 No account, no advertising and no telemetry. The app goes online to check for updates and to fetch database files, and sends no personal data. Camera and microphone are used only for the tests.
 
 FREE TO USE
-The tree, the checks, the tests and Report machine are free. Export, your own company name and logo and a custom guide are Pro. Pro is free for now: get it with one button in the app. It may cost money later; if you already have it, you keep it.
+The tree, the checks, the tests and Report machine are free. Export, your own company name and logo and a custom guide are Pro. Pro is free for now: get it with one button in the app. It may cost money later. If USB-Helper gets its own store, we plan to move existing Pro there and will do our best, but can't guarantee it.
 
 GOOD TO KNOW
 USB-Helper shows what Windows reports. Cables that Windows cannot see can be marked by hand. The app does not change your drivers. The one setting it can change is the speaker volume, when you move the slider on the Tests page.

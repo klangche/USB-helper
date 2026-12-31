@@ -73,7 +73,7 @@ device that has gone missing, and grey means there is not enough information to 
 
 The tree, the checks, the tests and Report machine are free. Export (PDF report, text, JSON and screenshots), your company
 name and logo, your own custom guide and beta updates are Pro. Pro is free for now: sign in with a GitHub account in the app, or in the Store version press
-**Get USB-Helper Pro**. It may cost money later; if you already have it, you keep it.
+**Get USB-Helper Pro**. It may cost money later. If USB-Helper gets its own store, we plan to move existing Pro there and will do our best, but can't guarantee it.
 
 ## Different guides, different philosophies
 

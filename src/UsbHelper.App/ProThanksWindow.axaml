@@ -1,0 +1,16 @@
+<app:InAppDialog xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:UsbHelper.App"
+        xmlns:vm="using:UsbHelper.App.ViewModels"
+        xmlns:res="using:UsbHelper.App.Resources"
+        x:Class="UsbHelper.App.ProThanksWindow"
+        x:DataType="vm:UnlockViewModel"
+        Width="460"
+        Title="{x:Static res:Strings.ProThanksTitle}">
+
+  <!-- Shown once, right after Pro is unlocked by the Store, GitHub or a key. -->
+  <StackPanel Margin="16" Spacing="10">
+    <TextBlock Text="{Binding ThanksText}" TextWrapping="Wrap" />
+    <Button Content="{x:Static res:Strings.UnlockStoreDone}" HorizontalAlignment="Right" IsDefault="True" IsCancel="True" Click="CloseClick" />
+  </StackPanel>
+</app:InAppDialog>

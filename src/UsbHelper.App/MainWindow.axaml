@@ -91,7 +91,7 @@
         <MenuItem Header="{x:Static res:Strings.MenuCheckForUpdates}" Command="{Binding Update.CheckNow}"
                   IsVisible="{Binding Update, Converter={x:Static ObjectConverters.IsNotNull}}" />
         <Separator IsVisible="{Binding Update, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <MenuItem Header="{Binding Unlock.MenuText}" Command="{Binding UnlockCommand}" />
+        <MenuItem Header="{Binding Unlock.MenuText}" Command="{Binding UnlockCommand}" IsVisible="{Binding Unlock.ShowsKeyMenu}" />
         <MenuItem Header="{x:Static res:Strings.MenuAbout}" Command="{Binding AboutCommand}" />
       </MenuItem>
     </Menu>

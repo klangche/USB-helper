@@ -113,7 +113,7 @@
           <ListBoxItem Content="Tests" IsEnabled="{Binding !IsViewing}" ToolTip.Tip="{Binding TestsTip}" />
           <ListBoxItem Content="Log" />
           <ListBoxItem Content="USB standards" />
-          <!-- Export is Pro: one ordinary item; until unlocked it is muted, says "Pro", and leads to the Pro part of Settings. -->
+          <!-- Export is Pro: one ordinary item; until unlocked it is muted, says "Pro", and opens the Get Pro popup. -->
           <ListBoxItem AutomationProperties.Name="Export">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <StackPanel.Styles><Style Selector="TextBlock.locked"><Setter Property="Opacity" Value="0.6" /></Style></StackPanel.Styles>
@@ -147,6 +147,7 @@
         <MenuItem Header="{x:Static res:Strings.MenuExit}" Command="{Binding ExitCommand}" />
       </MenuItem>
       <MenuItem Header="{x:Static res:Strings.MenuHelp}">
+        <MenuItem Header="{Binding Unlock.MenuText}" Command="{Binding UnlockCommand}" IsVisible="{Binding Unlock.ShowsKeyMenu}" />
         <MenuItem Header="{x:Static res:Strings.MenuAbout}" Command="{Binding AboutCommand}" />
       </MenuItem>
     </Menu>

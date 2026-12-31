@@ -97,7 +97,17 @@
     "popups": 0,
     "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
   },
+  "ProLockedWindow.axaml": {
+    "kind": "dialog",
+    "popups": 0,
+    "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
+  },
   "ProSignInWindow.axaml": {
+    "kind": "dialog",
+    "popups": 0,
+    "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."
+  },
+  "ProThanksWindow.axaml": {
     "kind": "dialog",
     "popups": 0,
     "how": "Drawn on the main window's dialog layer, which carries V2Theme.axaml while the new design is on; its frame is Border.dialogcard."

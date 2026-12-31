@@ -47,6 +47,34 @@ public sealed class StoreProTests
         Assert.False(model.IsUnlocked);
     }
 
+    [Fact]
+    public async Task TheStartCheckSaysItUnlockedAndPromisesNoBetas()
+    {
+        var (_, model) = Unlock(new FakeStore(owned: true));
+        var raised = 0;
+        model.Unlocked += (_, _) => raised++;
+
+        await model.CheckStoreAsync();
+        await model.CheckStoreAsync();
+
+        Assert.Equal(1, raised);
+        Assert.DoesNotContain("beta", model.ThanksText, StringComparison.Ordinal);
+        Assert.DoesNotContain("beta", model.ProText, StringComparison.Ordinal);
+        Assert.Contains("beta", Unlock(null).Model.ThanksText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ALockedStoreAppOffersNoKeyInTheMenu()
+    {
+        Assert.True(Unlock(null).Model.ShowsKeyMenu);
+        var (_, model) = Unlock(new FakeStore(owned: true));
+        Assert.False(model.ShowsKeyMenu);
+
+        await model.CheckStoreAsync();
+
+        Assert.True(model.ShowsKeyMenu); // then it says "License..."
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(null)] // the Store did not answer
