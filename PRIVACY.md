@@ -10,7 +10,9 @@ It reads your computer's USB, display and system information (model, ports, devi
 
 ## Camera and microphone
 
-The tests on the Tests tab use the camera or microphone only while a test is ticked and the Tests tab is shown, or while a test runs, after your computer's own permission prompt where it has one. The camera test counts frames and can show a live preview. The microphone test measures the level and can play the sound back through a speaker you choose; the sound is held in memory only. The app sends neither images nor sound anywhere and never saves camera images by itself. Sound is written to a file only if you choose to save the recording, where you pick. A screenshot you export shows what is on screen at that moment.
+The camera and the microphone are used only after you pick one on the Tests tab, while that tab is shown or a test runs, and after your computer's own permission question where it has one. To list the camera sizes, Linux opens each camera briefly without reading a picture. If you say no, only the camera or microphone test stops; the rest of the app works.
+
+The camera test counts frames and can show a live preview. It never saves camera pictures by itself. The microphone test shows the level. Only when you press Record is sound kept, in memory, until you record again or close the app; you can play it back through a speaker you choose. It is written to a file only if you choose to save the recording, where you pick. The app sends neither pictures nor sound anywhere. A screenshot you export shows what is on screen at that moment.
 
 ## What is stored on your computer
 
