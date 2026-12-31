@@ -111,7 +111,7 @@ public static class AudioDevices
         using var engine = new MiniAudioEngine();
         engine.UpdateAudioDevicesInfo();
         var recorded = new List<float>((int)(seconds * SampleRate));
-        using var capture = engine.InitializeCaptureDevice(Current(engine.CaptureDevices, input), Stereo, new MiniAudioDeviceConfig { PeriodSizeInMilliseconds = 10 });
+        using var capture = OpenMicrophone(engine, input);
         capture.OnAudioProcessed += (samples, _) =>
         {
             // Left and right come interleaved; the recording and its analysis are the two mixed to one channel.
@@ -128,7 +128,7 @@ public static class AudioDevices
             // The live meters: the loudest sample of each channel in this buffer, in dBFS.
             level?.Invoke(Db(left), Db(right));
         };
-        capture.Start();
+        StartMicrophone(capture.Start, cancel);
         try
         {
             await Task.Delay(TimeSpan.FromSeconds(seconds), cancel);
@@ -154,7 +154,7 @@ public static class AudioDevices
         await AllowMicrophone();
         using var engine = new MiniAudioEngine();
         engine.UpdateAudioDevicesInfo();
-        using var capture = engine.InitializeCaptureDevice(Current(engine.CaptureDevices, input), Stereo, new MiniAudioDeviceConfig { PeriodSizeInMilliseconds = 10 });
+        using var capture = OpenMicrophone(engine, input);
         capture.OnAudioProcessed += (samples, _) =>
         {
             float left = 0, right = 0;
@@ -165,7 +165,7 @@ public static class AudioDevices
             }
             level(Db(left), Db(right));
         };
-        capture.Start();
+        StartMicrophone(capture.Start, cancel);
         try
         {
             await Task.Delay(Timeout.Infinite, cancel);
@@ -259,12 +259,45 @@ public static class AudioDevices
 
     private static async Task AllowMicrophone()
     {
-        await DeviceConsent.RequireAsync(DeviceConsent.Microphone);
+        DeviceAccess.Require(DeviceAccess.Microphone);
         if (OperatingSystem.IsMacOS() && !await UsbHelper.Detection.MacOS.MacPermissions.RequestAsync(UsbHelper.Detection.MacOS.MacPermissions.Microphone))
         {
             throw new InvalidOperationException("the microphone is not allowed (System Settings, Privacy and Security, Microphone)");
         }
     }
+
+    private static SoundFlow.Abstracts.Devices.AudioCaptureDevice OpenMicrophone(MiniAudioEngine engine, AudioDevice input)
+    {
+        try
+        {
+            return engine.InitializeCaptureDevice(Current(engine.CaptureDevices, input), Stereo, new MiniAudioDeviceConfig { PeriodSizeInMilliseconds = 10 });
+        }
+        catch (Exception ex) when (RefusedByWindows(ex))
+        {
+            throw DeviceAccess.Denied(DeviceAccess.Microphone);
+        }
+    }
+
+    // Windows may have asked while the microphone opened: nothing is heard when it was let go in the meantime.
+    private static void StartMicrophone(Action start, CancellationToken cancel)
+    {
+        if (cancel.IsCancellationRequested)
+        {
+            return;
+        }
+        try
+        {
+            start();
+        }
+        catch (Exception ex) when (RefusedByWindows(ex))
+        {
+            throw DeviceAccess.Denied(DeviceAccess.Microphone);
+        }
+    }
+
+    // The audio library puts miniaudio's result name in its message.
+    internal static bool RefusedByWindows(Exception ex) => OperatingSystem.IsWindows()
+        && (ex is UnauthorizedAccessException || ex.Message.Contains("AccessDenied", StringComparison.Ordinal));
 
     private static double Db(float peak) => peak <= 0 ? double.NegativeInfinity : 20 * Math.Log10(peak);
 

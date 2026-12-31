@@ -77,12 +77,6 @@ public sealed record AppSettings
 
     /// <summary>SHA-256 of the retired unlock codes, as last read from the Pro server.</summary>
     public IReadOnlyList<string> RetiredCodes { get; set; } = [];
-
-    /// <summary>The person allowed the camera in the app's own question (the installed Windows app only).</summary>
-    public bool CameraAllowed { get; set; }
-
-    /// <summary>As <see cref="CameraAllowed"/>, for the microphone.</summary>
-    public bool MicrophoneAllowed { get; set; }
 }
 
 // Compiled serializer: camelCase names, indented so the file can be read by hand.
