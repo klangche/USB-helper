@@ -1068,16 +1068,13 @@ This version keeps running.</value>
     <value>USB-helper cannot update itself where it is now (for example, still on the .dmg). Opens the release page in your browser: quit USB-helper, open the new .dmg there and drag USB-helper.app to Applications, replacing the old one. From Applications, later updates install by themselves.</value>
   </data>
   <data name="ReportTitle" xml:space="preserve">
-    <value>The USB Report</value>
+    <value>USB Tree Report</value>
   </data>
   <data name="ReportPdfTitle" xml:space="preserve">
-    <value>The USB Report - {0}</value>
+    <value>USB Tree Report - {0}</value>
   </data>
   <data name="ReportCreator" xml:space="preserve">
     <value>USB-helper {0}</value>
-  </data>
-  <data name="ReportRoomMissing" xml:space="preserve">
-    <value>Room: not entered</value>
   </data>
   <data name="ReportCreatedVersion" xml:space="preserve">
     <value>{0} · USB-helper {1}</value>
@@ -1201,9 +1198,6 @@ This version keeps running.</value>
   </data>
   <data name="ReportUnknowns" xml:space="preserve">
     <value>Unknowns</value>
-  </data>
-  <data name="ReportNone" xml:space="preserve">
-    <value>None</value>
   </data>
   <data name="ReportSourceDatabase" xml:space="preserve">
     <value>Hardware database</value>

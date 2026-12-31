@@ -235,19 +235,34 @@ public class ReportPdfTests
         Assert.Equal(expectedHeightMm, bounds.Height / 72 * 25.4, 1);
     }
 
+    // Owner 2026-12-31: nothing is written about a room that was not entered.
     [Fact]
-    public void Without_a_room_name_the_header_says_so()
+    public void Without_a_room_name_the_header_has_no_room_line()
     {
         var all = string.Join("\n", PageTexts(Pdf(ReportSamples.NoRoom(null))));
 
-        Assert.Contains("Room: not entered", all);
+        Assert.DoesNotContain("Room:", all);
+    }
+
+    // Owner 2026-12-31: a findings group with nothing in it is not listed, and with no findings there is no section.
+    [Fact]
+    public void Empty_findings_groups_are_left_out()
+    {
+        var model = ReportSamples.Full(null);
+        var one = string.Join("\n", PageTexts(Pdf(model with { Findings = [new ReportFinding(FactKind.DetectedFact, null, "Device", "Seen.")] })));
+        var none = string.Join("\n", PageTexts(Pdf(model with { Findings = [] })));
+
+        Assert.Contains("Detected facts", one);
+        Assert.DoesNotContain("Unknowns", one);
+        Assert.DoesNotContain("None", one);
+        Assert.DoesNotContain("\nFindings\n", none);
     }
 
     [Fact]
     public void Without_logo_and_company_the_header_text_starts_at_the_left_margin()
     {
         using var document = PdfDocument.Open(Pdf(ReportSamples.NoBranding()));
-        var title = document.GetPage(1).GetWords().First(word => word.Text == "The");
+        var title = document.GetPage(1).GetWords().First(word => word.Text == "USB");
 
         Assert.Equal(18 / 25.4 * 72, title.BoundingBox.Left, 0);
     }
@@ -261,7 +276,7 @@ public class ReportPdfTests
             var all = string.Join("\n", PageTexts(Pdf(model)));
 
             Assert.DoesNotContain("sign-off", all, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("The USB Report\n", all);
+            Assert.Contains("USB Tree Report\n", all);
             Assert.DoesNotContain("Installed / checked by", all);
             Assert.DoesNotContain("Accepted by", all);
             Assert.DoesNotContain("Signature", all);
@@ -295,14 +310,14 @@ public class ReportPdfTests
         Assert.All(pages, page => Assert.DoesNotContain("Visual overview\n", page));
     }
 
-    // With a logo, "The USB Report" is at the left margin and the logo against the right one.
+    // With a logo, "USB Tree Report" is at the left margin and the logo against the right one.
     [Fact]
     public void The_title_is_left_and_the_logo_right()
     {
         using var document = PdfDocument.Open(Pdf(ReportSamples.Full(ReportSamples.WritePngLogo(512))));
         var page = document.GetPage(1);
 
-        Assert.Equal(18 / 25.4 * 72, page.GetWords().First(word => word.Text == "The").BoundingBox.Left, 0);
+        Assert.Equal(18 / 25.4 * 72, page.GetWords().First(word => word.Text == "USB").BoundingBox.Left, 0);
         Assert.Equal(page.Width - 18 / 25.4 * 72, Assert.Single(page.GetImages()).BoundingBox.Right, 0);
     }
 
@@ -508,7 +523,7 @@ public class ReportPdfTests
     {
         using var document = PdfDocument.Open(Pdf(ReportSamples.Full(null)));
 
-        Assert.Equal($"The USB Report - {ReportSamples.Room}", document.Information.Title);
+        Assert.Equal($"USB Tree Report - {ReportSamples.Room}", document.Information.Title);
         Assert.Equal(ReportSamples.Company, document.Information.Author);
         Assert.Equal("USB-helper 0.9.0-beta.3", document.Information.Creator);
     }
@@ -518,7 +533,7 @@ public class ReportPdfTests
     {
         using var document = PdfDocument.Open(Pdf(ReportSamples.NoRoom(null)));
 
-        Assert.Equal("The USB Report - Dell Inc. Latitude 7450", document.Information.Title);
+        Assert.Equal("USB Tree Report - Dell Inc. Latitude 7450", document.Information.Title);
     }
 
     [Theory]

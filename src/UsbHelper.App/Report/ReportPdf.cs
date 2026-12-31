@@ -124,8 +124,9 @@ public static class ReportPdf
         layout.Place(HeadingHeight, (canvas, top) => Section.Draw(canvas, text, ReportLayout.Left, top + 11));
     }
 
-    // "The USB Report", the room and where the report is from at the left; the logo, or the company name where there is
-    // none (#232), never both, in the top right corner (owner 2026-12-10).
+    // The title, the room when one is entered and where the report is from at the left; the logo, or the company name
+    // where there is none (#232), never both, in the top right corner (owner 2026-12-10), level with the title
+    // (owner 2026-12-31).
     private static void Header(ReportLayout layout, ReportModel model, Logo? logo)
     {
         const float captionLine = 7.5f * 1.4f;
@@ -136,12 +137,13 @@ public static class ReportPdf
         var lines = new List<(TextStyle Style, string Text, float Advance)>
         {
             (Title, Strings.ReportTitle, 20),
-            model.RoomName is { } room
-                ? (new TextStyle(ReportFace.Regular, 11, Ink), room, 17)
-                : (new TextStyle(ReportFace.Regular, 11, Muted, Oblique: true), Strings.ReportRoomMissing, 17),
             (Caption, string.Format(CultureInfo.InvariantCulture, Strings.ReportCreatedVersion,
                 model.Created.ToString("d MMMM yyyy, HH:mm", CultureInfo.InvariantCulture), model.AppVersion), captionLine),
         };
+        if (model.RoomName is { } room)
+        {
+            lines.Insert(1, (new TextStyle(ReportFace.Regular, 11, Ink), room, 17));
+        }
         if (model.LicensedTo is { } email)
         {
             lines.Add((Caption, string.Format(CultureInfo.InvariantCulture, Strings.ReportLicensedTo, email), captionLine));
@@ -157,16 +159,17 @@ public static class ReportPdf
             lines.Add((Caption, line, captionLine));
         }
         var textHeight = lines.Sum(line => line.Advance) - captionLine + 8;
-        var height = Math.Max(textHeight, logo == null ? 0 : Logo.Box.Height) + 18;
+        var height = Math.Max(textHeight + 18, logo == null ? 0 : Logo.Box.Height + 10);
         layout.Place(height, (canvas, top) =>
         {
+            var baseline = top + Title.Size * 0.8f;
             if (company != null)
             {
                 var name = Strong.With(Accent);
-                name.Draw(canvas, name.Fit(company, ReportLayout.Width - textWidth - 12), ReportLayout.Right, top + 9, Align.Right);
+                name.Draw(canvas, name.Fit(company, ReportLayout.Width - textWidth - 12), ReportLayout.Right, baseline, Align.Right);
             }
-            logo?.Draw(canvas, Logo.Box with { Location = new SKPoint(ReportLayout.Right - Logo.Box.Width, top) });
-            var baseline = top + Title.Size * 0.8f;
+            // The logo's top is level with the top of the title's capitals.
+            logo?.Draw(canvas, Logo.Box with { Location = new SKPoint(ReportLayout.Right - Logo.Box.Width, baseline - 2 * Title.CapHalf) });
             foreach (var (style, text, advance) in lines)
             {
                 style.Draw(canvas, style.Fit(text, textWidth), ReportLayout.Left, baseline);
@@ -210,8 +213,9 @@ public static class ReportPdf
 
             Caption.Draw(canvas, Strings.ReportOverall, right, top + 8);
             var color = Color(model.Overall);
-            Dot(canvas, right + 5, top + 26 - Result.CapHalf, 5, color);
-            Result.Draw(canvas, Capitalized(StatusColors.Word(model.Overall)), right + 16, top + 26 + 2);
+            // The dot sits on the middle of the word's capitals.
+            Dot(canvas, right + 5, top + 28 - Result.CapHalf, 5, color);
+            Result.Draw(canvas, Capitalized(StatusColors.Word(model.Overall)), right + 16, top + 28);
             // The explanation without the word repeated: "Reconnected: unplugged and back in this session" gives "Unplugged and back in this session".
             var explanation = StatusColors.Text(model.Overall);
             if (explanation.IndexOf(": ", StringComparison.Ordinal) is var colon and > 0)
@@ -483,11 +487,18 @@ public static class ReportPdf
             var lines = FindingLines(finding);
             return (Finding: finding, Lines: lines, Height: lines.Count * FindingLine + 3);
         }).ToList();
+        // Owner 2026-12-31: only the groups with something in them. What could not be read is a finding of its own, so
+        // an empty group hides nothing.
+        var filled = groups.Where(group => items.Any(item => item.Finding.Kind == group.Item1)).ToList();
+        if (filled.Count == 0)
+        {
+            return;
+        }
         // A group's label with its first item.
-        float Opening(FactKind kind) => label + items.Where(item => item.Finding.Kind == kind).Select(item => item.Height).DefaultIfEmpty(0).First();
-        Heading(layout, Strings.ReportFindings, Opening(groups[0].Item1));
+        float Opening(FactKind kind) => label + items.First(item => item.Finding.Kind == kind).Height;
+        Heading(layout, Strings.ReportFindings, Opening(filled[0].Item1));
         var first = true;
-        foreach (var (kind, title, mark) in groups)
+        foreach (var (kind, title, mark) in filled)
         {
             var findings = items.Where(item => item.Finding.Kind == kind).ToList();
             if (!first)
@@ -502,7 +513,7 @@ public static class ReportPdf
             layout.Place(label, (canvas, top) =>
             {
                 var x = ReportLayout.Left + TableHead.Draw(canvas, title, ReportLayout.Left, top + 10) + 6;
-                Caption.Draw(canvas, findings.Count > 0 ? findings.Count.ToString(CultureInfo.InvariantCulture) : Strings.ReportNone, x, top + 10);
+                Caption.Draw(canvas, findings.Count.ToString(CultureInfo.InvariantCulture), x, top + 10);
             });
             foreach (var (_, lines, height) in findings)
             {
@@ -681,7 +692,7 @@ public static class ReportPdf
             var size = svg?.Picture?.CullRect.Size ?? new SKSize(image!.Width, image.Height);
             var scale = Math.Min(box.Height / size.Height, box.Width / size.Width);
             var x = box.Right - size.Width * scale; // Against the right margin.
-            var y = box.MidY - size.Height * scale / 2;
+            var y = box.Top;
             var target = SKRect.Create(x, y, size.Width * scale, size.Height * scale);
             if (svg?.Picture is { } picture)
             {

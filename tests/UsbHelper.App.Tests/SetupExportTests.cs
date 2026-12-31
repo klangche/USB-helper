@@ -150,7 +150,7 @@ public class SetupExportTests
 
     [Theory]
     [InlineData("Room 4.12", "Room 4.12")]
-    [InlineData("", "Room: not entered")]
+    [InlineData("", "USB Tree Report")]
     public void UnlockedTheZipAlsoHasTheReport(string room, string header)
     {
         var files = Export(Unlocked(room));
