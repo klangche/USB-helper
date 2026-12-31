@@ -55,12 +55,9 @@ jobs:
           foreach ($which in "before","after") {
             $p = Start-Process "..\out-$which\UsbHelper.exe" -PassThru
             Start-Sleep 25; $p.Refresh(); $h = $p.MainWindowHandle
-            $a = New-Object W+P; [W]::ClientToScreen($h, [ref]$a) | Out-Null; $b0 = New-Object W+R; [W]::GetWindowRect($h, [ref]$b0) | Out-Null
-            Write-Host "$which at start: client top $($a.Y - $b0.T) zoomed $([W]::IsZoomed($h))"
+            [W]::ShowWindow($h, 9) | Out-Null; Start-Sleep 2
             [W]::MoveWindow($h, 0, 0, 1000, 700, $true) | Out-Null; [W]::SetForegroundWindow($h) | Out-Null; Start-Sleep 3
             Shot $h "$which-first"
-            $o0 = New-Object W+P; [W]::ClientToScreen($h, [ref]$o0) | Out-Null; $r0 = New-Object W+R; [W]::GetWindowRect($h, [ref]$r0) | Out-Null
-            Write-Host "$which before any move: client top $($o0.Y - $r0.T) zoomed $([W]::IsZoomed($h))"
             Esc; Esc; Start-Sleep 2; Shot $h "$which"
             $ty = 16; if ($which -eq "before") { $ty = -16 }
             $o = New-Object W+P; [W]::ClientToScreen($h, [ref]$o) | Out-Null
@@ -94,7 +91,7 @@ jobs:
           }
           foreach ($f in Get-ChildItem shots\*.png) {
             $img = [Drawing.Image]::FromFile($f.FullName)
-            $k = [Math]::Min(1, 800 / $img.Width)
+            $k = [Math]::Min(1, 1000 / $img.Width)
             $small = New-Object Drawing.Bitmap $img, ([int]($img.Width * $k)), ([int]($img.Height * $k))
             $ms = New-Object IO.MemoryStream
             $enc = [Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | ? { $_.MimeType -eq "image/jpeg" }

@@ -163,15 +163,6 @@ public partial class MainWindow : Window, IMainWindowActions, ISourceShell
         sessionTimer.Tick += (_, _) => (DataContext as MainViewModel)?.SessionTick();
         Opened += (_, _) => sessionTimer.Start();
         Opened += (_, _) => FitToScreen();
-        // Asked for before the window shows, Windows keeps a strip above the title row until the window is maximized once.
-        Opened += (_, _) =>
-        {
-            if (TitleRow.IsVisible)
-            {
-                ExtendClientAreaToDecorationsHint = false;
-                ExtendClientAreaToDecorationsHint = true;
-            }
-        };
         Opened += (_, _) => _ = OfferAtStart();
         Closed += (_, _) => sessionTimer.Stop();
         Activated += (_, _) => (DataContext as MainViewModel)?.SessionActivated();
